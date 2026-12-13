@@ -1,0 +1,23 @@
+{
+  "draft": {
+    "assets": [],
+    "resources": [
+      {
+        "key": "fixture:numbers",
+        "kind": "fixture:opaque",
+        "schemaVersion": 1,
+        "body": {
+          "large": 1e+21,
+          "negative": -1.5e-09,
+          "small": 1e-07,
+          "tiny": 5e-324,
+          "zero": 0.0,
+          "ordinary": 0.125,
+          "literal": "do not rewrite 1e+21 or -1.5e-9 inside text"
+        }
+      }
+    ]
+  },
+  "canonical": "{\"assets\":[],\"formatVersion\":1,\"requiredCapabilities\":[],\"resources\":[{\"body\":{\"large\":1000000000000000000000,\"literal\":\"do not rewrite 1e+21 or -1.5e-9 inside text\",\"negative\":-0.0000000015,\"ordinary\":0.125,\"small\":0.0000001,\"tiny\":0.000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000005,\"zero\":0},\"key\":\"fixture:numbers\",\"kind\":\"fixture:opaque\",\"schemaVersion\":1}]}",
+  "sha256": "842f25c010a48eb539fae5c52cdf6783daeb517d67655cc85a2e1bffe52e6c59"
+}

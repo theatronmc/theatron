@@ -1,0 +1,46 @@
+/*
+ * Checkbox check (transitions.dev 25). CSS only.
+ *
+ * Two layouts, one state each:
+ *  - A `role="checkbox"` button: `.t-check` on the button, the check's `<svg><path>` inside it,
+ *    state is `aria-checked="true"`.
+ *  - The native input in packages/shared-components/src/checkbox.tsx: `.t-check` on the
+ *    `<input type="checkbox" class="peer appearance-none">` and `.t-check-mark` on the sibling svg
+ *    that follows it, state is `:checked`.
+ *
+ *   <input type="checkbox" class="t-check peer appearance-none …">
+ *   <svg class="t-check-mark …"><path d="…"/></svg>
+ *
+ * Replace the sibling svg's `opacity-0 peer-checked:opacity-100` toggle with the stroke draw (the
+ * box fill already transitions through `.t-check`). Set `--check-len` on the svg to the path's
+ * getTotalLength() rounded up; 15 is the placeholder for the snippet's 10.17 viewBox check. A
+ * mid-draw uncheck reverses because the offset is transitioned, not animated.
+ */
+:root {
+  --check-box: var(--duration-quick);
+  --check-draw: var(--duration-medium);
+  --check-delay: 0ms;
+  --check-uncheck: var(--duration-quick);
+  --check-ease: var(--ease-smooth-out);
+}
+
+.t-check {
+  transition:
+    background var(--check-box) var(--check-ease),
+    box-shadow var(--check-box) var(--check-ease);
+}
+.t-check svg path,
+.t-check-mark path {
+  stroke-dasharray: var(--check-len, 15);
+  stroke-dashoffset: var(--check-len, 15);
+  transition: stroke-dashoffset var(--check-uncheck) var(--check-ease);
+}
+.t-check[aria-checked="true"] svg path,
+.t-check:checked + .t-check-mark path {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--check-draw) var(--check-ease) var(--check-delay);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-check, .t-check svg path, .t-check-mark path { transition: none !important; }
+}

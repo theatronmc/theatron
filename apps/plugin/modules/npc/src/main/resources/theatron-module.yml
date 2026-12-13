@@ -1,0 +1,20 @@
+id: npc
+name: NPC
+version: ${version}
+main: com.apeyron.theatron.module.citizens.CitizensModule
+api: 1
+requires-modules: [conversation]
+soft-depends-modules: []
+requires-plugins: []
+soft-depends-plugins: [Citizens]
+requires-providers:
+  - capability: citizens.api.v2
+    candidates: [Citizens]
+    recommended: Citizens
+provides: [npc, npc-render-targets]
+minecraft-versions: ["${minecraftVersion}"]
+target: ${target}
+hot-unload: false
+extension-contracts:
+  - id: theatron:npc-effects
+    version: 2.0.0

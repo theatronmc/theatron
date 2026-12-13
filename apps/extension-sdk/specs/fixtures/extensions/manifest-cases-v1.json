@@ -1,0 +1,4560 @@
+[
+  {
+    "name": "five entry families",
+    "target": "manifest",
+    "patches": [],
+    "valid": true
+  },
+  {
+    "name": "unknown protocol",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/protocol",
+        "value": 2
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "unknown manifest field",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/script",
+        "value": "return true"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "remote schema ref",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/0/configuration/$ref",
+        "value": "https://attacker.invalid/schema"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "unknown schema kind",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/0/configuration/nodes/0/kind",
+        "value": "script"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "recursive schema",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/0/configuration/nodes/0/fields",
+        "value": [
+          {
+            "key": "self",
+            "schema": "settings",
+            "required": true
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "missing schema reference",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/0/configuration/nodes/0/fields",
+        "value": [
+          {
+            "key": "missing",
+            "schema": "absent",
+            "required": true
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "duplicate schema id",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/0/configuration/nodes/1",
+        "value": {
+          "id": "settings",
+          "kind": "object",
+          "fields": []
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "invalid integer default",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/1/configuration/nodes/1/default",
+        "value": "1"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "default outside bounds",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/1/configuration/nodes/1/default",
+        "value": 200
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "unknown entry field",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/0/className",
+        "value": "example.Main"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "publisher namespace collision",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/0/id",
+        "value": "other:arrival"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "duplicate entry id",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/1/id",
+        "value": "demo:arrival"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "duplicate port id",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/ports/1/id",
+        "value": "in"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "unbound lifecycle",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/4/lifecycle/contract",
+        "value": "other:missing"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "behavior wrong lifecycle",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/4/lifecycle/mode",
+        "value": "action"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "pure side effect",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/lifecycle/thread",
+        "value": "pure"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "condition untyped port",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "remove",
+        "path": "/entries/1/ports/0/type"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "invalid condition type",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/1/ports/0/type/kind",
+        "value": "integer"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "unbound reference type",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "remove",
+        "path": "/entries/4/consumes/0/type/target"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "scalar reference target",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/1/ports/0/type/target",
+        "value": "theatron:player"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "missing control binding",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/1/presentation/controls/0/field",
+        "value": "absent"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "wrong control kind",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/1/presentation/controls/0/widget",
+        "value": "text"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "unknown visibility field",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/1/presentation/controls/0/visibleWhen",
+        "value": {
+          "field": "absent",
+          "equals": true
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "invalid visibility constant",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/1/presentation/controls/0/visibleWhen",
+        "value": {
+          "field": "maximum",
+          "equals": "bad"
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "undeclared guide",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/0/presentation/guide",
+        "value": "demo:editor"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "missing constraint field",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/1/constraints/0/right",
+        "value": "absent"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "unsafe key",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/0/configuration/nodes/0/fields",
+        "value": [
+          {
+            "key": "constructor",
+            "schema": "settings",
+            "required": false
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "duplicate target",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/targets/1",
+        "value": "paper-1.21.4"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "self dependency",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/dependencies",
+        "value": [
+          {
+            "id": "demo:welcome",
+            "version": "1.0.0"
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "release binds original manifest",
+    "target": "release",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/target",
+        "value": "paper-26.2"
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "release wrong digest",
+    "target": "release",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/manifestSha256",
+        "value": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "release wrong extension",
+    "target": "release",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/extension/id",
+        "value": "demo:other"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "release wrong target",
+    "target": "release",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/target",
+        "value": "paper-1.21.8"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "invalid constraint default",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/1/configuration/nodes/0/default",
+        "value": {
+          "minimum": 5,
+          "maximum": 2
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "reversed integer schema bounds",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/1/configuration/nodes/1/minimum",
+        "value": 101
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "unreachable schema",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/0/configuration/nodes/1",
+        "value": {
+          "id": "unused",
+          "kind": "boolean"
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "optional valid visibility",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/1/presentation/controls/0/visibleWhen",
+        "value": {
+          "field": "maximum",
+          "equals": 5
+        }
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "explicit action input context",
+    "target": "manifest",
+    "valid": true,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/ports",
+        "value": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "input missing context",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/ports",
+        "value": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "input undeclared context",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/ports",
+        "value": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "input wrong type",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/ports",
+        "value": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "boolean"
+            },
+            "context": "demo:text"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "input duplicate context",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/ports",
+        "value": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text"
+          },
+          {
+            "id": "another",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "reference input target theatron:player",
+    "target": "manifest",
+    "valid": true,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/ports",
+        "value": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "reference",
+              "target": "theatron:player"
+            },
+            "context": "demo:text"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "reference",
+              "target": "theatron:player"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "reference input target theatron:variable",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/ports",
+        "value": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "reference",
+              "target": "theatron:variable"
+            },
+            "context": "demo:text"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "reference",
+              "target": "theatron:player"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "execution port context refused",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/ports",
+        "value": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution",
+            "context": "demo:text"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "explicit action produced output",
+    "target": "manifest",
+    "valid": true,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/ports",
+        "value": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "output",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/produces",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "output undeclared context",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/ports",
+        "value": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "output",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "output missing context",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/ports",
+        "value": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "output",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/produces",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "output wrong type",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/ports",
+        "value": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "output",
+            "channel": "value",
+            "type": {
+              "kind": "boolean"
+            },
+            "context": "demo:text"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/produces",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "implicit inherited action context",
+    "target": "manifest",
+    "valid": true,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/produces",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bound evaluator result",
+    "target": "manifest",
+    "valid": true,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/3/ports",
+        "value": [
+          {
+            "id": "text",
+            "direction": "output",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/3/produces",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "evaluator result missing binding",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/3/produces",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "evaluator result undeclared binding",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/3/ports",
+        "value": [
+          {
+            "id": "text",
+            "direction": "output",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "evaluator multiple produced keys",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/3/ports",
+        "value": [
+          {
+            "id": "text",
+            "direction": "output",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/3/produces",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          },
+          {
+            "key": "demo:other",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "evaluator multiple outputs",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/3/ports",
+        "value": [
+          {
+            "id": "text",
+            "direction": "output",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            }
+          },
+          {
+            "id": "other",
+            "direction": "output",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "evaluator wrong family channel",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/3/ports",
+        "value": [
+          {
+            "id": "result",
+            "direction": "output",
+            "channel": "condition",
+            "type": {
+              "kind": "boolean"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "event consumed context refused",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/0/consumes",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "event data input refused",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/0/ports",
+        "value": [
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/0/consumes",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "event produced data output",
+    "target": "manifest",
+    "valid": true,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/0/ports",
+        "value": [
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "output",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/0/produces",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "bound human port labels",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/2/presentation/ports",
+        "value": [
+          {
+            "port": "out",
+            "label": "Welcome shown",
+            "help": "Continue after the message."
+          },
+          {
+            "port": "error",
+            "label": "Welcome failed"
+          }
+        ]
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "unknown port label binding",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/2/presentation/ports",
+        "value": [
+          {
+            "port": "missing",
+            "label": "Missing"
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "duplicate port label binding",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/2/presentation/ports",
+        "value": [
+          {
+            "port": "out",
+            "label": "Welcome shown",
+            "help": "Continue after the message."
+          },
+          {
+            "port": "out",
+            "label": "Welcome shown",
+            "help": "Continue after the message."
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "empty port display label",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/2/presentation/ports",
+        "value": [
+          {
+            "port": "out",
+            "label": ""
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "port metadata cannot run scripts",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/2/presentation/ports",
+        "value": [
+          {
+            "port": "out",
+            "label": "Continue",
+            "script": "alert(1)"
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "bound tagged choice display labels",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/2/configuration",
+        "value": {
+          "root": "settings",
+          "nodes": [
+            {
+              "id": "settings",
+              "kind": "object",
+              "fields": [
+                {
+                  "key": "style",
+                  "schema": "style",
+                  "required": true
+                }
+              ]
+            },
+            {
+              "id": "style",
+              "kind": "choice",
+              "variants": [
+                {
+                  "key": "quiet",
+                  "schema": "text"
+                },
+                {
+                  "key": "loud",
+                  "schema": "text"
+                }
+              ]
+            },
+            {
+              "id": "text",
+              "kind": "string",
+              "maxLength": 160
+            }
+          ]
+        }
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/presentation/controls",
+        "value": [
+          {
+            "schema": "settings",
+            "field": "style",
+            "label": "Welcome style",
+            "widget": "choice"
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/presentation/variants",
+        "value": [
+          {
+            "schema": "style",
+            "variant": "quiet",
+            "label": "A quiet greeting"
+          },
+          {
+            "schema": "style",
+            "variant": "loud",
+            "label": "A grand entrance"
+          }
+        ]
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "unknown variant label binding",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/2/configuration",
+        "value": {
+          "root": "settings",
+          "nodes": [
+            {
+              "id": "settings",
+              "kind": "object",
+              "fields": [
+                {
+                  "key": "style",
+                  "schema": "style",
+                  "required": true
+                }
+              ]
+            },
+            {
+              "id": "style",
+              "kind": "choice",
+              "variants": [
+                {
+                  "key": "quiet",
+                  "schema": "text"
+                },
+                {
+                  "key": "loud",
+                  "schema": "text"
+                }
+              ]
+            },
+            {
+              "id": "text",
+              "kind": "string",
+              "maxLength": 160
+            }
+          ]
+        }
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/presentation/controls",
+        "value": [
+          {
+            "schema": "settings",
+            "field": "style",
+            "label": "Welcome style",
+            "widget": "choice"
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/presentation/variants",
+        "value": [
+          {
+            "schema": "style",
+            "variant": "missing",
+            "label": "Missing"
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "variant label requires choice schema",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/2/configuration",
+        "value": {
+          "root": "settings",
+          "nodes": [
+            {
+              "id": "settings",
+              "kind": "object",
+              "fields": [
+                {
+                  "key": "style",
+                  "schema": "style",
+                  "required": true
+                }
+              ]
+            },
+            {
+              "id": "style",
+              "kind": "choice",
+              "variants": [
+                {
+                  "key": "quiet",
+                  "schema": "text"
+                },
+                {
+                  "key": "loud",
+                  "schema": "text"
+                }
+              ]
+            },
+            {
+              "id": "text",
+              "kind": "string",
+              "maxLength": 160
+            }
+          ]
+        }
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/presentation/controls",
+        "value": [
+          {
+            "schema": "settings",
+            "field": "style",
+            "label": "Welcome style",
+            "widget": "choice"
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/presentation/variants",
+        "value": [
+          {
+            "schema": "text",
+            "variant": "quiet",
+            "label": "Quiet"
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "duplicate variant label binding",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/2/configuration",
+        "value": {
+          "root": "settings",
+          "nodes": [
+            {
+              "id": "settings",
+              "kind": "object",
+              "fields": [
+                {
+                  "key": "style",
+                  "schema": "style",
+                  "required": true
+                }
+              ]
+            },
+            {
+              "id": "style",
+              "kind": "choice",
+              "variants": [
+                {
+                  "key": "quiet",
+                  "schema": "text"
+                },
+                {
+                  "key": "loud",
+                  "schema": "text"
+                }
+              ]
+            },
+            {
+              "id": "text",
+              "kind": "string",
+              "maxLength": 160
+            }
+          ]
+        }
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/presentation/controls",
+        "value": [
+          {
+            "schema": "settings",
+            "field": "style",
+            "label": "Welcome style",
+            "widget": "choice"
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/presentation/variants",
+        "value": [
+          {
+            "schema": "style",
+            "variant": "quiet",
+            "label": "A quiet greeting"
+          },
+          {
+            "schema": "style",
+            "variant": "quiet",
+            "label": "A quiet greeting"
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "display markup stays inert text",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/2/presentation/ports",
+        "value": [
+          {
+            "port": "out",
+            "label": "<img src=x onerror=alert(1)>"
+          }
+        ]
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "literal input: optional text field",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/0/fields/0/required",
+        "value": false
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/ports/3",
+        "value": {
+          "id": "text",
+          "direction": "input",
+          "channel": "value",
+          "type": {
+            "kind": "string"
+          },
+          "context": "demo:message",
+          "literalField": "message"
+        }
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "literal input: required field rejected",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/0/fields/0/required",
+        "value": false
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/ports/3",
+        "value": {
+          "id": "text",
+          "direction": "input",
+          "channel": "value",
+          "type": {
+            "kind": "string"
+          },
+          "context": "demo:message",
+          "literalField": "message"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/0/fields/0/required",
+        "value": true
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "literal input: unknown field rejected",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/0/fields/0/required",
+        "value": false
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/ports/3",
+        "value": {
+          "id": "text",
+          "direction": "input",
+          "channel": "value",
+          "type": {
+            "kind": "string"
+          },
+          "context": "demo:message",
+          "literalField": "message"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/ports/3/literalField",
+        "value": "missing"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "literal input: property paths rejected",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/0/fields/0/required",
+        "value": false
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/ports/3",
+        "value": {
+          "id": "text",
+          "direction": "input",
+          "channel": "value",
+          "type": {
+            "kind": "string"
+          },
+          "context": "demo:message",
+          "literalField": "message"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/ports/3/literalField",
+        "value": "message.text"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "literal input: execution port rejected",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/0/fields/0/required",
+        "value": false
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/ports/3",
+        "value": {
+          "id": "text",
+          "direction": "input",
+          "channel": "value",
+          "type": {
+            "kind": "string"
+          },
+          "context": "demo:message",
+          "literalField": "message"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/ports/1/literalField",
+        "value": "message"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "literal input: output port rejected",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/0/fields/0/required",
+        "value": false
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/ports/3",
+        "value": {
+          "id": "text",
+          "direction": "input",
+          "channel": "value",
+          "type": {
+            "kind": "string"
+          },
+          "context": "demo:message",
+          "literalField": "message"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/ports/3/direction",
+        "value": "output"
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/produces",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "literal input: wrong scalar type rejected",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/0/fields/0/required",
+        "value": false
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/ports/3",
+        "value": {
+          "id": "text",
+          "direction": "input",
+          "channel": "value",
+          "type": {
+            "kind": "string"
+          },
+          "context": "demo:message",
+          "literalField": "message"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/1",
+        "value": {
+          "id": "text",
+          "kind": "integer"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/controls",
+        "value": []
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "literal input: 4096 characters allowed",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/0/fields/0/required",
+        "value": false
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/ports/3",
+        "value": {
+          "id": "text",
+          "direction": "input",
+          "channel": "value",
+          "type": {
+            "kind": "string"
+          },
+          "context": "demo:message",
+          "literalField": "message"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/1/maxLength",
+        "value": 4096
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "literal input: 4097 characters exceed runtime",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/0/fields/0/required",
+        "value": false
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/ports/3",
+        "value": {
+          "id": "text",
+          "direction": "input",
+          "channel": "value",
+          "type": {
+            "kind": "string"
+          },
+          "context": "demo:message",
+          "literalField": "message"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/1/maxLength",
+        "value": 4097
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "literal input: configuration constraints cannot depend on providers",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/0/fields/0/required",
+        "value": false
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/ports/3",
+        "value": {
+          "id": "text",
+          "direction": "input",
+          "channel": "value",
+          "type": {
+            "kind": "string"
+          },
+          "context": "demo:message",
+          "literalField": "message"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/constraints",
+        "value": [
+          {
+            "schema": "settings",
+            "left": "message",
+            "operator": "equal",
+            "right": "message",
+            "message": "Must match"
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "literal input: visibility cannot depend on providers",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/0/fields/0/required",
+        "value": false
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/ports/3",
+        "value": {
+          "id": "text",
+          "direction": "input",
+          "channel": "value",
+          "type": {
+            "kind": "string"
+          },
+          "context": "demo:message",
+          "literalField": "message"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/controls/0/visibleWhen",
+        "value": {
+          "field": "message",
+          "equals": "Welcome"
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "literal input: duplicate field binding rejected",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/0/fields/0/required",
+        "value": false
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/ports/3",
+        "value": {
+          "id": "text",
+          "direction": "input",
+          "channel": "value",
+          "type": {
+            "kind": "string"
+          },
+          "context": "demo:message",
+          "literalField": "message"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          },
+          {
+            "key": "demo:other",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/ports/4",
+        "value": {
+          "id": "other",
+          "direction": "input",
+          "channel": "value",
+          "type": {
+            "kind": "string"
+          },
+          "context": "demo:other",
+          "literalField": "message"
+        }
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "literal input: boolean field",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/0/fields/0/required",
+        "value": false
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/ports/3",
+        "value": {
+          "id": "text",
+          "direction": "input",
+          "channel": "value",
+          "type": {
+            "kind": "string"
+          },
+          "context": "demo:message",
+          "literalField": "message"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/1",
+        "value": {
+          "id": "text",
+          "kind": "boolean"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/controls",
+        "value": []
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/ports/3/type",
+        "value": {
+          "kind": "boolean"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "boolean"
+            }
+          }
+        ]
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "literal input: integer field",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/0/fields/0/required",
+        "value": false
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/ports/3",
+        "value": {
+          "id": "text",
+          "direction": "input",
+          "channel": "value",
+          "type": {
+            "kind": "string"
+          },
+          "context": "demo:message",
+          "literalField": "message"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/1",
+        "value": {
+          "id": "text",
+          "kind": "integer"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/controls",
+        "value": []
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/ports/3/type",
+        "value": {
+          "kind": "integer"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "integer"
+            }
+          }
+        ]
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "literal input: decimal field",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/0/fields/0/required",
+        "value": false
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/ports/3",
+        "value": {
+          "id": "text",
+          "direction": "input",
+          "channel": "value",
+          "type": {
+            "kind": "string"
+          },
+          "context": "demo:message",
+          "literalField": "message"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/1",
+        "value": {
+          "id": "text",
+          "kind": "decimal"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/controls",
+        "value": []
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/ports/3/type",
+        "value": {
+          "kind": "decimal"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "decimal"
+            }
+          }
+        ]
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "literal input: enum field",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/0/fields/0/required",
+        "value": false
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/ports/3",
+        "value": {
+          "id": "text",
+          "direction": "input",
+          "channel": "value",
+          "type": {
+            "kind": "string"
+          },
+          "context": "demo:message",
+          "literalField": "message"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/1",
+        "value": {
+          "id": "text",
+          "kind": "enum",
+          "values": [
+            "first",
+            "second"
+          ]
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/controls",
+        "value": []
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/ports/3/type",
+        "value": {
+          "kind": "string"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "literal input: reference field",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/0/fields/0/required",
+        "value": false
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/ports/3",
+        "value": {
+          "id": "text",
+          "direction": "input",
+          "channel": "value",
+          "type": {
+            "kind": "string"
+          },
+          "context": "demo:message",
+          "literalField": "message"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/1",
+        "value": {
+          "id": "text",
+          "kind": "reference",
+          "target": "theatron:variable"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/controls",
+        "value": []
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/ports/3/type",
+        "value": {
+          "kind": "reference",
+          "target": "theatron:variable"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "reference",
+              "target": "theatron:variable"
+            }
+          }
+        ]
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "literal input: mismatched reference target",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/0/fields/0/required",
+        "value": false
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ]
+      },
+      {
+        "op": "add",
+        "path": "/entries/2/ports/3",
+        "value": {
+          "id": "text",
+          "direction": "input",
+          "channel": "value",
+          "type": {
+            "kind": "string"
+          },
+          "context": "demo:message",
+          "literalField": "message"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/1",
+        "value": {
+          "id": "text",
+          "kind": "reference",
+          "target": "theatron:variable"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/controls",
+        "value": []
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/ports/3/type",
+        "value": {
+          "kind": "reference",
+          "target": "theatron:variable"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:message",
+            "type": {
+              "kind": "reference",
+              "target": "theatron:variable"
+            }
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/1/target",
+        "value": "theatron:item"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "enum labels preserve declared stored values",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/1",
+        "value": {
+          "id": "text",
+          "kind": "enum",
+          "values": [
+            "eq",
+            "neq"
+          ],
+          "default": "eq"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/controls/0/widget",
+        "value": "select"
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/enumValues",
+        "value": [
+          {
+            "schema": "text",
+            "value": "eq",
+            "label": "Equal to"
+          },
+          {
+            "schema": "text",
+            "value": "neq",
+            "label": "Not equal to"
+          }
+        ]
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "enum labels may be partial",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/1",
+        "value": {
+          "id": "text",
+          "kind": "enum",
+          "values": [
+            "eq",
+            "neq"
+          ],
+          "default": "eq"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/controls/0/widget",
+        "value": "select"
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/enumValues",
+        "value": [
+          {
+            "schema": "text",
+            "value": "eq",
+            "label": "Equal to"
+          },
+          {
+            "schema": "text",
+            "value": "neq",
+            "label": "Not equal to"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/enumValues",
+        "value": [
+          {
+            "schema": "text",
+            "value": "eq",
+            "label": "Equals <img src=x>"
+          }
+        ]
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "enum label cannot bind unknown schema",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/1",
+        "value": {
+          "id": "text",
+          "kind": "enum",
+          "values": [
+            "eq",
+            "neq"
+          ],
+          "default": "eq"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/controls/0/widget",
+        "value": "select"
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/enumValues",
+        "value": [
+          {
+            "schema": "text",
+            "value": "eq",
+            "label": "Equal to"
+          },
+          {
+            "schema": "text",
+            "value": "neq",
+            "label": "Not equal to"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/enumValues/0/schema",
+        "value": "missing"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "enum label cannot bind object schema",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/1",
+        "value": {
+          "id": "text",
+          "kind": "enum",
+          "values": [
+            "eq",
+            "neq"
+          ],
+          "default": "eq"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/controls/0/widget",
+        "value": "select"
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/enumValues",
+        "value": [
+          {
+            "schema": "text",
+            "value": "eq",
+            "label": "Equal to"
+          },
+          {
+            "schema": "text",
+            "value": "neq",
+            "label": "Not equal to"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/enumValues/0/schema",
+        "value": "settings"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "enum label cannot create a stored value",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/1",
+        "value": {
+          "id": "text",
+          "kind": "enum",
+          "values": [
+            "eq",
+            "neq"
+          ],
+          "default": "eq"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/controls/0/widget",
+        "value": "select"
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/enumValues",
+        "value": [
+          {
+            "schema": "text",
+            "value": "eq",
+            "label": "Equal to"
+          },
+          {
+            "schema": "text",
+            "value": "neq",
+            "label": "Not equal to"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/enumValues/0/value",
+        "value": "gt"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "enum labels cannot duplicate value binding",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/1",
+        "value": {
+          "id": "text",
+          "kind": "enum",
+          "values": [
+            "eq",
+            "neq"
+          ],
+          "default": "eq"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/controls/0/widget",
+        "value": "select"
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/enumValues",
+        "value": [
+          {
+            "schema": "text",
+            "value": "eq",
+            "label": "Equal to"
+          },
+          {
+            "schema": "text",
+            "value": "neq",
+            "label": "Not equal to"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/enumValues/1/value",
+        "value": "eq"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "enum label requires visible text",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/1",
+        "value": {
+          "id": "text",
+          "kind": "enum",
+          "values": [
+            "eq",
+            "neq"
+          ],
+          "default": "eq"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/controls/0/widget",
+        "value": "select"
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/enumValues",
+        "value": [
+          {
+            "schema": "text",
+            "value": "eq",
+            "label": "Equal to"
+          },
+          {
+            "schema": "text",
+            "value": "neq",
+            "label": "Not equal to"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/enumValues/0/label",
+        "value": ""
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "enum labels contain no executable fields",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/configuration/nodes/1",
+        "value": {
+          "id": "text",
+          "kind": "enum",
+          "values": [
+            "eq",
+            "neq"
+          ],
+          "default": "eq"
+        }
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/controls/0/widget",
+        "value": "select"
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/enumValues",
+        "value": [
+          {
+            "schema": "text",
+            "value": "eq",
+            "label": "Equal to"
+          },
+          {
+            "schema": "text",
+            "value": "neq",
+            "label": "Not equal to"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/presentation/enumValues/0/script",
+        "value": "alert(1)"
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "structured object with bounded fields",
+    "target": "manifest",
+    "valid": true,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/0/produces/0",
+        "value": {
+          "key": "demo:position",
+          "type": {
+            "kind": "structured",
+            "target": "demo:block-position",
+            "schema": {
+              "root": "point",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "coordinate",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "op": "add",
+        "path": "/entries/0/ports/1",
+        "value": {
+          "id": "position",
+          "direction": "output",
+          "channel": "value",
+          "context": "demo:position",
+          "type": {
+            "kind": "structured",
+            "target": "demo:block-position",
+            "schema": {
+              "root": "point",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "coordinate",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "structured missing target",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/0/produces/0",
+        "value": {
+          "key": "demo:position",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "root": "point",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "coordinate",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "op": "add",
+        "path": "/entries/0/ports/1",
+        "value": {
+          "id": "position",
+          "direction": "output",
+          "channel": "value",
+          "context": "demo:position",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "root": "point",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "coordinate",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "structured missing schema",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/0/produces/0",
+        "value": {
+          "key": "demo:position",
+          "type": {
+            "kind": "structured",
+            "target": "demo:block-position"
+          }
+        }
+      },
+      {
+        "op": "add",
+        "path": "/entries/0/ports/1",
+        "value": {
+          "id": "position",
+          "direction": "output",
+          "channel": "value",
+          "context": "demo:position",
+          "type": {
+            "kind": "structured",
+            "target": "demo:block-position"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "primitive with structured schema",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/0/produces/0",
+        "value": {
+          "key": "demo:position",
+          "type": {
+            "kind": "integer",
+            "target": "demo:block-position",
+            "schema": {
+              "root": "point",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "coordinate",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "op": "add",
+        "path": "/entries/0/ports/1",
+        "value": {
+          "id": "position",
+          "direction": "output",
+          "channel": "value",
+          "context": "demo:position",
+          "type": {
+            "kind": "integer",
+            "target": "demo:block-position",
+            "schema": {
+              "root": "point",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "coordinate",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "reference with structured schema",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/0/produces/0",
+        "value": {
+          "key": "demo:position",
+          "type": {
+            "kind": "reference",
+            "target": "demo:block-position",
+            "schema": {
+              "root": "point",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "coordinate",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "op": "add",
+        "path": "/entries/0/ports/1",
+        "value": {
+          "id": "position",
+          "direction": "output",
+          "channel": "value",
+          "context": "demo:position",
+          "type": {
+            "kind": "reference",
+            "target": "demo:block-position",
+            "schema": {
+              "root": "point",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "coordinate",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "structured missing schema field",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/0/produces/0",
+        "value": {
+          "key": "demo:position",
+          "type": {
+            "kind": "structured",
+            "target": "demo:block-position",
+            "schema": {
+              "root": "point",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "missing",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "op": "add",
+        "path": "/entries/0/ports/1",
+        "value": {
+          "id": "position",
+          "direction": "output",
+          "channel": "value",
+          "context": "demo:position",
+          "type": {
+            "kind": "structured",
+            "target": "demo:block-position",
+            "schema": {
+              "root": "point",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "missing",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "structured recursive shape",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/0/produces/0",
+        "value": {
+          "key": "demo:position",
+          "type": {
+            "kind": "structured",
+            "target": "demo:block-position",
+            "schema": {
+              "root": "point",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "point",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "op": "add",
+        "path": "/entries/0/ports/1",
+        "value": {
+          "id": "position",
+          "direction": "output",
+          "channel": "value",
+          "context": "demo:position",
+          "type": {
+            "kind": "structured",
+            "target": "demo:block-position",
+            "schema": {
+              "root": "point",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "point",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "structured primitive root",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/0/produces/0",
+        "value": {
+          "key": "demo:position",
+          "type": {
+            "kind": "structured",
+            "target": "demo:block-position",
+            "schema": {
+              "root": "coordinate",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "coordinate",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "op": "add",
+        "path": "/entries/0/ports/1",
+        "value": {
+          "id": "position",
+          "direction": "output",
+          "channel": "value",
+          "context": "demo:position",
+          "type": {
+            "kind": "structured",
+            "target": "demo:block-position",
+            "schema": {
+              "root": "coordinate",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "coordinate",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "structured duplicate shape identity",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/0/produces/0",
+        "value": {
+          "key": "demo:position",
+          "type": {
+            "kind": "structured",
+            "target": "demo:block-position",
+            "schema": {
+              "root": "point",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "coordinate",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "op": "add",
+        "path": "/entries/0/ports/1",
+        "value": {
+          "id": "position",
+          "direction": "output",
+          "channel": "value",
+          "context": "demo:position",
+          "type": {
+            "kind": "structured",
+            "target": "demo:block-position",
+            "schema": {
+              "root": "point",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "coordinate",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "structured port shape must match context",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/0/produces/0",
+        "value": {
+          "key": "demo:position",
+          "type": {
+            "kind": "structured",
+            "target": "demo:block-position",
+            "schema": {
+              "root": "point",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "coordinate",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "op": "add",
+        "path": "/entries/0/ports/1",
+        "value": {
+          "id": "position",
+          "direction": "output",
+          "channel": "value",
+          "context": "demo:position",
+          "type": {
+            "kind": "structured",
+            "target": "demo:block-position",
+            "schema": {
+              "root": "point",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "coordinate",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 99
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "structured port nominal identity must match context",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/0/produces/0",
+        "value": {
+          "key": "demo:position",
+          "type": {
+            "kind": "structured",
+            "target": "demo:block-position",
+            "schema": {
+              "root": "point",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "coordinate",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              ]
+            }
+          }
+        }
+      },
+      {
+        "op": "add",
+        "path": "/entries/0/ports/1",
+        "value": {
+          "id": "position",
+          "direction": "output",
+          "channel": "value",
+          "context": "demo:position",
+          "type": {
+            "kind": "structured",
+            "target": "demo:velocity",
+            "schema": {
+              "root": "point",
+              "nodes": [
+                {
+                  "id": "point",
+                  "kind": "object",
+                  "fields": [
+                    {
+                      "key": "x",
+                      "schema": "coordinate",
+                      "required": true
+                    }
+                  ]
+                },
+                {
+                  "id": "coordinate",
+                  "kind": "integer",
+                  "minimum": -100,
+                  "maximum": 100
+                }
+              ]
+            }
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "reference input target theatron:npc",
+    "target": "manifest",
+    "valid": true,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/ports",
+        "value": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "reference",
+              "target": "theatron:npc"
+            },
+            "context": "demo:text"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "reference",
+              "target": "theatron:npc"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "reference input target theatron:region",
+    "target": "manifest",
+    "valid": true,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/ports",
+        "value": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "reference",
+              "target": "theatron:region"
+            },
+            "context": "demo:text"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "reference",
+              "target": "theatron:region"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "reference input target theatron:world-point",
+    "target": "manifest",
+    "valid": true,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/ports",
+        "value": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "reference",
+              "target": "theatron:world-point"
+            },
+            "context": "demo:text"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "reference",
+              "target": "theatron:world-point"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "structured output theatron:location",
+    "target": "manifest",
+    "valid": true,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/0/produces/0",
+        "value": {
+          "key": "demo:location",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "worldId",
+                      "required": true,
+                      "schema": "uuid"
+                    },
+                    {
+                      "key": "x",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "y",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "z",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "yaw",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "pitch",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "location",
+                  "kind": "object"
+                },
+                {
+                  "id": "uuid",
+                  "kind": "string",
+                  "maxLength": 36
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 64
+                }
+              ],
+              "root": "location"
+            },
+            "target": "theatron:location"
+          }
+        }
+      },
+      {
+        "op": "add",
+        "path": "/entries/0/ports/1",
+        "value": {
+          "id": "location",
+          "direction": "output",
+          "channel": "value",
+          "context": "demo:location",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "worldId",
+                      "required": true,
+                      "schema": "uuid"
+                    },
+                    {
+                      "key": "x",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "y",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "z",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "yaw",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "pitch",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "location",
+                  "kind": "object"
+                },
+                {
+                  "id": "uuid",
+                  "kind": "string",
+                  "maxLength": 36
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 64
+                }
+              ],
+              "root": "location"
+            },
+            "target": "theatron:location"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "reference input theatron:npc bound to a theatron:region context",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/entries/2/ports",
+        "value": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "reference",
+              "target": "theatron:npc"
+            },
+            "context": "demo:text"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/entries/2/consumes",
+        "value": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "reference",
+              "target": "theatron:region"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "structured theatron:location port drops pitch against its context",
+    "target": "manifest",
+    "valid": false,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/entries/0/produces/0",
+        "value": {
+          "key": "demo:location",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "worldId",
+                      "required": true,
+                      "schema": "uuid"
+                    },
+                    {
+                      "key": "x",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "y",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "z",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "yaw",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "pitch",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "location",
+                  "kind": "object"
+                },
+                {
+                  "id": "uuid",
+                  "kind": "string",
+                  "maxLength": 36
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 64
+                }
+              ],
+              "root": "location"
+            },
+            "target": "theatron:location"
+          }
+        }
+      },
+      {
+        "op": "add",
+        "path": "/entries/0/ports/1",
+        "value": {
+          "id": "location",
+          "direction": "output",
+          "channel": "value",
+          "context": "demo:location",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "worldId",
+                      "required": true,
+                      "schema": "uuid"
+                    },
+                    {
+                      "key": "x",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "y",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "z",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "yaw",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "location",
+                  "kind": "object"
+                },
+                {
+                  "id": "uuid",
+                  "kind": "string",
+                  "maxLength": 36
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 64
+                }
+              ],
+              "root": "location"
+            },
+            "target": "theatron:location"
+          }
+        }
+      }
+    ]
+  },
+  {
+    "name": "declared provider plugins",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/providers",
+        "value": [
+          {
+            "plugin": "LuckPerms"
+          },
+          {
+            "plugin": "Vault",
+            "versions": "1.7..<2"
+          },
+          {
+            "plugin": "WorldGuard",
+            "versions": "7.0.9.."
+          },
+          {
+            "plugin": "PlaceholderAPI",
+            "versions": "2.11..<=2.11.6"
+          }
+        ]
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "empty provider list",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/providers",
+        "value": []
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "duplicate provider plugin ignoring case",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/providers",
+        "value": [
+          {
+            "plugin": "LuckPerms"
+          },
+          {
+            "plugin": "luckperms"
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "provider plugin name with a space",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/providers",
+        "value": [
+          {
+            "plugin": "Luck Perms"
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "provider range without bounds",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/providers",
+        "value": [
+          {
+            "plugin": "LuckPerms",
+            "versions": "5.4"
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "provider range with five version components",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/providers",
+        "value": [
+          {
+            "plugin": "LuckPerms",
+            "versions": "1.2.3.4.5.."
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "provider range that admits no version",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/providers",
+        "value": [
+          {
+            "plugin": "LuckPerms",
+            "versions": "6..<5.4"
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "provider exclusive range of one version",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/providers",
+        "value": [
+          {
+            "plugin": "LuckPerms",
+            "versions": "5..<5"
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "provider inclusive range of one version",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/providers",
+        "value": [
+          {
+            "plugin": "LuckPerms",
+            "versions": "5..<=5.0"
+          }
+        ]
+      }
+    ],
+    "valid": true
+  },
+  {
+    "name": "too many provider plugins",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/providers",
+        "value": [
+          {
+            "plugin": "P0"
+          },
+          {
+            "plugin": "P1"
+          },
+          {
+            "plugin": "P2"
+          },
+          {
+            "plugin": "P3"
+          },
+          {
+            "plugin": "P4"
+          },
+          {
+            "plugin": "P5"
+          },
+          {
+            "plugin": "P6"
+          },
+          {
+            "plugin": "P7"
+          },
+          {
+            "plugin": "P8"
+          },
+          {
+            "plugin": "P9"
+          },
+          {
+            "plugin": "P10"
+          },
+          {
+            "plugin": "P11"
+          },
+          {
+            "plugin": "P12"
+          },
+          {
+            "plugin": "P13"
+          },
+          {
+            "plugin": "P14"
+          },
+          {
+            "plugin": "P15"
+          },
+          {
+            "plugin": "P16"
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "unknown provider field",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/providers",
+        "value": [
+          {
+            "plugin": "LuckPerms",
+            "required": true
+          }
+        ]
+      }
+    ],
+    "valid": false
+  },
+  {
+    "name": "provider range with a leading zero component",
+    "target": "manifest",
+    "patches": [
+      {
+        "op": "add",
+        "path": "/providers",
+        "value": [
+          {
+            "plugin": "LuckPerms",
+            "versions": "5.04.."
+          }
+        ]
+      }
+    ],
+    "valid": false
+  }
+]

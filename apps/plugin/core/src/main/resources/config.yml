@@ -1,0 +1,12 @@
+# Theatron
+#
+# YOU SHOULD NOT NEED TO EDIT THIS FILE.
+#
+# To connect this server: create it in your Theatron dashboard, copy the link token it shows
+# you, and run this on your server console:
+#
+#     /theatron link <link-token>
+
+engine-url: "https://engine.theatronmc.com"
+product-root-public-key: ""
+auto-update: true

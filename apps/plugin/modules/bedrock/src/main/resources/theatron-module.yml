@@ -1,0 +1,25 @@
+id: bedrock
+name: Bedrock Support
+version: ${version}
+main: com.apeyron.theatron.module.bedrock.BedrockModule
+api: 1
+# Installed only while the server's Bedrock Support setting is on (ADR-0147 §1).
+opt-in: bedrock-support
+requires-modules: []
+# Ordering only: the Viewer Traits and the Bedrock Prompt renderer go to `ui` whenever it is up (ADR-0151).
+soft-depends-modules: [ui]
+requires-plugins: []
+# The Bedrock Provider Set's members. Soft: a missing one degrades the module, never fails the boot.
+# PacketEvents draws the Bedrock Prompt renderer's speech bubbles (Sprint 197.4). Soft like the rest:
+# without it Bedrock players read conversations in chat. The `ui` module requires it anyway.
+soft-depends-plugins: [Geyser-Spigot, floodgate, ViaVersion, ViaBackwards, packetevents]
+# Applied by the kernel before Geyser starts, on the first boot after Theatron INSTALLED it, until
+# this module records the seed done (ADR-0147 §7, Sprint 194.0 spike §3).
+provider-seeds:
+  - provider: Geyser-Spigot
+    system-properties:
+      geyserUdpPort: server
+provides: []
+minecraft-versions: ["${minecraftVersion}"]
+target: ${target}
+hot-unload: false

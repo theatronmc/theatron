@@ -8,7 +8,33 @@ Theatron is a visual workspace for building NPCs, quests, shops, items, Flows, a
 
 [![Join the Theatron Discord](https://img.shields.io/badge/Discord-Join%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/theatronmc) · [Website](https://www.theatronmc.com/) · [Getting started with the hosted product](https://www.theatronmc.com/en/getting-started)
 
-> **Availability:** This repository currently contains a README only. Source code, binaries, a license, and self-host installation files are not available here yet.
+## Run Studio locally
+
+The Community preview runs on your own machine. Use sample data and
+keep the development ports on loopback. You can try the editor without
+a Minecraft server or a Cloud account.
+
+Install Bun 1.4.2, Node.js 24 and Docker with Compose v2 on macOS or Linux.
+From the repository root run
+
+```sh
+bun install --frozen-lockfile --ignore-scripts
+bun run dev
+```
+
+Open [Studio](http://127.0.0.1:3391/login). Sign in as `owner@example.test`
+using the password in `.local/owner`. Keep that directory private. Press
+Ctrl+C and run `bun run dev:stop` to stop the workspace.
+
+- [Publish your first Flow](CONTRIBUTING.md#publish-to-a-local-paper-server) on Paper 1.21.4 with JDK 21.
+- [Explore the architecture](ARCHITECTURE.md) and [check a change](CONTRIBUTING.md#build-the-engine-and-studio).
+- [Report a security issue privately](SECURITY.md).
+
+## License
+
+Theatron’s original Community code is licensed under
+[AGPL-3.0-only](LICENSE). See [third-party notices](NOTICES.md) for the
+SDK, bundled materials and branding.
 
 ## See it in action
 

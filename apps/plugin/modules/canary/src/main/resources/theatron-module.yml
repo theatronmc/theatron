@@ -1,0 +1,12 @@
+id: canary
+name: Canary test module
+version: ${version}
+main: com.apeyron.theatron.module.canary.CanaryModule
+api: 1
+requires-modules: [npc, regions]
+soft-depends-modules: []
+requires-plugins: []
+provides: []
+minecraft-versions: ["${minecraftVersion}"]
+target: ${target}
+hot-unload: false

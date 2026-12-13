@@ -1,0 +1,62 @@
+/* Error state shake (12-error-state-shake.md). */
+:root {
+  --shake-distance: var(--distance-small);
+  --shake-overshoot: var(--distance-micro);
+  --shake-dur-a: var(--duration-micro);
+  --shake-dur-b: 60ms;
+  --shake-ease: var(--ease-smooth-out);
+  --revert-hold: 3000ms;
+  --revert-dur: 280ms;
+}
+
+/* Border-color tween. Define the default / focused / error border-color in the component's own CSS;
+   this rule only owns the interpolation. Use a constant border-width across states so the tween
+   never shifts inner content. */
+.t-input {
+  transition: border-color 150ms ease-out;
+}
+.t-input.is-error {
+  /* The fade-out is slower than the hover tween (matches the message fade). */
+  transition: border-color var(--revert-dur, 280ms) ease-out;
+}
+
+/* Error message reveal. Visibility is delayed by --revert-dur on hide so the message stays painted
+   for the full opacity fade-out. Entering .is-error drops the delay to 0. */
+.t-error-msg {
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity    var(--revert-dur, 280ms) ease-out,
+    visibility 0s linear var(--revert-dur, 280ms);
+}
+.t-input-wrap.is-error .t-error-msg {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity    var(--revert-dur, 280ms) ease-out,
+    visibility 0s linear 0s;
+}
+
+/* Multi-segment keyframe with per-stop easing so each leg follows its own cubic-bezier. The
+   %-stops are cumulative durations as a fraction of the total (80, 60, 80, 60 = 280ms): 28.57%,
+   57.14%, 78.57%, 100%. Recompute if any segment duration changes. */
+/* Any element can shake: `.is-shaking` is what `useErrorShake` / `useShakeOnChange` add, so the
+   control a form hands over does not need `.t-input`. */
+.is-shaking {
+  will-change: transform;
+  animation: t-input-shake calc(
+      var(--shake-dur-a) * 2 + var(--shake-dur-b) * 2
+    ) linear;
+}
+@keyframes t-input-shake {
+  0%      { transform: translateX(0);                                 animation-timing-function: var(--shake-ease); }
+  28.57%  { transform: translateX(var(--shake-distance));             animation-timing-function: var(--shake-ease); }
+  57.14%  { transform: translateX(calc(var(--shake-distance) * -1)); animation-timing-function: var(--shake-ease); }
+  78.57%  { transform: translateX(var(--shake-overshoot));            animation-timing-function: var(--shake-ease); }
+  100%    { transform: translateX(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-input,
+  .is-shaking { animation: none !important; transform: none !important; }
+}

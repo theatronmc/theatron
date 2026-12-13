@@ -1,0 +1,17 @@
+id: map
+name: Map
+version: ${version}
+main: com.apeyron.theatron.module.map.MapModule
+api: 1
+requires-modules: [world]
+soft-depends-modules: []
+requires-plugins: []
+soft-depends-plugins: [dynmap]
+requires-providers:
+  - capability: dynmap.api.v3
+    candidates: [dynmap]
+    recommended: dynmap
+provides: [map]
+minecraft-versions: ["${minecraftVersion}"]
+target: ${target}
+hot-unload: false

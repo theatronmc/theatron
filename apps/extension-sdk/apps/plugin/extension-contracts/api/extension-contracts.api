@@ -1,0 +1,2538 @@
+public final class com/apeyron/theatron/api/Capability : java/lang/Record {
+	public fun <init> (Ljava/lang/String;Ljava/lang/Class;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun id ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+	public fun type ()Ljava/lang/Class;
+}
+
+public abstract interface class com/apeyron/theatron/api/Registration : java/lang/AutoCloseable {
+	public abstract fun close ()V
+}
+
+public final class com/apeyron/theatron/api/ability/AbilityCausation : java/lang/Record {
+	public static final field MAX_DEPTH I
+	public fun <init> (Ljava/util/UUID;ILjava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;)V
+	public fun <init> (Ljava/util/UUID;ILjava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/List;)V
+	public fun ability ()Ljava/util/Optional;
+	public fun admitting (Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/util/Optional;)Lcom/apeyron/theatron/api/ability/AbilityCausation;
+	public fun binding ()Ljava/util/Optional;
+	public fun chainId ()Ljava/util/UUID;
+	public static fun current ()Ljava/util/Optional;
+	public fun depth ()I
+	public fun descendsFrom (Ljava/lang/String;)Z
+	public final fun equals (Ljava/lang/Object;)Z
+	public fun generate (Ljava/lang/String;)Ljava/util/Optional;
+	public fun generated ()Z
+	public fun generators ()Ljava/util/List;
+	public final fun hashCode ()I
+	public fun item ()Ljava/util/Optional;
+	public static fun root (Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/util/Optional;)Lcom/apeyron/theatron/api/ability/AbilityCausation;
+	public final fun toString ()Ljava/lang/String;
+	public static fun within (Lcom/apeyron/theatron/api/ability/AbilityCausation;Ljava/util/function/Supplier;)Ljava/lang/Object;
+}
+
+public final class com/apeyron/theatron/api/ability/AbilityOutcome : java/lang/Enum {
+	public static final field APPLIED Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public static final field CANCELLED Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public static final field DENIED Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public static final field FAILED Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public static final field INSUFFICIENT_RESOURCE Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public static final field NO_ELIGIBLE_TARGET Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public static final field PARTIAL Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public static final field STALE Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public fun code ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public static fun values ()[Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+}
+
+public abstract interface class com/apeyron/theatron/api/audience/AudienceExtensionContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun display (Ljava/util/UUID;Ljava/lang/String;)Lcom/apeyron/theatron/api/Registration;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/CustomBlockEventsContract {
+	public static final field BINDING_ID Ljava/util/regex/Pattern;
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field STATE_ID Ljava/util/regex/Pattern;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun subscribe (Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Kind;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/util/function/Consumer;)Lcom/apeyron/theatron/api/Registration;
+}
+
+public final class com/apeyron/theatron/api/content/CustomBlockEventsContract$Click : java/lang/Enum {
+	public static final field LEFT Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Click;
+	public static final field RIGHT Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Click;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Click;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Click;
+}
+
+public final class com/apeyron/theatron/api/content/CustomBlockEventsContract$Hand : java/lang/Enum {
+	public static final field MAIN Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Hand;
+	public static final field OFF Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Hand;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Hand;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Hand;
+}
+
+public final class com/apeyron/theatron/api/content/CustomBlockEventsContract$Interaction : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Hand;Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Click;ZLjava/lang/String;)V
+	public fun bindingId ()Ljava/lang/String;
+	public fun click ()Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Click;
+	public final fun equals (Ljava/lang/Object;)Z
+	public fun hand ()Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Hand;
+	public final fun hashCode ()I
+	public fun sneaking ()Z
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/CustomBlockEventsContract$Kind : java/lang/Enum {
+	public static final field BREAK Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Kind;
+	public static final field INTERACT Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Kind;
+	public static final field PLACE Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Kind;
+	public static final field STATE_CHANGED Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Kind;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Kind;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Kind;
+}
+
+public final class com/apeyron/theatron/api/content/CustomBlockEventsContract$Occurrence : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Kind;Lcom/apeyron/theatron/api/content/CustomBlockReference;Ljava/util/Optional;Ljava/util/Optional;)V
+	public fun <init> (Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Kind;Lcom/apeyron/theatron/api/content/CustomBlockReference;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;)V
+	public fun block ()Lcom/apeyron/theatron/api/content/CustomBlockReference;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun interaction ()Ljava/util/Optional;
+	public fun kind ()Lcom/apeyron/theatron/api/content/CustomBlockEventsContract$Kind;
+	public fun playerId ()Ljava/util/Optional;
+	public fun stateChange ()Ljava/util/Optional;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/CustomBlockEventsContract$StateChange : java/lang/Record {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/Optional;)V
+	public fun bindingId ()Ljava/util/Optional;
+	public fun current ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun previous ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/CustomBlockReadContract : com/apeyron/theatron/extensions/sdk/runtime/ReadOnlyModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun at (Lcom/apeyron/theatron/api/world/BlockPosition;)Ljava/util/Optional;
+	public abstract fun byRoot (Lcom/apeyron/theatron/api/world/BlockPosition;)Ljava/util/Optional;
+}
+
+public final class com/apeyron/theatron/api/content/CustomBlockReference : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/world/BlockPosition;Lcom/apeyron/theatron/api/world/BlockPosition;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;J)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun item ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun position ()Lcom/apeyron/theatron/api/world/BlockPosition;
+	public fun root ()Lcom/apeyron/theatron/api/world/BlockPosition;
+	public fun stateRevision ()J
+	public final fun toString ()Ljava/lang/String;
+	public fun worldId ()Ljava/util/UUID;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/CustomBlockStateContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field MAX_STATES I
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun change (Lcom/apeyron/theatron/api/content/CustomBlockStateContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/content/CustomBlockStateContract$Changed : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/util/Optional;Ljava/util/Optional;Ljava/lang/String;)V
+	public fun block ()Ljava/util/Optional;
+	public fun detail ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun outcome ()Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public static fun refused (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/lang/String;)Lcom/apeyron/theatron/api/content/CustomBlockStateContract$Changed;
+	public fun state ()Ljava/util/Optional;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/CustomBlockStateContract$Mode : java/lang/Enum {
+	public static final field SET Lcom/apeyron/theatron/api/content/CustomBlockStateContract$Mode;
+	public static final field TOGGLE Lcom/apeyron/theatron/api/content/CustomBlockStateContract$Mode;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/CustomBlockStateContract$Mode;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/CustomBlockStateContract$Mode;
+}
+
+public final class com/apeyron/theatron/api/content/CustomBlockStateContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/world/BlockPosition;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;JLcom/apeyron/theatron/api/content/CustomBlockStateContract$Mode;Ljava/lang/String;Ljava/util/Optional;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public fun expectedRevision ()J
+	public final fun hashCode ()I
+	public fun item ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun mode ()Lcom/apeyron/theatron/api/content/CustomBlockStateContract$Mode;
+	public fun other ()Ljava/util/Optional;
+	public fun playerId ()Ljava/util/UUID;
+	public fun root ()Lcom/apeyron/theatron/api/world/BlockPosition;
+	public static fun set (Ljava/util/UUID;Lcom/apeyron/theatron/api/world/BlockPosition;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;JLjava/lang/String;)Lcom/apeyron/theatron/api/content/CustomBlockStateContract$Request;
+	public fun state ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+	public static fun toggle (Ljava/util/UUID;Lcom/apeyron/theatron/api/world/BlockPosition;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;JLjava/lang/String;Ljava/lang/String;)Lcom/apeyron/theatron/api/content/CustomBlockStateContract$Request;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/FurnitureBedContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field MAX_BEDS I
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun request (Lcom/apeyron/theatron/api/content/FurnitureBedContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/content/FurnitureBedContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/util/OptionalInt;)V
+	public fun bed ()Ljava/util/OptionalInt;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun instanceId ()Ljava/util/UUID;
+	public fun item ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/FurnitureBedContract$Rested : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/util/Optional;Ljava/util/OptionalInt;Ljava/util/Optional;Ljava/lang/String;)V
+	public fun bed ()Ljava/util/OptionalInt;
+	public fun detail ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public fun furniture ()Ljava/util/Optional;
+	public final fun hashCode ()I
+	public fun interactionId ()Ljava/util/Optional;
+	public fun outcome ()Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public static fun refused (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/lang/String;)Lcom/apeyron/theatron/api/content/FurnitureBedContract$Rested;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/FurnitureEventsContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field STATE_KEY Ljava/util/regex/Pattern;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun subscribe (Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Kind;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/util/function/Consumer;)Lcom/apeyron/theatron/api/Registration;
+}
+
+public final class com/apeyron/theatron/api/content/FurnitureEventsContract$Hand : java/lang/Enum {
+	public static final field MAIN Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Hand;
+	public static final field OFF Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Hand;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Hand;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Hand;
+}
+
+public final class com/apeyron/theatron/api/content/FurnitureEventsContract$Interaction : java/lang/Record {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Origin;Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Hand;Z)V
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Origin;Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Hand;ZLjava/util/Optional;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public fun hand ()Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Hand;
+	public final fun hashCode ()I
+	public fun interactionId ()Ljava/util/UUID;
+	public fun origin ()Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Origin;
+	public fun sneaking ()Z
+	public fun state ()Ljava/util/Optional;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/FurnitureEventsContract$Kind : java/lang/Enum {
+	public static final field BED_ENTERED Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Kind;
+	public static final field BED_LEFT Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Kind;
+	public static final field INTERACTED Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Kind;
+	public static final field PLACED Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Kind;
+	public static final field REMOVED Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Kind;
+	public static final field SEATED Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Kind;
+	public static final field STATE_CHANGED Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Kind;
+	public static final field STOOD_UP Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Kind;
+	public fun leaving ()Z
+	public fun occupancy ()Z
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Kind;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Kind;
+}
+
+public final class com/apeyron/theatron/api/content/FurnitureEventsContract$Occupancy : java/lang/Record {
+	public fun <init> (Ljava/util/UUID;ILjava/util/Optional;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun interactionId ()Ljava/util/UUID;
+	public fun reason ()Ljava/util/Optional;
+	public fun spot ()I
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/FurnitureEventsContract$Occurrence : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Kind;Lcom/apeyron/theatron/api/content/FurnitureReference;Ljava/util/Optional;Ljava/util/Optional;)V
+	public fun <init> (Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Kind;Lcom/apeyron/theatron/api/content/FurnitureReference;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;)V
+	public fun <init> (Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Kind;Lcom/apeyron/theatron/api/content/FurnitureReference;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public fun furniture ()Lcom/apeyron/theatron/api/content/FurnitureReference;
+	public final fun hashCode ()I
+	public fun interaction ()Ljava/util/Optional;
+	public fun kind ()Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Kind;
+	public fun occupancy ()Ljava/util/Optional;
+	public fun playerId ()Ljava/util/Optional;
+	public fun stateChange ()Ljava/util/Optional;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/FurnitureEventsContract$Origin : java/lang/Enum {
+	public static final field BARRIER Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Origin;
+	public static final field HITBOX Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Origin;
+	public static final field REQUEST Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Origin;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Origin;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Origin;
+}
+
+public final class com/apeyron/theatron/api/content/FurnitureEventsContract$Release : java/lang/Enum {
+	public static final field DAMAGED Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Release;
+	public static final field DIED Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Release;
+	public static final field FURNITURE_GONE Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Release;
+	public static final field LEFT Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Release;
+	public static final field MORNING Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Release;
+	public static final field MOVED Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Release;
+	public static final field QUIT Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Release;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Release;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/FurnitureEventsContract$Release;
+}
+
+public final class com/apeyron/theatron/api/content/FurnitureEventsContract$StateChange : java/lang/Record {
+	public fun <init> (Ljava/util/UUID;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public fun from ()Ljava/lang/String;
+	public final fun hashCode ()I
+	public fun interactionId ()Ljava/util/UUID;
+	public fun to ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/FurnitureInteractionContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun admit (Lcom/apeyron/theatron/api/content/FurnitureInteractionContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/content/FurnitureInteractionContract$Admitted : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/util/Optional;Ljava/util/Optional;Ljava/lang/String;)V
+	public fun detail ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public fun furniture ()Ljava/util/Optional;
+	public final fun hashCode ()I
+	public fun interactionId ()Ljava/util/Optional;
+	public fun outcome ()Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public static fun refused (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/lang/String;)Lcom/apeyron/theatron/api/content/FurnitureInteractionContract$Admitted;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/FurnitureInteractionContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun instanceId ()Ljava/util/UUID;
+	public fun item ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/FurnitureReadContract : com/apeyron/theatron/extensions/sdk/runtime/ReadOnlyModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun at (Lcom/apeyron/theatron/api/world/BlockPosition;)Ljava/util/Optional;
+	public abstract fun byInstance (Ljava/util/UUID;)Ljava/util/Optional;
+}
+
+public final class com/apeyron/theatron/api/content/FurnitureReference : java/lang/Record {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/world/BlockPosition;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;IJ)V
+	public fun anchor ()Lcom/apeyron/theatron/api/world/BlockPosition;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun instanceId ()Ljava/util/UUID;
+	public fun item ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun orientation ()I
+	public fun stateRevision ()J
+	public final fun toString ()Ljava/lang/String;
+	public fun worldId ()Ljava/util/UUID;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/FurnitureSeatContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field MAX_SEATS I
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun request (Lcom/apeyron/theatron/api/content/FurnitureSeatContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/content/FurnitureSeatContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/util/OptionalInt;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun instanceId ()Ljava/util/UUID;
+	public fun item ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun playerId ()Ljava/util/UUID;
+	public fun seat ()Ljava/util/OptionalInt;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/FurnitureSeatContract$Seated : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/util/Optional;Ljava/util/OptionalInt;Ljava/util/Optional;Ljava/lang/String;)V
+	public fun detail ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public fun furniture ()Ljava/util/Optional;
+	public final fun hashCode ()I
+	public fun interactionId ()Ljava/util/Optional;
+	public fun outcome ()Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public static fun refused (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/lang/String;)Lcom/apeyron/theatron/api/content/FurnitureSeatContract$Seated;
+	public fun seat ()Ljava/util/OptionalInt;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/FurnitureStorageContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field MAX_SLOTS I
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun open (Lcom/apeyron/theatron/api/content/FurnitureStorageContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/content/FurnitureStorageContract$Opened : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/OptionalInt;Ljava/util/OptionalInt;Ljava/lang/String;)V
+	public fun accepts ()Ljava/util/OptionalInt;
+	public fun detail ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public fun furniture ()Ljava/util/Optional;
+	public final fun hashCode ()I
+	public fun interactionId ()Ljava/util/Optional;
+	public fun outcome ()Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public static fun refused (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/lang/String;)Lcom/apeyron/theatron/api/content/FurnitureStorageContract$Opened;
+	public fun slots ()Ljava/util/OptionalInt;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/FurnitureStorageContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun instanceId ()Ljava/util/UUID;
+	public fun item ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/ItemBleedContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field MAX_DURATION_TICKS I
+	public static final field MIN_INTERVAL_TICKS I
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun bleed (Lcom/apeyron/theatron/api/content/ItemBleedContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/content/ItemBleedContract$Bled : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/ability/AbilityOutcome;ZLjava/lang/String;)V
+	public fun detail ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun outcome ()Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public fun refreshed ()Z
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/ItemBleedContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/util/UUID;DIILjava/lang/String;)V
+	public fun ability ()Ljava/lang/String;
+	public fun damage ()D
+	public fun durationTicks ()I
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun intervalTicks ()I
+	public fun item ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+	public fun victimId ()Ljava/util/UUID;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/ItemChargeContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun mutate (Lcom/apeyron/theatron/api/content/ItemChargeContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/content/ItemChargeContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/util/UUID;I)V
+	public fun delta ()I
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun item ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun playerId ()Ljava/util/UUID;
+	public fun sourceId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/ItemChargeContract$Result : java/lang/Enum {
+	public static final field APPLIED Lcom/apeyron/theatron/api/content/ItemChargeContract$Result;
+	public static final field DENIED Lcom/apeyron/theatron/api/content/ItemChargeContract$Result;
+	public static final field INCOMPATIBLE Lcom/apeyron/theatron/api/content/ItemChargeContract$Result;
+	public static final field INSUFFICIENT Lcom/apeyron/theatron/api/content/ItemChargeContract$Result;
+	public static final field STALE Lcom/apeyron/theatron/api/content/ItemChargeContract$Result;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/ItemChargeContract$Result;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/ItemChargeContract$Result;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/ItemComboContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field MAX_HITS I
+	public static final field MAX_WINDOW_TICKS I
+	public static final field MIN_HITS I
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun combo (Lcom/apeyron/theatron/api/content/ItemComboContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/content/ItemComboContract$Counted : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/ability/AbilityOutcome;IZLjava/lang/String;)V
+	public fun count ()I
+	public fun detail ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public fun finished ()Z
+	public final fun hashCode ()I
+	public fun outcome ()Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/ItemComboContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/util/UUID;IIDDLjava/lang/String;)V
+	public fun ability ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun hits ()I
+	public fun horizontal ()D
+	public fun item ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun playerId ()Ljava/util/UUID;
+	public fun targetId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+	public fun vertical ()D
+	public fun windowTicks ()I
+}
+
+public abstract interface class com/apeyron/theatron/api/content/ItemContainerContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun move (Lcom/apeyron/theatron/api/content/ItemContainerContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/content/ItemContainerContract$ContainerSlot : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/content/ItemContainerContract$Side;I)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun index ()I
+	public fun side ()Lcom/apeyron/theatron/api/content/ItemContainerContract$Side;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/ItemContainerContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/content/ItemContainerContract$ContainerSlot;Lcom/apeyron/theatron/api/content/ItemContainerContract$ContainerSlot;IJ)V
+	public fun amount ()I
+	public final fun equals (Ljava/lang/Object;)Z
+	public fun expectedRevision ()J
+	public fun from ()Lcom/apeyron/theatron/api/content/ItemContainerContract$ContainerSlot;
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public fun to ()Lcom/apeyron/theatron/api/content/ItemContainerContract$ContainerSlot;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/ItemContainerContract$Result : java/lang/Enum {
+	public static final field APPLIED Lcom/apeyron/theatron/api/content/ItemContainerContract$Result;
+	public static final field INSUFFICIENT Lcom/apeyron/theatron/api/content/ItemContainerContract$Result;
+	public static final field LIMIT Lcom/apeyron/theatron/api/content/ItemContainerContract$Result;
+	public static final field NO_SESSION Lcom/apeyron/theatron/api/content/ItemContainerContract$Result;
+	public static final field SLOT_UNAVAILABLE Lcom/apeyron/theatron/api/content/ItemContainerContract$Result;
+	public static final field STALE Lcom/apeyron/theatron/api/content/ItemContainerContract$Result;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/ItemContainerContract$Result;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/ItemContainerContract$Result;
+}
+
+public final class com/apeyron/theatron/api/content/ItemContainerContract$Side : java/lang/Enum {
+	public static final field CONTAINER Lcom/apeyron/theatron/api/content/ItemContainerContract$Side;
+	public static final field PLAYER Lcom/apeyron/theatron/api/content/ItemContainerContract$Side;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/ItemContainerContract$Side;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/ItemContainerContract$Side;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/ItemContainerReadContract : com/apeyron/theatron/extensions/sdk/runtime/ReadOnlyModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun containerRevision (Ljava/util/UUID;)Ljava/util/OptionalLong;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/ItemCooldownContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun setCooldown (Lcom/apeyron/theatron/api/content/ItemCooldownContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/content/ItemCooldownContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Lcom/apeyron/theatron/api/content/ItemCooldownKey;I)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun key ()Lcom/apeyron/theatron/api/content/ItemCooldownKey;
+	public fun playerId ()Ljava/util/UUID;
+	public fun ticks ()I
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/ItemCooldownContract$Result : java/lang/Enum {
+	public static final field APPLIED Lcom/apeyron/theatron/api/content/ItemCooldownContract$Result;
+	public static final field ITEM_UNAVAILABLE Lcom/apeyron/theatron/api/content/ItemCooldownContract$Result;
+	public static final field PLAYER_UNAVAILABLE Lcom/apeyron/theatron/api/content/ItemCooldownContract$Result;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/ItemCooldownContract$Result;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/ItemCooldownContract$Result;
+}
+
+public final class com/apeyron/theatron/api/content/ItemCooldownKey : java/lang/Record {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/lang/String;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun item ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun name ()Ljava/lang/String;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/ItemEventsContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun subscribe (Lcom/apeyron/theatron/api/content/ItemEventsContract$Kind;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/util/function/Consumer;)Lcom/apeyron/theatron/api/Registration;
+}
+
+public final class com/apeyron/theatron/api/content/ItemEventsContract$Air : java/lang/Record, com/apeyron/theatron/api/content/ItemEventsContract$Target {
+	public fun <init> (Lcom/apeyron/theatron/api/world/WorldLocation;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun origin ()Lcom/apeyron/theatron/api/world/WorldLocation;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/ItemEventsContract$Block : java/lang/Record, com/apeyron/theatron/api/content/ItemEventsContract$Target {
+	public fun <init> (Lcom/apeyron/theatron/api/world/BlockPosition;Ljava/lang/String;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun material ()Ljava/lang/String;
+	public fun position ()Lcom/apeyron/theatron/api/world/BlockPosition;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/ItemEventsContract$Button : java/lang/Enum {
+	public static final field LEFT Lcom/apeyron/theatron/api/content/ItemEventsContract$Button;
+	public static final field RIGHT Lcom/apeyron/theatron/api/content/ItemEventsContract$Button;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/ItemEventsContract$Button;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/ItemEventsContract$Button;
+}
+
+public final class com/apeyron/theatron/api/content/ItemEventsContract$Entity : java/lang/Record, com/apeyron/theatron/api/content/ItemEventsContract$Target {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/world/WorldLocation;Z)V
+	public fun entityId ()Ljava/util/UUID;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun living ()Z
+	public fun location ()Lcom/apeyron/theatron/api/world/WorldLocation;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/ItemEventsContract$Kind : java/lang/Enum {
+	public static final field BREAK Lcom/apeyron/theatron/api/content/ItemEventsContract$Kind;
+	public static final field CONSUME Lcom/apeyron/theatron/api/content/ItemEventsContract$Kind;
+	public static final field DROP Lcom/apeyron/theatron/api/content/ItemEventsContract$Kind;
+	public static final field EQUIP Lcom/apeyron/theatron/api/content/ItemEventsContract$Kind;
+	public static final field HIT Lcom/apeyron/theatron/api/content/ItemEventsContract$Kind;
+	public static final field INTERACT Lcom/apeyron/theatron/api/content/ItemEventsContract$Kind;
+	public static final field KILL Lcom/apeyron/theatron/api/content/ItemEventsContract$Kind;
+	public static final field PICKUP Lcom/apeyron/theatron/api/content/ItemEventsContract$Kind;
+	public static final field PLACE Lcom/apeyron/theatron/api/content/ItemEventsContract$Kind;
+	public static final field PROJECTILE_HIT Lcom/apeyron/theatron/api/content/ItemEventsContract$Kind;
+	public static final field UNEQUIP Lcom/apeyron/theatron/api/content/ItemEventsContract$Kind;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/ItemEventsContract$Kind;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/ItemEventsContract$Kind;
+}
+
+public final class com/apeyron/theatron/api/content/ItemEventsContract$Occurrence : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/content/ItemEventsContract$Kind;Ljava/util/UUID;Lcom/apeyron/theatron/api/content/ItemReadContract$Snapshot;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Lcom/apeyron/theatron/api/world/WorldLocation;)V
+	public fun <init> (Lcom/apeyron/theatron/api/content/ItemEventsContract$Kind;Ljava/util/UUID;Lcom/apeyron/theatron/api/content/ItemReadContract$Snapshot;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Lcom/apeyron/theatron/api/world/WorldLocation;Ljava/util/Optional;)V
+	public fun <init> (Lcom/apeyron/theatron/api/content/ItemEventsContract$Kind;Ljava/util/UUID;Lcom/apeyron/theatron/api/content/ItemReadContract$Snapshot;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Lcom/apeyron/theatron/api/world/WorldLocation;Ljava/util/Optional;Ljava/util/OptionalDouble;)V
+	public fun <init> (Lcom/apeyron/theatron/api/content/ItemEventsContract$Kind;Ljava/util/UUID;Lcom/apeyron/theatron/api/content/ItemReadContract$Snapshot;Ljava/util/Optional;Ljava/util/Optional;Ljava/util/Optional;Lcom/apeyron/theatron/api/world/WorldLocation;Ljava/util/Optional;Ljava/util/OptionalDouble;Ljava/util/Optional;)V
+	public fun actionLocation ()Lcom/apeyron/theatron/api/world/WorldLocation;
+	public fun button ()Ljava/util/Optional;
+	public fun causation ()Ljava/util/Optional;
+	public fun damage ()Ljava/util/OptionalDouble;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun item ()Lcom/apeyron/theatron/api/content/ItemReadContract$Snapshot;
+	public fun kind ()Lcom/apeyron/theatron/api/content/ItemEventsContract$Kind;
+	public fun playerId ()Ljava/util/UUID;
+	public fun slot ()Ljava/util/Optional;
+	public fun sourceId ()Ljava/util/Optional;
+	public fun target ()Ljava/util/Optional;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/ItemEventsContract$Slot : java/lang/Enum {
+	public static final field CHEST Lcom/apeyron/theatron/api/content/ItemEventsContract$Slot;
+	public static final field FEET Lcom/apeyron/theatron/api/content/ItemEventsContract$Slot;
+	public static final field HEAD Lcom/apeyron/theatron/api/content/ItemEventsContract$Slot;
+	public static final field LEGS Lcom/apeyron/theatron/api/content/ItemEventsContract$Slot;
+	public static final field MAIN_HAND Lcom/apeyron/theatron/api/content/ItemEventsContract$Slot;
+	public static final field OFF_HAND Lcom/apeyron/theatron/api/content/ItemEventsContract$Slot;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/ItemEventsContract$Slot;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/ItemEventsContract$Slot;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/ItemEventsContract$Target {
+}
+
+public abstract interface class com/apeyron/theatron/api/content/ItemExperienceContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field POINTS_PER_BOTTLE I
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun bottle (Lcom/apeyron/theatron/api/content/ItemExperienceContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/content/ItemExperienceContract$Bottled : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/lang/String;)V
+	public fun detail ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun outcome ()Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/ItemExperienceContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/util/UUID;III)V
+	public fun bottles ()I
+	public fun durability ()I
+	public final fun equals (Ljava/lang/Object;)Z
+	public fun experience ()I
+	public final fun hashCode ()I
+	public fun item ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun playerId ()Ljava/util/UUID;
+	public fun sourceId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/ItemExplosiveContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field MAX_CHARGES I
+	public static final field MAX_FLIGHT_TICKS I
+	public static final field MAX_SPEED D
+	public static final field MIN_SPEED D
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun launch (Lcom/apeyron/theatron/api/content/ItemExplosiveContract$Launch;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/content/ItemExplosiveContract$Launch : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/util/UUID;Lcom/apeyron/theatron/api/world/ExplosiveProjectile;DDZILjava/lang/String;)V
+	public fun ability ()Ljava/lang/String;
+	public fun charges ()I
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun item ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun kind ()Lcom/apeyron/theatron/api/world/ExplosiveProjectile;
+	public fun playerId ()Ljava/util/UUID;
+	public fun power ()D
+	public fun sourceId ()Ljava/util/UUID;
+	public fun speed ()D
+	public fun terrain ()Z
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/ItemExplosiveContract$Launched : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/lang/String;)V
+	public fun detail ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun outcome ()Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/ItemInteractionContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun submit (Lcom/apeyron/theatron/api/content/ItemInteractionContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/content/ItemInteractionContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/lang/String;Ljava/util/UUID;)V
+	public fun bindingId ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun item ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun playerId ()Ljava/util/UUID;
+	public fun sourceId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/ItemInteractionContract$Result : java/lang/Enum {
+	public static final field ADMITTED Lcom/apeyron/theatron/api/content/ItemInteractionContract$Result;
+	public static final field COOLDOWN Lcom/apeyron/theatron/api/content/ItemInteractionContract$Result;
+	public static final field INCOMPATIBLE Lcom/apeyron/theatron/api/content/ItemInteractionContract$Result;
+	public static final field LIMIT Lcom/apeyron/theatron/api/content/ItemInteractionContract$Result;
+	public static final field MISSING_BINDING Lcom/apeyron/theatron/api/content/ItemInteractionContract$Result;
+	public static final field PERMISSION Lcom/apeyron/theatron/api/content/ItemInteractionContract$Result;
+	public static final field REPLAY Lcom/apeyron/theatron/api/content/ItemInteractionContract$Result;
+	public static final field STALE_SOURCE Lcom/apeyron/theatron/api/content/ItemInteractionContract$Result;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/ItemInteractionContract$Result;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/ItemInteractionContract$Result;
+}
+
+public final class com/apeyron/theatron/api/content/ItemInteractionFilter : java/lang/Record {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun button ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public static fun fromJson (Lcom/google/gson/JsonObject;)Lcom/apeyron/theatron/api/content/ItemInteractionFilter;
+	public fun hand ()Ljava/lang/String;
+	public final fun hashCode ()I
+	public fun matches (Lcom/apeyron/theatron/api/content/ItemEventsContract$Occurrence;)Z
+	public fun target ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/ItemInventoryContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun inventory (Lcom/apeyron/theatron/api/content/ItemInventoryContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/content/ItemInventoryContract$Custom : java/lang/Record, com/apeyron/theatron/api/content/ItemInventoryContract$Selection {
+	public fun <init> (Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun item ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/ItemInventoryContract$Operation : java/lang/Enum {
+	public static final field GIVE Lcom/apeyron/theatron/api/content/ItemInventoryContract$Operation;
+	public static final field TAKE_AVAILABLE Lcom/apeyron/theatron/api/content/ItemInventoryContract$Operation;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/ItemInventoryContract$Operation;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/ItemInventoryContract$Operation;
+}
+
+public final class com/apeyron/theatron/api/content/ItemInventoryContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/content/ItemInventoryContract$Selection;ILcom/apeyron/theatron/api/content/ItemInventoryContract$Operation;)V
+	public fun amount ()I
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun operation ()Lcom/apeyron/theatron/api/content/ItemInventoryContract$Operation;
+	public fun playerId ()Ljava/util/UUID;
+	public fun selection ()Lcom/apeyron/theatron/api/content/ItemInventoryContract$Selection;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/ItemInventoryContract$Result : java/lang/Enum {
+	public static final field APPLIED Lcom/apeyron/theatron/api/content/ItemInventoryContract$Result;
+	public static final field INVALID_MATERIAL Lcom/apeyron/theatron/api/content/ItemInventoryContract$Result;
+	public static final field ITEM_UNAVAILABLE Lcom/apeyron/theatron/api/content/ItemInventoryContract$Result;
+	public static final field LIMIT Lcom/apeyron/theatron/api/content/ItemInventoryContract$Result;
+	public static final field PLAYER_UNAVAILABLE Lcom/apeyron/theatron/api/content/ItemInventoryContract$Result;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/ItemInventoryContract$Result;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/ItemInventoryContract$Result;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/ItemInventoryContract$Selection {
+}
+
+public final class com/apeyron/theatron/api/content/ItemInventoryContract$Vanilla : java/lang/Record, com/apeyron/theatron/api/content/ItemInventoryContract$Selection {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun material ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/ItemObservation {
+	public static final field TYPE_ID Ljava/lang/String;
+	public static fun event (Lcom/apeyron/theatron/api/content/ItemEventsContract$Occurrence;)Lcom/apeyron/theatron/extensions/sdk/runtime/EventOccurrence;
+	public static fun schema ()Lcom/google/gson/JsonObject;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/ItemProjectileContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun launch (Lcom/apeyron/theatron/api/content/ItemProjectileContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/content/ItemProjectileContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/lang/String;D)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun item ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun playerId ()Ljava/util/UUID;
+	public fun projectile ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+	public fun velocity ()D
+}
+
+public final class com/apeyron/theatron/api/content/ItemProjectileContract$Result : java/lang/Enum {
+	public static final field DISPATCHED Lcom/apeyron/theatron/api/content/ItemProjectileContract$Result;
+	public static final field ITEM_UNAVAILABLE Lcom/apeyron/theatron/api/content/ItemProjectileContract$Result;
+	public static final field LAUNCH_REJECTED Lcom/apeyron/theatron/api/content/ItemProjectileContract$Result;
+	public static final field LIMIT Lcom/apeyron/theatron/api/content/ItemProjectileContract$Result;
+	public static final field PLAYER_UNAVAILABLE Lcom/apeyron/theatron/api/content/ItemProjectileContract$Result;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/ItemProjectileContract$Result;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/ItemProjectileContract$Result;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/ItemReadContract : com/apeyron/theatron/extensions/sdk/runtime/ReadOnlyModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field ITEM_KIND Ljava/lang/String;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun cooldownReady (Lcom/apeyron/theatron/api/content/ItemCooldownKey;)Z
+	public abstract fun read (Ljava/util/UUID;Lcom/apeyron/theatron/api/content/ItemReadContract$Hand;)Ljava/util/Optional;
+}
+
+public final class com/apeyron/theatron/api/content/ItemReadContract$Hand : java/lang/Enum {
+	public static final field MAIN Lcom/apeyron/theatron/api/content/ItemReadContract$Hand;
+	public static final field OFF Lcom/apeyron/theatron/api/content/ItemReadContract$Hand;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/content/ItemReadContract$Hand;
+	public static fun values ()[Lcom/apeyron/theatron/api/content/ItemReadContract$Hand;
+}
+
+public final class com/apeyron/theatron/api/content/ItemReadContract$Snapshot : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/lang/String;ILjava/lang/String;)V
+	public fun amount ()I
+	public fun deploymentId ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun item ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun material ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/content/ItemThrustContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field MAX_TICKS I
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun charge (Lcom/apeyron/theatron/api/content/ItemThrustContract$Charge;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+	public abstract fun release (Lcom/apeyron/theatron/api/content/ItemThrustContract$Release;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/content/ItemThrustContract$Charge : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/util/UUID;IDI)V
+	public fun chargeTicks ()I
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun item ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun maximumHoldTicks ()I
+	public fun minimumCharge ()D
+	public fun playerId ()Ljava/util/UUID;
+	public fun sourceId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/ItemThrustContract$Charged : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/ability/AbilityOutcome;ZLjava/lang/String;)V
+	public fun detail ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun outcome ()Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public fun started ()Z
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/ItemThrustContract$Release : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/util/UUID;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun item ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun playerId ()Ljava/util/UUID;
+	public fun sourceId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/content/ItemThrustContract$Released : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/util/OptionalDouble;Ljava/lang/String;)V
+	public fun charge ()Ljava/util/OptionalDouble;
+	public fun detail ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun outcome ()Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/conversation/ConversationEffectsContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field CONVERSATION_KIND Ljava/lang/String;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun submit (Lcom/apeyron/theatron/api/conversation/ConversationEffectsContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/conversation/ConversationEffectsContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/lang/String;Ljava/lang/String;Lcom/apeyron/theatron/api/world/WorldLocation;)V
+	public fun anchorKey ()Ljava/lang/String;
+	public fun conversation ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun location ()Lcom/apeyron/theatron/api/world/WorldLocation;
+	public fun playerId ()Ljava/util/UUID;
+	public fun speaker ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/conversation/ConversationEffectsContract$Result : java/lang/Enum {
+	public static final field COMPLETED Lcom/apeyron/theatron/api/conversation/ConversationEffectsContract$Result;
+	public static final field INTERRUPTED Lcom/apeyron/theatron/api/conversation/ConversationEffectsContract$Result;
+	public static final field REJECTED Lcom/apeyron/theatron/api/conversation/ConversationEffectsContract$Result;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/conversation/ConversationEffectsContract$Result;
+	public static fun values ()[Lcom/apeyron/theatron/api/conversation/ConversationEffectsContract$Result;
+}
+
+public abstract interface class com/apeyron/theatron/api/flow/BlockEventsExtensionContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun subscribe (Lcom/apeyron/theatron/api/flow/BlockEventsExtensionContract$Kind;Ljava/util/function/Consumer;)Lcom/apeyron/theatron/api/Registration;
+}
+
+public final class com/apeyron/theatron/api/flow/BlockEventsExtensionContract$Kind : java/lang/Enum {
+	public static final field BREAK Lcom/apeyron/theatron/api/flow/BlockEventsExtensionContract$Kind;
+	public static final field LEFT_CLICK Lcom/apeyron/theatron/api/flow/BlockEventsExtensionContract$Kind;
+	public static final field PLACE Lcom/apeyron/theatron/api/flow/BlockEventsExtensionContract$Kind;
+	public static final field RIGHT_CLICK Lcom/apeyron/theatron/api/flow/BlockEventsExtensionContract$Kind;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/flow/BlockEventsExtensionContract$Kind;
+	public static fun values ()[Lcom/apeyron/theatron/api/flow/BlockEventsExtensionContract$Kind;
+}
+
+public final class com/apeyron/theatron/api/flow/BlockEventsExtensionContract$Occurrence : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/flow/BlockEventsExtensionContract$Kind;Ljava/util/UUID;Ljava/lang/String;Lcom/apeyron/theatron/api/world/BlockPosition;)V
+	public fun blockKey ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun kind ()Lcom/apeyron/theatron/api/flow/BlockEventsExtensionContract$Kind;
+	public fun playerId ()Ljava/util/UUID;
+	public fun position ()Lcom/apeyron/theatron/api/world/BlockPosition;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/flow/FlowExtensionContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun message (Ljava/util/UUID;Ljava/lang/String;)V
+	public abstract fun onJoin (Ljava/util/function/BiConsumer;)Lcom/apeyron/theatron/api/Registration;
+}
+
+public abstract interface class com/apeyron/theatron/api/flow/FlowInvocationContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public fun eventEntry (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public fun invoke (Ljava/lang/String;Ljava/lang/String;Lcom/apeyron/theatron/extensions/sdk/runtime/EventOccurrence;)Ljava/util/concurrent/CompletionStage;
+	public abstract fun invoke (Ljava/lang/String;Ljava/lang/String;Lcom/apeyron/theatron/extensions/sdk/runtime/EventOccurrence;Lcom/apeyron/theatron/extensions/sdk/host/InvocationJournal;)Ljava/util/concurrent/CompletionStage;
+}
+
+public final class com/apeyron/theatron/api/flow/FlowInvocationContract$Result : java/lang/Enum {
+	public static final field COMPLETED Lcom/apeyron/theatron/api/flow/FlowInvocationContract$Result;
+	public static final field FAILED Lcom/apeyron/theatron/api/flow/FlowInvocationContract$Result;
+	public static final field REFUSED Lcom/apeyron/theatron/api/flow/FlowInvocationContract$Result;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/flow/FlowInvocationContract$Result;
+	public static fun values ()[Lcom/apeyron/theatron/api/flow/FlowInvocationContract$Result;
+}
+
+public final class com/apeyron/theatron/api/flow/GameplayEventData {
+	public static final field TYPE_ID Ljava/lang/String;
+	public static fun capture (Ljava/util/Map;Lcom/apeyron/theatron/api/world/WorldLocation;)Lcom/google/gson/JsonObject;
+	public static fun read (Lcom/google/gson/JsonObject;Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public static fun schema ()Lcom/google/gson/JsonObject;
+}
+
+public abstract interface class com/apeyron/theatron/api/gesture/GestureEffectsContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field MAX_LOOP_SECONDS I
+	public static final field NPC_KIND Ljava/lang/String;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun play (Lcom/apeyron/theatron/api/gesture/GestureEffectsContract$Request;)V
+}
+
+public final class com/apeyron/theatron/api/gesture/GestureEffectsContract$Audience : java/lang/Enum {
+	public static final field NEARBY Lcom/apeyron/theatron/api/gesture/GestureEffectsContract$Audience;
+	public static final field PRIVATE Lcom/apeyron/theatron/api/gesture/GestureEffectsContract$Audience;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/gesture/GestureEffectsContract$Audience;
+	public static fun values ()[Lcom/apeyron/theatron/api/gesture/GestureEffectsContract$Audience;
+}
+
+public final class com/apeyron/theatron/api/gesture/GestureEffectsContract$Mode : java/lang/Enum {
+	public static final field LOOP Lcom/apeyron/theatron/api/gesture/GestureEffectsContract$Mode;
+	public static final field ONCE Lcom/apeyron/theatron/api/gesture/GestureEffectsContract$Mode;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/gesture/GestureEffectsContract$Mode;
+	public static fun values ()[Lcom/apeyron/theatron/api/gesture/GestureEffectsContract$Mode;
+}
+
+public final class com/apeyron/theatron/api/gesture/GestureEffectsContract$Playback : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/gesture/GestureEffectsContract$Mode;I)V
+	public fun durationSeconds ()I
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public static fun loop (I)Lcom/apeyron/theatron/api/gesture/GestureEffectsContract$Playback;
+	public fun mode ()Lcom/apeyron/theatron/api/gesture/GestureEffectsContract$Mode;
+	public static fun once ()Lcom/apeyron/theatron/api/gesture/GestureEffectsContract$Playback;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/gesture/GestureEffectsContract$Request : java/lang/Record {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/lang/String;Lcom/apeyron/theatron/api/gesture/GestureEffectsContract$Audience;Lcom/apeyron/theatron/api/gesture/GestureEffectsContract$Playback;)V
+	public fun audience ()Lcom/apeyron/theatron/api/gesture/GestureEffectsContract$Audience;
+	public fun clip ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun npc ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun playback ()Lcom/apeyron/theatron/api/gesture/GestureEffectsContract$Playback;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/gesture/GestureIds {
+	public static final field TALK Ljava/lang/String;
+	public static fun isBundledAsset (Ljava/lang/String;)Z
+	public static fun isValid (Ljava/lang/String;)Z
+}
+
+public abstract interface class com/apeyron/theatron/api/npc/NpcEffectsContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field NPC_KIND Ljava/lang/String;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun submit (Lcom/apeyron/theatron/api/npc/NpcEffectsContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/npc/NpcEffectsContract$Animation : java/lang/Record, com/apeyron/theatron/api/npc/NpcEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Lcom/apeyron/theatron/api/npc/NpcEffectsContract$AnimationOperation;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun npc ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun operation ()Lcom/apeyron/theatron/api/npc/NpcEffectsContract$AnimationOperation;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/npc/NpcEffectsContract$AnimationOperation : java/lang/Enum {
+	public static final field CROUCH Lcom/apeyron/theatron/api/npc/NpcEffectsContract$AnimationOperation;
+	public static final field HURT_REACTION Lcom/apeyron/theatron/api/npc/NpcEffectsContract$AnimationOperation;
+	public static final field JUMP Lcom/apeyron/theatron/api/npc/NpcEffectsContract$AnimationOperation;
+	public static final field SLEEP Lcom/apeyron/theatron/api/npc/NpcEffectsContract$AnimationOperation;
+	public static final field STAND Lcom/apeyron/theatron/api/npc/NpcEffectsContract$AnimationOperation;
+	public static final field SWING_MAIN Lcom/apeyron/theatron/api/npc/NpcEffectsContract$AnimationOperation;
+	public static final field SWING_OFFHAND Lcom/apeyron/theatron/api/npc/NpcEffectsContract$AnimationOperation;
+	public static final field WAKE Lcom/apeyron/theatron/api/npc/NpcEffectsContract$AnimationOperation;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/npc/NpcEffectsContract$AnimationOperation;
+	public static fun values ()[Lcom/apeyron/theatron/api/npc/NpcEffectsContract$AnimationOperation;
+}
+
+public final class com/apeyron/theatron/api/npc/NpcEffectsContract$Combat : java/lang/Record, com/apeyron/theatron/api/npc/NpcEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;ZD)V
+	public fun attack ()Z
+	public fun chaseDistance ()D
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun npc ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/npc/NpcEffectsContract$Movement : java/lang/Record, com/apeyron/theatron/api/npc/NpcEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Lcom/apeyron/theatron/api/npc/NpcEffectsContract$MovementOperation;D)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun npc ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun operation ()Lcom/apeyron/theatron/api/npc/NpcEffectsContract$MovementOperation;
+	public fun playerId ()Ljava/util/UUID;
+	public fun stopDistance ()D
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/npc/NpcEffectsContract$MovementOperation : java/lang/Enum {
+	public static final field FOLLOW_PLAYER Lcom/apeyron/theatron/api/npc/NpcEffectsContract$MovementOperation;
+	public static final field REACH_PLAYER Lcom/apeyron/theatron/api/npc/NpcEffectsContract$MovementOperation;
+	public static final field STOP Lcom/apeyron/theatron/api/npc/NpcEffectsContract$MovementOperation;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/npc/NpcEffectsContract$MovementOperation;
+	public static fun values ()[Lcom/apeyron/theatron/api/npc/NpcEffectsContract$MovementOperation;
+}
+
+public final class com/apeyron/theatron/api/npc/NpcEffectsContract$Presence : java/lang/Record, com/apeyron/theatron/api/npc/NpcEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Lcom/apeyron/theatron/api/npc/NpcEffectsContract$PresenceOperation;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun npc ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun operation ()Lcom/apeyron/theatron/api/npc/NpcEffectsContract$PresenceOperation;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/npc/NpcEffectsContract$PresenceOperation : java/lang/Enum {
+	public static final field HIDE Lcom/apeyron/theatron/api/npc/NpcEffectsContract$PresenceOperation;
+	public static final field SHOW Lcom/apeyron/theatron/api/npc/NpcEffectsContract$PresenceOperation;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/npc/NpcEffectsContract$PresenceOperation;
+	public static fun values ()[Lcom/apeyron/theatron/api/npc/NpcEffectsContract$PresenceOperation;
+}
+
+public final class com/apeyron/theatron/api/npc/NpcEffectsContract$Rename : java/lang/Record, com/apeyron/theatron/api/npc/NpcEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/lang/String;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun name ()Ljava/lang/String;
+	public fun npc ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/npc/NpcEffectsContract$Request : com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public abstract fun npc ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+}
+
+public final class com/apeyron/theatron/api/npc/NpcEffectsContract$Result : java/lang/Enum {
+	public static final field APPLIED Lcom/apeyron/theatron/api/npc/NpcEffectsContract$Result;
+	public static final field REJECTED Lcom/apeyron/theatron/api/npc/NpcEffectsContract$Result;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/npc/NpcEffectsContract$Result;
+	public static fun values ()[Lcom/apeyron/theatron/api/npc/NpcEffectsContract$Result;
+}
+
+public final class com/apeyron/theatron/api/npc/NpcEffectsContract$Teleport : java/lang/Record, com/apeyron/theatron/api/npc/NpcEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Lcom/apeyron/theatron/api/world/WorldLocation;)V
+	public fun destination ()Lcom/apeyron/theatron/api/world/WorldLocation;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun npc ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/npc/NpcEffectsContract$TeleportPoint : java/lang/Record, com/apeyron/theatron/api/npc/NpcEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun npc ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun playerId ()Ljava/util/UUID;
+	public fun point ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/player/PlayerEffectsContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun submit (Lcom/apeyron/theatron/api/player/PlayerEffectsContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$ActionBar : java/lang/Record, com/apeyron/theatron/api/player/PlayerEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Ljava/lang/String;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public fun text ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$Checkpoint : java/lang/Record, com/apeyron/theatron/api/player/PlayerEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public fun point ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$Command : java/lang/Record, com/apeyron/theatron/api/player/PlayerEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Ljava/lang/String;Z)V
+	public fun asConsole ()Z
+	public fun command ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$Experience : java/lang/Record, com/apeyron/theatron/api/player/PlayerEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/player/PlayerEffectsContract$ExperienceMode;I)V
+	public fun amount ()I
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun mode ()Lcom/apeyron/theatron/api/player/PlayerEffectsContract$ExperienceMode;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$ExperienceMode : java/lang/Enum {
+	public static final field LEVELS Lcom/apeyron/theatron/api/player/PlayerEffectsContract$ExperienceMode;
+	public static final field POINTS Lcom/apeyron/theatron/api/player/PlayerEffectsContract$ExperienceMode;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/player/PlayerEffectsContract$ExperienceMode;
+	public static fun values ()[Lcom/apeyron/theatron/api/player/PlayerEffectsContract$ExperienceMode;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$FormattedActionBar : java/lang/Record, com/apeyron/theatron/api/player/PlayerEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Ljava/lang/String;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public fun text ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$FormattedMessage : java/lang/Record, com/apeyron/theatron/api/player/PlayerEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Ljava/lang/String;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public fun text ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$Health : java/lang/Record, com/apeyron/theatron/api/player/PlayerEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/player/PlayerEffectsContract$HealthOperation;D)V
+	public fun amount ()D
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun operation ()Lcom/apeyron/theatron/api/player/PlayerEffectsContract$HealthOperation;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$HealthOperation : java/lang/Enum {
+	public static final field DAMAGE Lcom/apeyron/theatron/api/player/PlayerEffectsContract$HealthOperation;
+	public static final field HEAL Lcom/apeyron/theatron/api/player/PlayerEffectsContract$HealthOperation;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/player/PlayerEffectsContract$HealthOperation;
+	public static fun values ()[Lcom/apeyron/theatron/api/player/PlayerEffectsContract$HealthOperation;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$Item : java/lang/Record, com/apeyron/theatron/api/player/PlayerEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Ljava/lang/String;I)V
+	public fun amount ()I
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun itemKey ()Ljava/lang/String;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$Potion : java/lang/Record, com/apeyron/theatron/api/player/PlayerEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Ljava/lang/String;IIZ)V
+	public fun amplifier ()I
+	public fun durationSeconds ()I
+	public fun effectKey ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun particles ()Z
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$Projectile : java/lang/Record, com/apeyron/theatron/api/player/PlayerEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/player/PlayerEffectsContract$ProjectileKind;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun kind ()Lcom/apeyron/theatron/api/player/PlayerEffectsContract$ProjectileKind;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$ProjectileKind : java/lang/Enum {
+	public static final field ARROW Lcom/apeyron/theatron/api/player/PlayerEffectsContract$ProjectileKind;
+	public static final field EGG Lcom/apeyron/theatron/api/player/PlayerEffectsContract$ProjectileKind;
+	public static final field ENDER_PEARL Lcom/apeyron/theatron/api/player/PlayerEffectsContract$ProjectileKind;
+	public static final field SNOWBALL Lcom/apeyron/theatron/api/player/PlayerEffectsContract$ProjectileKind;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/player/PlayerEffectsContract$ProjectileKind;
+	public static fun values ()[Lcom/apeyron/theatron/api/player/PlayerEffectsContract$ProjectileKind;
+}
+
+public abstract interface class com/apeyron/theatron/api/player/PlayerEffectsContract$Request : com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$Result : java/lang/Enum {
+	public static final field APPLIED Lcom/apeyron/theatron/api/player/PlayerEffectsContract$Result;
+	public static final field REJECTED Lcom/apeyron/theatron/api/player/PlayerEffectsContract$Result;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/player/PlayerEffectsContract$Result;
+	public static fun values ()[Lcom/apeyron/theatron/api/player/PlayerEffectsContract$Result;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$Sound : java/lang/Record, com/apeyron/theatron/api/player/PlayerEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Ljava/lang/String;FF)V
+	public fun <init> (Ljava/util/UUID;Ljava/lang/String;FFLcom/apeyron/theatron/api/player/PlayerEffectsContract$SoundCategory;)V
+	public fun category ()Lcom/apeyron/theatron/api/player/PlayerEffectsContract$SoundCategory;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun pitch ()F
+	public fun playerId ()Ljava/util/UUID;
+	public fun soundKey ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+	public fun volume ()F
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$SoundCategory : java/lang/Enum {
+	public static final field AMBIENT Lcom/apeyron/theatron/api/player/PlayerEffectsContract$SoundCategory;
+	public static final field BLOCKS Lcom/apeyron/theatron/api/player/PlayerEffectsContract$SoundCategory;
+	public static final field HOSTILE Lcom/apeyron/theatron/api/player/PlayerEffectsContract$SoundCategory;
+	public static final field MASTER Lcom/apeyron/theatron/api/player/PlayerEffectsContract$SoundCategory;
+	public static final field MUSIC Lcom/apeyron/theatron/api/player/PlayerEffectsContract$SoundCategory;
+	public static final field NEUTRAL Lcom/apeyron/theatron/api/player/PlayerEffectsContract$SoundCategory;
+	public static final field PLAYERS Lcom/apeyron/theatron/api/player/PlayerEffectsContract$SoundCategory;
+	public static final field RECORDS Lcom/apeyron/theatron/api/player/PlayerEffectsContract$SoundCategory;
+	public static final field VOICE Lcom/apeyron/theatron/api/player/PlayerEffectsContract$SoundCategory;
+	public static final field WEATHER Lcom/apeyron/theatron/api/player/PlayerEffectsContract$SoundCategory;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/player/PlayerEffectsContract$SoundCategory;
+	public static fun values ()[Lcom/apeyron/theatron/api/player/PlayerEffectsContract$SoundCategory;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$TakeItem : java/lang/Record, com/apeyron/theatron/api/player/PlayerEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Ljava/lang/String;I)V
+	public fun amount ()I
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun itemKey ()Ljava/lang/String;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$TeleportLocation : java/lang/Record, com/apeyron/theatron/api/player/PlayerEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/world/WorldLocation;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun location ()Lcom/apeyron/theatron/api/world/WorldLocation;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$TeleportPoint : java/lang/Record, com/apeyron/theatron/api/player/PlayerEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public fun point ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$Title : java/lang/Record, com/apeyron/theatron/api/player/PlayerEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public fun subtitle ()Ljava/lang/String;
+	public fun title ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerEffectsContract$Velocity : java/lang/Record, com/apeyron/theatron/api/player/PlayerEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;DDD)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+	public fun x ()D
+	public fun y ()D
+	public fun z ()D
+}
+
+public abstract interface class com/apeyron/theatron/api/player/PlayerHealingContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun heal (Lcom/apeyron/theatron/api/player/PlayerHealingContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerHealingContract$Healing : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/ability/AbilityOutcome;D)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun outcome ()Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public fun restored ()D
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/player/PlayerHealingContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;D)V
+	public fun amount ()D
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/player/PlayerReadContract : com/apeyron/theatron/extensions/sdk/runtime/ReadOnlyModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun hasPermission (Ljava/util/UUID;Ljava/lang/String;)Z
+	public abstract fun health (Ljava/util/UUID;)D
+	public abstract fun name (Ljava/util/UUID;)Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/quest/QuestCompletionDispatcher {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field COMPLETION_PLAN_VERSION I
+	public abstract fun dispatch (Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$CommittedCompletion;)Ljava/util/concurrent/CompletionStage;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestCompletionDispatcher$ActionDescriptor : java/lang/Record {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$RecoveryClass;Ljava/lang/String;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun key ()Ljava/lang/String;
+	public fun nodeType ()Ljava/lang/String;
+	public fun recoveryClass ()Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$RecoveryClass;
+	public fun serializedConfig ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestCompletionDispatcher$CommittedCompletion : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$CompletionOccurrence;Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$CompletionPlan;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun occurrence ()Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$CompletionOccurrence;
+	public fun plan ()Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$CompletionPlan;
+	public fun requireCompatible ()V
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestCompletionDispatcher$CompletionOccurrence : java/lang/Record {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/util/UUID;Ljava/lang/String;I)V
+	public fun cycle ()I
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun occurrenceId ()Ljava/lang/String;
+	public static fun of (Ljava/lang/String;Ljava/util/UUID;Ljava/lang/String;I)Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$CompletionOccurrence;
+	public fun playerId ()Ljava/util/UUID;
+	public fun questKey ()Ljava/lang/String;
+	public fun storyNamespace ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestCompletionDispatcher$CompletionPlan : java/lang/Record {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)V
+	public fun actions ()Ljava/util/List;
+	public fun contentHash ()Ljava/lang/String;
+	public static fun contentHashFor (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Ljava/lang/String;Ljava/util/List;Ljava/util/List;)Ljava/lang/String;
+	public fun deploymentId ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun planId ()Ljava/lang/String;
+	public fun questKey ()Ljava/lang/String;
+	public fun requireCompatible ()V
+	public fun requireIntegrity ()V
+	public fun requiredCapabilities ()Ljava/util/List;
+	public fun serializedGraph ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+	public fun version ()I
+}
+
+public final class com/apeyron/theatron/api/quest/QuestCompletionDispatcher$DispatchResult : java/lang/Enum {
+	public static final field ACCEPTED Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$DispatchResult;
+	public static final field DUPLICATE Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$DispatchResult;
+	public static final field REJECTED Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$DispatchResult;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$DispatchResult;
+	public static fun values ()[Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$DispatchResult;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestCompletionDispatcher$RecoveryClass : java/lang/Enum {
+	public static final field DURABLE_AT_MOST_ONCE Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$RecoveryClass;
+	public static final field DURABLE_IDEMPOTENT Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$RecoveryClass;
+	public static final field EPHEMERAL Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$RecoveryClass;
+	public static fun fromWire (Ljava/lang/String;)Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$RecoveryClass;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$RecoveryClass;
+	public static fun values ()[Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$RecoveryClass;
+	public fun wireValue ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/quest/QuestCompletionRewardDelivery {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public abstract fun request (Lcom/apeyron/theatron/api/quest/QuestCompletionDispatcher$CommittedCompletion;Ljava/lang/String;)Ljava/util/concurrent/CompletionStage;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestCompletionRewardDelivery$DispatchResult : java/lang/Enum {
+	public static final field ACCEPTED Lcom/apeyron/theatron/api/quest/QuestCompletionRewardDelivery$DispatchResult;
+	public static final field DUPLICATE Lcom/apeyron/theatron/api/quest/QuestCompletionRewardDelivery$DispatchResult;
+	public static final field REJECTED Lcom/apeyron/theatron/api/quest/QuestCompletionRewardDelivery$DispatchResult;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/quest/QuestCompletionRewardDelivery$DispatchResult;
+	public static fun values ()[Lcom/apeyron/theatron/api/quest/QuestCompletionRewardDelivery$DispatchResult;
+}
+
+public abstract interface class com/apeyron/theatron/api/quest/QuestEventsContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun subscribe (Lcom/apeyron/theatron/api/quest/QuestEventsContract$Kind;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/util/function/Consumer;)Lcom/apeyron/theatron/api/Registration;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestEventsContract$Kind : java/lang/Enum {
+	public static final field COMPLETED Lcom/apeyron/theatron/api/quest/QuestEventsContract$Kind;
+	public static final field OBJECTIVE_COMPLETED Lcom/apeyron/theatron/api/quest/QuestEventsContract$Kind;
+	public static final field OBJECTIVE_PROGRESSED Lcom/apeyron/theatron/api/quest/QuestEventsContract$Kind;
+	public static final field STARTED Lcom/apeyron/theatron/api/quest/QuestEventsContract$Kind;
+	public static final field STATUS_CHANGED Lcom/apeyron/theatron/api/quest/QuestEventsContract$Kind;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/quest/QuestEventsContract$Kind;
+	public static fun values ()[Lcom/apeyron/theatron/api/quest/QuestEventsContract$Kind;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestEventsContract$Occurrence : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/quest/QuestEventsContract$Kind;Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/lang/String;JJLjava/lang/String;)V
+	public fun completionId ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun kind ()Lcom/apeyron/theatron/api/quest/QuestEventsContract$Kind;
+	public fun objectiveKey ()Ljava/lang/String;
+	public fun playerId ()Ljava/util/UUID;
+	public fun previousProgress ()J
+	public fun progress ()J
+	public fun quest ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/quest/QuestMutationContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun submit (Lcom/apeyron/theatron/api/quest/QuestMutationContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestMutationContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/lang/String;Ljava/lang/String;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;)V
+	public fun actionKey ()Ljava/lang/String;
+	public fun completionId ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public fun quest ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun source ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public final fun toString ()Ljava/lang/String;
+	public fun variable ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+}
+
+public abstract interface class com/apeyron/theatron/api/quest/QuestReadContract : com/apeyron/theatron/extensions/sdk/runtime/ReadOnlyModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field QUEST_KIND Ljava/lang/String;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun read (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;)Lcom/apeyron/theatron/api/quest/QuestReadContract$Snapshot;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestReadContract$Objective : java/lang/Record {
+	public fun <init> (Ljava/lang/String;JJZZ)V
+	public fun completed ()Z
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun key ()Ljava/lang/String;
+	public fun progress ()J
+	public fun target ()J
+	public final fun toString ()Ljava/lang/String;
+	public fun visible ()Z
+}
+
+public final class com/apeyron/theatron/api/quest/QuestReadContract$Snapshot : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/quest/QuestRuntime$Status;Ljava/util/List;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun objectives ()Ljava/util/List;
+	public fun status ()Lcom/apeyron/theatron/api/quest/QuestRuntime$Status;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/quest/QuestRewardContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field REWARD_KIND Ljava/lang/String;
+	public static final field VERSION Ljava/lang/String;
+	public static fun referenceKey (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+	public abstract fun submit (Lcom/apeyron/theatron/api/quest/QuestRewardContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestRewardContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/lang/String;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;)V
+	public fun completionId ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public fun quest ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public fun reward ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/quest/QuestRuntime {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public fun blockedProgressVariables (Ljava/util/UUID;)Ljava/util/Set;
+	public abstract fun cachedObjectiveLine (Ljava/util/UUID;Ljava/lang/String;Ljava/lang/String;)Ljava/util/Optional;
+	public fun cachedPlayerIdsAfter (Ljava/util/UUID;I)Ljava/util/List;
+	public abstract fun cachedProjection (Ljava/util/UUID;)Ljava/util/Optional;
+	public fun npcInteracted (Ljava/util/UUID;Ljava/lang/String;Ljava/lang/String;)V
+	public abstract fun objectiveLine (Ljava/util/UUID;Ljava/lang/String;Ljava/lang/String;)Ljava/util/Optional;
+	public static fun objectiveProgress (Lcom/apeyron/theatron/api/quest/QuestRuntime$ObjectiveLine;)D
+	public abstract fun projection (Ljava/util/UUID;)Lcom/apeyron/theatron/api/quest/QuestRuntime$PlayerProjection;
+	public fun subscribe (Ljava/util/function/Consumer;)Lcom/apeyron/theatron/api/Registration;
+	public fun subscribeCompletions (Ljava/util/function/Consumer;)Lcom/apeyron/theatron/api/Registration;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestRuntime$Completion : java/lang/Record {
+	public fun <init> (Ljava/util/UUID;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public fun causationId ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun occurrenceId ()Ljava/lang/String;
+	public fun playerId ()Ljava/util/UUID;
+	public fun questKey ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestRuntime$ObjectiveLine : java/lang/Record {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZJJ)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;ZJJZ)V
+	public fun automaticProgress ()Z
+	public fun completed ()Z
+	public fun current ()J
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun key ()Ljava/lang/String;
+	public fun line ()Ljava/lang/String;
+	public fun target ()J
+	public fun text ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestRuntime$ObjectiveTransition : java/lang/Record {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;JJZZ)V
+	public fun completed ()Z
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun objectiveKey ()Ljava/lang/String;
+	public fun previousCompleted ()Z
+	public fun previousProgress ()J
+	public fun progress ()J
+	public fun questKey ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestRuntime$PlayerProjection : java/lang/Record {
+	public fun <init> (Ljava/util/Optional;J)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun revision ()J
+	public final fun toString ()Ljava/lang/String;
+	public fun trackedQuest ()Ljava/util/Optional;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestRuntime$ProjectionUpdate : java/lang/Record {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/quest/QuestRuntime$PlayerProjection;Ljava/util/List;)V
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/quest/QuestRuntime$PlayerProjection;Ljava/util/List;Ljava/util/List;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun objectiveTransitions ()Ljava/util/List;
+	public fun playerId ()Ljava/util/UUID;
+	public fun projection ()Lcom/apeyron/theatron/api/quest/QuestRuntime$PlayerProjection;
+	public final fun toString ()Ljava/lang/String;
+	public fun transitions ()Ljava/util/List;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestRuntime$Status : java/lang/Enum {
+	public static final field ACTIVE Lcom/apeyron/theatron/api/quest/QuestRuntime$Status;
+	public static final field COMPLETED Lcom/apeyron/theatron/api/quest/QuestRuntime$Status;
+	public static final field INACTIVE Lcom/apeyron/theatron/api/quest/QuestRuntime$Status;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/quest/QuestRuntime$Status;
+	public static fun values ()[Lcom/apeyron/theatron/api/quest/QuestRuntime$Status;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestRuntime$TrackedQuest : java/lang/Record {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/apeyron/theatron/api/quest/QuestRuntime$Status;Ljava/util/List;J)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/apeyron/theatron/api/quest/QuestRuntime$Status;Ljava/util/Optional;Ljava/util/List;J)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/apeyron/theatron/api/quest/QuestRuntime$Status;Ljava/util/Optional;Ljava/util/List;JLcom/apeyron/theatron/api/quest/QuestSidebarFormat;)V
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/apeyron/theatron/api/quest/QuestRuntime$Status;Ljava/util/Optional;Ljava/util/List;JLcom/apeyron/theatron/api/quest/QuestSidebarFormat;D)V
+	public fun alias ()Ljava/lang/String;
+	public fun completionDisplay ()Ljava/util/Optional;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun key ()Ljava/lang/String;
+	public fun objectives ()Ljava/util/List;
+	public fun overallProgress ()D
+	public fun revision ()J
+	public fun sidebarFormat ()Lcom/apeyron/theatron/api/quest/QuestSidebarFormat;
+	public fun status ()Lcom/apeyron/theatron/api/quest/QuestRuntime$Status;
+	public fun title ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestRuntime$Transition : java/lang/Record {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Lcom/apeyron/theatron/api/quest/QuestRuntime$Status;Lcom/apeyron/theatron/api/quest/QuestRuntime$Status;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public fun from ()Lcom/apeyron/theatron/api/quest/QuestRuntime$Status;
+	public final fun hashCode ()I
+	public fun questKey ()Ljava/lang/String;
+	public fun title ()Ljava/lang/String;
+	public fun to ()Lcom/apeyron/theatron/api/quest/QuestRuntime$Status;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestSidebarFormat : java/lang/Record {
+	public static final field DEFAULT Lcom/apeyron/theatron/api/quest/QuestSidebarFormat;
+	public fun <init> (Lcom/apeyron/theatron/api/quest/QuestSidebarFormat$TextStyle;Lcom/apeyron/theatron/api/quest/QuestSidebarFormat$TextStyle;Lcom/apeyron/theatron/api/quest/QuestSidebarFormat$TextStyle;Lcom/apeyron/theatron/api/quest/QuestSidebarFormat$TextStyle;)V
+	public fun <init> (Lcom/apeyron/theatron/api/quest/QuestSidebarFormat$TextStyle;Lcom/apeyron/theatron/api/quest/QuestSidebarFormat$TextStyle;Lcom/apeyron/theatron/api/quest/QuestSidebarFormat$TextStyle;Lcom/apeyron/theatron/api/quest/QuestSidebarFormat$TextStyle;II)V
+	public fun <init> (Lcom/apeyron/theatron/api/quest/QuestSidebarFormat$TextStyle;Lcom/apeyron/theatron/api/quest/QuestSidebarFormat$TextStyle;Lcom/apeyron/theatron/api/quest/QuestSidebarFormat$TextStyle;Lcom/apeyron/theatron/api/quest/QuestSidebarFormat$TextStyle;IILcom/apeyron/theatron/api/quest/QuestSidebarFormat$BossBarFormat;)V
+	public fun active ()Lcom/apeyron/theatron/api/quest/QuestSidebarFormat$TextStyle;
+	public fun bossBar ()Lcom/apeyron/theatron/api/quest/QuestSidebarFormat$BossBarFormat;
+	public fun completed ()Lcom/apeyron/theatron/api/quest/QuestSidebarFormat$TextStyle;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun objectiveGap ()I
+	public fun progress ()Lcom/apeyron/theatron/api/quest/QuestSidebarFormat$TextStyle;
+	public fun title ()Lcom/apeyron/theatron/api/quest/QuestSidebarFormat$TextStyle;
+	public fun titleGap ()I
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestSidebarFormat$BossBarFormat : java/lang/Record {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public fun color ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun mode ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/quest/QuestSidebarFormat$TextStyle : java/lang/Record {
+	public fun <init> (Ljava/lang/String;Ljava/util/Set;)V
+	public fun color ()Ljava/lang/String;
+	public fun decorations ()Ljava/util/Set;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/region/RegionEventsContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun subscribe (Lcom/apeyron/theatron/api/region/RegionEventsContract$Kind;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Ljava/util/function/Consumer;)Lcom/apeyron/theatron/api/Registration;
+}
+
+public final class com/apeyron/theatron/api/region/RegionEventsContract$Kind : java/lang/Enum {
+	public static final field ENTER Lcom/apeyron/theatron/api/region/RegionEventsContract$Kind;
+	public static final field EXIT Lcom/apeyron/theatron/api/region/RegionEventsContract$Kind;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/region/RegionEventsContract$Kind;
+	public static fun values ()[Lcom/apeyron/theatron/api/region/RegionEventsContract$Kind;
+}
+
+public final class com/apeyron/theatron/api/region/RegionEventsContract$Occurrence : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/region/RegionEventsContract$Kind;Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Lcom/apeyron/theatron/api/world/BlockPosition;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun kind ()Lcom/apeyron/theatron/api/region/RegionEventsContract$Kind;
+	public fun playerId ()Ljava/util/UUID;
+	public fun position ()Lcom/apeyron/theatron/api/world/BlockPosition;
+	public fun region ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/region/RegionReadContract : com/apeyron/theatron/extensions/sdk/runtime/ReadOnlyModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field REGION_KIND Ljava/lang/String;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun contains (Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Lcom/apeyron/theatron/api/world/BlockPosition;)Z
+}
+
+public final class com/apeyron/theatron/api/runtime/CanonicalJson {
+	public static fun serialize (Lcom/google/gson/JsonElement;)Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/runtime/RuntimeContractConstraints {
+	public static fun requireNamespacedKey (Ljava/lang/String;)Ljava/lang/String;
+	public static fun requirePresentationKey (Ljava/lang/String;)Ljava/lang/String;
+	public static fun requireSha256 (Ljava/lang/String;Ljava/lang/String;)Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/runtime/RuntimeResourceReference : java/lang/Record {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun key ()Ljava/lang/String;
+	public fun kind ()Ljava/lang/String;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/story/StoryExtensionContract : com/apeyron/theatron/extensions/sdk/runtime/ReadOnlyModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VARIABLE_KIND Ljava/lang/String;
+	public static final field VARIABLE_KINDS Ljava/util/Set;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun read (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;)Lcom/apeyron/theatron/api/story/StoryValues$ValueSnapshot;
+	public static fun variableKind (Lcom/apeyron/theatron/api/story/StoryValues$ValueType;)Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/story/StoryExternalContract : com/apeyron/theatron/extensions/sdk/runtime/ReadOnlyModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field KINDS Ljava/util/Set;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun readExternal (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;)Lcom/apeyron/theatron/api/story/StoryValues$Value;
+}
+
+public abstract interface class com/apeyron/theatron/api/story/StoryState : com/apeyron/theatron/api/story/StoryValues {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public abstract fun mutate (Lcom/apeyron/theatron/api/story/StoryState$Mutation;)Ljava/util/concurrent/CompletionStage;
+	public abstract fun subscribe (Ljava/util/Set;Ljava/util/function/Consumer;)Lcom/apeyron/theatron/api/Registration;
+}
+
+public final class com/apeyron/theatron/api/story/StoryState$CommittedChange : java/lang/Record {
+	public fun <init> (Ljava/util/UUID;Ljava/lang/String;Lcom/apeyron/theatron/api/story/StoryValues$Value;J)V
+	public fun <init> (Ljava/util/UUID;Ljava/lang/String;Lcom/apeyron/theatron/api/story/StoryValues$Value;JLcom/apeyron/theatron/api/story/StoryValues$Value;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public fun previousValue ()Lcom/apeyron/theatron/api/story/StoryValues$Value;
+	public fun revision ()J
+	public final fun toString ()Ljava/lang/String;
+	public fun value ()Lcom/apeyron/theatron/api/story/StoryValues$Value;
+	public fun variableKey ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/story/StoryState$Mutation : java/lang/Record {
+	public fun <init> (Ljava/util/UUID;Ljava/lang/String;Lcom/apeyron/theatron/api/story/StoryState$MutationOperation;Lcom/apeyron/theatron/api/story/StoryValues$Value;Ljava/lang/String;)V
+	public fun causationId ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun operand ()Lcom/apeyron/theatron/api/story/StoryValues$Value;
+	public fun operation ()Lcom/apeyron/theatron/api/story/StoryState$MutationOperation;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+	public fun variableKey ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/story/StoryState$MutationOperation : java/lang/Enum {
+	public static final field ADD Lcom/apeyron/theatron/api/story/StoryState$MutationOperation;
+	public static final field SET Lcom/apeyron/theatron/api/story/StoryState$MutationOperation;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/story/StoryState$MutationOperation;
+	public static fun values ()[Lcom/apeyron/theatron/api/story/StoryState$MutationOperation;
+}
+
+public final class com/apeyron/theatron/api/story/StoryState$MutationResult : java/lang/Record {
+	public fun <init> (ZZJ)V
+	public fun changed ()Z
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun replayed ()Z
+	public fun revision ()J
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/story/StoryValues {
+	public fun evaluate (Ljava/util/UUID;Lcom/apeyron/theatron/api/story/StoryValues$Condition;)Z
+	public fun externalValue (Ljava/util/UUID;Ljava/lang/String;)Lcom/apeyron/theatron/api/story/StoryValues$Value;
+	public fun externalValueType (Ljava/lang/String;)Ljava/util/Optional;
+	public abstract fun valueFor (Ljava/util/UUID;Ljava/lang/String;)Ljava/util/Optional;
+}
+
+public final class com/apeyron/theatron/api/story/StoryValues$AndCondition : java/lang/Record, com/apeyron/theatron/api/story/StoryValues$Condition {
+	public fun <init> (Ljava/util/List;)V
+	public fun conditions ()Ljava/util/List;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/story/StoryValues$BooleanValue : java/lang/Record, com/apeyron/theatron/api/story/StoryValues$Value {
+	public fun <init> (Z)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public final fun toString ()Ljava/lang/String;
+	public fun type ()Lcom/apeyron/theatron/api/story/StoryValues$ValueType;
+	public fun value ()Z
+}
+
+public final class com/apeyron/theatron/api/story/StoryValues$Comparison : java/lang/Enum {
+	public static final field EQ Lcom/apeyron/theatron/api/story/StoryValues$Comparison;
+	public static final field GT Lcom/apeyron/theatron/api/story/StoryValues$Comparison;
+	public static final field GTE Lcom/apeyron/theatron/api/story/StoryValues$Comparison;
+	public static final field LT Lcom/apeyron/theatron/api/story/StoryValues$Comparison;
+	public static final field LTE Lcom/apeyron/theatron/api/story/StoryValues$Comparison;
+	public static final field NEQ Lcom/apeyron/theatron/api/story/StoryValues$Comparison;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/story/StoryValues$Comparison;
+	public static fun values ()[Lcom/apeyron/theatron/api/story/StoryValues$Comparison;
+}
+
+public final class com/apeyron/theatron/api/story/StoryValues$ComparisonCondition : java/lang/Record, com/apeyron/theatron/api/story/StoryValues$Condition {
+	public fun <init> (Lcom/apeyron/theatron/api/story/StoryValues$Comparison;Lcom/apeyron/theatron/api/story/StoryValues$Operand;Lcom/apeyron/theatron/api/story/StoryValues$Operand;)V
+	public fun comparison ()Lcom/apeyron/theatron/api/story/StoryValues$Comparison;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun left ()Lcom/apeyron/theatron/api/story/StoryValues$Operand;
+	public fun right ()Lcom/apeyron/theatron/api/story/StoryValues$Operand;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/story/StoryValues$Condition {
+}
+
+public final class com/apeyron/theatron/api/story/StoryValues$DecimalValue : java/lang/Record, com/apeyron/theatron/api/story/StoryValues$Value {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public final fun toString ()Ljava/lang/String;
+	public fun type ()Lcom/apeyron/theatron/api/story/StoryValues$ValueType;
+	public fun value ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/story/StoryValues$EnumValue : java/lang/Record, com/apeyron/theatron/api/story/StoryValues$Value {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public final fun toString ()Ljava/lang/String;
+	public fun type ()Lcom/apeyron/theatron/api/story/StoryValues$ValueType;
+	public fun value ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/story/StoryValues$ExternalOperand : java/lang/Record, com/apeyron/theatron/api/story/StoryValues$Operand {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public fun externalKey ()Ljava/lang/String;
+	public final fun hashCode ()I
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/story/StoryValues$IntegerValue : java/lang/Record, com/apeyron/theatron/api/story/StoryValues$Value {
+	public fun <init> (J)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public final fun toString ()Ljava/lang/String;
+	public fun type ()Lcom/apeyron/theatron/api/story/StoryValues$ValueType;
+	public fun value ()J
+}
+
+public final class com/apeyron/theatron/api/story/StoryValues$LiteralOperand : java/lang/Record, com/apeyron/theatron/api/story/StoryValues$Operand {
+	public fun <init> (Lcom/apeyron/theatron/api/story/StoryValues$Value;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public final fun toString ()Ljava/lang/String;
+	public fun value ()Lcom/apeyron/theatron/api/story/StoryValues$Value;
+}
+
+public final class com/apeyron/theatron/api/story/StoryValues$NotCondition : java/lang/Record, com/apeyron/theatron/api/story/StoryValues$Condition {
+	public fun <init> (Lcom/apeyron/theatron/api/story/StoryValues$Condition;)V
+	public fun condition ()Lcom/apeyron/theatron/api/story/StoryValues$Condition;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/story/StoryValues$Operand {
+}
+
+public final class com/apeyron/theatron/api/story/StoryValues$OrCondition : java/lang/Record, com/apeyron/theatron/api/story/StoryValues$Condition {
+	public fun <init> (Ljava/util/List;)V
+	public fun conditions ()Ljava/util/List;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/story/StoryValues$Scope : java/lang/Enum {
+	public static final field PLAYER Lcom/apeyron/theatron/api/story/StoryValues$Scope;
+	public static final field SERVER Lcom/apeyron/theatron/api/story/StoryValues$Scope;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/story/StoryValues$Scope;
+	public static fun values ()[Lcom/apeyron/theatron/api/story/StoryValues$Scope;
+}
+
+public abstract interface class com/apeyron/theatron/api/story/StoryValues$Value {
+	public abstract fun type ()Lcom/apeyron/theatron/api/story/StoryValues$ValueType;
+}
+
+public final class com/apeyron/theatron/api/story/StoryValues$ValueSnapshot : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/story/StoryValues$Value;J)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun revision ()J
+	public final fun toString ()Ljava/lang/String;
+	public fun value ()Lcom/apeyron/theatron/api/story/StoryValues$Value;
+}
+
+public final class com/apeyron/theatron/api/story/StoryValues$ValueType : java/lang/Enum {
+	public static final field BOOLEAN Lcom/apeyron/theatron/api/story/StoryValues$ValueType;
+	public static final field DECIMAL Lcom/apeyron/theatron/api/story/StoryValues$ValueType;
+	public static final field ENUM Lcom/apeyron/theatron/api/story/StoryValues$ValueType;
+	public static final field INTEGER Lcom/apeyron/theatron/api/story/StoryValues$ValueType;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/story/StoryValues$ValueType;
+	public static fun values ()[Lcom/apeyron/theatron/api/story/StoryValues$ValueType;
+}
+
+public final class com/apeyron/theatron/api/story/StoryValues$VariableOperand : java/lang/Record, com/apeyron/theatron/api/story/StoryValues$Operand {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public final fun toString ()Ljava/lang/String;
+	public fun variableKey ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/story/StoryWriteContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun submit (Lcom/apeyron/theatron/api/story/StoryWriteContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/story/StoryWriteContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;Lcom/apeyron/theatron/api/story/StoryState$MutationOperation;Lcom/apeyron/theatron/api/story/StoryValues$Value;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun operand ()Lcom/apeyron/theatron/api/story/StoryValues$Value;
+	public fun operation ()Lcom/apeyron/theatron/api/story/StoryState$MutationOperation;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+	public fun variable ()Lcom/apeyron/theatron/api/runtime/RuntimeResourceReference;
+}
+
+public final class com/apeyron/theatron/api/value/Binary64Value : java/lang/Record {
+	public static final field TYPE_ID Ljava/lang/String;
+	public fun <init> (D)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public static fun fromJson (Lcom/google/gson/JsonObject;)Lcom/apeyron/theatron/api/value/Binary64Value;
+	public final fun hashCode ()I
+	public static fun schema ()Lcom/google/gson/JsonObject;
+	public fun toJson ()Lcom/google/gson/JsonObject;
+	public final fun toString ()Ljava/lang/String;
+	public fun value ()D
+}
+
+public final class com/apeyron/theatron/api/world/BlockPosition : java/lang/Record {
+	public static final field TYPE_ID Ljava/lang/String;
+	public fun <init> (Ljava/util/UUID;III)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public static fun fromJson (Lcom/google/gson/JsonObject;)Lcom/apeyron/theatron/api/world/BlockPosition;
+	public final fun hashCode ()I
+	public static fun schema ()Lcom/google/gson/JsonObject;
+	public fun toJson ()Lcom/google/gson/JsonObject;
+	public final fun toString ()Ljava/lang/String;
+	public fun worldId ()Ljava/util/UUID;
+	public fun x ()I
+	public fun y ()I
+	public fun z ()I
+}
+
+public abstract interface class com/apeyron/theatron/api/world/EntityTargetShape {
+	public static final field MAX_RANGE D
+	public abstract fun range ()D
+}
+
+public final class com/apeyron/theatron/api/world/EntityTargetShape$Cone : java/lang/Record, com/apeyron/theatron/api/world/EntityTargetShape {
+	public fun <init> (DD)V
+	public fun angle ()D
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun range ()D
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/world/EntityTargetShape$Line : java/lang/Record, com/apeyron/theatron/api/world/EntityTargetShape {
+	public fun <init> (DD)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun radius ()D
+	public fun range ()D
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/world/ExplosiveProjectile : java/lang/Enum {
+	public static final field CHARGED_WITHER_SKULL Lcom/apeyron/theatron/api/world/ExplosiveProjectile;
+	public static final field FIREBALL Lcom/apeyron/theatron/api/world/ExplosiveProjectile;
+	public static final field WITHER_SKULL Lcom/apeyron/theatron/api/world/ExplosiveProjectile;
+	public fun charged ()Z
+	public fun impactDamage ()D
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/world/ExplosiveProjectile;
+	public static fun values ()[Lcom/apeyron/theatron/api/world/ExplosiveProjectile;
+}
+
+public abstract interface class com/apeyron/theatron/api/world/WorldBlockOperationsContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field MAX_HARVEST_HEIGHT I
+	public static final field MAX_JOBS I
+	public static final field MAX_LAYERS I
+	public static final field MAX_MOISTURE I
+	public static final field MAX_RADIUS I
+	public static final field MAX_SELECTED I
+	public static final field MUTATIONS_PER_TICK I
+	public static final field REFILL_REACH I
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun breakArea (Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$AreaBreak;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+	public abstract fun harvest (Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Harvest;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+	public abstract fun refill (Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Refill;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+	public abstract fun water (Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Water;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/world/WorldBlockOperationsContract$AreaBreak : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/world/BlockPosition;IILcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Mineable;Ljava/lang/String;)V
+	public fun ability ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun layers ()I
+	public fun mineable ()Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Mineable;
+	public fun origin ()Lcom/apeyron/theatron/api/world/BlockPosition;
+	public fun playerId ()Ljava/util/UUID;
+	public fun radius ()I
+	public fun selected ()I
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/world/WorldBlockOperationsContract$Crop : java/lang/Enum {
+	public static final field BEETROOTS Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Crop;
+	public static final field CARROTS Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Crop;
+	public static final field NETHER_WART Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Crop;
+	public static final field POTATOES Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Crop;
+	public static final field WHEAT Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Crop;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Crop;
+	public static fun values ()[Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Crop;
+}
+
+public final class com/apeyron/theatron/api/world/WorldBlockOperationsContract$Harvest : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/world/BlockPosition;IILjava/util/Set;ZLjava/lang/String;)V
+	public fun ability ()Ljava/lang/String;
+	public fun crops ()Ljava/util/Set;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun height ()I
+	public fun origin ()Lcom/apeyron/theatron/api/world/BlockPosition;
+	public fun playerId ()Ljava/util/UUID;
+	public fun radius ()I
+	public fun replant ()Z
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/world/WorldBlockOperationsContract$Harvested : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/ability/AbilityOutcome;IIILjava/lang/String;)V
+	public fun detail ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public fun harvested ()I
+	public final fun hashCode ()I
+	public fun outcome ()Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public static fun refused (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/lang/String;)Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Harvested;
+	public fun replanted ()I
+	public fun skipped ()I
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/world/WorldBlockOperationsContract$Mineable : java/lang/Enum {
+	public static final field ANY Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Mineable;
+	public static final field AXE Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Mineable;
+	public static final field HOE Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Mineable;
+	public static final field PICKAXE Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Mineable;
+	public static final field SHOVEL Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Mineable;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Mineable;
+	public static fun values ()[Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Mineable;
+}
+
+public final class com/apeyron/theatron/api/world/WorldBlockOperationsContract$Outcome : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/ability/AbilityOutcome;IILjava/lang/String;)V
+	public fun changed ()I
+	public fun detail ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun outcome ()Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public static fun refused (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/lang/String;)Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Outcome;
+	public fun skipped ()I
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/world/WorldBlockOperationsContract$Refill : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Ljava/lang/String;)V
+	public fun ability ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/world/WorldBlockOperationsContract$Refilled : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/util/Optional;Ljava/lang/String;)V
+	public fun detail ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun outcome ()Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public static fun refused (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/lang/String;)Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Refilled;
+	public fun source ()Ljava/util/Optional;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/world/WorldBlockOperationsContract$Source : java/lang/Enum {
+	public static final field CAULDRON Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Source;
+	public static final field WATER Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Source;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Source;
+	public static fun values ()[Lcom/apeyron/theatron/api/world/WorldBlockOperationsContract$Source;
+}
+
+public final class com/apeyron/theatron/api/world/WorldBlockOperationsContract$Water : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/world/BlockPosition;IILjava/lang/String;)V
+	public fun ability ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun moisture ()I
+	public fun origin ()Lcom/apeyron/theatron/api/world/BlockPosition;
+	public fun playerId ()Ljava/util/UUID;
+	public fun radius ()I
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/world/WorldEffectsContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun submit (Lcom/apeyron/theatron/api/world/WorldEffectsContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/world/WorldEffectsContract$Lightning : java/lang/Record, com/apeyron/theatron/api/world/WorldEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/world/WorldLocation;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun location ()Lcom/apeyron/theatron/api/world/WorldLocation;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/world/WorldEffectsContract$Particles : java/lang/Record, com/apeyron/theatron/api/world/WorldEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/world/WorldLocation;Ljava/lang/String;I)V
+	public fun count ()I
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun location ()Lcom/apeyron/theatron/api/world/WorldLocation;
+	public fun particle ()Ljava/lang/String;
+	public fun playerId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/world/WorldEffectsContract$Request : com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public abstract fun location ()Lcom/apeyron/theatron/api/world/WorldLocation;
+}
+
+public final class com/apeyron/theatron/api/world/WorldEffectsContract$Result : java/lang/Enum {
+	public static final field APPLIED Lcom/apeyron/theatron/api/world/WorldEffectsContract$Result;
+	public static final field REJECTED Lcom/apeyron/theatron/api/world/WorldEffectsContract$Result;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/world/WorldEffectsContract$Result;
+	public static fun values ()[Lcom/apeyron/theatron/api/world/WorldEffectsContract$Result;
+}
+
+public abstract interface class com/apeyron/theatron/api/world/WorldEntityDashStrikesContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field MAX_DASH_SPEED D
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun strike (Lcom/apeyron/theatron/api/world/WorldEntityDashStrikesContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/world/WorldEntityDashStrikesContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Lcom/apeyron/theatron/api/world/WorldEntityStrikesContract$Strike;D)V
+	public fun dashSpeed ()D
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public fun strike ()Lcom/apeyron/theatron/api/world/WorldEntityStrikesContract$Strike;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/world/WorldEntityEffectsContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field MAX_VELOCITY D
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun damage (Lcom/apeyron/theatron/api/world/WorldEntityEffectsContract$Damage;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+	public abstract fun submit (Lcom/apeyron/theatron/api/world/WorldEntityEffectsContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/world/WorldEntityEffectsContract$Damage : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Ljava/util/UUID;DLjava/lang/String;)V
+	public fun ability ()Ljava/lang/String;
+	public fun amount ()D
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public fun targetId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/world/WorldEntityEffectsContract$Damaged : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/util/OptionalDouble;Ljava/lang/String;)V
+	public static fun applied (D)Lcom/apeyron/theatron/api/world/WorldEntityEffectsContract$Damaged;
+	public fun dealt ()Ljava/util/OptionalDouble;
+	public fun detail ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun outcome ()Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public static fun refused (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/lang/String;)Lcom/apeyron/theatron/api/world/WorldEntityEffectsContract$Damaged;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/world/WorldEntityEffectsContract$Knockback : java/lang/Record, com/apeyron/theatron/api/world/WorldEntityEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Ljava/util/UUID;D)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public fun strength ()D
+	public fun targetId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/world/WorldEntityEffectsContract$Launch : java/lang/Record, com/apeyron/theatron/api/world/WorldEntityEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Ljava/util/UUID;DD)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun horizontal ()D
+	public fun playerId ()Ljava/util/UUID;
+	public fun targetId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+	public fun vertical ()D
+}
+
+public final class com/apeyron/theatron/api/world/WorldEntityEffectsContract$Potion : java/lang/Record, com/apeyron/theatron/api/world/WorldEntityEffectsContract$Request {
+	public fun <init> (Ljava/util/UUID;Ljava/util/UUID;Ljava/lang/String;II)V
+	public fun amplifier ()I
+	public fun durationTicks ()I
+	public fun effectKey ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public fun targetId ()Ljava/util/UUID;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/world/WorldEntityEffectsContract$Request : com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public abstract fun targetId ()Ljava/util/UUID;
+}
+
+public final class com/apeyron/theatron/api/world/WorldEntityEffectsContract$Result : java/lang/Enum {
+	public static final field ACTOR_UNAVAILABLE Lcom/apeyron/theatron/api/world/WorldEntityEffectsContract$Result;
+	public static final field DISPATCHED Lcom/apeyron/theatron/api/world/WorldEntityEffectsContract$Result;
+	public static final field TARGET_UNAVAILABLE Lcom/apeyron/theatron/api/world/WorldEntityEffectsContract$Result;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/api/world/WorldEntityEffectsContract$Result;
+	public static fun values ()[Lcom/apeyron/theatron/api/world/WorldEntityEffectsContract$Result;
+}
+
+public abstract interface class com/apeyron/theatron/api/world/WorldEntityFilteredStrikesContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun strike (Lcom/apeyron/theatron/api/world/WorldEntityFilteredStrikesContract$Request;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/world/WorldEntityFilteredStrikesContract$Request : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Lcom/apeyron/theatron/api/world/WorldEntityStrikesContract$Strike;Ljava/util/Optional;)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public fun excludedTarget ()Ljava/util/Optional;
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public fun strike ()Lcom/apeyron/theatron/api/world/WorldEntityStrikesContract$Strike;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/world/WorldEntityStrikesContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field MAX_KNOCKBACK D
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun strike (Lcom/apeyron/theatron/api/world/WorldEntityStrikesContract$Strike;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/world/WorldEntityStrikesContract$Strike : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/world/EntityTargetShape;IDLjava/lang/String;)V
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/world/EntityTargetShape;IDLjava/lang/String;D)V
+	public fun ability ()Ljava/lang/String;
+	public fun amount ()D
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun knockback ()D
+	public fun maxTargets ()I
+	public fun playerId ()Ljava/util/UUID;
+	public fun selection ()Lcom/apeyron/theatron/api/world/WorldEntityTargetsContract$Selection;
+	public fun shape ()Lcom/apeyron/theatron/api/world/EntityTargetShape;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/world/WorldEntityStrikesContract$Struck : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/ability/AbilityOutcome;IILjava/util/OptionalDouble;Ljava/lang/String;)V
+	public fun applied ()I
+	public fun dealt ()Ljava/util/OptionalDouble;
+	public fun detail ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun outcome ()Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public fun selected ()I
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/world/WorldEntityTargetsContract : com/apeyron/theatron/extensions/sdk/runtime/ReadOnlyModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field MAX_TARGETS I
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun select (Lcom/apeyron/theatron/api/world/WorldEntityTargetsContract$Selection;)Ljava/util/List;
+}
+
+public final class com/apeyron/theatron/api/world/WorldEntityTargetsContract$Selection : java/lang/Record {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/world/EntityTargetShape;I)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun maxTargets ()I
+	public fun playerId ()Ljava/util/UUID;
+	public fun shape ()Lcom/apeyron/theatron/api/world/EntityTargetShape;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/world/WorldExplosionContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field MAX_HITS I
+	public static final field MAX_POWER D
+	public abstract fun explode (Lcom/apeyron/theatron/api/world/WorldExplosionContract$Explosion;Ljava/util/function/BooleanSupplier;)Lcom/apeyron/theatron/api/world/WorldExplosionContract$Exploded;
+}
+
+public final class com/apeyron/theatron/api/world/WorldExplosionContract$Exploded : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/ability/AbilityOutcome;IDLjava/util/concurrent/CompletionStage;Ljava/lang/String;)V
+	public fun dealt ()D
+	public fun detail ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun hits ()I
+	public fun outcome ()Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public fun terrain ()Ljava/util/concurrent/CompletionStage;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/world/WorldExplosionContract$Explosion : java/lang/Record {
+	public fun <init> (Ljava/util/UUID;Lcom/apeyron/theatron/api/world/WorldLocation;Ljava/util/Optional;Lcom/apeyron/theatron/api/world/ExplosiveProjectile;DZLjava/lang/String;)V
+	public fun ability ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun kind ()Lcom/apeyron/theatron/api/world/ExplosiveProjectile;
+	public fun location ()Lcom/apeyron/theatron/api/world/WorldLocation;
+	public fun playerId ()Ljava/util/UUID;
+	public fun power ()D
+	public fun struck ()Ljava/util/Optional;
+	public fun terrain ()Z
+	public final fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/api/world/WorldLightningContract : com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field MAX_RANGE I
+	public static final field MAX_SPREAD D
+	public static final field MAX_STRIKES I
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun strike (Lcom/apeyron/theatron/api/world/WorldLightningContract$Strike;)Lcom/apeyron/theatron/extensions/sdk/runtime/EffectOperation;
+}
+
+public final class com/apeyron/theatron/api/world/WorldLightningContract$Strike : java/lang/Record, com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public fun <init> (Ljava/util/UUID;IIDZLjava/lang/String;)V
+	public fun ability ()Ljava/lang/String;
+	public fun damaging ()Z
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun playerId ()Ljava/util/UUID;
+	public fun range ()I
+	public fun spread ()D
+	public fun strikes ()I
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/world/WorldLightningContract$Struck : java/lang/Record {
+	public fun <init> (Lcom/apeyron/theatron/api/ability/AbilityOutcome;ILjava/lang/String;)V
+	public fun detail ()Ljava/lang/String;
+	public final fun equals (Ljava/lang/Object;)Z
+	public final fun hashCode ()I
+	public fun landed ()I
+	public fun outcome ()Lcom/apeyron/theatron/api/ability/AbilityOutcome;
+	public static fun refused (Lcom/apeyron/theatron/api/ability/AbilityOutcome;Ljava/lang/String;)Lcom/apeyron/theatron/api/world/WorldLightningContract$Struck;
+	public final fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/api/world/WorldLocation : java/lang/Record {
+	public static final field TYPE_ID Ljava/lang/String;
+	public fun <init> (Ljava/util/UUID;DDDFF)V
+	public final fun equals (Ljava/lang/Object;)Z
+	public static fun fromJson (Lcom/google/gson/JsonObject;)Lcom/apeyron/theatron/api/world/WorldLocation;
+	public final fun hashCode ()I
+	public fun pitch ()F
+	public static fun schema ()Lcom/google/gson/JsonObject;
+	public fun toJson ()Lcom/google/gson/JsonObject;
+	public final fun toString ()Ljava/lang/String;
+	public fun worldId ()Ljava/util/UUID;
+	public fun x ()D
+	public fun y ()D
+	public fun yaw ()F
+	public fun z ()D
+}
+
+public abstract interface class com/apeyron/theatron/api/world/WorldReadContract : com/apeyron/theatron/extensions/sdk/runtime/ReadOnlyModuleContract {
+	public static final field CAPABILITY Lcom/apeyron/theatron/api/Capability;
+	public static final field VERSION Ljava/lang/String;
+	public abstract fun playerLocation (Ljava/util/UUID;)Ljava/util/Optional;
+}
+

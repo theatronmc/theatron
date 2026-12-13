@@ -1,0 +1,59 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import type { AuthUser, TenantSummary } from "@apeyron-engineering/shared-types";
+import { apiFetch, apiRequest } from "./api-transport";
+
+interface Session {
+  user: AuthUser;
+  tenants: TenantSummary[];
+}
+
+async function currentSession(): Promise<Session> {
+  const request = { onUnauthorized: "throw" } as const;
+  const { sub, email, role } = await apiFetch<{ sub: string; email: string; role: string }>("/auth/me", {}, request);
+  const { items } = await apiFetch<{ items: TenantSummary[] }>("/api/tenants", {}, request);
+  if (items.length !== 1 || items[0].active === false) throw new Error("No local workspace");
+  return { user: { id: sub, email, role }, tenants: items };
+}
+
+function useSession() {
+  const [session, setSession] = useState<Session | null>();
+  useEffect(() => {
+    let active = true;
+    if (window.location.pathname === "/login" && !new URLSearchParams(location.search).has("from")) {
+      setSession(null);
+      return;
+    }
+    void currentSession().then(
+      (current) => { if (active) setSession(current); },
+      () => { if (active) setSession(null); },
+    );
+    return () => { active = false; };
+  }, []);
+  return {
+    status: session === undefined ? "loading" : session ? "authenticated" : "anonymous",
+    user: session?.user ?? null,
+    tenants: session?.tenants ?? [],
+    activeTenant: session?.tenants[0].id ?? null,
+    async login(email: string, password: string) {
+      await apiRequest("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }, { onUnauthorized: "throw" }, true);
+      setSession(await currentSession());
+    },
+    async logout() {
+      await apiRequest("/auth/logout", { method: "POST", body: "{}" });
+      setSession(null);
+    },
+  };
+}
+
+const Auth = createContext<ReturnType<typeof useSession> | null>(null);
+export function AuthProvider({ children }: { children: ReactNode }) {
+  const session = useSession();
+  return <Auth.Provider value={session}>{children}</Auth.Provider>;
+}
+export function useAuth() {
+  const auth = useContext(Auth);
+  if (!auth) throw new Error("Missing session provider");
+  return auth;
+}

@@ -1,0 +1,2066 @@
+{
+  "dependencies": [],
+  "entries": [
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [],
+            "id": "settings",
+            "kind": "object"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [],
+      "family": "event",
+      "id": "theatron:logic.called",
+      "lifecycle": {
+        "contract": "theatron:flow",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "occurrence",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [],
+        "description": "",
+        "label": "When called by a module",
+        "ports": [
+          {
+            "label": "Run the actions",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [],
+            "id": "settings",
+            "kind": "object"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:logic.integer",
+          "type": {
+            "kind": "integer"
+          }
+        }
+      ],
+      "family": "value",
+      "id": "theatron:logic.integer-decimal",
+      "lifecycle": {
+        "contract": "theatron:flow",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:logic.integer",
+          "direction": "input",
+          "id": "value",
+          "type": {
+            "kind": "integer"
+          }
+        },
+        {
+          "channel": "value",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "decimal"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [],
+        "description": "",
+        "label": "Integer as decimal",
+        "ports": [
+          {
+            "label": "Integer",
+            "port": "value"
+          },
+          {
+            "label": "Decimal",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "operator",
+                "required": true,
+                "schema": "operatorValue"
+              },
+              {
+                "key": "left",
+                "required": false,
+                "schema": "leftValue"
+              },
+              {
+                "key": "right",
+                "required": false,
+                "schema": "rightValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "default": "eq",
+            "id": "operatorValue",
+            "kind": "enum",
+            "values": [
+              "eq",
+              "neq",
+              "gt",
+              "gte",
+              "lt",
+              "lte"
+            ]
+          },
+          {
+            "id": "leftValue",
+            "kind": "integer"
+          },
+          {
+            "id": "rightValue",
+            "kind": "integer"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:logic.compare_left",
+          "type": {
+            "kind": "integer"
+          }
+        },
+        {
+          "key": "theatron:logic.compare_right",
+          "type": {
+            "kind": "integer"
+          }
+        }
+      ],
+      "family": "condition",
+      "id": "theatron:logic.compare_integer",
+      "lifecycle": {
+        "contract": "theatron:flow",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:logic.compare_left",
+          "direction": "input",
+          "id": "left",
+          "literalField": "left",
+          "type": {
+            "kind": "integer"
+          }
+        },
+        {
+          "channel": "value",
+          "context": "theatron:logic.compare_right",
+          "direction": "input",
+          "id": "right",
+          "literalField": "right",
+          "type": {
+            "kind": "integer"
+          }
+        },
+        {
+          "channel": "condition",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "operator",
+            "label": "Comparison",
+            "schema": "settings",
+            "widget": "select"
+          },
+          {
+            "field": "left",
+            "label": "First value",
+            "schema": "settings",
+            "widget": "number"
+          },
+          {
+            "field": "right",
+            "label": "Second value",
+            "schema": "settings",
+            "widget": "number"
+          }
+        ],
+        "description": "",
+        "enumValues": [
+          {
+            "label": "Equal to",
+            "schema": "operatorValue",
+            "value": "eq"
+          },
+          {
+            "label": "Not equal to",
+            "schema": "operatorValue",
+            "value": "neq"
+          },
+          {
+            "label": "Greater than",
+            "schema": "operatorValue",
+            "value": "gt"
+          },
+          {
+            "label": "At least",
+            "schema": "operatorValue",
+            "value": "gte"
+          },
+          {
+            "label": "Less than",
+            "schema": "operatorValue",
+            "value": "lt"
+          },
+          {
+            "label": "At most",
+            "schema": "operatorValue",
+            "value": "lte"
+          }
+        ],
+        "label": "Compare integers",
+        "ports": [
+          {
+            "label": "First value",
+            "port": "left"
+          },
+          {
+            "label": "Second value",
+            "port": "right"
+          },
+          {
+            "label": "Comparison result",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "operator",
+                "required": true,
+                "schema": "operatorValue"
+              },
+              {
+                "key": "left",
+                "required": false,
+                "schema": "leftValue"
+              },
+              {
+                "key": "right",
+                "required": false,
+                "schema": "rightValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "default": "eq",
+            "id": "operatorValue",
+            "kind": "enum",
+            "values": [
+              "eq",
+              "neq",
+              "gt",
+              "gte",
+              "lt",
+              "lte"
+            ]
+          },
+          {
+            "id": "leftValue",
+            "kind": "decimal"
+          },
+          {
+            "id": "rightValue",
+            "kind": "decimal"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:logic.compare_left",
+          "type": {
+            "kind": "decimal"
+          }
+        },
+        {
+          "key": "theatron:logic.compare_right",
+          "type": {
+            "kind": "decimal"
+          }
+        }
+      ],
+      "family": "condition",
+      "id": "theatron:logic.compare_decimal",
+      "lifecycle": {
+        "contract": "theatron:flow",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:logic.compare_left",
+          "direction": "input",
+          "id": "left",
+          "literalField": "left",
+          "type": {
+            "kind": "decimal"
+          }
+        },
+        {
+          "channel": "value",
+          "context": "theatron:logic.compare_right",
+          "direction": "input",
+          "id": "right",
+          "literalField": "right",
+          "type": {
+            "kind": "decimal"
+          }
+        },
+        {
+          "channel": "condition",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "operator",
+            "label": "Comparison",
+            "schema": "settings",
+            "widget": "select"
+          },
+          {
+            "field": "left",
+            "label": "First value",
+            "schema": "settings",
+            "widget": "number"
+          },
+          {
+            "field": "right",
+            "label": "Second value",
+            "schema": "settings",
+            "widget": "number"
+          }
+        ],
+        "description": "",
+        "enumValues": [
+          {
+            "label": "Equal to",
+            "schema": "operatorValue",
+            "value": "eq"
+          },
+          {
+            "label": "Not equal to",
+            "schema": "operatorValue",
+            "value": "neq"
+          },
+          {
+            "label": "Greater than",
+            "schema": "operatorValue",
+            "value": "gt"
+          },
+          {
+            "label": "At least",
+            "schema": "operatorValue",
+            "value": "gte"
+          },
+          {
+            "label": "Less than",
+            "schema": "operatorValue",
+            "value": "lt"
+          },
+          {
+            "label": "At most",
+            "schema": "operatorValue",
+            "value": "lte"
+          }
+        ],
+        "label": "Compare decimals",
+        "ports": [
+          {
+            "label": "First value",
+            "port": "left"
+          },
+          {
+            "label": "Second value",
+            "port": "right"
+          },
+          {
+            "label": "Comparison result",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "operator",
+                "required": true,
+                "schema": "operatorValue"
+              },
+              {
+                "key": "left",
+                "required": false,
+                "schema": "leftValue"
+              },
+              {
+                "key": "right",
+                "required": false,
+                "schema": "rightValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "default": "eq",
+            "id": "operatorValue",
+            "kind": "enum",
+            "values": [
+              "eq",
+              "neq"
+            ]
+          },
+          {
+            "id": "leftValue",
+            "kind": "string",
+            "maxLength": 4096
+          },
+          {
+            "id": "rightValue",
+            "kind": "string",
+            "maxLength": 4096
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:logic.compare_left",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "key": "theatron:logic.compare_right",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "family": "condition",
+      "id": "theatron:logic.compare_string",
+      "lifecycle": {
+        "contract": "theatron:flow",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:logic.compare_left",
+          "direction": "input",
+          "id": "left",
+          "literalField": "left",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "channel": "value",
+          "context": "theatron:logic.compare_right",
+          "direction": "input",
+          "id": "right",
+          "literalField": "right",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "channel": "condition",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "operator",
+            "label": "Comparison",
+            "schema": "settings",
+            "widget": "select"
+          },
+          {
+            "field": "left",
+            "label": "First value",
+            "schema": "settings",
+            "widget": "text"
+          },
+          {
+            "field": "right",
+            "label": "Second value",
+            "schema": "settings",
+            "widget": "text"
+          }
+        ],
+        "description": "",
+        "enumValues": [
+          {
+            "label": "Equal to",
+            "schema": "operatorValue",
+            "value": "eq"
+          },
+          {
+            "label": "Not equal to",
+            "schema": "operatorValue",
+            "value": "neq"
+          }
+        ],
+        "label": "Compare text",
+        "ports": [
+          {
+            "label": "First value",
+            "port": "left"
+          },
+          {
+            "label": "Second value",
+            "port": "right"
+          },
+          {
+            "label": "Comparison result",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "value",
+                "required": true,
+                "schema": "valueValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "valueValue",
+            "kind": "string",
+            "maxLength": 32
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [],
+      "family": "value",
+      "id": "theatron:logic.binary64",
+      "lifecycle": {
+        "contract": "theatron:flow",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "value",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "binary64",
+                  "kind": "object"
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 32
+                }
+              ],
+              "root": "binary64"
+            },
+            "target": "theatron:binary64"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "value",
+            "label": "Canonical finite number",
+            "schema": "settings",
+            "widget": "text"
+          }
+        ],
+        "description": "",
+        "label": "Binary64 number",
+        "ports": [
+          {
+            "label": "Number",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "operator",
+                "required": true,
+                "schema": "operatorValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "default": "eq",
+            "id": "operatorValue",
+            "kind": "enum",
+            "values": [
+              "eq",
+              "neq",
+              "lt",
+              "lte",
+              "gt",
+              "gte"
+            ]
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:logic.compare_left",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "value",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "binary64",
+                  "kind": "object"
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 32
+                }
+              ],
+              "root": "binary64"
+            },
+            "target": "theatron:binary64"
+          }
+        },
+        {
+          "key": "theatron:logic.compare_right",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "value",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "binary64",
+                  "kind": "object"
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 32
+                }
+              ],
+              "root": "binary64"
+            },
+            "target": "theatron:binary64"
+          }
+        }
+      ],
+      "family": "condition",
+      "id": "theatron:logic.compare_binary64",
+      "lifecycle": {
+        "contract": "theatron:flow",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:logic.compare_left",
+          "direction": "input",
+          "id": "left",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "value",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "binary64",
+                  "kind": "object"
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 32
+                }
+              ],
+              "root": "binary64"
+            },
+            "target": "theatron:binary64"
+          }
+        },
+        {
+          "channel": "value",
+          "context": "theatron:logic.compare_right",
+          "direction": "input",
+          "id": "right",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "value",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "binary64",
+                  "kind": "object"
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 32
+                }
+              ],
+              "root": "binary64"
+            },
+            "target": "theatron:binary64"
+          }
+        },
+        {
+          "channel": "condition",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "operator",
+            "label": "Comparison",
+            "schema": "settings",
+            "widget": "select"
+          }
+        ],
+        "description": "",
+        "enumValues": [
+          {
+            "label": "Equal to",
+            "schema": "operatorValue",
+            "value": "eq"
+          },
+          {
+            "label": "Not equal to",
+            "schema": "operatorValue",
+            "value": "neq"
+          },
+          {
+            "label": "Less than",
+            "schema": "operatorValue",
+            "value": "lt"
+          },
+          {
+            "label": "At most",
+            "schema": "operatorValue",
+            "value": "lte"
+          },
+          {
+            "label": "Greater than",
+            "schema": "operatorValue",
+            "value": "gt"
+          },
+          {
+            "label": "At least",
+            "schema": "operatorValue",
+            "value": "gte"
+          }
+        ],
+        "label": "Compare binary64 numbers",
+        "ports": [
+          {
+            "label": "left",
+            "port": "left"
+          },
+          {
+            "label": "right",
+            "port": "right"
+          },
+          {
+            "label": "Comparison result",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [],
+            "id": "settings",
+            "kind": "object"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:logic.probability",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "value",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "binary64",
+                  "kind": "object"
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 32
+                }
+              ],
+              "root": "binary64"
+            },
+            "target": "theatron:binary64"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:logic.chance",
+      "lifecycle": {
+        "contract": "theatron:flow",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:logic.probability",
+          "direction": "input",
+          "id": "probability",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "value",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "binary64",
+                  "kind": "object"
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 32
+                }
+              ],
+              "root": "binary64"
+            },
+            "target": "theatron:binary64"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "yes"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "no"
+        }
+      ],
+      "presentation": {
+        "controls": [],
+        "description": "Draw once when this action is reached. Probability must be between zero and one. Connect execution branches to short-circuit; this is not a reusable condition value.",
+        "label": "Choose by chance",
+        "ports": [
+          {
+            "label": "Probability",
+            "port": "probability"
+          },
+          {
+            "label": "Draw once",
+            "port": "in"
+          },
+          {
+            "label": "Draw below probability",
+            "port": "yes"
+          },
+          {
+            "label": "Draw at or above probability",
+            "port": "no"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "minimum",
+                "required": false,
+                "schema": "minimumValue"
+              },
+              {
+                "key": "maximum",
+                "required": false,
+                "schema": "maximumValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "minimumValue",
+            "kind": "integer",
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991
+          },
+          {
+            "id": "maximumValue",
+            "kind": "integer",
+            "maximum": 9007199254740991,
+            "minimum": -9007199254740991
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:logic.minimum",
+          "type": {
+            "kind": "integer"
+          }
+        },
+        {
+          "key": "theatron:logic.maximum",
+          "type": {
+            "kind": "integer"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:logic.random-integer",
+      "lifecycle": {
+        "contract": "theatron:flow",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:logic.minimum",
+          "direction": "input",
+          "id": "minimum",
+          "literalField": "minimum",
+          "type": {
+            "kind": "integer"
+          }
+        },
+        {
+          "channel": "value",
+          "context": "theatron:logic.maximum",
+          "direction": "input",
+          "id": "maximum",
+          "literalField": "maximum",
+          "type": {
+            "kind": "integer"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        },
+        {
+          "channel": "value",
+          "context": "theatron:logic.sample",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "integer"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "minimum",
+            "label": "Minimum",
+            "schema": "settings",
+            "widget": "number"
+          },
+          {
+            "field": "maximum",
+            "label": "Maximum",
+            "schema": "settings",
+            "widget": "number"
+          }
+        ],
+        "description": "Choose once when reached, including both bounds. Reuse the captured result downstream. Equal bounds return that value without sampling. Bounds use the shared safe-integer range.",
+        "label": "Choose a random integer",
+        "ports": [
+          {
+            "label": "Minimum",
+            "port": "minimum"
+          },
+          {
+            "label": "Maximum",
+            "port": "maximum"
+          },
+          {
+            "label": "Choose once",
+            "port": "in"
+          },
+          {
+            "label": "After selection",
+            "port": "out"
+          },
+          {
+            "label": "Selected integer",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [
+        {
+          "key": "theatron:logic.sample",
+          "type": {
+            "kind": "integer"
+          }
+        }
+      ],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [],
+            "id": "settings",
+            "kind": "object"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:logic.minimum_binary64",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "value",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "binary64",
+                  "kind": "object"
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 32
+                }
+              ],
+              "root": "binary64"
+            },
+            "target": "theatron:binary64"
+          }
+        },
+        {
+          "key": "theatron:logic.maximum_binary64",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "value",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "binary64",
+                  "kind": "object"
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 32
+                }
+              ],
+              "root": "binary64"
+            },
+            "target": "theatron:binary64"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:logic.random-binary64",
+      "lifecycle": {
+        "contract": "theatron:flow",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:logic.minimum_binary64",
+          "direction": "input",
+          "id": "minimum_binary64",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "value",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "binary64",
+                  "kind": "object"
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 32
+                }
+              ],
+              "root": "binary64"
+            },
+            "target": "theatron:binary64"
+          }
+        },
+        {
+          "channel": "value",
+          "context": "theatron:logic.maximum_binary64",
+          "direction": "input",
+          "id": "maximum_binary64",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "value",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "binary64",
+                  "kind": "object"
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 32
+                }
+              ],
+              "root": "binary64"
+            },
+            "target": "theatron:binary64"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        },
+        {
+          "channel": "value",
+          "context": "theatron:logic.sample_binary64",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "value",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "binary64",
+                  "kind": "object"
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 32
+                }
+              ],
+              "root": "binary64"
+            },
+            "target": "theatron:binary64"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [],
+        "description": "Choose once when reached from the half-open interval [minimum, maximum). Bounds are finite binary64 values supplied by connected graph inputs.",
+        "label": "Choose a random binary64",
+        "ports": [
+          {
+            "label": "Minimum",
+            "port": "minimum_binary64"
+          },
+          {
+            "label": "Maximum",
+            "port": "maximum_binary64"
+          },
+          {
+            "label": "Choose once",
+            "port": "in"
+          },
+          {
+            "label": "After selection",
+            "port": "out"
+          },
+          {
+            "label": "Selected binary64",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [
+        {
+          "key": "theatron:logic.sample_binary64",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "value",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "binary64",
+                  "kind": "object"
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 32
+                }
+              ],
+              "root": "binary64"
+            },
+            "target": "theatron:binary64"
+          }
+        }
+      ],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "count",
+                "required": false,
+                "schema": "countValue"
+              },
+              {
+                "key": "intervalSeconds",
+                "required": false,
+                "schema": "intervalSecondsValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "countValue",
+            "kind": "integer",
+            "maximum": 64,
+            "minimum": 1
+          },
+          {
+            "id": "intervalSecondsValue",
+            "kind": "decimal",
+            "maximum": "10",
+            "minimum": "0.05"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:logic.count",
+          "type": {
+            "kind": "integer"
+          }
+        },
+        {
+          "key": "theatron:logic.interval",
+          "type": {
+            "kind": "decimal"
+          }
+        }
+      ],
+      "family": "behavior",
+      "id": "theatron:logic.repeat",
+      "lifecycle": {
+        "contract": "theatron:flow",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "managed",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:logic.count",
+          "direction": "input",
+          "id": "count",
+          "literalField": "count",
+          "type": {
+            "kind": "integer"
+          }
+        },
+        {
+          "channel": "value",
+          "context": "theatron:logic.interval",
+          "direction": "input",
+          "id": "interval",
+          "literalField": "intervalSeconds",
+          "type": {
+            "kind": "decimal"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "each"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "done"
+        },
+        {
+          "channel": "value",
+          "context": "theatron:logic.iteration",
+          "direction": "output",
+          "id": "iteration",
+          "type": {
+            "kind": "integer"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "count",
+            "label": "Number of repetitions",
+            "schema": "settings",
+            "widget": "number"
+          },
+          {
+            "field": "intervalSeconds",
+            "label": "Seconds between repetitions",
+            "schema": "settings",
+            "widget": "number"
+          }
+        ],
+        "description": "Start the connected actions a limited number of times. Repetitions may overlap. Player-scoped timers stop on player exit. All timers stop on publication replacement and do not resume after restart.",
+        "label": "Repeat actions",
+        "ports": [
+          {
+            "label": "Number of repetitions",
+            "port": "count"
+          },
+          {
+            "label": "Seconds between repetitions",
+            "port": "interval"
+          },
+          {
+            "label": "Start repeating",
+            "port": "in"
+          },
+          {
+            "label": "For each repetition",
+            "port": "each"
+          },
+          {
+            "label": "After the last repetition starts",
+            "port": "done"
+          },
+          {
+            "label": "Repetition number",
+            "port": "iteration"
+          }
+        ]
+      },
+      "produces": [
+        {
+          "key": "theatron:logic.iteration",
+          "type": {
+            "kind": "integer"
+          }
+        }
+      ],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "value",
+                "required": true,
+                "schema": "valueValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "default": true,
+            "id": "valueValue",
+            "kind": "boolean"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [],
+      "family": "condition",
+      "id": "theatron:logic.boolean",
+      "lifecycle": {
+        "contract": "theatron:flow",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "condition",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "value",
+            "label": "Value",
+            "schema": "settings",
+            "widget": "toggle"
+          }
+        ],
+        "description": "",
+        "label": "True or false",
+        "ports": [
+          {
+            "label": "Result",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [],
+            "id": "settings",
+            "kind": "object"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:logic.value",
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "family": "condition",
+      "id": "theatron:logic.not",
+      "lifecycle": {
+        "contract": "theatron:flow",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "condition",
+          "context": "theatron:logic.value",
+          "direction": "input",
+          "id": "value",
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        {
+          "channel": "condition",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [],
+        "description": "",
+        "label": "Invert a condition",
+        "ports": [
+          {
+            "label": "Condition to invert",
+            "port": "value"
+          },
+          {
+            "label": "Result",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [],
+            "id": "settings",
+            "kind": "object"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:logic.left",
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        {
+          "key": "theatron:logic.right",
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "family": "condition",
+      "id": "theatron:logic.all",
+      "lifecycle": {
+        "contract": "theatron:flow",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "condition",
+          "context": "theatron:logic.left",
+          "direction": "input",
+          "id": "left",
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        {
+          "channel": "condition",
+          "context": "theatron:logic.right",
+          "direction": "input",
+          "id": "right",
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        {
+          "channel": "condition",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [],
+        "description": "",
+        "label": "Both conditions",
+        "ports": [
+          {
+            "label": "First condition",
+            "port": "left"
+          },
+          {
+            "label": "Second condition",
+            "port": "right"
+          },
+          {
+            "label": "Result",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [],
+            "id": "settings",
+            "kind": "object"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:logic.left",
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        {
+          "key": "theatron:logic.right",
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "family": "condition",
+      "id": "theatron:logic.any",
+      "lifecycle": {
+        "contract": "theatron:flow",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "condition",
+          "context": "theatron:logic.left",
+          "direction": "input",
+          "id": "left",
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        {
+          "channel": "condition",
+          "context": "theatron:logic.right",
+          "direction": "input",
+          "id": "right",
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        {
+          "channel": "condition",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [],
+        "description": "",
+        "label": "Either condition",
+        "ports": [
+          {
+            "label": "First condition",
+            "port": "left"
+          },
+          {
+            "label": "Second condition",
+            "port": "right"
+          },
+          {
+            "label": "Result",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [],
+            "id": "settings",
+            "kind": "object"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:logic.value",
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:logic.branch",
+      "lifecycle": {
+        "contract": "theatron:flow",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "condition",
+          "context": "theatron:logic.value",
+          "direction": "input",
+          "id": "value",
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "yes"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "no"
+        }
+      ],
+      "presentation": {
+        "controls": [],
+        "description": "",
+        "label": "Choose a path",
+        "ports": [
+          {
+            "label": "Condition to check",
+            "port": "value"
+          },
+          {
+            "label": "Choose the next step",
+            "port": "in"
+          },
+          {
+            "label": "Condition met",
+            "port": "yes"
+          },
+          {
+            "label": "Condition not met",
+            "port": "no"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    }
+  ],
+  "id": "theatron:logic",
+  "modules": [
+    {
+      "id": "theatron:flow",
+      "version": "1.0.0"
+    }
+  ],
+  "protocol": 1,
+  "targets": [
+    "paper-1.21.4"
+  ],
+  "version": "7.4.1"
+}

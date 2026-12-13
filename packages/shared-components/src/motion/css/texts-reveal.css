@@ -1,0 +1,49 @@
+/*
+ * Texts reveal (transitions.dev 18). Primitive: `TextsReveal` in ../texts-reveal.tsx.
+ * `.is-shown` plays the staggered entrance; `.is-hiding` is the decoupled quiet fade out.
+ */
+:root {
+  --stagger-dur: var(--duration-very-slow);
+  --stagger-distance: var(--distance-medium);
+  --stagger-stagger: var(--duration-stagger);
+  --stagger-blur: var(--blur-medium);
+  --stagger-ease: var(--ease-smooth-out);
+  --stagger-hide-dur: 200ms;
+}
+
+/* Lines start translated down, blurred and invisible; `.is-shown` on the parent flips them to
+   rest. Each line is held back by --stagger-i * --stagger-stagger so the eye lands on the first
+   line first (the snippet's `.t-stagger-line--N` modifiers, as a custom property). */
+.t-stagger-line {
+  display: block;
+  opacity: 0;
+  transform: translateY(var(--stagger-distance));
+  filter: blur(var(--stagger-blur));
+  transition:
+    opacity   var(--stagger-dur) var(--stagger-ease),
+    transform var(--stagger-dur) var(--stagger-ease),
+    filter    var(--stagger-dur) var(--stagger-ease);
+  transition-delay: calc(var(--stagger-stagger) * var(--stagger-i, 0));
+}
+
+.t-stagger.is-shown .t-stagger-line {
+  opacity: 1;
+  transform: translateY(0);
+  filter: none;
+}
+/* Exit decouples from the stagger: the same fade for every line, no Y return, no blur, so the
+   disappearance reads as one quiet fade instead of a reverse reveal. */
+.t-stagger.is-hiding .t-stagger-line {
+  opacity: 0;
+  transform: translateY(0);
+  filter: none;
+  transition:
+    opacity var(--stagger-hide-dur) ease,
+    transform 0s linear,
+    filter 0s linear;
+  transition-delay: 0s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-stagger-line { transition: none !important; }
+}

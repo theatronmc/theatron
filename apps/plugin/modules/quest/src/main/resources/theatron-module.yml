@@ -1,0 +1,28 @@
+id: quest
+name: Quest
+version: ${version}
+main: com.apeyron.theatron.module.quest.QuestModule
+api: 1
+requires-modules: []
+soft-depends-modules: [regions, world]
+requires-plugins: []
+soft-depends-plugins: [PlaceholderAPI]
+provides: [flow:quest-completion, story-state, quest-runtime, quest:one-shot-completion, quest:completion-rewards, quest:objective-sequence, quest:objective-progress, quest:story-text]
+minecraft-versions: ["${minecraftVersion}"]
+target: ${target}
+hot-unload: true
+extension-contracts:
+  - id: theatron:story-external
+    version: 1.0.0
+  - id: theatron:quest-queries
+    version: 1.0.0
+  - id: theatron:quest-events
+    version: 1.0.0
+  - id: theatron:quest-rewards
+    version: 1.0.0
+  - id: theatron:quest-mutations
+    version: 1.0.0
+  - id: theatron:story-writes
+    version: 1.0.0
+  - id: theatron:story
+    version: 1.0.0

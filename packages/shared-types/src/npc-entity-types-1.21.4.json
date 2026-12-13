@@ -1,0 +1,4761 @@
+{
+  "schemaVersion": 1,
+  "catalogVersion": "paper-1.21.4-v1",
+  "minecraftVersion": "1.21.4",
+  "hash": "310f60d3d567401a41e193494db8c07acd41453713427d11337a3b6243209859",
+  "entries": [
+    {
+      "key": "minecraft:allay",
+      "labelIt": "Allay",
+      "categoryIt": "Creature volanti",
+      "aliases": [
+        "allay"
+      ],
+      "locomotion": "flying",
+      "previewKey": "minecraft:allay",
+      "capabilities": {
+        "families": [
+          "living",
+          "flying"
+        ],
+        "locomotion": "flying",
+        "previewKey": "minecraft:allay",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:armadillo",
+      "labelIt": "Armadillo",
+      "categoryIt": "Animali",
+      "aliases": [
+        "armadillo"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:armadillo",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:armadillo",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:axolotl",
+      "labelIt": "Axolotl",
+      "categoryIt": "Creature acquatiche",
+      "aliases": [
+        "axolotl"
+      ],
+      "locomotion": "amphibious",
+      "previewKey": "minecraft:axolotl",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "animal",
+          "aquatic"
+        ],
+        "locomotion": "amphibious",
+        "previewKey": "minecraft:axolotl",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:bat",
+      "labelIt": "Pipistrello",
+      "categoryIt": "Creature volanti",
+      "aliases": [
+        "bat",
+        "pipistrello"
+      ],
+      "locomotion": "flying",
+      "previewKey": "minecraft:bat",
+      "capabilities": {
+        "families": [
+          "living",
+          "flying"
+        ],
+        "locomotion": "flying",
+        "previewKey": "minecraft:bat",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:bee",
+      "labelIt": "Ape",
+      "categoryIt": "Creature volanti",
+      "aliases": [
+        "bee",
+        "ape"
+      ],
+      "locomotion": "flying",
+      "previewKey": "minecraft:bee",
+      "capabilities": {
+        "families": [
+          "living",
+          "flying"
+        ],
+        "locomotion": "flying",
+        "previewKey": "minecraft:bee",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:blaze",
+      "labelIt": "Blaze",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "blaze"
+      ],
+      "locomotion": "flying",
+      "previewKey": "minecraft:blaze",
+      "capabilities": {
+        "families": [
+          "living",
+          "hostile",
+          "flying"
+        ],
+        "locomotion": "flying",
+        "previewKey": "minecraft:blaze",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:bogged",
+      "labelIt": "Scheletro della palude",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "bogged",
+        "scheletro palude"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:bogged",
+      "capabilities": {
+        "families": [
+          "living",
+          "humanoid",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:bogged",
+        "equipmentSlots": [
+          "head",
+          "chest",
+          "legs",
+          "feet",
+          "mainhand",
+          "offhand"
+        ],
+        "inventory": "usable",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water",
+          "theatron:npc.equipment.armor",
+          "theatron:npc.equipment.hands",
+          "theatron:npc.equipment.inventory",
+          "theatron:npc.animation.swing-main",
+          "theatron:npc.animation.swing-offhand",
+          "theatron:npc.animation.sneak"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:breeze",
+      "labelIt": "Breeze",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "breeze"
+      ],
+      "locomotion": "special",
+      "previewKey": "minecraft:breeze",
+      "capabilities": {
+        "families": [
+          "living",
+          "hostile",
+          "special"
+        ],
+        "locomotion": "special",
+        "previewKey": "minecraft:breeze",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:camel",
+      "labelIt": "Cammello",
+      "categoryIt": "Animali",
+      "aliases": [
+        "camel",
+        "cammello"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:camel",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:camel",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:cat",
+      "labelIt": "Gatto",
+      "categoryIt": "Animali",
+      "aliases": [
+        "cat",
+        "gatto"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:cat",
+      "capabilities": {
+        "families": [
+          "living",
+          "tamable",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:cat",
+        "equipmentSlots": [],
+        "inventory": "cosmetic",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:cave_spider",
+      "labelIt": "Ragno delle caverne",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "cave spider",
+        "ragno caverne"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:cave_spider",
+      "capabilities": {
+        "families": [
+          "living",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:cave_spider",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:chicken",
+      "labelIt": "Gallina",
+      "categoryIt": "Animali",
+      "aliases": [
+        "chicken",
+        "gallina"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:chicken",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:chicken",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:cod",
+      "labelIt": "Merluzzo",
+      "categoryIt": "Creature acquatiche",
+      "aliases": [
+        "cod",
+        "merluzzo"
+      ],
+      "locomotion": "aquatic",
+      "previewKey": "minecraft:cod",
+      "capabilities": {
+        "families": [
+          "living",
+          "animal",
+          "aquatic"
+        ],
+        "locomotion": "aquatic",
+        "previewKey": "minecraft:cod",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:cow",
+      "labelIt": "Mucca",
+      "categoryIt": "Animali",
+      "aliases": [
+        "cow",
+        "mucca"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:cow",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:cow",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:creaking",
+      "labelIt": "Creaking",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "creaking"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:creaking",
+      "capabilities": {
+        "families": [
+          "living",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:creaking",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:creeper",
+      "labelIt": "Creeper",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "creeper"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:creeper",
+      "capabilities": {
+        "families": [
+          "living",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:creeper",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:dolphin",
+      "labelIt": "Delfino",
+      "categoryIt": "Creature acquatiche",
+      "aliases": [
+        "dolphin",
+        "delfino"
+      ],
+      "locomotion": "aquatic",
+      "previewKey": "minecraft:dolphin",
+      "capabilities": {
+        "families": [
+          "living",
+          "animal",
+          "aquatic"
+        ],
+        "locomotion": "aquatic",
+        "previewKey": "minecraft:dolphin",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:donkey",
+      "labelIt": "Asino",
+      "categoryIt": "Animali",
+      "aliases": [
+        "donkey",
+        "asino"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:donkey",
+      "capabilities": {
+        "families": [
+          "living",
+          "tamable",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:donkey",
+        "equipmentSlots": [],
+        "inventory": "cosmetic",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:drowned",
+      "labelIt": "Annegato",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "drowned",
+        "annegato"
+      ],
+      "locomotion": "amphibious",
+      "previewKey": "minecraft:drowned",
+      "capabilities": {
+        "families": [
+          "living",
+          "humanoid",
+          "hostile",
+          "aquatic"
+        ],
+        "locomotion": "amphibious",
+        "previewKey": "minecraft:drowned",
+        "equipmentSlots": [
+          "head",
+          "chest",
+          "legs",
+          "feet",
+          "mainhand",
+          "offhand"
+        ],
+        "inventory": "usable",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water",
+          "theatron:npc.equipment.armor",
+          "theatron:npc.equipment.hands",
+          "theatron:npc.equipment.inventory",
+          "theatron:npc.animation.swing-main",
+          "theatron:npc.animation.swing-offhand",
+          "theatron:npc.animation.sneak"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:elder_guardian",
+      "labelIt": "Guardiano anziano",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "elder guardian",
+        "guardiano anziano"
+      ],
+      "locomotion": "aquatic",
+      "previewKey": "minecraft:elder_guardian",
+      "capabilities": {
+        "families": [
+          "living",
+          "hostile",
+          "aquatic"
+        ],
+        "locomotion": "aquatic",
+        "previewKey": "minecraft:elder_guardian",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:ender_dragon",
+      "labelIt": "Drago dell'End",
+      "categoryIt": "Creature speciali",
+      "aliases": [
+        "ender dragon",
+        "drago end"
+      ],
+      "locomotion": "flying",
+      "previewKey": "minecraft:ender_dragon",
+      "capabilities": {
+        "families": [
+          "living",
+          "boss",
+          "flying"
+        ],
+        "locomotion": "flying",
+        "previewKey": "minecraft:ender_dragon",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:enderman",
+      "labelIt": "Enderman",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "enderman"
+      ],
+      "locomotion": "special",
+      "previewKey": "minecraft:enderman",
+      "capabilities": {
+        "families": [
+          "living",
+          "hostile",
+          "special"
+        ],
+        "locomotion": "special",
+        "previewKey": "minecraft:enderman",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:endermite",
+      "labelIt": "Endermite",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "endermite"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:endermite",
+      "capabilities": {
+        "families": [
+          "living",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:endermite",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:evoker",
+      "labelIt": "Evocatore",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "evoker",
+        "evocatore"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:evoker",
+      "capabilities": {
+        "families": [
+          "living",
+          "humanoid",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:evoker",
+        "equipmentSlots": [
+          "head",
+          "chest",
+          "legs",
+          "feet",
+          "mainhand",
+          "offhand"
+        ],
+        "inventory": "usable",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water",
+          "theatron:npc.equipment.armor",
+          "theatron:npc.equipment.hands",
+          "theatron:npc.equipment.inventory",
+          "theatron:npc.animation.swing-main",
+          "theatron:npc.animation.swing-offhand",
+          "theatron:npc.animation.sneak"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:fox",
+      "labelIt": "Volpe",
+      "categoryIt": "Animali",
+      "aliases": [
+        "fox",
+        "volpe"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:fox",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:fox",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:frog",
+      "labelIt": "Rana",
+      "categoryIt": "Creature acquatiche",
+      "aliases": [
+        "frog",
+        "rana"
+      ],
+      "locomotion": "amphibious",
+      "previewKey": "minecraft:frog",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "animal",
+          "aquatic"
+        ],
+        "locomotion": "amphibious",
+        "previewKey": "minecraft:frog",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:ghast",
+      "labelIt": "Ghast",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "ghast"
+      ],
+      "locomotion": "flying",
+      "previewKey": "minecraft:ghast",
+      "capabilities": {
+        "families": [
+          "living",
+          "hostile",
+          "flying"
+        ],
+        "locomotion": "flying",
+        "previewKey": "minecraft:ghast",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:giant",
+      "labelIt": "Gigante",
+      "categoryIt": "Creature speciali",
+      "aliases": [
+        "giant",
+        "gigante"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:giant",
+      "capabilities": {
+        "families": [
+          "living"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:giant",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:glow_squid",
+      "labelIt": "Calamaro luminoso",
+      "categoryIt": "Creature acquatiche",
+      "aliases": [
+        "glow squid",
+        "calamaro luminoso"
+      ],
+      "locomotion": "aquatic",
+      "previewKey": "minecraft:glow_squid",
+      "capabilities": {
+        "families": [
+          "living",
+          "animal",
+          "aquatic"
+        ],
+        "locomotion": "aquatic",
+        "previewKey": "minecraft:glow_squid",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:goat",
+      "labelIt": "Capra",
+      "categoryIt": "Animali",
+      "aliases": [
+        "goat",
+        "capra"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:goat",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:goat",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:guardian",
+      "labelIt": "Guardiano",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "guardian",
+        "guardiano"
+      ],
+      "locomotion": "aquatic",
+      "previewKey": "minecraft:guardian",
+      "capabilities": {
+        "families": [
+          "living",
+          "hostile",
+          "aquatic"
+        ],
+        "locomotion": "aquatic",
+        "previewKey": "minecraft:guardian",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:hoglin",
+      "labelIt": "Hoglin",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "hoglin"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:hoglin",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:hoglin",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:horse",
+      "labelIt": "Cavallo",
+      "categoryIt": "Animali",
+      "aliases": [
+        "horse",
+        "cavallo"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:horse",
+      "capabilities": {
+        "families": [
+          "living",
+          "tamable",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:horse",
+        "equipmentSlots": [],
+        "inventory": "cosmetic",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:husk",
+      "labelIt": "Zombi del deserto",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "husk",
+        "zombi deserto"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:husk",
+      "capabilities": {
+        "families": [
+          "living",
+          "humanoid",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:husk",
+        "equipmentSlots": [
+          "head",
+          "chest",
+          "legs",
+          "feet",
+          "mainhand",
+          "offhand"
+        ],
+        "inventory": "usable",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water",
+          "theatron:npc.equipment.armor",
+          "theatron:npc.equipment.hands",
+          "theatron:npc.equipment.inventory",
+          "theatron:npc.animation.swing-main",
+          "theatron:npc.animation.swing-offhand",
+          "theatron:npc.animation.sneak"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:illusioner",
+      "labelIt": "Illusionista",
+      "categoryIt": "Creature speciali",
+      "aliases": [
+        "illusioner",
+        "illusionista"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:illusioner",
+      "capabilities": {
+        "families": [
+          "living",
+          "humanoid"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:illusioner",
+        "equipmentSlots": [
+          "head",
+          "chest",
+          "legs",
+          "feet",
+          "mainhand",
+          "offhand"
+        ],
+        "inventory": "usable",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water",
+          "theatron:npc.equipment.armor",
+          "theatron:npc.equipment.hands",
+          "theatron:npc.equipment.inventory",
+          "theatron:npc.animation.swing-main",
+          "theatron:npc.animation.swing-offhand",
+          "theatron:npc.animation.sneak"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:iron_golem",
+      "labelIt": "Golem di ferro",
+      "categoryIt": "Creature speciali",
+      "aliases": [
+        "iron golem",
+        "golem ferro"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:iron_golem",
+      "capabilities": {
+        "families": [
+          "living",
+          "golem"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:iron_golem",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:llama",
+      "labelIt": "Lama",
+      "categoryIt": "Animali",
+      "aliases": [
+        "llama",
+        "lama"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:llama",
+      "capabilities": {
+        "families": [
+          "living",
+          "tamable",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:llama",
+        "equipmentSlots": [],
+        "inventory": "cosmetic",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:magma_cube",
+      "labelIt": "Cubo di magma",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "magma cube",
+        "cubo magma"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:magma_cube",
+      "capabilities": {
+        "families": [
+          "living",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:magma_cube",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:mooshroom",
+      "labelIt": "Mooshroom",
+      "categoryIt": "Animali",
+      "aliases": [
+        "mooshroom",
+        "mucca fungo"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:mooshroom",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:mooshroom",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:mule",
+      "labelIt": "Mulo",
+      "categoryIt": "Animali",
+      "aliases": [
+        "mule",
+        "mulo"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:mule",
+      "capabilities": {
+        "families": [
+          "living",
+          "tamable",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:mule",
+        "equipmentSlots": [],
+        "inventory": "cosmetic",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:ocelot",
+      "labelIt": "Ocelot",
+      "categoryIt": "Animali",
+      "aliases": [
+        "ocelot",
+        "gattopardo"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:ocelot",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:ocelot",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:panda",
+      "labelIt": "Panda",
+      "categoryIt": "Animali",
+      "aliases": [
+        "panda"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:panda",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:panda",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:parrot",
+      "labelIt": "Pappagallo",
+      "categoryIt": "Creature volanti",
+      "aliases": [
+        "parrot",
+        "pappagallo"
+      ],
+      "locomotion": "flying",
+      "previewKey": "minecraft:parrot",
+      "capabilities": {
+        "families": [
+          "living",
+          "tamable",
+          "flying"
+        ],
+        "locomotion": "flying",
+        "previewKey": "minecraft:parrot",
+        "equipmentSlots": [],
+        "inventory": "cosmetic",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:phantom",
+      "labelIt": "Phantom",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "phantom"
+      ],
+      "locomotion": "flying",
+      "previewKey": "minecraft:phantom",
+      "capabilities": {
+        "families": [
+          "living",
+          "hostile",
+          "flying"
+        ],
+        "locomotion": "flying",
+        "previewKey": "minecraft:phantom",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:pig",
+      "labelIt": "Maiale",
+      "categoryIt": "Animali",
+      "aliases": [
+        "pig",
+        "maiale"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:pig",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:pig",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:piglin",
+      "labelIt": "Piglin",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "piglin"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:piglin",
+      "capabilities": {
+        "families": [
+          "living",
+          "humanoid",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:piglin",
+        "equipmentSlots": [
+          "head",
+          "chest",
+          "legs",
+          "feet",
+          "mainhand",
+          "offhand"
+        ],
+        "inventory": "usable",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water",
+          "theatron:npc.equipment.armor",
+          "theatron:npc.equipment.hands",
+          "theatron:npc.equipment.inventory",
+          "theatron:npc.animation.swing-main",
+          "theatron:npc.animation.swing-offhand",
+          "theatron:npc.animation.sneak"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:piglin_brute",
+      "labelIt": "Piglin bruto",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "piglin brute",
+        "piglin bruto"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:piglin_brute",
+      "capabilities": {
+        "families": [
+          "living",
+          "humanoid",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:piglin_brute",
+        "equipmentSlots": [
+          "head",
+          "chest",
+          "legs",
+          "feet",
+          "mainhand",
+          "offhand"
+        ],
+        "inventory": "usable",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water",
+          "theatron:npc.equipment.armor",
+          "theatron:npc.equipment.hands",
+          "theatron:npc.equipment.inventory",
+          "theatron:npc.animation.swing-main",
+          "theatron:npc.animation.swing-offhand",
+          "theatron:npc.animation.sneak"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:pillager",
+      "labelIt": "Predone",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "pillager",
+        "predone"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:pillager",
+      "capabilities": {
+        "families": [
+          "living",
+          "humanoid",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:pillager",
+        "equipmentSlots": [
+          "head",
+          "chest",
+          "legs",
+          "feet",
+          "mainhand",
+          "offhand"
+        ],
+        "inventory": "usable",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water",
+          "theatron:npc.equipment.armor",
+          "theatron:npc.equipment.hands",
+          "theatron:npc.equipment.inventory",
+          "theatron:npc.animation.swing-main",
+          "theatron:npc.animation.swing-offhand",
+          "theatron:npc.animation.sneak"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:player",
+      "labelIt": "Giocatore",
+      "categoryIt": "Giocatori",
+      "aliases": [
+        "player",
+        "giocatore"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:player",
+      "capabilities": {
+        "families": [
+          "living",
+          "humanoid"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:player",
+        "equipmentSlots": [
+          "head",
+          "chest",
+          "legs",
+          "feet",
+          "mainhand",
+          "offhand"
+        ],
+        "inventory": "usable",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water",
+          "theatron:npc.skin.account",
+          "theatron:npc.skin.signed-texture",
+          "theatron:npc.skin.update-source",
+          "theatron:npc.skin.slim",
+          "theatron:npc.skin.layers",
+          "theatron:npc.equipment.armor",
+          "theatron:npc.equipment.hands",
+          "theatron:npc.equipment.inventory",
+          "theatron:npc.animation.swing-main",
+          "theatron:npc.animation.swing-offhand",
+          "theatron:npc.animation.sneak"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:polar_bear",
+      "labelIt": "Orso polare",
+      "categoryIt": "Animali",
+      "aliases": [
+        "polar bear",
+        "orso polare"
+      ],
+      "locomotion": "amphibious",
+      "previewKey": "minecraft:polar_bear",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "animal",
+          "aquatic"
+        ],
+        "locomotion": "amphibious",
+        "previewKey": "minecraft:polar_bear",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:pufferfish",
+      "labelIt": "Pesce palla",
+      "categoryIt": "Creature acquatiche",
+      "aliases": [
+        "pufferfish",
+        "pesce palla"
+      ],
+      "locomotion": "aquatic",
+      "previewKey": "minecraft:pufferfish",
+      "capabilities": {
+        "families": [
+          "living",
+          "animal",
+          "aquatic"
+        ],
+        "locomotion": "aquatic",
+        "previewKey": "minecraft:pufferfish",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:rabbit",
+      "labelIt": "Coniglio",
+      "categoryIt": "Animali",
+      "aliases": [
+        "rabbit",
+        "coniglio"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:rabbit",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:rabbit",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:ravager",
+      "labelIt": "Devastatore",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "ravager",
+        "devastatore"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:ravager",
+      "capabilities": {
+        "families": [
+          "living",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:ravager",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:salmon",
+      "labelIt": "Salmone",
+      "categoryIt": "Creature acquatiche",
+      "aliases": [
+        "salmon",
+        "salmone"
+      ],
+      "locomotion": "aquatic",
+      "previewKey": "minecraft:salmon",
+      "capabilities": {
+        "families": [
+          "living",
+          "animal",
+          "aquatic"
+        ],
+        "locomotion": "aquatic",
+        "previewKey": "minecraft:salmon",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:sheep",
+      "labelIt": "Pecora",
+      "categoryIt": "Animali",
+      "aliases": [
+        "sheep",
+        "pecora"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:sheep",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:sheep",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:shulker",
+      "labelIt": "Shulker",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "shulker"
+      ],
+      "locomotion": "special",
+      "previewKey": "minecraft:shulker",
+      "capabilities": {
+        "families": [
+          "living",
+          "hostile",
+          "special"
+        ],
+        "locomotion": "special",
+        "previewKey": "minecraft:shulker",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:silverfish",
+      "labelIt": "Pesciolino d'argento",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "silverfish",
+        "pesciolino argento"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:silverfish",
+      "capabilities": {
+        "families": [
+          "living",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:silverfish",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:skeleton",
+      "labelIt": "Scheletro",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "skeleton",
+        "scheletro"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:skeleton",
+      "capabilities": {
+        "families": [
+          "living",
+          "humanoid",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:skeleton",
+        "equipmentSlots": [
+          "head",
+          "chest",
+          "legs",
+          "feet",
+          "mainhand",
+          "offhand"
+        ],
+        "inventory": "usable",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water",
+          "theatron:npc.equipment.armor",
+          "theatron:npc.equipment.hands",
+          "theatron:npc.equipment.inventory",
+          "theatron:npc.animation.swing-main",
+          "theatron:npc.animation.swing-offhand",
+          "theatron:npc.animation.sneak"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:skeleton_horse",
+      "labelIt": "Cavallo scheletro",
+      "categoryIt": "Creature speciali",
+      "aliases": [
+        "skeleton horse",
+        "cavallo scheletro"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:skeleton_horse",
+      "capabilities": {
+        "families": [
+          "living",
+          "tamable"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:skeleton_horse",
+        "equipmentSlots": [],
+        "inventory": "cosmetic",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:slime",
+      "labelIt": "Slime",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "slime"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:slime",
+      "capabilities": {
+        "families": [
+          "living",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:slime",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:sniffer",
+      "labelIt": "Sniffer",
+      "categoryIt": "Animali",
+      "aliases": [
+        "sniffer"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:sniffer",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:sniffer",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:snow_golem",
+      "labelIt": "Golem di neve",
+      "categoryIt": "Creature speciali",
+      "aliases": [
+        "snow golem",
+        "golem neve"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:snow_golem",
+      "capabilities": {
+        "families": [
+          "living",
+          "golem"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:snow_golem",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:spider",
+      "labelIt": "Ragno",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "spider",
+        "ragno"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:spider",
+      "capabilities": {
+        "families": [
+          "living",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:spider",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:squid",
+      "labelIt": "Calamaro",
+      "categoryIt": "Creature acquatiche",
+      "aliases": [
+        "squid",
+        "calamaro"
+      ],
+      "locomotion": "aquatic",
+      "previewKey": "minecraft:squid",
+      "capabilities": {
+        "families": [
+          "living",
+          "animal",
+          "aquatic"
+        ],
+        "locomotion": "aquatic",
+        "previewKey": "minecraft:squid",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:stray",
+      "labelIt": "Errante",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "stray",
+        "errante"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:stray",
+      "capabilities": {
+        "families": [
+          "living",
+          "humanoid",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:stray",
+        "equipmentSlots": [
+          "head",
+          "chest",
+          "legs",
+          "feet",
+          "mainhand",
+          "offhand"
+        ],
+        "inventory": "usable",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water",
+          "theatron:npc.equipment.armor",
+          "theatron:npc.equipment.hands",
+          "theatron:npc.equipment.inventory",
+          "theatron:npc.animation.swing-main",
+          "theatron:npc.animation.swing-offhand",
+          "theatron:npc.animation.sneak"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:strider",
+      "labelIt": "Strider",
+      "categoryIt": "Animali",
+      "aliases": [
+        "strider"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:strider",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:strider",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:tadpole",
+      "labelIt": "Girino",
+      "categoryIt": "Creature acquatiche",
+      "aliases": [
+        "tadpole",
+        "girino"
+      ],
+      "locomotion": "aquatic",
+      "previewKey": "minecraft:tadpole",
+      "capabilities": {
+        "families": [
+          "living",
+          "animal",
+          "aquatic"
+        ],
+        "locomotion": "aquatic",
+        "previewKey": "minecraft:tadpole",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:trader_llama",
+      "labelIt": "Lama del mercante",
+      "categoryIt": "Animali",
+      "aliases": [
+        "trader llama",
+        "lama mercante"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:trader_llama",
+      "capabilities": {
+        "families": [
+          "living",
+          "tamable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:trader_llama",
+        "equipmentSlots": [],
+        "inventory": "cosmetic",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:tropical_fish",
+      "labelIt": "Pesce tropicale",
+      "categoryIt": "Creature acquatiche",
+      "aliases": [
+        "tropical fish",
+        "pesce tropicale"
+      ],
+      "locomotion": "aquatic",
+      "previewKey": "minecraft:tropical_fish",
+      "capabilities": {
+        "families": [
+          "living",
+          "animal",
+          "aquatic"
+        ],
+        "locomotion": "aquatic",
+        "previewKey": "minecraft:tropical_fish",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:turtle",
+      "labelIt": "Tartaruga",
+      "categoryIt": "Creature acquatiche",
+      "aliases": [
+        "turtle",
+        "tartaruga"
+      ],
+      "locomotion": "amphibious",
+      "previewKey": "minecraft:turtle",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "animal",
+          "aquatic"
+        ],
+        "locomotion": "amphibious",
+        "previewKey": "minecraft:turtle",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:vex",
+      "labelIt": "Vex",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "vex"
+      ],
+      "locomotion": "flying",
+      "previewKey": "minecraft:vex",
+      "capabilities": {
+        "families": [
+          "living",
+          "hostile",
+          "flying"
+        ],
+        "locomotion": "flying",
+        "previewKey": "minecraft:vex",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:villager",
+      "labelIt": "Villico",
+      "categoryIt": "Abitanti",
+      "aliases": [
+        "villager",
+        "villico"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:villager",
+      "capabilities": {
+        "families": [
+          "living",
+          "humanoid",
+          "merchant",
+          "ageable"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:villager",
+        "equipmentSlots": [
+          "head",
+          "chest",
+          "legs",
+          "feet",
+          "mainhand",
+          "offhand"
+        ],
+        "inventory": "usable",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water",
+          "theatron:npc.equipment.armor",
+          "theatron:npc.equipment.hands",
+          "theatron:npc.equipment.inventory",
+          "theatron:npc.animation.swing-main",
+          "theatron:npc.animation.swing-offhand",
+          "theatron:npc.animation.sneak"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:vindicator",
+      "labelIt": "Vendicatore",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "vindicator",
+        "vendicatore"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:vindicator",
+      "capabilities": {
+        "families": [
+          "living",
+          "humanoid",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:vindicator",
+        "equipmentSlots": [
+          "head",
+          "chest",
+          "legs",
+          "feet",
+          "mainhand",
+          "offhand"
+        ],
+        "inventory": "usable",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water",
+          "theatron:npc.equipment.armor",
+          "theatron:npc.equipment.hands",
+          "theatron:npc.equipment.inventory",
+          "theatron:npc.animation.swing-main",
+          "theatron:npc.animation.swing-offhand",
+          "theatron:npc.animation.sneak"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:wandering_trader",
+      "labelIt": "Mercante errante",
+      "categoryIt": "Abitanti",
+      "aliases": [
+        "wandering trader",
+        "mercante errante"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:wandering_trader",
+      "capabilities": {
+        "families": [
+          "living",
+          "humanoid",
+          "merchant",
+          "ageable"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:wandering_trader",
+        "equipmentSlots": [
+          "head",
+          "chest",
+          "legs",
+          "feet",
+          "mainhand",
+          "offhand"
+        ],
+        "inventory": "usable",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water",
+          "theatron:npc.equipment.armor",
+          "theatron:npc.equipment.hands",
+          "theatron:npc.equipment.inventory",
+          "theatron:npc.animation.swing-main",
+          "theatron:npc.animation.swing-offhand",
+          "theatron:npc.animation.sneak"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:warden",
+      "labelIt": "Warden",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "warden"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:warden",
+      "capabilities": {
+        "families": [
+          "living",
+          "boss",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:warden",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:witch",
+      "labelIt": "Strega",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "witch",
+        "strega"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:witch",
+      "capabilities": {
+        "families": [
+          "living",
+          "humanoid",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:witch",
+        "equipmentSlots": [
+          "head",
+          "chest",
+          "legs",
+          "feet",
+          "mainhand",
+          "offhand"
+        ],
+        "inventory": "usable",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water",
+          "theatron:npc.equipment.armor",
+          "theatron:npc.equipment.hands",
+          "theatron:npc.equipment.inventory",
+          "theatron:npc.animation.swing-main",
+          "theatron:npc.animation.swing-offhand",
+          "theatron:npc.animation.sneak"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:wither",
+      "labelIt": "Wither",
+      "categoryIt": "Creature speciali",
+      "aliases": [
+        "wither"
+      ],
+      "locomotion": "flying",
+      "previewKey": "minecraft:wither",
+      "capabilities": {
+        "families": [
+          "living",
+          "boss",
+          "flying"
+        ],
+        "locomotion": "flying",
+        "previewKey": "minecraft:wither",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:wither_skeleton",
+      "labelIt": "Scheletro Wither",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "wither skeleton",
+        "scheletro wither"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:wither_skeleton",
+      "capabilities": {
+        "families": [
+          "living",
+          "humanoid",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:wither_skeleton",
+        "equipmentSlots": [
+          "head",
+          "chest",
+          "legs",
+          "feet",
+          "mainhand",
+          "offhand"
+        ],
+        "inventory": "usable",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water",
+          "theatron:npc.equipment.armor",
+          "theatron:npc.equipment.hands",
+          "theatron:npc.equipment.inventory",
+          "theatron:npc.animation.swing-main",
+          "theatron:npc.animation.swing-offhand",
+          "theatron:npc.animation.sneak"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:wolf",
+      "labelIt": "Lupo",
+      "categoryIt": "Animali",
+      "aliases": [
+        "wolf",
+        "lupo"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:wolf",
+      "capabilities": {
+        "families": [
+          "living",
+          "tamable",
+          "ageable",
+          "animal"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:wolf",
+        "equipmentSlots": [],
+        "inventory": "cosmetic",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:zoglin",
+      "labelIt": "Zoglin",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "zoglin"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:zoglin",
+      "capabilities": {
+        "families": [
+          "living",
+          "ageable",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:zoglin",
+        "equipmentSlots": [],
+        "inventory": "none",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:zombie",
+      "labelIt": "Zombi",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "zombie",
+        "zombi"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:zombie",
+      "capabilities": {
+        "families": [
+          "living",
+          "humanoid",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:zombie",
+        "equipmentSlots": [
+          "head",
+          "chest",
+          "legs",
+          "feet",
+          "mainhand",
+          "offhand"
+        ],
+        "inventory": "usable",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water",
+          "theatron:npc.equipment.armor",
+          "theatron:npc.equipment.hands",
+          "theatron:npc.equipment.inventory",
+          "theatron:npc.animation.swing-main",
+          "theatron:npc.animation.swing-offhand",
+          "theatron:npc.animation.sneak"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:zombie_horse",
+      "labelIt": "Cavallo zombi",
+      "categoryIt": "Creature speciali",
+      "aliases": [
+        "zombie horse",
+        "cavallo zombi"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:zombie_horse",
+      "capabilities": {
+        "families": [
+          "living",
+          "tamable",
+          "ageable"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:zombie_horse",
+        "equipmentSlots": [],
+        "inventory": "cosmetic",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:zombie_villager",
+      "labelIt": "Villico zombi",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "zombie villager",
+        "villico zombi"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:zombie_villager",
+      "capabilities": {
+        "families": [
+          "living",
+          "humanoid",
+          "ageable",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:zombie_villager",
+        "equipmentSlots": [
+          "head",
+          "chest",
+          "legs",
+          "feet",
+          "mainhand",
+          "offhand"
+        ],
+        "inventory": "usable",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water",
+          "theatron:npc.equipment.armor",
+          "theatron:npc.equipment.hands",
+          "theatron:npc.equipment.inventory",
+          "theatron:npc.animation.swing-main",
+          "theatron:npc.animation.swing-offhand",
+          "theatron:npc.animation.sneak"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    },
+    {
+      "key": "minecraft:zombified_piglin",
+      "labelIt": "Piglin zombificato",
+      "categoryIt": "Creature ostili",
+      "aliases": [
+        "zombified piglin",
+        "piglin zombificato"
+      ],
+      "locomotion": "ground",
+      "previewKey": "minecraft:zombified_piglin",
+      "capabilities": {
+        "families": [
+          "living",
+          "humanoid",
+          "hostile"
+        ],
+        "locomotion": "ground",
+        "previewKey": "minecraft:zombified_piglin",
+        "equipmentSlots": [
+          "head",
+          "chest",
+          "legs",
+          "feet",
+          "mainhand",
+          "offhand"
+        ],
+        "inventory": "usable",
+        "combat": [
+          "passive",
+          "defensive",
+          "hunt"
+        ],
+        "genericPropertyKeys": [
+          "theatron:npc.identity.entity-type",
+          "theatron:npc.identity.name",
+          "theatron:npc.appearance.nameplate",
+          "theatron:npc.appearance.hologram",
+          "theatron:npc.appearance.glow",
+          "theatron:npc.appearance.scale",
+          "theatron:npc.look-close.enabled",
+          "theatron:npc.look-close.range",
+          "theatron:npc.look-close.line-of-sight",
+          "theatron:npc.navigation.speed",
+          "theatron:npc.navigation.wander",
+          "theatron:npc.navigation.waypoints",
+          "theatron:npc.physics.gravity",
+          "theatron:npc.physics.collisions",
+          "theatron:npc.physics.health",
+          "theatron:npc.physics.controllable",
+          "theatron:npc.navigation.minimum-distance",
+          "theatron:npc.navigation.speed-modifier",
+          "theatron:npc.navigation.stop-distance",
+          "theatron:npc.navigation.path-range",
+          "theatron:npc.navigation.path-distance-margin",
+          "theatron:npc.navigation.water",
+          "theatron:npc.equipment.armor",
+          "theatron:npc.equipment.hands",
+          "theatron:npc.equipment.inventory",
+          "theatron:npc.animation.swing-main",
+          "theatron:npc.animation.swing-offhand",
+          "theatron:npc.animation.sneak"
+        ]
+      },
+      "runtime": {
+        "available": true,
+        "minecraftVersion": "1.21.4"
+      }
+    }
+  ]
+}

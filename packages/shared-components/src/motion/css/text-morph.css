@@ -1,0 +1,42 @@
+/* Text morph (33-text-morph.md) — keep the shared letters, cross-blur only the part that changes. */
+:root {
+  --text-morph-dur: 180ms; /* cross-blur of the changing letters */
+  --text-morph-resize-dur: 240ms; /* width of the changing part */
+  --text-morph-blur: var(--blur-small);
+  --text-morph-ease: var(--ease-smooth-out);
+}
+
+/* `.t-morph` itself sets no `white-space`: it inherits, so a caller's `whitespace-normal` still wraps.
+   Only the two versions of the changing part are pinned (`pre`) so they measure and ease as one line. */
+/* The changing part: both versions share one grid cell, so they cross-blur in place; the cell's
+   width eases between them. */
+.t-morph-swap {
+  display: inline-grid;
+  vertical-align: bottom;
+  justify-items: start;
+  transition: width var(--text-morph-resize-dur) var(--text-morph-ease);
+}
+.t-morph-swap > span {
+  grid-area: 1 / 1;
+  white-space: pre;
+  transition:
+    opacity var(--text-morph-dur) var(--text-morph-ease),
+    filter  var(--text-morph-dur) var(--text-morph-ease);
+}
+.t-morph-new {
+  opacity: 0;
+  filter: blur(var(--text-morph-blur));
+}
+.t-morph-swap.is-morphing .t-morph-old {
+  opacity: 0;
+  filter: blur(var(--text-morph-blur));
+}
+.t-morph-swap.is-morphing .t-morph-new {
+  opacity: 1;
+  filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-morph-swap,
+  .t-morph-swap > span { transition: none !important; }
+}

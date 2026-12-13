@@ -1,0 +1,79 @@
+/* Accordion expand (21-accordion.md) — grid-template-rows 0fr -> 1fr, no JS height measuring. */
+:root {
+  --acc-expand: var(--duration-slow);
+  --acc-collapse: var(--duration-slow);
+  --acc-chevron: var(--duration-fast);
+  --acc-ease: var(--ease-smooth-out);
+}
+
+/* grid-template-rows 0fr -> 1fr gives a clean height animation with no JS measurement; the inner
+   element clips overflow. Keyed on the panel's own data-open so the header can live anywhere. */
+.t-acc-panel {
+  display: grid;
+  grid-template-rows: 0fr;
+  transition: grid-template-rows var(--acc-collapse) var(--acc-ease);
+}
+.t-acc-panel[data-open="true"] {
+  grid-template-rows: 1fr;
+  transition: grid-template-rows var(--acc-expand) var(--acc-ease);
+}
+.t-acc-panel-inner {
+  min-height: 0;
+  overflow: hidden;
+  opacity: 0;
+  filter: blur(var(--blur-small));
+  transition:
+    opacity var(--acc-collapse) var(--acc-ease),
+    filter var(--acc-collapse) var(--acc-ease);
+}
+.t-acc-panel[data-open="true"] > .t-acc-panel-inner {
+  opacity: 1;
+  filter: none; /* not blur(0): any filter value makes a containing block for fixed descendants */
+  /* Open, the panel clips with a margin so a focus ring on the content's edge is not cut off; closed
+     (and while it grows from 0fr) it stays `overflow: hidden`. Safari ignores the margin and just clips. */
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  transition:
+    opacity var(--acc-expand) var(--acc-ease),
+    filter var(--acc-expand) var(--acc-ease);
+}
+/* Flip the chevron vertically to turn the "v" into a "^". scaleY(-1) about the centre passes
+   through a flat line at the midpoint and animates in every browser, unlike CSS `d:` morphing
+   (Chromium only). The path is symmetric about the 16x16 viewBox centre; non-scaling-stroke keeps
+   the stroke width constant through the flip. */
+.t-acc-chevron {
+  display: inline-flex;
+  transform: scaleY(1);
+  transform-origin: center;
+  transition: transform var(--acc-chevron) var(--acc-ease);
+}
+.t-acc-chevron path { vector-effect: non-scaling-stroke; }
+.t-acc-chevron[data-open="true"] {
+  transform: scaleY(-1);
+}
+
+/* The same grow for a native `<details>` (it keeps working before hydration): put `t-details` on the
+   element. Progressive enhancement — browsers without `::details-content` / `interpolate-size`
+   open it instantly, as before. */
+.t-details {
+  interpolate-size: allow-keywords;
+}
+.t-details::details-content {
+  block-size: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    block-size var(--acc-collapse) var(--acc-ease),
+    opacity var(--acc-collapse) var(--acc-ease),
+    content-visibility var(--acc-collapse) allow-discrete;
+}
+.t-details[open]::details-content {
+  block-size: auto;
+  opacity: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-acc-panel, .t-acc-panel-inner, .t-acc-chevron, .t-details::details-content {
+    transition: none !important;
+  }
+}

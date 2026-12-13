@@ -1,0 +1,4125 @@
+{
+  "manifest": {
+    "protocol": 1,
+    "id": "demo:welcome",
+    "version": "1.0.0",
+    "targets": [
+      "paper-1.21.4",
+      "paper-26.2"
+    ],
+    "modules": [
+      {
+        "id": "theatron:flow",
+        "version": "1.0.0"
+      },
+      {
+        "id": "theatron:audience",
+        "version": "1.0.0"
+      }
+    ],
+    "dependencies": [],
+    "entries": [
+      {
+        "id": "demo:arrival",
+        "revision": 1,
+        "family": "event",
+        "scopes": [
+          "player"
+        ],
+        "configuration": {
+          "root": "settings",
+          "nodes": [
+            {
+              "id": "settings",
+              "kind": "object",
+              "fields": []
+            }
+          ]
+        },
+        "ports": [
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "textOut",
+            "direction": "output",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text"
+          }
+        ],
+        "consumes": [],
+        "produces": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ],
+        "lifecycle": {
+          "mode": "occurrence",
+          "thread": "server",
+          "effect": "none",
+          "contract": "theatron:flow",
+          "maxInstances": 64
+        },
+        "constraints": [],
+        "presentation": {
+          "label": "Arrival",
+          "description": "Conformance example, not an executable built-in.",
+          "controls": []
+        }
+      },
+      {
+        "id": "demo:other",
+        "revision": 1,
+        "family": "event",
+        "scopes": [
+          "player"
+        ],
+        "configuration": {
+          "root": "settings",
+          "nodes": [
+            {
+              "id": "settings",
+              "kind": "object",
+              "fields": []
+            }
+          ]
+        },
+        "ports": [
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          }
+        ],
+        "consumes": [],
+        "produces": [],
+        "lifecycle": {
+          "mode": "occurrence",
+          "thread": "server",
+          "effect": "none",
+          "contract": "theatron:flow",
+          "maxInstances": 64
+        },
+        "constraints": [],
+        "presentation": {
+          "label": "Arrival",
+          "description": "Conformance example, not an executable built-in.",
+          "controls": []
+        }
+      },
+      {
+        "id": "demo:message",
+        "revision": 1,
+        "family": "action",
+        "scopes": [
+          "player"
+        ],
+        "configuration": {
+          "root": "settings",
+          "nodes": [
+            {
+              "id": "settings",
+              "kind": "object",
+              "fields": []
+            }
+          ]
+        },
+        "ports": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text"
+          }
+        ],
+        "consumes": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ],
+        "produces": [],
+        "lifecycle": {
+          "mode": "action",
+          "thread": "server",
+          "effect": "ephemeral",
+          "contract": "theatron:flow",
+          "maxInstances": 64
+        },
+        "constraints": [],
+        "presentation": {
+          "label": "Message",
+          "description": "Conformance example, not an executable built-in.",
+          "controls": []
+        }
+      },
+      {
+        "id": "demo:source",
+        "revision": 1,
+        "family": "action",
+        "scopes": [
+          "player"
+        ],
+        "configuration": {
+          "root": "settings",
+          "nodes": [
+            {
+              "id": "settings",
+              "kind": "object",
+              "fields": []
+            }
+          ]
+        },
+        "ports": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text"
+          },
+          {
+            "id": "textOut",
+            "direction": "output",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text"
+          }
+        ],
+        "consumes": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ],
+        "produces": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ],
+        "lifecycle": {
+          "mode": "action",
+          "thread": "server",
+          "effect": "ephemeral",
+          "contract": "theatron:flow",
+          "maxInstances": 64
+        },
+        "constraints": [],
+        "presentation": {
+          "label": "Message",
+          "description": "Conformance example, not an executable built-in.",
+          "controls": []
+        }
+      },
+      {
+        "id": "demo:greeting",
+        "revision": 1,
+        "family": "value",
+        "scopes": [
+          "player"
+        ],
+        "configuration": {
+          "root": "settings",
+          "nodes": [
+            {
+              "id": "settings",
+              "kind": "object",
+              "fields": []
+            }
+          ]
+        },
+        "ports": [
+          {
+            "id": "value",
+            "direction": "output",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            }
+          },
+          {
+            "id": "text",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text"
+          }
+        ],
+        "consumes": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ],
+        "produces": [],
+        "lifecycle": {
+          "mode": "evaluation",
+          "thread": "pure",
+          "effect": "none",
+          "contract": "theatron:flow",
+          "maxInstances": 64
+        },
+        "constraints": [],
+        "presentation": {
+          "label": "Greeting",
+          "description": "Conformance example, not an executable built-in.",
+          "controls": []
+        }
+      },
+      {
+        "id": "demo:constant",
+        "revision": 1,
+        "family": "value",
+        "scopes": [
+          "player"
+        ],
+        "configuration": {
+          "root": "settings",
+          "nodes": [
+            {
+              "id": "settings",
+              "kind": "object",
+              "fields": []
+            }
+          ]
+        },
+        "ports": [
+          {
+            "id": "value",
+            "direction": "output",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ],
+        "consumes": [],
+        "produces": [],
+        "lifecycle": {
+          "mode": "evaluation",
+          "thread": "pure",
+          "effect": "none",
+          "contract": "theatron:flow",
+          "maxInstances": 64
+        },
+        "constraints": [],
+        "presentation": {
+          "label": "Greeting",
+          "description": "Conformance example, not an executable built-in.",
+          "controls": []
+        }
+      },
+      {
+        "id": "demo:condition",
+        "revision": 1,
+        "family": "condition",
+        "scopes": [
+          "player"
+        ],
+        "configuration": {
+          "root": "settings",
+          "nodes": [
+            {
+              "id": "settings",
+              "kind": "object",
+              "fields": []
+            }
+          ]
+        },
+        "ports": [
+          {
+            "id": "condition",
+            "direction": "output",
+            "channel": "condition",
+            "type": {
+              "kind": "boolean"
+            }
+          }
+        ],
+        "consumes": [],
+        "produces": [],
+        "lifecycle": {
+          "mode": "evaluation",
+          "thread": "pure",
+          "effect": "none",
+          "contract": "theatron:flow",
+          "maxInstances": 64
+        },
+        "constraints": [],
+        "presentation": {
+          "label": "Greeting",
+          "description": "Conformance example, not an executable built-in.",
+          "controls": []
+        }
+      },
+      {
+        "id": "demo:behavior",
+        "revision": 1,
+        "family": "behavior",
+        "scopes": [
+          "player"
+        ],
+        "configuration": {
+          "root": "settings",
+          "nodes": [
+            {
+              "id": "settings",
+              "kind": "object",
+              "fields": []
+            }
+          ]
+        },
+        "ports": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text"
+          }
+        ],
+        "consumes": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ],
+        "produces": [],
+        "lifecycle": {
+          "mode": "managed",
+          "thread": "server",
+          "effect": "ephemeral",
+          "contract": "theatron:flow",
+          "maxInstances": 64
+        },
+        "constraints": [],
+        "presentation": {
+          "label": "Message",
+          "description": "Conformance example, not an executable built-in.",
+          "controls": []
+        }
+      },
+      {
+        "id": "demo:literal-message",
+        "revision": 1,
+        "family": "action",
+        "scopes": [
+          "player"
+        ],
+        "configuration": {
+          "root": "settings",
+          "nodes": [
+            {
+              "id": "settings",
+              "kind": "object",
+              "fields": [
+                {
+                  "key": "message",
+                  "schema": "text",
+                  "required": false
+                }
+              ]
+            },
+            {
+              "id": "text",
+              "kind": "string",
+              "maxLength": 32
+            }
+          ]
+        },
+        "ports": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text",
+            "literalField": "message"
+          }
+        ],
+        "consumes": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ],
+        "produces": [],
+        "lifecycle": {
+          "mode": "action",
+          "thread": "server",
+          "effect": "ephemeral",
+          "contract": "theatron:flow",
+          "maxInstances": 64
+        },
+        "constraints": [],
+        "presentation": {
+          "label": "Message",
+          "description": "Conformance example, not an executable built-in.",
+          "controls": []
+        }
+      },
+      {
+        "id": "demo:at-most-once",
+        "revision": 1,
+        "family": "action",
+        "scopes": [
+          "player"
+        ],
+        "configuration": {
+          "root": "settings",
+          "nodes": [
+            {
+              "id": "settings",
+              "kind": "object",
+              "fields": []
+            }
+          ]
+        },
+        "ports": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text"
+          }
+        ],
+        "consumes": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ],
+        "produces": [],
+        "lifecycle": {
+          "mode": "action",
+          "thread": "server",
+          "effect": "at-most-once",
+          "contract": "theatron:flow",
+          "maxInstances": 64
+        },
+        "constraints": [],
+        "presentation": {
+          "label": "Message",
+          "description": "Conformance example, not an executable built-in.",
+          "controls": []
+        }
+      },
+      {
+        "id": "demo:idempotent",
+        "revision": 1,
+        "family": "action",
+        "scopes": [
+          "player"
+        ],
+        "configuration": {
+          "root": "settings",
+          "nodes": [
+            {
+              "id": "settings",
+              "kind": "object",
+              "fields": []
+            }
+          ]
+        },
+        "ports": [
+          {
+            "id": "in",
+            "direction": "input",
+            "channel": "execution"
+          },
+          {
+            "id": "out",
+            "direction": "output",
+            "channel": "execution"
+          },
+          {
+            "id": "text",
+            "direction": "input",
+            "channel": "value",
+            "type": {
+              "kind": "string"
+            },
+            "context": "demo:text"
+          }
+        ],
+        "consumes": [
+          {
+            "key": "demo:text",
+            "type": {
+              "kind": "string"
+            }
+          }
+        ],
+        "produces": [],
+        "lifecycle": {
+          "mode": "action",
+          "thread": "server",
+          "effect": "idempotent",
+          "contract": "theatron:flow",
+          "maxInstances": 64
+        },
+        "constraints": [],
+        "presentation": {
+          "label": "Message",
+          "description": "Conformance example, not an executable built-in.",
+          "controls": []
+        }
+      }
+    ]
+  },
+  "cases": [
+    {
+      "name": "inherited event context",
+      "valid": true,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "lazy value in inherited frame",
+      "valid": true,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "value",
+            "entryId": "demo:greeting",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "value",
+              "port": "value"
+            },
+            "to": {
+              "node": "message",
+              "port": "text"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [],
+            "inputs": [
+              {
+                "context": "demo:text",
+                "node": "value",
+                "output": "value"
+              }
+            ]
+          },
+          {
+            "id": "value",
+            "entryId": "demo:greeting",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "246f8c460100e4e2b7f59e769a3222425f4d674c3aec132d63870c1395c3b3c6",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "constant fills missing context",
+      "valid": true,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:other",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "value",
+            "entryId": "demo:constant",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "value",
+              "port": "value"
+            },
+            "to": {
+              "node": "message",
+              "port": "text"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:other",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "10a9033b98209528aef1d08b8dbc2d88301105d29de09d17702d3ba4981ea3c1",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [],
+            "inputs": [
+              {
+                "context": "demo:text",
+                "node": "value",
+                "output": "value"
+              }
+            ]
+          },
+          {
+            "id": "value",
+            "entryId": "demo:constant",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "de8bf838033416414f3d906195c8c42b8b32c02a73e84aa3b224856aa65b6785",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "managed behavior",
+      "valid": true,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:behavior",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:behavior",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "7200b1a3d3a8ca7b3ab94e82538d90555de59e9cc9b562706c55ec5e4240c4b9",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "guaranteed ancestor output",
+      "valid": true,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "source",
+            "entryId": "demo:source",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "source",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "source",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "source",
+              "port": "textOut"
+            },
+            "to": {
+              "node": "message",
+              "port": "text"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "source",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "source",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [],
+            "inputs": [
+              {
+                "context": "demo:text",
+                "node": "source",
+                "output": "textOut"
+              }
+            ]
+          },
+          {
+            "id": "source",
+            "entryId": "demo:source",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "eaf0ab480d3f4a472b9673c031cc94f60952164c10e88ce9b5d203fab46459f0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "shared merge guarantees",
+      "valid": true,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "second",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "second",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "second",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [],
+            "inputs": []
+          },
+          {
+            "id": "second",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "missing inherited context",
+      "valid": false,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:other",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:other",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "10a9033b98209528aef1d08b8dbc2d88301105d29de09d17702d3ba4981ea3c1",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "merge loses context",
+      "valid": false,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "other",
+            "entryId": "demo:other",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "other",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message",
+          "other"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [],
+            "inputs": []
+          },
+          {
+            "id": "other",
+            "entryId": "demo:other",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "10a9033b98209528aef1d08b8dbc2d88301105d29de09d17702d3ba4981ea3c1",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "sibling output is unavailable",
+      "valid": false,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "source",
+            "entryId": "demo:source",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "source",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "source",
+              "port": "textOut"
+            },
+            "to": {
+              "node": "message",
+              "port": "text"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message",
+          "source"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "source",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [],
+            "inputs": [
+              {
+                "context": "demo:text",
+                "node": "source",
+                "output": "textOut"
+              }
+            ]
+          },
+          {
+            "id": "source",
+            "entryId": "demo:source",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "eaf0ab480d3f4a472b9673c031cc94f60952164c10e88ce9b5d203fab46459f0",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "evaluator cannot borrow consumer local input",
+      "valid": false,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:other",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "value",
+            "entryId": "demo:greeting",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "value",
+              "port": "value"
+            },
+            "to": {
+              "node": "message",
+              "port": "text"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:other",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "10a9033b98209528aef1d08b8dbc2d88301105d29de09d17702d3ba4981ea3c1",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [],
+            "inputs": [
+              {
+                "context": "demo:text",
+                "node": "value",
+                "output": "value"
+              }
+            ]
+          },
+          {
+            "id": "value",
+            "entryId": "demo:greeting",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "246f8c460100e4e2b7f59e769a3222425f4d674c3aec132d63870c1395c3b3c6",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "evaluator checks every consumer",
+      "valid": false,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "other",
+            "entryId": "demo:other",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "second",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "value",
+            "entryId": "demo:greeting",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "other",
+              "port": "out"
+            },
+            "to": {
+              "node": "second",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "value",
+              "port": "value"
+            },
+            "to": {
+              "node": "message",
+              "port": "text"
+            }
+          },
+          {
+            "from": {
+              "node": "value",
+              "port": "value"
+            },
+            "to": {
+              "node": "second",
+              "port": "text"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message",
+          "other",
+          "second"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [],
+            "inputs": [
+              {
+                "context": "demo:text",
+                "node": "value",
+                "output": "value"
+              }
+            ]
+          },
+          {
+            "id": "other",
+            "entryId": "demo:other",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "10a9033b98209528aef1d08b8dbc2d88301105d29de09d17702d3ba4981ea3c1",
+            "execution": [
+              {
+                "output": "out",
+                "node": "second",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "second",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [],
+            "inputs": [
+              {
+                "context": "demo:text",
+                "node": "value",
+                "output": "value"
+              }
+            ]
+          },
+          {
+            "id": "value",
+            "entryId": "demo:greeting",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "246f8c460100e4e2b7f59e769a3222425f4d674c3aec132d63870c1395c3b3c6",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "unused evaluator",
+      "valid": false,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "value",
+            "entryId": "demo:constant",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [],
+            "inputs": []
+          },
+          {
+            "id": "value",
+            "entryId": "demo:constant",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "de8bf838033416414f3d906195c8c42b8b32c02a73e84aa3b224856aa65b6785",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "execution cycle",
+      "valid": false,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "message",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "evaluation cycle",
+      "valid": false,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "a",
+            "entryId": "demo:greeting",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "b",
+            "entryId": "demo:greeting",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a",
+              "port": "value"
+            },
+            "to": {
+              "node": "b",
+              "port": "text"
+            }
+          },
+          {
+            "from": {
+              "node": "b",
+              "port": "value"
+            },
+            "to": {
+              "node": "a",
+              "port": "text"
+            }
+          },
+          {
+            "from": {
+              "node": "a",
+              "port": "value"
+            },
+            "to": {
+              "node": "message",
+              "port": "text"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [],
+            "inputs": [
+              {
+                "context": "demo:text",
+                "node": "a",
+                "output": "value"
+              }
+            ]
+          },
+          {
+            "id": "a",
+            "entryId": "demo:greeting",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "246f8c460100e4e2b7f59e769a3222425f4d674c3aec132d63870c1395c3b3c6",
+            "execution": [],
+            "inputs": [
+              {
+                "context": "demo:text",
+                "node": "b",
+                "output": "value"
+              }
+            ]
+          },
+          {
+            "id": "b",
+            "entryId": "demo:greeting",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "246f8c460100e4e2b7f59e769a3222425f4d674c3aec132d63870c1395c3b3c6",
+            "execution": [],
+            "inputs": [
+              {
+                "context": "demo:text",
+                "node": "a",
+                "output": "value"
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "name": "disconnected action",
+      "valid": false,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": []
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "two sources for input",
+      "valid": false,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "a",
+            "entryId": "demo:constant",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "b",
+            "entryId": "demo:constant",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a",
+              "port": "value"
+            },
+            "to": {
+              "node": "message",
+              "port": "text"
+            }
+          },
+          {
+            "from": {
+              "node": "b",
+              "port": "value"
+            },
+            "to": {
+              "node": "message",
+              "port": "text"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [],
+            "inputs": [
+              {
+                "context": "demo:text",
+                "node": "a",
+                "output": "value"
+              },
+              {
+                "context": "demo:text",
+                "node": "b",
+                "output": "value"
+              }
+            ]
+          },
+          {
+            "id": "a",
+            "entryId": "demo:constant",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "de8bf838033416414f3d906195c8c42b8b32c02a73e84aa3b224856aa65b6785",
+            "execution": [],
+            "inputs": []
+          },
+          {
+            "id": "b",
+            "entryId": "demo:constant",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "de8bf838033416414f3d906195c8c42b8b32c02a73e84aa3b224856aa65b6785",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "condition cannot wire to value string",
+      "valid": false,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "condition",
+            "entryId": "demo:condition",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "condition",
+              "port": "condition"
+            },
+            "to": {
+              "node": "message",
+              "port": "text"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [],
+            "inputs": [
+              {
+                "context": "demo:text",
+                "node": "condition",
+                "output": "condition"
+              }
+            ]
+          },
+          {
+            "id": "condition",
+            "entryId": "demo:condition",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a064eb10c214abc31aa8707098bb61a266536180b7f84c304b8fcddec4f9b9b9",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "expanded invocation bound",
+      "valid": false,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "a0",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "b0",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "a1",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "b1",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "a2",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "b2",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "a3",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "b3",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "a4",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "b4",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "a5",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "b5",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "a6",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "b6",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "a7",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "b7",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "a8",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "b8",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "a9",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "b9",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "a10",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "b10",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "a11",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "b11",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "a12",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "b12",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "a0",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "b0",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a0",
+              "port": "out"
+            },
+            "to": {
+              "node": "a1",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a0",
+              "port": "out"
+            },
+            "to": {
+              "node": "b1",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b0",
+              "port": "out"
+            },
+            "to": {
+              "node": "a1",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b0",
+              "port": "out"
+            },
+            "to": {
+              "node": "b1",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a1",
+              "port": "out"
+            },
+            "to": {
+              "node": "a2",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a1",
+              "port": "out"
+            },
+            "to": {
+              "node": "b2",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b1",
+              "port": "out"
+            },
+            "to": {
+              "node": "a2",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b1",
+              "port": "out"
+            },
+            "to": {
+              "node": "b2",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a2",
+              "port": "out"
+            },
+            "to": {
+              "node": "a3",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a2",
+              "port": "out"
+            },
+            "to": {
+              "node": "b3",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b2",
+              "port": "out"
+            },
+            "to": {
+              "node": "a3",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b2",
+              "port": "out"
+            },
+            "to": {
+              "node": "b3",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a3",
+              "port": "out"
+            },
+            "to": {
+              "node": "a4",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a3",
+              "port": "out"
+            },
+            "to": {
+              "node": "b4",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b3",
+              "port": "out"
+            },
+            "to": {
+              "node": "a4",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b3",
+              "port": "out"
+            },
+            "to": {
+              "node": "b4",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a4",
+              "port": "out"
+            },
+            "to": {
+              "node": "a5",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a4",
+              "port": "out"
+            },
+            "to": {
+              "node": "b5",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b4",
+              "port": "out"
+            },
+            "to": {
+              "node": "a5",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b4",
+              "port": "out"
+            },
+            "to": {
+              "node": "b5",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a5",
+              "port": "out"
+            },
+            "to": {
+              "node": "a6",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a5",
+              "port": "out"
+            },
+            "to": {
+              "node": "b6",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b5",
+              "port": "out"
+            },
+            "to": {
+              "node": "a6",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b5",
+              "port": "out"
+            },
+            "to": {
+              "node": "b6",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a6",
+              "port": "out"
+            },
+            "to": {
+              "node": "a7",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a6",
+              "port": "out"
+            },
+            "to": {
+              "node": "b7",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b6",
+              "port": "out"
+            },
+            "to": {
+              "node": "a7",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b6",
+              "port": "out"
+            },
+            "to": {
+              "node": "b7",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a7",
+              "port": "out"
+            },
+            "to": {
+              "node": "a8",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a7",
+              "port": "out"
+            },
+            "to": {
+              "node": "b8",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b7",
+              "port": "out"
+            },
+            "to": {
+              "node": "a8",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b7",
+              "port": "out"
+            },
+            "to": {
+              "node": "b8",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a8",
+              "port": "out"
+            },
+            "to": {
+              "node": "a9",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a8",
+              "port": "out"
+            },
+            "to": {
+              "node": "b9",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b8",
+              "port": "out"
+            },
+            "to": {
+              "node": "a9",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b8",
+              "port": "out"
+            },
+            "to": {
+              "node": "b9",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a9",
+              "port": "out"
+            },
+            "to": {
+              "node": "a10",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a9",
+              "port": "out"
+            },
+            "to": {
+              "node": "b10",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b9",
+              "port": "out"
+            },
+            "to": {
+              "node": "a10",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b9",
+              "port": "out"
+            },
+            "to": {
+              "node": "b10",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a10",
+              "port": "out"
+            },
+            "to": {
+              "node": "a11",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a10",
+              "port": "out"
+            },
+            "to": {
+              "node": "b11",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b10",
+              "port": "out"
+            },
+            "to": {
+              "node": "a11",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b10",
+              "port": "out"
+            },
+            "to": {
+              "node": "b11",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a11",
+              "port": "out"
+            },
+            "to": {
+              "node": "a12",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "a11",
+              "port": "out"
+            },
+            "to": {
+              "node": "b12",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b11",
+              "port": "out"
+            },
+            "to": {
+              "node": "a12",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "b11",
+              "port": "out"
+            },
+            "to": {
+              "node": "b12",
+              "port": "in"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "a0",
+          "b0",
+          "a1",
+          "b1",
+          "a2",
+          "b2",
+          "a3",
+          "b3",
+          "a4",
+          "b4",
+          "a5",
+          "b5",
+          "a6",
+          "b6",
+          "a7",
+          "b7",
+          "a8",
+          "b8",
+          "a9",
+          "b9",
+          "a10",
+          "b10",
+          "a11",
+          "b11",
+          "a12",
+          "b12"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a0",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b0",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "a0",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a1",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b1",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "b0",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a1",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b1",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "a1",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a2",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b2",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "b1",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a2",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b2",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "a2",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a3",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b3",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "b2",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a3",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b3",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "a3",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a4",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b4",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "b3",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a4",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b4",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "a4",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a5",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b5",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "b4",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a5",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b5",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "a5",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a6",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b6",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "b5",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a6",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b6",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "a6",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a7",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b7",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "b6",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a7",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b7",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "a7",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a8",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b8",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "b7",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a8",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b8",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "a8",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a9",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b9",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "b8",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a9",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b9",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "a9",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a10",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b10",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "b9",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a10",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b10",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "a10",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a11",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b11",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "b10",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a11",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b11",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "a11",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a12",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b12",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "b11",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [
+              {
+                "output": "out",
+                "node": "a12",
+                "input": "in"
+              },
+              {
+                "output": "out",
+                "node": "b12",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "a12",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [],
+            "inputs": []
+          },
+          {
+            "id": "b12",
+            "entryId": "demo:message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "a5a79c547780e9711bb327234e91d6639311a7329b9febc7eb6da3edb3ecd3c0",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "literal input: literal source overrides inherited context",
+      "valid": true,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:literal-message",
+            "revision": 1,
+            "configuration": {
+              "message": "Literal"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:literal-message",
+            "revision": 1,
+            "configuration": {
+              "message": "Literal"
+            },
+            "entrySha256": "9486383129bcfe3124075b145d7049f042f8aa96d58f66ab264cd7de17b38711",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "literal input: explicit provider source",
+      "valid": true,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:other",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:literal-message",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "value",
+            "entryId": "demo:constant",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "value",
+              "port": "value"
+            },
+            "to": {
+              "node": "message",
+              "port": "text"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:other",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "10a9033b98209528aef1d08b8dbc2d88301105d29de09d17702d3ba4981ea3c1",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:literal-message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "9486383129bcfe3124075b145d7049f042f8aa96d58f66ab264cd7de17b38711",
+            "execution": [],
+            "inputs": [
+              {
+                "context": "demo:text",
+                "node": "value",
+                "output": "value"
+              }
+            ]
+          },
+          {
+            "id": "value",
+            "entryId": "demo:constant",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "de8bf838033416414f3d906195c8c42b8b32c02a73e84aa3b224856aa65b6785",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "literal input: missing source cannot inherit",
+      "valid": false,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:literal-message",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:literal-message",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "9486383129bcfe3124075b145d7049f042f8aa96d58f66ab264cd7de17b38711",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "literal input: literal and provider are ambiguous",
+      "valid": false,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:other",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:literal-message",
+            "revision": 1,
+            "configuration": {
+              "message": "Literal"
+            }
+          },
+          {
+            "id": "value",
+            "entryId": "demo:constant",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          },
+          {
+            "from": {
+              "node": "value",
+              "port": "value"
+            },
+            "to": {
+              "node": "message",
+              "port": "text"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:other",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "10a9033b98209528aef1d08b8dbc2d88301105d29de09d17702d3ba4981ea3c1",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:literal-message",
+            "revision": 1,
+            "configuration": {
+              "message": "Literal"
+            },
+            "entrySha256": "9486383129bcfe3124075b145d7049f042f8aa96d58f66ab264cd7de17b38711",
+            "execution": [],
+            "inputs": [
+              {
+                "context": "demo:text",
+                "node": "value",
+                "output": "value"
+              }
+            ]
+          },
+          {
+            "id": "value",
+            "entryId": "demo:constant",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "de8bf838033416414f3d906195c8c42b8b32c02a73e84aa3b224856aa65b6785",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "literal input: literal obeys field bounds",
+      "valid": false,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:literal-message",
+            "revision": 1,
+            "configuration": {
+              "message": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            }
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:literal-message",
+            "revision": 1,
+            "configuration": {
+              "message": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+            },
+            "entrySha256": "9486383129bcfe3124075b145d7049f042f8aa96d58f66ab264cd7de17b38711",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "at-most-once action profile",
+      "valid": true,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:at-most-once",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:at-most-once",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "0f2e79953cee2a539b85f4b9c4f3b7053bb24f4c32387785f45834039d6e29ce",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    },
+    {
+      "name": "idempotent action profile",
+      "valid": false,
+      "graph": {
+        "protocol": 1,
+        "scope": "player",
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {}
+          },
+          {
+            "id": "message",
+            "entryId": "demo:idempotent",
+            "revision": 1,
+            "configuration": {}
+          }
+        ],
+        "edges": [
+          {
+            "from": {
+              "node": "arrival",
+              "port": "out"
+            },
+            "to": {
+              "node": "message",
+              "port": "in"
+            }
+          }
+        ]
+      },
+      "compiled": {
+        "protocol": 1,
+        "scope": "player",
+        "executionOrder": [
+          "arrival",
+          "message"
+        ],
+        "nodes": [
+          {
+            "id": "arrival",
+            "entryId": "demo:arrival",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "3513183504dfbfd1f319341863d45820a923687ba45a5e6989e4c3551dd02f3c",
+            "execution": [
+              {
+                "output": "out",
+                "node": "message",
+                "input": "in"
+              }
+            ],
+            "inputs": []
+          },
+          {
+            "id": "message",
+            "entryId": "demo:idempotent",
+            "revision": 1,
+            "configuration": {},
+            "entrySha256": "d79ba9a1b091763958e26d4d39d2ed77f0bdf0e4ef78effcf9ce1bfdc66ddd44",
+            "execution": [],
+            "inputs": []
+          }
+        ]
+      }
+    }
+  ]
+}

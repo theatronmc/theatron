@@ -1,0 +1,14 @@
+{
+  "protocol": 1,
+  "extension": {
+    "id": "demo:welcome",
+    "version": "1.0.0"
+  },
+  "target": "paper-1.21.4",
+  "manifestSha256": "c1da0c72487240b8d4fced65a365606f86cac71bf729db955f17cb0926073f6c",
+  "artifactSha256": "dc2e0c8d8a77060ee29c2d3e07fedc4e2164c3664aeccef2d80a7cbb26a62bf0",
+  "provenance": {
+    "publisher": "demo:publisher",
+    "sourceRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+  }
+}

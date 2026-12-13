@@ -1,0 +1,18 @@
+{
+  "draft": {
+    "assets": [],
+    "resources": [
+      {
+        "key": "fixture:strings",
+        "kind": "fixture:opaque",
+        "schemaVersion": 1,
+        "body": {
+          "text": "line\u2028paragraph\u2029\t\u0000<>&/\"\\\ud83e\udd8a",
+          "odd": "\ud800"
+        }
+      }
+    ]
+  },
+  "canonical": "{\"assets\":[],\"formatVersion\":1,\"requiredCapabilities\":[],\"resources\":[{\"body\":{\"odd\":\"\\ud800\",\"text\":\"line\u2028paragraph\u2029\\t\\u0000<>&/\\\"\\\\\ud83e\udd8a\"},\"key\":\"fixture:strings\",\"kind\":\"fixture:opaque\",\"schemaVersion\":1}]}",
+  "sha256": "7c7e0b1c87fb24df1abdfbc09f5f377c4dd6fda65ccf5088d2a266b1ae7d259a"
+}

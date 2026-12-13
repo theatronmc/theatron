@@ -1,0 +1,12 @@
+id: extension-probe
+name: Extension lifecycle rehearsal
+version: ${version}
+main: com.apeyron.theatron.fixture.extensions.ExtensionProbe
+api: 1
+requires-modules: []
+soft-depends-modules: [flow, hud]
+requires-plugins: []
+provides: []
+minecraft-versions: ["${minecraftVersion}"]
+target: ${target}
+hot-unload: true

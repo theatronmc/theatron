@@ -1,0 +1,48 @@
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: community
+      POSTGRES_PASSWORD: ${COMMUNITY_DEV_PASSWORD:?Run bun run dev}
+    ports:
+      - "127.0.0.1:54329:5432"
+    volumes:
+      - data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "community"]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+  queue:
+    profiles: [packs]
+    image: redis:7-alpine@sha256:7f7d30b7fdd09467bac58198a1f166dd69789d348d4fe859cccb20e0cf287fbe
+    environment:
+      REDISCLI_AUTH: ${DEV_QUEUE_KEY:?Run bun run dev}
+    command: ["sh", "-c", 'exec redis-server --maxmemory-policy noeviction --requirepass "$$REDISCLI_AUTH"']
+    ports:
+      - "127.0.0.1:16379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 1s
+      timeout: 3s
+      retries: 20
+  storage:
+    profiles: [packs]
+    image: cgr.dev/chainguard/minio@sha256:2136d593beacf4461187035eca949fe49abd589d5079735025c711ca58fee0c8
+    command: ["server", "/data", "--address", ":9000"]
+    environment:
+      MINIO_ROOT_USER: operator
+      MINIO_ROOT_PASSWORD: ${DEV_STORAGE_KEY:?Run bun run dev}
+      MINIO_BROWSER: "off"
+    ports:
+      - "127.0.0.1:19000:9000"
+    volumes:
+      - objects:/data
+  access:
+    profiles: [setup]
+    image: cgr.dev/chainguard/minio-client@sha256:968e5d0384070b670a1042207aed7f86eece5fb9e0f7cb5cfa81c9decb6b60e3
+    environment:
+      MC_HOST_local: http://operator:${DEV_STORAGE_KEY:?Run bun run dev}@storage:9000
+volumes:
+  data: {}
+  objects: {}

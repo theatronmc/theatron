@@ -1,0 +1,5 @@
+public final class com/apeyron/theatron/extensions/tooling/DescriptorCompiler {
+	public static final field INSTANCE Lcom/apeyron/theatron/extensions/tooling/DescriptorCompiler;
+	public static final fun main ([Ljava/lang/String;)V
+}
+

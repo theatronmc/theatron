@@ -1,0 +1,632 @@
+{
+  "text": "<red>{player.name}: {variable:story:score}/{variable:story:score}; {variable:story:phase}; {variable:story:price} 🌍",
+  "variables": [
+    {
+      "key": "story:score",
+      "type": "integer"
+    },
+    {
+      "key": "story:phase",
+      "type": "enum"
+    },
+    {
+      "key": "story:flag",
+      "type": "boolean"
+    },
+    {
+      "key": "story:price",
+      "type": "decimal"
+    }
+  ],
+  "graph": {
+    "protocol": 1,
+    "scope": "player",
+    "nodes": [
+      {
+        "id": "start",
+        "entryId": "theatron:player.join",
+        "revision": 1,
+        "configuration": {}
+      },
+      {
+        "id": "message",
+        "entryId": "theatron:player.message",
+        "revision": 1,
+        "configuration": {}
+      },
+      {
+        "id": "text0",
+        "entryId": "theatron:story.integer",
+        "revision": 1,
+        "configuration": {
+          "variable": {
+            "kind": "theatron:variable.integer",
+            "key": "story:score"
+          }
+        }
+      },
+      {
+        "id": "text1",
+        "entryId": "theatron:text.integer",
+        "revision": 1,
+        "configuration": {}
+      },
+      {
+        "id": "text2",
+        "entryId": "theatron:story.enum",
+        "revision": 1,
+        "configuration": {
+          "variable": {
+            "kind": "theatron:variable.enum",
+            "key": "story:phase"
+          }
+        }
+      },
+      {
+        "id": "text3",
+        "entryId": "theatron:story.decimal",
+        "revision": 1,
+        "configuration": {
+          "variable": {
+            "kind": "theatron:variable.decimal",
+            "key": "story:price"
+          }
+        }
+      },
+      {
+        "id": "text4",
+        "entryId": "theatron:text.decimal",
+        "revision": 1,
+        "configuration": {}
+      },
+      {
+        "id": "text5",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {
+          "first": "<red>"
+        }
+      },
+      {
+        "id": "text6",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {
+          "second": "/"
+        }
+      },
+      {
+        "id": "text7",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {
+          "first": ": "
+        }
+      },
+      {
+        "id": "text8",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {}
+      },
+      {
+        "id": "text9",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {
+          "first": "; "
+        }
+      },
+      {
+        "id": "text10",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {}
+      },
+      {
+        "id": "text11",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {
+          "second": " 🌍"
+        }
+      },
+      {
+        "id": "text12",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {
+          "first": "; "
+        }
+      },
+      {
+        "id": "text13",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {}
+      },
+      {
+        "id": "text14",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {}
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": "start",
+          "port": "out"
+        },
+        "to": {
+          "node": "message",
+          "port": "in"
+        }
+      },
+      {
+        "from": {
+          "node": "text0",
+          "port": "result"
+        },
+        "to": {
+          "node": "text1",
+          "port": "value"
+        }
+      },
+      {
+        "from": {
+          "node": "text3",
+          "port": "result"
+        },
+        "to": {
+          "node": "text4",
+          "port": "value"
+        }
+      },
+      {
+        "from": {
+          "node": "start",
+          "port": "name"
+        },
+        "to": {
+          "node": "text5",
+          "port": "second"
+        }
+      },
+      {
+        "from": {
+          "node": "text1",
+          "port": "result"
+        },
+        "to": {
+          "node": "text6",
+          "port": "first"
+        }
+      },
+      {
+        "from": {
+          "node": "text6",
+          "port": "result"
+        },
+        "to": {
+          "node": "text7",
+          "port": "second"
+        }
+      },
+      {
+        "from": {
+          "node": "text5",
+          "port": "result"
+        },
+        "to": {
+          "node": "text8",
+          "port": "first"
+        }
+      },
+      {
+        "from": {
+          "node": "text7",
+          "port": "result"
+        },
+        "to": {
+          "node": "text8",
+          "port": "second"
+        }
+      },
+      {
+        "from": {
+          "node": "text2",
+          "port": "result"
+        },
+        "to": {
+          "node": "text9",
+          "port": "second"
+        }
+      },
+      {
+        "from": {
+          "node": "text1",
+          "port": "result"
+        },
+        "to": {
+          "node": "text10",
+          "port": "first"
+        }
+      },
+      {
+        "from": {
+          "node": "text9",
+          "port": "result"
+        },
+        "to": {
+          "node": "text10",
+          "port": "second"
+        }
+      },
+      {
+        "from": {
+          "node": "text4",
+          "port": "result"
+        },
+        "to": {
+          "node": "text11",
+          "port": "first"
+        }
+      },
+      {
+        "from": {
+          "node": "text11",
+          "port": "result"
+        },
+        "to": {
+          "node": "text12",
+          "port": "second"
+        }
+      },
+      {
+        "from": {
+          "node": "text10",
+          "port": "result"
+        },
+        "to": {
+          "node": "text13",
+          "port": "first"
+        }
+      },
+      {
+        "from": {
+          "node": "text12",
+          "port": "result"
+        },
+        "to": {
+          "node": "text13",
+          "port": "second"
+        }
+      },
+      {
+        "from": {
+          "node": "text8",
+          "port": "result"
+        },
+        "to": {
+          "node": "text14",
+          "port": "first"
+        }
+      },
+      {
+        "from": {
+          "node": "text13",
+          "port": "result"
+        },
+        "to": {
+          "node": "text14",
+          "port": "second"
+        }
+      },
+      {
+        "from": {
+          "node": "text14",
+          "port": "result"
+        },
+        "to": {
+          "node": "message",
+          "port": "text"
+        }
+      }
+    ]
+  },
+  "compiled": {
+    "protocol": 1,
+    "scope": "player",
+    "executionOrder": [
+      "start",
+      "message"
+    ],
+    "nodes": [
+      {
+        "id": "message",
+        "entryId": "theatron:player.message",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "60e3dc86c162a15bd677f4b5ffab2a7786071c1dba49b79ab1ba1e949d3b3341",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:player.message_text",
+            "node": "text14",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "start",
+        "entryId": "theatron:player.join",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "1ca276e8f049a2cacf56ea877d15fe8629f84368041e6bc43ffae32b2fe8ad1c",
+        "execution": [
+          {
+            "output": "out",
+            "node": "message",
+            "input": "in"
+          }
+        ],
+        "inputs": []
+      },
+      {
+        "id": "text0",
+        "entryId": "theatron:story.integer",
+        "revision": 1,
+        "configuration": {
+          "variable": {
+            "key": "story:score",
+            "kind": "theatron:variable.integer"
+          }
+        },
+        "entrySha256": "7c77e3202c0b6d67e3b919895b3405b5bece69336bdf9fd06a24cf419134e5a9",
+        "execution": [],
+        "inputs": []
+      },
+      {
+        "id": "text1",
+        "entryId": "theatron:text.integer",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "a47f5a6de910b10c586d1d44e81f8c3bb6bc1d2fc1c6e8ac42c595acada30ca7",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.scalar",
+            "node": "text0",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "text10",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "659dd7806778063adb60d4e2a36ac98c57e9de55e776d6abbf6749cded75cf9f",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.first",
+            "node": "text1",
+            "output": "result"
+          },
+          {
+            "context": "theatron:text.second",
+            "node": "text9",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "text11",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {
+          "second": " 🌍"
+        },
+        "entrySha256": "659dd7806778063adb60d4e2a36ac98c57e9de55e776d6abbf6749cded75cf9f",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.first",
+            "node": "text4",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "text12",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {
+          "first": "; "
+        },
+        "entrySha256": "659dd7806778063adb60d4e2a36ac98c57e9de55e776d6abbf6749cded75cf9f",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.second",
+            "node": "text11",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "text13",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "659dd7806778063adb60d4e2a36ac98c57e9de55e776d6abbf6749cded75cf9f",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.first",
+            "node": "text10",
+            "output": "result"
+          },
+          {
+            "context": "theatron:text.second",
+            "node": "text12",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "text14",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "659dd7806778063adb60d4e2a36ac98c57e9de55e776d6abbf6749cded75cf9f",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.first",
+            "node": "text8",
+            "output": "result"
+          },
+          {
+            "context": "theatron:text.second",
+            "node": "text13",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "text2",
+        "entryId": "theatron:story.enum",
+        "revision": 1,
+        "configuration": {
+          "variable": {
+            "key": "story:phase",
+            "kind": "theatron:variable.enum"
+          }
+        },
+        "entrySha256": "57e226c549a0b0ffb3eee9c951826dc44853fb2fc239f0b83a288ea7a08f0922",
+        "execution": [],
+        "inputs": []
+      },
+      {
+        "id": "text3",
+        "entryId": "theatron:story.decimal",
+        "revision": 1,
+        "configuration": {
+          "variable": {
+            "key": "story:price",
+            "kind": "theatron:variable.decimal"
+          }
+        },
+        "entrySha256": "2bbf8c1c6467f19c61ba274853c7db2976e05f99d24c86ee7a31296985c392e4",
+        "execution": [],
+        "inputs": []
+      },
+      {
+        "id": "text4",
+        "entryId": "theatron:text.decimal",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "db31d3c4200f3540584816f64acf491220e642fc159d3ce3269b6fa7f0635a9c",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.scalar",
+            "node": "text3",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "text5",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {
+          "first": "<red>"
+        },
+        "entrySha256": "659dd7806778063adb60d4e2a36ac98c57e9de55e776d6abbf6749cded75cf9f",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.second",
+            "node": "start",
+            "output": "name"
+          }
+        ]
+      },
+      {
+        "id": "text6",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {
+          "second": "/"
+        },
+        "entrySha256": "659dd7806778063adb60d4e2a36ac98c57e9de55e776d6abbf6749cded75cf9f",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.first",
+            "node": "text1",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "text7",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {
+          "first": ": "
+        },
+        "entrySha256": "659dd7806778063adb60d4e2a36ac98c57e9de55e776d6abbf6749cded75cf9f",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.second",
+            "node": "text6",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "text8",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "659dd7806778063adb60d4e2a36ac98c57e9de55e776d6abbf6749cded75cf9f",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.first",
+            "node": "text5",
+            "output": "result"
+          },
+          {
+            "context": "theatron:text.second",
+            "node": "text7",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "text9",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {
+          "first": "; "
+        },
+        "entrySha256": "659dd7806778063adb60d4e2a36ac98c57e9de55e776d6abbf6749cded75cf9f",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.second",
+            "node": "text2",
+            "output": "result"
+          }
+        ]
+      }
+    ]
+  }
+}

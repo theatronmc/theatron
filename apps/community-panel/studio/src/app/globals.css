@@ -1,0 +1,307 @@
+@import "tailwindcss";
+
+@import "tw-animate-css";
+@import "@apeyron-engineering/shared-components/styles.css";
+
+/* Bundled Minecraft preview typeface; layout and styling use Tailwind utilities. */
+@font-face {
+  font-family: "Theatron Minecraft";
+  src: url("/minecraft/minecraft.woff2") format("woff2");
+  font-display: swap;
+}
+
+/* Web feature tokens; the shared package owns the common palette and base rules. */
+:root {
+  --flow-trigger: oklch(0.78 0.14 250);
+  --flow-trigger-foreground: oklch(0.18 0.025 250);
+
+  /* Flow chapter palette (authors pick one per chapter); reserved chapters (NPC, Regions, Points) share the violet. */
+  --chapter-teal: oklch(0.76 0.11 185);
+  --chapter-blue: oklch(0.74 0.13 260);
+  --chapter-orange: oklch(0.76 0.13 50);
+  --chapter-pink: oklch(0.74 0.14 350);
+  --chapter-sand: oklch(0.8 0.06 70);
+  --chapter-slate: oklch(0.72 0.03 250);
+  --chapter-reserved: oklch(0.72 0.15 300);
+
+  /* Official Discord brand fill, used only by outbound community actions. */
+  --discord-brand: #5865F2;
+
+  /* Official Windows logo blue, used only by the launcher's Windows download icon. */
+  --windows-brand: #0078D4;
+
+  /*
+   * Minecraft chat/team colours used as authored game data in swatches. These are not app
+   * palette colours: the selected value is serialized to the server and must match Minecraft.
+   */
+  --minecraft-color-white: #FFFFFF;
+  --minecraft-color-yellow: #FFFF55;
+  --minecraft-color-gold: #FFAA00;
+  --minecraft-color-red: #FF5555;
+  --minecraft-color-dark_red: #AA0000;
+  --minecraft-color-light_purple: #FF55FF;
+  --minecraft-color-dark_purple: #AA00AA;
+  --minecraft-color-blue: #5555FF;
+  --minecraft-color-dark_blue: #0000AA;
+  --minecraft-color-aqua: #55FFFF;
+  --minecraft-color-dark_aqua: #00AAAA;
+  --minecraft-color-green: #55FF55;
+  --minecraft-color-dark_green: #00AA00;
+  --minecraft-color-gray: #AAAAAA;
+  --minecraft-color-dark_gray: #555555;
+  --minecraft-color-black: #000000;
+}
+
+@theme inline {
+  --font-minecraft: "Theatron Minecraft", monospace;
+  --color-flow-trigger: var(--flow-trigger);
+  --color-flow-trigger-foreground: var(--flow-trigger-foreground);
+}
+
+@layer utilities {
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+
+  /*
+   * A SCROLL FADE — a scrolling list's content fades out at its top and bottom edges instead of being
+   * cut there. The fade covers `--scroll-fade-top` / `--scroll-fade-bottom` at each end, and the list
+   * pads at least as much there, so at rest nothing is faded. `-webkit-` for Safari.
+   */
+  .scroll-fade-y {
+    -webkit-mask-image: linear-gradient(to bottom, transparent, black var(--scroll-fade-top, 1.5rem), black calc(100% - var(--scroll-fade-bottom, 3rem)), transparent);
+    mask-image: linear-gradient(to bottom, transparent, black var(--scroll-fade-top, 1.5rem), black calc(100% - var(--scroll-fade-bottom, 3rem)), transparent);
+  }
+
+  .glass-strong {
+    background: oklch(0.2 0.008 250 / 0.82);
+    -webkit-backdrop-filter: blur(24px) saturate(1.3);
+    backdrop-filter: blur(24px) saturate(1.3);
+  }
+
+  /*
+   * A STATE THAT JUST CHANGED — a server coming online. One ring, once, then gone.
+   *
+   * `box-shadow` and not `transform`: the dot sits in a text line, and scaling it would
+   * reflow the row around it. The colour is inherited from `currentColor` so the same
+   * keyframe serves online, offline and pending without three variants.
+   *
+   * It is CONFIRMATION, never information — the dot's colour and its adjacent label already
+   * carry the state, which is what makes it safe to lose under reduced motion.
+   */
+  @keyframes pulse-once {
+    0% {
+      box-shadow: 0 0 0 0 currentColor;
+      opacity: 0.9;
+    }
+    70% {
+      box-shadow: 0 0 0 6px transparent;
+      opacity: 1;
+    }
+    100% {
+      box-shadow: 0 0 0 0 transparent;
+      opacity: 1;
+    }
+  }
+
+  .animate-pulse-once {
+    animation: pulse-once var(--duration-slow) var(--ease-smooth-out) both;
+  }
+
+  /*
+   * WORK IN PROGRESS, in one line of text — Quentin's running action, "Sto pensando…". A band of
+   * full-contrast foreground sweeps across muted text.
+   *
+   * The resting colour IS `muted-foreground`: under reduced motion the loop collapses to one
+   * frame and the line still reads at the contrast floor. The words carry the state; the sweep
+   * only says that it is still moving.
+   */
+  @keyframes text-shimmer {
+    from {
+      background-position: 100% 0;
+    }
+    to {
+      background-position: 0 0;
+    }
+  }
+
+  .text-shimmer {
+    background: linear-gradient(
+      90deg,
+      var(--muted-foreground) 0%,
+      var(--muted-foreground) 40%,
+      var(--foreground) 50%,
+      var(--muted-foreground) 60%,
+      var(--muted-foreground) 100%
+    );
+    background-size: 250% 100%;
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    animation: text-shimmer 1.6s linear infinite;
+  }
+
+  /*
+   * REFUSAL — a destructive dialog whose confirmation failed. 2px, symmetric, once.
+   *
+   * ON ERROR ONLY, NEVER ON OPEN. A dialog that shakes as it appears is a dialog that shouts
+   * at everyone who opened it correctly, and it spends the signal that is supposed to mean
+   * "that did not work".
+   */
+  @keyframes shake {
+    0%,
+    100% {
+      transform: translateX(0);
+    }
+    25% {
+      transform: translateX(-2px);
+    }
+    75% {
+      transform: translateX(2px);
+    }
+  }
+
+  .animate-shake {
+    animation: shake var(--duration-quick) var(--ease-in-out) 2 both;
+  }
+
+  /*
+   * THE FLOW EDITOR'S BLOCKY SKIN — "more Minecraft-like, more blocky".
+   *
+   * The node canvas is where the product reads most like a generic tool and least like the game,
+   * so it gets a deliberate Minecraft-GUI treatment: square corners and the beveled edge of a
+   * Minecraft button — a light top-left highlight and a dark bottom-right shadow, made with inset
+   * box-shadows. Those insets are pure black/white with alpha — a SCRIM that darkens or lightens
+   * the edge, not a hue — so colour still comes only from tokens (`--surface`, `--primary`, …).
+   */
+  .mc-node {
+    border-radius: 0;
+    border: 2px solid var(--border-strong);
+    background: var(--surface);
+    box-shadow:
+      inset 2px 2px 0 0 rgba(255, 255, 255, 0.1),
+      inset -2px -2px 0 0 rgba(0, 0, 0, 0.42);
+  }
+  .mc-node.is-selected {
+    border-color: var(--primary);
+    box-shadow:
+      inset 2px 2px 0 0 rgba(255, 255, 255, 0.12),
+      inset -2px -2px 0 0 rgba(0, 0, 0, 0.34),
+      0 0 0 2px var(--primary);
+  }
+
+  /* A smaller blocky tile — palette items and a node's icon stud. */
+  .mc-chip {
+    border-radius: 0;
+    border: 2px solid var(--border);
+    box-shadow:
+      inset 1px 1px 0 0 rgba(255, 255, 255, 0.08),
+      inset -1px -1px 0 0 rgba(0, 0, 0, 0.32);
+  }
+  .mc-chip:hover {
+    border-color: var(--primary);
+  }
+
+  /*
+   * Square connection studs with a dark pixel outline, so a wire plugs into a block rather than a
+   * dot. `!important` because it overrides React Flow's own `.react-flow__handle` rules.
+   */
+  .mc-handle {
+    border-radius: 0 !important;
+    width: 0.8rem !important;
+    height: 0.8rem !important;
+    background: var(--primary) !important;
+    border: 2px solid var(--background) !important;
+  }
+
+  .conversation-handle {
+    width: 0.7rem !important;
+    height: 0.7rem !important;
+    border-radius: 999px !important;
+    background: var(--primary) !important;
+    border: 2px solid var(--background) !important;
+    box-shadow:
+      0 0 0 2px color-mix(in oklab, var(--primary) 38%, transparent),
+      0 0 18px color-mix(in oklab, var(--primary) 42%, transparent);
+  }
+
+  .flow-handle {
+    width: 0.7rem !important;
+    height: 0.7rem !important;
+    border-radius: 999px !important;
+    background: var(--flow-handle-color, var(--primary)) !important;
+    border: 2px solid var(--background) !important;
+    box-shadow:
+      0 0 0 2px color-mix(in oklab, var(--flow-handle-color, var(--primary)) 38%, transparent),
+      0 0 18px color-mix(in oklab, var(--flow-handle-color, var(--primary)) 42%, transparent);
+  }
+
+  .static-attribute-handle {
+    width: 0.65rem !important;
+    height: 0.65rem !important;
+    border-radius: 2px !important;
+    background: var(--surface-raised) !important;
+    border: 2px solid var(--muted-foreground) !important;
+    box-shadow: none !important;
+  }
+
+  /*
+   * Conversation Placeholders inside the Message editor, painted through the CSS Custom Highlight
+   * API (the text stays plain Lexical text). Matches the canvas token: primary on a 15% wash.
+   */
+  ::highlight(conversation-placeholder) {
+    background-color: color-mix(in oklab, var(--primary) 15%, transparent);
+    color: var(--primary);
+  }
+
+  /*
+   * The Flow canvas's MiniMap ships white-by-default; `!important` for the same reason as
+   * `.flow-handle` above — a dark card matching the rest of the product's chrome. Zoom + fit live
+   * in the bottom-center tool dock instead (plain product Buttons, in flow-page-canvas.tsx), so
+   * there's no React Flow `<Controls>` left to theme here.
+   */
+  .react-flow__minimap {
+    background: var(--surface) !important;
+    border-radius: 0.75rem;
+    border: 1px solid var(--border);
+    overflow: hidden;
+    box-shadow:
+      0 10px 15px -3px rgba(0, 0, 0, 0.4),
+      0 4px 6px -4px rgba(0, 0, 0, 0.4);
+  }
+  /* The area outside the current view: a dark veil, not the library's light-grey default. */
+  .react-flow__minimap-mask {
+    fill: color-mix(in oklab, var(--background) 72%, transparent) !important;
+    stroke: var(--primary);
+    stroke-width: 2;
+  }
+
+  /*
+   * The image viewer's transparency backdrop — a checkerboard, so a PNG reads whether its art is
+   * light or dark (a black line drawing vanishes on a dark modal, a white one on a light box). Pure
+   * black/white scrims over the ambient fill, not a hue, so colour still comes only from tokens.
+   */
+  .checkerboard {
+    background-color: rgba(255, 255, 255, 0.05);
+    background-image:
+      linear-gradient(45deg, rgba(0, 0, 0, 0.34) 25%, transparent 25%),
+      linear-gradient(-45deg, rgba(0, 0, 0, 0.34) 25%, transparent 25%),
+      linear-gradient(45deg, transparent 75%, rgba(0, 0, 0, 0.34) 75%),
+      linear-gradient(-45deg, transparent 75%, rgba(0, 0, 0, 0.34) 75%);
+    background-size: 20px 20px;
+    background-position:
+      0 0,
+      0 10px,
+      10px -10px,
+      -10px 0;
+  }
+}
+
+/* CaptchaNotice provides the disclosure when the floating badge is hidden. */
+.grecaptcha-badge {
+  visibility: hidden;
+}

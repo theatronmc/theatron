@@ -1,0 +1,190 @@
+# Contributing to Theatron
+
+Start with a change you can exercise locally. A small bug report with a
+reproduction, a documentation fix or a focused pull request all help.
+
+## Start a local workspace
+
+Use Bun 1.4.2, Node.js 24 and a local Docker engine with Compose v2
+on a Unix socket (macOS or Linux).
+From the repository root run
+
+```sh
+bun install --frozen-lockfile --ignore-scripts
+bun run dev
+```
+
+Open [Studio](http://127.0.0.1:3391/login) and sign in as
+`owner@example.test`. Read the generated password in `.local/owner`.
+Keep the whole `.local` directory private. It contains keys tied to your
+workspace. Restarting keeps the same owner, workspace and database volume.
+
+The API listens on `127.0.0.1:3390` and PostgreSQL on `127.0.0.1:54329`.
+Press Ctrl+C to stop the API and Studio, then `bun run dev:stop` to stop
+PostgreSQL. Use sample data only. For the editor and API alone you can
+skip the Minecraft setup.
+
+## Recover the local owner
+
+If you still have `.local/owner`, try that password first. To replace it,
+stop Studio and the API with Ctrl+C. From the same checkout run
+`bun run owner:recover`. This starts the database, clears the lockout for
+`owner@example.test` and replaces `.local/owner` with a random password.
+Restart the workspace and sign in again. Keep the trust and database
+files intact. The command cannot recreate a missing database.
+
+If interrupted, keep the private `.local/owner.next` file. Move it to a
+safe location before retrying. It can contain the new password if recovery
+finished before the file was renamed. Delete the leftover after signing in.
+
+## Publish to a local Paper server
+
+Install JDK 21 and point `JAVA_HOME` and your path at it in both terminals.
+After the workspace exists, stop `bun run dev` with Ctrl+C. Start the API,
+Studio and pack worker together in its place.
+
+```sh
+bun run dev:packs
+```
+
+This builds the compilers and generates a simple head nod for Talk.
+Redis queues builds on port 16379. Object storage uses port 19000.
+The API stores uploads privately. Anyone on this machine with a finished
+pack URL can download it. Keep the volumes and `.local` together.
+
+In a second terminal, from the repository root, run
+
+```sh
+bun run build:paper
+bun run paper:fetch
+```
+
+The optional fetch command uses curl to download the seven pinned files
+from their publishers into a dedicated `.local/paper` directory. It verifies
+SHA-256 before installation and leaves existing files untouched. If a
+download fails, retry the same command. If a local file fails verification,
+move it aside before retrying.
+
+Read the [Minecraft EULA](https://www.minecraft.net/eula). If you agree,
+supply your own `.local/paper/eula.txt` containing `eula=true`. No command
+creates that file for you. To skip the fetch command, supply these JARs
+yourself in the same dedicated directory.
+
+| Path under `.local/paper` | Required file |
+| --- | --- |
+| `paper.jar` | [Paper 1.21.4 build 232](https://fill.papermc.io/v3/projects/paper/versions/1.21.4/builds/232) |
+| `plugins/Dynmap.jar` | [Dynmap 3.8](https://dynmap.us/builds/dynmap/) |
+| `plugins/packetevents.jar` | packetevents 2.13.0 |
+| `plugins/Citizens.jar` | [Citizens 2.0.37-b3760](https://ci.citizensnpcs.co/job/Citizens2/3760/) |
+| `plugins/FastAsyncWorldEdit.jar` | FastAsyncWorldEdit 2.15.4 |
+| `plugins/WorldGuard.jar` | WorldGuard 7.0.13 |
+| `plugins/LuckPerms.jar` | LuckPerms 5.5.53 |
+
+Check [the server hash](apps/plugin/targets.json) and the 1.21.4 section
+of [the provider manifest](apps/plugin/dependencies.yml). The other four URLs are listed
+in that manifest. The launcher checks the exact bytes before
+starting. Gradle, Paper and providers may download dependencies on first use.
+
+Run `bun run paper` from the repository root. This command installs the
+local modules and example extension on each start. The server uses offline
+authentication on `127.0.0.1:25579`. Anyone on your computer can join.
+Keep it on loopback and never forward the port. The launcher checks the
+managed Dynmap and Paper listener settings on each start. If you changed
+them, restore the original settings before restarting.
+
+1. In Studio choose **Connect my server**, give it a name and click
+   **Create and connect**. The plugin and trust file are already installed.
+   Copy the command and run `theatron link <token>` in the Paper console.
+   Keep the token private.
+2. Once Studio shows the server online, type `stop` in the Paper console.
+   Leave `dev:packs` running. In the same terminal that ran Paper, run
+   `bun run paper:flow` followed by `bun run paper`. This selects the
+   locally built gameplay, player, text and logic extensions for the linked
+   server. Paper fetches them from the workspace on startup.
+3. Open **Studio → Flow → Create the first page**. Use **Add node** twice
+   to add **Player arrives** from the example extension and **Send message**
+   from Actions. Set **Message** to `Welcome to local Theatron`.
+   Drag **out** on Player arrives to **Run** on Send message. Click
+   **Save page**, open **Publish**, review the changes and select
+   **Publish without a message**. Wait for the server to apply the update.
+4. Optionally upload your own Java 1.21.4 ZIP with `pack.mcmeta` at its root
+   under **Settings → Full resource pack**. This publishes immediately.
+   Wait for delivery before joining.
+5. Join `127.0.0.1:25579` with Minecraft Java 1.21.4, accept the pack and
+   look for the greeting in chat.
+
+Run `bun run paper:flow` once per linked server and after rebuilding these
+extensions. Changed extension bytes require a new version. This starter
+set covers the greeting. Other gameplay features can require more extensions.
+
+To stop, type `stop` in the Paper console, press Ctrl+C in the first
+terminal and run `bun run dev:stop`. Restart with `bun run dev:packs` and
+`bun run paper`. Rebuild after changing plugin code.
+
+## Build the engine and Studio
+
+After installing dependencies, stop the development servers before building.
+The build needs no account, database or API credentials.
+
+```sh
+bun run build
+```
+
+The build checks engine types, bundles the API and worker, then builds
+Studio for an API at `http://localhost:3000`. Set `NEXT_PUBLIC_API_URL`
+before building Studio to target a different local API. The build does
+not start a server.
+
+| To change | Start here | Check your change |
+| --- | --- | --- |
+| API, accounts or publishing | `apps/engine/src/community` and the module that owns the route | `bun run typecheck` and `bun run build:engine` |
+| Studio views | `apps/community-panel/studio/src/features` | `bun run build:studio` |
+| Shared data shapes | `packages/shared-types/src` | `bun run build` |
+| Paper runtime | `apps/plugin` | Run the affected module’s Gradle tests |
+| Pack generation | `apps/resource-pack-compiler` | Run the compiler’s Gradle tests |
+
+For the Paper 1.21.4 distribution and pack compiler, use JDK 21 and
+the included wrapper.
+
+```sh
+cd apps/plugin
+./gradlew -Ptarget=paper-1.21.4 assemblePluginDistribution
+cd ../resource-pack-compiler
+../plugin/gradlew installDist
+```
+
+The SDK sources under `apps/extension-sdk` are a pinned build input.
+Propose SDK changes in [extension-sdk](https://github.com/theatronmc/extension-sdk).
+
+## Test the Paper contracts
+
+From the repository root with JDK 21, run `bun run test:paper`. To test the
+second target, switch to JDK 25 and run `PAPER_TARGET=paper-26.2 bun run test:paper`.
+These commands check the kernel, extension host, module API and extension
+artifacts without a running Minecraft server. They generate a disposable
+test identity for signed envelopes. Leave the ignored JSON file untracked.
+The local server walkthrough above uses 1.21.4.
+
+## Source for a deployed build
+
+Before building a shared installation, set `COMMUNITY_SOURCE_URL` to a
+public HTTPS link to the exact source you are deploying, including local
+changes. Use a commit permalink without credentials, query or fragment.
+Studio embeds this link at build time on the login and account pages.
+The local default points to the upstream repository. Check the link from
+a signed-out browser before sharing the installation.
+
+## Before opening a pull request
+
+Submit only work you can share under the [project license](LICENSE).
+Keep separate [third-party notices](NOTICES.md) with their files.
+Describe the user-visible problem, how to reproduce it, and how you
+checked the fix. For a UI change include a screenshot with sample data.
+For a permission change include a case where access must be denied.
+
+Keep API calls outside view components. Keep database queries inside
+repositories. If a change affects stored data, include an explicit
+migration under `migrations/community` and explain the upgrade path.
+
+Use invented accounts and server names in examples. Omit keys, cookies,
+database exports and player data from commits, screenshots and issues.

@@ -1,0 +1,65 @@
+import { Module, type DynamicModule } from "@nestjs/common";
+import { ConfigModule } from "@nestjs/config";
+import { APP_FILTER, APP_GUARD } from "@nestjs/core";
+import { EventEmitterModule } from "@nestjs/event-emitter";
+import { ScheduleModule } from "@nestjs/schedule";
+import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
+import { LoggerModule } from "nestjs-pino";
+import { CommunityPolicyModule } from "../COMMUNITY_POLICY_MODULE/community-policy.module.ts";
+import { AllExceptionsFilter } from "../shared/all-exceptions.filter.ts";
+import { workspaceModules } from "../shared/registered-modules.ts";
+import { communityOrm } from "./orm.ts";
+import type { InstallationTrust } from "./trust.ts";
+import { reportingOff } from "./reporting/environment.ts";
+import { LocalServicesModule } from "./local-services.module.ts";
+
+@Module({})
+export class CommunityApplication {
+  static forRoot(url: string, panelOrigin: string, trust: InstallationTrust): DynamicModule {
+    return {
+      module: CommunityApplication,
+      imports: [
+        ConfigModule.forRoot({
+          isGlobal: true,
+          ignoreEnvFile: true,
+          load: [() => ({
+            community: {
+              operatorId: process.env.COMMUNITY_OPERATOR_ID,
+              reportingOff: reportingOff(process.env),
+            },
+            packOrigin: process.env.RESOURCE_PACK_S3_PUBLIC_URL_BASE
+              ? new URL(process.env.RESOURCE_PACK_S3_PUBLIC_URL_BASE).origin : null,
+            cors: { allowedHosts: [panelOrigin] },
+            auth: {
+              appUrl: panelOrigin,
+              issuer: trust.issuer,
+              audience: panelOrigin,
+              requireEmailVerification: true,
+            },
+          })],
+        }),
+        LoggerModule.forRoot({
+          pinoHttp: {
+            level: process.env.LOG_LEVEL || "info",
+            redact: ["req.headers.authorization", "req.headers.cookie", "res.headers.set-cookie"],
+          },
+        }),
+        ThrottlerModule.forRoot([
+          { name: "short", ttl: 1000, limit: 30 },
+          { name: "medium", ttl: 10_000, limit: 200 },
+          { name: "long", ttl: 60_000, limit: 1000 },
+        ]),
+        ScheduleModule.forRoot(),
+        EventEmitterModule.forRoot(),
+        communityOrm(url),
+        CommunityPolicyModule,
+        LocalServicesModule.withTrust(trust),
+        ...workspaceModules,
+      ],
+      providers: [
+        { provide: APP_GUARD, useClass: ThrottlerGuard },
+        { provide: APP_FILTER, useClass: AllExceptionsFilter },
+      ],
+    };
+  }
+}
