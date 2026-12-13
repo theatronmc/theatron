@@ -24,12 +24,12 @@ import type {
   ServerGameMode,
 } from "@apeyron-engineering/shared-types";
 import { SERVER_GAME_MODES } from "@apeyron-engineering/shared-types";
-import { Presence, SkeletonReveal } from "@apeyron-engineering/shared-components/motion";
-import { Badge } from "@/components/ui/badge";
+import { useIsMobile } from "@apeyron-engineering/shared-components/use-mobile";
+import { SkeletonReveal } from "@apeyron-engineering/shared-components/motion";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { destructiveOutline } from "@/components/ui/destructive-action";
-import { EntitySheet, EntitySheetSection } from "@/components/ui/entity-sheet";
+import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
+import { EntitySheetSection } from "@/components/ui/entity-sheet";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -48,7 +48,7 @@ import { useItemCatalogue, type Pickable } from "@/components/minecraft/item-pic
 import type { EquipSlot } from "@/features/authoring-kernel/public";
 import { Metric } from "@/features/studio-world/components/world-map/metric";
 import { PlayerRoleManagement } from "./player-role-management";
-import { VitalsMeters } from "./entity-stats";
+import { EntityIdentityHeader, VitalsMeters } from "./entity-stats";
 
 type ModerationT = ReturnType<typeof useTranslations<"MapModeration">>;
 
@@ -58,7 +58,6 @@ export function PlayerDetailsSheet({
   identity,
   canModerate = false,
   canReadInventory = false,
-  modal = true,
   loading = false,
   onClose,
 }: {
@@ -68,7 +67,6 @@ export function PlayerDetailsSheet({
   identity?: { key: string; name: string };
   canModerate?: boolean;
   canReadInventory?: boolean;
-  modal?: boolean;
   /** Show loading state while the initial player details are pending. */
   loading?: boolean;
   onClose: () => void;
@@ -117,106 +115,106 @@ export function PlayerDetailsSheet({
 
   return (
     <>
-      <EntitySheet
-        open
-        onOpenChange={(open) => { if (!open) onClose(); }}
-        size="lg"
-        modal={modal}
-        data-testid="player-details-sheet"
-        title={displayName}
-        tile={
-          headUrl ? (
-            <img src={headUrl} alt="" width={48} height={48} className="size-12" style={{ imageRendering: "pixelated" }} />
-          ) : (
-            <span className="size-full" style={{ backgroundColor: "var(--status-online)" }} aria-hidden />
-          )
-        }
-        badges={
-          loading ? null : (
-          <>
-            <Badge tone={online ? "success" : "neutral"}>{online ? t("online") : t("disconnected")}</Badge>
-            {muted ? <Badge tone="danger">{t("muted")}</Badge> : null}
-            {player?.op ? <Badge tone="neutral" appearance="outline">{t("operator")}</Badge> : null}
-          </>
-          )
-        }
-        footerStart={
-          canModerate ? (
-            <>
-              <Button
-                type="button"
-                variant="secondary"
-                disabled={!canAct}
-                onClick={() => dispatch("player.kick", {})}
-                data-testid="moderate-kick"
-              >
-                <Gavel aria-hidden />
-                {t("kick")}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                disabled={!canAct}
-                onClick={() => dispatch("player.mute", { muted: !muted })}
-                data-testid={muted ? "moderate-unmute" : "moderate-mute"}
-              >
-                {muted ? <Mic aria-hidden /> : <MicOff aria-hidden />}
-                {muted ? t("unmute") : t("mute")}
-              </Button>
-            </>
-          ) : null
-        }
-        footerEnd={
-          canModerate ? (
-            <Button
-              type="button"
-              variant="outline"
-              className={destructiveOutline}
-              disabled={!canAct}
-              onClick={() => setBanOpen(true)}
-              data-testid="moderate-ban"
-            >
-              <Ban aria-hidden />
-              {t("banAction")}
-            </Button>
-          ) : null
-        }
-      >
-        <EntitySheetSection title={t("characterStatus")}>
-          <SkeletonReveal loading={loading} skeleton={<Skeleton className="h-40 rounded-md" />}>
-            {player ? (
-              <PlayerFacts
-                player={player}
-                gamemode={
-                  canModerate ? (
-                    <GamemodeSelect
-                      value={player.gamemode}
-                      disabled={!canAct}
-                      onChange={(mode) => dispatch("player.gamemode", { mode })}
+      <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+        <DialogContent
+          data-testid="player-details-sheet"
+          className="outline-none focus:outline-none focus-visible:outline-none md:glass-strong md:flex md:h-[min(700px,90vh)] md:w-full md:flex-col md:gap-0 md:overflow-hidden md:border-0 md:p-0 md:shadow-2xl md:max-w-6xl"
+        >
+          <EntityIdentityHeader
+            headUrl={headUrl}
+            name={displayName}
+            fallbackColor="var(--status-online)"
+            subtitle={
+              loading ? null : (
+                <>
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      className="inline-block size-2 rounded-full"
+                      style={{ backgroundColor: online ? "var(--status-online)" : "var(--muted-foreground)" }}
+                      aria-hidden
                     />
-                  ) : null
-                }
-              />
-            ) : (
-              <p className="text-muted-foreground text-sm">{t("playerLeft")}</p>
-            )}
-          </SkeletonReveal>
-        </EntitySheetSection>
+                    {online ? t("online") : t("disconnected")}
+                  </span>
+                  {muted ? <StatusPill tone="destructive">{t("muted")}</StatusPill> : null}
+                  {player?.op ? <StatusPill tone="muted">{t("operator")}</StatusPill> : null}
+                </>
+              )
+            }
+          />
 
-        <Presence show={!!player} initial={false}>
-          <EntitySheetSection title={t("roles")}>
-            <PlayerRoleManagement
-              value={permissions.data}
-              disabled={!canAct || permissions.data?.readOnlyReason !== null}
-              dispatch={dispatch}
-            />
-          </EntitySheetSection>
-        </Presence>
+          <div className="flex flex-col gap-4 md:min-h-0 md:flex-1 md:flex-row md:overflow-hidden md:px-4 md:pb-4">
+            <aside className="flex flex-col md:bg-surface-raised/60 md:w-[21rem] md:shrink-0 md:overflow-y-auto md:rounded-2xl md:p-6">
+              <SectionTitle>{t("characterStatus")}</SectionTitle>
+              <SkeletonReveal loading={loading} skeleton={<Skeleton className="h-40 rounded-md" />}>
+                {player ? (
+                  <>
+                    <PlayerFacts player={player} />
+                    <div className="mt-6">
+                      {permissions.data ? <SectionTitle>{t("roles")}</SectionTitle> : null}
+                      <PlayerRoleManagement
+                        value={permissions.data}
+                        disabled={!canAct || permissions.data?.readOnlyReason !== null}
+                        dispatch={dispatch}
+                      />
+                    </div>
+                  </>
+                ) : (
+                  <p className="text-muted-foreground text-sm">{t("playerLeft")}</p>
+                )}
+              </SkeletonReveal>
+            </aside>
 
-        <EntitySheetSection title={t("inventory")} collapsible defaultOpen={false}>
-          <InventorySection serverId={serverId} uuid={uuid} online={online && canReadInventory} />
-        </EntitySheetSection>
-      </EntitySheet>
+            <PlayerInventoryPanel serverId={serverId} uuid={uuid} online={online && canReadInventory} />
+          </div>
+
+          {canModerate ? (
+            <DialogFooter className="shrink-0 flex-col items-stretch gap-4 pt-2 sm:flex-col sm:justify-start md:flex-row md:flex-wrap md:items-center md:justify-start md:gap-2 md:pt-0 md:px-6 md:py-4">
+              <div className="grid grid-cols-3 gap-3 md:contents">
+                <Button
+                  type="button"
+                  variant="destructive"
+                  className="w-full md:w-auto"
+                  disabled={!canAct}
+                  onClick={() => dispatch("player.kick", {})}
+                  data-testid="moderate-kick"
+                >
+                  <Gavel className="size-4" aria-hidden />
+                  {t("kick")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="destructive"
+                  className="w-full md:w-auto"
+                  disabled={!canAct}
+                  onClick={() => setBanOpen(true)}
+                  data-testid="moderate-ban"
+                >
+                  <Ban className="size-4" aria-hidden />
+                  {t("banAction")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  className="w-full md:w-auto"
+                  disabled={!canAct}
+                  onClick={() => dispatch("player.mute", { muted: !muted })}
+                  data-testid={muted ? "moderate-unmute" : "moderate-mute"}
+                >
+                  {muted ? <Mic className="size-4" aria-hidden /> : <MicOff className="size-4" aria-hidden />}
+                  {muted ? t("unmute") : t("mute")}
+                </Button>
+              </div>
+              <div className="md:ml-auto">
+                <GamemodeSelect
+                  value={player?.gamemode}
+                  disabled={!canAct}
+                  onChange={(mode) => dispatch("player.gamemode", { mode })}
+                />
+              </div>
+            </DialogFooter>
+          ) : null}
+        </DialogContent>
+      </Dialog>
 
       <ConfirmDialog
         open={banOpen}
@@ -247,10 +245,32 @@ export function PlayerDetailsSheet({
   );
 }
 
-function PlayerFacts({ player, gamemode }: { player: PlayerPosition; gamemode?: React.ReactNode }) {
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <h3 className="text-muted-foreground mb-4 text-xs font-medium tracking-wide uppercase">
+      {children}
+    </h3>
+  );
+}
+
+function StatusPill({ tone, children }: { tone: "destructive" | "muted"; children: React.ReactNode }) {
+  return (
+    <span
+      className="rounded-full px-2 py-0.5 text-[10px] font-medium"
+      style={{
+        backgroundColor: tone === "destructive" ? "var(--destructive)" : "var(--surface-raised)",
+        color: tone === "destructive" ? "var(--destructive-foreground)" : "var(--muted-foreground)",
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
+function PlayerFacts({ player }: { player: PlayerPosition }) {
   const t = useTranslations("MapModeration");
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-1 flex-col gap-6">
       <VitalsMeters
         health={player.health}
         maxHealth={player.maxHealth}
@@ -260,7 +280,7 @@ function PlayerFacts({ player, gamemode }: { player: PlayerPosition; gamemode?: 
 
       <div className="grid grid-cols-2 gap-x-5 gap-y-5">
         <Metric size="sm" icon={Globe} label={t("world")} value={player.world} />
-        {player.gamemode && !gamemode ? (
+        {player.gamemode ? (
           <Metric size="sm" icon={Gamepad2} label={t("mode")} value={t(`gamemode.${player.gamemode}`)} />
         ) : null}
         {typeof player.ping === "number" ? (
@@ -287,8 +307,6 @@ function PlayerFacts({ player, gamemode }: { player: PlayerPosition; gamemode?: 
           }
         />
       </div>
-
-      {gamemode}
     </div>
   );
 }
@@ -339,7 +357,8 @@ function GamemodeSelect({
   }, [value]);
 
   return (
-    <Field label={t("gameMode")}>
+    <div className="flex w-full items-center gap-2 md:w-auto">
+      <span className="text-muted-foreground hidden text-xs md:inline">{t("gameMode")}</span>
       <Select
         value={mode}
         disabled={disabled}
@@ -349,7 +368,7 @@ function GamemodeSelect({
           onChange(next);
         }}
       >
-        <SelectTrigger className="w-full" data-testid="moderate-gamemode">
+        <SelectTrigger aria-label={t("gameMode")} className="w-full md:w-40" data-testid="moderate-gamemode">
           <SelectValue placeholder={t("choose")} />
         </SelectTrigger>
         <SelectContent>
@@ -360,7 +379,26 @@ function GamemodeSelect({
           ))}
         </SelectContent>
       </Select>
-    </Field>
+    </div>
+  );
+}
+
+function PlayerInventoryPanel(props: React.ComponentProps<typeof InventorySection>) {
+  const t = useTranslations("MapModeration");
+  if (useIsMobile()) {
+    return (
+      <EntitySheetSection title={t("inventory")} collapsible>
+        <InventorySection {...props} />
+      </EntitySheetSection>
+    );
+  }
+  return (
+    <section className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-2xl bg-surface-raised/60 p-6">
+      <SectionTitle>{t("inventory")}</SectionTitle>
+      <div className="flex min-h-0 flex-1 items-center-safe justify-center overflow-y-auto">
+        <InventorySection {...props} />
+      </div>
+    </section>
   );
 }
 
@@ -382,7 +420,7 @@ function InventorySection({
   const loading = !unavailable && inv === null;
 
   return (
-    <div data-testid="inventory-grid">
+    <div className="min-w-0" data-testid="inventory-grid">
       {unavailable ? (
         <p className="text-muted-foreground text-sm">{t("inventoryUnavailable")}</p>
       ) : loading ? (
@@ -403,10 +441,11 @@ function InventoryContent({ inv, byKey }: { inv: PlayerInventory; byKey: Map<str
   const backpack = Array.from({ length: 27 }, (_, i) => i + 9);
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap gap-x-4 gap-y-2">
+    <div className="flex gap-5">
+      <div className="flex shrink-0 flex-col gap-1.5">
         <LabeledSlot item={inv.equip.hand} label={t("equip.hand")} byKey={byKey} />
         <LabeledSlot item={inv.equip.offhand} label={t("equip.offhand")} byKey={byKey} />
+        <div className="h-2" aria-hidden />
         {ARMOR_SLOTS.map((slot) => (
           <LabeledSlot key={slot} item={inv.equip[slot]} label={t(`equip.${slot}`)} byKey={byKey} />
         ))}
@@ -440,7 +479,7 @@ function LabeledSlot({ item, label, byKey }: { item: InventoryItem | null; label
 function GreyGrid({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className="grid w-fit grid-cols-9 gap-1.5 rounded-xs bg-[#c6c6c6] p-2"
+      className="grid w-fit grid-cols-[repeat(9,max-content)] gap-1.5 rounded-xs bg-[#c6c6c6] p-2"
       style={{ overflowX: "auto", maxWidth: "100%" }}
     >
       {children}
