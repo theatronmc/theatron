@@ -113,7 +113,6 @@ export const OperatorLiveEffectsAndDialogs = memo(
             }
             canModerate={canModerate}
             canReadInventory={moderationAvailable}
-            modal={false}
             onClose={onCloseModeration}
           />
         ) : null}
