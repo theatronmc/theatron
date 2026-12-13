@@ -1,0 +1,15 @@
+id: gesture
+name: Gesture Runtime
+version: ${version}
+main: com.apeyron.theatron.module.gesture.GestureModule
+api: 1
+requires-modules: [npc, content]
+soft-depends-modules: []
+requires-plugins: [packetevents]
+provides: [gesture]
+minecraft-versions: ["${minecraftVersion}"]
+target: ${target}
+hot-unload: false
+extension-contracts:
+  - id: theatron:gesture-effects
+    version: 1.0.0

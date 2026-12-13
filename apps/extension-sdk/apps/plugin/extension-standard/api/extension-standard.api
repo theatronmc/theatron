@@ -1,0 +1,63 @@
+public final class com/apeyron/theatron/extensions/standard/CanonicalJson {
+	public static final field INSTANCE Lcom/apeyron/theatron/extensions/standard/CanonicalJson;
+	public static final field MAX_BYTES I
+	public static final field MAX_DEPTH I
+	public static final field MAX_VALUES I
+	public static final fun digest (Lcom/google/gson/JsonElement;)Ljava/lang/String;
+	public static final fun encode (Lcom/google/gson/JsonElement;)Ljava/lang/String;
+	public static final fun parseCanonical (Ljava/lang/String;)Lcom/google/gson/JsonElement;
+}
+
+public final class com/apeyron/theatron/extensions/standard/ConfigurationReference {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/apeyron/theatron/extensions/standard/ConfigurationReference;
+	public static synthetic fun copy$default (Lcom/apeyron/theatron/extensions/standard/ConfigurationReference;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/apeyron/theatron/extensions/standard/ConfigurationReference;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getKind ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/extensions/standard/ConfigurationReferences {
+	public static final field INSTANCE Lcom/apeyron/theatron/extensions/standard/ConfigurationReferences;
+	public static final fun collect (Lcom/google/gson/JsonElement;Lcom/google/gson/JsonElement;)Ljava/util/Set;
+}
+
+public final class com/apeyron/theatron/extensions/standard/ExtensionStandard {
+	public static final field INSTANCE Lcom/apeyron/theatron/extensions/standard/ExtensionStandard;
+	public static final fun validateConfiguration (Lcom/google/gson/JsonElement;Lcom/google/gson/JsonElement;)Ljava/util/List;
+	public static final fun validateManifest (Lcom/google/gson/JsonElement;)Ljava/util/List;
+	public static final fun validateRelease (Lcom/google/gson/JsonElement;Lcom/google/gson/JsonElement;)Ljava/util/List;
+	public static final fun validateStructuredValue (Lcom/google/gson/JsonElement;Lcom/google/gson/JsonElement;)Ljava/util/List;
+}
+
+public final class com/apeyron/theatron/extensions/standard/GraphPreflight {
+	public static final field INSTANCE Lcom/apeyron/theatron/extensions/standard/GraphPreflight;
+	public static final fun validate (Lcom/google/gson/JsonElement;Ljava/util/Map;)Ljava/util/List;
+}
+
+public final class com/apeyron/theatron/extensions/standard/ProviderVersions {
+	public static final field INSTANCE Lcom/apeyron/theatron/extensions/standard/ProviderVersions;
+	public static final fun contains (Ljava/lang/String;Ljava/lang/String;)Z
+}
+
+public final class com/apeyron/theatron/extensions/standard/PublicationWire {
+	public static final field INSTANCE Lcom/apeyron/theatron/extensions/standard/PublicationWire;
+	public static final fun read (Lcom/google/gson/JsonElement;Lcom/apeyron/theatron/extensions/standard/PublicationWire$Kind;)Lcom/google/gson/JsonObject;
+	public static final fun validate (Lcom/google/gson/JsonElement;Lcom/apeyron/theatron/extensions/standard/PublicationWire$Kind;)Ljava/util/List;
+}
+
+public final class com/apeyron/theatron/extensions/standard/PublicationWire$Kind : java/lang/Enum {
+	public static final field COMPILED_GRAPH Lcom/apeyron/theatron/extensions/standard/PublicationWire$Kind;
+	public static final field DEPENDENCY_LOCK Lcom/apeyron/theatron/extensions/standard/PublicationWire$Kind;
+	public static final field PUBLICATION_LOCK Lcom/apeyron/theatron/extensions/standard/PublicationWire$Kind;
+	public static final field PUBLISHED_GRAPH Lcom/apeyron/theatron/extensions/standard/PublicationWire$Kind;
+	public static fun getEntries ()Lkotlin/enums/EnumEntries;
+	public final fun getRoot ()Ljava/lang/String;
+	public static fun valueOf (Ljava/lang/String;)Lcom/apeyron/theatron/extensions/standard/PublicationWire$Kind;
+	public static fun values ()[Lcom/apeyron/theatron/extensions/standard/PublicationWire$Kind;
+}
+

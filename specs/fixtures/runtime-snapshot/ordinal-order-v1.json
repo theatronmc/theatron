@@ -1,0 +1,62 @@
+{
+  "draft": {
+    "resources": [
+      {
+        "key": "story:a_b",
+        "kind": "fixture:ordering",
+        "schemaVersion": 1,
+        "body": {},
+        "requiredCapabilities": [
+          "flow:a_b",
+          "flow:a-b",
+          "flow:a.b"
+        ]
+      },
+      {
+        "key": "story:a-b",
+        "kind": "fixture:ordering",
+        "schemaVersion": 1,
+        "body": {},
+        "requiredCapabilities": [
+          "flow:a_b",
+          "flow:a-b",
+          "flow:a.b"
+        ]
+      },
+      {
+        "key": "story:a.b",
+        "kind": "fixture:ordering",
+        "schemaVersion": 1,
+        "body": {},
+        "requiredCapabilities": [
+          "flow:a_b",
+          "flow:a-b",
+          "flow:a.b"
+        ]
+      }
+    ],
+    "assets": [
+      {
+        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "mediaType": "application/octet-stream",
+        "sizeBytes": 1,
+        "logicalPath": "a_b"
+      },
+      {
+        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "mediaType": "application/octet-stream",
+        "sizeBytes": 1,
+        "logicalPath": "a-b"
+      },
+      {
+        "hash": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "mediaType": "application/octet-stream",
+        "sizeBytes": 1,
+        "logicalPath": "a.b"
+      }
+    ]
+  },
+  "canonical": "{\"assets\":[{\"hash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"logicalPath\":\"a-b\",\"mediaType\":\"application/octet-stream\",\"sizeBytes\":1},{\"hash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"logicalPath\":\"a.b\",\"mediaType\":\"application/octet-stream\",\"sizeBytes\":1},{\"hash\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"logicalPath\":\"a_b\",\"mediaType\":\"application/octet-stream\",\"sizeBytes\":1}],\"formatVersion\":1,\"requiredCapabilities\":[\"flow:a-b\",\"flow:a.b\",\"flow:a_b\"],\"resources\":[{\"body\":{},\"key\":\"story:a-b\",\"kind\":\"fixture:ordering\",\"requiredCapabilities\":[\"flow:a-b\",\"flow:a.b\",\"flow:a_b\"],\"schemaVersion\":1},{\"body\":{},\"key\":\"story:a.b\",\"kind\":\"fixture:ordering\",\"requiredCapabilities\":[\"flow:a-b\",\"flow:a.b\",\"flow:a_b\"],\"schemaVersion\":1},{\"body\":{},\"key\":\"story:a_b\",\"kind\":\"fixture:ordering\",\"requiredCapabilities\":[\"flow:a-b\",\"flow:a.b\",\"flow:a_b\"],\"schemaVersion\":1}]}",
+  "sha256": "22273adb61d105380bcc850d149483584ee16ccf3159c931b89807be01758bdc",
+  "maxSnapshotBytes": 16777216
+}

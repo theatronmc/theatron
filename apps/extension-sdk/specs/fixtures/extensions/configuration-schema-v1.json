@@ -1,0 +1,99 @@
+{
+  "root": "settings",
+  "nodes": [
+    {
+      "id": "settings",
+      "kind": "object",
+      "fields": [
+        {
+          "key": "enabled",
+          "schema": "flag",
+          "required": true
+        },
+        {
+          "key": "amount",
+          "schema": "decimal",
+          "required": true
+        },
+        {
+          "key": "mode",
+          "schema": "enum",
+          "required": true
+        },
+        {
+          "key": "target",
+          "schema": "reference",
+          "required": true
+        },
+        {
+          "key": "lines",
+          "schema": "list",
+          "required": true
+        },
+        {
+          "key": "option",
+          "schema": "choice",
+          "required": true
+        },
+        {
+          "key": "details",
+          "schema": "text",
+          "required": false
+        }
+      ]
+    },
+    {
+      "id": "flag",
+      "kind": "boolean",
+      "default": false
+    },
+    {
+      "id": "decimal",
+      "kind": "decimal",
+      "minimum": "-1.5",
+      "maximum": "123456789012345678.123456789",
+      "default": "0.000000001"
+    },
+    {
+      "id": "enum",
+      "kind": "enum",
+      "values": [
+        "day",
+        "night"
+      ],
+      "default": "day"
+    },
+    {
+      "id": "reference",
+      "kind": "reference",
+      "target": "theatron:region"
+    },
+    {
+      "id": "text",
+      "kind": "string",
+      "maxLength": 16,
+      "default": "Welcome"
+    },
+    {
+      "id": "list",
+      "kind": "list",
+      "items": "text",
+      "maxItems": 2,
+      "default": []
+    },
+    {
+      "id": "choice",
+      "kind": "choice",
+      "variants": [
+        {
+          "key": "text",
+          "schema": "text"
+        },
+        {
+          "key": "flag",
+          "schema": "flag"
+        }
+      ]
+    }
+  ]
+}

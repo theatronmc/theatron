@@ -1,0 +1,15 @@
+id: economy
+name: Economy
+version: ${version}
+main: com.apeyron.theatron.module.economy.EconomyModule
+api: 1
+requires-modules: []
+soft-depends-modules: []
+# The module currently exposes the Theatron economy capability but has no provider integration yet;
+# declaring Vault/CoinsEngine here would make every fresh installation fail for dependencies it
+# never calls. Add them back when the adapter code lands together with pinned provider artifacts.
+requires-plugins: []
+provides: [economy]
+minecraft-versions: ["${minecraftVersion}"]
+target: ${target}
+hot-unload: false

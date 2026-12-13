@@ -1,0 +1,272 @@
+theatron:npc.identity.entity-type	Tipo entity	Lifecycle	Creazione e identità	namespaced-key	theatron:npc	constant
+theatron:npc.identity.name	Nome	Lifecycle	Creazione e identità	text	theatron:npc	constant
+theatron:npc.identity.owner	Owner logico	Lifecycle	Creazione e identità	text	theatron:npc	constant
+theatron:npc.identity.registry	Registry runtime	Lifecycle	Creazione e identità	text	theatron:npc	constant
+theatron:npc.identity.metadata	Metadata tipizzati	Lifecycle	Creazione e identità	object	theatron:npc	constant
+theatron:npc.lifecycle.mode	Persistente, temporaneo, non spawnato o per osservatore	Lifecycle	Creazione e identità	namespaced-key	theatron:npc	constant
+theatron:npc.lifecycle.ttl	Durata NPC temporaneo	Lifecycle	Creazione e identità	integer	theatron:npc	constant
+theatron:npc.lifecycle.spawn	Spawn	Lifecycle	Creazione e identità	flag	theatron:npc	constant
+theatron:npc.lifecycle.despawn	Despawn	Lifecycle	Creazione e identità	flag	theatron:npc	constant
+theatron:npc.lifecycle.respawn	Respawn	Lifecycle	Creazione e identità	object	theatron:npc	constant
+theatron:npc.lifecycle.destroy	Distruzione	Lifecycle	Creazione e identità	flag	theatron:npc	constant
+theatron:npc.lifecycle.copy	Copia	Lifecycle	Creazione e identità	flag	theatron:npc	constant
+theatron:npc.lifecycle.rename	Rinomina	Lifecycle	Creazione e identità	text	theatron:npc	constant
+theatron:npc.lifecycle.change-entity	Cambio tipo entity	Lifecycle	Creazione e identità	namespaced-key	theatron:npc	constant
+theatron:npc.lifecycle.anchor	Anchor riutilizzabile	Lifecycle	Creazione e identità	text	theatron:npc	constant
+theatron:npc.lifecycle.template	Template riutilizzabile	Lifecycle	Creazione e identità	text	theatron:npc	constant
+theatron:npc.lifecycle.activation-range	Activation range	Lifecycle	Creazione e identità	decimal	theatron:npc	constant
+theatron:npc.lifecycle.tracking-range	Tracking range	Lifecycle	Creazione e identità	decimal	theatron:npc	constant
+theatron:npc.lifecycle.chunk-policy	Politica caricamento chunk	Lifecycle	Creazione e identità	namespaced-key	theatron:npc	constant
+theatron:npc.navigation.destination.location	Destinazione coordinate/Location	Movimento	Navigator	object	theatron:npc	constant
+theatron:npc.navigation.destination.player	Raggiungi giocatore	Movimento	Navigator	object	theatron:npc	constant
+theatron:npc.navigation.destination.block	Raggiungi blocco/posizione	Movimento	Navigator	object	theatron:npc	constant
+theatron:npc.navigation.follow	Segui player, mob o NPC	Movimento	Navigator	object	theatron:npc	constant
+theatron:npc.navigation.chase	Inseguimento bersaglio mobile	Movimento	Navigator	object	theatron:npc	constant
+theatron:npc.navigation.minimum-distance	Distanza minima dal bersaglio	Movimento	Navigator	decimal	theatron:npc	constant
+theatron:npc.navigation.cancel	Interrompi navigazione	Movimento	Navigator	flag	theatron:npc	constant
+theatron:npc.navigation.pause	Pausa navigazione	Movimento	Navigator	flag	theatron:npc	constant
+theatron:npc.navigation.resume	Riprendi navigazione	Movimento	Navigator	flag	theatron:npc	constant
+theatron:npc.navigation.vector-path	Percorso di vettori pre-calcolato	Movimento	Navigator	list	theatron:npc	constant
+theatron:npc.navigation.custom-strategy	Strategia di navigazione registrata	Movimento	Navigator	namespaced-key	theatron:npc.trait	constant
+theatron:npc.navigation.wander	Vagabondaggio in area	Movimento	Navigator	object	theatron:npc	constant
+theatron:npc.navigation.waypoints	Waypoint e pattuglie	Movimento	Navigator	list	theatron:npc	constant
+theatron:npc.navigation.jump	Salto	Movimento	Navigator	object	theatron:npc	constant
+theatron:npc.navigation.swim	Nuoto	Movimento	Navigator	object	theatron:npc	constant
+theatron:npc.navigation.fly	Volo	Movimento	Navigator	object	theatron:npc	constant
+theatron:npc.navigation.teleport	Teletrasporto	Movimento	Navigator	object	theatron:npc	constant
+theatron:npc.navigation.mount	Mount o trasporto entity/NPC	Movimento	Navigator	object	theatron:npc.paper	constant
+theatron:npc.navigation.speed	Velocità base	Movimento	Navigator	decimal	theatron:npc	constant
+theatron:npc.navigation.speed-modifier	Moltiplicatore velocità locale	Movimento	Navigator	decimal	theatron:npc	constant
+theatron:npc.navigation.stop-distance	Distanza di arresto	Movimento	Navigator	decimal	theatron:npc	constant
+theatron:npc.navigation.path-range	Path range	Movimento	Navigator	decimal	theatron:npc	constant
+theatron:npc.navigation.path-distance-margin	Path distance margin	Movimento	Navigator	decimal	theatron:npc	constant
+theatron:npc.navigation.pathfinder	Strategia pathfinder	Movimento	Navigator	namespaced-key	theatron:npc	constant
+theatron:npc.navigation.water	Attraversamento acqua	Movimento	Navigator	boolean	theatron:npc	constant
+theatron:npc.navigation.doors	Apertura porte/cancelli	Movimento	Navigator	boolean	theatron:npc	constant
+theatron:npc.navigation.fall-distance	Distanza caduta accettabile	Movimento	Navigator	decimal	theatron:npc	constant
+theatron:npc.navigation.stuck-ticks	Tick prima dello stato bloccato	Movimento	Navigator	integer	theatron:npc	constant
+theatron:npc.navigation.stuck-action	Azione quando bloccato	Movimento	Navigator	namespaced-key	theatron:npc	constant
+theatron:npc.navigation.teleport-margin	Soglia teletrasporto correttivo	Movimento	Navigator	decimal	theatron:npc	constant
+theatron:npc.navigation.aggressive	Navigazione aggressiva	Movimento	Navigator	boolean	theatron:npc	constant
+theatron:npc.navigation.attack-range	Distanza attacco	Movimento	Navigator	decimal	theatron:npc	constant
+theatron:npc.navigation.attack-delay	Ritardo attacco	Movimento	Navigator	integer	theatron:npc	constant
+theatron:npc.navigation.attack-strategy	Strategia attacco registrata	Movimento	Navigator	namespaced-key	theatron:npc.combat.advanced	constant
+theatron:npc.navigation.target-mapper	Target mapper e offset	Movimento	Navigator	object	theatron:npc	constant
+theatron:npc.navigation.look-at	Sguardo durante navigazione	Movimento	Navigator	object	theatron:npc	constant
+theatron:npc.navigation.block-examiners	Regole attraversamento blocchi	Movimento	Navigator	list	theatron:npc	constant
+theatron:npc.navigation.callbacks	Callback durante/completamento	Movimento	Navigator	list	theatron:npc	constant
+theatron:npc.navigation.debug	Diagnostica pathfinding	Movimento	Navigator	object	theatron:npc	constant
+theatron:npc.navigation.parameters.default	Parametri Navigator predefiniti	Movimento	Navigator	object	theatron:npc	constant
+theatron:npc.navigation.parameters.local	Override per percorso corrente	Movimento	Navigator	object	theatron:npc	constant
+theatron:npc.navigation.route.linear	Route lineare	Movimento	Navigator	object	theatron:npc	constant
+theatron:npc.navigation.route.wander	Route wander	Movimento	Navigator	object	theatron:npc	constant
+theatron:npc.navigation.route.guided	Route guided	Movimento	Navigator	object	theatron:npc	constant
+theatron:npc.navigation.waypoint-actions	Trigger, pause, velocità e azioni waypoint	Movimento	Navigator	list	theatron:npc	constant
+theatron:npc.navigation.flocking.alignment	Flocking alignment	Movimento	Navigator	decimal	theatron:npc	constant
+theatron:npc.navigation.flocking.cohesion	Flocking cohesion	Movimento	Navigator	decimal	theatron:npc	constant
+theatron:npc.navigation.flocking.separation	Flocking separation	Movimento	Navigator	decimal	theatron:npc	constant
+theatron:npc.orientation.body	Rotazione corpo	Sguardo	Testa e corpo	object	theatron:npc	constant
+theatron:npc.orientation.head-yaw	Yaw testa	Sguardo	Testa e corpo	decimal	theatron:npc	constant
+theatron:npc.orientation.head-pitch	Pitch testa	Sguardo	Testa e corpo	decimal	theatron:npc	constant
+theatron:npc.orientation.look-target	Guarda coordinate/player/entity/NPC	Sguardo	Testa e corpo	object	theatron:npc	constant
+theatron:npc.orientation.transition	Rotazione immediata o graduale	Sguardo	Testa e corpo	object	theatron:npc	constant
+theatron:npc.orientation.max-yaw-per-tick	Yaw massimo per tick	Sguardo	Testa e corpo	decimal	theatron:npc	constant
+theatron:npc.orientation.max-pitch-per-tick	Pitch massimo per tick	Sguardo	Testa e corpo	decimal	theatron:npc	constant
+theatron:npc.orientation.horizontal-limit	Limite orizzontale	Sguardo	Testa e corpo	object	theatron:npc	constant
+theatron:npc.orientation.vertical-limit	Limite verticale	Sguardo	Testa e corpo	object	theatron:npc	constant
+theatron:npc.orientation.head-body-relation	Relazione testa-corpo	Sguardo	Testa e corpo	namespaced-key	theatron:npc	constant
+theatron:npc.orientation.per-viewer	Rotazione per singolo osservatore	Sguardo	Testa e corpo	object	theatron:npc.presentation.per-viewer	constant
+theatron:npc.look-close.enabled	LookClose	Sguardo	Testa e corpo	boolean	theatron:npc	constant
+theatron:npc.look-close.range	Raggio LookClose	Sguardo	Testa e corpo	decimal	theatron:npc	constant
+theatron:npc.look-close.line-of-sight	Linea di vista/ostacoli	Sguardo	Testa e corpo	boolean	theatron:npc	constant
+theatron:npc.look-close.target-policy	Scelta e cambio bersaglio	Sguardo	Testa e corpo	object	theatron:npc	constant
+theatron:npc.look-close.random-look	Sguardo casuale inattivo	Sguardo	Testa e corpo	object	theatron:npc	constant
+theatron:npc.look-close.random-yaw-pitch	Intervalli e range yaw/pitch casuali	Sguardo	Testa e corpo	object	theatron:npc	constant
+theatron:npc.look-close.pause-during-navigation	Sospendi durante navigazione	Sguardo	Testa e corpo	boolean	theatron:npc	constant
+theatron:npc.look-close.include-npcs	Guarda anche altri NPC	Sguardo	Testa e corpo	boolean	theatron:npc	constant
+theatron:npc.animation.swing-main	Movimento braccio principale	Animazioni	Posture e animazioni	flag	theatron:npc	constant
+theatron:npc.animation.swing-offhand	Movimento mano secondaria	Animazioni	Posture e animazioni	flag	theatron:npc	constant
+theatron:npc.animation.critical	Colpo critico	Animazioni	Posture e animazioni	flag	theatron:npc	constant
+theatron:npc.animation.magic-critical	Critico magico	Animazioni	Posture e animazioni	flag	theatron:npc	constant
+theatron:npc.animation.damage	Animazione danno	Animazioni	Posture e animazioni	flag	theatron:npc	constant
+theatron:npc.animation.eat-use	Mangia/usa oggetto	Animazioni	Posture e animazioni	object	theatron:npc	constant
+theatron:npc.animation.sit	Seduta	Animazioni	Posture e animazioni	flag	theatron:npc.seat	constant
+theatron:npc.animation.sleep	Sonno	Animazioni	Posture e animazioni	flag	theatron:npc	constant
+theatron:npc.animation.sneak	Accovacciati/rialzati	Animazioni	Posture e animazioni	boolean	theatron:npc	constant
+theatron:npc.animation.elytra	Avvia/interrompi elytra	Animazioni	Posture e animazioni	boolean	theatron:npc	constant
+theatron:npc.animation.use-main	Uso oggetto mano principale	Animazioni	Posture e animazioni	boolean	theatron:npc	constant
+theatron:npc.animation.use-offhand	Uso oggetto mano secondaria	Animazioni	Posture e animazioni	boolean	theatron:npc	constant
+theatron:npc.animation.entity-pose	Pose specifica entity	Animazioni	Posture e animazioni	namespaced-key	theatron:npc	constant
+theatron:npc.animation.sequence	Sequenza/timeline animazioni	Animazioni	Posture e animazioni	list	theatron:npc	constant
+theatron:npc.armor-stand.head	Angoli testa armor stand	Animazioni	Posture e animazioni	object	theatron:npc.paper	constant	minecraft:armor_stand
+theatron:npc.armor-stand.body	Angoli corpo armor stand	Animazioni	Posture e animazioni	object	theatron:npc.paper	constant	minecraft:armor_stand
+theatron:npc.armor-stand.arms	Angoli braccia armor stand	Animazioni	Posture e animazioni	object	theatron:npc.paper	constant	minecraft:armor_stand
+theatron:npc.armor-stand.legs	Angoli gambe armor stand	Animazioni	Posture e animazioni	object	theatron:npc.paper	constant	minecraft:armor_stand
+theatron:npc.skin.account	Skin account Minecraft	Aspetto	Skin, equipaggiamento e resa	text	theatron:npc	constant
+theatron:npc.skin.preset	Preset skin catalogo	Aspetto	Skin, equipaggiamento e resa	object	theatron:npc	constant
+theatron:npc.skin.signed-texture	Texture e firma custom	Aspetto	Skin, equipaggiamento e resa	object	theatron:npc	constant
+theatron:npc.skin.update-source	Aggiorna dalla sorgente	Aspetto	Skin, equipaggiamento e resa	boolean	theatron:npc	constant
+theatron:npc.skin.copy-player	Copia skin player	Aspetto	Skin, equipaggiamento e resa	object	theatron:npc.paper	constant
+theatron:npc.skin.layers	Hat, jacket, sleeves e trousers	Aspetto	Skin, equipaggiamento e resa	object	theatron:npc	constant
+theatron:npc.skin.slim	Modello slim	Aspetto	Skin, equipaggiamento e resa	boolean	theatron:npc	constant
+theatron:npc.skin.conditional	Aspetto condizionale	Aspetto	Skin, equipaggiamento e resa	list	theatron:npc.presentation.per-viewer	constant
+theatron:npc.equipment.armor	Armatura completa	Aspetto	Skin, equipaggiamento e resa	object	theatron:npc	constant
+theatron:npc.equipment.hands	Main hand e offhand	Aspetto	Skin, equipaggiamento e resa	object	theatron:npc	constant
+theatron:npc.equipment.inventory	Inventario	Aspetto	Skin, equipaggiamento e resa	list	theatron:npc	constant
+theatron:npc.appearance.cosmetics	Oggetti cosmetici	Aspetto	Skin, equipaggiamento e resa	list	theatron:npc.integration	constant
+theatron:npc.appearance.glow	Glow e colore	Aspetto	Skin, equipaggiamento e resa	object	theatron:npc.paper	constant
+theatron:npc.appearance.effects	Potion effect ed effetti visivi	Aspetto	Skin, equipaggiamento e resa	list	theatron:npc.paper	constant
+theatron:npc.appearance.nameplate	Nome e nameplate	Aspetto	Skin, equipaggiamento e resa	object	theatron:npc	constant
+theatron:npc.appearance.hover-name	Nome al passaggio del mouse	Aspetto	Skin, equipaggiamento e resa	boolean	theatron:npc.presentation.per-viewer	constant
+theatron:npc.appearance.hologram	Hologram multilinea	Aspetto	Skin, equipaggiamento e resa	list	theatron:npc	constant
+theatron:npc.appearance.bossbar	Bossbar	Aspetto	Skin, equipaggiamento e resa	object	theatron:npc.paper	constant
+theatron:npc.appearance.sounds	Suoni ambientali, danno e morte	Aspetto	Skin, equipaggiamento e resa	object	theatron:npc.paper	constant
+theatron:npc.appearance.disguise	Disguise	Aspetto	Skin, equipaggiamento e resa	object	theatron:npc.disguise	constant
+theatron:npc.appearance.hitbox	Hitbox	Aspetto	Skin, equipaggiamento e resa	object	theatron:npc.paper	constant
+theatron:npc.appearance.scale	Scala player	Aspetto	Skin, equipaggiamento e resa	object	theatron:npc.paper	constant	minecraft:player
+theatron:npc.display.scale	Scala display entity	Aspetto	Skin, equipaggiamento e resa	object	theatron:npc.paper	constant
+theatron:npc.display.rotation	Rotazioni display entity	Aspetto	Skin, equipaggiamento e resa	object	theatron:npc.paper	constant
+theatron:npc.display.brightness	Luminosità display entity	Aspetto	Skin, equipaggiamento e resa	object	theatron:npc.paper	constant
+theatron:npc.display.billboard	Billboard display entity	Aspetto	Skin, equipaggiamento e resa	namespaced-key	theatron:npc.paper	constant
+theatron:npc.display.interpolation	Interpolazione display entity	Aspetto	Skin, equipaggiamento e resa	object	theatron:npc.paper	constant
+theatron:npc.display.view-distance	Distanza visualizzazione display entity	Aspetto	Skin, equipaggiamento e resa	decimal	theatron:npc.paper	constant
+theatron:npc.interaction.right-click	Click destro	Interazioni	Giocatori e dialogo	object	theatron:npc	event
+theatron:npc.interaction.left-click	Click sinistro	Interazioni	Giocatori e dialogo	object	theatron:npc	event
+theatron:npc.interaction.proximity	Testo/interazione in prossimità	Interazioni	Giocatori e dialogo	object	theatron:npc	event
+theatron:npc.interaction.command	Comando tipizzato	Interazioni	Giocatori e dialogo	object	theatron:npc	event
+theatron:npc.interaction.execute-as	Identità server/player/autorizzata	Interazioni	Giocatori e dialogo	namespaced-key	theatron:npc	event
+theatron:npc.interaction.permission	Permesso richiesto	Interazioni	Giocatori e dialogo	text	theatron:npc	event
+theatron:npc.interaction.delay	Ritardo	Interazioni	Giocatori e dialogo	integer	theatron:npc	event
+theatron:npc.interaction.cooldown	Cooldown player/globale	Interazioni	Giocatori e dialogo	object	theatron:npc	event
+theatron:npc.interaction.max-uses	Numero massimo utilizzi	Interazioni	Giocatori e dialogo	integer	theatron:npc	event
+theatron:npc.interaction.cost	Costo valuta, esperienza o oggetti	Interazioni	Giocatori e dialogo	object	theatron:npc.cost	event
+theatron:npc.interaction.sequence	Sequenza azioni	Interazioni	Giocatori e dialogo	list	theatron:npc	event
+theatron:npc.interaction.rotation	Rotazione ciclica/casuale	Interazioni	Giocatori e dialogo	object	theatron:npc	event
+theatron:npc.interaction.placeholders	Placeholder player/NPC	Interazioni	Giocatori e dialogo	object	theatron:npc	event
+theatron:npc.interaction.placeholder-provider	Provider placeholder	Interazioni	Giocatori e dialogo	object	theatron:npc.placeholder	event
+theatron:npc.interaction.shop-gui	Shop o GUI	Interazioni	Giocatori e dialogo	object	theatron:npc.gui	event
+theatron:npc.interaction.speech	Frasi in ordine/casuali	Interazioni	Giocatori e dialogo	object	theatron:npc	event
+theatron:npc.interaction.speech-bubble	Speech bubble/hologram	Interazioni	Giocatori e dialogo	object	theatron:npc.hologram	event
+theatron:npc.interaction.speech-events	Eventi speech/interazione	Interazioni	Giocatori e dialogo	object	theatron:npc	event
+theatron:npc.physics.gravity	Gravità	Fisica	Fisica e mondo	boolean	theatron:npc.paper	constant
+theatron:npc.physics.collisions	Collisioni	Fisica	Fisica e mondo	boolean	theatron:npc.paper	constant
+theatron:npc.physics.fluid-push	Spinta fluidi	Fisica	Fisica e mondo	boolean	theatron:npc.paper	constant
+theatron:npc.physics.knockback	Knockback	Fisica	Fisica e mondo	object	theatron:npc.paper	constant
+theatron:npc.physics.vulnerability	Vulnerabilità/protezioni danno	Fisica	Fisica e mondo	object	theatron:npc	constant
+theatron:npc.physics.targetability	Targetability	Fisica	Fisica e mondo	boolean	theatron:npc	constant
+theatron:npc.physics.health	Salute	Fisica	Fisica e mondo	decimal	theatron:npc.paper	constant
+theatron:npc.physics.attributes	Attributi Minecraft	Fisica	Fisica e mondo	object	theatron:npc.paper	constant
+theatron:npc.physics.respawn	Respawn fisico	Fisica	Fisica e mondo	object	theatron:npc	constant
+theatron:npc.physics.hitbox	Hitbox fisica	Fisica	Fisica e mondo	object	theatron:npc.paper	constant
+theatron:npc.physics.forcefield	Forcefield	Fisica	Fisica e mondo	object	theatron:npc.integration	constant
+theatron:npc.physics.pickup-drop	Raccolta oggetti e drop	Fisica	Fisica e mondo	object	theatron:npc.paper	constant
+theatron:npc.physics.leash	Guinzaglio	Fisica	Fisica e mondo	object	theatron:npc.paper	constant
+theatron:npc.physics.mount	Relazioni mount	Fisica	Fisica e mondo	object	theatron:npc.paper	constant
+theatron:npc.physics.controllable	Cavalcabile e controllabile	Fisica	Fisica e mondo	boolean	theatron:npc.paper	constant
+theatron:npc.physics.chunk-loading	Caricamento chunk	Fisica	Fisica e mondo	object	theatron:npc.paper	constant
+theatron:npc.physics.environment	Suoni, effetti ed eventi ambientali	Fisica	Fisica e mondo	object	theatron:npc.paper	constant
+theatron:npc.world.break-block	Rottura blocchi	Fisica	Fisica e mondo	object	theatron:npc.world-action	constant
+theatron:npc.world.place-block	Piazzamento blocchi	Fisica	Fisica e mondo	object	theatron:npc.world-action	constant
+theatron:npc.combat.target	Bersaglio	Combattimento	Base e avanzato	object	theatron:npc	constant
+theatron:npc.combat.aggressive	Inseguimento aggressivo	Combattimento	Base e avanzato	boolean	theatron:npc	constant
+theatron:npc.combat.range-delay	Distanza e ritardo attacco	Combattimento	Base e avanzato	object	theatron:npc	constant
+theatron:npc.combat.strategy	Strategia attacco	Combattimento	Base e avanzato	namespaced-key	theatron:npc	constant
+theatron:npc.combat.vulnerability-targetability	Vulnerabilità e targetability	Combattimento	Base e avanzato	object	theatron:npc	constant
+theatron:npc.combat.targets	Target list	Combattimento	Base e avanzato	list	theatron:npc.combat.advanced	constant
+theatron:npc.combat.ignore	Ignore list	Combattimento	Base e avanzato	list	theatron:npc.combat.advanced	constant
+theatron:npc.combat.avoid	Avoid list	Combattimento	Base e avanzato	list	theatron:npc.combat.advanced	constant
+theatron:npc.combat.guard	Proteggi player o NPC	Combattimento	Base e avanzato	list	theatron:npc.combat.advanced	constant
+theatron:npc.combat.groups	Gruppi e squadre	Combattimento	Base e avanzato	list	theatron:npc.combat.advanced	constant
+theatron:npc.combat.melee-ranged	Combattimento melee/ranged	Combattimento	Base e avanzato	object	theatron:npc.combat.advanced	constant
+theatron:npc.combat.respawn	Respawn combattimento	Combattimento	Base e avanzato	object	theatron:npc.combat.advanced	constant
+theatron:npc.combat.target-sharing	Condivisione bersagli	Combattimento	Base e avanzato	boolean	theatron:npc.combat.advanced	constant
+theatron:npc.combat.weapons-behaviour	Range, armi e comportamento	Combattimento	Base e avanzato	object	theatron:npc.combat.advanced	constant
+theatron:npc.visibility.show-hide	Mostra/nascondi per player	Visibilità	Per osservatore	object	theatron:npc	spatial-index
+theatron:npc.visibility.uuid	Regole UUID runtime	Visibilità	Per osservatore	list	theatron:npc	spatial-index
+theatron:npc.visibility.permission	Regole permission	Visibilità	Per osservatore	list	theatron:npc	spatial-index
+theatron:npc.visibility.group	Regole gruppo	Visibilità	Per osservatore	list	theatron:npc.integration	spatial-index
+theatron:npc.visibility.distance	Regole distanza	Visibilità	Per osservatore	object	theatron:npc	spatial-index
+theatron:npc.visibility.allowlist	Allowlist	Visibilità	Per osservatore	list	theatron:npc	spatial-index
+theatron:npc.visibility.denylist	Denylist	Visibilità	Per osservatore	list	theatron:npc	spatial-index
+theatron:npc.visibility.tab-list	Presenza player list/tab	Visibilità	Per osservatore	boolean	theatron:npc	spatial-index
+theatron:npc.visibility.tracking-range	Tracking range	Visibilità	Per osservatore	decimal	theatron:npc	spatial-index
+theatron:npc.visibility.activation-range	Activation range	Visibilità	Per osservatore	decimal	theatron:npc	spatial-index
+theatron:npc.visibility.per-viewer-presentation	Presentazione packet per osservatore	Visibilità	Per osservatore	object	theatron:npc.presentation.per-viewer	spatial-index
+theatron:npc.entity.allay.dance	Allay: danza	Entity	Proprietà specifiche	boolean	theatron:npc.paper	constant	minecraft:allay
+theatron:npc.entity.armadillo.state	Armadillo: stato	Entity	Proprietà specifiche	namespaced-key	theatron:npc.paper	constant	minecraft:armadillo
+theatron:npc.entity.axolotl.variant	Axolotl: variante	Entity	Proprietà specifiche	namespaced-key	theatron:npc.paper	constant	minecraft:axolotl
+theatron:npc.entity.axolotl.play-dead	Axolotl: finzione morte	Entity	Proprietà specifiche	boolean	theatron:npc.paper	constant	minecraft:axolotl
+theatron:npc.entity.bat.state	Bat: sveglio/appeso	Entity	Proprietà specifiche	namespaced-key	theatron:npc.paper	constant	minecraft:bat
+theatron:npc.entity.bee.nectar-stinger-anger	Bee: nettare, pungiglione e rabbia	Entity	Proprietà specifiche	object	theatron:npc.paper	constant	minecraft:bee
+theatron:npc.entity.camel.pose	Camel: posa	Entity	Proprietà specifiche	namespaced-key	theatron:npc.paper	constant	minecraft:camel
+theatron:npc.entity.cat-ocelot.variant-sit-collar	Cat/Ocelot: variante, seduto e collare	Entity	Proprietà specifiche	object	theatron:npc.paper	constant
+theatron:npc.entity.chicken-cow-pig.variants	Chicken/Cow/Pig: varianti	Entity	Proprietà specifiche	object	theatron:npc.paper	constant
+theatron:npc.entity.creeper.powered	Creeper: caricato	Entity	Proprietà specifiche	boolean	theatron:npc.paper	constant	minecraft:creeper
+theatron:npc.entity.ender-dragon.phase	Ender Dragon: fase/proprietà	Entity	Proprietà specifiche	object	theatron:npc.paper	constant	minecraft:ender_dragon
+theatron:npc.entity.enderman.anger-carried-block	Enderman: rabbia e blocco	Entity	Proprietà specifiche	object	theatron:npc.paper	constant	minecraft:enderman
+theatron:npc.entity.fox.states	Fox: variante e stati	Entity	Proprietà specifiche	object	theatron:npc.paper	constant	minecraft:fox
+theatron:npc.entity.frog.variant	Frog: variante	Entity	Proprietà specifiche	namespaced-key	theatron:npc.paper	constant	minecraft:frog
+theatron:npc.entity.goat.horns	Goat: corna	Entity	Proprietà specifiche	object	theatron:npc.paper	constant	minecraft:goat
+theatron:npc.entity.horse.properties	Horse: colore, tipo, stile, sella, chest, tame	Entity	Proprietà specifiche	object	theatron:npc.paper	constant
+theatron:npc.entity.llama.properties	Llama: colore, forza e chest	Entity	Proprietà specifiche	object	theatron:npc.paper	constant	minecraft:llama
+theatron:npc.entity.panda.genes-states	Panda: geni e stati	Entity	Proprietà specifiche	object	theatron:npc.paper	constant	minecraft:panda
+theatron:npc.entity.parrot-rabbit.variants	Parrot/Rabbit: varianti	Entity	Proprietà specifiche	object	theatron:npc.paper	constant
+theatron:npc.entity.phantom-slime.size	Phantom/Slime: dimensione	Entity	Proprietà specifiche	integer	theatron:npc.paper	constant
+theatron:npc.entity.piglin.dance	Piglin: danza	Entity	Proprietà specifiche	boolean	theatron:npc.paper	constant	minecraft:piglin
+theatron:npc.entity.polar-bear.standing	Polar Bear: posizione eretta	Entity	Proprietà specifiche	boolean	theatron:npc.paper	constant	minecraft:polar_bear
+theatron:npc.entity.pufferfish.puff	Pufferfish: gonfiaggio	Entity	Proprietà specifiche	integer	theatron:npc.paper	constant	minecraft:pufferfish
+theatron:npc.entity.sheep.color-sheared	Sheep: colore e tosatura	Entity	Proprietà specifiche	object	theatron:npc.paper	constant	minecraft:sheep
+theatron:npc.entity.shulker.peek-color	Shulker: apertura e colore	Entity	Proprietà specifiche	object	theatron:npc.paper	constant	minecraft:shulker
+theatron:npc.entity.sniffer.state	Sniffer: stato	Entity	Proprietà specifiche	namespaced-key	theatron:npc.paper	constant	minecraft:sniffer
+theatron:npc.entity.snow-golem.pumpkin-snow	Snow Golem: zucca e neve	Entity	Proprietà specifiche	object	theatron:npc.paper	constant	minecraft:snow_golem
+theatron:npc.entity.spellcaster.spell	Spellcaster: incantesimo	Entity	Proprietà specifiche	namespaced-key	theatron:npc.paper	constant
+theatron:npc.entity.tropical-fish.pattern	Tropical Fish: corpo, pattern e colori	Entity	Proprietà specifiche	object	theatron:npc.paper	constant	minecraft:tropical_fish
+theatron:npc.entity.vex.charging	Vex: carica	Entity	Proprietà specifiche	boolean	theatron:npc.paper	constant	minecraft:vex
+theatron:npc.entity.villager.properties	Villager: tipo, professione, livello e animazioni	Entity	Proprietà specifiche	object	theatron:npc.paper	constant	minecraft:villager
+theatron:npc.entity.warden.states	Warden: scava, emerge, ruggisce e rabbia	Entity	Proprietà specifiche	object	theatron:npc.paper	constant	minecraft:warden
+theatron:npc.entity.wither.defence	Wither: invulnerabilità e difesa	Entity	Proprietà specifiche	object	theatron:npc.paper	constant	minecraft:wither
+theatron:npc.entity.wolf.states	Wolf: seduto, arrabbiato, tame, interessato, collare e variante	Entity	Proprietà specifiche	object	theatron:npc.paper	constant	minecraft:wolf
+theatron:npc.entity.armor-stand.properties	Armor stand: proprietà dedicate	Entity	Proprietà specifiche	object	theatron:npc.paper	constant	minecraft:armor_stand
+theatron:npc.entity.boat.properties	Barche: proprietà dedicate	Entity	Proprietà specifiche	object	theatron:npc.paper	constant
+theatron:npc.entity.minecart.properties	Minecart: proprietà dedicate	Entity	Proprietà specifiche	object	theatron:npc.paper	constant
+theatron:npc.entity.painting.properties	Painting: proprietà dedicate	Entity	Proprietà specifiche	object	theatron:npc.paper	constant	minecraft:painting
+theatron:npc.entity.item-frame.properties	Item frame: proprietà dedicate	Entity	Proprietà specifiche	object	theatron:npc.paper	constant
+theatron:npc.entity.area-effect-cloud.properties	Area-effect cloud: proprietà dedicate	Entity	Proprietà specifiche	object	theatron:npc.paper	constant	minecraft:area_effect_cloud
+theatron:npc.entity.end-crystal.properties	End crystal: proprietà dedicate	Entity	Proprietà specifiche	object	theatron:npc.paper	constant	minecraft:end_crystal
+theatron:npc.entity.display.properties	Display/text/item display: proprietà dedicate	Entity	Proprietà specifiche	object	theatron:npc.paper	constant
+theatron:npc.event.right-click	Evento right-click	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.left-click	Evento left-click	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.collision	Evento collision	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.combust	Evento combust	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.damage-received	Evento damage-received	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.damage-dealt	Evento damage-dealt	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.death	Evento death	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.spawn	Evento spawn	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.despawn	Evento despawn	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.move	Evento move	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.teleport	Evento teleport	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.push	Evento push	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.knockback	Evento knockback	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.door-open	Evento door-open	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.look-target-changed	Evento look-target-changed	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.seen-by-player	Evento seen-by-player	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.entity-targets-npc	Evento entity-targets-npc	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.create	Evento create	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.rename	Evento rename	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.select	Evento select	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.remove	Evento remove	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.trait-add	Evento trait-add	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.trait-remove	Evento trait-remove	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.navigation-started	Navigazione started	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.navigation-cancelled	Navigazione cancelled	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.navigation-completed	Navigazione completed	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.navigation-replaced	Navigazione replaced	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.navigation-stuck	Navigazione stuck	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.event.navigation-callback	Navigazione callback	Eventi	Hook runtime	object	theatron:npc	constant
+theatron:npc.trait.attach	onAttach	Trait	Estensione	object	theatron:npc.trait	constant
+theatron:npc.trait.spawn	onSpawn	Trait	Estensione	object	theatron:npc.trait	constant
+theatron:npc.trait.despawn	onDespawn	Trait	Estensione	object	theatron:npc.trait	constant
+theatron:npc.trait.remove	onRemove	Trait	Estensione	object	theatron:npc.trait	constant
+theatron:npc.trait.load-save	load/save	Trait	Estensione	object	theatron:npc.trait	constant
+theatron:npc.trait.run	run periodico bounded	Trait	Estensione	object	theatron:npc.trait	constant
+theatron:npc.trait.event-handler	Handler eventi Bukkit/provider	Trait	Estensione	object	theatron:npc.trait	constant

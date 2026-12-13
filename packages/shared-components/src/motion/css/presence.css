@@ -1,0 +1,42 @@
+/* Presence — mount/unmount with an enter and an exit. House pattern, not a transitions.dev snippet. */
+:root {
+  --presence-enter-dur: var(--duration-fast);
+  --presence-exit-dur: var(--duration-quick);
+  --presence-enter-ease: var(--ease-smooth-out);
+  --presence-exit-ease: var(--ease-in-out);
+  --presence-rise: var(--distance-base);
+}
+
+.t-presence[data-state="open"] {
+  animation: t-presence-rise var(--presence-enter-dur) var(--presence-enter-ease);
+}
+.t-presence[data-state="open"][data-enter="fade"] {
+  animation-name: t-presence-fade;
+}
+/* First paint of a `initial={false}` presence: already there, nothing to play. */
+.t-presence[data-state="open"][data-skip] {
+  animation: none;
+}
+/* `forwards` holds the element at opacity 0 until `animationend` unmounts it. */
+.t-presence[data-state="closed"] {
+  animation: t-presence-out var(--presence-exit-dur) var(--presence-exit-ease) forwards;
+  pointer-events: none;
+  will-change: opacity;
+}
+
+@keyframes t-presence-rise {
+  from { opacity: 0; transform: translateY(var(--presence-rise)); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+@keyframes t-presence-fade {
+  from { opacity: 0; }
+  to   { opacity: 1; }
+}
+@keyframes t-presence-out {
+  from { opacity: 1; }
+  to   { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-presence { animation: none !important; }
+}

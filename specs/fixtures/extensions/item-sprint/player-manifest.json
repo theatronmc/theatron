@@ -1,0 +1,2725 @@
+{
+  "dependencies": [],
+  "entries": [
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [],
+            "id": "settings",
+            "kind": "object"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [],
+      "family": "value",
+      "id": "theatron:player.health",
+      "lifecycle": {
+        "contract": "theatron:player-queries",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "value",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "binary64",
+                  "kind": "object"
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 32
+                }
+              ],
+              "root": "binary64"
+            },
+            "target": "theatron:binary64"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [],
+        "description": "",
+        "label": "Player health",
+        "ports": [
+          {
+            "label": "Current health",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [],
+            "id": "settings",
+            "kind": "object"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [],
+      "family": "value",
+      "id": "theatron:player.name",
+      "lifecycle": {
+        "contract": "theatron:player-queries",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [],
+        "description": "",
+        "label": "Player name",
+        "ports": [
+          {
+            "label": "Current player name",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [],
+            "id": "settings",
+            "kind": "object"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [],
+      "family": "value",
+      "id": "theatron:player.uuid",
+      "lifecycle": {
+        "contract": "theatron:flow",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [],
+        "description": "",
+        "label": "Player UUID",
+        "ports": [
+          {
+            "label": "Player UUID",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "permission",
+                "required": false,
+                "schema": "permissionValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "permissionValue",
+            "kind": "string",
+            "maxLength": 128
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:player.permission",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "family": "condition",
+      "id": "theatron:player.has-permission",
+      "lifecycle": {
+        "contract": "theatron:player-queries",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:player.permission",
+          "direction": "input",
+          "id": "permission",
+          "literalField": "permission",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "channel": "condition",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "permission",
+            "label": "Permission",
+            "schema": "settings",
+            "widget": "text"
+          }
+        ],
+        "description": "",
+        "label": "Player has permission",
+        "ports": [
+          {
+            "label": "Permission",
+            "port": "permission"
+          },
+          {
+            "label": "Permission granted",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "message",
+                "required": false,
+                "schema": "messageValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "messageValue",
+            "kind": "string",
+            "maxLength": 4096
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:player.message_text",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:player.formatted-message",
+      "lifecycle": {
+        "contract": "theatron:player-effects",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:player.message_text",
+          "direction": "input",
+          "id": "text",
+          "literalField": "message",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "message",
+            "label": "MiniMessage",
+            "schema": "settings",
+            "widget": "text"
+          }
+        ],
+        "description": "",
+        "label": "Send a formatted message",
+        "ports": [
+          {
+            "label": "MiniMessage",
+            "port": "text"
+          },
+          {
+            "label": "Send the formatted message",
+            "port": "in"
+          },
+          {
+            "label": "Done",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [],
+            "id": "settings",
+            "kind": "object"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:player.location",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "worldId",
+                      "required": true,
+                      "schema": "uuid"
+                    },
+                    {
+                      "key": "x",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "y",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "z",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "yaw",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "pitch",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "location",
+                  "kind": "object"
+                },
+                {
+                  "id": "uuid",
+                  "kind": "string",
+                  "maxLength": 36
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 64
+                }
+              ],
+              "root": "location"
+            },
+            "target": "theatron:location"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:player.teleport-location",
+      "lifecycle": {
+        "contract": "theatron:player-effects",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:player.location",
+          "direction": "input",
+          "id": "location",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "worldId",
+                      "required": true,
+                      "schema": "uuid"
+                    },
+                    {
+                      "key": "x",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "y",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "z",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "yaw",
+                      "required": true,
+                      "schema": "number"
+                    },
+                    {
+                      "key": "pitch",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "location",
+                  "kind": "object"
+                },
+                {
+                  "id": "uuid",
+                  "kind": "string",
+                  "maxLength": 36
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 64
+                }
+              ],
+              "root": "location"
+            },
+            "target": "theatron:location"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [],
+        "description": "",
+        "label": "Teleport to a location",
+        "ports": [
+          {
+            "label": "Destination",
+            "port": "location"
+          },
+          {
+            "label": "Teleport the player",
+            "port": "in"
+          },
+          {
+            "label": "Done",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "itemKey",
+                "required": false,
+                "schema": "itemKeyValue"
+              },
+              {
+                "key": "amount",
+                "required": false,
+                "schema": "amountValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "itemKeyValue",
+            "kind": "string",
+            "maxLength": 256
+          },
+          {
+            "id": "amountValue",
+            "kind": "integer",
+            "maximum": 64,
+            "minimum": 1
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:player.item_key",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "key": "theatron:player.amount",
+          "type": {
+            "kind": "integer"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:player.give-item",
+      "lifecycle": {
+        "contract": "theatron:player-effects",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:player.item_key",
+          "direction": "input",
+          "id": "itemKey",
+          "literalField": "itemKey",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "channel": "value",
+          "context": "theatron:player.amount",
+          "direction": "input",
+          "id": "amount",
+          "literalField": "amount",
+          "type": {
+            "kind": "integer"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "itemKey",
+            "label": "Item",
+            "schema": "settings",
+            "widget": "text"
+          },
+          {
+            "field": "amount",
+            "label": "Amount",
+            "schema": "settings",
+            "widget": "number"
+          }
+        ],
+        "description": "",
+        "label": "Give an item",
+        "ports": [
+          {
+            "label": "Item",
+            "port": "itemKey"
+          },
+          {
+            "label": "Amount",
+            "port": "amount"
+          },
+          {
+            "label": "Give the item",
+            "port": "in"
+          },
+          {
+            "label": "Done",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "mode",
+                "required": true,
+                "schema": "modeValue"
+              },
+              {
+                "key": "amount",
+                "required": false,
+                "schema": "amountValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "default": "points",
+            "id": "modeValue",
+            "kind": "enum",
+            "values": [
+              "points",
+              "levels"
+            ]
+          },
+          {
+            "id": "amountValue",
+            "kind": "integer",
+            "maximum": 10000,
+            "minimum": 1
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:player.amount",
+          "type": {
+            "kind": "integer"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:player.give-experience",
+      "lifecycle": {
+        "contract": "theatron:player-effects",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:player.amount",
+          "direction": "input",
+          "id": "amount",
+          "literalField": "amount",
+          "type": {
+            "kind": "integer"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "mode",
+            "label": "Experience",
+            "schema": "settings",
+            "widget": "select"
+          },
+          {
+            "field": "amount",
+            "label": "Amount",
+            "schema": "settings",
+            "widget": "number"
+          }
+        ],
+        "description": "",
+        "enumValues": [
+          {
+            "label": "Points",
+            "schema": "modeValue",
+            "value": "points"
+          },
+          {
+            "label": "Levels",
+            "schema": "modeValue",
+            "value": "levels"
+          }
+        ],
+        "label": "Give experience",
+        "ports": [
+          {
+            "label": "Amount",
+            "port": "amount"
+          },
+          {
+            "label": "Give experience",
+            "port": "in"
+          },
+          {
+            "label": "Done",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "effectKey",
+                "required": false,
+                "schema": "effectKeyValue"
+              },
+              {
+                "key": "durationSeconds",
+                "required": false,
+                "schema": "durationSecondsValue"
+              },
+              {
+                "key": "amplifier",
+                "required": false,
+                "schema": "amplifierValue"
+              },
+              {
+                "key": "particles",
+                "required": true,
+                "schema": "particlesValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "effectKeyValue",
+            "kind": "string",
+            "maxLength": 256
+          },
+          {
+            "id": "durationSecondsValue",
+            "kind": "integer",
+            "maximum": 86400,
+            "minimum": 1
+          },
+          {
+            "id": "amplifierValue",
+            "kind": "integer",
+            "maximum": 4,
+            "minimum": 0
+          },
+          {
+            "default": true,
+            "id": "particlesValue",
+            "kind": "boolean"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:player.effectkey",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "key": "theatron:player.durationseconds",
+          "type": {
+            "kind": "integer"
+          }
+        },
+        {
+          "key": "theatron:player.amplifier",
+          "type": {
+            "kind": "integer"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:player.potion",
+      "lifecycle": {
+        "contract": "theatron:player-effects",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:player.effectkey",
+          "direction": "input",
+          "id": "effectKey",
+          "literalField": "effectKey",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "channel": "value",
+          "context": "theatron:player.durationseconds",
+          "direction": "input",
+          "id": "durationSeconds",
+          "literalField": "durationSeconds",
+          "type": {
+            "kind": "integer"
+          }
+        },
+        {
+          "channel": "value",
+          "context": "theatron:player.amplifier",
+          "direction": "input",
+          "id": "amplifier",
+          "literalField": "amplifier",
+          "type": {
+            "kind": "integer"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "effectKey",
+            "label": "Potion effect",
+            "schema": "settings",
+            "widget": "text"
+          },
+          {
+            "field": "durationSeconds",
+            "label": "Duration in seconds",
+            "schema": "settings",
+            "widget": "number"
+          },
+          {
+            "field": "amplifier",
+            "label": "Strength above level one",
+            "schema": "settings",
+            "widget": "number"
+          },
+          {
+            "field": "particles",
+            "label": "Show particles",
+            "schema": "settings",
+            "widget": "toggle"
+          }
+        ],
+        "description": "",
+        "label": "Apply a potion effect",
+        "ports": [
+          {
+            "label": "Potion effect",
+            "port": "effectKey"
+          },
+          {
+            "label": "Duration in seconds",
+            "port": "durationSeconds"
+          },
+          {
+            "label": "Strength above level one",
+            "port": "amplifier"
+          },
+          {
+            "label": "Apply the effect",
+            "port": "in"
+          },
+          {
+            "label": "Done",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "soundKey",
+                "required": false,
+                "schema": "soundKeyValue"
+              },
+              {
+                "key": "category",
+                "required": false,
+                "schema": "categoryValue"
+              },
+              {
+                "key": "volume",
+                "required": false,
+                "schema": "volumeValue"
+              },
+              {
+                "key": "pitch",
+                "required": false,
+                "schema": "pitchValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "soundKeyValue",
+            "kind": "string",
+            "maxLength": 256
+          },
+          {
+            "default": "master",
+            "id": "categoryValue",
+            "kind": "enum",
+            "values": [
+              "master",
+              "music",
+              "records",
+              "weather",
+              "blocks",
+              "hostile",
+              "neutral",
+              "players",
+              "ambient",
+              "voice"
+            ]
+          },
+          {
+            "id": "volumeValue",
+            "kind": "decimal"
+          },
+          {
+            "id": "pitchValue",
+            "kind": "decimal"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:player.soundkey",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "key": "theatron:player.volume",
+          "type": {
+            "kind": "decimal"
+          }
+        },
+        {
+          "key": "theatron:player.pitch",
+          "type": {
+            "kind": "decimal"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:player.sound",
+      "lifecycle": {
+        "contract": "theatron:player-effects",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:player.soundkey",
+          "direction": "input",
+          "id": "soundKey",
+          "literalField": "soundKey",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "channel": "value",
+          "context": "theatron:player.volume",
+          "direction": "input",
+          "id": "volume",
+          "literalField": "volume",
+          "type": {
+            "kind": "decimal"
+          }
+        },
+        {
+          "channel": "value",
+          "context": "theatron:player.pitch",
+          "direction": "input",
+          "id": "pitch",
+          "literalField": "pitch",
+          "type": {
+            "kind": "decimal"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "soundKey",
+            "label": "Sound",
+            "schema": "settings",
+            "widget": "text"
+          },
+          {
+            "field": "category",
+            "label": "Sound category",
+            "schema": "settings",
+            "widget": "select"
+          },
+          {
+            "field": "volume",
+            "label": "Volume",
+            "schema": "settings",
+            "widget": "number"
+          },
+          {
+            "field": "pitch",
+            "label": "Pitch",
+            "schema": "settings",
+            "widget": "number"
+          }
+        ],
+        "description": "",
+        "enumValues": [
+          {
+            "label": "Master",
+            "schema": "categoryValue",
+            "value": "master"
+          },
+          {
+            "label": "Music",
+            "schema": "categoryValue",
+            "value": "music"
+          },
+          {
+            "label": "Records",
+            "schema": "categoryValue",
+            "value": "records"
+          },
+          {
+            "label": "Weather",
+            "schema": "categoryValue",
+            "value": "weather"
+          },
+          {
+            "label": "Blocks",
+            "schema": "categoryValue",
+            "value": "blocks"
+          },
+          {
+            "label": "Hostile",
+            "schema": "categoryValue",
+            "value": "hostile"
+          },
+          {
+            "label": "Neutral",
+            "schema": "categoryValue",
+            "value": "neutral"
+          },
+          {
+            "label": "Players",
+            "schema": "categoryValue",
+            "value": "players"
+          },
+          {
+            "label": "Ambient",
+            "schema": "categoryValue",
+            "value": "ambient"
+          },
+          {
+            "label": "Voice",
+            "schema": "categoryValue",
+            "value": "voice"
+          }
+        ],
+        "label": "Play a sound",
+        "ports": [
+          {
+            "label": "Sound",
+            "port": "soundKey"
+          },
+          {
+            "label": "Volume",
+            "port": "volume"
+          },
+          {
+            "label": "Pitch",
+            "port": "pitch"
+          },
+          {
+            "label": "Play the sound",
+            "port": "in"
+          },
+          {
+            "label": "Done",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "point",
+                "required": true,
+                "schema": "pointValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "pointValue",
+            "kind": "reference",
+            "target": "theatron:world-point"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [],
+      "family": "action",
+      "id": "theatron:player.teleport-point",
+      "lifecycle": {
+        "contract": "theatron:player-effects",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "point",
+            "label": "Destination",
+            "schema": "settings",
+            "widget": "resource"
+          }
+        ],
+        "description": "",
+        "label": "Teleport to a map point",
+        "ports": [
+          {
+            "label": "Teleport the player",
+            "port": "in"
+          },
+          {
+            "label": "Done",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "command",
+                "required": false,
+                "schema": "commandValue"
+              },
+              {
+                "key": "sender",
+                "required": true,
+                "schema": "senderValue"
+              },
+              {
+                "key": "failure",
+                "required": false,
+                "schema": "failureValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "commandValue",
+            "kind": "string",
+            "maxLength": 4096
+          },
+          {
+            "default": "player",
+            "id": "senderValue",
+            "kind": "enum",
+            "values": [
+              "player",
+              "console"
+            ]
+          },
+          {
+            "default": "stop",
+            "id": "failureValue",
+            "kind": "enum",
+            "values": [
+              "stop",
+              "error"
+            ]
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:player.command_text",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:player.command",
+      "lifecycle": {
+        "contract": "theatron:player-effects",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:player.command_text",
+          "direction": "input",
+          "id": "text",
+          "literalField": "command",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "error"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "command",
+            "label": "Command",
+            "schema": "settings",
+            "widget": "text"
+          },
+          {
+            "field": "sender",
+            "label": "Run as",
+            "schema": "settings",
+            "widget": "select"
+          },
+          {
+            "field": "failure",
+            "label": "On failure",
+            "schema": "settings",
+            "widget": "select"
+          }
+        ],
+        "description": "",
+        "enumValues": [
+          {
+            "label": "Player",
+            "schema": "senderValue",
+            "value": "player"
+          },
+          {
+            "label": "Server console",
+            "schema": "senderValue",
+            "value": "console"
+          },
+          {
+            "label": "Stop this path",
+            "schema": "failureValue",
+            "value": "stop"
+          },
+          {
+            "label": "Follow the error path",
+            "schema": "failureValue",
+            "value": "error"
+          }
+        ],
+        "label": "Run a command",
+        "ports": [
+          {
+            "label": "Command",
+            "port": "text"
+          },
+          {
+            "label": "Run the command",
+            "port": "in"
+          },
+          {
+            "label": "Done",
+            "port": "out"
+          },
+          {
+            "label": "Command failed",
+            "port": "error"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "text",
+                "required": false,
+                "schema": "textValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "textValue",
+            "kind": "string",
+            "maxLength": 4096
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:player.text",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:player.formatted-actionbar",
+      "lifecycle": {
+        "contract": "theatron:player-effects",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:player.text",
+          "direction": "input",
+          "id": "text",
+          "literalField": "text",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "text",
+            "label": "MiniMessage",
+            "schema": "settings",
+            "widget": "text"
+          }
+        ],
+        "description": "",
+        "label": "Show a formatted action bar",
+        "ports": [
+          {
+            "label": "MiniMessage",
+            "port": "text"
+          },
+          {
+            "label": "Show the formatted message",
+            "port": "in"
+          },
+          {
+            "label": "Done",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "text",
+                "required": false,
+                "schema": "textValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "textValue",
+            "kind": "string",
+            "maxLength": 4096
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:player.text",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:player.actionbar",
+      "lifecycle": {
+        "contract": "theatron:player-effects",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:player.text",
+          "direction": "input",
+          "id": "text",
+          "literalField": "text",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "text",
+            "label": "Message",
+            "schema": "settings",
+            "widget": "text"
+          }
+        ],
+        "description": "",
+        "label": "Show an action bar",
+        "ports": [
+          {
+            "label": "Message",
+            "port": "text"
+          },
+          {
+            "label": "Show the message",
+            "port": "in"
+          },
+          {
+            "label": "Done",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "title",
+                "required": false,
+                "schema": "titleValue"
+              },
+              {
+                "key": "subtitle",
+                "required": false,
+                "schema": "subtitleValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "titleValue",
+            "kind": "string",
+            "maxLength": 4096
+          },
+          {
+            "default": "",
+            "id": "subtitleValue",
+            "kind": "string",
+            "maxLength": 4096
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:player.title",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "key": "theatron:player.subtitle",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:player.title",
+      "lifecycle": {
+        "contract": "theatron:player-effects",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:player.title",
+          "direction": "input",
+          "id": "title",
+          "literalField": "title",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "channel": "value",
+          "context": "theatron:player.subtitle",
+          "direction": "input",
+          "id": "subtitle",
+          "literalField": "subtitle",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "title",
+            "label": "Title",
+            "schema": "settings",
+            "widget": "text"
+          },
+          {
+            "field": "subtitle",
+            "label": "Subtitle",
+            "schema": "settings",
+            "widget": "text"
+          }
+        ],
+        "description": "",
+        "label": "Show a title",
+        "ports": [
+          {
+            "label": "Title",
+            "port": "title"
+          },
+          {
+            "label": "Subtitle",
+            "port": "subtitle"
+          },
+          {
+            "label": "Show the title",
+            "port": "in"
+          },
+          {
+            "label": "Done",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "amount",
+                "required": false,
+                "schema": "amountValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "amountValue",
+            "kind": "decimal"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:player.amount",
+          "type": {
+            "kind": "decimal"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:player.damage",
+      "lifecycle": {
+        "contract": "theatron:player-effects",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:player.amount",
+          "direction": "input",
+          "id": "amount",
+          "literalField": "amount",
+          "type": {
+            "kind": "decimal"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "amount",
+            "label": "Amount",
+            "schema": "settings",
+            "widget": "number"
+          }
+        ],
+        "description": "",
+        "label": "Damage the player",
+        "ports": [
+          {
+            "label": "Amount",
+            "port": "amount"
+          },
+          {
+            "label": "Damage the player",
+            "port": "in"
+          },
+          {
+            "label": "Done",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "amount",
+                "required": false,
+                "schema": "amountValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "amountValue",
+            "kind": "decimal"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:player.amount",
+          "type": {
+            "kind": "decimal"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:player.heal",
+      "lifecycle": {
+        "contract": "theatron:player-effects",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:player.amount",
+          "direction": "input",
+          "id": "amount",
+          "literalField": "amount",
+          "type": {
+            "kind": "decimal"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "amount",
+            "label": "Amount",
+            "schema": "settings",
+            "widget": "number"
+          }
+        ],
+        "description": "",
+        "label": "Heal the player",
+        "ports": [
+          {
+            "label": "Amount",
+            "port": "amount"
+          },
+          {
+            "label": "Heal the player",
+            "port": "in"
+          },
+          {
+            "label": "Done",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [],
+            "id": "settings",
+            "kind": "object"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:player.amount_binary64",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "value",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "binary64",
+                  "kind": "object"
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 32
+                }
+              ],
+              "root": "binary64"
+            },
+            "target": "theatron:binary64"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:player.heal-binary64",
+      "lifecycle": {
+        "contract": "theatron:player-effects",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:player.amount_binary64",
+          "direction": "input",
+          "id": "amount",
+          "type": {
+            "kind": "structured",
+            "schema": {
+              "nodes": [
+                {
+                  "fields": [
+                    {
+                      "key": "value",
+                      "required": true,
+                      "schema": "number"
+                    }
+                  ],
+                  "id": "binary64",
+                  "kind": "object"
+                },
+                {
+                  "id": "number",
+                  "kind": "string",
+                  "maxLength": 32
+                }
+              ],
+              "root": "binary64"
+            },
+            "target": "theatron:binary64"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [],
+        "description": "Uses a finite binary64 amount greater than zero and at most 100000, capped at current maximum health. Existing decimal heal is unchanged.",
+        "label": "Heal the player with exact precision",
+        "ports": [
+          {
+            "label": "Exact amount",
+            "port": "amount"
+          },
+          {
+            "label": "Heal the player",
+            "port": "in"
+          },
+          {
+            "label": "Done",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "x",
+                "required": false,
+                "schema": "xValue"
+              },
+              {
+                "key": "y",
+                "required": false,
+                "schema": "yValue"
+              },
+              {
+                "key": "z",
+                "required": false,
+                "schema": "zValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "xValue",
+            "kind": "decimal"
+          },
+          {
+            "id": "yValue",
+            "kind": "decimal"
+          },
+          {
+            "id": "zValue",
+            "kind": "decimal"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:player.x",
+          "type": {
+            "kind": "decimal"
+          }
+        },
+        {
+          "key": "theatron:player.y",
+          "type": {
+            "kind": "decimal"
+          }
+        },
+        {
+          "key": "theatron:player.z",
+          "type": {
+            "kind": "decimal"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:player.velocity",
+      "lifecycle": {
+        "contract": "theatron:player-effects",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:player.x",
+          "direction": "input",
+          "id": "x",
+          "literalField": "x",
+          "type": {
+            "kind": "decimal"
+          }
+        },
+        {
+          "channel": "value",
+          "context": "theatron:player.y",
+          "direction": "input",
+          "id": "y",
+          "literalField": "y",
+          "type": {
+            "kind": "decimal"
+          }
+        },
+        {
+          "channel": "value",
+          "context": "theatron:player.z",
+          "direction": "input",
+          "id": "z",
+          "literalField": "z",
+          "type": {
+            "kind": "decimal"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "x",
+            "label": "X",
+            "schema": "settings",
+            "widget": "number"
+          },
+          {
+            "field": "y",
+            "label": "Y",
+            "schema": "settings",
+            "widget": "number"
+          },
+          {
+            "field": "z",
+            "label": "Z",
+            "schema": "settings",
+            "widget": "number"
+          }
+        ],
+        "description": "",
+        "label": "Set player velocity",
+        "ports": [
+          {
+            "label": "X",
+            "port": "x"
+          },
+          {
+            "label": "Y",
+            "port": "y"
+          },
+          {
+            "label": "Z",
+            "port": "z"
+          },
+          {
+            "label": "Move the player",
+            "port": "in"
+          },
+          {
+            "label": "Done",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "projectile",
+                "required": false,
+                "schema": "projectileValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "projectileValue",
+            "kind": "string",
+            "maxLength": 256
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:player.projectile",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:player.projectile",
+      "lifecycle": {
+        "contract": "theatron:player-effects",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:player.projectile",
+          "direction": "input",
+          "id": "projectile",
+          "literalField": "projectile",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "projectile",
+            "label": "Projectile",
+            "schema": "settings",
+            "widget": "text"
+          }
+        ],
+        "description": "Launches an arrow, egg, ender pearl or snowball. Keys may include the minecraft namespace.",
+        "label": "Launch a projectile",
+        "ports": [
+          {
+            "label": "Projectile",
+            "port": "projectile"
+          },
+          {
+            "label": "Launch the projectile",
+            "port": "in"
+          },
+          {
+            "label": "Done",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "itemKey",
+                "required": false,
+                "schema": "itemKeyValue"
+              },
+              {
+                "key": "amount",
+                "required": false,
+                "schema": "amountValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "itemKeyValue",
+            "kind": "string",
+            "maxLength": 256
+          },
+          {
+            "id": "amountValue",
+            "kind": "integer",
+            "maximum": 64,
+            "minimum": 1
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:player.itemkey",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "key": "theatron:player.amount",
+          "type": {
+            "kind": "integer"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:player.take-item",
+      "lifecycle": {
+        "contract": "theatron:player-effects",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:player.itemkey",
+          "direction": "input",
+          "id": "itemKey",
+          "literalField": "itemKey",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "channel": "value",
+          "context": "theatron:player.amount",
+          "direction": "input",
+          "id": "amount",
+          "literalField": "amount",
+          "type": {
+            "kind": "integer"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "itemKey",
+            "label": "Item",
+            "schema": "settings",
+            "widget": "text"
+          },
+          {
+            "field": "amount",
+            "label": "Amount",
+            "schema": "settings",
+            "widget": "number"
+          }
+        ],
+        "description": "Removes the full amount, or leaves the inventory unchanged if there are not enough matching items.",
+        "label": "Take items from the player",
+        "ports": [
+          {
+            "label": "Item",
+            "port": "itemKey"
+          },
+          {
+            "label": "Amount",
+            "port": "amount"
+          },
+          {
+            "label": "Remove the items",
+            "port": "in"
+          },
+          {
+            "label": "Done",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "point",
+                "required": true,
+                "schema": "pointValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "pointValue",
+            "kind": "reference",
+            "target": "theatron:world-point"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [],
+      "family": "action",
+      "id": "theatron:player.checkpoint",
+      "lifecycle": {
+        "contract": "theatron:player-effects",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "point",
+            "label": "Checkpoint",
+            "schema": "settings",
+            "widget": "resource"
+          }
+        ],
+        "description": "",
+        "label": "Set a respawn checkpoint",
+        "ports": [
+          {
+            "label": "Set the checkpoint",
+            "port": "in"
+          },
+          {
+            "label": "Done",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [],
+            "id": "settings",
+            "kind": "object"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [],
+      "family": "event",
+      "id": "theatron:player.join",
+      "lifecycle": {
+        "contract": "theatron:flow",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "occurrence",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        },
+        {
+          "channel": "value",
+          "context": "theatron:player.name",
+          "direction": "output",
+          "id": "name",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [],
+        "description": "",
+        "label": "Player joins",
+        "ports": [
+          {
+            "label": "When the player joins",
+            "port": "out"
+          },
+          {
+            "label": "Player name",
+            "port": "name"
+          }
+        ]
+      },
+      "produces": [
+        {
+          "key": "theatron:player.name",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "message",
+                "required": false,
+                "schema": "messageValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "messageValue",
+            "kind": "string",
+            "maxLength": 4096
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:player.message_text",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:player.message",
+      "lifecycle": {
+        "contract": "theatron:flow",
+        "effect": "ephemeral",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "value",
+          "context": "theatron:player.message_text",
+          "direction": "input",
+          "id": "text",
+          "literalField": "message",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "message",
+            "label": "Message",
+            "schema": "settings",
+            "widget": "text"
+          }
+        ],
+        "description": "",
+        "label": "Send a message",
+        "ports": [
+          {
+            "label": "Send the message",
+            "port": "in"
+          },
+          {
+            "label": "Message",
+            "port": "text"
+          },
+          {
+            "label": "Message sent",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player"
+      ]
+    }
+  ],
+  "id": "theatron:player",
+  "modules": [
+    {
+      "id": "theatron:flow",
+      "version": "1.0.0"
+    },
+    {
+      "id": "theatron:player-effects",
+      "version": "5.0.0"
+    },
+    {
+      "id": "theatron:player-queries",
+      "version": "2.1.0"
+    }
+  ],
+  "protocol": 1,
+  "targets": [
+    "paper-1.21.4"
+  ],
+  "version": "9.6.1"
+}

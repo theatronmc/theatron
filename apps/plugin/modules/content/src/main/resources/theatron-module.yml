@@ -1,0 +1,57 @@
+id: content
+name: Theatron Content
+version: ${version}
+main: com.apeyron.theatron.module.content.ContentModule
+api: 1
+requires-modules: []
+soft-depends-modules: []
+requires-plugins: []
+# Furniture beds are shown through PacketEvents when it is there; Content never requires it.
+soft-depends-plugins: [packetevents]
+provides: [content, content:item-runtime-v1, furniture]
+minecraft-versions: ["${minecraftVersion}"]
+target: ${target}
+hot-unload: false
+extension-contracts:
+  - id: theatron:item-queries
+    version: 2.0.0
+  - id: theatron:item-cooldowns
+    version: 1.0.0
+  - id: theatron:item-projectiles
+    version: 1.0.0
+  - id: theatron:item-inventory
+    version: 1.0.0
+  - id: theatron:item-events
+    version: 4.5.0
+  - id: theatron:item-interactions
+    version: 2.1.0
+  - id: theatron:item-charges
+    version: 1.0.0
+  - id: theatron:item-experience
+    version: 2.0.0
+  - id: theatron:item-bleeds
+    version: 1.0.0
+  - id: theatron:item-combos
+    version: 1.0.0
+  - id: theatron:item-thrusts
+    version: 1.0.0
+  - id: theatron:item-explosives
+    version: 2.0.0
+  - id: theatron:custom-block-queries
+    version: 1.0.0
+  - id: theatron:custom-block-events
+    version: 1.1.0
+  - id: theatron:custom-block-states
+    version: 1.0.0
+  - id: theatron:furniture-queries
+    version: 1.0.0
+  - id: theatron:furniture-events
+    version: 1.3.0
+  - id: theatron:furniture-interactions
+    version: 1.0.0
+  - id: theatron:furniture-seats
+    version: 1.0.0
+  - id: theatron:furniture-beds
+    version: 1.0.0
+  - id: theatron:furniture-storage
+    version: 1.0.0

@@ -1,0 +1,12 @@
+id: rules
+name: Rules
+version: ${version}
+main: com.apeyron.theatron.module.rules.RulesModule
+api: 1
+requires-modules: []
+soft-depends-modules: []
+requires-plugins: []
+provides: [server-settings]
+minecraft-versions: ["${minecraftVersion}"]
+target: ${target}
+hot-unload: true

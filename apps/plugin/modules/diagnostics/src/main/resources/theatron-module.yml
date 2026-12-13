@@ -1,0 +1,12 @@
+id: diagnostics
+name: Diagnostics
+version: ${version}
+main: com.apeyron.theatron.module.diagnostics.DiagnosticsModule
+api: 1
+requires-modules: []
+soft-depends-modules: []
+requires-plugins: []
+provides: []
+minecraft-versions: ["${minecraftVersion}"]
+target: ${target}
+hot-unload: true

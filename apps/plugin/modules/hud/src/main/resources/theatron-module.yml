@@ -1,0 +1,20 @@
+id: hud
+name: Theatron HUD
+version: ${version}
+main: com.apeyron.theatron.module.hud.HudModule
+api: 1
+requires-modules: [content]
+soft-depends-modules: [quest]
+requires-plugins: []
+soft-depends-plugins: [packetevents]
+requires-providers:
+  - capability: packetevents.api.v2
+    candidates: [packetevents]
+    recommended: packetevents
+provides: [hud, hud:story-text]
+minecraft-versions: ["${minecraftVersion}"]
+target: ${target}
+hot-unload: false
+extension-contracts:
+  - id: theatron:audience
+    version: 1.0.0

@@ -1,0 +1,1789 @@
+{
+  "book": {
+    "schemaVersion": 1,
+    "chapters": [],
+    "pages": [
+      {
+        "id": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "label": "Quest",
+        "chapterId": null
+      }
+    ]
+  },
+  "page": {
+    "schemaVersion": 1,
+    "pageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+    "nodes": [
+      {
+        "id": "quest",
+        "nodeType": "quest",
+        "config": {
+          "label": "First Quest",
+          "title": "First Quest",
+          "questKey": "quest:first",
+          "publicAlias": "first",
+          "completionDisplay": ""
+        },
+        "x": 600,
+        "y": 0
+      },
+      {
+        "id": "bc98794d-6500-42c2-aa0d-a8c98cf7ed82",
+        "nodeType": "condition.comparison",
+        "config": {
+          "label": "Condizione",
+          "condition": {
+            "op": "eq",
+            "left": {
+              "kind": "variable",
+              "variableKey": "story:done"
+            },
+            "right": {
+              "kind": "literal",
+              "value": true
+            }
+          }
+        },
+        "x": 220,
+        "y": 0
+      },
+      {
+        "id": "9ac7936b-aa1d-4d71-8f5e-a7e0ae34a9e7",
+        "nodeType": "condition.comparison",
+        "config": {
+          "label": "Condizione",
+          "condition": {
+            "op": "eq",
+            "left": {
+              "kind": "variable",
+              "variableKey": "story:done"
+            },
+            "right": {
+              "kind": "literal",
+              "value": true
+            }
+          }
+        },
+        "x": 220,
+        "y": 320
+      },
+      {
+        "id": "6767d826-c70a-4712-bdf7-f6a532efc23d",
+        "x": 980,
+        "y": 0,
+        "nodeType": "action.quest-reward-experience",
+        "config": {
+          "label": "Ricompensa esperienza",
+          "key": "reward:xp",
+          "mode": "points",
+          "amount": 5
+        }
+      },
+      {
+        "id": "4fab61b4-5461-461e-b386-0a6bb73dad18",
+        "x": 1360,
+        "y": 0,
+        "nodeType": "action.quest-reward-item",
+        "config": {
+          "label": "Ricompensa oggetto",
+          "key": "reward:item",
+          "itemKey": "minecraft:diamond",
+          "amount": 2
+        }
+      },
+      {
+        "id": "write",
+        "nodeType": "action.variable-set",
+        "config": {
+          "label": "write",
+          "variableKey": "story:done",
+          "operation": "set",
+          "value": true
+        },
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "message",
+        "nodeType": "action.message",
+        "config": {
+          "label": "message",
+          "message": "Hello {player.name}, {variable:story:score}!"
+        },
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "command",
+        "nodeType": "action.command",
+        "config": {
+          "label": "command",
+          "command": "say {player.name} completed {event.questKey}",
+          "executeAs": "server"
+        },
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "item",
+        "nodeType": "action.player-give-item",
+        "config": {
+          "label": "item",
+          "itemKey": "minecraft:stone",
+          "amount": {
+            "kind": "story-variable",
+            "variableKey": "story:score"
+          },
+          "rewardPolicy": {
+            "mode": "always"
+          }
+        },
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "xp",
+        "nodeType": "action.player-give-experience",
+        "config": {
+          "label": "xp",
+          "mode": "points",
+          "amount": 3,
+          "rewardPolicy": {
+            "mode": "always"
+          }
+        },
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "potion",
+        "nodeType": "action.player-effect",
+        "config": {
+          "label": "potion",
+          "effectKey": "minecraft:speed",
+          "durationSeconds": 30,
+          "amplifier": 1,
+          "particles": false
+        },
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "sound",
+        "nodeType": "action.player-sound",
+        "config": {
+          "label": "sound",
+          "soundKey": {
+            "kind": "literal",
+            "value": "minecraft:entity.player.levelup"
+          },
+          "volume": {
+            "kind": "story-variable",
+            "variableKey": "story:score"
+          },
+          "pitch": {
+            "kind": "context",
+            "key": "x"
+          }
+        },
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "teleport",
+        "nodeType": "action.player-teleport",
+        "config": {
+          "label": "teleport",
+          "destination": {
+            "kind": "event-player"
+          }
+        },
+        "x": 0,
+        "y": 0
+      },
+      {
+        "id": "gate",
+        "nodeType": "condition.gate",
+        "config": {
+          "label": "If / Else",
+          "condition": {
+            "op": "gte",
+            "left": {
+              "kind": "variable",
+              "variableKey": "story:score"
+            },
+            "right": {
+              "kind": "literal",
+              "value": 2
+            }
+          }
+        },
+        "x": 0,
+        "y": 0
+      }
+    ],
+    "edges": [
+      {
+        "id": "a401fdec-b1bb-4101-b413-747325cc67dd",
+        "source": "bc98794d-6500-42c2-aa0d-a8c98cf7ed82",
+        "sourcePort": "condition",
+        "target": "quest",
+        "targetPort": "activeWhen"
+      },
+      {
+        "id": "88d4ec69-8750-4621-a983-5d514d0b4c3b",
+        "source": "9ac7936b-aa1d-4d71-8f5e-a7e0ae34a9e7",
+        "sourcePort": "condition",
+        "target": "quest",
+        "targetPort": "completedWhen"
+      },
+      {
+        "id": "e9e77b7d-0365-4b7c-b767-87a9f55db672",
+        "source": "quest",
+        "sourcePort": "completed",
+        "target": "6767d826-c70a-4712-bdf7-f6a532efc23d",
+        "targetPort": "in"
+      },
+      {
+        "id": "3aeed136-015b-4e89-a0a2-bf4982487228",
+        "source": "6767d826-c70a-4712-bdf7-f6a532efc23d",
+        "sourcePort": "out",
+        "target": "4fab61b4-5461-461e-b386-0a6bb73dad18",
+        "targetPort": "in"
+      },
+      {
+        "id": "edge-write",
+        "source": "4fab61b4-5461-461e-b386-0a6bb73dad18",
+        "sourcePort": "out",
+        "target": "write",
+        "targetPort": "in"
+      },
+      {
+        "id": "edge-message",
+        "source": "write",
+        "sourcePort": "out",
+        "target": "message",
+        "targetPort": "in"
+      },
+      {
+        "id": "edge-command",
+        "source": "message",
+        "sourcePort": "out",
+        "target": "gate",
+        "targetPort": "in"
+      },
+      {
+        "id": "edge-item",
+        "source": "command",
+        "sourcePort": "out",
+        "target": "item",
+        "targetPort": "in"
+      },
+      {
+        "id": "edge-xp",
+        "source": "item",
+        "sourcePort": "out",
+        "target": "xp",
+        "targetPort": "in"
+      },
+      {
+        "id": "edge-potion",
+        "source": "xp",
+        "sourcePort": "out",
+        "target": "potion",
+        "targetPort": "in"
+      },
+      {
+        "id": "edge-sound",
+        "source": "potion",
+        "sourcePort": "out",
+        "target": "sound",
+        "targetPort": "in"
+      },
+      {
+        "id": "edge-teleport",
+        "source": "sound",
+        "sourcePort": "out",
+        "target": "teleport",
+        "targetPort": "in"
+      },
+      {
+        "id": "gate-command",
+        "source": "gate",
+        "sourcePort": "out",
+        "target": "command",
+        "targetPort": "in"
+      }
+    ],
+    "viewport": {
+      "x": 0,
+      "y": 0,
+      "zoom": 1
+    }
+  },
+  "variables": [
+    {
+      "key": "story:done",
+      "type": "boolean"
+    },
+    {
+      "key": "story:score",
+      "type": "integer"
+    }
+  ],
+  "plan": {
+    "schemaVersion": 1,
+    "questKey": "quest:first",
+    "questNodeId": "quest",
+    "rootPageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+    "entryPoints": [
+      {
+        "kind": "quest-completed",
+        "nodeId": "quest",
+        "pageId": "9e797b11-86b7-4297-81ae-5643287184a2"
+      }
+    ],
+    "nodes": [
+      {
+        "id": "quest",
+        "nodeType": "quest",
+        "config": {
+          "label": "First Quest",
+          "title": "First Quest",
+          "questKey": "quest:first",
+          "publicAlias": "first",
+          "completionDisplay": ""
+        },
+        "pageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "pageLabel": "Quest",
+        "requiredCapabilities": []
+      },
+      {
+        "id": "6767d826-c70a-4712-bdf7-f6a532efc23d",
+        "nodeType": "action.quest-reward-experience",
+        "config": {
+          "label": "Ricompensa esperienza",
+          "key": "reward:xp",
+          "mode": "points",
+          "amount": 5
+        },
+        "pageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "pageLabel": "Quest",
+        "requiredCapabilities": [
+          "player",
+          "quest-runtime",
+          "quest:completion-rewards"
+        ],
+        "recoveryClass": "durable-at-most-once"
+      },
+      {
+        "id": "4fab61b4-5461-461e-b386-0a6bb73dad18",
+        "nodeType": "action.quest-reward-item",
+        "config": {
+          "label": "Ricompensa oggetto",
+          "key": "reward:item",
+          "itemKey": "minecraft:diamond",
+          "amount": 2
+        },
+        "pageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "pageLabel": "Quest",
+        "requiredCapabilities": [
+          "player",
+          "quest-runtime",
+          "quest:completion-rewards"
+        ],
+        "recoveryClass": "durable-at-most-once"
+      },
+      {
+        "id": "write",
+        "nodeType": "action.variable-set",
+        "config": {
+          "label": "write",
+          "variableKey": "story:done",
+          "operation": "set",
+          "value": true
+        },
+        "pageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "pageLabel": "Quest",
+        "requiredCapabilities": [
+          "story-state"
+        ],
+        "recoveryClass": "durable-idempotent"
+      },
+      {
+        "id": "message",
+        "nodeType": "action.message",
+        "config": {
+          "label": "message",
+          "message": "Hello {player.name}, {variable:story:score}!"
+        },
+        "pageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "pageLabel": "Quest",
+        "requiredCapabilities": [
+          "player"
+        ],
+        "recoveryClass": "ephemeral"
+      },
+      {
+        "id": "gate",
+        "nodeType": "condition.gate",
+        "config": {
+          "label": "If / Else",
+          "condition": {
+            "op": "gte",
+            "left": {
+              "kind": "variable",
+              "variableKey": "story:score"
+            },
+            "right": {
+              "kind": "literal",
+              "value": 2
+            }
+          }
+        },
+        "pageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "pageLabel": "Quest",
+        "requiredCapabilities": [
+          "flow",
+          "story-state"
+        ],
+        "conditions": {
+          "condition": {
+            "op": "gte",
+            "left": {
+              "kind": "variable",
+              "variableKey": "story:score"
+            },
+            "right": {
+              "kind": "literal",
+              "value": 2
+            }
+          }
+        }
+      },
+      {
+        "id": "command",
+        "nodeType": "action.command",
+        "config": {
+          "label": "command",
+          "command": "say {player.name} completed {event.questKey}",
+          "executeAs": "server"
+        },
+        "pageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "pageLabel": "Quest",
+        "requiredCapabilities": [
+          "command"
+        ],
+        "recoveryClass": "durable-at-most-once"
+      },
+      {
+        "id": "item",
+        "nodeType": "action.player-give-item",
+        "config": {
+          "label": "item",
+          "itemKey": "minecraft:stone",
+          "amount": {
+            "kind": "story-variable",
+            "variableKey": "story:score"
+          },
+          "rewardPolicy": {
+            "mode": "always"
+          }
+        },
+        "pageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "pageLabel": "Quest",
+        "requiredCapabilities": [
+          "player"
+        ],
+        "recoveryClass": "durable-at-most-once"
+      },
+      {
+        "id": "xp",
+        "nodeType": "action.player-give-experience",
+        "config": {
+          "label": "xp",
+          "mode": "points",
+          "amount": 3,
+          "rewardPolicy": {
+            "mode": "always"
+          }
+        },
+        "pageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "pageLabel": "Quest",
+        "requiredCapabilities": [
+          "player"
+        ],
+        "recoveryClass": "durable-at-most-once"
+      },
+      {
+        "id": "potion",
+        "nodeType": "action.player-effect",
+        "config": {
+          "label": "potion",
+          "effectKey": "minecraft:speed",
+          "durationSeconds": 30,
+          "amplifier": 1,
+          "particles": false
+        },
+        "pageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "pageLabel": "Quest",
+        "requiredCapabilities": [
+          "effects",
+          "player"
+        ],
+        "recoveryClass": "ephemeral"
+      },
+      {
+        "id": "sound",
+        "nodeType": "action.player-sound",
+        "config": {
+          "label": "sound",
+          "soundKey": {
+            "kind": "literal",
+            "value": "minecraft:entity.player.levelup"
+          },
+          "volume": {
+            "kind": "story-variable",
+            "variableKey": "story:score"
+          },
+          "pitch": {
+            "kind": "context",
+            "key": "x"
+          }
+        },
+        "pageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "pageLabel": "Quest",
+        "requiredCapabilities": [
+          "player",
+          "sound"
+        ],
+        "recoveryClass": "ephemeral"
+      },
+      {
+        "id": "teleport",
+        "nodeType": "action.player-teleport",
+        "config": {
+          "label": "teleport",
+          "destination": {
+            "kind": "event-player"
+          }
+        },
+        "pageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "pageLabel": "Quest",
+        "requiredCapabilities": [
+          "player",
+          "world"
+        ],
+        "recoveryClass": "durable-at-most-once"
+      }
+    ],
+    "edges": [
+      {
+        "id": "3aeed136-015b-4e89-a0a2-bf4982487228",
+        "source": "6767d826-c70a-4712-bdf7-f6a532efc23d",
+        "sourcePort": "out",
+        "target": "4fab61b4-5461-461e-b386-0a6bb73dad18",
+        "targetPort": "in",
+        "sourcePageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "targetPageId": "9e797b11-86b7-4297-81ae-5643287184a2"
+      },
+      {
+        "id": "e9e77b7d-0365-4b7c-b767-87a9f55db672",
+        "source": "quest",
+        "sourcePort": "completed",
+        "target": "6767d826-c70a-4712-bdf7-f6a532efc23d",
+        "targetPort": "in",
+        "sourcePageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "targetPageId": "9e797b11-86b7-4297-81ae-5643287184a2"
+      },
+      {
+        "id": "edge-command",
+        "source": "message",
+        "sourcePort": "out",
+        "target": "gate",
+        "targetPort": "in",
+        "sourcePageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "targetPageId": "9e797b11-86b7-4297-81ae-5643287184a2"
+      },
+      {
+        "id": "edge-item",
+        "source": "command",
+        "sourcePort": "out",
+        "target": "item",
+        "targetPort": "in",
+        "sourcePageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "targetPageId": "9e797b11-86b7-4297-81ae-5643287184a2"
+      },
+      {
+        "id": "edge-message",
+        "source": "write",
+        "sourcePort": "out",
+        "target": "message",
+        "targetPort": "in",
+        "sourcePageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "targetPageId": "9e797b11-86b7-4297-81ae-5643287184a2"
+      },
+      {
+        "id": "edge-potion",
+        "source": "xp",
+        "sourcePort": "out",
+        "target": "potion",
+        "targetPort": "in",
+        "sourcePageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "targetPageId": "9e797b11-86b7-4297-81ae-5643287184a2"
+      },
+      {
+        "id": "edge-sound",
+        "source": "potion",
+        "sourcePort": "out",
+        "target": "sound",
+        "targetPort": "in",
+        "sourcePageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "targetPageId": "9e797b11-86b7-4297-81ae-5643287184a2"
+      },
+      {
+        "id": "edge-teleport",
+        "source": "sound",
+        "sourcePort": "out",
+        "target": "teleport",
+        "targetPort": "in",
+        "sourcePageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "targetPageId": "9e797b11-86b7-4297-81ae-5643287184a2"
+      },
+      {
+        "id": "edge-write",
+        "source": "4fab61b4-5461-461e-b386-0a6bb73dad18",
+        "sourcePort": "out",
+        "target": "write",
+        "targetPort": "in",
+        "sourcePageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "targetPageId": "9e797b11-86b7-4297-81ae-5643287184a2"
+      },
+      {
+        "id": "edge-xp",
+        "source": "item",
+        "sourcePort": "out",
+        "target": "xp",
+        "targetPort": "in",
+        "sourcePageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "targetPageId": "9e797b11-86b7-4297-81ae-5643287184a2"
+      },
+      {
+        "id": "gate-command",
+        "source": "gate",
+        "sourcePort": "out",
+        "target": "command",
+        "targetPort": "in",
+        "sourcePageId": "9e797b11-86b7-4297-81ae-5643287184a2",
+        "targetPageId": "9e797b11-86b7-4297-81ae-5643287184a2"
+      }
+    ],
+    "requiredCapabilities": [
+      "command",
+      "effects",
+      "flow",
+      "flow:quest-completion",
+      "player",
+      "quest-runtime",
+      "quest:completion-rewards",
+      "sound",
+      "story-state",
+      "world"
+    ],
+    "executionBudget": 256,
+    "planId": "quest-completion-plan:v1:631e1b9720707981363972bc8c4396c767b48bcb49042c83a11d33b657eb28a8"
+  },
+  "program": {
+    "key": "module:quest/bc65e3240ad5ca9cd8bfd833c7f6f3c87dc60083c8f52a63a1e251c3405f3984",
+    "graph": {
+      "protocol": 1,
+      "scope": "player",
+      "nodes": [
+        {
+          "id": "called",
+          "entryId": "theatron:quest.completion-called",
+          "revision": 1,
+          "configuration": {}
+        },
+        {
+          "id": "n1",
+          "entryId": "theatron:quest.reward",
+          "revision": 1,
+          "configuration": {
+            "quest": {
+              "kind": "theatron:quest",
+              "key": "quest:first"
+            },
+            "reward": {
+              "kind": "theatron:quest-reward",
+              "key": "reward:d6941892c35c5e2eb18cc8b88260b82ac7529ece16cde08b17153dad230a7087"
+            }
+          }
+        },
+        {
+          "id": "n2",
+          "entryId": "theatron:quest.reward",
+          "revision": 1,
+          "configuration": {
+            "quest": {
+              "kind": "theatron:quest",
+              "key": "quest:first"
+            },
+            "reward": {
+              "kind": "theatron:quest-reward",
+              "key": "reward:0d14b5cd074b13d802ad1f5fd3854c7ac15c2aa4fcd3c66d5b24e9f2047d7f82"
+            }
+          }
+        },
+        {
+          "id": "n3",
+          "entryId": "theatron:quest.write",
+          "revision": 1,
+          "configuration": {
+            "quest": {
+              "kind": "theatron:quest",
+              "key": "quest:first"
+            },
+            "actionKey": "write",
+            "variable": {
+              "kind": "theatron:variable",
+              "key": "story:done"
+            }
+          }
+        },
+        {
+          "id": "n4message0",
+          "entryId": "theatron:story.integer",
+          "revision": 1,
+          "configuration": {
+            "variable": {
+              "kind": "theatron:variable.integer",
+              "key": "story:score"
+            }
+          }
+        },
+        {
+          "id": "n4message1",
+          "entryId": "theatron:text.integer",
+          "revision": 1,
+          "configuration": {}
+        },
+        {
+          "id": "n4message2",
+          "entryId": "theatron:text.combine",
+          "revision": 1,
+          "configuration": {
+            "first": "Hello "
+          }
+        },
+        {
+          "id": "n4message3",
+          "entryId": "theatron:text.combine",
+          "revision": 1,
+          "configuration": {
+            "second": "!"
+          }
+        },
+        {
+          "id": "n4message4",
+          "entryId": "theatron:text.combine",
+          "revision": 1,
+          "configuration": {
+            "first": ", "
+          }
+        },
+        {
+          "id": "n4message5",
+          "entryId": "theatron:text.combine",
+          "revision": 1,
+          "configuration": {}
+        },
+        {
+          "id": "n4",
+          "entryId": "theatron:player.message",
+          "revision": 1,
+          "configuration": {}
+        },
+        {
+          "id": "n6command0",
+          "entryId": "theatron:text.combine",
+          "revision": 1,
+          "configuration": {
+            "first": "say "
+          }
+        },
+        {
+          "id": "n6command1",
+          "entryId": "theatron:text.combine",
+          "revision": 1,
+          "configuration": {
+            "first": " completed "
+          }
+        },
+        {
+          "id": "n6command2",
+          "entryId": "theatron:text.combine",
+          "revision": 1,
+          "configuration": {}
+        },
+        {
+          "id": "n6",
+          "entryId": "theatron:player.command",
+          "revision": 1,
+          "configuration": {
+            "sender": "console"
+          }
+        },
+        {
+          "id": "n7amount",
+          "entryId": "theatron:story.integer",
+          "revision": 1,
+          "configuration": {
+            "variable": {
+              "kind": "theatron:variable.integer",
+              "key": "story:score"
+            }
+          }
+        },
+        {
+          "id": "n7",
+          "entryId": "theatron:player.give-item",
+          "revision": 1,
+          "configuration": {
+            "itemKey": "minecraft:stone"
+          }
+        },
+        {
+          "id": "n8",
+          "entryId": "theatron:player.give-experience",
+          "revision": 1,
+          "configuration": {
+            "mode": "points",
+            "amount": 3
+          }
+        },
+        {
+          "id": "n9",
+          "entryId": "theatron:player.potion",
+          "revision": 1,
+          "configuration": {
+            "effectKey": "minecraft:speed",
+            "particles": false,
+            "durationSeconds": 30,
+            "amplifier": 1
+          }
+        },
+        {
+          "id": "n10volume",
+          "entryId": "theatron:story.integer",
+          "revision": 1,
+          "configuration": {
+            "variable": {
+              "kind": "theatron:variable.integer",
+              "key": "story:score"
+            }
+          }
+        },
+        {
+          "id": "n10volumedecimal",
+          "entryId": "theatron:logic.integer-decimal",
+          "revision": 1,
+          "configuration": {}
+        },
+        {
+          "id": "n10pitchdecimal",
+          "entryId": "theatron:text.parse-decimal",
+          "revision": 1,
+          "configuration": {}
+        },
+        {
+          "id": "n10",
+          "entryId": "theatron:player.sound",
+          "revision": 1,
+          "configuration": {
+            "soundKey": "minecraft:entity.player.levelup"
+          }
+        },
+        {
+          "id": "n11",
+          "entryId": "theatron:player.teleport-location",
+          "revision": 1,
+          "configuration": {}
+        },
+        {
+          "id": "n5predicate0",
+          "entryId": "theatron:logic.compare_integer",
+          "revision": 1,
+          "configuration": {
+            "operator": "gte",
+            "right": 2
+          }
+        },
+        {
+          "id": "n5predicate1",
+          "entryId": "theatron:story.integer",
+          "revision": 1,
+          "configuration": {
+            "variable": {
+              "kind": "theatron:variable.integer",
+              "key": "story:score"
+            }
+          }
+        },
+        {
+          "id": "n5predicate2",
+          "entryId": "theatron:logic.branch",
+          "revision": 1,
+          "configuration": {}
+        }
+      ],
+      "edges": [
+        {
+          "from": {
+            "node": "n4message0",
+            "port": "result"
+          },
+          "to": {
+            "node": "n4message1",
+            "port": "value"
+          }
+        },
+        {
+          "from": {
+            "node": "called",
+            "port": "playerName"
+          },
+          "to": {
+            "node": "n4message2",
+            "port": "second"
+          }
+        },
+        {
+          "from": {
+            "node": "n4message1",
+            "port": "result"
+          },
+          "to": {
+            "node": "n4message3",
+            "port": "first"
+          }
+        },
+        {
+          "from": {
+            "node": "n4message3",
+            "port": "result"
+          },
+          "to": {
+            "node": "n4message4",
+            "port": "second"
+          }
+        },
+        {
+          "from": {
+            "node": "n4message2",
+            "port": "result"
+          },
+          "to": {
+            "node": "n4message5",
+            "port": "first"
+          }
+        },
+        {
+          "from": {
+            "node": "n4message4",
+            "port": "result"
+          },
+          "to": {
+            "node": "n4message5",
+            "port": "second"
+          }
+        },
+        {
+          "from": {
+            "node": "n4message5",
+            "port": "result"
+          },
+          "to": {
+            "node": "n4",
+            "port": "text"
+          }
+        },
+        {
+          "from": {
+            "node": "called",
+            "port": "playerName"
+          },
+          "to": {
+            "node": "n6command0",
+            "port": "second"
+          }
+        },
+        {
+          "from": {
+            "node": "called",
+            "port": "questKey"
+          },
+          "to": {
+            "node": "n6command1",
+            "port": "second"
+          }
+        },
+        {
+          "from": {
+            "node": "n6command0",
+            "port": "result"
+          },
+          "to": {
+            "node": "n6command2",
+            "port": "first"
+          }
+        },
+        {
+          "from": {
+            "node": "n6command1",
+            "port": "result"
+          },
+          "to": {
+            "node": "n6command2",
+            "port": "second"
+          }
+        },
+        {
+          "from": {
+            "node": "n6command2",
+            "port": "result"
+          },
+          "to": {
+            "node": "n6",
+            "port": "text"
+          }
+        },
+        {
+          "from": {
+            "node": "n7amount",
+            "port": "result"
+          },
+          "to": {
+            "node": "n7",
+            "port": "amount"
+          }
+        },
+        {
+          "from": {
+            "node": "n10volume",
+            "port": "result"
+          },
+          "to": {
+            "node": "n10volumedecimal",
+            "port": "value"
+          }
+        },
+        {
+          "from": {
+            "node": "n10volumedecimal",
+            "port": "result"
+          },
+          "to": {
+            "node": "n10",
+            "port": "volume"
+          }
+        },
+        {
+          "from": {
+            "node": "called",
+            "port": "x"
+          },
+          "to": {
+            "node": "n10pitchdecimal",
+            "port": "value"
+          }
+        },
+        {
+          "from": {
+            "node": "n10pitchdecimal",
+            "port": "result"
+          },
+          "to": {
+            "node": "n10",
+            "port": "pitch"
+          }
+        },
+        {
+          "from": {
+            "node": "called",
+            "port": "origin"
+          },
+          "to": {
+            "node": "n11",
+            "port": "location"
+          }
+        },
+        {
+          "from": {
+            "node": "n1",
+            "port": "out"
+          },
+          "to": {
+            "node": "n2",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "called",
+            "port": "out"
+          },
+          "to": {
+            "node": "n1",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "n5predicate1",
+            "port": "result"
+          },
+          "to": {
+            "node": "n5predicate0",
+            "port": "left"
+          }
+        },
+        {
+          "from": {
+            "node": "n5predicate0",
+            "port": "result"
+          },
+          "to": {
+            "node": "n5predicate2",
+            "port": "value"
+          }
+        },
+        {
+          "from": {
+            "node": "n5predicate2",
+            "port": "yes"
+          },
+          "to": {
+            "node": "n6",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "n4",
+            "port": "out"
+          },
+          "to": {
+            "node": "n5predicate2",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "n6",
+            "port": "out"
+          },
+          "to": {
+            "node": "n7",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "n3",
+            "port": "out"
+          },
+          "to": {
+            "node": "n4",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "n8",
+            "port": "out"
+          },
+          "to": {
+            "node": "n9",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "n9",
+            "port": "out"
+          },
+          "to": {
+            "node": "n10",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "n10",
+            "port": "out"
+          },
+          "to": {
+            "node": "n11",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "n2",
+            "port": "out"
+          },
+          "to": {
+            "node": "n3",
+            "port": "in"
+          }
+        },
+        {
+          "from": {
+            "node": "n7",
+            "port": "out"
+          },
+          "to": {
+            "node": "n8",
+            "port": "in"
+          }
+        }
+      ]
+    },
+    "root": "called",
+    "requiresOnline": true,
+    "actions": {
+      "n1": "6767d826-c70a-4712-bdf7-f6a532efc23d",
+      "n2": "4fab61b4-5461-461e-b386-0a6bb73dad18",
+      "n3": "write",
+      "n4": "message",
+      "n6": "command",
+      "n7": "item",
+      "n8": "xp",
+      "n9": "potion",
+      "n10": "sound",
+      "n11": "teleport"
+    }
+  },
+  "compiled": {
+    "protocol": 1,
+    "scope": "player",
+    "executionOrder": [
+      "called",
+      "n1",
+      "n2",
+      "n3",
+      "n4",
+      "n5predicate2",
+      "n6",
+      "n7",
+      "n8",
+      "n9",
+      "n10",
+      "n11"
+    ],
+    "nodes": [
+      {
+        "id": "called",
+        "entryId": "theatron:quest.completion-called",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "9bec5a308e25b5720835809c58d42d5d524cb0403d2cb9a91af0341843d292ea",
+        "execution": [
+          {
+            "output": "out",
+            "node": "n1",
+            "input": "in"
+          }
+        ],
+        "inputs": []
+      },
+      {
+        "id": "n1",
+        "entryId": "theatron:quest.reward",
+        "revision": 1,
+        "configuration": {
+          "quest": {
+            "kind": "theatron:quest",
+            "key": "quest:first"
+          },
+          "reward": {
+            "kind": "theatron:quest-reward",
+            "key": "reward:d6941892c35c5e2eb18cc8b88260b82ac7529ece16cde08b17153dad230a7087"
+          }
+        },
+        "entrySha256": "b335f653071209f7f2c0bed523070852859f6aac7299951424f6f7722f72235f",
+        "execution": [
+          {
+            "output": "out",
+            "node": "n2",
+            "input": "in"
+          }
+        ],
+        "inputs": []
+      },
+      {
+        "id": "n10",
+        "entryId": "theatron:player.sound",
+        "revision": 1,
+        "configuration": {
+          "soundKey": "minecraft:entity.player.levelup"
+        },
+        "entrySha256": "dce3bc9d809ada01d01452eb863999d787a1047597708a2af0fda0470e05c1b9",
+        "execution": [
+          {
+            "output": "out",
+            "node": "n11",
+            "input": "in"
+          }
+        ],
+        "inputs": [
+          {
+            "context": "theatron:player.pitch",
+            "node": "n10pitchdecimal",
+            "output": "result"
+          },
+          {
+            "context": "theatron:player.volume",
+            "node": "n10volumedecimal",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "n10pitchdecimal",
+        "entryId": "theatron:text.parse-decimal",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "cabdd219359c2b8c7d0f70290046928d2c3060fe8207c895f3aea78f98e8df05",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.number",
+            "node": "called",
+            "output": "x"
+          }
+        ]
+      },
+      {
+        "id": "n10volume",
+        "entryId": "theatron:story.integer",
+        "revision": 1,
+        "configuration": {
+          "variable": {
+            "kind": "theatron:variable.integer",
+            "key": "story:score"
+          }
+        },
+        "entrySha256": "7c77e3202c0b6d67e3b919895b3405b5bece69336bdf9fd06a24cf419134e5a9",
+        "execution": [],
+        "inputs": []
+      },
+      {
+        "id": "n10volumedecimal",
+        "entryId": "theatron:logic.integer-decimal",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "c4b991189d30e8a63fcfded239870085e412a2dcb5138e9c73ec00d6fe914f76",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:logic.integer",
+            "node": "n10volume",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "n11",
+        "entryId": "theatron:player.teleport-location",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "c49add5249bad72caeed11dd0e41623b8548be0110dce6415ffba654b43e978c",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:player.location",
+            "node": "called",
+            "output": "origin"
+          }
+        ]
+      },
+      {
+        "id": "n2",
+        "entryId": "theatron:quest.reward",
+        "revision": 1,
+        "configuration": {
+          "quest": {
+            "kind": "theatron:quest",
+            "key": "quest:first"
+          },
+          "reward": {
+            "kind": "theatron:quest-reward",
+            "key": "reward:0d14b5cd074b13d802ad1f5fd3854c7ac15c2aa4fcd3c66d5b24e9f2047d7f82"
+          }
+        },
+        "entrySha256": "b335f653071209f7f2c0bed523070852859f6aac7299951424f6f7722f72235f",
+        "execution": [
+          {
+            "output": "out",
+            "node": "n3",
+            "input": "in"
+          }
+        ],
+        "inputs": []
+      },
+      {
+        "id": "n3",
+        "entryId": "theatron:quest.write",
+        "revision": 1,
+        "configuration": {
+          "quest": {
+            "kind": "theatron:quest",
+            "key": "quest:first"
+          },
+          "actionKey": "write",
+          "variable": {
+            "kind": "theatron:variable",
+            "key": "story:done"
+          }
+        },
+        "entrySha256": "39aeacf62784859c7061dcf17e9b3a75200d84d18e33a17eb837f0d8fecba56c",
+        "execution": [
+          {
+            "output": "out",
+            "node": "n4",
+            "input": "in"
+          }
+        ],
+        "inputs": []
+      },
+      {
+        "id": "n4",
+        "entryId": "theatron:player.message",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "60e3dc86c162a15bd677f4b5ffab2a7786071c1dba49b79ab1ba1e949d3b3341",
+        "execution": [
+          {
+            "output": "out",
+            "node": "n5predicate2",
+            "input": "in"
+          }
+        ],
+        "inputs": [
+          {
+            "context": "theatron:player.message_text",
+            "node": "n4message5",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "n4message0",
+        "entryId": "theatron:story.integer",
+        "revision": 1,
+        "configuration": {
+          "variable": {
+            "kind": "theatron:variable.integer",
+            "key": "story:score"
+          }
+        },
+        "entrySha256": "7c77e3202c0b6d67e3b919895b3405b5bece69336bdf9fd06a24cf419134e5a9",
+        "execution": [],
+        "inputs": []
+      },
+      {
+        "id": "n4message1",
+        "entryId": "theatron:text.integer",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "a47f5a6de910b10c586d1d44e81f8c3bb6bc1d2fc1c6e8ac42c595acada30ca7",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.scalar",
+            "node": "n4message0",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "n4message2",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {
+          "first": "Hello "
+        },
+        "entrySha256": "659dd7806778063adb60d4e2a36ac98c57e9de55e776d6abbf6749cded75cf9f",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.second",
+            "node": "called",
+            "output": "playerName"
+          }
+        ]
+      },
+      {
+        "id": "n4message3",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {
+          "second": "!"
+        },
+        "entrySha256": "659dd7806778063adb60d4e2a36ac98c57e9de55e776d6abbf6749cded75cf9f",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.first",
+            "node": "n4message1",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "n4message4",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {
+          "first": ", "
+        },
+        "entrySha256": "659dd7806778063adb60d4e2a36ac98c57e9de55e776d6abbf6749cded75cf9f",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.second",
+            "node": "n4message3",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "n4message5",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "659dd7806778063adb60d4e2a36ac98c57e9de55e776d6abbf6749cded75cf9f",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.first",
+            "node": "n4message2",
+            "output": "result"
+          },
+          {
+            "context": "theatron:text.second",
+            "node": "n4message4",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "n5predicate0",
+        "entryId": "theatron:logic.compare_integer",
+        "revision": 1,
+        "configuration": {
+          "operator": "gte",
+          "right": 2
+        },
+        "entrySha256": "a658e60aebbf73f5f2a1980a3048e07ee4a641f7c8ce55025dafeb2a2b4fe31c",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:logic.compare_left",
+            "node": "n5predicate1",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "n5predicate1",
+        "entryId": "theatron:story.integer",
+        "revision": 1,
+        "configuration": {
+          "variable": {
+            "kind": "theatron:variable.integer",
+            "key": "story:score"
+          }
+        },
+        "entrySha256": "7c77e3202c0b6d67e3b919895b3405b5bece69336bdf9fd06a24cf419134e5a9",
+        "execution": [],
+        "inputs": []
+      },
+      {
+        "id": "n5predicate2",
+        "entryId": "theatron:logic.branch",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "163ad4dd50bdd672da8a40767d3fec20ab24a8193509f06acb744956b953f62c",
+        "execution": [
+          {
+            "output": "yes",
+            "node": "n6",
+            "input": "in"
+          }
+        ],
+        "inputs": [
+          {
+            "context": "theatron:logic.value",
+            "node": "n5predicate0",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "n6",
+        "entryId": "theatron:player.command",
+        "revision": 1,
+        "configuration": {
+          "sender": "console"
+        },
+        "entrySha256": "955bd105aaade1cb65e3980fcb4399b86da8797fdc8c1a3cebc54b19792c74cb",
+        "execution": [
+          {
+            "output": "out",
+            "node": "n7",
+            "input": "in"
+          }
+        ],
+        "inputs": [
+          {
+            "context": "theatron:player.command_text",
+            "node": "n6command2",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "n6command0",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {
+          "first": "say "
+        },
+        "entrySha256": "659dd7806778063adb60d4e2a36ac98c57e9de55e776d6abbf6749cded75cf9f",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.second",
+            "node": "called",
+            "output": "playerName"
+          }
+        ]
+      },
+      {
+        "id": "n6command1",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {
+          "first": " completed "
+        },
+        "entrySha256": "659dd7806778063adb60d4e2a36ac98c57e9de55e776d6abbf6749cded75cf9f",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.second",
+            "node": "called",
+            "output": "questKey"
+          }
+        ]
+      },
+      {
+        "id": "n6command2",
+        "entryId": "theatron:text.combine",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "659dd7806778063adb60d4e2a36ac98c57e9de55e776d6abbf6749cded75cf9f",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:text.first",
+            "node": "n6command0",
+            "output": "result"
+          },
+          {
+            "context": "theatron:text.second",
+            "node": "n6command1",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "n7",
+        "entryId": "theatron:player.give-item",
+        "revision": 1,
+        "configuration": {
+          "itemKey": "minecraft:stone"
+        },
+        "entrySha256": "6df91ef88ba89a784b1b37daca33f6a80173f667b359e9a747ccc29513aab081",
+        "execution": [
+          {
+            "output": "out",
+            "node": "n8",
+            "input": "in"
+          }
+        ],
+        "inputs": [
+          {
+            "context": "theatron:player.amount",
+            "node": "n7amount",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "n7amount",
+        "entryId": "theatron:story.integer",
+        "revision": 1,
+        "configuration": {
+          "variable": {
+            "kind": "theatron:variable.integer",
+            "key": "story:score"
+          }
+        },
+        "entrySha256": "7c77e3202c0b6d67e3b919895b3405b5bece69336bdf9fd06a24cf419134e5a9",
+        "execution": [],
+        "inputs": []
+      },
+      {
+        "id": "n8",
+        "entryId": "theatron:player.give-experience",
+        "revision": 1,
+        "configuration": {
+          "mode": "points",
+          "amount": 3
+        },
+        "entrySha256": "e4b6bfb1e76c02d8ef06f12f1837792d573bee7f4212d7b5549cc6f7bed10fc1",
+        "execution": [
+          {
+            "output": "out",
+            "node": "n9",
+            "input": "in"
+          }
+        ],
+        "inputs": []
+      },
+      {
+        "id": "n9",
+        "entryId": "theatron:player.potion",
+        "revision": 1,
+        "configuration": {
+          "effectKey": "minecraft:speed",
+          "particles": false,
+          "durationSeconds": 30,
+          "amplifier": 1
+        },
+        "entrySha256": "2adb38f443b980c9931b9bcfd0824a0f1446ec5661e12cf851c9d2c48f671a3e",
+        "execution": [
+          {
+            "output": "out",
+            "node": "n10",
+            "input": "in"
+          }
+        ],
+        "inputs": []
+      }
+    ]
+  }
+}

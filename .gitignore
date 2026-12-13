@@ -1,0 +1,17 @@
+.local/
+/specs/fixtures/resource-pack/sealed-runtime-envelope.fixture.json
+.local-*/
+node_modules/
+.next/
+next-env.d.ts
+*.tsbuildinfo
+dist/
+build/
+.gradle/
+.kotlin/
+.env
+.env.*
+*.pem
+*.key
+jwt-keys/
+.DS_Store

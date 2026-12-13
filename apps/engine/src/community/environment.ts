@@ -1,0 +1,37 @@
+import { createPrivateKey, createPublicKey } from "node:crypto";
+import { readFileSync } from "node:fs";
+import { checkSourceStorage } from "./pack-environment.ts";
+import { z } from "zod";
+
+const httpOrigin = z.string().url().refine(value => {
+  const url = new URL(value);
+  return ["http:", "https:"].includes(url.protocol) && value === url.origin;
+}, "Expected the panel origin without a path");
+
+const keyPath = z.string().min(1).refine(path => path === path.trim());
+
+const schema = z.object({
+  THEATRON_PROFILE: z.literal("community").optional(),
+  NODE_ENV: z.enum(["production", "development", "test"]).default("production"),
+  COMMUNITY_DATABASE_URI: z.string().url().regex(/^postgres(ql)?:\/\//),
+  COMMUNITY_PANEL_ORIGIN: httpOrigin,
+  PORT: z.coerce.number().int().min(1).max(65535).default(3000),
+  COMMUNITY_TRUST_DIR: keyPath,
+  JWT_PRIVATE_KEY_FILE: keyPath,
+  JWT_PUBLIC_KEY_FILE: keyPath,
+});
+
+export function communityEnvironment(env: NodeJS.ProcessEnv) {
+  const settings = schema.parse(env);
+  if (settings.NODE_ENV === "production" && !settings.COMMUNITY_PANEL_ORIGIN.startsWith("https://")) {
+    throw new Error("COMMUNITY_PANEL_ORIGIN must use HTTPS in production.");
+  }
+  if (Object.keys(env).some(name => name.startsWith("S3_") || name.startsWith("RESOURCE_PACK_"))) checkSourceStorage(env);
+  const key = createPrivateKey(readFileSync(settings.JWT_PRIVATE_KEY_FILE));
+  const verifier = createPublicKey(readFileSync(settings.JWT_PUBLIC_KEY_FILE));
+  if (key.asymmetricKeyType !== "rsa" || (key.asymmetricKeyDetails?.modulusLength ?? 0) < 2048
+    || !createPublicKey(key).equals(verifier)) {
+    throw new Error("Community requires a matching RSA key pair of at least 2048 bits.");
+  }
+  return settings;
+}

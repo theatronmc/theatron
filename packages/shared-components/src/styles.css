@@ -1,0 +1,657 @@
+/* Shared dark design system (ADR-0025). Import after Tailwind CSS in each app. */
+@import "./motion/css/index.css" layer(components);
+@source "./**/*.{ts,tsx}";
+@custom-variant dark (&:is(.dark *));
+
+:root {
+  --rail-width: 116px;
+  /*
+   * SURFACES — a four-step stack, and depth is LIGHTNESS, not shadow.
+   *
+   * On a near-black ground a drop shadow is close to invisible, so elevation that leans on
+   * shadow reads as flat and costs paint for nothing. Each step up is a lightness step:
+   *   background      the page itself
+   *   surface         cards, panels, the rail
+   *   surface-raised  hover, selected rows, inset wells
+   *   overlay         popovers, menus, toasts — layers that float without a scrim (dialogs and sheets sit on --surface over --scrim)
+   */
+  --background: oklch(0.155 0.006 250);
+  --surface: oklch(0.2 0.008 250);
+  --surface-raised: oklch(0.245 0.01 250);
+  --overlay: oklch(0.285 0.012 250);
+
+  /* The frosted-panel fill — `--surface` at 72% so the ambient wash bleeds through. Named here so
+   * the `.glass` utility and anything that wants to MATCH it (the toaster) share one value. */
+  --glass-bg: oklch(0.2 0.008 250 / 0.72);
+
+  /*
+   * TEXT — every pair below was checked against ALL FOUR surfaces, not just `background`.
+   * `muted-foreground` sits at 0.72 rather than the 0.70 that "looks right": at 0.70 it
+   * measures 4.38:1 on `overlay` and fails the body-text floor on exactly the surface where
+   * secondary text is most common — inside a dialog.
+   */
+  --foreground: oklch(0.95 0.008 250);
+  --muted-foreground: oklch(0.75 0.02 250);
+
+  /*
+   * THE ACCENT — a light green, spent in four places and nowhere else: the active nav item,
+   * the primary CTA, an active segment, and at most one number per screen.
+   *
+   * This was amber, and before that a violet-and-glass detour that was reverted. Green is the
+   * product owner's call and it is the right one for this mark: the logo is a white voxel
+   * marionette on black, so it carries no hue of its own and the accent is the only thing
+   * naming the brand. Green also reads as *living world* next to a Minecraft render in a way
+   * amber read as *warning*.
+   *
+   * 0.87 lightness with 0.19 chroma is deliberately BRIGHT. On a near-black ground a
+   * mid-lightness green goes muddy and stops being an accent; pushed up here it measures
+   * 13.94:1 on `background`, so it can carry a small label as well as a fill.
+   */
+  --primary: oklch(0.87 0.19 138);
+  --primary-foreground: oklch(0.24 0.05 138);
+
+  /* Official Discord brand fill, used only by outbound community actions. */
+  --discord-brand: #5865f2;
+
+  /*
+   * DESTRUCTIVE — a deep red FILL with a WHITE label: 5.38:1 for the label, and 3.36:1 against
+   * `surface`, so the control is findable before its label is read. The previous light red (L 0.68)
+   * measured 3.14:1 with white, which is the label the product ships on the destructive button.
+   *
+   * A deep red is the wrong colour for TEXT on a near-black surface (3.36:1), so red text takes
+   * `--destructive-text` instead: the old light red, 5.7:1 on `surface`. Rule of thumb: `bg-destructive`
+   * for fills, `text-destructive-text` for words and glyphs, `border-destructive` for boundaries.
+   * `destructive-foreground` is the label on that fill: white.
+   */
+  --destructive: oklch(0.55 0.2 25);
+  --destructive-text: oklch(0.68 0.19 25);
+  --destructive-foreground: oklch(1 0 0);
+
+  /*
+   * Two borders on purpose. `border` is decorative separation and is deliberately quiet;
+   * `border-strong` is for anything that is the SOLE visual boundary of a control, where
+   * non-text contrast owes 3:1 (WCAG 1.4.11): inputs, selects and the segmented track wear it.
+   * L 0.55 measures 3.73:1 on `surface` and 3.35:1 on `surface-raised`, where a field's fill sits.
+   * Reaching for the quiet one on an input is the common way an interface becomes unusable for
+   * someone on a bad monitor.
+   */
+  --border: oklch(0.3 0.008 250);
+  --border-strong: oklch(0.55 0.012 250);
+
+  /* Focus is the accent, at full strength. It is the one ring in the system. */
+  --ring: oklch(0.87 0.19 138);
+
+  /*
+   * LINK STATUS — three states, and they are NOT decorative.
+   *
+   * `never-connected` is a distinct state from `offline` and the distinction carries the
+   * install funnel (`shared-types/gateway.ts` says so, and TTFCS is measured from it): it is
+   * the difference between "the operator has not finished installing" and "the operator
+   * installed it and something broke". So they get different colours, and `never-connected`
+   * is deliberately NEUTRAL rather than a warning — nothing is wrong yet.
+   *
+   * These are semantic, not a second accent. The accent still means "this one"; these mean
+   * "this is its state", and the two never compete because a status dot is never the CTA.
+   */
+  /*
+   * ONLINE IS TEAL, NOT GREEN, AND THE ACCENT IS WHY.
+   *
+   * This was a green — which was correct while the accent was amber, and became a defect the
+   * moment the accent turned green. Two greens 20° apart, one meaning "press this" and one
+   * meaning "this server is up", is exactly the collision the `--status-warning` note below
+   * describes: the header of a live server would have shown an accent-coloured dot next to an
+   * accent-coloured button, and neither would have been readable as what it is.
+   *
+   * Teal keeps the "healthy / connected" reading — it is still the cool end, still not a
+   * warning — while sitting 52° of hue away from the accent, which is far enough to survive
+   * being seen out of the corner of an eye at 8px.
+   */
+  --status-online: oklch(0.8 0.11 190);
+  /*
+   * `warning` is yellow and NOT the amber accent, deliberately. The licence-key dialog warns
+   * that the key lands in `logs/latest.log` (ADR-0022) right next to its own primary button —
+   * paint both amber and "pay attention to this" and "press this" become the same colour.
+   */
+  --status-warning: oklch(0.86 0.15 100);
+  --status-offline: oklch(0.68 0.19 20);
+  --status-pending: var(--muted-foreground);
+
+  /*
+   * TONES — two cool hues that tell sibling facts apart (an address tile and its port, a build's
+   * size and its duration). They carry no state, so they are not `status-*`: a fill takes the
+   * base, the text on that fill takes the `-text` step. Values are Tailwind's sky/violet 500 and
+   * 400, which is what these tiles wore before they were named.
+   */
+  --tone-sky: oklch(0.685 0.169 237.323);
+  --tone-sky-text: oklch(0.746 0.16 232.661);
+  --tone-violet: oklch(0.606 0.25 292.717);
+  --tone-violet-text: oklch(0.702 0.183 293.541);
+
+  /*
+   * Glow is the accent bleeding past its own edge. At most one element per screen wears it,
+   * for the same reason the accent itself is rationed.
+   */
+  --glow-primary: 0 0 48px -14px oklch(0.87 0.19 138 / 0.5);
+  --glow-online: 0 0 12px -1px oklch(0.8 0.11 190 / 0.8);
+
+  /*
+   * RADII, SPACING, CONTROL HEIGHTS — the shape tokens. `--radius-*` are declared once in the
+   * `@theme static` block below (so `rounded-md` and `var(--radius-md)` read the same value); the
+   * spacing scale and control heights are plain variables here.
+   *
+   * SPACING is 4-based: 0 2 4 8 12 16 20 24 32 40 48 64. Tailwind's own `p-5` / `gap-10` / `p-16`
+   * already hit 20 / 40 / 64; the `--space-N` names exist for inline styles and the canvas, where N is
+   * the Tailwind step (px / 4). Prefer the ROLE aliases, so padding is chosen by what it is for:
+   *   inset-control 16  inside a field or button      gap-inline  8   icon + label, chips in a row
+   *   inset-card    20  inside a card or stat tile    gap-stack   12  label over value, field rows
+   *   inset-panel   24  inside a panel or dialog      gap-group   16  related blocks
+   *                                                   gap-section 32  between sections
+   *                                                   gap-page    48  between page regions
+   */
+  --space-0: 0px;
+  --space-0-5: 2px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  --inset-control: var(--space-4);
+  --inset-card: var(--space-5);
+  --inset-panel: var(--space-6);
+  --gap-inline: var(--space-2);
+  --gap-stack: var(--space-3);
+  --gap-group: var(--space-4);
+  --gap-section: var(--space-8);
+  --gap-page: var(--space-12);
+  /* Page gutter steps down with the viewport: 16 mobile, 24 tablet (md), 48 desktop (lg). */
+  --gutter-page: var(--space-4);
+
+  /*
+   * CONTROL HEIGHTS — one ladder for every interactive control, so a button, a select and an input
+   * in the same row line up. md is the default and equals the coarse-pointer floor below; lg is the
+   * auth / checkout / hero CTA. Icon buttons are square on the same steps; a segmented track is the
+   * control height + 8 with a 4 inset (the segment is one step down).
+   */
+  --control-xs: 28px;
+  --control-sm: 36px;
+  --control-md: 44px;
+  --control-lg: 52px;
+
+  /*
+   * TYPE ROLES — size, line-height, weight and tracking per ROLE, declared in the `@theme static`
+   * block below as `--text-<role>` (+ `--line-height` / `--font-weight` / `--letter-spacing`). Use the
+   * role utility (`text-title-1`, `text-label`, `text-caption`) and it carries all four. Plus Jakarta
+   * Sans for everything; `mono` for identifiers. Sentence case everywhere except `overline`.
+   */
+
+  /*
+   * MOTION — the transitions.dev scale (ADR-0158). Durations, easings, distances, scales and
+   * blurs are picked by USAGE, never by the nearest number: a dropdown close is `--duration-quick`
+   * whatever it used to be. Each token's comment names the usages it owns.
+   *
+   * These are CSS values because most animation in the product is a CSS transition or a keyframe.
+   * The `prefers-reduced-motion` block at the bottom of this file overrides `animation-duration` /
+   * `transition-duration`, so it reaches CSS and cannot reach inline styles written from JavaScript
+   * every frame. framer-motion stays for overlays and celebrations under
+   * `MotionConfig reducedMotion="user"` (ADR-0145); JS durations go through `motionMs()`.
+   */
+  --duration-stagger: 40ms; /* per-item stagger offset */
+  --duration-micro: 80ms; /* tooltip delay, shake segment, large stagger */
+  --duration-quick: 150ms; /* hover/colour, modal/dropdown close, text swap, tooltip appear */
+  --duration-fast: 250ms; /* icon swap, dropdown/modal open, tabs sliding, page slide, route enter */
+  --duration-medium: 350ms; /* panel close, toast close */
+  --duration-slow: 400ms; /* panel open, accordion, skeleton content reveal */
+  --duration-very-slow: 500ms; /* emphasis moments, badge appear, text reveal, success check */
+
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1); /* open/close, page slide, resize, position */
+  --ease-in-out: ease-in-out; /* icon swap, text swap, text reveal, skeleton reveal, shake */
+  --ease-out: ease-out; /* tooltip open / close */
+  --ease-linear: linear; /* shimmer, skeleton pulse, spinner */
+  --ease-bounce: cubic-bezier(0.34, 1.36, 0.64, 1); /* badge pop, number pop */
+  --ease-bounce-strong: cubic-bezier(0.34, 3.85, 0.64, 1); /* bouncy hover-out */
+
+  --distance-micro: 4px; /* text swap */
+  --distance-small: 6px; /* error shake, small segment */
+  --distance-base: 8px; /* content rise, page slide, badge reveal, error shake large segment */
+  --distance-medium: 12px; /* text reveal */
+  --distance-large: 30px; /* check badge appear */
+
+  --scale-large: 0.96; /* modal open / close */
+  --scale-medium: 0.97; /* dropdown open */
+  --scale-small: 0.98; /* tooltip open */
+  --scale-tiny: 0.99; /* dropdown close */
+
+  --blur-small: 2px; /* panel reveal, icon swap, text swap, skeleton reveal, number pop-in */
+  --blur-medium: 3px; /* page slide, text reveal */
+  --blur-large: 8px; /* success check open */
+
+  /*
+   * Consumers provide `--font-plus-jakarta` after loading their font. The fallback chain
+   * matters: it is what renders during the font swap, and a chain that jumps metrics makes
+   * every page visibly reflow.
+   */
+  --font-sans-stack:
+    var(--font-plus-jakarta, ui-sans-serif), ui-sans-serif, system-ui,
+    sans-serif;
+  --font-mono-stack: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+@theme inline {
+  /* A bare `transition` / `transition-colors` with no duration class rides the motion scale, not Tailwind's 150ms. */
+  --default-transition-duration: var(--duration-quick);
+  --default-transition-timing-function: var(--ease-smooth-out);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-overlay: var(--overlay);
+
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+
+  --color-muted-foreground: var(--muted-foreground);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-ring: var(--ring);
+
+  --color-status-online: var(--status-online);
+  --color-status-warning: var(--status-warning);
+  --color-status-offline: var(--status-offline);
+  --color-status-pending: var(--status-pending);
+
+  --color-tone-sky: var(--tone-sky);
+  --color-tone-sky-text: var(--tone-sky-text);
+  --color-tone-violet: var(--tone-violet);
+  --color-tone-violet-text: var(--tone-violet-text);
+
+  /*
+   * shadcn compatibility aliases. The 22 primitives in `ui/` were generated against these
+   * names, so mapping them here restyles all of them at once instead of editing 22 files —
+   * which is the whole reason this is a token sprint and not a component sprint.
+   *
+   * `card` and `popover` are NOT the same surface: a card sits in the page, a popover floats
+   * above it, and collapsing them is what makes a dropdown disappear into the panel behind.
+   */
+  --color-card: var(--surface);
+  --color-card-foreground: var(--foreground);
+  --color-popover: var(--overlay);
+  --color-popover-foreground: var(--foreground);
+  --color-secondary: var(--surface-raised);
+  --color-secondary-foreground: var(--foreground);
+  --color-muted: var(--surface-raised);
+  --color-accent: var(--surface-raised);
+  --color-accent-foreground: var(--foreground);
+  --color-input: var(--border-strong);
+
+  --color-sidebar: var(--surface);
+  --color-sidebar-foreground: var(--foreground);
+  --color-sidebar-primary: var(--primary);
+  --color-sidebar-primary-foreground: var(--primary-foreground);
+  --color-sidebar-accent: var(--surface-raised);
+  --color-sidebar-accent-foreground: var(--foreground);
+  --color-sidebar-border: var(--border);
+  --color-sidebar-ring: var(--ring);
+
+  --color-destructive-text: var(--destructive-text);
+
+  /* Control heights: `h-control-md`, `size-control-sm`, … */
+  --spacing-control-xs: var(--control-xs);
+  --spacing-control-sm: var(--control-sm);
+  --spacing-control-md: var(--control-md);
+  --spacing-control-lg: var(--control-lg);
+
+  --font-sans: var(--font-sans-stack);
+  --font-mono: var(--font-mono-stack);
+}
+
+/*
+ * RADII — five steps, and each names a ROLE. Controls are pills; everything else is one of four
+ * corners. Declared `static` so `var(--radius-md)` exists in the cascade as well as `rounded-md`.
+ *
+ *   xs   4   checkbox, kbd, table tags, chart bars
+ *   sm   8   menu items, tiles nested inside a panel, images inside a card
+ *   md   16  cards, stat tiles, popovers, menus, toasts
+ *   lg   28  top-level panels, dialogs, sheets
+ *   full     buttons, inputs, selects, segmented controls, badges, avatars
+ *
+ * NESTING: inner radius = outer radius − the padding between them. A 28 panel with a 20 inset
+ * takes 8; a 16 card with a 12 inset takes 4. A value off this list (20, 22, 24, 26, 27) is a bug.
+ */
+@theme static {
+  --radius-xs: 4px;
+  --radius-sm: 8px;
+  --radius-md: 16px;
+  --radius-lg: 28px;
+  --radius-full: 9999px;
+  --radius-panel: var(--radius-lg);
+}
+
+/*
+ * TYPE ROLES — `text-<role>` sets size, line-height, weight and tracking together. The
+ * `display` role is tabular-numbers and `overline` is uppercase: both need a property a theme entry
+ * cannot carry, so they have a `type-*` utility below that adds it.
+ *
+ *   display   48/52 600   hero metric              title-3   18/26 600   card, dialog, sheet, inspector
+ *   title-1   30/36 600   every page h1             body-lg   16/24 500   card name, empty-state title
+ *   title-2   24/32 600   section title             body      14/20 400   paragraphs, descriptions
+ *   label     14/20 500   buttons, tabs, inputs     caption   12/16 500   meta, helper, badge
+ *   overline  11/16 600 +0.08em uppercase           mono      13/20 500   versions, IPs, commands
+ *
+ * overline is for eyebrows only, at most one per card.
+ */
+@theme static {
+  --text-display: 3rem;
+  --text-display--line-height: 3.25rem;
+  --text-display--font-weight: 600;
+  --text-display--letter-spacing: -0.02em;
+  --text-title-1: 1.875rem;
+  --text-title-1--line-height: 2.25rem;
+  --text-title-1--font-weight: 600;
+  --text-title-1--letter-spacing: -0.015em;
+  --text-title-2: 1.5rem;
+  --text-title-2--line-height: 2rem;
+  --text-title-2--font-weight: 600;
+  --text-title-2--letter-spacing: -0.01em;
+  --text-title-3: 1.125rem;
+  --text-title-3--line-height: 1.625rem;
+  --text-title-3--font-weight: 600;
+  --text-title-3--letter-spacing: 0em;
+  --text-body-lg: 1rem;
+  --text-body-lg--line-height: 1.5rem;
+  --text-body-lg--font-weight: 500;
+  --text-body-lg--letter-spacing: 0em;
+  --text-body: 0.875rem;
+  --text-body--line-height: 1.25rem;
+  --text-body--font-weight: 400;
+  --text-body--letter-spacing: 0em;
+  --text-label: 0.875rem;
+  --text-label--line-height: 1.25rem;
+  --text-label--font-weight: 500;
+  --text-label--letter-spacing: 0em;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1rem;
+  --text-caption--font-weight: 500;
+  --text-caption--letter-spacing: 0em;
+  --text-overline: 0.6875rem;
+  --text-overline--line-height: 1rem;
+  --text-overline--font-weight: 600;
+  --text-overline--letter-spacing: 0.08em;
+  --text-mono: 0.8125rem;
+  --text-mono--line-height: 1.25rem;
+  --text-mono--font-weight: 500;
+  --text-mono--letter-spacing: 0em;
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+    font-family: var(--font-sans-stack);
+    margin: 0;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  code,
+  pre {
+    font-family: var(--font-mono-stack);
+  }
+
+  /*
+   * ONE SCROLLBAR, EVERYWHERE — the macOS-Chrome overlay look: a thin, rounded thumb floating on a
+   * TRANSPARENT track, so a scroll region never grows a heavy grey gutter. Applied on `*` so every
+   * pane (dialogs, the rail, panels, the sheet body) matches instead of each browser's default.
+   *
+   * Firefox gets `scrollbar-width: thin` + a transparent-track colour pair; WebKit/Blink get the
+   * pseudo-elements. The thumb is a white scrim at low alpha (this file is the one place allowed to
+   * name a colour — components stay on tokens), pill-shaped, and kept slim by a transparent border
+   * with `background-clip: padding-box` so the visible bar sits inside a wider hit area. It darkens
+   * on hover, like the native one.
+   *
+   * `.scrollbar-hide` (utilities layer) still wins where a pane wants no scrollbar at all — a
+   * utility outranks this base rule.
+   */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  }
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  *::-webkit-scrollbar-thumb {
+    background-color: rgba(255, 255, 255, 0.18);
+    border-radius: 9999px;
+    border: 3px solid transparent;
+    background-clip: padding-box;
+  }
+  *::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(255, 255, 255, 0.3);
+  }
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+
+  /*
+   * ONE focus treatment, applied here rather than per component.
+   *
+   * The default ring is nearly invisible on a near-black surface, and focus visibility is
+   * the accessibility failure most likely to ship unnoticed — everyone testing the UI is
+   * using a mouse. `:focus-visible` rather than `:focus` so a click does not leave a ring
+   * behind, and an offset so the ring reads on a control whose own fill is dark.
+   */
+  :focus-visible {
+    outline: 2px solid var(--ring);
+    outline-offset: 2px;
+  }
+
+  [data-slot="dialog-content"] [data-slot="button"] {
+    box-shadow: none;
+  }
+
+  /*
+   * TOUCH-TARGET FLOOR — coarse pointers only.
+   *
+   * The shadcn primitives were generated at desktop density: dropdown/select rows at `py-1.5`
+   * (~32px), the `sm`/`icon-sm` button at 36px, the tab track at 40px, the hand-rolled switch at
+   * 20px tall. All sit under the ~44px a fingertip needs. Rather than re-size each call site — and
+   * re-size every new one forever — one `pointer: coarse` block lifts the SHARED primitives on
+   * touch devices and leaves the mouse density exactly as designed. `min-height`/`min-width` (never
+   * `height`) so a control can only ever GROW to the floor, never shrink below its own size.
+   *
+   * Keyed on the primitives' `data-slot`, so a fix here reaches every button, menu and select in
+   * the app at once — the root-cause fix the mobile audit asked for.
+   */
+  @media (pointer: coarse) {
+    /* Every button (incl. `sm`/`icon-sm`) to a 44×44 minimum. Text buttons are already wider than
+     * 44px, so the min-width is a no-op there and only squares up the icon buttons. */
+    [data-slot="button"],
+    [data-slot="dialog-close"],
+    [data-slot="sheet-close"] {
+      min-height: 2.75rem;
+      min-width: 2.75rem;
+    }
+
+    /* Menu / select rows: 44px tall, content stays vertically centred (they are already flex). */
+    [data-slot="dropdown-menu-item"],
+    [data-slot="dropdown-menu-checkbox-item"],
+    [data-slot="dropdown-menu-radio-item"],
+    [data-slot="dropdown-menu-sub-trigger"],
+    [data-slot="select-item"] {
+      min-height: 2.75rem;
+    }
+
+    /* The segmented control's track grows; its triggers are `h-[calc(100%-1px)]` and follow. */
+    [data-slot="tabs-list"] {
+      min-height: 2.75rem;
+    }
+
+    /*
+     * The hand-rolled switch (`role="switch"`, no data-slot) keeps its 20×36 VISUAL but gets a
+     * transparent 44px+ hit area via an overlay pseudo-element — enlarging the track itself would
+     * distort the control. The root is already `position: relative`, so the overlay anchors to it.
+     */
+    button[role="switch"]::before {
+      content: "";
+      position: absolute;
+      inset: -0.75rem;
+    }
+  }
+
+  /*
+   * Respect the OS setting. Anything in this app that animates does so for polish, never to
+   * convey state, so removing it costs nothing and it is one rule rather than an audit.
+   */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
+
+/* The two roles that need more than a theme entry: `display` is a number, `overline` is shouted. */
+@utility type-display {
+  font-size: var(--text-display);
+  line-height: var(--text-display--line-height);
+  font-weight: var(--text-display--font-weight);
+  letter-spacing: var(--text-display--letter-spacing);
+  font-variant-numeric: tabular-nums;
+}
+@utility type-overline {
+  font-size: var(--text-overline);
+  line-height: var(--text-overline--line-height);
+  font-weight: var(--text-overline--font-weight);
+  letter-spacing: var(--text-overline--letter-spacing);
+  text-transform: uppercase;
+}
+
+@layer utilities {
+  .glass {
+    background: var(--glass-bg);
+    -webkit-backdrop-filter: blur(20px) saturate(1.3);
+    backdrop-filter: blur(20px) saturate(1.3);
+  }
+}
+
+@layer utilities {
+  .app-ambient {
+    position: fixed;
+    inset: -60px;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(
+        55% 45% at 12% 4%,
+        oklch(0.78 0.16 138 / 0.22),
+        transparent 68%
+      ),
+      radial-gradient(
+        60% 55% at 88% 100%,
+        oklch(0.8 0.11 190 / 0.16),
+        transparent 70%
+      ),
+      linear-gradient(
+        oklch(0.155 0.006 250 / 0.86),
+        oklch(0.155 0.006 250 / 0.93)
+      ),
+      var(--app-ambient-image);
+    background-size: cover;
+    background-position: center;
+    filter: blur(56px) saturate(1.1);
+  }
+  .shadow-float {
+    box-shadow:
+      0 28px 70px -22px oklch(0 0 0 / 0.7),
+      0 10px 26px -14px oklch(0 0 0 / 0.55);
+  }
+  @keyframes rise-in {
+    from {
+      opacity: 0;
+      transform: translateY(var(--distance-base));
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+  .animate-rise-in {
+    animation: rise-in var(--duration-fast) var(--ease-smooth-out) both;
+  }
+  .stagger-children > * {
+    animation: rise-in var(--duration-fast) var(--ease-smooth-out) both;
+    animation-delay: calc(
+      min(var(--stagger-index, 0), 11) * var(--duration-stagger)
+    );
+  }
+}
+
+/* `--gutter-page`: 16 mobile (declared on :root above), 24 tablet, 48 desktop. */
+@media (min-width: 768px) {
+  :root {
+    --gutter-page: var(--space-6);
+  }
+}
+@media (min-width: 1024px) {
+  :root {
+    --gutter-page: var(--space-12);
+  }
+}
+
+/* wave2: form primitives — the Switch thumb is a token, not a literal. */
+:root {
+  --switch-thumb: oklch(1 0 0);
+}
+@theme inline {
+  --color-switch-thumb: var(--switch-thumb);
+}
+
+/* wave2: overlays */
+/*
+ * SCRIM — the veil behind a dialog or a sheet, one value so every overlay dims the page alike.
+ * 0.6 black keeps the page legible as context (figure-ground) while taking its numerals out of the
+ * reading path: the destructive confirmation must not compete with a KPI behind it.
+ *
+ * Floating layers that sit on a scrim (dialog, sheet) wear `--surface`, which reads as a raised
+ * panel against the dimmed page; `--overlay` stays for layers that float WITHOUT a scrim (menus,
+ * popovers, tooltips) and need lightness to separate from the live page.
+ */
+:root {
+  --scrim: oklch(0 0 0 / 0.6);
+}
+@theme inline {
+  --color-scrim: var(--scrim);
+}
+/* end wave2: overlays */
+
+/* wave2: actions, selection and status */
+/*
+ * `info` — the fifth Badge tone (neutral, success, warning, danger, info). A cool blue, 55° of hue
+ * from the teal `--status-online` and 107° from the accent, so a note never reads as a state.
+ * 7.3:1 as text on `surface`; a solid fill takes a dark label at 9.1:1.
+ */
+:root {
+  --status-info: oklch(0.78 0.12 245);
+}
+@theme inline {
+  --color-status-info: var(--status-info);
+}
+/* end wave2: actions, selection and status */

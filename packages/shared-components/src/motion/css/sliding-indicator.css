@@ -1,0 +1,33 @@
+/*
+ * Sliding indicator (transitions.dev 16, tabs sliding). Hook: `useSlidingIndicator` in
+ * ../use-sliding-indicator.ts.
+ *
+ * Put `.t-tabs-pill` (aria-hidden, a plain span) inside the `position: relative` list, behind the
+ * items (items `relative z-10`), and spread the hook's `style` on it. The hook writes transform,
+ * width and height; this file owns only the tween. Colours, radius and the bar itself stay with
+ * the house tabs / segmented control (the snippet's `.t-tabs` / `.t-tab` rules are not ported).
+ */
+:root {
+  --tabs-dur: var(--duration-fast);
+  --tabs-ease: var(--ease-smooth-out);
+}
+
+.t-tabs-pill {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 0;
+  height: 0;
+  transform: translate3d(0, 0, 0);
+  transition:
+    transform var(--tabs-dur) var(--tabs-ease),
+    width     var(--tabs-dur) var(--tabs-ease),
+    height    var(--tabs-dur) var(--tabs-ease);
+  will-change: transform, width, height;
+  z-index: 0;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-tabs-pill { transition: none !important; }
+}

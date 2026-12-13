@@ -1,0 +1,716 @@
+[
+  {
+    "name": "valid dependencyLock",
+    "target": "dependencyLock",
+    "valid": true,
+    "patches": []
+  },
+  {
+    "name": "valid compiledGraph",
+    "target": "compiledGraph",
+    "valid": true,
+    "patches": []
+  },
+  {
+    "name": "valid publicationLock",
+    "target": "publicationLock",
+    "valid": true,
+    "patches": []
+  },
+  {
+    "name": "valid publishedGraph",
+    "target": "publishedGraph",
+    "valid": true,
+    "patches": []
+  },
+  {
+    "name": "empty selection",
+    "target": "dependencyLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/roots",
+        "value": []
+      }
+    ]
+  },
+  {
+    "name": "unknown field",
+    "target": "dependencyLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/unexpected",
+        "value": true
+      }
+    ]
+  },
+  {
+    "name": "wrong target",
+    "target": "dependencyLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/target",
+        "value": "fabric-1.21.4"
+      }
+    ]
+  },
+  {
+    "name": "unsupported protocol",
+    "target": "dependencyLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/protocol",
+        "value": 2
+      }
+    ]
+  },
+  {
+    "name": "duplicate root",
+    "target": "dependencyLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/roots/1",
+        "value": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+      }
+    ]
+  },
+  {
+    "name": "missing root release",
+    "target": "dependencyLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/roots/0",
+        "value": "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb"
+      }
+    ]
+  },
+  {
+    "name": "invalid release uuid",
+    "target": "dependencyLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/releases/0/releaseId",
+        "value": "not-a-uuid"
+      }
+    ]
+  },
+  {
+    "name": "duplicate release",
+    "target": "dependencyLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/releases/1",
+        "value": {
+          "releaseId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "extensionId": "example:story",
+          "version": "1.0.0",
+          "manifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "artifactSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      }
+    ]
+  },
+  {
+    "name": "duplicate module",
+    "target": "dependencyLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/modules/1",
+        "value": {
+          "id": "theatron:flow",
+          "version": "1.0.0"
+        }
+      }
+    ]
+  },
+  {
+    "name": "invalid artifact hash",
+    "target": "dependencyLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/releases/0/artifactSha256",
+        "value": "short"
+      }
+    ]
+  },
+  {
+    "name": "missing lock property",
+    "target": "dependencyLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "remove",
+        "path": "/target"
+      }
+    ]
+  },
+  {
+    "name": "unknown ABI",
+    "target": "publicationLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/runtimeAbi",
+        "value": 1
+      }
+    ]
+  },
+  {
+    "name": "changed lock bytes",
+    "target": "publicationLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/dependencyLock/target",
+        "value": "paper-26.2"
+      }
+    ]
+  },
+  {
+    "name": "duplicate resource",
+    "target": "publicationLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/resources/1",
+        "value": {
+          "kind": "theatron:variable",
+          "key": "story:progress",
+          "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+        }
+      }
+    ]
+  },
+  {
+    "name": "invalid resource key",
+    "target": "publicationLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/resources/0/key",
+        "value": "../other"
+      }
+    ]
+  },
+  {
+    "name": "unknown graph scope",
+    "target": "compiledGraph",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/scope",
+        "value": "entity"
+      }
+    ]
+  },
+  {
+    "name": "duplicate node",
+    "target": "compiledGraph",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/nodes/2",
+        "value": {
+          "id": "message",
+          "entryId": "example:message",
+          "revision": 1,
+          "configuration": {},
+          "entrySha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "execution": [],
+          "inputs": []
+        }
+      }
+    ]
+  },
+  {
+    "name": "missing ordered node",
+    "target": "compiledGraph",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/executionOrder/1",
+        "value": "missing"
+      }
+    ]
+  },
+  {
+    "name": "duplicate execution order",
+    "target": "compiledGraph",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/executionOrder/1",
+        "value": "join"
+      }
+    ]
+  },
+  {
+    "name": "missing edge node",
+    "target": "compiledGraph",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/nodes/0/execution/0/node",
+        "value": "missing"
+      }
+    ]
+  },
+  {
+    "name": "duplicate edge",
+    "target": "compiledGraph",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/nodes/0/execution/1",
+        "value": {
+          "output": "next",
+          "node": "message",
+          "input": "in"
+        }
+      }
+    ]
+  },
+  {
+    "name": "unknown node field",
+    "target": "compiledGraph",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/nodes/0/code",
+        "value": "arbitrary"
+      }
+    ]
+  },
+  {
+    "name": "missing configuration",
+    "target": "compiledGraph",
+    "valid": false,
+    "patches": [
+      {
+        "op": "remove",
+        "path": "/nodes/0/configuration"
+      }
+    ]
+  },
+  {
+    "name": "zero revision",
+    "target": "compiledGraph",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/nodes/0/revision",
+        "value": 0
+      }
+    ]
+  },
+  {
+    "name": "empty compiled graph",
+    "target": "compiledGraph",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/nodes",
+        "value": []
+      }
+    ]
+  },
+  {
+    "name": "missing data source",
+    "target": "compiledGraph",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/nodes/1/inputs",
+        "value": [
+          {
+            "context": "example:text",
+            "node": "missing",
+            "output": "value"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "duplicate input context",
+    "target": "compiledGraph",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/nodes/1/inputs",
+        "value": [
+          {
+            "context": "example:text",
+            "node": "join",
+            "output": "value"
+          },
+          {
+            "context": "example:text",
+            "node": "join",
+            "output": "value"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "changed graph bytes",
+    "target": "publishedGraph",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/compiled/nodes/1/configuration",
+        "value": {
+          "text": "changed"
+        }
+      }
+    ]
+  },
+  {
+    "name": "missing graph hash",
+    "target": "publishedGraph",
+    "valid": false,
+    "patches": [
+      {
+        "op": "remove",
+        "path": "/graphSha256"
+      }
+    ]
+  },
+  {
+    "name": "wrong graph hash",
+    "target": "publishedGraph",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/graphSha256",
+        "value": "0000000000000000000000000000000000000000000000000000000000000000"
+      }
+    ]
+  },
+  {
+    "name": "previous SDK ABI 2 refused",
+    "target": "publicationLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/runtimeAbi",
+        "value": 2
+      }
+    ]
+  },
+  {
+    "name": "previous SDK ABI 3 refused",
+    "target": "publicationLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/runtimeAbi",
+        "value": 3
+      }
+    ]
+  },
+  {
+    "name": "maximum frozen resource key",
+    "target": "publicationLock",
+    "valid": true,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/resources/0/key",
+        "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "op": "replace",
+        "path": "/lockSha256",
+        "value": "b5790b89805302641b6c3ada12afdda7ffcd464218b43ea6893d1081124c9c83"
+      }
+    ]
+  },
+  {
+    "name": "oversized frozen resource key",
+    "target": "publicationLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/resources/0/key",
+        "value": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      }
+    ]
+  },
+  {
+    "name": "scenario frozen resource key",
+    "target": "publicationLock",
+    "valid": true,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/resources/0/key",
+        "value": "scenario:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1/direct:placement/region:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      {
+        "op": "replace",
+        "path": "/lockSha256",
+        "value": "dea8a62d85a4b015a64843b34ea29cdc17d15e117e34ecc0502a0f1ffdd7b543"
+      }
+    ]
+  },
+  {
+    "name": "previous SDK ABI 4 refused",
+    "target": "publicationLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/runtimeAbi",
+        "value": 4
+      }
+    ]
+  },
+  {
+    "name": "server-owned graph scope",
+    "target": "compiledGraph",
+    "valid": true,
+    "patches": [
+      {
+        "op": "replace",
+        "path": "/scope",
+        "value": "server"
+      }
+    ]
+  },
+  {
+    "name": "local extension pinned",
+    "target": "publicationLock",
+    "valid": true,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/localExtensions",
+        "value": [
+          {
+            "origin": "local",
+            "id": "dev:greeter",
+            "version": "0.1.0",
+            "manifestSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "artifactSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/lockSha256",
+        "value": "70b4f6685b612dae6ca47c8e2b35c3bfced28e5abd1916f087d81c3c798a19bc"
+      }
+    ]
+  },
+  {
+    "name": "local extension pin outside the digest",
+    "target": "publicationLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/localExtensions",
+        "value": [
+          {
+            "origin": "local",
+            "id": "dev:greeter",
+            "version": "0.1.0",
+            "manifestSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "artifactSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "name": "duplicate local extension",
+    "target": "publicationLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/localExtensions",
+        "value": [
+          {
+            "origin": "local",
+            "id": "dev:greeter",
+            "version": "0.1.0",
+            "manifestSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "artifactSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          },
+          {
+            "origin": "local",
+            "id": "dev:greeter",
+            "version": "0.1.0",
+            "manifestSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "artifactSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/lockSha256",
+        "value": "dcb7e4a3fa9c87612d38f5929f0bfdf166d24a97891502da9f3985f1e460e0e0"
+      }
+    ]
+  },
+  {
+    "name": "local extension shadows a released one",
+    "target": "publicationLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/localExtensions",
+        "value": [
+          {
+            "origin": "local",
+            "id": "example:story",
+            "version": "0.1.0",
+            "manifestSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "artifactSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/lockSha256",
+        "value": "228d3da11b4b1e2a019b65c9862a630f9877107bae3dc456c22b895a279abf4c"
+      }
+    ]
+  },
+  {
+    "name": "local extension pin with a URL",
+    "target": "publicationLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/localExtensions",
+        "value": [
+          {
+            "origin": "local",
+            "id": "dev:greeter",
+            "version": "0.1.0",
+            "manifestSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "artifactSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+            "url": "https://example.com/a.jar"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/lockSha256",
+        "value": "f08ad5a324531935f4b2dd01a580d6c1b23016fc529c3b1b4801c175cdf977eb"
+      }
+    ]
+  },
+  {
+    "name": "local extension pin of another origin",
+    "target": "publicationLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/localExtensions",
+        "value": [
+          {
+            "origin": "first-party",
+            "id": "dev:greeter",
+            "version": "0.1.0",
+            "manifestSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "artifactSha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/lockSha256",
+        "value": "0551a39571bbdf97c34dbae7c8abccd912b178eb5a506013f397b5b581a6d745"
+      }
+    ]
+  },
+  {
+    "name": "empty local extension list",
+    "target": "publicationLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/localExtensions",
+        "value": []
+      },
+      {
+        "op": "replace",
+        "path": "/lockSha256",
+        "value": "a40670f4592ceddf31de5e429c5a03ba00c58936b2e84a1636e8cec154ebf255"
+      }
+    ]
+  },
+  {
+    "name": "local extension pin with a short digest",
+    "target": "publicationLock",
+    "valid": false,
+    "patches": [
+      {
+        "op": "add",
+        "path": "/localExtensions",
+        "value": [
+          {
+            "origin": "local",
+            "id": "dev:greeter",
+            "version": "0.1.0",
+            "manifestSha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+            "artifactSha256": "ab"
+          }
+        ]
+      },
+      {
+        "op": "replace",
+        "path": "/lockSha256",
+        "value": "7a3433d046c081eb407f4545c25bc6d414cb65049c3a07d3f2a7d4ea09c2dfce"
+      }
+    ]
+  }
+]

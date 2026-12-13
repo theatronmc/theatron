@@ -1,0 +1,55 @@
+/* Page side-by-side (08-page-side-by-side.md) — the outgoing page exits one way, the incoming
+   page arrives from the other; `data-direction` (1 forward, -1 back) picks the side. */
+:root {
+  --page-slide-dur: var(--duration-fast);
+  --page-fade-dur: var(--duration-fast);
+  --page-slide-distance: var(--distance-base);
+  --page-blur: var(--blur-medium);
+  --page-stagger: 0ms;
+  --page-exit-enabled: 1; /* 0 fades without sliding */
+  --page-slide-ease: var(--ease-smooth-out);
+  --page-fade-ease: var(--ease-smooth-out);
+}
+
+/* Both pages share one grid cell instead of the snippet's absolute stacking, so the container sizes
+   itself to the taller page and needs no fixed height. */
+.t-page-slide {
+  --t-page-dir: 1;
+  display: grid;
+}
+.t-page-slide[data-direction="-1"] {
+  --t-page-dir: -1;
+}
+/* A page that is not current rests where an incoming page starts. */
+.t-page-slide > .t-page {
+  grid-area: 1 / 1;
+  min-width: 0;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateX(calc(var(--t-page-dir) * var(--page-slide-distance) * var(--page-exit-enabled)));
+  filter: blur(calc(var(--page-blur) * var(--page-exit-enabled)));
+  transition:
+    opacity   var(--page-fade-dur)  var(--page-fade-ease),
+    transform var(--page-slide-dur) var(--page-slide-ease),
+    filter    var(--page-slide-dur) var(--page-slide-ease);
+}
+/* Only a page that is on its way in or out is promoted; the resting page carries no transform,
+   no filter and no will-change (each would make a containing block / stacking context). */
+.t-page-slide > .t-page[data-state="enter"],
+.t-page-slide > .t-page[data-state="exit"] {
+  will-change: opacity, transform, filter;
+}
+.t-page-slide > .t-page[data-state="exit"] {
+  transform: translateX(calc(var(--t-page-dir) * var(--page-slide-distance) * var(--page-exit-enabled) * -1));
+}
+.t-page-slide > .t-page[data-state="current"] {
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+  filter: none;
+  transition-delay: var(--page-stagger);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-page-slide > .t-page { transition: none !important; }
+}

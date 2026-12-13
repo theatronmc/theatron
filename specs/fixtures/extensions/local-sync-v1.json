@@ -1,0 +1,2218 @@
+{
+  "limits": {
+    "extensions": 32,
+    "manifestBytes": 1048576,
+    "manifestTotalBytes": 2031616,
+    "providerIssues": 16,
+    "skippedGraphs": 32,
+    "reportedStates": 128
+  },
+  "valid": {
+    "protocol": 1,
+    "sessionId": "00000000-0000-4000-8000-000000000000",
+    "extensions": [
+      {
+        "id": "demo:welcome",
+        "state": "active",
+        "manifest": {
+          "protocol": 1,
+          "id": "demo:welcome",
+          "version": "1.0.0",
+          "targets": [
+            "paper-1.21.4",
+            "paper-26.2"
+          ],
+          "modules": [
+            {
+              "id": "theatron:flow",
+              "version": "1.0.0"
+            },
+            {
+              "id": "theatron:audience",
+              "version": "1.0.0"
+            }
+          ],
+          "dependencies": [],
+          "entries": [
+            {
+              "id": "demo:arrival",
+              "revision": 1,
+              "family": "event",
+              "scopes": [
+                "player"
+              ],
+              "configuration": {
+                "root": "settings",
+                "nodes": [
+                  {
+                    "id": "settings",
+                    "kind": "object",
+                    "fields": []
+                  }
+                ]
+              },
+              "ports": [
+                {
+                  "id": "out",
+                  "direction": "output",
+                  "channel": "execution"
+                }
+              ],
+              "consumes": [],
+              "produces": [],
+              "lifecycle": {
+                "mode": "occurrence",
+                "thread": "server",
+                "effect": "none",
+                "contract": "theatron:flow",
+                "maxInstances": 64
+              },
+              "constraints": [],
+              "presentation": {
+                "label": "Arrival",
+                "description": "Conformance example, not an executable built-in.",
+                "controls": []
+              }
+            },
+            {
+              "id": "demo:range",
+              "revision": 1,
+              "family": "condition",
+              "scopes": [
+                "player"
+              ],
+              "configuration": {
+                "root": "settings",
+                "nodes": [
+                  {
+                    "id": "settings",
+                    "kind": "object",
+                    "fields": [
+                      {
+                        "key": "minimum",
+                        "schema": "count",
+                        "required": true
+                      },
+                      {
+                        "key": "maximum",
+                        "schema": "count",
+                        "required": true
+                      }
+                    ]
+                  },
+                  {
+                    "id": "count",
+                    "kind": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 1
+                  }
+                ]
+              },
+              "ports": [
+                {
+                  "id": "result",
+                  "direction": "output",
+                  "channel": "condition",
+                  "type": {
+                    "kind": "boolean"
+                  }
+                }
+              ],
+              "consumes": [],
+              "produces": [],
+              "lifecycle": {
+                "mode": "evaluation",
+                "thread": "pure",
+                "effect": "none",
+                "contract": "theatron:flow",
+                "maxInstances": 64
+              },
+              "constraints": [
+                {
+                  "schema": "settings",
+                  "left": "minimum",
+                  "operator": "less-or-equal",
+                  "right": "maximum",
+                  "message": "Minimum must not exceed maximum"
+                }
+              ],
+              "presentation": {
+                "label": "Range",
+                "description": "Conformance example, not an executable built-in.",
+                "controls": [
+                  {
+                    "schema": "settings",
+                    "field": "minimum",
+                    "label": "At least",
+                    "widget": "number"
+                  },
+                  {
+                    "schema": "settings",
+                    "field": "maximum",
+                    "label": "At most",
+                    "widget": "number"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "demo:message",
+              "revision": 1,
+              "family": "action",
+              "scopes": [
+                "player"
+              ],
+              "configuration": {
+                "root": "settings",
+                "nodes": [
+                  {
+                    "id": "settings",
+                    "kind": "object",
+                    "fields": [
+                      {
+                        "key": "message",
+                        "schema": "text",
+                        "required": true
+                      }
+                    ]
+                  },
+                  {
+                    "id": "text",
+                    "kind": "string",
+                    "maxLength": 160,
+                    "default": "Welcome"
+                  }
+                ]
+              },
+              "ports": [
+                {
+                  "id": "in",
+                  "direction": "input",
+                  "channel": "execution"
+                },
+                {
+                  "id": "out",
+                  "direction": "output",
+                  "channel": "execution"
+                },
+                {
+                  "id": "error",
+                  "direction": "output",
+                  "channel": "execution"
+                }
+              ],
+              "consumes": [],
+              "produces": [],
+              "lifecycle": {
+                "mode": "action",
+                "thread": "server",
+                "effect": "ephemeral",
+                "contract": "theatron:flow",
+                "maxInstances": 64
+              },
+              "constraints": [],
+              "presentation": {
+                "label": "Message",
+                "description": "Conformance example, not an executable built-in.",
+                "controls": [
+                  {
+                    "schema": "settings",
+                    "field": "message",
+                    "label": "Message",
+                    "widget": "text"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "demo:greeting",
+              "revision": 1,
+              "family": "value",
+              "scopes": [
+                "player"
+              ],
+              "configuration": {
+                "root": "settings",
+                "nodes": [
+                  {
+                    "id": "settings",
+                    "kind": "object",
+                    "fields": [
+                      {
+                        "key": "message",
+                        "schema": "text",
+                        "required": true
+                      }
+                    ]
+                  },
+                  {
+                    "id": "text",
+                    "kind": "string",
+                    "maxLength": 160,
+                    "default": "Welcome"
+                  }
+                ]
+              },
+              "ports": [
+                {
+                  "id": "value",
+                  "direction": "output",
+                  "channel": "value",
+                  "type": {
+                    "kind": "string"
+                  }
+                }
+              ],
+              "consumes": [],
+              "produces": [],
+              "lifecycle": {
+                "mode": "evaluation",
+                "thread": "pure",
+                "effect": "none",
+                "contract": "theatron:flow",
+                "maxInstances": 64
+              },
+              "constraints": [],
+              "presentation": {
+                "label": "Greeting",
+                "description": "Conformance example, not an executable built-in.",
+                "controls": [
+                  {
+                    "schema": "settings",
+                    "field": "message",
+                    "label": "Greeting",
+                    "widget": "text"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "demo:welcome-display",
+              "revision": 1,
+              "family": "behavior",
+              "scopes": [
+                "player"
+              ],
+              "configuration": {
+                "root": "settings",
+                "nodes": [
+                  {
+                    "id": "settings",
+                    "kind": "object",
+                    "fields": [
+                      {
+                        "key": "message",
+                        "schema": "text",
+                        "required": true
+                      }
+                    ]
+                  },
+                  {
+                    "id": "text",
+                    "kind": "string",
+                    "maxLength": 160,
+                    "default": "Welcome"
+                  }
+                ]
+              },
+              "ports": [
+                {
+                  "id": "in",
+                  "direction": "input",
+                  "channel": "execution"
+                },
+                {
+                  "id": "finished",
+                  "direction": "output",
+                  "channel": "execution"
+                }
+              ],
+              "consumes": [
+                {
+                  "key": "demo:viewer",
+                  "type": {
+                    "kind": "reference",
+                    "target": "theatron:player"
+                  }
+                }
+              ],
+              "produces": [],
+              "lifecycle": {
+                "mode": "managed",
+                "thread": "server",
+                "effect": "ephemeral",
+                "contract": "theatron:audience",
+                "maxInstances": 64
+              },
+              "constraints": [],
+              "presentation": {
+                "label": "Welcome Display",
+                "description": "Conformance example, not an executable built-in.",
+                "controls": [
+                  {
+                    "schema": "settings",
+                    "field": "message",
+                    "label": "Display text",
+                    "widget": "text"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "manifestSha256": "c1da0c72487240b8d4fced65a365606f86cac71bf729db955f17cb0926073f6c",
+        "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      {
+        "id": "demo:greeter",
+        "state": "blocked",
+        "reason": "provider_missing",
+        "manifest": {
+          "protocol": 1,
+          "id": "demo:greeter",
+          "version": "1.0.0",
+          "targets": [
+            "paper-1.21.4",
+            "paper-26.2"
+          ],
+          "modules": [
+            {
+              "id": "theatron:flow",
+              "version": "1.0.0"
+            },
+            {
+              "id": "theatron:audience",
+              "version": "1.0.0"
+            }
+          ],
+          "dependencies": [],
+          "entries": [
+            {
+              "id": "demo:greeter-arrival",
+              "revision": 1,
+              "family": "event",
+              "scopes": [
+                "player"
+              ],
+              "configuration": {
+                "root": "settings",
+                "nodes": [
+                  {
+                    "id": "settings",
+                    "kind": "object",
+                    "fields": []
+                  }
+                ]
+              },
+              "ports": [
+                {
+                  "id": "out",
+                  "direction": "output",
+                  "channel": "execution"
+                }
+              ],
+              "consumes": [],
+              "produces": [],
+              "lifecycle": {
+                "mode": "occurrence",
+                "thread": "server",
+                "effect": "none",
+                "contract": "theatron:flow",
+                "maxInstances": 64
+              },
+              "constraints": [],
+              "presentation": {
+                "label": "Arrival",
+                "description": "Conformance example, not an executable built-in.",
+                "controls": []
+              }
+            },
+            {
+              "id": "demo:greeter-range",
+              "revision": 1,
+              "family": "condition",
+              "scopes": [
+                "player"
+              ],
+              "configuration": {
+                "root": "settings",
+                "nodes": [
+                  {
+                    "id": "settings",
+                    "kind": "object",
+                    "fields": [
+                      {
+                        "key": "minimum",
+                        "schema": "count",
+                        "required": true
+                      },
+                      {
+                        "key": "maximum",
+                        "schema": "count",
+                        "required": true
+                      }
+                    ]
+                  },
+                  {
+                    "id": "count",
+                    "kind": "integer",
+                    "minimum": 0,
+                    "maximum": 100,
+                    "default": 1
+                  }
+                ]
+              },
+              "ports": [
+                {
+                  "id": "result",
+                  "direction": "output",
+                  "channel": "condition",
+                  "type": {
+                    "kind": "boolean"
+                  }
+                }
+              ],
+              "consumes": [],
+              "produces": [],
+              "lifecycle": {
+                "mode": "evaluation",
+                "thread": "pure",
+                "effect": "none",
+                "contract": "theatron:flow",
+                "maxInstances": 64
+              },
+              "constraints": [
+                {
+                  "schema": "settings",
+                  "left": "minimum",
+                  "operator": "less-or-equal",
+                  "right": "maximum",
+                  "message": "Minimum must not exceed maximum"
+                }
+              ],
+              "presentation": {
+                "label": "Range",
+                "description": "Conformance example, not an executable built-in.",
+                "controls": [
+                  {
+                    "schema": "settings",
+                    "field": "minimum",
+                    "label": "At least",
+                    "widget": "number"
+                  },
+                  {
+                    "schema": "settings",
+                    "field": "maximum",
+                    "label": "At most",
+                    "widget": "number"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "demo:greeter-message",
+              "revision": 1,
+              "family": "action",
+              "scopes": [
+                "player"
+              ],
+              "configuration": {
+                "root": "settings",
+                "nodes": [
+                  {
+                    "id": "settings",
+                    "kind": "object",
+                    "fields": [
+                      {
+                        "key": "message",
+                        "schema": "text",
+                        "required": true
+                      }
+                    ]
+                  },
+                  {
+                    "id": "text",
+                    "kind": "string",
+                    "maxLength": 160,
+                    "default": "Welcome"
+                  }
+                ]
+              },
+              "ports": [
+                {
+                  "id": "in",
+                  "direction": "input",
+                  "channel": "execution"
+                },
+                {
+                  "id": "out",
+                  "direction": "output",
+                  "channel": "execution"
+                },
+                {
+                  "id": "error",
+                  "direction": "output",
+                  "channel": "execution"
+                }
+              ],
+              "consumes": [],
+              "produces": [],
+              "lifecycle": {
+                "mode": "action",
+                "thread": "server",
+                "effect": "ephemeral",
+                "contract": "theatron:flow",
+                "maxInstances": 64
+              },
+              "constraints": [],
+              "presentation": {
+                "label": "Message",
+                "description": "Conformance example, not an executable built-in.",
+                "controls": [
+                  {
+                    "schema": "settings",
+                    "field": "message",
+                    "label": "Message",
+                    "widget": "text"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "demo:greeter-greeting",
+              "revision": 1,
+              "family": "value",
+              "scopes": [
+                "player"
+              ],
+              "configuration": {
+                "root": "settings",
+                "nodes": [
+                  {
+                    "id": "settings",
+                    "kind": "object",
+                    "fields": [
+                      {
+                        "key": "message",
+                        "schema": "text",
+                        "required": true
+                      }
+                    ]
+                  },
+                  {
+                    "id": "text",
+                    "kind": "string",
+                    "maxLength": 160,
+                    "default": "Welcome"
+                  }
+                ]
+              },
+              "ports": [
+                {
+                  "id": "value",
+                  "direction": "output",
+                  "channel": "value",
+                  "type": {
+                    "kind": "string"
+                  }
+                }
+              ],
+              "consumes": [],
+              "produces": [],
+              "lifecycle": {
+                "mode": "evaluation",
+                "thread": "pure",
+                "effect": "none",
+                "contract": "theatron:flow",
+                "maxInstances": 64
+              },
+              "constraints": [],
+              "presentation": {
+                "label": "Greeting",
+                "description": "Conformance example, not an executable built-in.",
+                "controls": [
+                  {
+                    "schema": "settings",
+                    "field": "message",
+                    "label": "Greeting",
+                    "widget": "text"
+                  }
+                ]
+              }
+            },
+            {
+              "id": "demo:greeter-welcome-display",
+              "revision": 1,
+              "family": "behavior",
+              "scopes": [
+                "player"
+              ],
+              "configuration": {
+                "root": "settings",
+                "nodes": [
+                  {
+                    "id": "settings",
+                    "kind": "object",
+                    "fields": [
+                      {
+                        "key": "message",
+                        "schema": "text",
+                        "required": true
+                      }
+                    ]
+                  },
+                  {
+                    "id": "text",
+                    "kind": "string",
+                    "maxLength": 160,
+                    "default": "Welcome"
+                  }
+                ]
+              },
+              "ports": [
+                {
+                  "id": "in",
+                  "direction": "input",
+                  "channel": "execution"
+                },
+                {
+                  "id": "finished",
+                  "direction": "output",
+                  "channel": "execution"
+                }
+              ],
+              "consumes": [
+                {
+                  "key": "demo:viewer",
+                  "type": {
+                    "kind": "reference",
+                    "target": "theatron:player"
+                  }
+                }
+              ],
+              "produces": [],
+              "lifecycle": {
+                "mode": "managed",
+                "thread": "server",
+                "effect": "ephemeral",
+                "contract": "theatron:audience",
+                "maxInstances": 64
+              },
+              "constraints": [],
+              "presentation": {
+                "label": "Welcome Display",
+                "description": "Conformance example, not an executable built-in.",
+                "controls": [
+                  {
+                    "schema": "settings",
+                    "field": "message",
+                    "label": "Display text",
+                    "widget": "text"
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "manifestSha256": "f7ff4f71d525527e818b0a1a8c30adf7ac28128edcefc0a0e57c1c7b422e8823",
+        "artifactSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+        "providerIssues": [
+          {
+            "plugin": "LuckPerms",
+            "state": "missing",
+            "required": "5.4..<6"
+          }
+        ],
+        "skippedGraphs": [
+          "direct:component/story:welcome"
+        ]
+      },
+      {
+        "id": "demo:twin",
+        "state": "refused",
+        "reason": "duplicate_id"
+      }
+    ]
+  },
+  "invalid": [
+    {
+      "protocol": 2,
+      "sessionId": "00000000-0000-4000-8000-000000000000",
+      "extensions": []
+    },
+    {
+      "protocol": 1,
+      "sessionId": "00000000-0000-4000-8000-000000000000"
+    },
+    {
+      "protocol": 1,
+      "sessionId": "00000000-0000-4000-8000-000000000000",
+      "extensions": [
+        {
+          "id": "demo:twin",
+          "state": "refused",
+          "reason": "duplicate_id",
+          "url": "https://example.com/twin.jar"
+        }
+      ]
+    },
+    {
+      "protocol": 1,
+      "sessionId": "00000000-0000-4000-8000-000000000000",
+      "extensions": [
+        {
+          "id": "demo:welcome",
+          "state": "active",
+          "manifest": {
+            "protocol": 1,
+            "id": "demo:welcome",
+            "version": "1.0.0",
+            "targets": [
+              "paper-1.21.4",
+              "paper-26.2"
+            ],
+            "modules": [
+              {
+                "id": "theatron:flow",
+                "version": "1.0.0"
+              },
+              {
+                "id": "theatron:audience",
+                "version": "1.0.0"
+              }
+            ],
+            "dependencies": [],
+            "entries": [
+              {
+                "id": "demo:arrival",
+                "revision": 1,
+                "family": "event",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": []
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "out",
+                    "direction": "output",
+                    "channel": "execution"
+                  }
+                ],
+                "consumes": [],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "occurrence",
+                  "thread": "server",
+                  "effect": "none",
+                  "contract": "theatron:flow",
+                  "maxInstances": 64
+                },
+                "constraints": [],
+                "presentation": {
+                  "label": "Arrival",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": []
+                }
+              },
+              {
+                "id": "demo:range",
+                "revision": 1,
+                "family": "condition",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": [
+                        {
+                          "key": "minimum",
+                          "schema": "count",
+                          "required": true
+                        },
+                        {
+                          "key": "maximum",
+                          "schema": "count",
+                          "required": true
+                        }
+                      ]
+                    },
+                    {
+                      "id": "count",
+                      "kind": "integer",
+                      "minimum": 0,
+                      "maximum": 100,
+                      "default": 1
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "result",
+                    "direction": "output",
+                    "channel": "condition",
+                    "type": {
+                      "kind": "boolean"
+                    }
+                  }
+                ],
+                "consumes": [],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "evaluation",
+                  "thread": "pure",
+                  "effect": "none",
+                  "contract": "theatron:flow",
+                  "maxInstances": 64
+                },
+                "constraints": [
+                  {
+                    "schema": "settings",
+                    "left": "minimum",
+                    "operator": "less-or-equal",
+                    "right": "maximum",
+                    "message": "Minimum must not exceed maximum"
+                  }
+                ],
+                "presentation": {
+                  "label": "Range",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": [
+                    {
+                      "schema": "settings",
+                      "field": "minimum",
+                      "label": "At least",
+                      "widget": "number"
+                    },
+                    {
+                      "schema": "settings",
+                      "field": "maximum",
+                      "label": "At most",
+                      "widget": "number"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "demo:message",
+                "revision": 1,
+                "family": "action",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": [
+                        {
+                          "key": "message",
+                          "schema": "text",
+                          "required": true
+                        }
+                      ]
+                    },
+                    {
+                      "id": "text",
+                      "kind": "string",
+                      "maxLength": 160,
+                      "default": "Welcome"
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "in",
+                    "direction": "input",
+                    "channel": "execution"
+                  },
+                  {
+                    "id": "out",
+                    "direction": "output",
+                    "channel": "execution"
+                  },
+                  {
+                    "id": "error",
+                    "direction": "output",
+                    "channel": "execution"
+                  }
+                ],
+                "consumes": [],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "action",
+                  "thread": "server",
+                  "effect": "ephemeral",
+                  "contract": "theatron:flow",
+                  "maxInstances": 64
+                },
+                "constraints": [],
+                "presentation": {
+                  "label": "Message",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": [
+                    {
+                      "schema": "settings",
+                      "field": "message",
+                      "label": "Message",
+                      "widget": "text"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "demo:greeting",
+                "revision": 1,
+                "family": "value",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": [
+                        {
+                          "key": "message",
+                          "schema": "text",
+                          "required": true
+                        }
+                      ]
+                    },
+                    {
+                      "id": "text",
+                      "kind": "string",
+                      "maxLength": 160,
+                      "default": "Welcome"
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "value",
+                    "direction": "output",
+                    "channel": "value",
+                    "type": {
+                      "kind": "string"
+                    }
+                  }
+                ],
+                "consumes": [],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "evaluation",
+                  "thread": "pure",
+                  "effect": "none",
+                  "contract": "theatron:flow",
+                  "maxInstances": 64
+                },
+                "constraints": [],
+                "presentation": {
+                  "label": "Greeting",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": [
+                    {
+                      "schema": "settings",
+                      "field": "message",
+                      "label": "Greeting",
+                      "widget": "text"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "demo:welcome-display",
+                "revision": 1,
+                "family": "behavior",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": [
+                        {
+                          "key": "message",
+                          "schema": "text",
+                          "required": true
+                        }
+                      ]
+                    },
+                    {
+                      "id": "text",
+                      "kind": "string",
+                      "maxLength": 160,
+                      "default": "Welcome"
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "in",
+                    "direction": "input",
+                    "channel": "execution"
+                  },
+                  {
+                    "id": "finished",
+                    "direction": "output",
+                    "channel": "execution"
+                  }
+                ],
+                "consumes": [
+                  {
+                    "key": "demo:viewer",
+                    "type": {
+                      "kind": "reference",
+                      "target": "theatron:player"
+                    }
+                  }
+                ],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "managed",
+                  "thread": "server",
+                  "effect": "ephemeral",
+                  "contract": "theatron:audience",
+                  "maxInstances": 64
+                },
+                "constraints": [],
+                "presentation": {
+                  "label": "Welcome Display",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": [
+                    {
+                      "schema": "settings",
+                      "field": "message",
+                      "label": "Display text",
+                      "widget": "text"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "manifestSha256": "c1da0c72487240b8d4fced65a365606f86cac71bf729db955f17cb0926073f6c",
+          "artifactSha256": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA"
+        }
+      ]
+    },
+    {
+      "protocol": 1,
+      "sessionId": "00000000-0000-4000-8000-000000000000",
+      "extensions": [
+        {
+          "id": "demo:greeter",
+          "state": "blocked",
+          "reason": "provider_missing",
+          "manifest": {
+            "protocol": 1,
+            "id": "demo:greeter",
+            "version": "1.0.0",
+            "targets": [
+              "paper-1.21.4",
+              "paper-26.2"
+            ],
+            "modules": [
+              {
+                "id": "theatron:flow",
+                "version": "1.0.0"
+              },
+              {
+                "id": "theatron:audience",
+                "version": "1.0.0"
+              }
+            ],
+            "dependencies": [],
+            "entries": [
+              {
+                "id": "demo:greeter-arrival",
+                "revision": 1,
+                "family": "event",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": []
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "out",
+                    "direction": "output",
+                    "channel": "execution"
+                  }
+                ],
+                "consumes": [],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "occurrence",
+                  "thread": "server",
+                  "effect": "none",
+                  "contract": "theatron:flow",
+                  "maxInstances": 64
+                },
+                "constraints": [],
+                "presentation": {
+                  "label": "Arrival",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": []
+                }
+              },
+              {
+                "id": "demo:greeter-range",
+                "revision": 1,
+                "family": "condition",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": [
+                        {
+                          "key": "minimum",
+                          "schema": "count",
+                          "required": true
+                        },
+                        {
+                          "key": "maximum",
+                          "schema": "count",
+                          "required": true
+                        }
+                      ]
+                    },
+                    {
+                      "id": "count",
+                      "kind": "integer",
+                      "minimum": 0,
+                      "maximum": 100,
+                      "default": 1
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "result",
+                    "direction": "output",
+                    "channel": "condition",
+                    "type": {
+                      "kind": "boolean"
+                    }
+                  }
+                ],
+                "consumes": [],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "evaluation",
+                  "thread": "pure",
+                  "effect": "none",
+                  "contract": "theatron:flow",
+                  "maxInstances": 64
+                },
+                "constraints": [
+                  {
+                    "schema": "settings",
+                    "left": "minimum",
+                    "operator": "less-or-equal",
+                    "right": "maximum",
+                    "message": "Minimum must not exceed maximum"
+                  }
+                ],
+                "presentation": {
+                  "label": "Range",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": [
+                    {
+                      "schema": "settings",
+                      "field": "minimum",
+                      "label": "At least",
+                      "widget": "number"
+                    },
+                    {
+                      "schema": "settings",
+                      "field": "maximum",
+                      "label": "At most",
+                      "widget": "number"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "demo:greeter-message",
+                "revision": 1,
+                "family": "action",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": [
+                        {
+                          "key": "message",
+                          "schema": "text",
+                          "required": true
+                        }
+                      ]
+                    },
+                    {
+                      "id": "text",
+                      "kind": "string",
+                      "maxLength": 160,
+                      "default": "Welcome"
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "in",
+                    "direction": "input",
+                    "channel": "execution"
+                  },
+                  {
+                    "id": "out",
+                    "direction": "output",
+                    "channel": "execution"
+                  },
+                  {
+                    "id": "error",
+                    "direction": "output",
+                    "channel": "execution"
+                  }
+                ],
+                "consumes": [],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "action",
+                  "thread": "server",
+                  "effect": "ephemeral",
+                  "contract": "theatron:flow",
+                  "maxInstances": 64
+                },
+                "constraints": [],
+                "presentation": {
+                  "label": "Message",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": [
+                    {
+                      "schema": "settings",
+                      "field": "message",
+                      "label": "Message",
+                      "widget": "text"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "demo:greeter-greeting",
+                "revision": 1,
+                "family": "value",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": [
+                        {
+                          "key": "message",
+                          "schema": "text",
+                          "required": true
+                        }
+                      ]
+                    },
+                    {
+                      "id": "text",
+                      "kind": "string",
+                      "maxLength": 160,
+                      "default": "Welcome"
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "value",
+                    "direction": "output",
+                    "channel": "value",
+                    "type": {
+                      "kind": "string"
+                    }
+                  }
+                ],
+                "consumes": [],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "evaluation",
+                  "thread": "pure",
+                  "effect": "none",
+                  "contract": "theatron:flow",
+                  "maxInstances": 64
+                },
+                "constraints": [],
+                "presentation": {
+                  "label": "Greeting",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": [
+                    {
+                      "schema": "settings",
+                      "field": "message",
+                      "label": "Greeting",
+                      "widget": "text"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "demo:greeter-welcome-display",
+                "revision": 1,
+                "family": "behavior",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": [
+                        {
+                          "key": "message",
+                          "schema": "text",
+                          "required": true
+                        }
+                      ]
+                    },
+                    {
+                      "id": "text",
+                      "kind": "string",
+                      "maxLength": 160,
+                      "default": "Welcome"
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "in",
+                    "direction": "input",
+                    "channel": "execution"
+                  },
+                  {
+                    "id": "finished",
+                    "direction": "output",
+                    "channel": "execution"
+                  }
+                ],
+                "consumes": [
+                  {
+                    "key": "demo:viewer",
+                    "type": {
+                      "kind": "reference",
+                      "target": "theatron:player"
+                    }
+                  }
+                ],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "managed",
+                  "thread": "server",
+                  "effect": "ephemeral",
+                  "contract": "theatron:audience",
+                  "maxInstances": 64
+                },
+                "constraints": [],
+                "presentation": {
+                  "label": "Welcome Display",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": [
+                    {
+                      "schema": "settings",
+                      "field": "message",
+                      "label": "Display text",
+                      "widget": "text"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "manifestSha256": "f7ff4f71d525527e818b0a1a8c30adf7ac28128edcefc0a0e57c1c7b422e8823",
+          "artifactSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "providerIssues": [
+            {
+              "plugin": "Luck Perms",
+              "state": "missing"
+            }
+          ],
+          "skippedGraphs": [
+            "direct:component/story:welcome"
+          ]
+        }
+      ]
+    },
+    {
+      "protocol": 1,
+      "sessionId": "00000000-0000-4000-8000-000000000000",
+      "extensions": [
+        {
+          "id": "demo:greeter",
+          "state": "blocked",
+          "reason": "provider_missing",
+          "manifest": {
+            "protocol": 1,
+            "id": "demo:greeter",
+            "version": "1.0.0",
+            "targets": [
+              "paper-1.21.4",
+              "paper-26.2"
+            ],
+            "modules": [
+              {
+                "id": "theatron:flow",
+                "version": "1.0.0"
+              },
+              {
+                "id": "theatron:audience",
+                "version": "1.0.0"
+              }
+            ],
+            "dependencies": [],
+            "entries": [
+              {
+                "id": "demo:greeter-arrival",
+                "revision": 1,
+                "family": "event",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": []
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "out",
+                    "direction": "output",
+                    "channel": "execution"
+                  }
+                ],
+                "consumes": [],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "occurrence",
+                  "thread": "server",
+                  "effect": "none",
+                  "contract": "theatron:flow",
+                  "maxInstances": 64
+                },
+                "constraints": [],
+                "presentation": {
+                  "label": "Arrival",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": []
+                }
+              },
+              {
+                "id": "demo:greeter-range",
+                "revision": 1,
+                "family": "condition",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": [
+                        {
+                          "key": "minimum",
+                          "schema": "count",
+                          "required": true
+                        },
+                        {
+                          "key": "maximum",
+                          "schema": "count",
+                          "required": true
+                        }
+                      ]
+                    },
+                    {
+                      "id": "count",
+                      "kind": "integer",
+                      "minimum": 0,
+                      "maximum": 100,
+                      "default": 1
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "result",
+                    "direction": "output",
+                    "channel": "condition",
+                    "type": {
+                      "kind": "boolean"
+                    }
+                  }
+                ],
+                "consumes": [],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "evaluation",
+                  "thread": "pure",
+                  "effect": "none",
+                  "contract": "theatron:flow",
+                  "maxInstances": 64
+                },
+                "constraints": [
+                  {
+                    "schema": "settings",
+                    "left": "minimum",
+                    "operator": "less-or-equal",
+                    "right": "maximum",
+                    "message": "Minimum must not exceed maximum"
+                  }
+                ],
+                "presentation": {
+                  "label": "Range",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": [
+                    {
+                      "schema": "settings",
+                      "field": "minimum",
+                      "label": "At least",
+                      "widget": "number"
+                    },
+                    {
+                      "schema": "settings",
+                      "field": "maximum",
+                      "label": "At most",
+                      "widget": "number"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "demo:greeter-message",
+                "revision": 1,
+                "family": "action",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": [
+                        {
+                          "key": "message",
+                          "schema": "text",
+                          "required": true
+                        }
+                      ]
+                    },
+                    {
+                      "id": "text",
+                      "kind": "string",
+                      "maxLength": 160,
+                      "default": "Welcome"
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "in",
+                    "direction": "input",
+                    "channel": "execution"
+                  },
+                  {
+                    "id": "out",
+                    "direction": "output",
+                    "channel": "execution"
+                  },
+                  {
+                    "id": "error",
+                    "direction": "output",
+                    "channel": "execution"
+                  }
+                ],
+                "consumes": [],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "action",
+                  "thread": "server",
+                  "effect": "ephemeral",
+                  "contract": "theatron:flow",
+                  "maxInstances": 64
+                },
+                "constraints": [],
+                "presentation": {
+                  "label": "Message",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": [
+                    {
+                      "schema": "settings",
+                      "field": "message",
+                      "label": "Message",
+                      "widget": "text"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "demo:greeter-greeting",
+                "revision": 1,
+                "family": "value",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": [
+                        {
+                          "key": "message",
+                          "schema": "text",
+                          "required": true
+                        }
+                      ]
+                    },
+                    {
+                      "id": "text",
+                      "kind": "string",
+                      "maxLength": 160,
+                      "default": "Welcome"
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "value",
+                    "direction": "output",
+                    "channel": "value",
+                    "type": {
+                      "kind": "string"
+                    }
+                  }
+                ],
+                "consumes": [],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "evaluation",
+                  "thread": "pure",
+                  "effect": "none",
+                  "contract": "theatron:flow",
+                  "maxInstances": 64
+                },
+                "constraints": [],
+                "presentation": {
+                  "label": "Greeting",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": [
+                    {
+                      "schema": "settings",
+                      "field": "message",
+                      "label": "Greeting",
+                      "widget": "text"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "demo:greeter-welcome-display",
+                "revision": 1,
+                "family": "behavior",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": [
+                        {
+                          "key": "message",
+                          "schema": "text",
+                          "required": true
+                        }
+                      ]
+                    },
+                    {
+                      "id": "text",
+                      "kind": "string",
+                      "maxLength": 160,
+                      "default": "Welcome"
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "in",
+                    "direction": "input",
+                    "channel": "execution"
+                  },
+                  {
+                    "id": "finished",
+                    "direction": "output",
+                    "channel": "execution"
+                  }
+                ],
+                "consumes": [
+                  {
+                    "key": "demo:viewer",
+                    "type": {
+                      "kind": "reference",
+                      "target": "theatron:player"
+                    }
+                  }
+                ],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "managed",
+                  "thread": "server",
+                  "effect": "ephemeral",
+                  "contract": "theatron:audience",
+                  "maxInstances": 64
+                },
+                "constraints": [],
+                "presentation": {
+                  "label": "Welcome Display",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": [
+                    {
+                      "schema": "settings",
+                      "field": "message",
+                      "label": "Display text",
+                      "widget": "text"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "manifestSha256": "f7ff4f71d525527e818b0a1a8c30adf7ac28128edcefc0a0e57c1c7b422e8823",
+          "artifactSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+          "providerIssues": [
+            {
+              "plugin": "LuckPerms",
+              "state": "missing",
+              "required": "5.4..<6"
+            }
+          ],
+          "skippedGraphs": [
+            "../escape"
+          ]
+        }
+      ]
+    },
+    {
+      "protocol": 1,
+      "sessionId": "00000000-0000-4000-8000-000000000000",
+      "extensions": [
+        {
+          "id": "demo:welcome",
+          "state": "trusted",
+          "manifest": {
+            "protocol": 1,
+            "id": "demo:welcome",
+            "version": "1.0.0",
+            "targets": [
+              "paper-1.21.4",
+              "paper-26.2"
+            ],
+            "modules": [
+              {
+                "id": "theatron:flow",
+                "version": "1.0.0"
+              },
+              {
+                "id": "theatron:audience",
+                "version": "1.0.0"
+              }
+            ],
+            "dependencies": [],
+            "entries": [
+              {
+                "id": "demo:arrival",
+                "revision": 1,
+                "family": "event",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": []
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "out",
+                    "direction": "output",
+                    "channel": "execution"
+                  }
+                ],
+                "consumes": [],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "occurrence",
+                  "thread": "server",
+                  "effect": "none",
+                  "contract": "theatron:flow",
+                  "maxInstances": 64
+                },
+                "constraints": [],
+                "presentation": {
+                  "label": "Arrival",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": []
+                }
+              },
+              {
+                "id": "demo:range",
+                "revision": 1,
+                "family": "condition",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": [
+                        {
+                          "key": "minimum",
+                          "schema": "count",
+                          "required": true
+                        },
+                        {
+                          "key": "maximum",
+                          "schema": "count",
+                          "required": true
+                        }
+                      ]
+                    },
+                    {
+                      "id": "count",
+                      "kind": "integer",
+                      "minimum": 0,
+                      "maximum": 100,
+                      "default": 1
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "result",
+                    "direction": "output",
+                    "channel": "condition",
+                    "type": {
+                      "kind": "boolean"
+                    }
+                  }
+                ],
+                "consumes": [],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "evaluation",
+                  "thread": "pure",
+                  "effect": "none",
+                  "contract": "theatron:flow",
+                  "maxInstances": 64
+                },
+                "constraints": [
+                  {
+                    "schema": "settings",
+                    "left": "minimum",
+                    "operator": "less-or-equal",
+                    "right": "maximum",
+                    "message": "Minimum must not exceed maximum"
+                  }
+                ],
+                "presentation": {
+                  "label": "Range",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": [
+                    {
+                      "schema": "settings",
+                      "field": "minimum",
+                      "label": "At least",
+                      "widget": "number"
+                    },
+                    {
+                      "schema": "settings",
+                      "field": "maximum",
+                      "label": "At most",
+                      "widget": "number"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "demo:message",
+                "revision": 1,
+                "family": "action",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": [
+                        {
+                          "key": "message",
+                          "schema": "text",
+                          "required": true
+                        }
+                      ]
+                    },
+                    {
+                      "id": "text",
+                      "kind": "string",
+                      "maxLength": 160,
+                      "default": "Welcome"
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "in",
+                    "direction": "input",
+                    "channel": "execution"
+                  },
+                  {
+                    "id": "out",
+                    "direction": "output",
+                    "channel": "execution"
+                  },
+                  {
+                    "id": "error",
+                    "direction": "output",
+                    "channel": "execution"
+                  }
+                ],
+                "consumes": [],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "action",
+                  "thread": "server",
+                  "effect": "ephemeral",
+                  "contract": "theatron:flow",
+                  "maxInstances": 64
+                },
+                "constraints": [],
+                "presentation": {
+                  "label": "Message",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": [
+                    {
+                      "schema": "settings",
+                      "field": "message",
+                      "label": "Message",
+                      "widget": "text"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "demo:greeting",
+                "revision": 1,
+                "family": "value",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": [
+                        {
+                          "key": "message",
+                          "schema": "text",
+                          "required": true
+                        }
+                      ]
+                    },
+                    {
+                      "id": "text",
+                      "kind": "string",
+                      "maxLength": 160,
+                      "default": "Welcome"
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "value",
+                    "direction": "output",
+                    "channel": "value",
+                    "type": {
+                      "kind": "string"
+                    }
+                  }
+                ],
+                "consumes": [],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "evaluation",
+                  "thread": "pure",
+                  "effect": "none",
+                  "contract": "theatron:flow",
+                  "maxInstances": 64
+                },
+                "constraints": [],
+                "presentation": {
+                  "label": "Greeting",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": [
+                    {
+                      "schema": "settings",
+                      "field": "message",
+                      "label": "Greeting",
+                      "widget": "text"
+                    }
+                  ]
+                }
+              },
+              {
+                "id": "demo:welcome-display",
+                "revision": 1,
+                "family": "behavior",
+                "scopes": [
+                  "player"
+                ],
+                "configuration": {
+                  "root": "settings",
+                  "nodes": [
+                    {
+                      "id": "settings",
+                      "kind": "object",
+                      "fields": [
+                        {
+                          "key": "message",
+                          "schema": "text",
+                          "required": true
+                        }
+                      ]
+                    },
+                    {
+                      "id": "text",
+                      "kind": "string",
+                      "maxLength": 160,
+                      "default": "Welcome"
+                    }
+                  ]
+                },
+                "ports": [
+                  {
+                    "id": "in",
+                    "direction": "input",
+                    "channel": "execution"
+                  },
+                  {
+                    "id": "finished",
+                    "direction": "output",
+                    "channel": "execution"
+                  }
+                ],
+                "consumes": [
+                  {
+                    "key": "demo:viewer",
+                    "type": {
+                      "kind": "reference",
+                      "target": "theatron:player"
+                    }
+                  }
+                ],
+                "produces": [],
+                "lifecycle": {
+                  "mode": "managed",
+                  "thread": "server",
+                  "effect": "ephemeral",
+                  "contract": "theatron:audience",
+                  "maxInstances": 64
+                },
+                "constraints": [],
+                "presentation": {
+                  "label": "Welcome Display",
+                  "description": "Conformance example, not an executable built-in.",
+                  "controls": [
+                    {
+                      "schema": "settings",
+                      "field": "message",
+                      "label": "Display text",
+                      "widget": "text"
+                    }
+                  ]
+                }
+              }
+            ]
+          },
+          "manifestSha256": "c1da0c72487240b8d4fced65a365606f86cac71bf729db955f17cb0926073f6c",
+          "artifactSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+        }
+      ]
+    }
+  ]
+}

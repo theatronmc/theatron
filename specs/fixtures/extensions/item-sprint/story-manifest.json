@@ -1,0 +1,1162 @@
+{
+  "dependencies": [],
+  "entries": [
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "binding",
+                "required": true,
+                "schema": "bindingValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "bindingValue",
+            "kind": "reference",
+            "target": "theatron:external.boolean"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [],
+      "family": "condition",
+      "id": "theatron:story.external-boolean",
+      "lifecycle": {
+        "contract": "theatron:story-external",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "condition",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "binding",
+            "label": "External Value",
+            "schema": "settings",
+            "widget": "resource"
+          }
+        ],
+        "description": "",
+        "label": "External Boolean",
+        "ports": [
+          {
+            "label": "Current value",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "binding",
+                "required": true,
+                "schema": "bindingValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "bindingValue",
+            "kind": "reference",
+            "target": "theatron:external.integer"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [],
+      "family": "value",
+      "id": "theatron:story.external-integer",
+      "lifecycle": {
+        "contract": "theatron:story-external",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "integer"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "binding",
+            "label": "External Value",
+            "schema": "settings",
+            "widget": "resource"
+          }
+        ],
+        "description": "",
+        "label": "External Integer",
+        "ports": [
+          {
+            "label": "Current value",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "binding",
+                "required": true,
+                "schema": "bindingValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "bindingValue",
+            "kind": "reference",
+            "target": "theatron:external.decimal"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [],
+      "family": "value",
+      "id": "theatron:story.external-decimal",
+      "lifecycle": {
+        "contract": "theatron:story-external",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "decimal"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "binding",
+            "label": "External Value",
+            "schema": "settings",
+            "widget": "resource"
+          }
+        ],
+        "description": "",
+        "label": "External Decimal",
+        "ports": [
+          {
+            "label": "Current value",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "variable",
+                "required": true,
+                "schema": "variableValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "variableValue",
+            "kind": "reference",
+            "target": "theatron:variable.boolean"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [],
+      "family": "condition",
+      "id": "theatron:story.boolean",
+      "lifecycle": {
+        "contract": "theatron:story",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "condition",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "variable",
+            "label": "Variable",
+            "schema": "settings",
+            "widget": "resource"
+          }
+        ],
+        "description": "",
+        "label": "Boolean variable",
+        "ports": [
+          {
+            "label": "Current value",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "variable",
+                "required": true,
+                "schema": "variableValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "variableValue",
+            "kind": "reference",
+            "target": "theatron:variable.integer"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [],
+      "family": "value",
+      "id": "theatron:story.integer",
+      "lifecycle": {
+        "contract": "theatron:story",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "integer"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "variable",
+            "label": "Variable",
+            "schema": "settings",
+            "widget": "resource"
+          }
+        ],
+        "description": "",
+        "label": "Integer variable",
+        "ports": [
+          {
+            "label": "Current value",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "variable",
+                "required": true,
+                "schema": "variableValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "variableValue",
+            "kind": "reference",
+            "target": "theatron:variable.decimal"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [],
+      "family": "value",
+      "id": "theatron:story.decimal",
+      "lifecycle": {
+        "contract": "theatron:story",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "decimal"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "variable",
+            "label": "Variable",
+            "schema": "settings",
+            "widget": "resource"
+          }
+        ],
+        "description": "",
+        "label": "Decimal variable",
+        "ports": [
+          {
+            "label": "Current value",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "variable",
+                "required": true,
+                "schema": "variableValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "variableValue",
+            "kind": "reference",
+            "target": "theatron:variable.enum"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [],
+      "family": "value",
+      "id": "theatron:story.enum",
+      "lifecycle": {
+        "contract": "theatron:story",
+        "effect": "none",
+        "maxInstances": 64,
+        "mode": "evaluation",
+        "thread": "pure"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "direction": "output",
+          "id": "result",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "variable",
+            "label": "Variable",
+            "schema": "settings",
+            "widget": "resource"
+          }
+        ],
+        "description": "",
+        "label": "Enum variable",
+        "ports": [
+          {
+            "label": "Current value",
+            "port": "result"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "variable",
+                "required": true,
+                "schema": "variableValue"
+              },
+              {
+                "key": "value",
+                "required": false,
+                "schema": "valueValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "variableValue",
+            "kind": "reference",
+            "target": "theatron:variable.boolean"
+          },
+          {
+            "id": "valueValue",
+            "kind": "boolean"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:story.operand",
+          "type": {
+            "kind": "boolean"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:story.boolean-set",
+      "lifecycle": {
+        "contract": "theatron:story-writes",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "condition",
+          "context": "theatron:story.operand",
+          "direction": "input",
+          "id": "value",
+          "literalField": "value",
+          "type": {
+            "kind": "boolean"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "variable",
+            "label": "Variable",
+            "schema": "settings",
+            "widget": "resource"
+          },
+          {
+            "field": "value",
+            "label": "New value",
+            "schema": "settings",
+            "widget": "toggle"
+          }
+        ],
+        "description": "",
+        "label": "Set a Boolean variable",
+        "ports": [
+          {
+            "label": "New value",
+            "port": "value"
+          },
+          {
+            "label": "Change the variable",
+            "port": "in"
+          },
+          {
+            "label": "Value saved",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "variable",
+                "required": true,
+                "schema": "variableValue"
+              },
+              {
+                "key": "value",
+                "required": false,
+                "schema": "valueValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "variableValue",
+            "kind": "reference",
+            "target": "theatron:variable.integer"
+          },
+          {
+            "id": "valueValue",
+            "kind": "integer"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:story.operand",
+          "type": {
+            "kind": "integer"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:story.integer-set",
+      "lifecycle": {
+        "contract": "theatron:story-writes",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:story.operand",
+          "direction": "input",
+          "id": "value",
+          "literalField": "value",
+          "type": {
+            "kind": "integer"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "variable",
+            "label": "Variable",
+            "schema": "settings",
+            "widget": "resource"
+          },
+          {
+            "field": "value",
+            "label": "New value",
+            "schema": "settings",
+            "widget": "number"
+          }
+        ],
+        "description": "",
+        "label": "Set an Integer variable",
+        "ports": [
+          {
+            "label": "New value",
+            "port": "value"
+          },
+          {
+            "label": "Change the variable",
+            "port": "in"
+          },
+          {
+            "label": "Value saved",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "variable",
+                "required": true,
+                "schema": "variableValue"
+              },
+              {
+                "key": "value",
+                "required": false,
+                "schema": "valueValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "variableValue",
+            "kind": "reference",
+            "target": "theatron:variable.integer"
+          },
+          {
+            "id": "valueValue",
+            "kind": "integer"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:story.operand",
+          "type": {
+            "kind": "integer"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:story.integer-add",
+      "lifecycle": {
+        "contract": "theatron:story-writes",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:story.operand",
+          "direction": "input",
+          "id": "value",
+          "literalField": "value",
+          "type": {
+            "kind": "integer"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "variable",
+            "label": "Variable",
+            "schema": "settings",
+            "widget": "resource"
+          },
+          {
+            "field": "value",
+            "label": "Amount to add",
+            "schema": "settings",
+            "widget": "number"
+          }
+        ],
+        "description": "",
+        "label": "Add to an Integer variable",
+        "ports": [
+          {
+            "label": "Amount to add",
+            "port": "value"
+          },
+          {
+            "label": "Change the variable",
+            "port": "in"
+          },
+          {
+            "label": "Value saved",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "variable",
+                "required": true,
+                "schema": "variableValue"
+              },
+              {
+                "key": "value",
+                "required": false,
+                "schema": "valueValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "variableValue",
+            "kind": "reference",
+            "target": "theatron:variable.decimal"
+          },
+          {
+            "id": "valueValue",
+            "kind": "decimal"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:story.operand",
+          "type": {
+            "kind": "decimal"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:story.decimal-set",
+      "lifecycle": {
+        "contract": "theatron:story-writes",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:story.operand",
+          "direction": "input",
+          "id": "value",
+          "literalField": "value",
+          "type": {
+            "kind": "decimal"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "variable",
+            "label": "Variable",
+            "schema": "settings",
+            "widget": "resource"
+          },
+          {
+            "field": "value",
+            "label": "New value",
+            "schema": "settings",
+            "widget": "number"
+          }
+        ],
+        "description": "",
+        "label": "Set a Decimal variable",
+        "ports": [
+          {
+            "label": "New value",
+            "port": "value"
+          },
+          {
+            "label": "Change the variable",
+            "port": "in"
+          },
+          {
+            "label": "Value saved",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "variable",
+                "required": true,
+                "schema": "variableValue"
+              },
+              {
+                "key": "value",
+                "required": false,
+                "schema": "valueValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "variableValue",
+            "kind": "reference",
+            "target": "theatron:variable.decimal"
+          },
+          {
+            "id": "valueValue",
+            "kind": "decimal"
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:story.operand",
+          "type": {
+            "kind": "decimal"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:story.decimal-add",
+      "lifecycle": {
+        "contract": "theatron:story-writes",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:story.operand",
+          "direction": "input",
+          "id": "value",
+          "literalField": "value",
+          "type": {
+            "kind": "decimal"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "variable",
+            "label": "Variable",
+            "schema": "settings",
+            "widget": "resource"
+          },
+          {
+            "field": "value",
+            "label": "Amount to add",
+            "schema": "settings",
+            "widget": "number"
+          }
+        ],
+        "description": "",
+        "label": "Add to a Decimal variable",
+        "ports": [
+          {
+            "label": "Amount to add",
+            "port": "value"
+          },
+          {
+            "label": "Change the variable",
+            "port": "in"
+          },
+          {
+            "label": "Value saved",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    },
+    {
+      "configuration": {
+        "nodes": [
+          {
+            "fields": [
+              {
+                "key": "variable",
+                "required": true,
+                "schema": "variableValue"
+              },
+              {
+                "key": "value",
+                "required": false,
+                "schema": "valueValue"
+              }
+            ],
+            "id": "settings",
+            "kind": "object"
+          },
+          {
+            "id": "variableValue",
+            "kind": "reference",
+            "target": "theatron:variable.enum"
+          },
+          {
+            "id": "valueValue",
+            "kind": "string",
+            "maxLength": 160
+          }
+        ],
+        "root": "settings"
+      },
+      "constraints": [],
+      "consumes": [
+        {
+          "key": "theatron:story.operand",
+          "type": {
+            "kind": "string"
+          }
+        }
+      ],
+      "family": "action",
+      "id": "theatron:story.enum-set",
+      "lifecycle": {
+        "contract": "theatron:story-writes",
+        "effect": "at-most-once",
+        "maxInstances": 64,
+        "mode": "action",
+        "thread": "server"
+      },
+      "ports": [
+        {
+          "channel": "value",
+          "context": "theatron:story.operand",
+          "direction": "input",
+          "id": "value",
+          "literalField": "value",
+          "type": {
+            "kind": "string"
+          }
+        },
+        {
+          "channel": "execution",
+          "direction": "input",
+          "id": "in"
+        },
+        {
+          "channel": "execution",
+          "direction": "output",
+          "id": "out"
+        }
+      ],
+      "presentation": {
+        "controls": [
+          {
+            "field": "variable",
+            "label": "Variable",
+            "schema": "settings",
+            "widget": "resource"
+          },
+          {
+            "field": "value",
+            "label": "New value",
+            "schema": "settings",
+            "widget": "text"
+          }
+        ],
+        "description": "",
+        "label": "Set an Enum variable",
+        "ports": [
+          {
+            "label": "New value",
+            "port": "value"
+          },
+          {
+            "label": "Change the variable",
+            "port": "in"
+          },
+          {
+            "label": "Value saved",
+            "port": "out"
+          }
+        ]
+      },
+      "produces": [],
+      "revision": 1,
+      "scopes": [
+        "player",
+        "server"
+      ]
+    }
+  ],
+  "id": "theatron:story",
+  "modules": [
+    {
+      "id": "theatron:story",
+      "version": "1.0.0"
+    },
+    {
+      "id": "theatron:story-writes",
+      "version": "1.0.0"
+    },
+    {
+      "id": "theatron:story-external",
+      "version": "1.0.0"
+    }
+  ],
+  "protocol": 1,
+  "targets": [
+    "paper-1.21.4"
+  ],
+  "version": "7.0.1"
+}

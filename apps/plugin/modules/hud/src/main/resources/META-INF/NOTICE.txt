@@ -1,0 +1,7 @@
+Theatron HUD contains a clean integration and modified portions derived from an MIT-licensed
+upstream HUD engine, release 1.11.4.
+Pinned commit: 8e3a46dafb43920356a4507a7a73343d2e44b5f1
+Upstream code is Copyright (c) 2024-2025 toxicity188 and licensed under the MIT License.
+
+Substantial changes: Theatron module lifecycle, filesystem layout, command namespace,
+resource-pack contribution model, publication ownership and runtime integration.

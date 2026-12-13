@@ -1,0 +1,33 @@
+{
+  "draft": {
+    "resources": [
+      {
+        "key": "fixture:labels",
+        "kind": "fixture:opaque",
+        "schemaVersion": 1,
+        "labels": {
+          "it": "Presentation"
+        },
+        "body": {
+          "labels": [
+            "red",
+            "green"
+          ],
+          "nested": {
+            "labels": {
+              "primary": "ready"
+            }
+          },
+          "steps": [
+            {
+              "labels": "first"
+            }
+          ]
+        }
+      }
+    ],
+    "assets": []
+  },
+  "canonical": "{\"assets\":[],\"formatVersion\":1,\"requiredCapabilities\":[],\"resources\":[{\"body\":{\"labels\":[\"red\",\"green\"],\"nested\":{\"labels\":{\"primary\":\"ready\"}},\"steps\":[{\"labels\":\"first\"}]},\"key\":\"fixture:labels\",\"kind\":\"fixture:opaque\",\"schemaVersion\":1}]}",
+  "sha256": "c35fec36f5d8590e73afc71683d35c21300a7129d7a0dc135e19b6186638e794"
+}

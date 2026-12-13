@@ -1,0 +1,17 @@
+id: ui
+name: Theatron UI
+version: ${version}
+main: com.apeyron.theatron.module.ui.UiModule
+api: 1
+requires-modules: []
+soft-depends-modules: []
+requires-plugins: []
+soft-depends-plugins: [packetevents]
+requires-providers:
+  - capability: packetevents.api.v2
+    candidates: [packetevents]
+    recommended: packetevents
+provides: [ui, ui:prompt]
+minecraft-versions: ["${minecraftVersion}"]
+target: ${target}
+hot-unload: false

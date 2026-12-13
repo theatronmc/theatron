@@ -1,0 +1,25 @@
+id: regions
+name: Regions
+version: ${version}
+main: com.apeyron.theatron.module.regions.RegionsModule
+api: 1
+requires-modules: []
+soft-depends-modules: []
+requires-plugins: []
+soft-depends-plugins: [FastAsyncWorldEdit, WorldEdit, WorldGuard]
+requires-providers:
+  - capability: worldguard.api.v7
+    candidates: [WorldGuard]
+    recommended: WorldGuard
+  - capability: worldedit.api.v7
+    candidates: [FastAsyncWorldEdit, WorldEdit]
+    recommended: FastAsyncWorldEdit
+provides: [regions, region:polygon, region:policy, world, player, effects, teleport, inventory, gameplay, mob, particles, sound]
+extension-contracts:
+  - id: theatron:region-events
+    version: 1.0.0
+  - id: theatron:region-queries
+    version: 1.0.0
+minecraft-versions: ["${minecraftVersion}"]
+target: ${target}
+hot-unload: false

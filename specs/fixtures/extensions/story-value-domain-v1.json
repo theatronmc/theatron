@@ -1,0 +1,90 @@
+[
+  {
+    "value": "0",
+    "valid": true
+  },
+  {
+    "value": "-0",
+    "valid": true
+  },
+  {
+    "value": "1",
+    "valid": true
+  },
+  {
+    "value": "-1",
+    "valid": true
+  },
+  {
+    "value": "0.00000001",
+    "valid": true
+  },
+  {
+    "value": "-0.00000001",
+    "valid": true
+  },
+  {
+    "value": "999999999999999999.99999999",
+    "valid": true
+  },
+  {
+    "value": "-999999999999999999.99999999",
+    "valid": true
+  },
+  {
+    "value": "125.50",
+    "valid": true
+  },
+  {
+    "value": "1000000000000000000",
+    "valid": false
+  },
+  {
+    "value": "-1000000000000000000",
+    "valid": false
+  },
+  {
+    "value": "0.000000001",
+    "valid": false
+  },
+  {
+    "value": "1e3",
+    "valid": false
+  },
+  {
+    "value": "1e1000000000",
+    "valid": false
+  },
+  {
+    "value": "+1",
+    "valid": false
+  },
+  {
+    "value": "01",
+    "valid": false
+  },
+  {
+    "value": "1.",
+    "valid": false
+  },
+  {
+    "value": " 1",
+    "valid": false
+  },
+  {
+    "value": "1,5",
+    "valid": false
+  },
+  {
+    "value": "NaN",
+    "valid": false
+  },
+  {
+    "value": "Infinity",
+    "valid": false
+  },
+  {
+    "value": "",
+    "valid": false
+  }
+]

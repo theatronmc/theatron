@@ -1,0 +1,16 @@
+id: conversation
+name: Conversations
+version: ${version}
+main: com.apeyron.theatron.module.conversation.ConversationModule
+api: 1
+requires-modules: [ui]
+soft-depends-modules: []
+requires-plugins: []
+soft-depends-plugins: []
+provides: [conversation:branching-v1, conversation:story-text, conversation]
+minecraft-versions: ["${minecraftVersion}"]
+target: ${target}
+hot-unload: false
+extension-contracts:
+  - id: theatron:conversation-effects
+    version: 1.0.0

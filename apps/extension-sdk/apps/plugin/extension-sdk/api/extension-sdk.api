@@ -1,0 +1,354 @@
+public final class com/apeyron/theatron/extensions/sdk/DescriptorBuilder {
+	public final fun build ()Lcom/google/gson/JsonObject;
+	public final fun dependency (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun entry (Lcom/google/gson/JsonObject;)V
+	public final fun entry (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)V
+	public static synthetic fun entry$default (Lcom/apeyron/theatron/extensions/sdk/DescriptorBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;ILjava/lang/Object;)V
+	public final fun module (Ljava/lang/String;Ljava/lang/String;)V
+}
+
+public final class com/apeyron/theatron/extensions/sdk/DescriptorBuilderKt {
+	public static final fun extension (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lkotlin/jvm/functions/Function1;)Lcom/google/gson/JsonObject;
+}
+
+public final class com/apeyron/theatron/extensions/sdk/EntryBuilder {
+	public final fun atMost (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)V
+	public final fun boolean (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;Z)V
+	public static synthetic fun boolean$default (Lcom/apeyron/theatron/extensions/sdk/EntryBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Boolean;ZILjava/lang/Object;)V
+	public final fun boundedDecimal (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
+	public static synthetic fun boundedDecimal$default (Lcom/apeyron/theatron/extensions/sdk/EntryBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)V
+	public final fun boundedInteger (Ljava/lang/String;Ljava/lang/String;JJZ)V
+	public static synthetic fun boundedInteger$default (Lcom/apeyron/theatron/extensions/sdk/EntryBuilder;Ljava/lang/String;Ljava/lang/String;JJZILjava/lang/Object;)V
+	public final fun consumes (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/google/gson/JsonObject;)V
+	public static synthetic fun consumes$default (Lcom/apeyron/theatron/extensions/sdk/EntryBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/google/gson/JsonObject;ILjava/lang/Object;)V
+	public final fun decimal (Ljava/lang/String;Ljava/lang/String;Z)V
+	public static synthetic fun decimal$default (Lcom/apeyron/theatron/extensions/sdk/EntryBuilder;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)V
+	public final fun description (Ljava/lang/String;)V
+	public final fun effect (Ljava/lang/String;)V
+	public final fun enumChoice (Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;Z)V
+	public static synthetic fun enumChoice$default (Lcom/apeyron/theatron/extensions/sdk/EntryBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/util/Map;Ljava/lang/String;ZILjava/lang/Object;)V
+	public final fun integer (Ljava/lang/String;Ljava/lang/String;Z)V
+	public static synthetic fun integer$default (Lcom/apeyron/theatron/extensions/sdk/EntryBuilder;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)V
+	public final fun port (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/google/gson/JsonObject;)V
+	public static synthetic fun port$default (Lcom/apeyron/theatron/extensions/sdk/EntryBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/google/gson/JsonObject;ILjava/lang/Object;)V
+	public final fun produces (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/google/gson/JsonObject;)V
+	public static synthetic fun produces$default (Lcom/apeyron/theatron/extensions/sdk/EntryBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Lcom/google/gson/JsonObject;ILjava/lang/Object;)V
+	public final fun reference (Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;Z)V
+	public static synthetic fun reference$default (Lcom/apeyron/theatron/extensions/sdk/EntryBuilder;Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;ZILjava/lang/Object;)V
+	public final fun scopes ([Ljava/lang/String;)V
+	public final fun text (Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;Z)V
+	public static synthetic fun text$default (Lcom/apeyron/theatron/extensions/sdk/EntryBuilder;Ljava/lang/String;Ljava/lang/String;ILjava/lang/String;ZILjava/lang/Object;)V
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/ExtensionBlueprint {
+	public abstract fun describe (Ljava/lang/String;)Lcom/google/gson/JsonObject;
+	public abstract fun getRuntimeClass ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/extensions/sdk/host/ArtifactRequest {
+	public fun <init> (Ljava/nio/file/Path;Lcom/google/gson/JsonObject;)V
+	public final fun component1 ()Ljava/nio/file/Path;
+	public final fun component2 ()Lcom/google/gson/JsonObject;
+	public final fun copy (Ljava/nio/file/Path;Lcom/google/gson/JsonObject;)Lcom/apeyron/theatron/extensions/sdk/host/ArtifactRequest;
+	public static synthetic fun copy$default (Lcom/apeyron/theatron/extensions/sdk/host/ArtifactRequest;Ljava/nio/file/Path;Lcom/google/gson/JsonObject;ILjava/lang/Object;)Lcom/apeyron/theatron/extensions/sdk/host/ArtifactRequest;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getAdmittedRelease ()Lcom/google/gson/JsonObject;
+	public final fun getPath ()Ljava/nio/file/Path;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/host/InvocationJournal {
+	public abstract fun begin (Ljava/lang/String;Ljava/lang/String;)Ljava/util/concurrent/CompletionStage;
+	public abstract fun complete (Ljava/lang/String;Lcom/apeyron/theatron/extensions/sdk/runtime/ExecutionOutcome$Completed;Ljava/util/Map;)Ljava/util/concurrent/CompletionStage;
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/host/InvocationJournal$Admission {
+}
+
+public final class com/apeyron/theatron/extensions/sdk/host/InvocationJournal$Admission$Execute : com/apeyron/theatron/extensions/sdk/host/InvocationJournal$Admission {
+	public static final field INSTANCE Lcom/apeyron/theatron/extensions/sdk/host/InvocationJournal$Admission$Execute;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/extensions/sdk/host/InvocationJournal$Admission$Refuse : com/apeyron/theatron/extensions/sdk/host/InvocationJournal$Admission {
+	public static final field INSTANCE Lcom/apeyron/theatron/extensions/sdk/host/InvocationJournal$Admission$Refuse;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/extensions/sdk/host/InvocationJournal$Admission$Replay : com/apeyron/theatron/extensions/sdk/host/InvocationJournal$Admission {
+	public fun <init> (Lcom/apeyron/theatron/extensions/sdk/runtime/ExecutionOutcome$Completed;Ljava/util/Map;)V
+	public final fun getInputs ()Ljava/util/Map;
+	public final fun getOutcome ()Lcom/apeyron/theatron/extensions/sdk/runtime/ExecutionOutcome$Completed;
+}
+
+public final class com/apeyron/theatron/extensions/sdk/host/InvocationJournal$Admission$StopBranch : com/apeyron/theatron/extensions/sdk/host/InvocationJournal$Admission {
+	public static final field INSTANCE Lcom/apeyron/theatron/extensions/sdk/host/InvocationJournal$Admission$StopBranch;
+	public fun equals (Ljava/lang/Object;)Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/host/RuntimeGeneration : java/lang/AutoCloseable {
+	public abstract fun condition (Ljava/lang/String;Ljava/util/UUID;Lcom/google/gson/JsonObject;Ljava/util/Map;)Z
+	public abstract fun execute (Ljava/lang/String;Ljava/lang/String;Ljava/util/UUID;Lcom/google/gson/JsonObject;Ljava/util/Map;Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
+	public abstract fun getActive ()Z
+	public abstract fun getGeneration ()J
+	public abstract fun getInstanceCount ()I
+	public abstract fun getOwnedResources ()I
+	public abstract fun getPendingJobs ()I
+	public abstract fun getQueuedEvents ()I
+	public abstract fun getSubscriptionCount ()I
+	public abstract fun prepareGraph (Ljava/lang/String;Lcom/google/gson/JsonObject;)Lcom/apeyron/theatron/extensions/sdk/host/RuntimeGraphProgram;
+	public abstract fun retirePlayer (Ljava/util/UUID;)V
+	public abstract fun subscribe (Ljava/lang/String;Ljava/lang/String;Lcom/google/gson/JsonObject;Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
+	public abstract fun value (Ljava/lang/String;Ljava/util/UUID;Lcom/google/gson/JsonObject;Ljava/util/Map;)Lcom/apeyron/theatron/extensions/sdk/runtime/EntryValue;
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/host/RuntimeGraphProgram : java/lang/AutoCloseable {
+	public abstract fun activate ()V
+	public abstract fun getActive ()Z
+	public abstract fun getClosed ()Z
+	public abstract fun getOccurrenceCount ()I
+	public abstract fun invoke (Ljava/lang/String;Lcom/apeyron/theatron/extensions/sdk/runtime/EventOccurrence;Lcom/apeyron/theatron/extensions/sdk/host/InvocationJournal;)Ljava/util/concurrent/CompletionStage;
+	public static synthetic fun invoke$default (Lcom/apeyron/theatron/extensions/sdk/host/RuntimeGraphProgram;Ljava/lang/String;Lcom/apeyron/theatron/extensions/sdk/runtime/EventOccurrence;Lcom/apeyron/theatron/extensions/sdk/host/InvocationJournal;ILjava/lang/Object;)Ljava/util/concurrent/CompletionStage;
+	public abstract fun pause ()V
+	public abstract fun retirePlayer (Ljava/util/UUID;)V
+	public abstract fun stage ()V
+	public abstract fun stageForInvocation ()V
+	public abstract fun stageForInvocation (Ljava/util/function/BooleanSupplier;)V
+}
+
+public final class com/apeyron/theatron/extensions/sdk/host/RuntimeGraphProgram$DefaultImpls {
+	public static synthetic fun invoke$default (Lcom/apeyron/theatron/extensions/sdk/host/RuntimeGraphProgram;Ljava/lang/String;Lcom/apeyron/theatron/extensions/sdk/runtime/EventOccurrence;Lcom/apeyron/theatron/extensions/sdk/host/InvocationJournal;ILjava/lang/Object;)Ljava/util/concurrent/CompletionStage;
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/runtime/ActionExecutor {
+	public abstract fun execute (Lcom/apeyron/theatron/extensions/sdk/runtime/ExecutionContext;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/runtime/AtMostOnceModuleContract {
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/runtime/BehaviorExecutor {
+	public abstract fun run (Lcom/apeyron/theatron/extensions/sdk/runtime/ExecutionContext;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/runtime/ConditionExecutor {
+	public abstract fun evaluate (Lcom/apeyron/theatron/extensions/sdk/runtime/EvaluationContext;)Z
+}
+
+public final class com/apeyron/theatron/extensions/sdk/runtime/ContractKey {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Class;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun component3 ()Ljava/lang/Class;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;Ljava/lang/Class;)Lcom/apeyron/theatron/extensions/sdk/runtime/ContractKey;
+	public static synthetic fun copy$default (Lcom/apeyron/theatron/extensions/sdk/runtime/ContractKey;Ljava/lang/String;Ljava/lang/String;Ljava/lang/Class;ILjava/lang/Object;)Lcom/apeyron/theatron/extensions/sdk/runtime/ContractKey;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getId ()Ljava/lang/String;
+	public final fun getType ()Ljava/lang/Class;
+	public final fun getVersion ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/extensions/sdk/runtime/EffectInvocation {
+	public static final field INSTANCE Lcom/apeyron/theatron/extensions/sdk/runtime/EffectInvocation;
+	public static final fun capture ()Ljava/util/function/BooleanSupplier;
+	public static final fun captureScope ()Ljava/util/function/BooleanSupplier;
+	public final fun invoke (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+	public final fun invoke (Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;Lkotlin/jvm/functions/Function0;)Ljava/lang/Object;
+	public static final fun requireActive ()V
+}
+
+public final class com/apeyron/theatron/extensions/sdk/runtime/EffectOperation {
+	public fun <init> (Ljava/util/UUID;Ljava/util/concurrent/CompletionStage;)V
+	public final fun getCompletion ()Ljava/util/concurrent/CompletionStage;
+	public final fun getId ()Ljava/util/UUID;
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/runtime/EffectRequest {
+	public abstract fun playerId ()Ljava/util/UUID;
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/runtime/EntryRegistrar {
+	public abstract fun action (Ljava/lang/String;Lcom/apeyron/theatron/extensions/sdk/runtime/ActionExecutor;)V
+	public abstract fun behavior (Ljava/lang/String;Lcom/apeyron/theatron/extensions/sdk/runtime/BehaviorExecutor;)V
+	public abstract fun condition (Ljava/lang/String;Lcom/apeyron/theatron/extensions/sdk/runtime/ConditionExecutor;)V
+	public abstract fun event (Ljava/lang/String;Lcom/apeyron/theatron/extensions/sdk/runtime/EventExecutor;)V
+	public abstract fun value (Ljava/lang/String;Lcom/apeyron/theatron/extensions/sdk/runtime/ValueExecutor;)V
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/runtime/EntryValue {
+}
+
+public final class com/apeyron/theatron/extensions/sdk/runtime/EntryValue$BooleanValue : com/apeyron/theatron/extensions/sdk/runtime/EntryValue {
+	public fun <init> (Z)V
+	public final fun component1 ()Z
+	public final fun copy (Z)Lcom/apeyron/theatron/extensions/sdk/runtime/EntryValue$BooleanValue;
+	public static synthetic fun copy$default (Lcom/apeyron/theatron/extensions/sdk/runtime/EntryValue$BooleanValue;ZILjava/lang/Object;)Lcom/apeyron/theatron/extensions/sdk/runtime/EntryValue$BooleanValue;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Z
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/extensions/sdk/runtime/EntryValue$DecimalValue : com/apeyron/theatron/extensions/sdk/runtime/EntryValue {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/apeyron/theatron/extensions/sdk/runtime/EntryValue$DecimalValue;
+	public static synthetic fun copy$default (Lcom/apeyron/theatron/extensions/sdk/runtime/EntryValue$DecimalValue;Ljava/lang/String;ILjava/lang/Object;)Lcom/apeyron/theatron/extensions/sdk/runtime/EntryValue$DecimalValue;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/extensions/sdk/runtime/EntryValue$IntegerValue : com/apeyron/theatron/extensions/sdk/runtime/EntryValue {
+	public fun <init> (J)V
+	public final fun component1 ()J
+	public final fun copy (J)Lcom/apeyron/theatron/extensions/sdk/runtime/EntryValue$IntegerValue;
+	public static synthetic fun copy$default (Lcom/apeyron/theatron/extensions/sdk/runtime/EntryValue$IntegerValue;JILjava/lang/Object;)Lcom/apeyron/theatron/extensions/sdk/runtime/EntryValue$IntegerValue;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()J
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/extensions/sdk/runtime/EntryValue$ReferenceValue : com/apeyron/theatron/extensions/sdk/runtime/EntryValue {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/apeyron/theatron/extensions/sdk/runtime/EntryValue$ReferenceValue;
+	public static synthetic fun copy$default (Lcom/apeyron/theatron/extensions/sdk/runtime/EntryValue$ReferenceValue;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/apeyron/theatron/extensions/sdk/runtime/EntryValue$ReferenceValue;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getKey ()Ljava/lang/String;
+	public final fun getKind ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/extensions/sdk/runtime/EntryValue$StringValue : com/apeyron/theatron/extensions/sdk/runtime/EntryValue {
+	public fun <init> (Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;)Lcom/apeyron/theatron/extensions/sdk/runtime/EntryValue$StringValue;
+	public static synthetic fun copy$default (Lcom/apeyron/theatron/extensions/sdk/runtime/EntryValue$StringValue;Ljava/lang/String;ILjava/lang/Object;)Lcom/apeyron/theatron/extensions/sdk/runtime/EntryValue$StringValue;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getValue ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/extensions/sdk/runtime/EntryValue$StructuredValue : com/apeyron/theatron/extensions/sdk/runtime/EntryValue {
+	public fun <init> (Ljava/lang/String;Lcom/google/gson/JsonElement;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getTypeId ()Ljava/lang/String;
+	public final fun getValue ()Lcom/google/gson/JsonElement;
+	public fun hashCode ()I
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/runtime/EvaluationContext {
+	public abstract fun configuration ()Lcom/google/gson/JsonObject;
+	public abstract fun getGeneration ()J
+	public abstract fun getPlayerId ()Ljava/util/UUID;
+	public abstract fun getReads ()Lcom/apeyron/theatron/extensions/sdk/runtime/ReadOnlyModuleContracts;
+	public abstract fun getValues ()Ljava/util/Map;
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/runtime/EventExecutor {
+	public abstract fun subscribe (Lcom/apeyron/theatron/extensions/sdk/runtime/SubscriptionContext;Lkotlin/jvm/functions/Function1;)Ljava/lang/AutoCloseable;
+}
+
+public final class com/apeyron/theatron/extensions/sdk/runtime/EventOccurrence {
+	public fun <init> (Ljava/util/UUID;Ljava/lang/String;Ljava/util/Map;)V
+	public final fun getOutput ()Ljava/lang/String;
+	public final fun getPlayerId ()Ljava/util/UUID;
+	public final fun getValues ()Ljava/util/Map;
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/runtime/ExecutionContext : com/apeyron/theatron/extensions/sdk/runtime/EvaluationContext {
+	public abstract fun awaitCompletion (Ljava/util/concurrent/CompletionStage;Lkotlin/coroutines/Continuation;)Ljava/lang/Object;
+	public abstract fun emit (Ljava/lang/String;Ljava/util/Map;)V
+	public static synthetic fun emit$default (Lcom/apeyron/theatron/extensions/sdk/runtime/ExecutionContext;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)V
+	public abstract fun getContracts ()Lcom/apeyron/theatron/extensions/sdk/runtime/ModuleContracts;
+	public abstract fun own (Ljava/lang/AutoCloseable;)V
+	public abstract fun pauseTicks (JLkotlin/coroutines/Continuation;)Ljava/lang/Object;
+}
+
+public final class com/apeyron/theatron/extensions/sdk/runtime/ExecutionContext$DefaultImpls {
+	public static synthetic fun emit$default (Lcom/apeyron/theatron/extensions/sdk/runtime/ExecutionContext;Ljava/lang/String;Ljava/util/Map;ILjava/lang/Object;)V
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/runtime/ExecutionOutcome {
+}
+
+public final class com/apeyron/theatron/extensions/sdk/runtime/ExecutionOutcome$Completed : com/apeyron/theatron/extensions/sdk/runtime/ExecutionOutcome {
+	public fun <init> (Ljava/lang/String;Ljava/util/Map;)V
+	public synthetic fun <init> (Ljava/lang/String;Ljava/util/Map;ILkotlin/jvm/internal/DefaultConstructorMarker;)V
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getOutput ()Ljava/lang/String;
+	public final fun getValues ()Ljava/util/Map;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/extensions/sdk/runtime/ExecutionOutcome$Failed : com/apeyron/theatron/extensions/sdk/runtime/ExecutionOutcome {
+	public fun <init> (Ljava/lang/String;Ljava/lang/String;)V
+	public final fun component1 ()Ljava/lang/String;
+	public final fun component2 ()Ljava/lang/String;
+	public final fun copy (Ljava/lang/String;Ljava/lang/String;)Lcom/apeyron/theatron/extensions/sdk/runtime/ExecutionOutcome$Failed;
+	public static synthetic fun copy$default (Lcom/apeyron/theatron/extensions/sdk/runtime/ExecutionOutcome$Failed;Ljava/lang/String;Ljava/lang/String;ILjava/lang/Object;)Lcom/apeyron/theatron/extensions/sdk/runtime/ExecutionOutcome$Failed;
+	public fun equals (Ljava/lang/Object;)Z
+	public final fun getCode ()Ljava/lang/String;
+	public final fun getMessage ()Ljava/lang/String;
+	public fun hashCode ()I
+	public fun toString ()Ljava/lang/String;
+}
+
+public final class com/apeyron/theatron/extensions/sdk/runtime/InvocationCause {
+	public static final field INSTANCE Lcom/apeyron/theatron/extensions/sdk/runtime/InvocationCause;
+	public static final fun current ()Ljava/lang/Object;
+	public static final fun replace (Ljava/lang/Object;)Ljava/lang/Object;
+	public static final fun within (Ljava/lang/Object;Ljava/util/function/Supplier;)Ljava/lang/Object;
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/runtime/LifecycleContext {
+	public abstract fun getLogger ()Ljava/util/logging/Logger;
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/runtime/ModuleContracts {
+	public abstract fun require (Lcom/apeyron/theatron/extensions/sdk/runtime/ContractKey;)Ljava/lang/Object;
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/runtime/ReadOnlyModuleContract {
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/runtime/ReadOnlyModuleContracts {
+	public abstract fun require (Lcom/apeyron/theatron/extensions/sdk/runtime/ContractKey;)Lcom/apeyron/theatron/extensions/sdk/runtime/ReadOnlyModuleContract;
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/runtime/RuntimeExtension {
+	public fun initialize (Lcom/apeyron/theatron/extensions/sdk/runtime/LifecycleContext;)V
+	public abstract fun register (Lcom/apeyron/theatron/extensions/sdk/runtime/EntryRegistrar;)V
+	public fun shutdown (Lcom/apeyron/theatron/extensions/sdk/runtime/LifecycleContext;)V
+}
+
+public final class com/apeyron/theatron/extensions/sdk/runtime/RuntimeExtensionKt {
+	public static final field EXTENSION_RUNTIME_ABI I
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/runtime/SubscriptionContext {
+	public abstract fun configuration ()Lcom/google/gson/JsonObject;
+	public abstract fun getContracts ()Lcom/apeyron/theatron/extensions/sdk/runtime/ModuleContracts;
+	public abstract fun getGeneration ()J
+}
+
+public abstract interface class com/apeyron/theatron/extensions/sdk/runtime/ValueExecutor {
+	public abstract fun evaluate (Lcom/apeyron/theatron/extensions/sdk/runtime/EvaluationContext;)Lcom/apeyron/theatron/extensions/sdk/runtime/EntryValue;
+}
+

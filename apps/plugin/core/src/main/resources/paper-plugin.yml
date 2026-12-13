@@ -1,0 +1,41 @@
+name: Theatron
+version: '${version}'
+main: com.apeyron.theatron.plugin.TheatronPlugin
+api-version: '${apiVersion}'
+description: Theatron Paper plugin.
+authors:
+  - Apeyron
+
+dependencies:
+  server:
+    Citizens:
+      load: BEFORE
+      required: false
+      join-classpath: false
+    FastAsyncWorldEdit:
+      load: BEFORE
+      required: false
+      join-classpath: false
+    WorldEdit:
+      load: BEFORE
+      required: false
+      join-classpath: false
+    WorldGuard:
+      load: BEFORE
+      required: false
+      join-classpath: false
+    LuckPerms:
+      load: BEFORE
+      required: false
+      join-classpath: false
+
+permissions:
+  theatron.admin:
+    description: Link this server to Theatron, unlink it, and manage modules.
+    default: op
+  theatron.command.give:
+    description: Grant an active custom item to an online player.
+    default: op
+  theatron.command.inventory:
+    description: Open the custom item catalogue and take items from it.
+    default: op

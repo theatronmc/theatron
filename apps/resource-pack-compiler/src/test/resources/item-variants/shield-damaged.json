@@ -1,0 +1,1 @@
+{"model":{"type":"minecraft:range_dispatch","entries":[{"model":{"type":"minecraft:model","model":"theatron:item/buckler/damaged_0"},"threshold":0.5}],"fallback":{"type":"minecraft:model","model":"theatron:item/buckler"},"property":"minecraft:damage","normalize":true}}

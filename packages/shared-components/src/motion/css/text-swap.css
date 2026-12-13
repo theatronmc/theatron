@@ -1,0 +1,75 @@
+/* Text states swap (04-text-states-swap.md) and Text swap soft (34-text-swap-soft.md). */
+:root {
+  --text-swap-dur: var(--duration-quick);
+  --text-swap-translate-y: var(--distance-micro);
+  --text-swap-blur: var(--blur-small);
+  --text-swap-ease: var(--ease-in-out);
+
+  --text-soft-dur: 200ms; /* the whole cross-blur, out and in together */
+  --text-soft-blur: var(--blur-small);
+  --text-soft-ease: var(--ease-in-out);
+  --text-soft-resize-dur: 240ms; /* the width, so neighbours glide to their new place */
+  --text-soft-resize-ease: var(--ease-smooth-out);
+}
+
+.t-text-swap {
+  display: inline-block;
+  transform: translateY(0);
+  filter: none;
+  opacity: 1;
+  transition:
+    transform var(--text-swap-dur) var(--text-swap-ease),
+    filter    var(--text-swap-dur) var(--text-swap-ease),
+    opacity   var(--text-swap-dur) var(--text-swap-ease);
+}
+.t-text-swap.is-exit {
+  will-change: transform, filter, opacity;
+  transform: translateY(calc(var(--text-swap-translate-y) * -1));
+  filter: blur(var(--text-swap-blur));
+  opacity: 0;
+}
+.t-text-swap.is-enter-start {
+  will-change: transform, filter, opacity;
+  transform: translateY(var(--text-swap-translate-y));
+  filter: blur(var(--text-swap-blur));
+  opacity: 0;
+  transition: none;
+}
+
+/* Both texts share one grid cell, so they cross-blur in place; the cell's width eases between them.
+   Right-aligned values set `--text-soft-align: end` so both texts share the right edge. */
+.t-text-soft {
+  display: inline-grid;
+  justify-items: var(--text-soft-align, start);
+  transition: width var(--text-soft-resize-dur) var(--text-soft-resize-ease);
+}
+.t-text-soft > span {
+  grid-area: 1 / 1;
+  white-space: pre;
+  transition:
+    filter  var(--text-soft-dur) var(--text-soft-ease),
+    opacity var(--text-soft-dur) var(--text-soft-ease);
+}
+/* Text that wraps over more than one line cannot be pinned to one line's width: it cross-fades in
+   normal flow instead (`is-multiline`, set by TextSwap). */
+.t-text-soft.is-multiline > span {
+  white-space: normal;
+}
+.t-text-soft-new {
+  opacity: 0;
+  filter: blur(var(--text-soft-blur));
+}
+.t-text-soft.is-swapping .t-text-soft-old {
+  opacity: 0;
+  filter: blur(var(--text-soft-blur));
+}
+.t-text-soft.is-swapping .t-text-soft-new {
+  opacity: 1;
+  filter: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .t-text-swap { transition: none !important; }
+  .t-text-soft,
+  .t-text-soft > span { transition: none !important; }
+}

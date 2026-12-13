@@ -1,0 +1,22 @@
+/*
+ * THE TRANSITION VOCABULARY — transitions.dev snippets (ADR-0158), one file per transition, wired
+ * to the shared motion scale declared in `styles.css`. Screens never write `t-*` classes by hand:
+ * they use the React primitives in `src/motion/`, which own these classes and their state hooks.
+ * `styles.css` imports this file into the components layer, so a Tailwind utility beats any rule here.
+ */
+@import "./presence.css";
+@import "./collapsible.css";
+@import "./text-swap.css";
+@import "./text-morph.css";
+@import "./icon-swap.css";
+@import "./skeleton-reveal.css";
+@import "./error-shake.css";
+@import "./number-subtle.css";
+@import "./number-pop.css";
+@import "./notification-badge.css";
+@import "./success-check.css";
+@import "./texts-reveal.css";
+@import "./page-slide.css";
+@import "./sliding-indicator.css";
+@import "./checkbox-check.css";
+@import "./toggle.css";

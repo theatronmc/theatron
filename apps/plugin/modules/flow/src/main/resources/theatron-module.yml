@@ -1,0 +1,25 @@
+id: flow
+name: Flow
+version: ${version}
+main: com.apeyron.theatron.module.flow.FlowModule
+api: 1
+requires-modules: [regions]
+soft-depends-modules: [quest]
+requires-plugins: []
+provides: [flow:branching-v1, flow, flow:gameplay-events, command, flow:objective-sequence, flow:npc-left-click, flow:npc-damaged, flow:npc-proximity]
+minecraft-versions: ["${minecraftVersion}"]
+target: ${target}
+hot-unload: true
+extension-contracts:
+  - id: theatron:player-queries
+    version: 2.1.0
+  - id: theatron:player-effects
+    version: 5.0.0
+  - id: theatron:player-healing
+    version: 1.0.0
+  - id: theatron:flow
+    version: 1.0.0
+  - id: theatron:block-events
+    version: 2.1.0
+  - id: theatron:flow-events
+    version: 1.0.0

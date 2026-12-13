@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "baseUrl": ".",
+    "lib": ["ESNext"],
+    "types": ["node", "bun"],
+    "paths": {
+      "engine/*": ["./src/*"],
+      "@apeyron-engineering/shared-types": ["../../packages/shared-types/src/index.ts"],
+      "@apeyron-engineering/shared-types/*": ["../../packages/shared-types/src/*"]
+    }
+  },
+  "include": ["src/**/*.ts"]
+}

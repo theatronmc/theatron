@@ -1,0 +1,630 @@
+{
+  "condition": {
+    "op": "and",
+    "conditions": [
+      {
+        "op": "gte",
+        "left": {
+          "kind": "variable",
+          "variableKey": "story:score"
+        },
+        "right": {
+          "kind": "literal",
+          "value": 5
+        }
+      },
+      {
+        "op": "not",
+        "condition": {
+          "op": "eq",
+          "left": {
+            "kind": "variable",
+            "variableKey": "story:phase"
+          },
+          "right": {
+            "kind": "literal",
+            "value": "locked"
+          }
+        }
+      },
+      {
+        "op": "or",
+        "conditions": [
+          {
+            "op": "eq",
+            "left": {
+              "kind": "variable",
+              "variableKey": "story:flag"
+            },
+            "right": {
+              "kind": "literal",
+              "value": true
+            }
+          },
+          {
+            "op": "gte",
+            "left": {
+              "kind": "external",
+              "externalKey": "external:price"
+            },
+            "right": {
+              "kind": "literal",
+              "value": "1.5"
+            }
+          }
+        ]
+      }
+    ]
+  },
+  "variables": [
+    {
+      "key": "story:score",
+      "type": "integer"
+    },
+    {
+      "key": "story:phase",
+      "type": "enum"
+    },
+    {
+      "key": "story:flag",
+      "type": "boolean"
+    }
+  ],
+  "externals": [
+    {
+      "key": "external:price",
+      "type": "decimal"
+    }
+  ],
+  "graph": {
+    "protocol": 1,
+    "scope": "player",
+    "nodes": [
+      {
+        "id": "start",
+        "entryId": "theatron:logic.called",
+        "revision": 1,
+        "configuration": {}
+      },
+      {
+        "id": "yes",
+        "entryId": "theatron:player.message",
+        "revision": 1,
+        "configuration": {
+          "message": "Accepted"
+        }
+      },
+      {
+        "id": "no",
+        "entryId": "theatron:player.message",
+        "revision": 1,
+        "configuration": {
+          "message": "Rejected"
+        }
+      },
+      {
+        "id": "predicate0",
+        "entryId": "theatron:logic.compare_decimal",
+        "revision": 1,
+        "configuration": {
+          "operator": "gte",
+          "right": "1.5"
+        }
+      },
+      {
+        "id": "predicate1",
+        "entryId": "theatron:story.external-decimal",
+        "revision": 1,
+        "configuration": {
+          "binding": {
+            "kind": "theatron:external.decimal",
+            "key": "external:price"
+          }
+        }
+      },
+      {
+        "id": "predicate2",
+        "entryId": "theatron:logic.branch",
+        "revision": 1,
+        "configuration": {}
+      },
+      {
+        "id": "predicate3",
+        "entryId": "theatron:story.boolean",
+        "revision": 1,
+        "configuration": {
+          "variable": {
+            "kind": "theatron:variable.boolean",
+            "key": "story:flag"
+          }
+        }
+      },
+      {
+        "id": "predicate4",
+        "entryId": "theatron:logic.branch",
+        "revision": 1,
+        "configuration": {}
+      },
+      {
+        "id": "predicate5",
+        "entryId": "theatron:logic.compare_string",
+        "revision": 1,
+        "configuration": {
+          "operator": "eq",
+          "right": "locked"
+        }
+      },
+      {
+        "id": "predicate6",
+        "entryId": "theatron:story.enum",
+        "revision": 1,
+        "configuration": {
+          "variable": {
+            "kind": "theatron:variable.enum",
+            "key": "story:phase"
+          }
+        }
+      },
+      {
+        "id": "predicate7",
+        "entryId": "theatron:logic.branch",
+        "revision": 1,
+        "configuration": {}
+      },
+      {
+        "id": "predicate8",
+        "entryId": "theatron:logic.compare_integer",
+        "revision": 1,
+        "configuration": {
+          "operator": "gte",
+          "right": 5
+        }
+      },
+      {
+        "id": "predicate9",
+        "entryId": "theatron:story.integer",
+        "revision": 1,
+        "configuration": {
+          "variable": {
+            "kind": "theatron:variable.integer",
+            "key": "story:score"
+          }
+        }
+      },
+      {
+        "id": "predicate10",
+        "entryId": "theatron:logic.branch",
+        "revision": 1,
+        "configuration": {}
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "node": "predicate1",
+          "port": "result"
+        },
+        "to": {
+          "node": "predicate0",
+          "port": "left"
+        }
+      },
+      {
+        "from": {
+          "node": "predicate0",
+          "port": "result"
+        },
+        "to": {
+          "node": "predicate2",
+          "port": "value"
+        }
+      },
+      {
+        "from": {
+          "node": "predicate2",
+          "port": "yes"
+        },
+        "to": {
+          "node": "yes",
+          "port": "in"
+        }
+      },
+      {
+        "from": {
+          "node": "predicate2",
+          "port": "no"
+        },
+        "to": {
+          "node": "no",
+          "port": "in"
+        }
+      },
+      {
+        "from": {
+          "node": "predicate3",
+          "port": "result"
+        },
+        "to": {
+          "node": "predicate4",
+          "port": "value"
+        }
+      },
+      {
+        "from": {
+          "node": "predicate4",
+          "port": "yes"
+        },
+        "to": {
+          "node": "yes",
+          "port": "in"
+        }
+      },
+      {
+        "from": {
+          "node": "predicate4",
+          "port": "no"
+        },
+        "to": {
+          "node": "predicate2",
+          "port": "in"
+        }
+      },
+      {
+        "from": {
+          "node": "predicate6",
+          "port": "result"
+        },
+        "to": {
+          "node": "predicate5",
+          "port": "left"
+        }
+      },
+      {
+        "from": {
+          "node": "predicate5",
+          "port": "result"
+        },
+        "to": {
+          "node": "predicate7",
+          "port": "value"
+        }
+      },
+      {
+        "from": {
+          "node": "predicate7",
+          "port": "yes"
+        },
+        "to": {
+          "node": "no",
+          "port": "in"
+        }
+      },
+      {
+        "from": {
+          "node": "predicate7",
+          "port": "no"
+        },
+        "to": {
+          "node": "predicate4",
+          "port": "in"
+        }
+      },
+      {
+        "from": {
+          "node": "predicate9",
+          "port": "result"
+        },
+        "to": {
+          "node": "predicate8",
+          "port": "left"
+        }
+      },
+      {
+        "from": {
+          "node": "predicate8",
+          "port": "result"
+        },
+        "to": {
+          "node": "predicate10",
+          "port": "value"
+        }
+      },
+      {
+        "from": {
+          "node": "predicate10",
+          "port": "yes"
+        },
+        "to": {
+          "node": "predicate7",
+          "port": "in"
+        }
+      },
+      {
+        "from": {
+          "node": "predicate10",
+          "port": "no"
+        },
+        "to": {
+          "node": "no",
+          "port": "in"
+        }
+      },
+      {
+        "from": {
+          "node": "start",
+          "port": "out"
+        },
+        "to": {
+          "node": "predicate10",
+          "port": "in"
+        }
+      }
+    ]
+  },
+  "compiled": {
+    "protocol": 1,
+    "scope": "player",
+    "executionOrder": [
+      "start",
+      "predicate10",
+      "predicate7",
+      "predicate4",
+      "predicate2",
+      "no",
+      "yes"
+    ],
+    "nodes": [
+      {
+        "id": "no",
+        "entryId": "theatron:player.message",
+        "revision": 1,
+        "configuration": {
+          "message": "Rejected"
+        },
+        "entrySha256": "60e3dc86c162a15bd677f4b5ffab2a7786071c1dba49b79ab1ba1e949d3b3341",
+        "execution": [],
+        "inputs": []
+      },
+      {
+        "id": "predicate0",
+        "entryId": "theatron:logic.compare_decimal",
+        "revision": 1,
+        "configuration": {
+          "operator": "gte",
+          "right": "1.5"
+        },
+        "entrySha256": "4ee496a558b481db30af7633de566efd184802bcf4c9f493dd9e90a8d8f0cc01",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:logic.compare_left",
+            "node": "predicate1",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "predicate1",
+        "entryId": "theatron:story.external-decimal",
+        "revision": 1,
+        "configuration": {
+          "binding": {
+            "kind": "theatron:external.decimal",
+            "key": "external:price"
+          }
+        },
+        "entrySha256": "9f2a2687d088ea64c66ef300427393cb3da45e7bf2a45ab20a618955ef66752e",
+        "execution": [],
+        "inputs": []
+      },
+      {
+        "id": "predicate10",
+        "entryId": "theatron:logic.branch",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "163ad4dd50bdd672da8a40767d3fec20ab24a8193509f06acb744956b953f62c",
+        "execution": [
+          {
+            "output": "no",
+            "node": "no",
+            "input": "in"
+          },
+          {
+            "output": "yes",
+            "node": "predicate7",
+            "input": "in"
+          }
+        ],
+        "inputs": [
+          {
+            "context": "theatron:logic.value",
+            "node": "predicate8",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "predicate2",
+        "entryId": "theatron:logic.branch",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "163ad4dd50bdd672da8a40767d3fec20ab24a8193509f06acb744956b953f62c",
+        "execution": [
+          {
+            "output": "no",
+            "node": "no",
+            "input": "in"
+          },
+          {
+            "output": "yes",
+            "node": "yes",
+            "input": "in"
+          }
+        ],
+        "inputs": [
+          {
+            "context": "theatron:logic.value",
+            "node": "predicate0",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "predicate3",
+        "entryId": "theatron:story.boolean",
+        "revision": 1,
+        "configuration": {
+          "variable": {
+            "kind": "theatron:variable.boolean",
+            "key": "story:flag"
+          }
+        },
+        "entrySha256": "84bdfb353fc4aaf36e0a006eb5106585118a2b3df1ee90d8921ed9447292da23",
+        "execution": [],
+        "inputs": []
+      },
+      {
+        "id": "predicate4",
+        "entryId": "theatron:logic.branch",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "163ad4dd50bdd672da8a40767d3fec20ab24a8193509f06acb744956b953f62c",
+        "execution": [
+          {
+            "output": "no",
+            "node": "predicate2",
+            "input": "in"
+          },
+          {
+            "output": "yes",
+            "node": "yes",
+            "input": "in"
+          }
+        ],
+        "inputs": [
+          {
+            "context": "theatron:logic.value",
+            "node": "predicate3",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "predicate5",
+        "entryId": "theatron:logic.compare_string",
+        "revision": 1,
+        "configuration": {
+          "operator": "eq",
+          "right": "locked"
+        },
+        "entrySha256": "c42fd7ef8aeca23b49bb6b2ccae1eac02cada5db9bf184c295941551be19248a",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:logic.compare_left",
+            "node": "predicate6",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "predicate6",
+        "entryId": "theatron:story.enum",
+        "revision": 1,
+        "configuration": {
+          "variable": {
+            "kind": "theatron:variable.enum",
+            "key": "story:phase"
+          }
+        },
+        "entrySha256": "57e226c549a0b0ffb3eee9c951826dc44853fb2fc239f0b83a288ea7a08f0922",
+        "execution": [],
+        "inputs": []
+      },
+      {
+        "id": "predicate7",
+        "entryId": "theatron:logic.branch",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "163ad4dd50bdd672da8a40767d3fec20ab24a8193509f06acb744956b953f62c",
+        "execution": [
+          {
+            "output": "no",
+            "node": "predicate4",
+            "input": "in"
+          },
+          {
+            "output": "yes",
+            "node": "no",
+            "input": "in"
+          }
+        ],
+        "inputs": [
+          {
+            "context": "theatron:logic.value",
+            "node": "predicate5",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "predicate8",
+        "entryId": "theatron:logic.compare_integer",
+        "revision": 1,
+        "configuration": {
+          "operator": "gte",
+          "right": 5
+        },
+        "entrySha256": "a658e60aebbf73f5f2a1980a3048e07ee4a641f7c8ce55025dafeb2a2b4fe31c",
+        "execution": [],
+        "inputs": [
+          {
+            "context": "theatron:logic.compare_left",
+            "node": "predicate9",
+            "output": "result"
+          }
+        ]
+      },
+      {
+        "id": "predicate9",
+        "entryId": "theatron:story.integer",
+        "revision": 1,
+        "configuration": {
+          "variable": {
+            "kind": "theatron:variable.integer",
+            "key": "story:score"
+          }
+        },
+        "entrySha256": "7c77e3202c0b6d67e3b919895b3405b5bece69336bdf9fd06a24cf419134e5a9",
+        "execution": [],
+        "inputs": []
+      },
+      {
+        "id": "start",
+        "entryId": "theatron:logic.called",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "e30f3594bc90d84b8a591cbb0c719facaa5b34beafbf260a706720b7207ccae1",
+        "execution": [
+          {
+            "output": "out",
+            "node": "predicate10",
+            "input": "in"
+          }
+        ],
+        "inputs": []
+      },
+      {
+        "id": "yes",
+        "entryId": "theatron:player.message",
+        "revision": 1,
+        "configuration": {
+          "message": "Accepted"
+        },
+        "entrySha256": "60e3dc86c162a15bd677f4b5ffab2a7786071c1dba49b79ab1ba1e949d3b3341",
+        "execution": [],
+        "inputs": []
+      }
+    ]
+  }
+}

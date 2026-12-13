@@ -1,0 +1,17 @@
+id: permissions
+name: Permissions
+version: ${version}
+main: com.apeyron.theatron.module.permissions.PermissionsModule
+api: 1
+requires-modules: []
+soft-depends-modules: []
+requires-plugins: []
+soft-depends-plugins: [LuckPerms]
+requires-providers:
+  - capability: luckperms.api.v5
+    candidates: [LuckPerms]
+    recommended: LuckPerms
+provides: [permissions]
+minecraft-versions: ["${minecraftVersion}"]
+target: ${target}
+hot-unload: true

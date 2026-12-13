@@ -1,0 +1,131 @@
+{
+  "dependencyLock": {
+    "protocol": 1,
+    "target": "paper-1.21.4",
+    "roots": [
+      "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+    ],
+    "releases": [
+      {
+        "releaseId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+        "extensionId": "example:story",
+        "version": "1.0.0",
+        "manifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "artifactSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      }
+    ],
+    "modules": [
+      {
+        "id": "theatron:flow",
+        "version": "1.0.0"
+      }
+    ]
+  },
+  "compiledGraph": {
+    "protocol": 1,
+    "scope": "player",
+    "executionOrder": [
+      "join",
+      "message"
+    ],
+    "nodes": [
+      {
+        "id": "join",
+        "entryId": "example:join",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "execution": [
+          {
+            "output": "next",
+            "node": "message",
+            "input": "in"
+          }
+        ],
+        "inputs": []
+      },
+      {
+        "id": "message",
+        "entryId": "example:message",
+        "revision": 1,
+        "configuration": {},
+        "entrySha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+        "execution": [],
+        "inputs": []
+      }
+    ]
+  },
+  "publicationLock": {
+    "protocol": 1,
+    "runtimeAbi": 7,
+    "dependencyLock": {
+      "protocol": 1,
+      "target": "paper-1.21.4",
+      "roots": [
+        "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa"
+      ],
+      "releases": [
+        {
+          "releaseId": "aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa",
+          "extensionId": "example:story",
+          "version": "1.0.0",
+          "manifestSha256": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "artifactSha256": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+        }
+      ],
+      "modules": [
+        {
+          "id": "theatron:flow",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "resources": [
+      {
+        "kind": "theatron:variable",
+        "key": "story:progress",
+        "sha256": "eeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeeee"
+      }
+    ],
+    "lockSha256": "4874962a834c3eed23c9f267a77aa71957c77f6fe4e62afe5d77cc0af78c7001"
+  },
+  "publishedGraph": {
+    "protocol": 1,
+    "lockSha256": "4874962a834c3eed23c9f267a77aa71957c77f6fe4e62afe5d77cc0af78c7001",
+    "graphSha256": "8659f0281ef14f351c46db6e9e5ba67633b59a82c7dbcc981070e08121ac4a34",
+    "compiled": {
+      "protocol": 1,
+      "scope": "player",
+      "executionOrder": [
+        "join",
+        "message"
+      ],
+      "nodes": [
+        {
+          "id": "join",
+          "entryId": "example:join",
+          "revision": 1,
+          "configuration": {},
+          "entrySha256": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "execution": [
+            {
+              "output": "next",
+              "node": "message",
+              "input": "in"
+            }
+          ],
+          "inputs": []
+        },
+        {
+          "id": "message",
+          "entryId": "example:message",
+          "revision": 1,
+          "configuration": {},
+          "entrySha256": "dddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd",
+          "execution": [],
+          "inputs": []
+        }
+      ]
+    }
+  }
+}

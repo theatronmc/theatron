@@ -1,0 +1,533 @@
+# Theatron plugin — dependency pin manifest (ADR-0042)
+#
+# What this build's capability providers are, declared with the code and reviewed in the diff — NOT
+# ad-hoc local jars or CI variables (same principle as the committed `targets.json`, ADR-0068).
+# The CI publish job runs `scripts/plugin/mirror/sync-dependencies.ts`, which for every pin ensures the
+# artifact is on the PRIVATE mirror and emits the `PLUGIN_DEPENDENCIES` the catalog row carries; the
+# plugin then fetches each one through the server-token-guarded presigned URL (ADR-0039).
+# A server in `local-development` mode (linked to a development engine over loopback) installs these
+# pins straight from the checkout instead: edit a pin, put its jar on that engine's object store
+# under its key, relink, and the plugin provisions it.
+#
+# Shape — `dependencies:` is a map of exact supported Minecraft version to a list of pins:
+#
+#   dependencies:
+#     "*":
+#       - name: Dynmap            # the provider's Bukkit plugin name
+#         version: "3.8"          # a label; the sha256 is the real pin
+#         source: "https://mirror.example/Dynmap-3.8.jar"   # HTTPS = CI fetches + verifies + mirrors
+#         sha256: "<64-hex>"      # MUST match the bytes; the plugin verifies it before installing
+#         required: true
+#     "1.21.4":
+#       - name: Citizens
+#         version: "2.0.37"
+#         source: manual          # redistribution-restricted: a human uploads it to the mirror once
+#         sha256: "<64-hex>"      #   at provider/citizens/citizens-2.0.37.jar (CI fails if absent)
+#         required: true
+#
+# `source` is either an HTTPS URL (Apache/LGPL — Dynmap, Vault — that CI may mirror) or the literal
+# `manual` (redistribution-restricted — Citizens, CoinsEngine — that CI may NOT fetch; place it on
+# the mirror by hand). The mirror key is `provider/<name-lowercased>/<name-lowercased>-<version>.jar`
+# by default, or an explicit `key:` (must live under provider/).
+#
+# PER-MINECRAFT is not optional for NMS plugins. Citizens ships a DIFFERENT jar per Minecraft patch
+# (its NMS adapter is version-exact: `v1_21_R3` for 1.21.4 and a dedicated 26.2 adapter),
+# and the wrong build DISABLES itself on boot. So a per-patch provider MUST be pinned under the exact
+# MC key (never `*`), with the build encoded in the version/key. Providers whose API spans releases
+# are still repeated per certified lane, so a future Minecraft version never inherits old bytes.
+
+dependencies:
+  "1.21.4":
+    - name: Dynmap
+      version: "3.8"
+      providesCapabilities: [dynmap.api.v3]
+      source: manual          # Apache — could be an https mirror url instead; kept manual for now
+      key: "provider/dynmap/Dynmap-3.8-spigot.jar"
+      sha256: "4771dbe8cbb3ec6a3ee080141361de6d822eac55b55aad7c9e5de031423a6dd7"
+      required: true
+    - name: packetevents
+      version: "2.13.0"
+      providesCapabilities: [packetevents.api.v2]
+      source: "https://github.com/retrooper/packetevents/releases/download/v2.13.0/packetevents-spigot-2.13.0.jar"
+      key: "provider/packetevents/packetevents-spigot-2.13.0.jar"
+      sha256: "6d9ece0d87ee727a79a20b7ffbd432021609c6f52bafcb654fc2d3e9b6f064c5"
+      required: true
+
+    # Citizens is PER-PATCH: 1.21.4 needs build 3760 (adapter v1_21_R3). A 26.2 runtime row must use
+    # Citizens 2.0.44 (b4263) with its 26.2 adapter and an independently verified jar; never reuse this pin.
+    - name: Citizens
+      version: "2.0.37-b3760"
+      providesCapabilities: [citizens.api.v2]
+      source: manual          # redistribution-restricted — placed on the private mirror by hand
+      key: "provider/citizens/Citizens-2.0.37-b3760.jar"
+      sha256: "28221e8fe7c2fe13b25f8644d659695351ab017c028617d39f62c7b42a90a6a5"
+      required: true
+    - name: FastAsyncWorldEdit
+      version: "2.15.4"
+      providesCapabilities: [worldedit.api.v7]
+      source: "https://cdn.modrinth.com/data/z4HZZnLr/versions/5TOYHuQr/FastAsyncWorldEdit-Paper-2.15.4.jar"
+      provenance: "IntellectualSites FAWE stable release distributed through its verified Modrinth project"
+      license: "GPL-3.0-only"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/fastasyncworldedit/FastAsyncWorldEdit-Paper-2.15.4.jar"
+      sha256: "bbb1875e823ca01591bd23427e86f490e17cd82fe769dcb7e82a955dd8371acc"
+      required: true
+    - name: WorldGuard
+      version: "7.0.13"
+      providesCapabilities: [worldguard.api.v7]
+      source: "https://cdn.modrinth.com/data/DKY9btbd/versions/f9NoeotB/worldguard-bukkit-7.0.13-dist.jar"
+      provenance: "EngineHub WorldGuard release distributed through its verified Modrinth project"
+      license: "LGPL-3.0-or-later"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/worldguard/worldguard-bukkit-7.0.13-dist.jar"
+      sha256: "73b43a46aefc76514b90994532ea18bfd6d92e7bc5dcabbef9049a71778b21b5"
+      required: true
+    - name: LuckPerms
+      version: "5.5.53"
+      providesCapabilities: [luckperms.api.v5]
+      source: "https://cdn.modrinth.com/data/Vebnzrzj/versions/MBSY8toc/LuckPerms-Bukkit-5.5.53.jar"
+      provenance: "LuckPerms official Modrinth project release"
+      license: "MIT"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/luckperms/LuckPerms-Bukkit-5.5.53.jar"
+      sha256: "fc8d4eccbf11c1e844af4527f018bbfde90c1866a9aba1bf880173a8e644cd59"
+      required: true
+
+  # Sprint 178 (ADR-0134): one complete lock per stable lane from 1.21.6. Bytes shared with a
+  # sibling lane (PacketEvents, FAWE, LuckPerms, Dynmap) are still pinned here explicitly, so a
+  # lane never inherits a neighbour's jar by accident, but a jar that carries the adapters of several
+  # lanes is pinned for all of them (fewer mirror objects): Citizens b4138 for 1.21.6–1.21.11,
+  # b4263 for 26.x, WorldGuard 7.0.15 for 1.21.10–1.21.11.
+  #
+  # NEVER Citizens b4237 (incident 2026-10-17): that build put the megavex scoreboard library in
+  # Paper's library classloader, which cannot see plugin classes, so with ViaVersion present (the
+  # Bedrock Provider Sets' adapter) Citizens hits NoClassDefFoundError on `Via.getAPI()` and disables
+  # itself. #4238 reverted it; b4263 loads the library relocated into Citizens' own classloader.
+  # A Citizens pick must list no `net.megavex:*` under plugin.yml `libraries:`.
+  "1.21.6":
+    - name: Dynmap
+      version: "3.8"
+      providesCapabilities: [dynmap.api.v3]
+      source: manual          # Apache — the same 3.8 spigot jar the 1.21.4 lane certifies
+      key: "provider/dynmap/Dynmap-3.8-spigot.jar"
+      sha256: "4771dbe8cbb3ec6a3ee080141361de6d822eac55b55aad7c9e5de031423a6dd7"
+      required: true
+    - name: packetevents
+      version: "2.13.0"
+      providesCapabilities: [packetevents.api.v2]
+      source: "https://github.com/retrooper/packetevents/releases/download/v2.13.0/packetevents-spigot-2.13.0.jar"
+      key: "provider/packetevents/packetevents-spigot-2.13.0.jar"
+      sha256: "6d9ece0d87ee727a79a20b7ffbd432021609c6f52bafcb654fc2d3e9b6f064c5"
+      required: true
+    - name: Citizens
+      version: "2.0.41-b4138"
+      providesCapabilities: [citizens.api.v2]
+      source: manual          # ci.citizensnpcs.co/job/Citizens2/4138 — adapters v1_21_R5/R6/R7 (1.21.6–1.21.11); mirrored by hand
+      key: "provider/citizens/Citizens-2.0.41-b4138.jar"
+      sha256: "dd1bff69eb2339a459e56b21aed0810919b40a14a9561577264e3ff94cef9158"
+      required: true
+    - name: FastAsyncWorldEdit
+      version: "2.15.4"
+      providesCapabilities: [worldedit.api.v7]
+      source: "https://cdn.modrinth.com/data/z4HZZnLr/versions/5TOYHuQr/FastAsyncWorldEdit-Paper-2.15.4.jar"
+      provenance: "IntellectualSites FAWE stable release distributed through its verified Modrinth project"
+      license: "GPL-3.0-only"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/fastasyncworldedit/FastAsyncWorldEdit-Paper-2.15.4.jar"
+      sha256: "bbb1875e823ca01591bd23427e86f490e17cd82fe769dcb7e82a955dd8371acc"
+      required: true
+    - name: WorldGuard
+      version: "7.0.14"
+      providesCapabilities: [worldguard.api.v7]
+      source: "https://cdn.modrinth.com/data/DKY9btbd/versions/PO4MKx7e/worldguard-bukkit-7.0.14-dist.jar"
+      provenance: "EngineHub WorldGuard release distributed through its verified Modrinth project"
+      license: "LGPL-3.0-or-later"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/worldguard/worldguard-bukkit-7.0.14-dist.jar"
+      sha256: "707255ab71069cda98dd1217ed1f16f88f3e40505e16416794f32d0e2666ebd3"
+      required: true
+    - name: LuckPerms
+      version: "5.5.53"
+      providesCapabilities: [luckperms.api.v5]
+      source: "https://cdn.modrinth.com/data/Vebnzrzj/versions/MBSY8toc/LuckPerms-Bukkit-5.5.53.jar"
+      provenance: "LuckPerms official Modrinth project release"
+      license: "MIT"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/luckperms/LuckPerms-Bukkit-5.5.53.jar"
+      sha256: "fc8d4eccbf11c1e844af4527f018bbfde90c1866a9aba1bf880173a8e644cd59"
+      required: true
+
+  "1.21.7":
+    - name: Dynmap
+      version: "3.8"
+      providesCapabilities: [dynmap.api.v3]
+      source: manual          # Apache — the same 3.8 spigot jar the 1.21.4 lane certifies
+      key: "provider/dynmap/Dynmap-3.8-spigot.jar"
+      sha256: "4771dbe8cbb3ec6a3ee080141361de6d822eac55b55aad7c9e5de031423a6dd7"
+      required: true
+    - name: packetevents
+      version: "2.13.0"
+      providesCapabilities: [packetevents.api.v2]
+      source: "https://github.com/retrooper/packetevents/releases/download/v2.13.0/packetevents-spigot-2.13.0.jar"
+      key: "provider/packetevents/packetevents-spigot-2.13.0.jar"
+      sha256: "6d9ece0d87ee727a79a20b7ffbd432021609c6f52bafcb654fc2d3e9b6f064c5"
+      required: true
+    - name: Citizens
+      version: "2.0.41-b4138"
+      providesCapabilities: [citizens.api.v2]
+      source: manual          # ci.citizensnpcs.co/job/Citizens2/4138 — adapters v1_21_R5/R6/R7 (1.21.6–1.21.11); mirrored by hand
+      key: "provider/citizens/Citizens-2.0.41-b4138.jar"
+      sha256: "dd1bff69eb2339a459e56b21aed0810919b40a14a9561577264e3ff94cef9158"
+      required: true
+    - name: FastAsyncWorldEdit
+      version: "2.15.4"
+      providesCapabilities: [worldedit.api.v7]
+      source: "https://cdn.modrinth.com/data/z4HZZnLr/versions/5TOYHuQr/FastAsyncWorldEdit-Paper-2.15.4.jar"
+      provenance: "IntellectualSites FAWE stable release distributed through its verified Modrinth project"
+      license: "GPL-3.0-only"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/fastasyncworldedit/FastAsyncWorldEdit-Paper-2.15.4.jar"
+      sha256: "bbb1875e823ca01591bd23427e86f490e17cd82fe769dcb7e82a955dd8371acc"
+      required: true
+    - name: WorldGuard
+      version: "7.0.14"
+      providesCapabilities: [worldguard.api.v7]
+      source: "https://cdn.modrinth.com/data/DKY9btbd/versions/PO4MKx7e/worldguard-bukkit-7.0.14-dist.jar"
+      provenance: "EngineHub WorldGuard release distributed through its verified Modrinth project"
+      license: "LGPL-3.0-or-later"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/worldguard/worldguard-bukkit-7.0.14-dist.jar"
+      sha256: "707255ab71069cda98dd1217ed1f16f88f3e40505e16416794f32d0e2666ebd3"
+      required: true
+    - name: LuckPerms
+      version: "5.5.53"
+      providesCapabilities: [luckperms.api.v5]
+      source: "https://cdn.modrinth.com/data/Vebnzrzj/versions/MBSY8toc/LuckPerms-Bukkit-5.5.53.jar"
+      provenance: "LuckPerms official Modrinth project release"
+      license: "MIT"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/luckperms/LuckPerms-Bukkit-5.5.53.jar"
+      sha256: "fc8d4eccbf11c1e844af4527f018bbfde90c1866a9aba1bf880173a8e644cd59"
+      required: true
+
+  "1.21.8":
+    - name: Dynmap
+      version: "3.8"
+      providesCapabilities: [dynmap.api.v3]
+      source: manual          # Apache — the same 3.8 spigot jar the 1.21.4 lane certifies
+      key: "provider/dynmap/Dynmap-3.8-spigot.jar"
+      sha256: "4771dbe8cbb3ec6a3ee080141361de6d822eac55b55aad7c9e5de031423a6dd7"
+      required: true
+    - name: packetevents
+      version: "2.13.0"
+      providesCapabilities: [packetevents.api.v2]
+      source: "https://github.com/retrooper/packetevents/releases/download/v2.13.0/packetevents-spigot-2.13.0.jar"
+      key: "provider/packetevents/packetevents-spigot-2.13.0.jar"
+      sha256: "6d9ece0d87ee727a79a20b7ffbd432021609c6f52bafcb654fc2d3e9b6f064c5"
+      required: true
+    - name: Citizens
+      version: "2.0.41-b4138"
+      providesCapabilities: [citizens.api.v2]
+      source: manual          # ci.citizensnpcs.co/job/Citizens2/4138 — adapters v1_21_R5/R6/R7 (1.21.6–1.21.11); mirrored by hand
+      key: "provider/citizens/Citizens-2.0.41-b4138.jar"
+      sha256: "dd1bff69eb2339a459e56b21aed0810919b40a14a9561577264e3ff94cef9158"
+      required: true
+    - name: FastAsyncWorldEdit
+      version: "2.15.4"
+      providesCapabilities: [worldedit.api.v7]
+      source: "https://cdn.modrinth.com/data/z4HZZnLr/versions/5TOYHuQr/FastAsyncWorldEdit-Paper-2.15.4.jar"
+      provenance: "IntellectualSites FAWE stable release distributed through its verified Modrinth project"
+      license: "GPL-3.0-only"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/fastasyncworldedit/FastAsyncWorldEdit-Paper-2.15.4.jar"
+      sha256: "bbb1875e823ca01591bd23427e86f490e17cd82fe769dcb7e82a955dd8371acc"
+      required: true
+    - name: WorldGuard
+      version: "7.0.14"
+      providesCapabilities: [worldguard.api.v7]
+      source: "https://cdn.modrinth.com/data/DKY9btbd/versions/PO4MKx7e/worldguard-bukkit-7.0.14-dist.jar"
+      provenance: "EngineHub WorldGuard release distributed through its verified Modrinth project"
+      license: "LGPL-3.0-or-later"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/worldguard/worldguard-bukkit-7.0.14-dist.jar"
+      sha256: "707255ab71069cda98dd1217ed1f16f88f3e40505e16416794f32d0e2666ebd3"
+      required: true
+    - name: LuckPerms
+      version: "5.5.53"
+      providesCapabilities: [luckperms.api.v5]
+      source: "https://cdn.modrinth.com/data/Vebnzrzj/versions/MBSY8toc/LuckPerms-Bukkit-5.5.53.jar"
+      provenance: "LuckPerms official Modrinth project release"
+      license: "MIT"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/luckperms/LuckPerms-Bukkit-5.5.53.jar"
+      sha256: "fc8d4eccbf11c1e844af4527f018bbfde90c1866a9aba1bf880173a8e644cd59"
+      required: true
+
+  "1.21.10":
+    - name: Dynmap
+      version: "3.8"
+      providesCapabilities: [dynmap.api.v3]
+      source: manual          # Apache — the same 3.8 spigot jar the 1.21.4 lane certifies
+      key: "provider/dynmap/Dynmap-3.8-spigot.jar"
+      sha256: "4771dbe8cbb3ec6a3ee080141361de6d822eac55b55aad7c9e5de031423a6dd7"
+      required: true
+    - name: packetevents
+      version: "2.13.0"
+      providesCapabilities: [packetevents.api.v2]
+      source: "https://github.com/retrooper/packetevents/releases/download/v2.13.0/packetevents-spigot-2.13.0.jar"
+      key: "provider/packetevents/packetevents-spigot-2.13.0.jar"
+      sha256: "6d9ece0d87ee727a79a20b7ffbd432021609c6f52bafcb654fc2d3e9b6f064c5"
+      required: true
+    - name: Citizens
+      version: "2.0.41-b4138"
+      providesCapabilities: [citizens.api.v2]
+      source: manual          # ci.citizensnpcs.co/job/Citizens2/4138 — adapters v1_21_R5/R6/R7 (1.21.6–1.21.11); mirrored by hand
+      key: "provider/citizens/Citizens-2.0.41-b4138.jar"
+      sha256: "dd1bff69eb2339a459e56b21aed0810919b40a14a9561577264e3ff94cef9158"
+      required: true
+    - name: FastAsyncWorldEdit
+      version: "2.15.4"
+      providesCapabilities: [worldedit.api.v7]
+      source: "https://cdn.modrinth.com/data/z4HZZnLr/versions/5TOYHuQr/FastAsyncWorldEdit-Paper-2.15.4.jar"
+      provenance: "IntellectualSites FAWE stable release distributed through its verified Modrinth project"
+      license: "GPL-3.0-only"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/fastasyncworldedit/FastAsyncWorldEdit-Paper-2.15.4.jar"
+      sha256: "bbb1875e823ca01591bd23427e86f490e17cd82fe769dcb7e82a955dd8371acc"
+      required: true
+    - name: WorldGuard
+      version: "7.0.15"
+      providesCapabilities: [worldguard.api.v7]
+      source: "https://cdn.modrinth.com/data/DKY9btbd/versions/WaElxvDz/worldguard-bukkit-7.0.15.jar"
+      provenance: "EngineHub WorldGuard release distributed through its verified Modrinth project"
+      license: "LGPL-3.0-or-later"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/worldguard/worldguard-bukkit-7.0.15.jar"
+      sha256: "82109263128cb2232fd0e987f8f8bfa145f6a071c5fa92cf3d221922af863c74"
+      required: true
+    - name: LuckPerms
+      version: "5.5.53"
+      providesCapabilities: [luckperms.api.v5]
+      source: "https://cdn.modrinth.com/data/Vebnzrzj/versions/MBSY8toc/LuckPerms-Bukkit-5.5.53.jar"
+      provenance: "LuckPerms official Modrinth project release"
+      license: "MIT"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/luckperms/LuckPerms-Bukkit-5.5.53.jar"
+      sha256: "fc8d4eccbf11c1e844af4527f018bbfde90c1866a9aba1bf880173a8e644cd59"
+      required: true
+
+  "1.21.11":
+    - name: Dynmap
+      version: "3.8"
+      providesCapabilities: [dynmap.api.v3]
+      source: manual          # Apache — the same 3.8 spigot jar the 1.21.4 lane certifies
+      key: "provider/dynmap/Dynmap-3.8-spigot.jar"
+      sha256: "4771dbe8cbb3ec6a3ee080141361de6d822eac55b55aad7c9e5de031423a6dd7"
+      required: true
+    - name: packetevents
+      version: "2.13.0"
+      providesCapabilities: [packetevents.api.v2]
+      source: "https://github.com/retrooper/packetevents/releases/download/v2.13.0/packetevents-spigot-2.13.0.jar"
+      key: "provider/packetevents/packetevents-spigot-2.13.0.jar"
+      sha256: "6d9ece0d87ee727a79a20b7ffbd432021609c6f52bafcb654fc2d3e9b6f064c5"
+      required: true
+    - name: Citizens
+      version: "2.0.41-b4138"
+      providesCapabilities: [citizens.api.v2]
+      source: manual          # ci.citizensnpcs.co/job/Citizens2/4138 — adapters v1_21_R5/R6/R7 (1.21.6–1.21.11); mirrored by hand
+      key: "provider/citizens/Citizens-2.0.41-b4138.jar"
+      sha256: "dd1bff69eb2339a459e56b21aed0810919b40a14a9561577264e3ff94cef9158"
+      required: true
+    - name: FastAsyncWorldEdit
+      version: "2.15.4"
+      providesCapabilities: [worldedit.api.v7]
+      source: "https://cdn.modrinth.com/data/z4HZZnLr/versions/5TOYHuQr/FastAsyncWorldEdit-Paper-2.15.4.jar"
+      provenance: "IntellectualSites FAWE stable release distributed through its verified Modrinth project"
+      license: "GPL-3.0-only"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/fastasyncworldedit/FastAsyncWorldEdit-Paper-2.15.4.jar"
+      sha256: "bbb1875e823ca01591bd23427e86f490e17cd82fe769dcb7e82a955dd8371acc"
+      required: true
+    - name: WorldGuard
+      version: "7.0.15"
+      providesCapabilities: [worldguard.api.v7]
+      source: "https://cdn.modrinth.com/data/DKY9btbd/versions/WaElxvDz/worldguard-bukkit-7.0.15.jar"
+      provenance: "EngineHub WorldGuard release distributed through its verified Modrinth project"
+      license: "LGPL-3.0-or-later"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/worldguard/worldguard-bukkit-7.0.15.jar"
+      sha256: "82109263128cb2232fd0e987f8f8bfa145f6a071c5fa92cf3d221922af863c74"
+      required: true
+    - name: LuckPerms
+      version: "5.5.53"
+      providesCapabilities: [luckperms.api.v5]
+      source: "https://cdn.modrinth.com/data/Vebnzrzj/versions/MBSY8toc/LuckPerms-Bukkit-5.5.53.jar"
+      provenance: "LuckPerms official Modrinth project release"
+      license: "MIT"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/luckperms/LuckPerms-Bukkit-5.5.53.jar"
+      sha256: "fc8d4eccbf11c1e844af4527f018bbfde90c1866a9aba1bf880173a8e644cd59"
+      required: true
+
+  "26.1.2":
+    - name: Dynmap
+      version: "3.9-SNAPSHOT-Dev"
+      providesCapabilities: [dynmap.api.v3]
+      source: manual          # the 26.1.x dev build the 26.2 lane also certifies
+      key: "provider/dynmap/Dynmap-3.9-SNAPSHOT-26.1-2_spigot.jar"
+      sha256: "d86d47fbbc6f6e9d3925002fd7faaf26393b2045dc25beaa32c1d8b43582f589"
+      required: true
+    - name: packetevents
+      version: "2.13.0"
+      providesCapabilities: [packetevents.api.v2]
+      source: "https://github.com/retrooper/packetevents/releases/download/v2.13.0/packetevents-spigot-2.13.0.jar"
+      key: "provider/packetevents/packetevents-spigot-2.13.0.jar"
+      sha256: "6d9ece0d87ee727a79a20b7ffbd432021609c6f52bafcb654fc2d3e9b6f064c5"
+      required: true
+    - name: Citizens
+      version: "2.0.44-b4263"
+      providesCapabilities: [citizens.api.v2]
+      source: manual          # ci.citizensnpcs.co/job/Citizens2/4263 — adapters v26_1_R1/v26_2_R1/v26_3_R1 (26.1.x–26.3); mirrored by hand
+      key: "provider/citizens/Citizens-2.0.44-b4263.jar"
+      sha256: "34bc965fe13b6b8bf1cd0d18099ff04fdc20909a5e50f549fe99e88e56f27903"
+      required: true
+    - name: FastAsyncWorldEdit
+      version: "2.15.4"
+      providesCapabilities: [worldedit.api.v7]
+      source: "https://cdn.modrinth.com/data/z4HZZnLr/versions/5TOYHuQr/FastAsyncWorldEdit-Paper-2.15.4.jar"
+      provenance: "IntellectualSites FAWE stable release distributed through its verified Modrinth project"
+      license: "GPL-3.0-only"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/fastasyncworldedit/FastAsyncWorldEdit-Paper-2.15.4.jar"
+      sha256: "bbb1875e823ca01591bd23427e86f490e17cd82fe769dcb7e82a955dd8371acc"
+      required: true
+    - name: WorldGuard
+      version: "7.0.18"
+      providesCapabilities: [worldguard.api.v7]
+      source: "https://cdn.modrinth.com/data/DKY9btbd/versions/btHBavWa/worldguard-bukkit-7.0.18.jar"
+      provenance: "EngineHub WorldGuard release distributed through its verified Modrinth project"
+      license: "LGPL-3.0-or-later"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/worldguard/worldguard-bukkit-7.0.18.jar"
+      sha256: "08f3ef58bc521c635d8c78aedaca96f151d2d397e7cd8018584955dd7468eb05"
+      required: true
+    - name: LuckPerms
+      version: "5.5.53"
+      providesCapabilities: [luckperms.api.v5]
+      source: "https://cdn.modrinth.com/data/Vebnzrzj/versions/MBSY8toc/LuckPerms-Bukkit-5.5.53.jar"
+      provenance: "LuckPerms official Modrinth project release"
+      license: "MIT"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/luckperms/LuckPerms-Bukkit-5.5.53.jar"
+      sha256: "fc8d4eccbf11c1e844af4527f018bbfde90c1866a9aba1bf880173a8e644cd59"
+      required: true
+
+  # Paper 26.2 has its own complete provider lock. Citizens is per-patch; Dynmap uses its v26x
+  # adapter. PacketEvents happens to use identical bytes today but remains an explicit lane pin.
+  "26.2":
+    - name: Dynmap
+      version: "3.9-SNAPSHOT-Dev"
+      providesCapabilities: [dynmap.api.v3]
+      source: manual
+      key: "provider/dynmap/Dynmap-3.9-SNAPSHOT-26.1-2_spigot.jar"
+      sha256: "d86d47fbbc6f6e9d3925002fd7faaf26393b2045dc25beaa32c1d8b43582f589"
+      required: true
+    - name: Citizens
+      version: "2.0.44-b4263"
+      providesCapabilities: [citizens.api.v2]
+      source: manual          # ci.citizensnpcs.co/job/Citizens2/4263 — adapters v26_1_R1/v26_2_R1/v26_3_R1 (26.1.x–26.3); mirrored by hand
+      key: "provider/citizens/Citizens-2.0.44-b4263.jar"
+      sha256: "34bc965fe13b6b8bf1cd0d18099ff04fdc20909a5e50f549fe99e88e56f27903"
+      required: true
+    - name: packetevents
+      version: "2.13.0"
+      providesCapabilities: [packetevents.api.v2]
+      source: "https://github.com/retrooper/packetevents/releases/download/v2.13.0/packetevents-spigot-2.13.0.jar"
+      key: "provider/packetevents/packetevents-spigot-2.13.0.jar"
+      sha256: "6d9ece0d87ee727a79a20b7ffbd432021609c6f52bafcb654fc2d3e9b6f064c5"
+      required: true
+    - name: FastAsyncWorldEdit
+      version: "2.15.4"
+      providesCapabilities: [worldedit.api.v7]
+      source: "https://cdn.modrinth.com/data/z4HZZnLr/versions/5TOYHuQr/FastAsyncWorldEdit-Paper-2.15.4.jar"
+      provenance: "IntellectualSites FAWE stable release distributed through its verified Modrinth project"
+      license: "GPL-3.0-only"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/fastasyncworldedit/FastAsyncWorldEdit-Paper-2.15.4.jar"
+      sha256: "bbb1875e823ca01591bd23427e86f490e17cd82fe769dcb7e82a955dd8371acc"
+      required: true
+    - name: WorldGuard
+      version: "7.0.18"
+      providesCapabilities: [worldguard.api.v7]
+      source: "https://cdn.modrinth.com/data/DKY9btbd/versions/btHBavWa/worldguard-bukkit-7.0.18.jar"
+      provenance: "EngineHub WorldGuard release distributed through its verified Modrinth project"
+      license: "LGPL-3.0-or-later"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/worldguard/worldguard-bukkit-7.0.18.jar"
+      sha256: "08f3ef58bc521c635d8c78aedaca96f151d2d397e7cd8018584955dd7468eb05"
+      required: true
+    - name: LuckPerms
+      version: "5.5.53"
+      providesCapabilities: [luckperms.api.v5]
+      source: "https://cdn.modrinth.com/data/Vebnzrzj/versions/MBSY8toc/LuckPerms-Bukkit-5.5.53.jar"
+      provenance: "LuckPerms official Modrinth project release"
+      license: "MIT"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/luckperms/LuckPerms-Bukkit-5.5.53.jar"
+      sha256: "fc8d4eccbf11c1e844af4527f018bbfde90c1866a9aba1bf880173a8e644cd59"
+      required: true
+
+  # Paper 26.3 (protocol 777). Dynmap comes from the upstream `v3.0-community-edition` branch — the only
+  # line with 26.3's block-state palette and blocks — built from a pinned commit and mirrored by hand.
+  "26.3":
+    - name: Dynmap
+      version: "3.9-SNAPSHOT-ce-0988d06"
+      providesCapabilities: [dynmap.api.v3]
+      source: manual          # webbukkit/dynmap@0988d0678525fed4a25528ba7cfc698b1ee6be89 (v3.0-community-edition), `:spigot:build` on JDK 25
+      key: "provider/dynmap/Dynmap-3.9-SNAPSHOT-ce-0988d06-spigot.jar"
+      sha256: "a6b2eebd64e930636777fdc3bb2da76cf3e397d409705b403835bf69fc91a4f0"
+      required: true
+    - name: Citizens
+      version: "2.0.44-b4263"
+      providesCapabilities: [citizens.api.v2]
+      source: manual          # ci.citizensnpcs.co/job/Citizens2/4263 — adapters v26_1_R1/v26_2_R1/v26_3_R1; mirrored by hand
+      key: "provider/citizens/Citizens-2.0.44-b4263.jar"
+      sha256: "34bc965fe13b6b8bf1cd0d18099ff04fdc20909a5e50f549fe99e88e56f27903"
+      required: true
+    - name: packetevents
+      version: "2.14.0"
+      providesCapabilities: [packetevents.api.v2]
+      source: "https://github.com/retrooper/packetevents/releases/download/v2.14.0/packetevents-spigot-2.14.0.jar"
+      key: "provider/packetevents/packetevents-spigot-2.14.0.jar"
+      sha256: "060087c58ec268eae7dd0eb1f17ac3bea1eaadda1693414141ff64e506091bd7"
+      required: true
+    - name: FastAsyncWorldEdit
+      version: "2.16.1"
+      providesCapabilities: [worldedit.api.v7]
+      source: "https://cdn.modrinth.com/data/z4HZZnLr/versions/A1gBu4MM/FastAsyncWorldEdit-Paper-2.16.1.jar"
+      provenance: "IntellectualSites FAWE stable release distributed through its verified Modrinth project"
+      license: "GPL-3.0-only"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/fastasyncworldedit/FastAsyncWorldEdit-Paper-2.16.1.jar"
+      sha256: "a1706c41412a108e3d2fdbd9e9dd0c60904f2ba45414c6edf11c1262812e1838"
+      required: true
+    - name: WorldGuard
+      version: "7.0.20"
+      providesCapabilities: [worldguard.api.v7]
+      source: "https://cdn.modrinth.com/data/DKY9btbd/versions/9YdeGXiK/worldguard-bukkit-7.0.20.jar"
+      provenance: "EngineHub WorldGuard release distributed through its verified Modrinth project"
+      license: "LGPL-3.0-or-later"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/worldguard/worldguard-bukkit-7.0.20.jar"
+      sha256: "8768a49bcbecbb7a413ad134ee72d9871cdf967b7d938e6b96bb0ca72bb1467b"
+      required: true
+    - name: LuckPerms
+      version: "5.5.53"
+      providesCapabilities: [luckperms.api.v5]
+      source: "https://cdn.modrinth.com/data/Vebnzrzj/versions/MBSY8toc/LuckPerms-Bukkit-5.5.53.jar"
+      provenance: "LuckPerms official Modrinth project release"
+      license: "MIT"
+      redistributionReview: "approved-for-private-mirror"
+      key: "provider/luckperms/LuckPerms-Bukkit-5.5.53.jar"
+      sha256: "fc8d4eccbf11c1e844af4527f018bbfde90c1866a9aba1bf880173a8e644cd59"
+      required: true
