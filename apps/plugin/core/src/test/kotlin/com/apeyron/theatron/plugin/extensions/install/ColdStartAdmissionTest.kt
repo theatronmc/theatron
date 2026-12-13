@@ -81,6 +81,7 @@ internal class ColdStartAdmissionTest {
     private val logs = CopyOnWriteArrayList<String>()
     private val frames = CopyOnWriteArrayList<String>()
     private val closing = CopyOnWriteArrayList<AutoCloseable>()
+    private val runtimeIo by lazy { RuntimeIoExecutor("cold-start-test-io", 4).also { closing.add(it) } }
     private val release = JsonParser.parseString(Files.readString(Path.of(System.getProperty("theatron.exampleRelease")))).asJsonObject
     private val sha = release["artifactSha256"].asString
     private val manifest = ZipFile(System.getProperty("theatron.exampleJar")).use { zip ->
@@ -529,9 +530,14 @@ internal class ColdStartAdmissionTest {
         val admission = admission(grace = Duration.ofSeconds(10))
         val session = sealedSession(admission, "Restored after the grace")
         val restored = session.restoreActive()
-        await { logs.any { "waiting for the Engine before admitting cached code" in it } }
-        paper.scheduler.performTicks(8)
-        assertFalse(restored.isDone); assertFalse(host.installationSnapshot().active()); assertTrue(joins.isEmpty())
+        // The log precedes the queue marking the attempt deferred. Wait for the worker to finish it.
+        val deferred = runtimeIo.submit({ true }, { false })
+        await { deferred.isDone }
+        assertTrue(deferred.join())
+        assertTrue(logs.any { "waiting for the Engine before admitting cached code" in it })
+        assertFalse(restored.isDone)
+        assertFalse(host.installationSnapshot().active())
+        assertTrue(joins.isEmpty())
         now = now.plusSeconds(10)
         session.retry()
         await { restored.isDone }
@@ -733,8 +739,7 @@ internal class ColdStartAdmissionTest {
             store.activate("restored")
         } }
         noticeHash = opened.verified().contentHash()
-        val io = RuntimeIoExecutor("cold-start-test-io", 4).also { closing.add(it) }
-        return ProtectedRuntimeSession(temp.resolve("runtime"), io, { Optional.of(sealer.identity()) }, { "http://127.0.0.1:1" },
+        return ProtectedRuntimeSession(temp.resolve("runtime"), runtimeIo, { Optional.of(sealer.identity()) }, { "http://127.0.0.1:1" },
             { Optional.of("token") }, { sealer.rootPublicKeyPem() }, TheatronHttp.newClient(Runnable::run),
             { store, _ -> coordinator(store) }, Consumer { frames.add(it) }, Logger.getAnonymousLogger(), admission).also { closing.add(it) }
     }

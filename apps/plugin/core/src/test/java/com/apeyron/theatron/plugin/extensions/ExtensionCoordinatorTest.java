@@ -12,6 +12,7 @@ import com.apeyron.theatron.plugin.BuildIdentity;
 import com.apeyron.theatron.extensions.host.VerifiedArtifact;
 import com.apeyron.theatron.plugin.extensions.local.LocalJars;
 import com.apeyron.theatron.plugin.module.ModuleManager;
+import com.apeyron.theatron.plugin.runtime.RuntimeIoExecutor;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonObject;
 import java.nio.file.Files;
@@ -21,8 +22,10 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
+import java.util.function.BooleanSupplier;
 import kotlin.Unit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -710,15 +713,32 @@ final class ExtensionCoordinatorTest {
         assertTrue(await(coordinator.activate(1, List.of(request()))).isCompletedExceptionally());
         assertTrue(coordinator.current().isEmpty());
     }
+    private CompletableFuture<RuntimeGeneration> pendingActivation(BooleanSupplier owner) throws Exception {
+        // Hold verification until the completion callback is registered, so it must run on a later tick.
+        var field = ExtensionCoordinator.class.getDeclaredField("io");
+        field.setAccessible(true);
+        var worker = (RuntimeIoExecutor) field.get(coordinator);
+        var release = new CompletableFuture<Void>();
+        var gate = worker.submit(release::join, () -> { throw new AssertionError("Admission queue full"); });
+        try {
+            var pending = coordinator.activateNext(List.of(request()), owner);
+            assertFalse(pending.isDone());
+            return pending;
+        } finally {
+            release.complete(null);
+            gate.get(5, TimeUnit.SECONDS);
+        }
+    }
+
     @Test void newerRequestSupersedesPendingActivationBeforeBinding() throws Exception {
-        var first = coordinator.activate(1, List.of(request()));
+        var first = pendingActivation(() -> true);
         var second = coordinator.activate(2, List.of(request()));
         assertTrue(await(first).isCompletedExceptionally());
         assertEquals(2, await(second).join().getGeneration());
         assertTrue(coordinator.activate(2, List.of(request())).isCompletedExceptionally());
     }
     @Test void shutdownCompletesPendingRequestAndRevokesKernelService() throws Exception {
-        var pending = coordinator.activate(1, List.of(request()));
+        var pending = pendingActivation(() -> true);
         coordinator.close();
         assertTrue(pending.isCompletedExceptionally());
         assertTrue(modules.findCapability(ExtensionRuntimeService.CAPABILITY).isEmpty());
@@ -741,7 +761,7 @@ final class ExtensionCoordinatorTest {
     @Test void supersededAdmissionCannotReplaceTheActiveOfflineGeneration() throws Exception {
         var current = await(coordinator.activateNext(List.of(request()), () -> true)).join();
         var owner = new java.util.concurrent.atomic.AtomicBoolean(true);
-        var pending = coordinator.activateNext(List.of(request()), owner::get);
+        var pending = pendingActivation(owner::get);
         owner.set(false);
         assertTrue(await(pending).isCompletedExceptionally());
         assertTrue(current.getActive());
@@ -751,7 +771,7 @@ final class ExtensionCoordinatorTest {
 
     @Test void explicitRetirementCancelsPendingAdmissionAndPreservesOnlyInertCodeEvidence() throws Exception {
         var active = await(coordinator.activateNext(List.of(request()), () -> true)).join();
-        var pending = coordinator.activateNext(List.of(request()), () -> true);
+        var pending = pendingActivation(() -> true);
         coordinator.retireInstallation();
         assertTrue(pending.isCompletedExceptionally());
         assertFalse(active.getActive());
