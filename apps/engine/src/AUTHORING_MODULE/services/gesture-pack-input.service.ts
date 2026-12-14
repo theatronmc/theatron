@@ -36,16 +36,18 @@ export class GesturePackInputService {
    * compiler version. Its pixel models are skin-independent, so no NPC skin enters the pack input
    * (ADR-0112).
    */
-  async capture(locked: { has(clipId: string): boolean }): Promise<NonNullable<ResourcePackBuildInput["gesture"]>> {
+  async capture(locked: { has(clipId: string): boolean }) {
+    const included = (await this.bundledSources()).filter(({ clipId }) => !locked.has(clipId));
     return {
-      compilerVersion: GESTURE_SET_COMPILER_VERSION,
-      sources: (await this.bundledSources())
-        .filter(({ clipId }) => !locked.has(clipId))
-        .map(({ sha256, sizeBytes }) => ({
+      clipIds: included.map(source => source.clipId),
+      gesture: {
+        compilerVersion: GESTURE_SET_COMPILER_VERSION,
+        sources: included.map(({ sha256, sizeBytes }) => ({
           sha256,
           sizeBytes,
           sourceKey: `gesture-sources/v1/${sha256}.zip`,
         })),
+      },
     };
   }
 

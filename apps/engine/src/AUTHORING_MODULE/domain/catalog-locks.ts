@@ -1,3 +1,9 @@
+import { canonicalJson, type PublicationCatalog } from "@apeyron-engineering/shared-types";
+
+export function catalogChanged(previous?: PublicationCatalog, next?: PublicationCatalog): boolean {
+  return next !== undefined && (!previous || canonicalJson(previous) !== canonicalJson(next));
+}
+
 /**
  * What a workspace may use from AUTHORING's sold catalogs. Pure: the service gathers the products
  * and the holdings.

@@ -277,6 +277,7 @@ export class PublishCaptureService {
         kind: item.kind,
         key: item.key,
         schemaVersion: item.schemaVersion,
+        ...(item.platformItemVersionId ? { platformItemVersionId: item.platformItemVersionId } : {}),
         body: item.body,
       })),
       placements: capturedPlacements.map((placement) => ({

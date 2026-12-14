@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { DataSource, EntityManager, In, QueryFailedError } from "typeorm";
+import { catalogChanged } from "../../domain/catalog-locks.ts";
 import { canonicalJson, canonicalRuntimeSnapshotJson, resourcePackBuildIdentity } from "@apeyron-engineering/shared-types";
 import { buildFailedForGood, buildFailureMessage, PLAN_SIZE_FAILURE } from "../../domain/resource-pack-build-failure.ts";
 import type {
@@ -343,12 +344,14 @@ export class RuntimePublicationRepository {
       id: string;
       content_hash: string;
       presentation_input_hash: string;
+      catalog?: PublicationState["catalog"];
       bedrock: boolean;
       compiler_version: string | null;
       missing_bedrock_pack: boolean;
     }>>(
       `
         SELECT acquisition."id", snapshot."content_hash", acquisition."presentation_input_hash",
+               acquisition."publication_state"->'catalog' AS catalog,
                COALESCE((build."build_input"->>'bedrock')::boolean, false) AS "bedrock",
                build."compiler_version",
                -- missingBedrockPack(build)
@@ -455,6 +458,7 @@ export class RuntimePublicationRepository {
       manifest: RuntimeSnapshotManifest;
       presentationInputHash: string;
       resourcePackBuildInput: ResourcePackBuildInput | null;
+      publicationState?: PublicationState;
     },
   ): Promise<void> {
     const live = await this.liveAcquisition(manager, tenantId, input.serverId);
@@ -471,6 +475,7 @@ export class RuntimePublicationRepository {
     }
     if (
       activeContentHash === input.manifest.contentHash &&
+      !catalogChanged(live?.catalog, input.publicationState?.catalog) &&
       activePresentationInputHash === input.presentationInputHash &&
       (live?.bedrock ?? false) === (input.resourcePackBuildInput?.bedrock === true) &&
       (live?.compiler_version ?? null) === (input.resourcePackBuildInput?.compilerVersion ?? null) &&

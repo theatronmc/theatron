@@ -29,7 +29,7 @@ import { RuntimeCompilationError } from "./runtime-kind-compiler.registry.ts";
 import { ProspectiveRuntimeCompilerService } from "./prospective-runtime-compiler.service.ts";
 import { WorldBindingPreflightService } from "./world-binding-preflight.service.ts";
 import { lockedFeatureDiagnostics, resourcePackPlanSizeDiagnostic } from "./runtime-compilation/feature-gates.ts";
-import { unownedCatalogDiagnostics } from "./runtime-compilation/catalog-unlocks.ts";
+import { catalogChanged } from "../domain/catalog-locks.ts";
 import { CatalogUnlockService } from "./catalog-unlock.service.ts";
 import { ResourcePackInputService } from "./resource-pack-input.service.ts";
 import { PLAN_SIZE_FAILURE } from "../domain/resource-pack-build-failure.ts";
@@ -67,6 +67,7 @@ export class PublicationReviewService {
     const draft = draftDiagnostics.filter(
       (diagnostic) => diagnostic.code.startsWith("resource-pack.") && diagnostic.code !== PLAN_SIZE_FAILURE,
     );
+    if (latest) draft.push(...await this.unlocks.baselineDiagnostics(latest.publicationState));
     try {
       const scoped = await this.resourcePackInputs.scopedBuildInput({
         previous: latest?.resourcePackBuild?.buildInput ?? null,
@@ -152,6 +153,7 @@ export class PublicationReviewService {
     let manifest: RuntimeSnapshotManifest | null = null;
     let presentationInputHash: string | null = null;
     let packBuildInput: ResourcePackBuildInput | null = null;
+    let clipIds: string[] = [];
     let diagnostics: AuthoringResourceDiagnostic[] = [
       ...candidate.diagnostics,
       ...worldBindings.diagnostics,
@@ -161,6 +163,7 @@ export class PublicationReviewService {
       manifest = compiled.manifest;
       presentationInputHash = compiled.presentationInputHash;
       packBuildInput = compiled.resourcePackBuildInput;
+      clipIds = compiled.clipIds;
       diagnostics = [
         ...diagnostics,
         ...missingPresentationDiagnostics(manifest),
@@ -181,12 +184,15 @@ export class PublicationReviewService {
     diagnostics = uniqueDiagnostics([
       ...diagnostics,
       ...(await lockedFeatureDiagnostics(candidate, () => this.limits.gatedValues())),
-      ...unownedCatalogDiagnostics(candidate, await this.unlocks.tenantLocks()),
+      ...await this.unlocks.draftDiagnostics(candidate, clipIds),
     ]);
 
     if (active) advisories.push(...await this.liveLockAdvisories(serverId, active, latest));
 
+    const catalog = this.unlocks.references(candidate, clipIds);
+    const referencesChanged = !!active && catalogChanged(active.publicationState.catalog, catalog);
     const alreadyAccepted = manifest !== null &&
+      !catalogChanged(pending?.publicationState.catalog, catalog) &&
       pending?.sourceHash === candidate.sourceHash &&
       pending.runtimeSnapshot.contentHash === manifest.contentHash;
     const diff =
@@ -216,7 +222,7 @@ export class PublicationReviewService {
         : packBuildInput !== null);
     const noGameplayChange =
       manifest !== null &&
-      !presentationChanged &&
+      !presentationChanged && !referencesChanged &&
       (active?.runtimeSnapshot.contentHash === manifest.contentHash ||
         (!alreadyAccepted && semanticChangeCount === 0));
     const knownIncompatible =
@@ -248,7 +254,7 @@ export class PublicationReviewService {
         !alreadyAccepted,
       hasSavedChanges:
         !alreadyAccepted &&
-        (semanticChangeCount > 0 || presentationChanged || diagnostics.length > 0),
+        (semanticChangeCount > 0 || presentationChanged || referencesChanged || diagnostics.length > 0),
       presentationChanged,
       noGameplayChange,
       alreadyAccepted,

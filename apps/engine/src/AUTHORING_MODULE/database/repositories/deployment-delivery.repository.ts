@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import { DataSource, In } from "typeorm";
+import type { PublicationState } from "@apeyron-engineering/shared-types";
+import { DataSource, In, type EntityManager } from "typeorm";
 import { TenantContextService } from "../../../TENANCY_MODULE/context/tenant-context.service.ts";
 import { TenantScopedRepository } from "../../../TENANCY_MODULE/database/repositories/tenant-scoped.repository.ts";
 import { Server } from "../../../CORE_MODULE/database/entities/server.entity.ts";
@@ -42,6 +43,7 @@ export class DeploymentDeliveryRepository extends TenantScopedRepository<Deploym
   async retryLatestFailed(input: {
     serverId: string;
     acquiredDeploymentId: string;
+    verifyBaseline: (state: PublicationState, manager: EntityManager) => Promise<void>;
   }): Promise<DeploymentDelivery | null> {
     const tenantId = this.tenantCtx.requireTenantId();
     return this.dataSource.transaction(async (manager) => {
@@ -65,6 +67,7 @@ export class DeploymentDeliveryRepository extends TenantScopedRepository<Deploym
       });
       if (!latest || latest.status !== DEPLOYMENT_DELIVERY_STATUS.FAILED)
         return null;
+      await input.verifyBaseline(latestPublication.publicationState, manager);
       return manager.save(
         DeploymentDelivery,
         manager.create(DeploymentDelivery, {
@@ -82,6 +85,7 @@ export class DeploymentDeliveryRepository extends TenantScopedRepository<Deploym
   async reconcileLatestApplied(input: {
     serverId: string;
     acquiredDeploymentId: string;
+    verifyBaseline: (state: PublicationState, manager: EntityManager) => Promise<void>;
   }): Promise<DeploymentDelivery | null> {
     const tenantId = this.tenantCtx.requireTenantId();
     return this.dataSource.transaction(async (manager) => {
@@ -108,6 +112,8 @@ export class DeploymentDeliveryRepository extends TenantScopedRepository<Deploym
         order: { updatedAt: "DESC", requestedAt: "DESC" },
       });
       if (!latest || latest.status !== DEPLOYMENT_DELIVERY_STATUS.APPLIED) return null;
+      const publication = await manager.findOneByOrFail(AcquiredDeployment, { id: input.acquiredDeploymentId, tenantId, serverId: input.serverId });
+      await input.verifyBaseline(publication.publicationState, manager);
       return manager.save(DeploymentDelivery, manager.create(DeploymentDelivery, {
         tenantId,
         serverId: input.serverId,

@@ -3,8 +3,10 @@ import {
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
-import { DataSource } from "typeorm";
+import { DataSource, type EntityManager } from "typeorm";
+import { AcquiredDeployment } from "../entities/acquired-deployment.entity.ts";
 import type {
+  PublicationState,
   ResourcePackDiagnostic,
   ResourcePackExactTarget,
 } from "@apeyron-engineering/shared-types";
@@ -193,30 +195,46 @@ export class ResourcePackBuildRepository extends TenantScopedRepository<Resource
     );
   }
 
-  async retry(id: string): Promise<ResourcePackBuild> {
-    const build = await this.findById(id);
-    if (!build) throw new NotFoundException("Resource-pack build not found");
-    if (build.status !== "failed")
-      throw new ConflictException(
-        "Only failed resource-pack builds can be retried",
-      );
-    if (build.attemptCount >= build.maxAttempts)
-      throw new ConflictException("Resource-pack build retry limit reached");
-    if (build.failureCode === PLAN_SIZE_FAILURE)
-      throw new ConflictException(
-        "The resource pack exceeds your plan's limit. Make it smaller or move to a plan with a higher limit, then publish again.",
-      );
-    await this.update(
-      { id, status: "failed" },
-      {
+  async retry(
+    id: string,
+    verifyBaseline: (state: PublicationState, manager: EntityManager) => Promise<void>,
+  ): Promise<ResourcePackBuild> {
+    const tenantId = this.tenantCtx.requireTenantId();
+    return this.dataSource.transaction(async (manager) => {
+      const build = await manager.findOne(ResourcePackBuild, {
+        where: { id, tenantId },
+        lock: { mode: "pessimistic_write" },
+      });
+      if (!build) throw new NotFoundException("Resource-pack build not found");
+      if (build.status !== "failed")
+        throw new ConflictException(
+          "Only failed resource-pack builds can be retried",
+        );
+      if (build.attemptCount >= build.maxAttempts)
+        throw new ConflictException("Resource-pack build retry limit reached");
+      if (build.failureCode === PLAN_SIZE_FAILURE)
+        throw new ConflictException(
+          "The resource pack exceeds your plan's limit. Make it smaller or move to a plan with a higher limit, then publish again.",
+        );
+
+      const publication = await manager.findOne(AcquiredDeployment, {
+        select: { publicationState: true },
+        where: { tenantId, serverId: build.serverId, resourcePackBuildId: id },
+        order: { createdAt: "DESC", id: "DESC" },
+      });
+      await verifyBaseline(publication?.publicationState ?? { version: 1, slices: {} }, manager);
+      await manager.update(ResourcePackBuild, { tenantId, id }, {
         status: "pending",
         failureCode: null,
         diagnostics: [],
         startedAt: null,
         completedAt: null,
-      },
-    );
-    return (await this.findById(id))!;
+      });
+      return manager.findOneOrFail(ResourcePackBuild, {
+        where: { tenantId, id },
+        relations: { artifact: true },
+      });
+    });
   }
 
   listPendingForReconciliation(

@@ -1,5 +1,6 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
 import { TenantContextService } from "../../TENANCY_MODULE/context/tenant-context.service.ts";
+import { CatalogUnlockService } from "../../AUTHORING_MODULE/services/catalog-unlock.service.ts";
 import { ResourcePackBuildRepository } from "../../AUTHORING_MODULE/database/repositories/resource-pack-build.repository.ts";
 import {
   RESOURCE_PACK_BUILD_QUEUE,
@@ -13,6 +14,7 @@ export class ResourcePackBuildOrchestratorService {
   );
   constructor(
     private readonly builds: ResourcePackBuildRepository,
+    private readonly unlocks: CatalogUnlockService,
     private readonly tenantContext: TenantContextService,
     @Inject(RESOURCE_PACK_BUILD_QUEUE)
     private readonly queue: ResourcePackBuildQueue,
@@ -20,7 +22,9 @@ export class ResourcePackBuildOrchestratorService {
 
   async retry(buildId: string) {
     const tenantId = this.tenantContext.requireTenantId();
-    const build = await this.builds.retry(buildId);
+    const build = await this.builds.retry(buildId, (state, manager) =>
+      this.unlocks.assertBaseline(state, manager),
+    );
     if (build.status === "pending") {
       await this.queue
         .enqueue({

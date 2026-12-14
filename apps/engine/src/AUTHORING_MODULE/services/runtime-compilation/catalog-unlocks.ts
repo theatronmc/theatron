@@ -5,6 +5,7 @@ import {
   gestureCatalogEntry,
   type AuthoringResourceDiagnostic,
   type FlowPageNode,
+  type PublicationCatalog,
   type PublishCaptureCandidate,
 } from "@apeyron-engineering/shared-types";
 import { skinLocked, type CatalogLocks, type CatalogPackRef } from "../../domain/catalog-locks.ts";
@@ -23,6 +24,27 @@ const KEEPS_ACTIVE = "the version already live in game does not change.";
 function projectedAsRows(resource: { kind: string; body: Record<string, unknown> }): boolean {
   return resource.kind === CONTENT_KIND.FLOW_PAGE && Array.isArray(resource.body.nodes)
     && characterPageKindOf(resource.body as { nodes: FlowPageNode[] }) !== undefined;
+}
+
+export function publicationCatalog(candidate: PublishCaptureCandidate, bundledClips: readonly string[] = []): PublicationCatalog {
+  const { items, components, placements } = candidate.composition;
+  const skinKeys = new Set<string>();
+  for (const resource of [...components, ...placements]) {
+    if (projectedAsRows(resource)) continue;
+    for (const key of presetKeysIn(resource.body)) skinKeys.add(key);
+  }
+  const clipIds = new Set(bundledClips);
+  for (const node of shippedNodes(candidate)) {
+    if (node.nodeType !== GESTURE_NODE_TYPE) continue;
+    const id = (node.config as { clipId?: unknown } | null)?.clipId;
+    if (typeof id === "string") clipIds.add(id);
+  }
+  return {
+    items: (items ?? []).flatMap(({ key, platformItemVersionId }) =>
+      platformItemVersionId ? [{ key, versionId: platformItemVersionId }] : []),
+    skinKeys: [...skinKeys].sort(),
+    clipIds: [...clipIds].sort(),
+  };
 }
 
 /**
