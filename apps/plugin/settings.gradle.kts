@@ -1,7 +1,7 @@
 pluginManagement {
     val sdkPlugin = file("../extension-sdk/apps/plugin/extension-gradle-plugin")
     require(sdkPlugin.resolve("settings.gradle.kts").isFile) {
-        "Missing public SDK checkout. Run git submodule update --init --recursive from the monorepo."
+        "Missing SDK sources. Check the apps/extension-sdk snapshot in your checkout."
     }
     includeBuild(sdkPlugin)
     plugins {

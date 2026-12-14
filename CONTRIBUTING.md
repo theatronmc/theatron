@@ -156,6 +156,16 @@ cd ../resource-pack-compiler
 The SDK sources under `apps/extension-sdk` are a pinned build input.
 Propose SDK changes in [extension-sdk](https://github.com/theatronmc/extension-sdk).
 
+Run `bash scripts/verify-sdk.sh` to compare the staged snapshot with its
+public release. The check fetches the tag and compares file names, modes
+and contents. Normal local builds use the included sources directly.
+
+To update the snapshot, check out the reviewed SDK tag in a separate
+directory and confirm its commit. Replace the tracked snapshot with the
+release’s `LICENSE`, `apps`, `packages` and `specs` trees, preserving file modes.
+Update the tag and commit in the verification script, stage the changes
+and run the check before testing Paper.
+
 ## Test the Paper contracts
 
 From the repository root with JDK 21, run `bun run test:paper`. To test the
