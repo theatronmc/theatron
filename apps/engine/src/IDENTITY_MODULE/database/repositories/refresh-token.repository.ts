@@ -43,6 +43,15 @@ export class RefreshTokenRepository extends Repository<RefreshToken> {
     return this.find({ where: { userId }, order: { createdAt: "ASC" } });
   }
 
+  issueFromSession(userId: string, parentHash: string, grant: Grant): Promise<boolean> {
+    return this.manager.transaction(async tx => {
+      const row = await this.lockGrant(tx, parentHash);
+      if (!row || row.userId !== userId || row.revokedAt || row.expiresAt.getTime() <= Date.now()) return false;
+      await this.insertGrant(tx, userId, grant);
+      return true;
+    });
+  }
+
   async rotate(tokenHash: string, next: Grant): Promise<Rotation> {
     return this.manager.transaction(async tx => {
       const row = await this.lockGrant(tx, tokenHash);
