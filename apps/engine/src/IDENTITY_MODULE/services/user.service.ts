@@ -37,8 +37,12 @@ export class UserService {
     return this.users.updatePassword(id, passwordHash);
   }
 
-  markVerified(id: string): Promise<void> {
-    return this.users.markVerified(id);
+  verifyOnce(id: string): Promise<boolean> {
+    return this.users.verifyOnce(id);
+  }
+
+  resetPasswordOnce(id: string, revision: Date, passwordHash: string): Promise<boolean> {
+    return this.users.resetPasswordOnce(id, revision, passwordHash);
   }
 
   setActive(id: string, active: boolean): Promise<void> {
