@@ -15,6 +15,7 @@ const schema = z.object({
   NODE_ENV: z.enum(["production", "development", "test"]).default("production"),
   COMMUNITY_DATABASE_URI: z.string().url().regex(/^postgres(ql)?:\/\//),
   COMMUNITY_PANEL_ORIGIN: httpOrigin,
+  COMMUNITY_ENGINE_ORIGIN: httpOrigin.optional(),
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   COMMUNITY_TRUST_DIR: keyPath,
   JWT_PRIVATE_KEY_FILE: keyPath,
@@ -23,8 +24,9 @@ const schema = z.object({
 
 export function communityEnvironment(env: NodeJS.ProcessEnv) {
   const settings = schema.parse(env);
-  if (settings.NODE_ENV === "production" && !settings.COMMUNITY_PANEL_ORIGIN.startsWith("https://")) {
-    throw new Error("COMMUNITY_PANEL_ORIGIN must use HTTPS in production.");
+  const origins = [settings.COMMUNITY_PANEL_ORIGIN, settings.COMMUNITY_ENGINE_ORIGIN];
+  if (settings.NODE_ENV === "production" && origins.some(origin => origin && !origin.startsWith("https://"))) {
+    throw new Error("Community origins must use HTTPS in production.");
   }
   if (Object.keys(env).some(name => name.startsWith("S3_") || name.startsWith("RESOURCE_PACK_"))) checkSourceStorage(env);
   const key = createPrivateKey(readFileSync(settings.JWT_PRIVATE_KEY_FILE));

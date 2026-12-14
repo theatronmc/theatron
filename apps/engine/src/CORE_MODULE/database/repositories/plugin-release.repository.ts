@@ -152,6 +152,21 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
     });
   }
 
+  launcherTargets(): Promise<Array<{ minecraftVersion: string; pluginVersion: string }>> {
+    return this.dataSource.query(`
+      SELECT DISTINCT ON (target.minecraft_version)
+             target.minecraft_version AS "minecraftVersion", release.version AS "pluginVersion"
+      FROM plugin_release_targets target
+      JOIN plugin_releases release ON release.id = target.release_id
+      WHERE target.withdrawn_at IS NULL
+        AND target.certification_kind = 'verified'
+        AND release.channel = 'release'
+        AND $1 BETWEEN release.min_protocol AND release.max_protocol
+        AND theatron_semver_key(release.version) IS NOT NULL
+      ORDER BY target.minecraft_version, theatron_semver_key(release.version) DESC, target.id DESC
+    `, [GATEWAY_PROTOCOL_VERSION]);
+  }
+
   async fleetHealth(): Promise<{
     knownFleet: number;
     outdated: number;

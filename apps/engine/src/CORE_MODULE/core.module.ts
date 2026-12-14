@@ -32,6 +32,7 @@ import { BedrockRolloutService } from "./services/bedrock-rollout.service.ts";
 
 import { ServerController } from "./controllers/server.controller.ts";
 import { UploadController } from "./controllers/upload.controller.ts";
+import { InstanceDiscoveryController } from "./controllers/instance-discovery.controller.ts";
 import { PluginReleaseTenantController } from "./controllers/plugin-release.controller.ts";
 import { AssetUploadService } from "./services/asset-upload.service.ts";
 import { ServerCapacityReconciler } from "./limits/server-capacity-reconciler.listener.ts";
@@ -58,6 +59,7 @@ import { AuthoringModule } from "../AUTHORING_MODULE/authoring.module.ts";
   controllers: [
     ServerController,
     UploadController,
+    InstanceDiscoveryController,
     PluginReleaseTenantController,
   ],
   providers: [

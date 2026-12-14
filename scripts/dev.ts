@@ -40,7 +40,7 @@ function apiEnvironment(services: ReturnType<typeof localServices>) {
   return {
     ...host, NODE_ENV: "development", LOG_LEVEL: "warn", PORT: "3390",
     COMMUNITY_DATABASE_URI: services.database,
-    COMMUNITY_PANEL_ORIGIN: studio, COMMUNITY_TRUST_DIR: resolve(state, "trust/runtime"),
+    COMMUNITY_ENGINE_ORIGIN: api, COMMUNITY_PANEL_ORIGIN: studio, COMMUNITY_TRUST_DIR: resolve(state, "trust/runtime"),
     JWT_PRIVATE_KEY_FILE: resolve(state, "jwt.key"), JWT_PUBLIC_KEY_FILE: resolve(state, "jwt.pub"),
   };
 }

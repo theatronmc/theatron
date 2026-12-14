@@ -1,3 +1,4 @@
+import { launcherInstance } from "../shared/launcher-instance.ts";
 import { Module, type DynamicModule } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { APP_FILTER, APP_GUARD } from "@nestjs/core";
@@ -15,7 +16,7 @@ import { LocalServicesModule } from "./local-services.module.ts";
 
 @Module({})
 export class CommunityApplication {
-  static forRoot(url: string, panelOrigin: string, trust: InstallationTrust): DynamicModule {
+  static forRoot(url: string, panelOrigin: string, trust: InstallationTrust, apiOrigin?: string): DynamicModule {
     return {
       module: CommunityApplication,
       imports: [
@@ -23,6 +24,7 @@ export class CommunityApplication {
           isGlobal: true,
           ignoreEnvFile: true,
           load: [() => ({
+            launcher: apiOrigin ? launcherInstance({ apiOrigin, panelOrigin, rootFingerprint: trust.rootFingerprint }) : null,
             community: {
               operatorId: process.env.COMMUNITY_OPERATOR_ID,
               reportingOff: reportingOff(process.env),

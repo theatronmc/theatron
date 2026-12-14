@@ -18,6 +18,7 @@ export function importSigner(key: KeyObject) {
 
 export interface InstallationTrust extends DeploymentTrust {
   readonly issuer: string;
+  readonly rootFingerprint: string;
 }
 
 export async function installationTrust(directory: string): Promise<InstallationTrust> {
@@ -36,6 +37,7 @@ export async function installationTrust(directory: string): Promise<Installation
   }
   const privateKey = await importSigner(signer);
   return {
+    rootFingerprint: certificate.issuerKeyId,
     issuer: "theatron-community:" + certificate.issuerKeyId,
     async currentSigningKeys() { return { signingKeyId, privateKey, certificate }; },
   };

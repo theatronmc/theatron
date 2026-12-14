@@ -14,7 +14,7 @@ process.env.NODE_ENV = env.NODE_ENV;
 const trust = await installationTrust(env.COMMUNITY_TRUST_DIR);
 await migrateCommunity(env.COMMUNITY_DATABASE_URI);
 const app = await NestFactory.create<NestExpressApplication>(
-  CommunityApplication.forRoot(env.COMMUNITY_DATABASE_URI, env.COMMUNITY_PANEL_ORIGIN, trust),
+  CommunityApplication.forRoot(env.COMMUNITY_DATABASE_URI, env.COMMUNITY_PANEL_ORIGIN, trust, env.COMMUNITY_ENGINE_ORIGIN),
   { rawBody: true, bufferLogs: true },
 );
 app.useLogger(app.get(Logger));

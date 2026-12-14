@@ -30,7 +30,7 @@ async function start(url: string, dir: string) {
   const trust = await installationTrust(join(dir, "trust/runtime"));
   await initializeCommunity(url, { ...owner, name: "Owner", workspace: "Studio" });
   const app = await NestFactory.create<NestExpressApplication>(
-    CommunityApplication.forRoot(url, origin, trust), { logger: false, abortOnError: false },
+    CommunityApplication.forRoot(url, origin, trust, "https://api.example.test"), { logger: false, abortOnError: false },
   );
   try {
     configureApp(app, app.get(ConfigService), { isProd: true });

@@ -242,6 +242,7 @@ export class PluginReleaseService {
     });
     return sorted.map((target) => ({
       ...this.toTargetDownload(target),
+      certificationKind: target.certificationKind,
       version: target.release.version,
       channel: target.release.channel,
       changelog: target.release.changelog ?? null,
@@ -312,6 +313,10 @@ export class PluginReleaseService {
   async listReleaseMinecraftVersions(): Promise<string[]> {
     const versions = await this.releases.findReleaseMinecraftVersions();
     return this.sortMinecraftVersionsDesc(versions);
+  }
+
+  launcherTargets() {
+    return this.releases.launcherTargets();
   }
 
   async fleetHealth() {

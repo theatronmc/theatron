@@ -277,6 +277,7 @@ export interface PluginReleaseTargetSummary {
  * fine; the sha256 lets the careful operator verify what they downloaded.
  */
 export interface PluginReleaseDownload extends PluginTargetDownload {
+  certificationKind: PluginReleaseCertificationKind;
   version: string;
   channel: ReleaseChannel;
   changelog: string | null;
