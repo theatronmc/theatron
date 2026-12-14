@@ -198,3 +198,17 @@ migration under `migrations/community` and explain the upgrade path.
 
 Use invented accounts and server names in examples. Omit keys, cookies,
 database exports and player data from commits, screenshots and issues.
+
+### Launcher discovery
+
+The development script sets both origins. For a separate installation,
+set `COMMUNITY_ENGINE_ORIGIN` to the public API origin used when provisioning
+trust and `COMMUNITY_PANEL_ORIGIN` to Studio's public origin. Build Studio with
+`NEXT_PUBLIC_API_URL` equal to the API origin. Both must serve the same
+`/.well-known/theatron-instance` document without redirects. On a shared
+origin, route this path directly to Core. Use HTTPS for both origins unless
+both are loopback addresses. Leave the engine origin unset to disable discovery.
+
+The instance ID follows the installation root across signing key rotations.
+A new root creates a new identity. Only compatible, verified release builds
+appear in discovery. An empty catalog is suitable for loopback development.

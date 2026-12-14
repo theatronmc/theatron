@@ -6,10 +6,10 @@ export class EnrollInstallationDto {
   @IsUUID()
   enrollmentRequestId: string;
 
-  @ApiProperty({ maxLength: 128 })
+  @ApiProperty({ maxLength: 223 })
   @IsString()
   @IsNotEmpty()
-  @MaxLength(128)
+  @MaxLength(223)
   enrollmentToken: string;
 
   @ApiProperty({ description: "Ed25519 public key in PEM/SPKI format." })
