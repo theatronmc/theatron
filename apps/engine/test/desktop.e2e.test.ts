@@ -19,7 +19,9 @@ test("desktop grants require the approving browser, exact callback and single-us
     expect(login.ok).toBe(true);
     const cookie = login.headers.getSetCookie().map(value => value.split(";")[0]).join("; ");
     const codeVerifier = secret();
+    const me = await fetch(url + "/auth/me", { headers: { cookie } });
     const approval = {
+      expectedUserId: (await me.json()).sub,
       redirectUri, state: secret(),
       codeChallenge: createHash("sha256").update(codeVerifier).digest("base64url"),
     };
@@ -27,6 +29,8 @@ test("desktop grants require the approving browser, exact callback and single-us
       post("oauth/desktop/authorize", { ...approval, redirectUri: uri }, headers);
     expect((await authorize(redirectUri, { origin, cookie: "" })).status).toBe(401);
     expect((await authorize(redirectUri, { origin: "https://other.example.test", cookie })).status).toBe(403);
+    const stale = { ...approval, expectedUserId: crypto.randomUUID() };
+    expect((await post("oauth/desktop/authorize", stale, { origin, cookie })).status).toBe(403);
     for (const uri of ["https://example.test/oauth/callback", redirectUri + "?next=1", redirectUri.replace("53421", "65536")]) {
       expect((await authorize(uri)).status).toBe(400);
     }

@@ -1,4 +1,4 @@
-import { Matches } from "class-validator";
+import { IsUUID, Matches } from "class-validator";
 
 class LoopbackCallback {
   @Matches(/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}\/oauth\/callback$/)
@@ -6,6 +6,9 @@ class LoopbackCallback {
 }
 
 export class AuthorizeDesktop extends LoopbackCallback {
+  @IsUUID()
+  expectedUserId: string;
+
   @Matches(/^[A-Za-z0-9_-]{43}$/)
   codeChallenge: string;
 

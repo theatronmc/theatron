@@ -28,7 +28,9 @@ export class DesktopController {
   authorize(@CurrentUser() user: JwtPayload, @Req() req: Request, @Body() input: AuthorizeDesktop) {
     const instance = this.config.get<LauncherInstance>("launcher");
     if (!instance) throw new NotFoundException();
-    if (req.headers.origin !== instance.panelOrigin) throw new ForbiddenException();
+    if (req.headers.origin !== instance.panelOrigin || user.sub !== input.expectedUserId) {
+      throw new ForbiddenException();
+    }
     const browser: unknown = req.cookies?.[REFRESH_COOKIE];
     if (typeof browser !== "string" || !browser) throw new UnauthorizedException();
     return this.grants.approve(user.sub, browser, input);

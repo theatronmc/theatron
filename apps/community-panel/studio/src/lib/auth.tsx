@@ -21,7 +21,8 @@ function useSession() {
   const [session, setSession] = useState<Session | null>();
   useEffect(() => {
     let active = true;
-    if (window.location.pathname === "/login" && !new URLSearchParams(location.search).has("from")) {
+    const query = new URLSearchParams(location.search);
+    if (location.pathname === "/login" && !query.has("from") && !query.has("desktop_redirect_uri")) {
       setSession(null);
       return;
     }

@@ -212,3 +212,22 @@ both are loopback addresses. Leave the engine origin unset to disable discovery.
 The instance ID follows the installation root across signing key rotations.
 A new root creates a new identity. Only compatible, verified release builds
 appear in discovery. An empty catalog is suitable for loopback development.
+
+### Desktop sign-in
+
+Launcher opens Studio in the system browser. Approve access only when you
+initiated the request. The desktop app gets its own session after proving
+it started the flow. Unused approvals expire after a minute or an API restart.
+
+To run the browser check, set `COMMUNITY_TEST_SERVER` to a loopback PostgreSQL
+URL with permission to create a temporary database. Install Chromium with
+`bunx playwright install chromium`. Start Studio in one terminal from the root.
+
+```sh
+NEXT_PUBLIC_API_URL=http://127.0.0.1:36790 bun run build:studio
+cd apps/community-panel/studio
+node ../../../node_modules/next/dist/bin/next start -H 127.0.0.1 -p 36791
+```
+
+In another terminal, run `bun --no-env-file browser/desktop.ts` from
+`apps/engine`. The test starts its own API and callback listener on loopback.
