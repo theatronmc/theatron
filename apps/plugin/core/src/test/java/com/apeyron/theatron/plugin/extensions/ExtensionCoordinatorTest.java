@@ -12,7 +12,6 @@ import com.apeyron.theatron.plugin.BuildIdentity;
 import com.apeyron.theatron.extensions.host.VerifiedArtifact;
 import com.apeyron.theatron.plugin.extensions.local.LocalJars;
 import com.apeyron.theatron.plugin.module.ModuleManager;
-import com.apeyron.theatron.plugin.runtime.RuntimeIoExecutor;
 import com.google.gson.JsonParser;
 import com.google.gson.JsonObject;
 import java.nio.file.Files;
@@ -22,7 +21,6 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BiConsumer;
 import java.util.function.BooleanSupplier;
@@ -714,19 +712,10 @@ final class ExtensionCoordinatorTest {
         assertTrue(coordinator.current().isEmpty());
     }
     private CompletableFuture<RuntimeGeneration> pendingActivation(BooleanSupplier owner) throws Exception {
-        // Hold verification until the completion callback is registered, so it must run on a later tick.
-        var field = ExtensionCoordinator.class.getDeclaredField("io");
-        field.setAccessible(true);
-        var worker = (RuntimeIoExecutor) field.get(coordinator);
-        var release = new CompletableFuture<Void>();
-        var gate = worker.submit(release::join, () -> { throw new AssertionError("Admission queue full"); });
-        try {
+        try (var ignored = new VerificationGate(coordinator)) {
             var pending = coordinator.activateNext(List.of(request()), owner);
             assertFalse(pending.isDone());
             return pending;
-        } finally {
-            release.complete(null);
-            gate.get(5, TimeUnit.SECONDS);
         }
     }
 

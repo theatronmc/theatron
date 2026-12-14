@@ -11,6 +11,7 @@ import com.apeyron.theatron.extensions.sdk.runtime.EXTENSION_RUNTIME_ABI
 import com.apeyron.theatron.extensions.standard.CanonicalJson
 import com.apeyron.theatron.plugin.BuildIdentity
 import com.apeyron.theatron.plugin.extensions.ExtensionCoordinator
+import com.apeyron.theatron.plugin.extensions.VerificationGate
 import com.apeyron.theatron.plugin.extensions.publication.ExtensionGraphMaterializer
 import com.apeyron.theatron.plugin.link.Frames
 import com.apeyron.theatron.plugin.link.GatewayContract
@@ -485,12 +486,12 @@ internal class ColdStartAdmissionTest {
     @Test fun aRefusalDuringAnOfflineActivationRetiresItAndLeavesNothingOnLocalTrust() {
         record()
         val admission = admission()
-        val attempt = CompletableFuture.supplyAsync { admission.admit(dependencyLock(), BooleanSupplier { true }) }
-        // Tick only until the activation sits between verification and its server-thread stage.
-        val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(10)
-        while (!host.activationPending() && System.nanoTime() < deadline) { paper.scheduler.performOneTick(); Thread.sleep(2) }
-        assertTrue(host.activationPending(), "The offline activation never started")
-        admission.refuse("the Engine withdrew an extension this server runs (release_unavailable)")
+        val attempt = VerificationGate(host).use {
+            val pending = CompletableFuture.supplyAsync { admission.admit(dependencyLock(), BooleanSupplier { true }) }
+            await { host.activationPending() }
+            admission.refuse("the Engine withdrew an extension this server runs (release_unavailable)")
+            pending
+        }
         await { attempt.isDone }
         paper.scheduler.performTicks(2)
         assertEquals(ActivationStatus.DEFERRED, attempt.join().orElseThrow().status())
