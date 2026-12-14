@@ -33,3 +33,15 @@ test("remote discovery cannot point to a local HTTP panel", () => {
     rootFingerprint: "a".repeat(64),
   })).toThrow("HTTPS");
 });
+
+test("the API origin must fit the Launcher link format", () => {
+  const instance = (apiOrigin: string) => launcherInstance({
+    apiOrigin, panelOrigin: apiOrigin, rootFingerprint: "a".repeat(64),
+  });
+  for (const host of ["api.example.test.", "api_test.example.test", "[::ffff:7f00:1]", "example.test:0"]) {
+    expect(() => instance("https://" + host)).toThrow();
+  }
+  for (const origin of ["http://localhost:3000", "https://[2001:db8::1]", "http://[::1]:3390"]) {
+    expect(instance(origin).apiOrigin).toBe(origin);
+  }
+});

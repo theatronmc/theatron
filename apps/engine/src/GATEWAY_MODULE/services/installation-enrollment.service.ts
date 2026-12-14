@@ -1,3 +1,6 @@
+import { ConfigService } from "@nestjs/config";
+import type { LauncherInstance } from "../../shared/launcher-instance.ts";
+import { enrollmentToken } from "../policies/enrollment-code.ts";
 import { BadRequestException, Injectable, Logger, UnauthorizedException } from "@nestjs/common";
 import { InjectMetric } from "@willsoto/nestjs-prometheus";
 import type { Counter } from "prom-client";
@@ -33,6 +36,7 @@ export class InstallationEnrollmentService {
 
   constructor(
     private readonly trust: DeploymentTrust,
+    private readonly config: ConfigService,
     private readonly installations: ServerInstallationRepository,
     private readonly tokens: ServerTokenService,
     private readonly envelopes: SealedDeploymentEnvelopeService,
@@ -40,12 +44,13 @@ export class InstallationEnrollmentService {
   ) {}
 
   async enroll(dto: EnrollInstallationDto): Promise<InstallationEnrollment> {
+    const token = enrollmentToken(dto.enrollmentToken, this.config.get<LauncherInstance>("launcher"));
     const keys = parseInstallationPublicKeys(dto);
 
     const installation = await this.installations
       .enrollWithTokenAcrossTenants({
         enrollmentRequestId: dto.enrollmentRequestId,
-        tokenHash: hashEnrollmentToken(dto.enrollmentToken, this.trust.issuer),
+        tokenHash: hashEnrollmentToken(token, this.trust.issuer),
         ...keys,
       })
       .catch(async (err: unknown) => {

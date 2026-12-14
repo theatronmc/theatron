@@ -1,16 +1,19 @@
+import { ConfigService } from "@nestjs/config";
+import type { LauncherInstance } from "../../shared/launcher-instance.ts";
+import { enrollmentCredentials } from "../policies/enrollment-code.ts";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { DeploymentTrust } from "../ports/deployment-trust.ts";
-import { createHash, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import { ServerRepository } from "../../CORE_MODULE/database/repositories/server.repository.ts";
 import { InstallationEnrollmentTokenRepository } from "../database/repositories/installation-enrollment-token.repository.ts";
 import type { InstallationEnrollmentToken } from "../database/entities/installation-enrollment-token.entity.ts";
 
-const ENROLLMENT_TOKEN_BYTES = 32;
 const ENROLLMENT_TOKEN_TTL_MS = 15 * 60 * 1000;
 
 export interface InstallationEnrollmentTokenIssue {
   id: string;
   token: string;
+  linkCommand?: string;
   tenantId: string;
   serverId: string;
   expiresAt: string;
@@ -35,6 +38,7 @@ export type InstallationEnrollmentTokenStatus =
 export class InstallationEnrollmentTokenService {
   constructor(
     private readonly trust: DeploymentTrust,
+    private readonly config: ConfigService,
     private readonly servers: ServerRepository,
     private readonly tokens: InstallationEnrollmentTokenRepository,
   ) {}
@@ -50,16 +54,16 @@ export class InstallationEnrollmentTokenService {
 
     const now = new Date();
     await this.tokens.revokePendingForServer(serverId, now);
-    const token = generateEnrollmentToken();
+    const credentials = enrollmentCredentials(this.config.get<LauncherInstance>("launcher"));
     const row = await this.tokens.createToken({
       serverId,
-      tokenHash: hashEnrollmentToken(token, this.trust.issuer),
+      tokenHash: hashEnrollmentToken(credentials.token, this.trust.issuer),
       expiresAt: new Date(now.getTime() + ENROLLMENT_TOKEN_TTL_MS),
     });
 
     return {
       id: row.id,
-      token,
+      ...credentials,
       tenantId: row.tenantId,
       serverId: row.serverId,
       expiresAt: row.expiresAt.toISOString(),
@@ -94,10 +98,6 @@ export function hashEnrollmentToken(token: string, issuer: string | null): strin
   const digest = createHash("sha256");
   if (issuer !== null) digest.update(issuer).update("\0");
   return digest.update(token, "utf8").digest("hex");
-}
-
-function generateEnrollmentToken(): string {
-  return `theatron_enroll_${randomBytes(ENROLLMENT_TOKEN_BYTES).toString("base64url")}`;
 }
 
 export function enrollmentTokenStatus(
