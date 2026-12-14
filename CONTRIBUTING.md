@@ -231,3 +231,17 @@ node ../../../node_modules/next/dist/bin/next start -H 127.0.0.1 -p 36791
 
 In another terminal, run `bun --no-env-file browser/desktop.ts` from
 `apps/engine`. The test starts its own API and callback listener on loopback.
+
+## Update Minecraft registries
+
+Run these checks at the repository root with network access.
+
+```sh
+bun scripts/data/generate-item-materials.ts --check
+bun scripts/data/generate-minecraft-data.ts --check
+```
+
+Both read the pinned [PrismarineJS registry](https://github.com/PrismarineJS/minecraft-data)
+in `scripts/data/registry.ts`. Check the Paper-to-registry mapping when adding a
+target. Studio uses one version for its pickers. Omit `--check` to regenerate
+the tables and review the diff. Runtime and ordinary builds use the committed data.
