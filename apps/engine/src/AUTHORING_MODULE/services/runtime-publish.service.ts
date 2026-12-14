@@ -43,7 +43,6 @@ import {
   playerEmotesAllowed,
   resourcePackPlanSizeDiagnostic,
 } from "./runtime-compilation/feature-gates.ts";
-import { unownedCatalogDiagnostics } from "./runtime-compilation/catalog-unlocks.ts";
 import { buildFailureMessage } from "../domain/resource-pack-build-failure.ts";
 import { USAGE_POLICY, type UsagePolicy } from "../../TENANCY_MODULE/limits/tenant-limits.port.ts";
 import { CatalogUnlockService } from "./catalog-unlock.service.ts";
@@ -226,8 +225,7 @@ export class RuntimePublishService {
         if (stamped !== null && stamped !== playerEmotesAllowed(await this.limits.workspaceValues(manager))) {
           throw new ConflictException("The workspace's plan changed during publication. Refresh the review and try again.");
         }
-        // What the tenant holds, re-read here too (Sprint 150): the skins and clips its content uses.
-        const unowned = unownedCatalogDiagnostics(recaptured, await this.unlocks.tenantLocks(manager));
+        const unowned = await this.unlocks.draftDiagnostics(recaptured, compiled.clipIds, manager);
         if (unowned.length > 0) {
           throw new UnprocessableEntityException({ message: unowned[0]!.message, diagnostics: unowned });
         }
@@ -240,6 +238,7 @@ export class RuntimePublishService {
       resourcePackMaxArtifactBytes: compiled.resourcePackBuildInput ? compiled.resourcePackMaxArtifactBytes : null,
       publicationScope: PUBLICATION_SCOPE.ALL,
       publicationState: publicationStateFor(candidate, {
+        catalog: this.unlocks.references(candidate, compiled.clipIds),
         presentationInputHash: compiled.presentationInputHash,
         resourcePackBuildInput: compiled.resourcePackBuildInput,
       }),
@@ -417,6 +416,7 @@ export class RuntimePublishService {
     const state: PublicationState = {
       version: 1,
       itemMechanicReview: latest?.publicationState?.itemMechanicReview,
+      catalog: latest ? latest.publicationState.catalog : { items: [], skinKeys: [], clipIds: [] },
       slices: {
         ...(latest?.publicationState?.slices ?? {}),
         [PUBLICATION_SCOPE.RESOURCE_PACK]: {
@@ -463,6 +463,7 @@ export class RuntimePublishService {
       baselineAcquiredDeploymentId: latest?.id ?? null,
       verifySourceHash: async (manager) => {
         const recaptured = await this.capture.captureInTransaction(manager, composition.id);
+        if (latest) await this.unlocks.assertBaseline(latest.publicationState, manager);
         return recaptured.sourceHash;
       },
       verifyPresentationBinding: async () => {
@@ -522,6 +523,7 @@ export class RuntimePublishService {
     const delivery = await this.deliveries.retryLatestFailed({
       serverId,
       acquiredDeploymentId: acquisition.id,
+      verifyBaseline: (state, manager) => this.unlocks.assertBaseline(state, manager),
     });
     if (!delivery) {
       throw new ConflictException(
@@ -556,6 +558,7 @@ export class RuntimePublishService {
     const delivery = await this.deliveries.reconcileLatestApplied({
       serverId,
       acquiredDeploymentId: active.id,
+      verifyBaseline: (state, manager) => this.unlocks.assertBaseline(state, manager),
     });
     if (!delivery) {
       throw new ConflictException(
@@ -603,6 +606,8 @@ export class RuntimePublishService {
       rebuild: async (manager) => {
         const rebound = await this.contributors.rebind(serverId, live, { manager, expectedLock });
         if (rebound.status !== "rebound") return rebound;
+        const diagnostics = await this.unlocks.baselineDiagnostics(active.publicationState, manager);
+        if (diagnostics.length) return { status: "failed", diagnostics };
         return {
           status: "rebound",
           manifest: await finalizeRuntimeSnapshot({ resources: rebound.resources, assets: live.assets, requiredCapabilities: live.requiredCapabilities }),
@@ -702,6 +707,7 @@ const PLATFORM_ACTOR_NAME = "Theatron";
 function publicationStateFor(
   candidate: PublishCaptureCandidate,
   presentation: {
+    catalog: PublicationState["catalog"];
     presentationInputHash: string;
     resourcePackBuildInput: ResourcePackBuildInput | null;
   },
@@ -729,7 +735,7 @@ function publicationStateFor(
     requiredCapabilities: [],
     presentationInputHash: presentation.presentationInputHash,
   };
-  return { version: 1, slices, itemMechanicReview: captureItemMechanicReview(candidate) };
+  return { version: 1, slices, catalog: presentation.catalog, itemMechanicReview: captureItemMechanicReview(candidate) };
 }
 
 export async function mergeResourcePackManifest(

@@ -1,6 +1,12 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, UnprocessableEntityException } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
-import { GESTURE_CATALOG, type GestureClipAvailability } from "@apeyron-engineering/shared-types";
+import { publicationCatalog, unownedCatalogDiagnostics } from "./runtime-compilation/catalog-unlocks.ts";
+import {
+  GESTURE_CATALOG,
+  type GestureClipAvailability,
+  type PublicationState,
+  type PublishCaptureCandidate,
+} from "@apeyron-engineering/shared-types";
 import { TenantContextService } from "../../TENANCY_MODULE/context/tenant-context.service.ts";
 import { NO_CATALOG_LOCKS, type CatalogLocks } from "../domain/catalog-locks.ts";
 import { CATALOG_ACCESS, type CatalogAccess } from "../ports/catalog-access.port.ts";
@@ -14,6 +20,33 @@ export class CatalogUnlockService {
 
   tenantLocks(manager?: EntityManager): Promise<CatalogLocks> {
     return this.access.locksFor(this.ctx.requireTenantId(), manager);
+  }
+
+  references(candidate: PublishCaptureCandidate, clipIds: string[]) {
+    return this.access.publicationDiagnostics ? publicationCatalog(candidate, clipIds) : undefined;
+  }
+
+  async draftDiagnostics(candidate: PublishCaptureCandidate, clipIds: string[], manager?: EntityManager) {
+    const diagnostics = unownedCatalogDiagnostics(candidate, await this.tenantLocks(manager));
+    if (this.access.publicationDiagnostics) {
+      diagnostics.push(...await this.access.publicationDiagnostics(
+        this.ctx.requireTenantId(), publicationCatalog(candidate, clipIds), manager,
+      ));
+    }
+    return diagnostics;
+  }
+
+  async baselineDiagnostics(state: PublicationState, manager?: EntityManager) {
+    return await this.access.publicationDiagnostics?.(
+      this.ctx.requireTenantId(), state.catalog ?? null, manager,
+    ) ?? [];
+  }
+
+  async assertBaseline(state: PublicationState, manager: EntityManager) {
+    const diagnostics = await this.baselineDiagnostics(state, manager);
+    if (diagnostics.length) {
+      throw new UnprocessableEntityException({ message: diagnostics[0]!.message, diagnostics });
+    }
   }
 
   browseLocks(): Promise<CatalogLocks> {

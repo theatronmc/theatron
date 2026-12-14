@@ -45,11 +45,12 @@ export class ProspectiveRuntimeCompilerService {
     resourcePackMaxArtifactBytes: number;
     /** `resource-pack.plan-size` when the pack's input already exceeds the plan. */
     packDiagnostics: AuthoringResourceDiagnostic[];
+    clipIds: string[];
   }> {
     const base = await this.runtime.compile(candidate);
     // Every pack carries the Gesture clips the tenant may use (ADR-0112, Sprint 150) — always Talk —
     // whose runtime bundle only the Gesture module materializes, so every publication requires it.
-    const gesture = await this.gestures.capture((await this.unlocks.tenantLocks()).clips);
+    const { gesture, clipIds } = await this.gestures.capture((await this.unlocks.tenantLocks()).clips);
     const requiredCapabilities = [...new Set([...base.requiredCapabilities, "gesture"])];
     const contracts = runtimePublicationContracts(base.resources);
     const plan = await this.resolveResourcePackPlan(
@@ -85,6 +86,7 @@ export class ProspectiveRuntimeCompilerService {
         resourcePackBuildInput: null,
         resourcePackMaxArtifactBytes,
         packDiagnostics: [],
+        clipIds: [],
       };
     }
     // Reported beside the manifest, not thrown: the review still shows every other change.
@@ -128,6 +130,7 @@ export class ProspectiveRuntimeCompilerService {
       presentationInputHash: resourcePackBuildInput.presentationInputHash,
       resourcePackBuildInput,
       resourcePackMaxArtifactBytes,
+      clipIds: resourcePackBuildInput.gesture ? clipIds : [],
       packDiagnostics: planSize ? [planSize] : [],
     };
   }
@@ -144,7 +147,7 @@ export class ProspectiveRuntimeCompilerService {
   ): Promise<boolean> {
     try {
       const base = await this.runtime.compile(candidate);
-      const gesture = await this.gestures.capture((await this.unlocks.tenantLocks(manager)).clips);
+      const { gesture } = await this.gestures.capture((await this.unlocks.tenantLocks(manager)).clips);
       const capabilities = [...new Set([...base.requiredCapabilities, "gesture"])];
       const contracts = runtimePublicationContracts(base.resources);
       const plan = await this.resolveResourcePackPlan(

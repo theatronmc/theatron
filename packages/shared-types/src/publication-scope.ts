@@ -23,7 +23,15 @@ export interface PublicationSlice {
   presentationInputHash?: string;
 }
 
+export interface PublicationCatalog {
+  items: Array<{ key: string; versionId: string }>;
+  skinKeys: string[];
+  clipIds: string[];
+}
+
 export interface PublicationState {
+  /** References retained by a pack-only successor. Older publications may lack this field. */
+  catalog?: PublicationCatalog;
   /** Frozen creator-facing Item evidence; never sent to the runtime. */
   itemMechanicReview?: ItemMechanicReview;
   version: 1;
