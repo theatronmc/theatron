@@ -1,0 +1,385 @@
+[
+  {
+    "name": "all supported schema kinds",
+    "value": {
+      "enabled": false,
+      "amount": "123456789012345678.123456789",
+      "mode": "day",
+      "target": {
+        "kind": "theatron:region",
+        "key": "spawn-square"
+      },
+      "lines": [
+        "hello"
+      ],
+      "option": {
+        "tag": "text",
+        "value": "world"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "decimal below minimum",
+    "value": {
+      "enabled": false,
+      "amount": "-1.500000001",
+      "mode": "day",
+      "target": {
+        "kind": "theatron:region",
+        "key": "spawn-square"
+      },
+      "lines": [
+        "hello"
+      ],
+      "option": {
+        "tag": "text",
+        "value": "world"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "decimal precision preserved",
+    "value": {
+      "enabled": false,
+      "amount": "123456789012345678.123456788",
+      "mode": "day",
+      "target": {
+        "kind": "theatron:region",
+        "key": "spawn-square"
+      },
+      "lines": [
+        "hello"
+      ],
+      "option": {
+        "tag": "text",
+        "value": "world"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "decimal above maximum",
+    "value": {
+      "enabled": false,
+      "amount": "123456789012345678.123456790",
+      "mode": "day",
+      "target": {
+        "kind": "theatron:region",
+        "key": "spawn-square"
+      },
+      "lines": [
+        "hello"
+      ],
+      "option": {
+        "tag": "text",
+        "value": "world"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "numeric decimal rejected",
+    "value": {
+      "enabled": false,
+      "amount": 1,
+      "mode": "day",
+      "target": {
+        "kind": "theatron:region",
+        "key": "spawn-square"
+      },
+      "lines": [
+        "hello"
+      ],
+      "option": {
+        "tag": "text",
+        "value": "world"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "invalid enum",
+    "value": {
+      "enabled": false,
+      "amount": "123456789012345678.123456789",
+      "mode": "dawn",
+      "target": {
+        "kind": "theatron:region",
+        "key": "spawn-square"
+      },
+      "lines": [
+        "hello"
+      ],
+      "option": {
+        "tag": "text",
+        "value": "world"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "reference wrong kind",
+    "value": {
+      "enabled": false,
+      "amount": "123456789012345678.123456789",
+      "mode": "day",
+      "target": {
+        "kind": "theatron:player",
+        "key": "p"
+      },
+      "lines": [
+        "hello"
+      ],
+      "option": {
+        "tag": "text",
+        "value": "world"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "reference extra field",
+    "value": {
+      "enabled": false,
+      "amount": "123456789012345678.123456789",
+      "mode": "day",
+      "target": {
+        "kind": "theatron:region",
+        "key": "r",
+        "tenantId": "spoof"
+      },
+      "lines": [
+        "hello"
+      ],
+      "option": {
+        "tag": "text",
+        "value": "world"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "list bound",
+    "value": {
+      "enabled": false,
+      "amount": "123456789012345678.123456789",
+      "mode": "day",
+      "target": {
+        "kind": "theatron:region",
+        "key": "spawn-square"
+      },
+      "lines": [
+        "a",
+        "b",
+        "c"
+      ],
+      "option": {
+        "tag": "text",
+        "value": "world"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "wrong choice value",
+    "value": {
+      "enabled": false,
+      "amount": "123456789012345678.123456789",
+      "mode": "day",
+      "target": {
+        "kind": "theatron:region",
+        "key": "spawn-square"
+      },
+      "lines": [
+        "hello"
+      ],
+      "option": {
+        "tag": "flag",
+        "value": "yes"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "unknown choice tag",
+    "value": {
+      "enabled": false,
+      "amount": "123456789012345678.123456789",
+      "mode": "day",
+      "target": {
+        "kind": "theatron:region",
+        "key": "spawn-square"
+      },
+      "lines": [
+        "hello"
+      ],
+      "option": {
+        "tag": "other",
+        "value": true
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "requires missing detail",
+    "value": {
+      "enabled": true,
+      "amount": "123456789012345678.123456789",
+      "mode": "day",
+      "target": {
+        "kind": "theatron:region",
+        "key": "spawn-square"
+      },
+      "lines": [
+        "hello"
+      ],
+      "option": {
+        "tag": "text",
+        "value": "world"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "slash-separated module resource key",
+    "value": {
+      "enabled": false,
+      "amount": "123456789012345678.123456789",
+      "mode": "day",
+      "target": {
+        "kind": "theatron:region",
+        "key": "story:chapter/score"
+      },
+      "lines": [
+        "hello"
+      ],
+      "option": {
+        "tag": "text",
+        "value": "world"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "maximum authored module resource key",
+    "value": {
+      "enabled": false,
+      "amount": "123456789012345678.123456789",
+      "mode": "day",
+      "target": {
+        "kind": "theatron:region",
+        "key": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn:kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk"
+      },
+      "lines": [
+        "hello"
+      ],
+      "option": {
+        "tag": "text",
+        "value": "world"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "resource key exceeds module bound",
+    "value": {
+      "enabled": false,
+      "amount": "123456789012345678.123456789",
+      "mode": "day",
+      "target": {
+        "kind": "theatron:region",
+        "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "lines": [
+        "hello"
+      ],
+      "option": {
+        "tag": "text",
+        "value": "world"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "resource key is not an absolute path",
+    "value": {
+      "enabled": false,
+      "amount": "123456789012345678.123456789",
+      "mode": "day",
+      "target": {
+        "kind": "theatron:region",
+        "key": "/story/score"
+      },
+      "lines": [
+        "hello"
+      ],
+      "option": {
+        "tag": "text",
+        "value": "world"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "resource key rejects backslash",
+    "value": {
+      "enabled": false,
+      "amount": "123456789012345678.123456789",
+      "mode": "day",
+      "target": {
+        "kind": "theatron:region",
+        "key": "story:chapter\\score"
+      },
+      "lines": [
+        "hello"
+      ],
+      "option": {
+        "tag": "text",
+        "value": "world"
+      }
+    },
+    "valid": false
+  },
+  {
+    "name": "maximum portable resource key",
+    "value": {
+      "enabled": false,
+      "amount": "123456789012345678.123456789",
+      "mode": "day",
+      "target": {
+        "kind": "theatron:region",
+        "key": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "lines": [
+        "hello"
+      ],
+      "option": {
+        "tag": "text",
+        "value": "world"
+      }
+    },
+    "valid": true
+  },
+  {
+    "name": "scenario-qualified runtime resource key",
+    "value": {
+      "enabled": false,
+      "amount": "123456789012345678.123456789",
+      "mode": "day",
+      "target": {
+        "kind": "theatron:region",
+        "key": "scenario:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1/direct:placement/region:bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "lines": [
+        "hello"
+      ],
+      "option": {
+        "tag": "text",
+        "value": "world"
+      }
+    },
+    "valid": true
+  }
+]

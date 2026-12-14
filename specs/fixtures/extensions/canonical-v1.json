@@ -1,0 +1,38 @@
+[
+  {
+    "value": {
+      "z": 1,
+      "a": "hello"
+    },
+    "canonical": "{\"a\":\"hello\",\"z\":1}",
+    "sha256": "845219b243bef1a5f302d243afaa472680c6f915eed56dd9bd8980d64c0d4603"
+  },
+  {
+    "value": {
+      "decimal": "1.250000000",
+      "integer": 9007199254740991
+    },
+    "canonical": "{\"decimal\":\"1.250000000\",\"integer\":9007199254740991}",
+    "sha256": "23ccf28b1048d14ece5ca962b9d227bfe6352af614f22d2e301838d09004df3a"
+  },
+  {
+    "value": {
+      "": 1,
+      "𐀀": 2
+    },
+    "canonical": "{\"𐀀\":2,\"\":1}",
+    "sha256": "9d4cdc71dda603c42f9b21d88d0c2ffc31a76cd1bd461d7359406cf169845f1e"
+  },
+  {
+    "value": {
+      "text": "line\nquote\" slash/ é"
+    },
+    "canonical": "{\"text\":\"line\\nquote\\\" slash/ é\"}",
+    "sha256": "255d930e9a179d0b44e7f1a1d53fa09f4349c6a4404f4a9b81b8f9a9b4143008"
+  },
+  {
+    "value": [],
+    "canonical": "[]",
+    "sha256": "4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+  }
+]

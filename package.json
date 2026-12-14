@@ -35,6 +35,8 @@
     "dev:packs": "bun --no-env-file scripts/dev.ts packs",
     "build:paper": "cd apps/plugin && ./gradlew -Ptarget=paper-1.21.4 assemblePluginDistribution :extensions:example:jar :extensions:gameplay:writeExtensionRelease :extensions:player:writeExtensionRelease :extensions:text:writeExtensionRelease :extensions:logic:writeExtensionRelease",
     "test:paper": "bun --no-env-file scripts/fixtures/generate-sealed-runtime-envelope.ts && cd apps/plugin && ./gradlew --max-workers=2 -Ptarget=${PAPER_TARGET:-paper-1.21.4} :core:test :extension-host:test :module-api:test checkExtensionArtifacts",
+    "check:extensions": "bun --no-env-file scripts/extensions/check-conformance.ts && bun --no-env-file scripts/extensions/export-standard.ts --check",
+    "test:product-root": "bun test scripts/checks",
     "paper:flow": "bun --no-env-file scripts/dev.ts flow",
     "paper:fetch": "bun --no-env-file scripts/paper-inputs.ts",
     "paper": "bun --no-env-file scripts/paper.ts",

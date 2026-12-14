@@ -1,0 +1,436 @@
+[
+  {
+    "name": "direct",
+    "source": {
+      "key": "direct:placement/region:square",
+      "schemaVersion": 2,
+      "body": {
+        "world": "world",
+        "shape": {
+          "vertices": [
+            {
+              "x": 0,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 16
+            },
+            {
+              "x": 0,
+              "z": 16
+            }
+          ],
+          "yMin": null,
+          "yMax": null
+        },
+        "flags": {
+          "pvp": "deny"
+        },
+        "modules": []
+      }
+    },
+    "resource": {
+      "key": "direct:placement/region:square",
+      "kind": "region",
+      "schemaVersion": 2,
+      "body": {
+        "world": "world",
+        "shape": {
+          "vertices": [
+            {
+              "x": 0,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 16
+            },
+            {
+              "x": 0,
+              "z": 16
+            }
+          ],
+          "yMin": null,
+          "yMax": null
+        },
+        "flags": {
+          "pvp": "deny"
+        },
+        "modules": []
+      }
+    },
+    "canonical": "{\"key\":\"direct:placement/region:square\",\"schemaVersion\":2,\"shape\":{\"vertices\":[{\"x\":0,\"z\":0},{\"x\":16,\"z\":0},{\"x\":16,\"z\":16},{\"x\":0,\"z\":16}],\"yMax\":null,\"yMin\":null},\"world\":\"world\"}",
+    "sha256": "d2c980ec072068d33c22ed39dc5562476a483e57ad5b5de4bc394962d072f4ad"
+  },
+  {
+    "name": "scenario",
+    "source": {
+      "key": "scenario:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1/direct:placement/region:square",
+      "schemaVersion": 2,
+      "body": {
+        "world": "world",
+        "shape": {
+          "vertices": [
+            {
+              "x": 0,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 16
+            },
+            {
+              "x": 0,
+              "z": 16
+            }
+          ],
+          "yMin": null,
+          "yMax": null
+        },
+        "flags": {
+          "pvp": "deny"
+        },
+        "modules": []
+      }
+    },
+    "resource": {
+      "key": "scenario:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1/direct:placement/region:square",
+      "kind": "region",
+      "schemaVersion": 2,
+      "body": {
+        "world": "world",
+        "shape": {
+          "vertices": [
+            {
+              "x": 0,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 16
+            },
+            {
+              "x": 0,
+              "z": 16
+            }
+          ],
+          "yMin": null,
+          "yMax": null
+        },
+        "flags": {
+          "pvp": "deny"
+        },
+        "modules": []
+      }
+    },
+    "canonical": "{\"key\":\"scenario:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa:1/direct:placement/region:square\",\"schemaVersion\":2,\"shape\":{\"vertices\":[{\"x\":0,\"z\":0},{\"x\":16,\"z\":0},{\"x\":16,\"z\":16},{\"x\":0,\"z\":16}],\"yMax\":null,\"yMin\":null},\"world\":\"world\"}",
+    "sha256": "95ef62d2e0f1a0b5a0c6f52b235cd231e5d43f32a92f5d575b7867d37d9a50ae"
+  },
+  {
+    "name": "renamed",
+    "source": {
+      "key": "direct:placement/region:square",
+      "schemaVersion": 2,
+      "body": {
+        "world": "world",
+        "shape": {
+          "vertices": [
+            {
+              "x": 0,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 16
+            },
+            {
+              "x": 0,
+              "z": 16
+            }
+          ],
+          "yMin": null,
+          "yMax": null
+        },
+        "flags": {
+          "pvp": "deny"
+        },
+        "modules": [],
+        "label": "A renamed square"
+      }
+    },
+    "resource": {
+      "key": "direct:placement/region:square",
+      "kind": "region",
+      "schemaVersion": 2,
+      "body": {
+        "world": "world",
+        "shape": {
+          "vertices": [
+            {
+              "x": 0,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 16
+            },
+            {
+              "x": 0,
+              "z": 16
+            }
+          ],
+          "yMin": null,
+          "yMax": null
+        },
+        "flags": {
+          "pvp": "deny"
+        },
+        "modules": [],
+        "label": "A renamed square"
+      }
+    },
+    "canonical": "{\"key\":\"direct:placement/region:square\",\"schemaVersion\":2,\"shape\":{\"vertices\":[{\"x\":0,\"z\":0},{\"x\":16,\"z\":0},{\"x\":16,\"z\":16},{\"x\":0,\"z\":16}],\"yMax\":null,\"yMin\":null},\"world\":\"world\"}",
+    "sha256": "d2c980ec072068d33c22ed39dc5562476a483e57ad5b5de4bc394962d072f4ad"
+  },
+  {
+    "name": "policy",
+    "source": {
+      "key": "direct:placement/region:square",
+      "schemaVersion": 2,
+      "body": {
+        "world": "world",
+        "shape": {
+          "vertices": [
+            {
+              "x": 0,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 16
+            },
+            {
+              "x": 0,
+              "z": 16
+            }
+          ],
+          "yMin": null,
+          "yMax": null
+        },
+        "flags": {
+          "pvp": "allow"
+        },
+        "modules": []
+      }
+    },
+    "resource": {
+      "key": "direct:placement/region:square",
+      "kind": "region",
+      "schemaVersion": 2,
+      "body": {
+        "world": "world",
+        "shape": {
+          "vertices": [
+            {
+              "x": 0,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 16
+            },
+            {
+              "x": 0,
+              "z": 16
+            }
+          ],
+          "yMin": null,
+          "yMax": null
+        },
+        "flags": {
+          "pvp": "allow"
+        },
+        "modules": []
+      }
+    },
+    "canonical": "{\"key\":\"direct:placement/region:square\",\"schemaVersion\":2,\"shape\":{\"vertices\":[{\"x\":0,\"z\":0},{\"x\":16,\"z\":0},{\"x\":16,\"z\":16},{\"x\":0,\"z\":16}],\"yMax\":null,\"yMin\":null},\"world\":\"world\"}",
+    "sha256": "d2c980ec072068d33c22ed39dc5562476a483e57ad5b5de4bc394962d072f4ad"
+  },
+  {
+    "name": "world",
+    "source": {
+      "key": "direct:placement/region:square",
+      "schemaVersion": 2,
+      "body": {
+        "world": "world_nether",
+        "shape": {
+          "vertices": [
+            {
+              "x": 0,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 16
+            },
+            {
+              "x": 0,
+              "z": 16
+            }
+          ],
+          "yMin": null,
+          "yMax": null
+        },
+        "flags": {
+          "pvp": "deny"
+        },
+        "modules": []
+      }
+    },
+    "resource": {
+      "key": "direct:placement/region:square",
+      "kind": "region",
+      "schemaVersion": 2,
+      "body": {
+        "world": "world_nether",
+        "shape": {
+          "vertices": [
+            {
+              "x": 0,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 16
+            },
+            {
+              "x": 0,
+              "z": 16
+            }
+          ],
+          "yMin": null,
+          "yMax": null
+        },
+        "flags": {
+          "pvp": "deny"
+        },
+        "modules": []
+      }
+    },
+    "canonical": "{\"key\":\"direct:placement/region:square\",\"schemaVersion\":2,\"shape\":{\"vertices\":[{\"x\":0,\"z\":0},{\"x\":16,\"z\":0},{\"x\":16,\"z\":16},{\"x\":0,\"z\":16}],\"yMax\":null,\"yMin\":null},\"world\":\"world_nether\"}",
+    "sha256": "e159180ef048d9a67631b8fb9140168f9368497281ee7447497926312d1fb8bd"
+  },
+  {
+    "name": "geometry",
+    "source": {
+      "key": "direct:placement/region:square",
+      "schemaVersion": 2,
+      "body": {
+        "world": "world",
+        "shape": {
+          "vertices": [
+            {
+              "x": 0,
+              "z": 0
+            },
+            {
+              "x": 17,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 16
+            },
+            {
+              "x": 0,
+              "z": 16
+            }
+          ],
+          "yMin": null,
+          "yMax": null
+        },
+        "flags": {
+          "pvp": "deny"
+        },
+        "modules": []
+      }
+    },
+    "resource": {
+      "key": "direct:placement/region:square",
+      "kind": "region",
+      "schemaVersion": 2,
+      "body": {
+        "world": "world",
+        "shape": {
+          "vertices": [
+            {
+              "x": 0,
+              "z": 0
+            },
+            {
+              "x": 17,
+              "z": 0
+            },
+            {
+              "x": 16,
+              "z": 16
+            },
+            {
+              "x": 0,
+              "z": 16
+            }
+          ],
+          "yMin": null,
+          "yMax": null
+        },
+        "flags": {
+          "pvp": "deny"
+        },
+        "modules": []
+      }
+    },
+    "canonical": "{\"key\":\"direct:placement/region:square\",\"schemaVersion\":2,\"shape\":{\"vertices\":[{\"x\":0,\"z\":0},{\"x\":17,\"z\":0},{\"x\":16,\"z\":16},{\"x\":0,\"z\":16}],\"yMax\":null,\"yMin\":null},\"world\":\"world\"}",
+    "sha256": "a364d9a04aec1ec21b6f79de51580fc20aa8ed327ab3a0e869639919f6391e12"
+  }
+]

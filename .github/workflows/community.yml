@@ -28,6 +28,7 @@ jobs:
           bun-version: "1.4.2"
       - run: bun install --frozen-lockfile --ignore-scripts
       - run: bun run build
+      - run: bun run check:extensions
 
   paper:
     runs-on: ubuntu-24.04
@@ -54,4 +55,11 @@ jobs:
       - run: bun run test:paper
         env:
           PAPER_TARGET: ${{ matrix.target }}
-      - run: apps/plugin/gradlew -p apps/plugin --max-workers=2 -Ptarget=${{ matrix.target }} assemblePluginDistribution
+      - run: apps/plugin/gradlew -p apps/plugin --max-workers=2 -Ptarget=${{ matrix.target }} assemblePluginDistribution exportReleaseExtensions
+        env:
+          CI_COMMIT_SHA: ${{ github.sha }}
+      - run: bun install --frozen-lockfile --ignore-scripts
+      - run: bun scripts/extensions/check-built-extensions.ts ${{ matrix.target }}
+      - run: bun run test:product-root
+        env:
+          PAPER_TARGET: ${{ matrix.target }}

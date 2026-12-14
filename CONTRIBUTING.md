@@ -175,6 +175,15 @@ artifacts without a running Minecraft server. They generate a disposable
 test identity for signed envelopes. Leave the ignored JSON file untracked.
 The local server walkthrough above uses 1.21.4.
 
+`bun run check:extensions` checks the extension standard: the
+conformance fixtures and that the schema matches the SDK snapshot's.
+After `assemblePluginDistribution exportReleaseExtensions` for a lane,
+`bun scripts/extensions/check-built-extensions.ts <lane>` validates each
+shipped package's manifest and its release binding.
+`bun run test:product-root` proves the plugin build injects the Product
+Root key and refuses a missing or invalid one. It uses the lane in
+`PAPER_TARGET`, 1.21.4 by default.
+
 ## Source for a deployed build
 
 Before building a shared installation, set `COMMUNITY_SOURCE_URL` to a
