@@ -207,7 +207,8 @@ export class AuthService {
       throw new BadRequestException("Invalid or expired reset token");
     }
 
-    await this.users.updatePassword(user.id, await hashPassword(newPassword));
+    const changed = await this.users.resetPasswordOnce(user.id, user.passwordChangedAt, await hashPassword(newPassword));
+    if (!changed) throw new BadRequestException("Invalid or expired reset token");
     // A password reset is the user's response to a compromise. Every outstanding refresh
     // grant dies with it; access tokens still expire on their own (`auth.accessTtl`).
     const revoked = await this.refreshTokens.revokeAllForUser(user.id);
@@ -261,7 +262,9 @@ export class AuthService {
     }
     const user = await this.users.findByIdOrThrow(payload.sub);
     if (!user.active) throw new UnauthorizedException("Invalid credentials");
-    if (!user.verified) await this.users.markVerified(user.id);
+    if (!(await this.users.verifyOnce(user.id))) {
+      throw new BadRequestException("Invalid or expired verification token");
+    }
     user.verified = true;
     return this.issue(user, ctx);
   }

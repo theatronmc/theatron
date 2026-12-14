@@ -54,8 +54,22 @@ export class UserRepository extends Repository<User> {
     );
   }
 
-  async markVerified(id: string): Promise<void> {
-    await this.update({ id }, { verified: true });
+  async verifyOnce(id: string): Promise<boolean> {
+    const result = await this.update({ id, active: true, verified: false }, { verified: true });
+    return result.affected === 1;
+  }
+
+  async resetPasswordOnce(id: string, revision: Date, passwordHash: string): Promise<boolean> {
+    // The link carries milliseconds. Postgres may have stored a finer timestamp.
+    const end = new Date(revision.getTime() + 1);
+    const result = await this.createQueryBuilder()
+      .update(User)
+      .set({ passwordHash, mustSetPassword: false, passwordChangedAt: new Date(Math.max(Date.now(), end.getTime())) })
+      .where("id = :id AND active AND password_changed_at >= :revision AND password_changed_at < :end", {
+        id, revision, end,
+      })
+      .execute();
+    return result.affected === 1;
   }
 
   /** Change the display name (also what seeds the personal tenant title at signup). */

@@ -1,32 +1,41 @@
 import { Injectable } from "@nestjs/common";
-import { DataSource, IsNull, LessThan, Repository } from "typeorm";
+import { DataSource, type EntityManager, IsNull, LessThan, Repository } from "typeorm";
 import { RefreshToken } from "../entities/refresh-token.entity.ts";
 
-/** Query logic lives here (services never touch Repository/DataSource directly). */
+interface Grant {
+  tokenHash: string;
+  expiresAt: Date;
+  ip?: string | null;
+  userAgent?: string | null;
+}
+
+type Rotation =
+  | { status: "issued"; userId: string }
+  | { status: "replayed"; userId: string; tokenId: string }
+  | { status: "invalid" };
+
 @Injectable()
 export class RefreshTokenRepository extends Repository<RefreshToken> {
   constructor(dataSource: DataSource) {
     super(RefreshToken, dataSource.createEntityManager());
   }
 
-  issue(data: {
-    userId: string;
-    tokenHash: string;
-    expiresAt: Date;
-    ip?: string | null;
-    userAgent?: string | null;
-  }): Promise<RefreshToken> {
-    return this.save(
-      this.create({
-        ...data,
-        ip: data.ip ?? null,
-        userAgent: data.userAgent?.slice(0, 512) ?? null,
-      }),
-    );
+  private async lockAccount(tx: EntityManager, userId: string) {
+    await tx.query("SELECT id FROM users WHERE id = $1 FOR NO KEY UPDATE", [userId]);
   }
 
-  findByHash(tokenHash: string): Promise<RefreshToken | null> {
-    return this.findOne({ where: { tokenHash } });
+  private insertGrant(tx: EntityManager, userId: string, grant: Grant) {
+    return tx.save(RefreshToken, {
+      userId,
+      tokenHash: grant.tokenHash,
+      expiresAt: grant.expiresAt,
+      ip: grant.ip ?? null,
+      userAgent: grant.userAgent?.slice(0, 512) ?? null,
+    });
+  }
+
+  issue(userId: string, grant: Grant) {
+    return this.insertGrant(this.manager, userId, grant);
   }
 
   /** Every session row for a user — metadata only (the secret is never stored) for export. */
@@ -34,42 +43,61 @@ export class RefreshTokenRepository extends Repository<RefreshToken> {
     return this.find({ where: { userId }, order: { createdAt: "ASC" } });
   }
 
-  async markRotated(id: string, replacedByTokenId: string): Promise<void> {
-    await this.update(
-      { id },
-      { revokedAt: new Date(), replacedByTokenId, lastUsedAt: new Date() },
-    );
+  async rotate(tokenHash: string, next: Grant): Promise<Rotation> {
+    return this.manager.transaction(async tx => {
+      const row = await this.lockGrant(tx, tokenHash);
+      if (!row) return { status: "invalid" };
+      if (row.revokedAt) {
+        await this.revokeChain(tx, row);
+        // Return normally so the revocation commits before the service rejects the request.
+        return { status: "replayed", userId: row.userId, tokenId: row.id };
+      }
+      if (row.expiresAt.getTime() <= Date.now()) return { status: "invalid" };
+
+      const successor = await this.insertGrant(tx, row.userId, next);
+      const now = new Date();
+      await tx.update(RefreshToken, row.id, {
+        revokedAt: now, replacedByTokenId: successor.id, lastUsedAt: now,
+      });
+      return { status: "issued", userId: row.userId };
+    });
   }
 
-  async revokeById(id: string): Promise<void> {
-    await this.update({ id }, { revokedAt: new Date() });
+  async revoke(tokenHash: string): Promise<void> {
+    await this.manager.transaction(async tx => {
+      const row = await this.lockGrant(tx, tokenHash);
+      if (row) await this.revokeChain(tx, row);
+    });
   }
 
-  /** Revoke every live grant for a user (password reset, admin "revoke sessions"). */
-  async revokeAllForUser(userId: string): Promise<number> {
-    const res = await this.update(
-      { userId, revokedAt: IsNull() },
-      { revokedAt: new Date() },
-    );
-    return res.affected ?? 0;
+  revokeAllForUser(userId: string): Promise<number> {
+    return this.manager.transaction(async tx => {
+      await this.lockAccount(tx, userId);
+      const result = await tx.update(RefreshToken, { userId, revokedAt: IsNull() }, { revokedAt: new Date() });
+      return result.affected ?? 0;
+    });
   }
 
-  /**
-   * Replay response: walk `replacedByTokenId` forward from a consumed row and revoke
-   * every descendant that is still live. Presenting a consumed token means the secret
-   * leaked, so the safe move is to kill the whole chain rather than guess which side is
-   * the legitimate client.
-   */
-  async revokeChainFrom(id: string): Promise<void> {
-    const now = new Date();
-    let cursor: string | null = id;
+  private async lockGrant(tx: EntityManager, tokenHash: string) {
+    const owner = await tx.findOne(RefreshToken, { select: { userId: true }, where: { tokenHash } });
+    if (!owner) return null;
+    // Serialize rotation with logout, chain replay and account-wide revocation.
+    await this.lockAccount(tx, owner.userId);
+    return tx.findOne(RefreshToken, {
+      where: { userId: owner.userId, tokenHash }, lock: { mode: "pessimistic_write" },
+    });
+  }
+
+  private async revokeChain(tx: EntityManager, root: RefreshToken) {
     const visited = new Set<string>();
-    while (cursor && !visited.has(cursor)) {
-      visited.add(cursor);
-      const row: RefreshToken | null = await this.findOne({ where: { id: cursor } });
-      if (!row) break;
-      if (!row.revokedAt) await this.update({ id: row.id }, { revokedAt: now });
-      cursor = row.replacedByTokenId;
+    let row: RefreshToken | null = root;
+    while (row && !visited.has(row.id)) {
+      visited.add(row.id);
+      if (!row.revokedAt) await tx.update(RefreshToken, row.id, { revokedAt: new Date() });
+      if (!row.replacedByTokenId) return;
+      row = await tx.findOne(RefreshToken, {
+        where: { id: row.replacedByTokenId, userId: root.userId }, lock: { mode: "pessimistic_write" },
+      });
     }
   }
 
