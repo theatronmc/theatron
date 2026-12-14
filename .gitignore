@@ -14,4 +14,5 @@ build/
 *.pem
 *.key
 jwt-keys/
+deployment-keys/
 .DS_Store

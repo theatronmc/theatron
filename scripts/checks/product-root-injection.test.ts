@@ -1,12 +1,14 @@
 import { afterEach, describe, expect, test } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 const root = join(import.meta.dir, "../..");
 const target = process.env.PAPER_TARGET ?? "paper-1.21.4";
 const processed = join(root, `apps/plugin/build/targets/${target}/projects/core/resources/main/config.yml`);
+// The build falls back to this ignored local key, which would satisfy the no-key case.
+const localKey = existsSync(join(root, "deployment-keys/product-root.pub"));
 const folders: string[] = [];
 afterEach(() => {
   for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
@@ -20,13 +22,22 @@ function keyFile(contents: string) {
   return path;
 }
 
-/** Processes only the core resources of one lane, with the key given the way release builds give it. */
+/** Processes only the core resources of one lane with a required key. */
 function processResources(keyPath?: string) {
-  const env: Record<string, string | undefined> = { ...process.env, DEPLOYMENT_PRODUCT_ROOT_PUBLIC_KEY_FILE: keyPath };
+  const env: Record<string, string | undefined> = { ...process.env };
+  delete env.DEPLOYMENT_PRODUCT_ROOT_PUBLIC_KEY_FILE;
   delete env.ORG_GRADLE_PROJECT_deploymentProductRootPublicKeyFile;
   rmSync(processed, { force: true });
+  const key = keyPath ? [`-PdeploymentProductRootPublicKeyFile=${keyPath}`] : [];
   const result = Bun.spawnSync({
-    cmd: ["./gradlew", "--console=plain", `-Ptarget=${target}`, "-PdeploymentTrustRequired=true", ":core:processResources", "--rerun-tasks"],
+    cmd: [
+      "./gradlew",
+      "--console=plain",
+      `-Ptarget=${target}`,
+      "-PdeploymentTrustRequired=true",
+      ...key,
+      ":core:processResources",
+    ],
     cwd: join(root, "apps/plugin"),
     env,
     stdout: "pipe",
@@ -43,21 +54,34 @@ describe("Product Root key injection", () => {
   });
 
   test("a release build injects the supplied P-256 key", () => {
-    const pem = generateKeyPairSync("ec", { namedCurve: "prime256v1" }).publicKey.export({ type: "spki", format: "pem" }).toString();
+    const { publicKey } = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
+    const pem = publicKey.export({ type: "spki", format: "pem" }).toString();
     const result = processResources(keyFile(pem));
     expect(result.ok, result.output).toBe(true);
     const config = readFileSync(processed, "utf8");
     for (const line of pem.trim().split("\n")) expect(config).toContain(`  ${line}`);
   }, 120_000);
 
+  test.skipIf(localKey)(
+    "a release build refuses no key",
+    () => {
+      const result = processResources();
+      expect(result.ok).toBe(false);
+      expect(result.output).toContain("public key file is required");
+    },
+    120_000,
+  );
+
   test.each([
-    ["no key", undefined, "public key file is required"],
     ["a missing file", "missing", "public key file does not exist"],
     ["a key that is not P-256", "not a key\n", "must be a valid ECDSA P-256 SPKI PEM"],
-  ])("a release build refuses %s", (_, contents, message) => {
-    const path = contents === undefined ? undefined : contents === "missing" ? keyFile("") : keyFile(contents);
-    const result = processResources(path);
-    expect(result.ok).toBe(false);
-    expect(result.output).toContain(message);
-  }, 120_000);
+  ])(
+    "a release build refuses %s",
+    (_, contents, message) => {
+      const result = processResources(keyFile(contents === "missing" ? "" : contents));
+      expect(result.ok).toBe(false);
+      expect(result.output).toContain(message);
+    },
+    120_000,
+  );
 });

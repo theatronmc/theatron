@@ -27,8 +27,8 @@ jobs:
         with:
           bun-version: "1.4.2"
       - run: bun install --frozen-lockfile --ignore-scripts
-      - run: bun run build
       - run: bun run check:extensions
+      - run: bun run build
 
   paper:
     runs-on: ubuntu-24.04
@@ -48,6 +48,7 @@ jobs:
       - uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
         with:
           bun-version: "1.4.2"
+      - run: bun install --frozen-lockfile --ignore-scripts
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
@@ -55,11 +56,10 @@ jobs:
       - run: bun run test:paper
         env:
           PAPER_TARGET: ${{ matrix.target }}
-      - run: apps/plugin/gradlew -p apps/plugin --max-workers=2 -Ptarget=${{ matrix.target }} assemblePluginDistribution exportReleaseExtensions
+      - run: apps/plugin/gradlew -p apps/plugin --max-workers=2 -Ptarget=${{ matrix.target }} checkTargetArtifacts
         env:
           CI_COMMIT_SHA: ${{ github.sha }}
-      - run: bun install --frozen-lockfile --ignore-scripts
-      - run: bun scripts/extensions/check-built-extensions.ts ${{ matrix.target }}
+      - run: bun run check:built-extensions ${{ matrix.target }}
       - run: bun run test:product-root
         env:
           PAPER_TARGET: ${{ matrix.target }}
