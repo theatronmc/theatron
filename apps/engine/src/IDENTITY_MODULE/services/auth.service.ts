@@ -137,11 +137,7 @@ export class AuthService {
     if (this.requireVerification && !user.verified) {
       throw new UnauthorizedException("Invalid refresh token");
     }
-    return {
-      accessToken: await this.tokens.signAccess(this.claims(user)),
-      refreshToken: rotated.token,
-      locale: sessionLocale(user),
-    };
+    return this.sessionTokens(user, rotated.token);
   }
 
   /** Revoke the presented grant. Idempotent and silent — logout never 401s. */
@@ -350,17 +346,30 @@ export class AuthService {
     return this.issue(user, ctx);
   }
 
+  async authorizeDevice(userId: string, parentHash: string, ctx: GrantContext): Promise<AuthTokens> {
+    const user = await this.users.findById(userId);
+    if (!user?.active || (this.requireVerification && !user.verified)) {
+      throw new UnauthorizedException("Account unavailable");
+    }
+    const grant = await this.refreshTokens.issueFromSession(userId, parentHash, ctx);
+    return this.sessionTokens(user, grant.token);
+  }
+
+  private async sessionTokens(user: User, refreshToken: string): Promise<AuthTokens> {
+    return {
+      accessToken: await this.tokens.signAccess(this.claims(user)),
+      refreshToken,
+      locale: sessionLocale(user),
+    };
+  }
+
   private claims(user: User): JwtPayload {
     return { sub: user.id, email: user.email, role: user.role };
   }
 
   private async issue(user: User, ctx: GrantContext): Promise<AuthTokens> {
     const grant = await this.refreshTokens.issue(user.id, ctx);
-    return {
-      accessToken: await this.tokens.signAccess(this.claims(user)),
-      refreshToken: grant.token,
-      locale: sessionLocale(user),
-    };
+    return this.sessionTokens(user, grant.token);
   }
 }
 

@@ -1,3 +1,5 @@
+import { DesktopController } from "./desktop/desktop.controller.ts";
+import { DesktopGrants } from "./desktop/desktop-grants.ts";
 import { ReportingService } from "./reporting/reporting.service.ts";
 import { SettingsRepository } from "./reporting/settings.repository.ts";
 import { ReportController } from "./reporting/report.controller.ts";
@@ -20,8 +22,9 @@ const emptyHistory = {
 
 @Global()
 @Module({
-  controllers: [MembershipsController, InvitationsController, ReportController],
+  controllers: [DesktopController, MembershipsController, InvitationsController, ReportController],
   providers: [
+    DesktopGrants,
     InvitationsRepository,
     ReportRepository,
     ReportingService,

@@ -56,6 +56,14 @@ export class RefreshTokenService {
     return issued;
   }
 
+  async issueFromSession(userId: string, parentHash: string, ctx: GrantContext): Promise<IssuedRefreshToken> {
+    const { grant, issued } = this.prepare(ctx);
+    if (!await this.tokens.issueFromSession(userId, parentHash, grant)) {
+      throw new UnauthorizedException("Browser session expired");
+    }
+    return issued;
+  }
+
   async rotate(
     presented: string,
     ctx: GrantContext = {},

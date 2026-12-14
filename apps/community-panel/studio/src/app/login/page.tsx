@@ -6,18 +6,36 @@ import { SourceLink } from "@/app/source-link";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { DesktopAccess } from "./desktop-access";
+import { desktopRequest } from "./desktop-request";
 
 export default function Login() {
-  const { login, status } = useAuth();
+  const { login, status, user } = useAuth();
+  const desktop = useTranslations("DesktopLogin");
+  const query = new URLSearchParams(typeof window === "undefined" ? "" : location.search);
+  const isDesktop = query.has("launcher") || [...query.keys()].some(key => key.startsWith("desktop_"));
+  const request = desktopRequest(query);
   const t = useTranslations("Common");
   const errors = useTranslations("AuthErrors");
   const [state, setState] = useState<"idle" | "pending" | "failed">("idle");
   useEffect(() => {
-    if (status !== "authenticated") return;
+    if (isDesktop || status !== "authenticated") return;
     const from = new URLSearchParams(location.search).get("from") ?? "";
     const next = new URL(from.startsWith("/workspace") ? from : "/workspace", location.origin);
     location.replace(next.origin === location.origin && /^\/workspace(?:\/|$)/.test(next.pathname) ? next.href : "/workspace");
-  }, [status]);
+  }, [status, isDesktop]);
+  if (status === "loading") return null;
+  if (isDesktop && (!request || user)) {
+    return (
+      <main className="grid min-h-screen place-items-center p-6">
+        <div className="bg-surface w-full max-w-sm space-y-5 rounded-3xl border p-8">
+          {request && user ? <DesktopAccess request={request} user={user} />
+            : <p role="status">{desktop(query.get("launcher") === "signed-in" ? "sent" : "failed")}</p>}
+          <SourceLink />
+        </div>
+      </main>
+    );
+  }
   if (status !== "anonymous") return null;
 
   async function submit(event: FormEvent<HTMLFormElement>) {
