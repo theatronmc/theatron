@@ -6,7 +6,7 @@
 
 Theatron is a visual workspace for building NPCs, quests, shops, items, Flows, and world rules for Minecraft servers, then publishing them through a Paper plugin.
 
-[![Join the Theatron Discord](https://img.shields.io/badge/Discord-Join%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/theatronmc) · [Website](https://www.theatronmc.com/) · [Getting started with the hosted product](https://www.theatronmc.com/en/getting-started)
+[![Join the Theatron Discord](https://img.shields.io/badge/Discord-Join%20community-5865F2?logo=discord&logoColor=white)](https://discord.gg/theatronmc) · [Website](https://www.theatronmc.com/) · [Documentation](https://docs.theatronmc.com/) · [Getting started with the hosted product](https://www.theatronmc.com/en/getting-started)
 
 ## Run Studio locally
 
@@ -56,4 +56,4 @@ The self-hosted system is designed for creating, publishing, and maintaining ori
 - [Relay](https://github.com/theatronmc/relay) — optional Rust multiplayer address service.
 - [Extension template](https://github.com/theatronmc/extension-template) — Kotlin starter for independent extensions.
 - [Extension registry](https://github.com/theatronmc/extension-registry) — community extension index.
-- [Documentation](https://github.com/theatronmc/docs) — Astro Starlight documentation site source.
+- [Documentation](https://github.com/theatronmc/docs) — source of [docs.theatronmc.com](https://docs.theatronmc.com/), built with Astro Starlight.
