@@ -7,7 +7,6 @@ import {
   IsInt,
   IsOptional,
   IsString,
-  IsUUID,
   Max,
   MaxLength,
   Min,
@@ -76,7 +75,8 @@ export class StoreShelfDto implements StoreShelfQuery {
   @Transform(csv)
   @IsArray()
   @ArrayMaxSize(20)
-  @IsUUID("4", { each: true })
+  @IsString({ each: true })
+  @MaxLength(64, { each: true })
   priceIds?: string[];
 
   @IsOptional() @IsIn(STORE_SORTS) sort?: StoreSort;

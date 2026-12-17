@@ -56,7 +56,6 @@ export function useOfferLabel(): (price: StorePrice) => string | null {
   const locale = useFormatLocale();
   return ({ promotion }) => {
     if (!promotion) return null;
-    if (promotion.reason === "plan") return t("includedInPlan");
     const offer = promotion.percentOff === 100 ? t("free") : t("percentOff", { percent: promotion.percentOff });
     if (!promotion.endsAt) return offer;
     const date = new Date(promotion.endsAt).toLocaleDateString(locale, { day: "numeric", month: "short" });

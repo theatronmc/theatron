@@ -4,7 +4,7 @@ import { useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Search, SlidersHorizontal, Store, X } from "lucide-react";
 import { STORE_SORTS, type StoreProduct, type StoreSort } from "@apeyron-engineering/store-contract";
-import { useOwnedProducts, useStoreKinds, useStoreShelf } from "@/api/store";
+import { useStoreKinds, useStoreShelf } from "@/api/store";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
@@ -44,28 +44,32 @@ export function StoreShelf({ action }: { action?: (product: StoreProduct) => Rea
   const [filters, setFilters] = useState<ShelfFilters>(EMPTY_FILTERS);
   const [text, setText] = useState("");
   const search = useDebouncedValue(text.trim(), SEARCH_DEBOUNCE_MS);
+  const minPrice = useDebouncedValue(euroCents(filters.minPrice), SEARCH_DEBOUNCE_MS);
+  const maxPrice = useDebouncedValue(euroCents(filters.maxPrice), SEARCH_DEBOUNCE_MS);
   const [sort, setSort] = useState<StoreSort>("featured");
   const [panelOpen, setPanelOpen] = useState(false);
   const [opened, setOpened] = useState<{ id: string; open: boolean } | null>(null);
 
   const kinds = useStoreKinds();
-  const owned = useOwnedProducts();
+  const priced = minPrice !== undefined || maxPrice !== undefined || sort === "price_asc" || sort === "price_desc";
   const products = useStoreShelf({
     kinds: filters.kinds,
     search,
     sort,
-    // A price sort reads euros, as its label says; the two currencies never convert.
-    currency: sort === "price_asc" || sort === "price_desc" ? "EUR" : undefined,
-    minPrice: euroCents(filters.minPrice),
-    maxPrice: euroCents(filters.maxPrice),
+    // The bracket and price sorts read euros, as their labels say; currencies never convert.
+    currency: priced ? "EUR" : undefined,
+    minPrice,
+    maxPrice,
     currencies: filters.currencies,
     availability: filters.availability ?? undefined,
     hideOwned: filters.hideOwned,
   });
 
-  const loaded = useMemo(() => products.data?.pages.flatMap((page) => page.items) ?? [], [products.data]);
-  const ownedIds = useMemo(() => new Set(owned.data?.map((product) => product.productId)), [owned.data]);
-  const isOwned = (product: StoreProduct) => product.owned || ownedIds.has(product.id);
+  // Pages are offsets, so a shelf that changed between them can repeat a product.
+  const loaded = useMemo(
+    () => [...new Map(products.data?.pages.flatMap((page) => page.items).map((item) => [item.id, item])).values()],
+    [products.data],
+  );
   const total = products.data?.pages[0]?.total ?? 0;
   const active = countFilters(filters);
   const filtered = active > 0 || Boolean(search);
@@ -188,7 +192,7 @@ export function StoreShelf({ action }: { action?: (product: StoreProduct) => Rea
                   <StoreProductCard
                     key={product.id}
                     product={product}
-                    owned={isOwned(product)}
+                    owned={product.owned}
                     action={action?.(product)}
                     onDetails={() => setOpened({ id: product.id, open: true })}
                   />
@@ -214,7 +218,7 @@ export function StoreShelf({ action }: { action?: (product: StoreProduct) => Rea
       {openedProduct ? (
         <StoreProductDialog
           product={openedProduct}
-          owned={isOwned(openedProduct)}
+          owned={openedProduct.owned}
           action={action?.(openedProduct)}
           open={opened!.open}
           onOpenChange={(open) => setOpened((current) => current && { ...current, open })}

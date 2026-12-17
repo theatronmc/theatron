@@ -1,6 +1,3 @@
-/** Bumped when a field changes meaning or goes away; new optional fields keep it. */
-export const STORE_CONTRACT_VERSION = 1;
-
 export const PRODUCT_KINDS = [
   "plan",
   "bundle",
@@ -25,6 +22,7 @@ export type StoreSort = (typeof STORE_SORTS)[number];
 export const SHELF_AVAILABILITIES = ["limited", "permanent"] as const;
 export type ShelfAvailability = (typeof SHELF_AVAILABILITIES)[number];
 
+/** As in `shared-types`, which is AGPL: the contract stays Apache-2.0 on its own. */
 export const ITEM_RARITIES = ["common", "uncommon", "rare", "epic"] as const;
 export type ItemRarity = (typeof ITEM_RARITIES)[number];
 
@@ -38,7 +36,7 @@ export interface StoreShelfQuery {
   /** None means every kind. */
   kinds?: ProductKind[];
   search?: string;
-  /** In the currency's own units: cents for EUR, whole coins for COIN. */
+  /** In `currency`'s units: cents for EUR, whole coins for COIN. */
   minPrice?: number;
   maxPrice?: number;
   currencies?: PriceCurrency[];
@@ -48,7 +46,7 @@ export interface StoreShelfQuery {
   /** Exactly these prices' products, whatever the order or page. */
   priceIds?: string[];
   sort?: StoreSort;
-  /** The currency a price sort reads; currencies never convert. */
+  /** The currency the price bracket and a price sort read; currencies never convert. */
   currency?: PriceCurrency;
   limit?: number;
   offset?: number;
@@ -59,7 +57,6 @@ export interface StoreOfferPromotion {
   title: string;
   percentOff: number;
   endsAt: string | null;
-  reason: "plan" | "everyone";
 }
 
 export interface StorePrice {
@@ -97,10 +94,15 @@ export interface StoreItemPreview {
   bedrockCoverage: unknown;
 }
 
+/** A preset skin: its flat render anyone may see, and the key Studio previews it by. */
+export interface StoreSkinPreview {
+  key: string;
+  imageUrl: string | null;
+}
+
 export interface StoreBundleSkins {
   count: number;
-  /** The cover skin's preset key, which the engine's `/api/preset-skins/:key` draws. */
-  coverKey: string;
+  cover: StoreSkinPreview;
 }
 
 export interface StoreBundleItems {
@@ -111,6 +113,8 @@ export interface StoreBundleItems {
 
 /** What a product's artwork is drawn from. */
 export interface StoreDrawing {
+  /** A skin sold on its own. */
+  skin: StoreSkinPreview | null;
   /** A bundle of skins and nothing else. */
   skins: StoreBundleSkins | null;
   /** An official item. */
@@ -146,7 +150,7 @@ export interface StoreProduct extends StoreDrawing {
   payload: unknown;
   requirements: ProductRequirement[];
   prices: StorePrice[];
-  /** The workspace already holds it. */
+  /** The workspace already holds it, bought or in a bundle. */
   owned: boolean;
   components: StoreBundleComponent[];
 }
@@ -154,14 +158,6 @@ export interface StoreProduct extends StoreDrawing {
 export interface StoreProductPage {
   items: StoreProduct[];
   total: number;
-}
-
-/** Content the workspace holds, bought or as part of a bundle. */
-export interface OwnedProduct {
-  productId: string;
-  slug: string;
-  kind: ProductKind;
-  title: string;
 }
 
 /** Whether this engine has a store, and whose. */

@@ -6,8 +6,8 @@ import { productArtwork, type ArtworkSource } from "./product-artwork";
 
 const source = (overrides: Partial<ArtworkSource>): ArtworkSource => ({
   kind: "bundle",
-  payload: null,
   coverUrl: null,
+  skin: null,
   skins: null,
   item: null,
   items: null,
@@ -30,11 +30,13 @@ test("a store path resolves on the engine's API origin; an absolute address stay
   expect(storeAssetUrl("//cdn.example.test/cover.png")).toBe("//cdn.example.test/cover.png");
 });
 
-test("a skin draws by its preset key: a skin product's payload, a skin bundle's cover", () => {
-  expect(productArtwork(source({ kind: "skin", payload: { skinKey: "knight" } }))).toEqual({ kind: "skin", skinKey: "knight" });
-  expect(productArtwork(source({ skins: { count: 12, coverKey: "queen" }, coverUrl: "/cover.png" }))).toEqual({
+test("a skin draws from the store's preview: a skin product's own, a skin bundle's cover before its Cover", () => {
+  const knight = { key: "knight", imageUrl: "/knight.png" };
+  const queen = { key: "queen", imageUrl: null };
+  expect(productArtwork(source({ kind: "skin", skin: knight }))).toEqual({ kind: "skin", skin: knight });
+  expect(productArtwork(source({ skins: { count: 12, cover: queen }, coverUrl: "/cover.png" }))).toEqual({
     kind: "skin",
-    skinKey: "queen",
+    skin: queen,
     count: 12,
   });
 });

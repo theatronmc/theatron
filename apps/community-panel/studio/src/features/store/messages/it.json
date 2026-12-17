@@ -54,7 +54,6 @@
     "product": {
       "owned": "Già tuo",
       "free": "Gratis",
-      "includedInPlan": "Incluso nel tuo piano",
       "percentOff": "−{percent}%",
       "offerUntil": "{offer} · fino al {date}",
       "coins": "{count, plural, one {# Coin} other {# Coins}}",

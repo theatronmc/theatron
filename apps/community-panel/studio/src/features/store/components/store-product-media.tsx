@@ -22,7 +22,7 @@ export function StoreProductMedia({ product, live, className }: {
   const glyph = <KindGlyph kind={product.kind} className="size-9" />;
   switch (artwork.kind) {
     case "skin":
-      return <StoreSkinHero skinKey={artwork.skinKey} count={artwork.count} live={live} className={className} />;
+      return <StoreSkinHero skin={artwork.skin} count={artwork.count} live={live} className={className} />;
     case "item":
       return <StoreItemHero preview={artwork.preview} count={artwork.count} className={className} />;
     case "cover":
@@ -48,7 +48,7 @@ export function StoreProductThumb({ product }: { product: ArtworkSource }) {
   const glyph = <KindGlyph kind={product.kind} />;
   switch (artwork.kind) {
     case "skin":
-      return <StoreThumbStage><SkinThumb skinKey={artwork.skinKey} /></StoreThumbStage>;
+      return <StoreThumbStage><SkinThumb skin={artwork.skin} /></StoreThumbStage>;
     case "item":
       return (
         <StoreThumbStage style={rarityStageLight(artwork.preview.rarity)}>

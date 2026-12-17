@@ -251,13 +251,12 @@ export const queryKeys = {
     // The admin import batches the catalogue page polls; its own family, like the two above.
     importBatches: () => ["preset-skin-import-batches"] as const,
   },
-  // The store's shelf and what the workspace holds, per workspace.
+  // The store's shelf, per workspace.
   store: {
     all: ["store"] as const,
     status: (tenantId: string | null) => ["store", tenantId, "status"] as const,
     shelf: (tenantId: string | null, query: object) => ["store", tenantId, "shelf", query] as const,
     kinds: (tenantId: string | null) => ["store", tenantId, "kinds"] as const,
-    owned: (tenantId: string | null) => ["store", tenantId, "owned"] as const,
   },
   // A tenant asset's bytes, per tenant and content hash. `hash` is nullable because the hook keys
   // before a hash is known (the query is then disabled).

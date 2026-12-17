@@ -1,7 +1,7 @@
 import { afterAll, afterEach, expect, mock, test } from "bun:test";
 import { act, type ReactNode } from "react";
 import { parseHTML } from "linkedom";
-import type { OwnedProduct, ProductKind, StoreProduct, StoreProductPage, StoreStatus } from "@apeyron-engineering/store-contract";
+import type { ProductKind, StoreProduct, StoreProductPage, StoreStatus } from "@apeyron-engineering/store-contract";
 
 const { document, window } = parseHTML("<!doctype html><html><body></body></html>");
 const globals: Record<string, unknown> = {
@@ -37,7 +37,7 @@ for (const [key, value] of Object.entries(globals)) {
 }
 
 /** What the stubbed engine answers, per test. */
-let engine: { status: StoreStatus; products: StoreProduct[]; kinds: ProductKind[]; owned: OwnedProduct[] };
+let engine: { status: StoreStatus; products: StoreProduct[]; kinds: ProductKind[] };
 const requested: string[] = [];
 
 const realClient = { ...(await import("@/lib/api-client")) };
@@ -51,7 +51,6 @@ const stubApi = realClient.withVerbs(async <T,>(path: string) => {
   const route = path.split("?")[0];
   if (route === "/api/tenants/store/status") return engine.status as T;
   if (route === "/api/tenants/store/kinds") return engine.kinds as T;
-  if (route === "/api/tenants/store/owned") return engine.owned as T;
   if (route === "/api/tenants/store/products") {
     return { items: engine.products, total: engine.products.length } satisfies StoreProductPage as T;
   }
@@ -139,6 +138,7 @@ function product(overrides: Partial<StoreProduct> & Pick<StoreProduct, "id" | "t
     prices: [],
     owned: false,
     components: [],
+    skin: null,
     skins: null,
     item: null,
     items: null,
@@ -152,7 +152,6 @@ test("the shelf shows the store's products with their prices and marks what the 
   engine = {
     status: { enabled: true, name: "Theatron" },
     kinds: ["extension"],
-    owned: [{ productId: "held-in-bundle", slug: "held-in-bundle", kind: "extension", title: "Held" }],
     products: [
       product({
         id: "on-sale",
@@ -168,20 +167,18 @@ test("the shelf shows the store's products with their prices and marks what the 
         }],
       }),
       product({ id: "bought", title: "Dialogues", owned: true }),
-      product({ id: "held-in-bundle", title: "Held" }),
     ],
   };
   const host = await mount(<StoreScreen />);
 
   await until(() => expect(card(host, "Weather")).not.toBeNull());
   expect(host.textContent).toContain("Content for your servers from Theatron.");
-  expect(host.textContent).toContain("3 products");
+  expect(host.textContent).toContain("2 products");
   const weather = card(host, "Weather")!;
   expect(weather.textContent).toContain("€3.99");
   expect(weather.querySelector("s")?.textContent).toBe("€4.99");
   expect(weather.textContent).not.toContain("Owned");
   expect(card(host, "Dialogues")!.textContent).toContain("Owned");
-  expect(card(host, "Held")!.textContent).toContain("Owned");
   expect(requested).toContain("/api/tenants/store/products?sort=featured&limit=24&offset=0");
 });
 
@@ -189,7 +186,6 @@ test("Core passes no action, so a card offers nothing to buy; a distribution's a
   engine = {
     status: { enabled: true, name: "Theatron" },
     kinds: ["extension"],
-    owned: [],
     products: [product({ id: "one", title: "Weather" })],
   };
   const host = await mount(<StoreScreen action={(item) => <button type="button">Buy {item.title}</button>} aside={<span>Cart</span>} />);
@@ -199,7 +195,7 @@ test("Core passes no action, so a card offers nothing to buy; a distribution's a
 });
 
 test("an empty search result says so and offers no clearing when nothing was filtered", async () => {
-  engine = { status: { enabled: true, name: "Theatron" }, kinds: ["extension"], owned: [], products: [] };
+  engine = { status: { enabled: true, name: "Theatron" }, kinds: ["extension"], products: [] };
   const host = await mount(<StoreScreen />);
 
   await until(() => expect(host.textContent).toContain("No products found"));
@@ -208,14 +204,14 @@ test("an empty search result says so and offers no clearing when nothing was fil
 });
 
 test("a store with nothing on sale says it is empty", async () => {
-  engine = { status: { enabled: true, name: "Theatron" }, kinds: [], owned: [], products: [] };
+  engine = { status: { enabled: true, name: "Theatron" }, kinds: [], products: [] };
   const host = await mount(<StoreScreen />);
 
   await until(() => expect(host.textContent).toContain("The store is empty"));
 });
 
 test("an engine without a store says so and asks for no shelf", async () => {
-  engine = { status: { enabled: false }, kinds: [], owned: [], products: [] };
+  engine = { status: { enabled: false }, kinds: [], products: [] };
   const host = await mount(<StoreScreen aside={<span>Cart</span>} />);
 
   await until(() => expect(host.textContent).toContain("This engine has no store"));
@@ -229,7 +225,7 @@ function NavProbe() {
 }
 
 test("the rail has no Store entry while the store is off", async () => {
-  engine = { status: { enabled: false }, kinds: [], owned: [], products: [] };
+  engine = { status: { enabled: false }, kinds: [], products: [] };
   const host = await mount(<NavProbe />);
 
   await until(() => expect(requested).toEqual(["/api/tenants/store/status"]));
@@ -238,7 +234,7 @@ test("the rail has no Store entry while the store is off", async () => {
 });
 
 test("the rail gains a Store entry once the engine reports a store", async () => {
-  engine = { status: { enabled: true, name: "Theatron" }, kinds: [], owned: [], products: [] };
+  engine = { status: { enabled: true, name: "Theatron" }, kinds: [], products: [] };
   const host = await mount(<NavProbe />);
 
   await until(() => expect(host.textContent).toBe("Store at /workspace/store"));

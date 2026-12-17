@@ -1,32 +1,26 @@
 import {
   BEDROCK_COVERAGE_LEVELS,
   mergeBedrockCoverage,
+  rarestFirst,
   type BedrockCoverage,
 } from "@apeyron-engineering/shared-types";
-import {
-  ITEM_RARITIES,
-  type ItemRarity,
-  type ProductKind,
-  type StoreBundleComponent,
-  type StoreItemPreview,
-  type StoreProduct,
+import type {
+  ProductKind,
+  StoreBundleComponent,
+  StoreItemPreview,
+  StoreProduct,
+  StoreSkinPreview,
 } from "@apeyron-engineering/store-contract";
 
 /** What a product's artwork is drawn from: a shelf product, or one inside a bundle. */
-export type ArtworkSource = Pick<StoreProduct, "kind" | "payload" | "coverUrl" | "skins" | "item" | "items">;
+export type ArtworkSource = Pick<StoreProduct, "kind" | "coverUrl" | "skin" | "skins" | "item" | "items">;
 
 /** What a product looks like on its card, in its details and in a bundle's contents. */
 export type ProductArtwork =
-  | { kind: "skin"; skinKey: string; count?: number }
+  | { kind: "skin"; skin: StoreSkinPreview; count?: number }
   | { kind: "item"; preview: StoreItemPreview; count?: number }
   | { kind: "cover"; url: string }
   | { kind: "icon"; productKind: ProductKind };
-
-function payloadField(product: Pick<StoreProduct, "payload">, field: string): unknown {
-  return typeof product.payload === "object" && product.payload !== null
-    ? (product.payload as Record<string, unknown>)[field]
-    : undefined;
-}
 
 /**
  * The one artwork rule, in order: a skin (sold alone, or a skin bundle's cover), an official item's
@@ -34,10 +28,8 @@ function payloadField(product: Pick<StoreProduct, "payload">, field: string): un
  * holds, so only without one), and the kind's icon.
  */
 export function productArtwork(product: ArtworkSource): ProductArtwork {
-  const skinKey = product.skins?.coverKey ?? (product.kind === "skin" ? payloadField(product, "skinKey") : undefined);
-  if (typeof skinKey === "string") {
-    return { kind: "skin", skinKey, ...(product.skins ? { count: product.skins.count } : {}) };
-  }
+  if (product.skins) return { kind: "skin", skin: product.skins.cover, count: product.skins.count };
+  if (product.skin) return { kind: "skin", skin: product.skin };
   if (product.item?.imageUrl) return { kind: "item", preview: product.item };
   if (product.coverUrl) return { kind: "cover", url: product.coverUrl };
   const rarest = product.items?.cover;
@@ -59,8 +51,6 @@ export function productBedrockCoverage(product: Pick<StoreProduct, "item" | "com
   return items.length && coverages.length === items.length ? mergeBedrockCoverage(coverages) : null;
 }
 
-const rarityRank = (rarity: ItemRarity | null | undefined) => (rarity ? ITEM_RARITIES.indexOf(rarity) : -1);
-
 /** Skins first (a skin, then a skin bundle), then items, then everything else. */
 function slideRank(component: StoreBundleComponent): number {
   if (component.kind === "skin") return 0;
@@ -72,10 +62,6 @@ function slideRank(component: StoreBundleComponent): number {
 
 /** A bundle's contents in the order its details show them: by group, rarer items first, then by title. */
 export function bundleSlides(components: readonly StoreBundleComponent[]): StoreBundleComponent[] {
-  return [...components].sort(
-    (a, b) =>
-      slideRank(a) - slideRank(b) ||
-      rarityRank(b.item?.rarity) - rarityRank(a.item?.rarity) ||
-      a.title.localeCompare(b.title, "en"),
-  );
+  const shown = (component: StoreBundleComponent) => ({ rarity: component.item?.rarity ?? null, title: component.title });
+  return [...components].sort((a, b) => slideRank(a) - slideRank(b) || rarestFirst(shown(a), shown(b)));
 }

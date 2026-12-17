@@ -2,7 +2,6 @@
 
 import { infiniteQueryOptions, keepPreviousData, queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import type {
-  OwnedProduct,
   ProductKind,
   StoreProductPage,
   StoreShelfQuery,
@@ -43,7 +42,6 @@ export const getStoreStatus = (api: Api) => api.get<StoreStatus>("/api/tenants/s
 export const getStoreProducts = (api: Api, query: StoreShelfQuery) =>
   api.get<StoreProductPage>(`/api/tenants/store/products${storeShelfSearch(query)}`);
 export const getStoreKinds = (api: Api) => api.get<ProductKind[]>("/api/tenants/store/kinds");
-export const getOwnedProducts = (api: Api) => api.get<OwnedProduct[]>("/api/tenants/store/owned");
 
 /** Whether this engine has a store. A distribution binds it at boot, so one answer lasts the session. */
 export function useStoreStatus() {
@@ -86,11 +84,4 @@ export function useStoreKinds() {
   const api = useApi();
   const { tenantId } = useWorkspaceScope();
   return useQuery(queryOptions({ queryKey: queryKeys.store.kinds(tenantId), queryFn: () => getStoreKinds(api) }));
-}
-
-/** The store content the workspace holds, bought or in a bundle. */
-export function useOwnedProducts() {
-  const api = useApi();
-  const { tenantId } = useWorkspaceScope();
-  return useQuery(queryOptions({ queryKey: queryKeys.store.owned(tenantId), queryFn: () => getOwnedProducts(api) }));
 }
