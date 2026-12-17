@@ -63,7 +63,7 @@ const { NextIntlClientProvider } = await import("next-intl");
 const { createRoot } = await import("react-dom/client");
 const { WorkspaceScopeContext } = await import("@/lib/workspace-scope");
 const { StoreScreen, useStoreNavItem } = await import("./public");
-const en = (await import("@/en.json")).default;
+const en = (await import("./messages/en.json")).default;
 
 afterAll(() => {
   stubbing = false;

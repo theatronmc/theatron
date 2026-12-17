@@ -1,0 +1,111 @@
+{
+  "Store": {
+    "nav": "Store",
+    "title": "Store",
+    "description": "Content for your servers from {name}.",
+    "off": {
+      "title": "This engine has no store",
+      "description": "Nothing is sold here. Everything you build in Studio works without one."
+    },
+    "loadFailed": "Couldn't load the store",
+    "tryAgain": "Try again",
+    "emptyTitle": "The store is empty",
+    "comingSoon": "New content is coming soon.",
+    "noResultsTitle": "No products found",
+    "noResultsFiltered": "Try a different term or type.",
+    "clearFilters": "Clear filters",
+    "productCount": "{count, plural, one {# product} other {# products}}",
+    "loadMore": "Load more",
+    "showFilters": "Show filters",
+    "hideFilters": "Hide filters",
+    "sortLabel": "Sort products",
+    "sorts": {
+      "featured": "Featured",
+      "price_asc": "Price (€): low to high",
+      "price_desc": "Price (€): high to low",
+      "newest": "Newest"
+    },
+    "searchLabel": "Search the store",
+    "searchPlaceholder": "Search for a product…",
+    "hideOwnedChip": "Hide owned",
+    "clearAll": "Clear all",
+    "removeFilter": "Remove filter {label}",
+    "priceBetween": "€{min}–€{max}",
+    "priceFrom": "from €{min}",
+    "priceUpTo": "up to €{max}",
+    "filters": {
+      "title": "Filters",
+      "reset": "Reset",
+      "type": "Type",
+      "price": "Price",
+      "minPrice": "Minimum price in euros",
+      "maxPrice": "Maximum price in euros",
+      "min": "Min",
+      "max": "Max",
+      "currency": "Currency",
+      "availability": "Availability",
+      "availabilities": {
+        "limited": "Limited time",
+        "permanent": "Always available"
+      },
+      "library": "Library",
+      "hideOwned": "Hide what the workspace owns"
+    },
+    "product": {
+      "owned": "Owned",
+      "free": "Free",
+      "includedInPlan": "Included in your plan",
+      "percentOff": "−{percent}%",
+      "offerUntil": "{offer} · until {date}",
+      "coins": "{count, plural, one {# Coin} other {# Coins}}",
+      "per": {
+        "year": " / year"
+      },
+      "detailsFor": "Details for {title}",
+      "noDescription": "No description.",
+      "itemImage": "Item render",
+      "bundleContents": "Bundle contents",
+      "slideLabel": "{position} of {total}: {title}",
+      "previous": "Previous",
+      "next": "Next",
+      "contents": "Contents",
+      "productCount": "{count, plural, one {# product} other {# products}}",
+      "showSlide": "Show {title}",
+      "itemCount": "{count, plural, one {# item} other {# items}}",
+      "skinCount": "{count, plural, one {# skin} other {# skins}}"
+    },
+    "currency": {
+      "EUR": "Euro",
+      "COIN": "Coins"
+    },
+    "kind": {
+      "plan": "Plan",
+      "bundle": "Bundle",
+      "entitlement": "License",
+      "extension": "Extension",
+      "skin": "Skin",
+      "gesture_pack": "Gesture pack",
+      "item": "Item",
+      "flow": "Flow",
+      "wallet_topup": "Top-up",
+      "ai_topup": "AI top-up",
+      "gift": "Gift"
+    },
+    "kindFilter": {
+      "plan": "Plans",
+      "bundle": "Bundles",
+      "entitlement": "Licenses",
+      "extension": "Extensions",
+      "skin": "Skins",
+      "gesture_pack": "Gesture packs",
+      "item": "Items",
+      "flow": "Flow",
+      "wallet_topup": "Top-ups",
+      "ai_topup": "AI top-ups",
+      "gift": "Gifts"
+    },
+    "skinPack": "Skin pack",
+    "itemPack": "Item pack",
+    "withSubkind": "{kind} · {subkind}"
+  }
+}
