@@ -2,10 +2,15 @@
   "name": "@apeyron-engineering/web",
   "version": "0.0.0",
   "private": true,
+  "scripts": {
+    "test": "bun test studio/src",
+    "typecheck": "tsc --noEmit -p studio/tsconfig.json"
+  },
   "dependencies": {
     "@apeyron-engineering/product-features": "workspace:*",
     "@apeyron-engineering/shared-components": "workspace:*",
     "@apeyron-engineering/shared-types": "workspace:*",
+    "@apeyron-engineering/store-contract": "workspace:*",
     "@hookform/resolvers": "7.0.12",
     "@lexical/clipboard": "^0.49.0",
     "@lexical/list": "^0.49.0",

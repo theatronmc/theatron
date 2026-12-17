@@ -14,11 +14,12 @@ import { CommunityApplication } from "../src/community/application.ts";
 import { initializeCommunity } from "../src/community/initialize.ts";
 import { provisionTrust } from "../src/community/provision-trust.ts";
 import { installationTrust } from "../src/community/trust.ts";
+import type { StoreSource } from "../src/STORE_MODULE/ports/store-source.ts";
 
 const defaults = { panel: "https://panel.example.test", api: "https://api.example.test", port: 0 };
 export const owner = { email: "owner@example.test", password: crypto.randomUUID() };
 
-async function start(url: string, dir: string, origins: typeof defaults) {
+async function start(url: string, dir: string, origins: typeof defaults, store?: StoreSource) {
   const keys = generateKeyPairSync("rsa", { modulusLength: 2048 });
   process.env.JWT_PRIVATE_KEY_FILE = join(dir, "test.key");
   process.env.JWT_PUBLIC_KEY_FILE = join(dir, "test.pub");
@@ -30,7 +31,7 @@ async function start(url: string, dir: string, origins: typeof defaults) {
   const trust = await installationTrust(join(dir, "trust/runtime"));
   await initializeCommunity(url, { ...owner, name: "Owner", workspace: "Studio" });
   const app = await NestFactory.create<NestExpressApplication>(
-    CommunityApplication.forRoot(url, origins.panel, trust, origins.api), { logger: false, abortOnError: false },
+    CommunityApplication.forRoot(url, origins.panel, trust, origins.api, store), { logger: false, abortOnError: false },
   );
   try {
     configureApp(app, app.get(ConfigService), { isProd: true });
@@ -42,7 +43,11 @@ async function start(url: string, dir: string, origins: typeof defaults) {
   }
 }
 
-export async function withCommunity(check: (app: NestExpressApplication) => Promise<void>, origins = defaults) {
+export async function withCommunity(
+  check: (app: NestExpressApplication) => Promise<void>,
+  origins = defaults,
+  store?: StoreSource,
+) {
   const server = new URL(process.env.COMMUNITY_TEST_SERVER!);
   if (server.hostname !== "127.0.0.1" || server.search || server.hash) throw new Error("Use local Postgres");
   const settings = ["JWT_PRIVATE_KEY_FILE", "JWT_PUBLIC_KEY_FILE", "COMMUNITY_REPORTING", "LOG_LEVEL"];
@@ -54,7 +59,7 @@ export async function withCommunity(check: (app: NestExpressApplication) => Prom
     await admin.unsafe("CREATE DATABASE " + name);
     try {
       server.pathname = "/" + name;
-      const app = await start(server.href, dir, origins);
+      const app = await start(server.href, dir, origins, store);
       try {
         await check(app);
       } finally {

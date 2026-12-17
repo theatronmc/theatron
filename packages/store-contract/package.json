@@ -1,0 +1,13 @@
+{
+  "name": "@apeyron-engineering/store-contract",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "description": "What a Theatron store answers: the shelf, its filters and what a workspace holds.",
+  "main": "src/index.ts",
+  "types": "src/index.ts",
+  "exports": {
+    ".": "./src/index.ts"
+  }
+}

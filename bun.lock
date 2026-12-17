@@ -32,6 +32,7 @@
       "dependencies": {
         "@apeyron-engineering/product-features": "workspace:*",
         "@apeyron-engineering/shared-types": "workspace:*",
+        "@apeyron-engineering/store-contract": "workspace:*",
         "@aws-sdk/client-s3": "^3.1046.0",
         "@aws-sdk/s3-request-presigner": "^3.1046.0",
         "@nestjs/common": "^11.1.21",
@@ -112,6 +113,7 @@
         "@apeyron-engineering/product-features": "workspace:*",
         "@apeyron-engineering/shared-components": "workspace:*",
         "@apeyron-engineering/shared-types": "workspace:*",
+        "@apeyron-engineering/store-contract": "workspace:*",
         "@hookform/resolvers": "7.0.12",
         "@lexical/clipboard": "^0.49.0",
         "@lexical/list": "^0.49.0",
@@ -227,6 +229,10 @@
       "devDependencies": {
         "@types/js-yaml": "^4.0.9"
       }
+    },
+    "packages/store-contract": {
+      "name": "@apeyron-engineering/store-contract",
+      "version": "0.0.0"
     }
   },
   "packages": {
@@ -250,6 +256,9 @@
     ],
     "@apeyron-engineering/shared-types": [
       "@apeyron-engineering/shared-types@workspace:packages/shared-types"
+    ],
+    "@apeyron-engineering/store-contract": [
+      "@apeyron-engineering/store-contract@workspace:packages/store-contract"
     ],
     "@apeyron-engineering/web": [
       "@apeyron-engineering/web@workspace:apps/community-panel"

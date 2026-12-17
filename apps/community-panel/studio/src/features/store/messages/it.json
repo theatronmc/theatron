@@ -1,0 +1,111 @@
+{
+  "Store": {
+    "nav": "Negozio",
+    "title": "Negozio",
+    "description": "Contenuti per i tuoi server da {name}.",
+    "off": {
+      "title": "Questo engine non ha un negozio",
+      "description": "Qui non si vende nulla. Tutto ciò che crei in Studio funziona anche senza."
+    },
+    "noWorkspace": "Scegli un workspace per vederne il negozio.",
+    "loadFailed": "Impossibile caricare il negozio",
+    "tryAgain": "Riprova",
+    "emptyTitle": "Il negozio è vuoto",
+    "comingSoon": "Presto arriveranno nuovi contenuti.",
+    "noResultsTitle": "Nessun prodotto trovato",
+    "noResultsFiltered": "Prova con un altro termine o un altro tipo.",
+    "clearFilters": "Cancella i filtri",
+    "productCount": "{count, plural, one {# prodotto} other {# prodotti}}",
+    "loadMore": "Carica altri",
+    "showFilters": "Mostra i filtri",
+    "hideFilters": "Nascondi i filtri",
+    "sortLabel": "Ordina i prodotti",
+    "sorts": {
+      "featured": "In evidenza",
+      "price_asc": "Prezzo (€): dal più basso",
+      "price_desc": "Prezzo (€): dal più alto",
+      "newest": "Più recenti"
+    },
+    "searchLabel": "Cerca nel negozio",
+    "searchPlaceholder": "Cerca un prodotto…",
+    "hideOwnedChip": "Nascondi i posseduti",
+    "clearAll": "Cancella tutto",
+    "removeFilter": "Rimuovi il filtro {label}",
+    "priceBetween": "{min}–{max} €",
+    "priceFrom": "da {min} €",
+    "priceUpTo": "fino a {max} €",
+    "filters": {
+      "title": "Filtri",
+      "reset": "Azzera",
+      "type": "Tipo",
+      "price": "Prezzo",
+      "minPrice": "Prezzo minimo in euro",
+      "maxPrice": "Prezzo massimo in euro",
+      "min": "Min",
+      "max": "Max",
+      "currency": "Valuta",
+      "availability": "Disponibilità",
+      "availabilities": {
+        "limited": "Per un periodo limitato",
+        "permanent": "Sempre disponibile"
+      },
+      "library": "Libreria",
+      "hideOwned": "Nascondi ciò che il workspace possiede"
+    },
+    "product": {
+      "owned": "Già tuo",
+      "free": "Gratis",
+      "percentOff": "−{percent}%",
+      "offerUntil": "{offer} · fino al {date}",
+      "coins": "{count, plural, one {# Coin} other {# Coins}}",
+      "per": {
+        "year": " / anno"
+      },
+      "detailsFor": "Dettagli di {title}",
+      "noDescription": "Nessuna descrizione.",
+      "itemImage": "Immagine dell’oggetto",
+      "bundleContents": "Contenuto del pacchetto",
+      "slideLabel": "{position} di {total}: {title}",
+      "previous": "Precedente",
+      "next": "Successivo",
+      "contents": "Contenuto",
+      "productCount": "{count, plural, one {# prodotto} other {# prodotti}}",
+      "showSlide": "Mostra {title}",
+      "itemCount": "{count, plural, one {# oggetto} other {# oggetti}}",
+      "skinCount": "{count, plural, one {# skin} other {# skin}}"
+    },
+    "currency": {
+      "EUR": "Euro",
+      "COIN": "Coins"
+    },
+    "kind": {
+      "plan": "Piano",
+      "bundle": "Pacchetto",
+      "entitlement": "Licenza",
+      "extension": "Estensione",
+      "skin": "Skin",
+      "gesture_pack": "Pacchetto di gesti",
+      "item": "Oggetto",
+      "flow": "Flow",
+      "wallet_topup": "Ricarica",
+      "ai_topup": "Ricarica AI",
+      "gift": "Regalo"
+    },
+    "kindFilter": {
+      "plan": "Piani",
+      "bundle": "Pacchetti",
+      "entitlement": "Licenze",
+      "extension": "Estensioni",
+      "skin": "Skin",
+      "gesture_pack": "Pacchetti di gesti",
+      "item": "Oggetti",
+      "flow": "Flow",
+      "wallet_topup": "Ricariche",
+      "ai_topup": "Ricariche AI",
+      "gift": "Regali"
+    },
+    "skinPack": "Pacchetto di skin",
+    "itemPack": "Pacchetto di oggetti",
+    "withSubkind": "{kind} · {subkind}"
+  }
+}

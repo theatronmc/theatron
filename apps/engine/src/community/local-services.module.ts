@@ -14,6 +14,7 @@ import { AccountEvents, LinkedAccounts } from "../IDENTITY_MODULE/ports/account-
 import { PolicyHistory } from "../IDENTITY_MODULE/ports/policy-history.ts";
 import { OfficialCopySource } from "../AUTHORING_MODULE/ports/official-copy-source.ts";
 import { DeploymentTrust } from "../GATEWAY_MODULE/ports/deployment-trust.ts";
+import { NO_STORE, StoreSource } from "../STORE_MODULE/ports/store-source.ts";
 
 const emptyHistory = {
   async findAllForUser() { return []; },
@@ -48,11 +49,14 @@ const emptyHistory = {
   exports: [PendingMember, CaptchaCheck, LinkedAccounts, AccountEvents, PolicyHistory, OfficialCopySource],
 })
 export class LocalServicesModule {
-  static withTrust(trust: DeploymentTrust): DynamicModule {
+  static withTrust(trust: DeploymentTrust, store: StoreSource = NO_STORE): DynamicModule {
     return {
       module: LocalServicesModule,
-      providers: [{ provide: DeploymentTrust, useValue: trust }],
-      exports: [DeploymentTrust],
+      providers: [
+        { provide: DeploymentTrust, useValue: trust },
+        { provide: StoreSource, useValue: store },
+      ],
+      exports: [DeploymentTrust, StoreSource],
     };
   }
 }

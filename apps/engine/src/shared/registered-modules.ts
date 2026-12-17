@@ -8,6 +8,7 @@ import { AuthoringModule } from "../AUTHORING_MODULE/authoring.module.ts";
 import { IntentModule } from "../INTENT_MODULE/intent.module.ts";
 import { PermissionsModule } from "../PERMISSIONS_MODULE/permissions.module.ts";
 import { ResourcePackModule } from "../RESOURCE_PACK_MODULE/resource-pack.module.ts";
+import { StoreModule } from "../STORE_MODULE/store.module.ts";
 
 // Register literal /current routes before any operator routes with a tenant ID.
 export const workspaceModules = [
@@ -21,4 +22,5 @@ export const workspaceModules = [
   PermissionsModule,
   ExtensionModule,
   ResourcePackModule,
+  StoreModule,
 ];
