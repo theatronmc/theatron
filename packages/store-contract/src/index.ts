@@ -82,9 +82,12 @@ export type ProductRequirement =
   | { kind: "target"; any: string[] }
   | { kind: "binding"; family: string; subjectKey: string; label: string };
 
-/** How an item's card is drawn. Original files are linked only while the workspace holds them. */
+/**
+ * How an item's card is drawn. Addresses are absolute or a path on the engine's API origin, fetched
+ * with the Studio session; original files are linked only while the workspace holds them.
+ */
 export interface StoreItemPreview {
-  /** Texture slot (`layer0`, ...) to an address Studio can fetch with its session. */
+  /** Texture slot (`layer0`, ...) to its address. */
   textureUrls: Record<string, string>;
   modelUrl: string | null;
   /** A flat render anyone may see; null until one is drawn. */
@@ -96,8 +99,8 @@ export interface StoreItemPreview {
 
 export interface StoreBundleSkins {
   count: number;
-  /** The address of the cover skin's texture. */
-  coverUrl: string;
+  /** The cover skin's preset key, which the engine's `/api/preset-skins/:key` draws. */
+  coverKey: string;
 }
 
 export interface StoreBundleItems {
