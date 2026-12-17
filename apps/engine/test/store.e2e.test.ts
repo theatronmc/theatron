@@ -97,7 +97,7 @@ test("a store is asked nothing for a bad query, an unknown workspace or no sessi
   const { source, asked } = stubStore();
   return withCommunity(async app => {
     const { get } = await signedIn(app);
-    for (const query of ["kinds=plans", "limit=0", "limit=101", "sort=cheapest", "priceIds=not-a-uuid"]) {
+    for (const query of ["kinds=plans", "limit=0", "limit=51", "sort=cheapest", "priceIds=not-a-uuid"]) {
       expect([query, (await get("products?" + query)).status]).toEqual([query, 400]);
     }
     expect((await get("products", { "x-tenant-id": crypto.randomUUID() })).status).toBe(403);

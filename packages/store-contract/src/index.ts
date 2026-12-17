@@ -31,7 +31,7 @@ export type ItemRarity = (typeof ITEM_RARITIES)[number];
 export type RefundPolicy = "withdrawal" | "none";
 
 /** The most products one shelf page holds. */
-export const MAX_SHELF_PAGE = 100;
+export const MAX_SHELF_PAGE = 50;
 
 /** The shelf's filters and order. The store applies every one; the browser never does. */
 export interface StoreShelfQuery {
