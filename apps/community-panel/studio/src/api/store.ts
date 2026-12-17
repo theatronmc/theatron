@@ -51,6 +51,7 @@ export function useStoreStatus() {
     queryOptions({
       queryKey: queryKeys.store.status(tenantId),
       queryFn: () => getStoreStatus(api),
+      enabled: Boolean(tenantId),
       staleTime: Infinity,
     }),
   );
