@@ -1,0 +1,261 @@
+"use client";
+
+import { useMemo, useState, type ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { Search, SlidersHorizontal, Store, X } from "lucide-react";
+import { STORE_SORTS, type StoreProduct, type StoreSort } from "@apeyron-engineering/store-contract";
+import { useOwnedProducts, useStoreKinds, useStoreShelf } from "@/api/store";
+import { Button } from "@/components/ui/button";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/components/ui/utils";
+import { useDebouncedValue } from "@/hooks/debounce";
+import { useStoreLabels } from "../use-store-labels";
+import { EMPTY_FILTERS, StoreFilterPanel, countFilters, type ShelfFilters } from "./store-filter-panel";
+import { StoreProductCard } from "./store-product-card";
+import { StoreProductDialog } from "./store-product-dialog";
+
+const SEARCH_DEBOUNCE_MS = 300;
+
+/** Euros as typed (`4,20`, `15`) as the cents the shelf filters on; nothing when blank or not a number. */
+function euroCents(value: string): number | undefined {
+  const normalised = value.trim().replace(",", ".");
+  const amount = normalised ? Number(normalised) : NaN;
+  return Number.isFinite(amount) && amount >= 0 ? Math.round(amount * 100) : undefined;
+}
+
+/** The grid and its skeleton break at the same widths, so loading never reflows the shelf. */
+function shelfGrid(panelOpen: boolean): string {
+  return cn(
+    "grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3",
+    panelOpen ? "2xl:grid-cols-4" : "xl:grid-cols-4 2xl:grid-cols-5",
+  );
+}
+
+/**
+ * The shelf: search, order and filters, every one applied by the store, never here. A filter change
+ * dims the products already shown until the store answers; more load on request.
+ */
+export function StoreShelf({ action }: { action?: (product: StoreProduct) => ReactNode }) {
+  const t = useTranslations("Store");
+  const labels = useStoreLabels();
+  const [filters, setFilters] = useState<ShelfFilters>(EMPTY_FILTERS);
+  const [text, setText] = useState("");
+  const search = useDebouncedValue(text.trim(), SEARCH_DEBOUNCE_MS);
+  const [sort, setSort] = useState<StoreSort>("featured");
+  const [panelOpen, setPanelOpen] = useState(false);
+  const [opened, setOpened] = useState<{ id: string; open: boolean } | null>(null);
+
+  const kinds = useStoreKinds();
+  const owned = useOwnedProducts();
+  const products = useStoreShelf({
+    kinds: filters.kinds,
+    search,
+    sort,
+    // A price sort reads euros, as its label says; the two currencies never convert.
+    currency: sort === "price_asc" || sort === "price_desc" ? "EUR" : undefined,
+    minPrice: euroCents(filters.minPrice),
+    maxPrice: euroCents(filters.maxPrice),
+    currencies: filters.currencies,
+    availability: filters.availability ?? undefined,
+    hideOwned: filters.hideOwned,
+  });
+
+  const loaded = useMemo(() => products.data?.pages.flatMap((page) => page.items) ?? [], [products.data]);
+  const ownedIds = useMemo(() => new Set(owned.data?.map((product) => product.productId)), [owned.data]);
+  const isOwned = (product: StoreProduct) => product.owned || ownedIds.has(product.id);
+  const total = products.data?.pages[0]?.total ?? 0;
+  const active = countFilters(filters);
+  const filtered = active > 0 || Boolean(search);
+  const openedProduct = loaded.find((product) => product.id === opened?.id);
+  const { minPrice: min, maxPrice: max } = filters;
+  const priceRange = min && max ? t("priceBetween", { min, max }) : min ? t("priceFrom", { min }) : t("priceUpTo", { max });
+  const change = (next: Partial<ShelfFilters>) => setFilters((current) => ({ ...current, ...next }));
+  const clear = () => {
+    setFilters(EMPTY_FILTERS);
+    setText("");
+  };
+
+  if (kinds.isSuccess && kinds.data.length === 0) {
+    return <EmptyState icon={Store} title={t("emptyTitle")} description={t("comingSoon")} />;
+  }
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
+        <div className="flex items-center gap-3 lg:contents">
+          <Button
+            type="button"
+            size="icon"
+            variant={panelOpen || active ? "default" : "secondary"}
+            aria-label={panelOpen ? t("hideFilters") : t("showFilters")}
+            aria-expanded={panelOpen}
+            className="shrink-0 lg:order-1"
+            onClick={() => setPanelOpen((open) => !open)}
+          >
+            <SlidersHorizontal aria-hidden />
+            {active ? (
+              <span className="bg-primary text-primary-foreground ring-background absolute -top-1 -right-1 grid size-5 place-items-center rounded-full text-[0.65rem] font-semibold ring-2">
+                {active}
+              </span>
+            ) : null}
+          </Button>
+          <Select value={sort} onValueChange={(value) => setSort(value as StoreSort)}>
+            <SelectTrigger aria-label={t("sortLabel")} className="min-w-0 flex-1 lg:order-3 lg:w-56 lg:flex-none">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {STORE_SORTS.map((value) => (
+                <SelectItem key={value} value={value}>{t(`sorts.${value}`)}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="relative w-full min-w-0 lg:order-2 lg:flex-1">
+          <Search aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2" />
+          <Input
+            type="search"
+            aria-label={t("searchLabel")}
+            placeholder={t("searchPlaceholder")}
+            value={text}
+            onChange={(event) => setText(event.target.value)}
+            className="pl-10"
+          />
+        </div>
+      </div>
+
+      {active ? (
+        <div className="flex flex-wrap items-center gap-2">
+          {filters.kinds.map((kind) => (
+            <FilterChip
+              key={kind}
+              label={labels.kindFilter(kind)}
+              onRemove={() => change({ kinds: filters.kinds.filter((value) => value !== kind) })}
+            />
+          ))}
+          {filters.minPrice || filters.maxPrice ? (
+            <FilterChip label={priceRange} onRemove={() => change({ minPrice: "", maxPrice: "" })} />
+          ) : null}
+          {filters.currencies.map((currency) => (
+            <FilterChip
+              key={currency}
+              label={labels.currency(currency)}
+              onRemove={() => change({ currencies: filters.currencies.filter((value) => value !== currency) })}
+            />
+          ))}
+          {filters.availability ? (
+            <FilterChip label={t(`filters.availabilities.${filters.availability}`)} onRemove={() => change({ availability: null })} />
+          ) : null}
+          {filters.hideOwned ? <FilterChip label={t("hideOwnedChip")} onRemove={() => change({ hideOwned: false })} /> : null}
+          <Button variant="ghost" size="sm" onClick={() => setFilters(EMPTY_FILTERS)}>
+            {t("clearAll")}
+          </Button>
+        </div>
+      ) : null}
+
+      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+        {panelOpen ? (
+          <div className="shrink-0 lg:sticky lg:top-2 lg:w-80">
+            <StoreFilterPanel kinds={kinds.data ?? []} filters={filters} onChange={change} />
+          </div>
+        ) : null}
+
+        <div className="flex min-w-0 flex-1 flex-col gap-4">
+          {products.isError ? (
+            <EmptyState tone="error" title={t("loadFailed")} onRetry={() => void products.refetch()} retryLabel={t("tryAgain")} />
+          ) : products.isPending ? (
+            <ShelfSkeleton count={10} panelOpen={panelOpen} />
+          ) : loaded.length === 0 ? (
+            <EmptyState
+              icon={Search}
+              title={t("noResultsTitle")}
+              description={filtered ? t("noResultsFiltered") : t("comingSoon")}
+              action={filtered ? <Button variant="secondary" size="sm" onClick={clear}>{t("clearFilters")}</Button> : undefined}
+            />
+          ) : (
+            <>
+              <p role="status" className="text-label">{t("productCount", { count: total })}</p>
+              <div
+                className={cn(
+                  shelfGrid(panelOpen),
+                  "transition-opacity",
+                  products.isPlaceholderData && "pointer-events-none opacity-60",
+                )}
+              >
+                {loaded.map((product) => (
+                  <StoreProductCard
+                    key={product.id}
+                    product={product}
+                    owned={isOwned(product)}
+                    action={action?.(product)}
+                    onDetails={() => setOpened({ id: product.id, open: true })}
+                  />
+                ))}
+              </div>
+              {products.isFetchingNextPage ? <ShelfSkeleton count={5} panelOpen={panelOpen} /> : null}
+              {products.hasNextPage ? (
+                <div className="flex justify-center pt-1">
+                  <Button
+                    variant="secondary"
+                    loading={products.isFetchingNextPage}
+                    onClick={() => void products.fetchNextPage()}
+                  >
+                    {t("loadMore")}
+                  </Button>
+                </div>
+              ) : null}
+            </>
+          )}
+        </div>
+      </div>
+
+      {openedProduct ? (
+        <StoreProductDialog
+          product={openedProduct}
+          owned={isOwned(openedProduct)}
+          action={action?.(openedProduct)}
+          open={opened!.open}
+          onOpenChange={(open) => setOpened((current) => current && { ...current, open })}
+        />
+      ) : null}
+    </div>
+  );
+}
+
+/** The grid's placeholder, in the card's own shape. Widths vary by slot, never at random. */
+function ShelfSkeleton({ count, panelOpen }: { count: number; panelOpen: boolean }) {
+  const widths = ["w-3/4", "w-1/2", "w-2/3", "w-5/6", "w-3/5"];
+  return (
+    <div className={shelfGrid(panelOpen)} aria-hidden>
+      {Array.from({ length: count }, (_, index) => (
+        <div key={index} className="glass flex flex-col gap-3 overflow-hidden rounded-lg px-5 pb-4">
+          <Skeleton className="-mx-5 h-64 rounded-none" />
+          <Skeleton className="h-3 w-20 rounded-full" />
+          <Skeleton className={cn("h-5 rounded-full", widths[index % widths.length])} />
+          <Skeleton className="h-3 w-full rounded-full" />
+          <Skeleton className="mt-auto h-5 w-14 rounded-full" />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** One criterion the shelf is filtered by, and the way out of it. */
+function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
+  const t = useTranslations("Store");
+  return (
+    <span className="bg-primary/15 text-primary text-caption inline-flex items-center gap-1.5 rounded-full py-1 pr-1.5 pl-3">
+      {label}
+      <button
+        type="button"
+        onClick={onRemove}
+        aria-label={t("removeFilter", { label })}
+        className="hover:bg-primary/20 grid size-5 place-items-center rounded-full transition-colors outline-none"
+      >
+        <X aria-hidden className="size-3" />
+      </button>
+    </span>
+  );
+}

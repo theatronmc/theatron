@@ -1,0 +1,46 @@
+"use client";
+
+import type { ReactNode } from "react";
+import { useTranslations } from "next-intl";
+import { Store } from "lucide-react";
+import type { StoreProduct } from "@apeyron-engineering/store-contract";
+import { useStoreStatus } from "@/api/store";
+import { PageHeader } from "@/components/admin/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
+import { Skeleton } from "@/components/ui/skeleton";
+import { StoreShelf } from "./store-shelf";
+
+export interface StoreScreenProps {
+  /** A control for one product, e.g. a buy button, on its card and in its details. */
+  action?: (product: StoreProduct) => ReactNode;
+  /** Beside the title, e.g. a cart button. */
+  aside?: ReactNode;
+}
+
+/**
+ * The workspace's store, read from this engine. Without a store bound it says so calmly; without
+ * `action` it shows prices and what the workspace holds, and nothing writes.
+ */
+export function StoreScreen({ action, aside }: StoreScreenProps) {
+  const t = useTranslations("Store");
+  const status = useStoreStatus();
+  const store = status.data;
+  return (
+    <div className="flex flex-col gap-6">
+      <PageHeader
+        title={t("title")}
+        description={store?.enabled ? t("description", { name: store.name }) : undefined}
+        actions={store?.enabled ? aside : undefined}
+      />
+      {status.isPending ? (
+        <Skeleton className="h-64 w-full rounded-lg" />
+      ) : status.isError ? (
+        <EmptyState tone="error" title={t("loadFailed")} onRetry={() => void status.refetch()} retryLabel={t("tryAgain")} />
+      ) : status.data.enabled ? (
+        <StoreShelf action={action} />
+      ) : (
+        <EmptyState icon={Store} title={t("off.title")} description={t("off.description")} />
+      )}
+    </div>
+  );
+}

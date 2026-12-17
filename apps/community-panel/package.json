@@ -2,6 +2,10 @@
   "name": "@apeyron-engineering/web",
   "version": "0.0.0",
   "private": true,
+  "scripts": {
+    "test": "bun test studio/src",
+    "typecheck": "tsc --noEmit -p studio/tsconfig.json"
+  },
   "dependencies": {
     "@apeyron-engineering/product-features": "workspace:*",
     "@apeyron-engineering/shared-components": "workspace:*",
