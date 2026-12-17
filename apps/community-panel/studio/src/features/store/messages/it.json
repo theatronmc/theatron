@@ -7,6 +7,7 @@
       "title": "Questo engine non ha un negozio",
       "description": "Qui non si vende nulla. Tutto ciò che crei in Studio funziona anche senza."
     },
+    "noWorkspace": "Scegli un workspace per vederne il negozio.",
     "loadFailed": "Impossibile caricare il negozio",
     "tryAgain": "Riprova",
     "emptyTitle": "Il negozio è vuoto",

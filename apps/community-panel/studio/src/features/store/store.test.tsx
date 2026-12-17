@@ -61,6 +61,7 @@ const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query
 const { NextIntlClientProvider } = await import("next-intl");
 const { createRoot } = await import("react-dom/client");
 const { WorkspaceScopeContext } = await import("@/lib/workspace-scope");
+type WorkspaceScope = import("@/lib/workspace-scope").WorkspaceScopeValue;
 const { StoreScreen, useStoreNavItem } = await import("./public");
 const en = (await import("./messages/en.json")).default;
 
@@ -79,8 +80,8 @@ afterEach(async () => {
   requested.length = 0;
 });
 
-const scope = {
-  mode: "membership" as const,
+const scope: WorkspaceScope = {
+  mode: "membership",
   tenantId: "workspace-1",
   tenant: null,
   isSupportMode: false,
@@ -89,7 +90,7 @@ const scope = {
   terminateSupportMode() {},
 };
 
-async function mount(element: ReactNode) {
+async function mount(element: ReactNode, workspace = scope) {
   const host = document.createElement("div");
   document.body.append(host);
   const root = createRoot(host as unknown as Element);
@@ -98,7 +99,7 @@ async function mount(element: ReactNode) {
     root.render(
       <QueryClientProvider client={client}>
         <NextIntlClientProvider locale="en" messages={en} timeZone="UTC">
-          <WorkspaceScopeContext.Provider value={scope}>{element}</WorkspaceScopeContext.Provider>
+          <WorkspaceScopeContext.Provider value={workspace}>{element}</WorkspaceScopeContext.Provider>
         </NextIntlClientProvider>
       </QueryClientProvider>,
     ),
@@ -217,6 +218,14 @@ test("an engine without a store says so and asks for no shelf", async () => {
   await until(() => expect(host.textContent).toContain("This engine has no store"));
   expect(host.textContent).not.toContain("Cart");
   expect(requested).toEqual(["/api/tenants/store/status"]);
+});
+
+test("with no workspace selected, the store says so and asks the engine nothing", async () => {
+  engine = { status: { enabled: true, name: "Theatron" }, kinds: [], products: [] };
+  const host = await mount(<StoreScreen />, { ...scope, tenantId: null });
+
+  await until(() => expect(host.textContent).toContain("Choose a workspace to see its store."));
+  expect(requested).toEqual([]);
 });
 
 function NavProbe() {

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Store } from "lucide-react";
 import type { StoreProduct } from "@apeyron-engineering/store-contract";
 import { useStoreStatus } from "@/api/store";
+import { useWorkspaceScope } from "@/lib/workspace-scope";
 import { PageHeader } from "@/components/admin/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -23,6 +24,7 @@ export interface StoreScreenProps {
  */
 export function StoreScreen({ action, aside }: StoreScreenProps) {
   const t = useTranslations("Store");
+  const { tenantId } = useWorkspaceScope();
   const status = useStoreStatus();
   const store = status.data;
   return (
@@ -32,7 +34,9 @@ export function StoreScreen({ action, aside }: StoreScreenProps) {
         description={store?.enabled ? t("description", { name: store.name }) : undefined}
         actions={store?.enabled ? aside : undefined}
       />
-      {status.isPending ? (
+      {!tenantId ? (
+        <EmptyState icon={Store} title={t("noWorkspace")} />
+      ) : status.isPending ? (
         <Skeleton className="h-64 w-full rounded-lg" />
       ) : status.isError ? (
         <EmptyState tone="error" title={t("loadFailed")} onRetry={() => void status.refetch()} retryLabel={t("tryAgain")} />
