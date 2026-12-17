@@ -13,10 +13,17 @@ import { communityOrm } from "./orm.ts";
 import type { InstallationTrust } from "./trust.ts";
 import { reportingOff } from "./reporting/environment.ts";
 import { LocalServicesModule } from "./local-services.module.ts";
+import type { StoreSource } from "../STORE_MODULE/ports/store-source.ts";
 
 @Module({})
 export class CommunityApplication {
-  static forRoot(url: string, panelOrigin: string, trust: InstallationTrust, apiOrigin?: string): DynamicModule {
+  static forRoot(
+    url: string,
+    panelOrigin: string,
+    trust: InstallationTrust,
+    apiOrigin?: string,
+    store?: StoreSource,
+  ): DynamicModule {
     return {
       module: CommunityApplication,
       imports: [
@@ -55,7 +62,7 @@ export class CommunityApplication {
         EventEmitterModule.forRoot(),
         communityOrm(url),
         CommunityPolicyModule,
-        LocalServicesModule.withTrust(trust),
+        LocalServicesModule.withTrust(trust, store),
         ...workspaceModules,
       ],
       providers: [

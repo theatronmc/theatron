@@ -6,6 +6,7 @@
     "@apeyron-engineering/product-features": "workspace:*",
     "@apeyron-engineering/shared-components": "workspace:*",
     "@apeyron-engineering/shared-types": "workspace:*",
+    "@apeyron-engineering/store-contract": "workspace:*",
     "@hookform/resolvers": "7.0.12",
     "@lexical/clipboard": "^0.49.0",
     "@lexical/list": "^0.49.0",
