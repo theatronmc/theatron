@@ -8,6 +8,9 @@ import { engineLayers } from "./engine-layers.mjs";
 import { quality } from "./quality.mjs";
 import { studioGraph } from "./studio.mjs";
 
+// With CI=true, typescript-eslint parses the file on disk instead of the text given to lintText.
+process.env.TSESTREE_SINGLE_RUN = "false";
+
 const ROOT = path.resolve(import.meta.dir, "..");
 const eslint = new ESLint({ cwd: ROOT });
 
