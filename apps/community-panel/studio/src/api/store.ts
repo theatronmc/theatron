@@ -21,6 +21,8 @@ import {
   type CheckoutSessionResponse,
   type Order,
   type StoreErrorCode,
+  type StoreInstallResult,
+  type StoreLibrary,
   type StoreLinkCompletion,
   type StoreLinkView,
   type StoreUnlinkResult,
@@ -188,4 +190,38 @@ export function useStoreOrder(sessionId: string) {
         query.state.status !== "error" && query.state.data?.state === "pending" ? STORE_ORDER_POLL_MS : false,
     }),
   );
+}
+
+const INSTALLS = "/api/tenants/store/installs";
+
+/**
+ * What the workspace owns from its store and what of it is installed. The engine answers from its
+ * own record when the store can't be reached, so installed products still show as installed.
+ */
+export function useStoreLibrary(enabled = true) {
+  const api = useApi();
+  const { tenantId } = useWorkspaceScope();
+  return useQuery(
+    queryOptions({
+      queryKey: queryKeys.store.library(tenantId),
+      queryFn: () => api.get<StoreLibrary>(INSTALLS),
+      enabled: Boolean(tenantId) && enabled,
+      meta: { silentError: true },
+    }),
+  );
+}
+
+/**
+ * Installs everything the workspace owns and hasn't installed (administrators only). The engine
+ * verifies each delivery before it installs it; the answer replaces the cached library.
+ */
+export function useStoreInstall() {
+  const api = useApi();
+  const client = useQueryClient();
+  const { tenantId } = useWorkspaceScope();
+  return useMutation({
+    meta: { silentError: true },
+    mutationFn: () => api.post<StoreInstallResult>(INSTALLS),
+    onSuccess: ({ library }) => client.setQueryData(queryKeys.store.library(tenantId), library),
+  });
 }

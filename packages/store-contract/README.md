@@ -45,6 +45,14 @@ zod's types but loads no zod; the runtime schemas are in `@apeyron-engineering/s
   `unitAmount` in the smallest unit, like a shelf price.
 - **Entitlements.** One per product, with the bundle line it came from when bought in a bundle, its
   state and the newest version the owner may pull.
+- **Delivery.** Pulled, never pushed. A linked engine lists its entitlements at `ENTITLEMENTS_PATH`
+  and reads a version's signed manifest at `entitlementManifestPath(id, version)`, with its
+  credential; each file's `url` is fetched with the same credential. Another workspace's
+  entitlement is `ENTITLEMENT_NOT_FOUND`, a version it may not pull `MANIFEST_NOT_FOUND`, and a
+  refunded or withdrawn purchase `ENTITLEMENT_REFUNDED`. An item's manifest holds its document at
+  `ITEM_DOCUMENT_PATH` (`storeItemDocumentSchema`: the content definition without its id, the slug
+  to key it from and the item version it is pinned to) and each asset the document binds at
+  `itemAssetPath(sha256, kind)`, nothing else.
 - **Manifest.** Each file has `path`, `size`, `sha256` and a `url` that is a path on the store API
   origin, fetched with the instance credential. The `digest` is the SHA-256 of the manifest without
   `digest` and `signature`, canonicalized as RFC 8785 (arrays keep their order; the issuer orders

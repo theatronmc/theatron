@@ -22,6 +22,8 @@ import { StoreCheckoutService } from "./store/store-checkout.service.ts";
 import { StoreLinkRepository } from "./store/store-link.repository.ts";
 import { StoreLinkInstance, StoreLinkService } from "./store/store-link.service.ts";
 import { LinkSecrets } from "./store/link-secrets.ts";
+import { StoreInstallRepository } from "./store/store-install.repository.ts";
+import { StoreItemVersionRepository } from "./store/store-item-version.repository.ts";
 
 const emptyHistory = {
   async findAllForUser() { return []; },
@@ -36,6 +38,8 @@ const emptyHistory = {
     StoreLinkRepository,
     StoreLinkService,
     StoreCheckoutService,
+    StoreInstallRepository,
+    StoreItemVersionRepository,
     // Community requires the JWT key file; the link's sealing key is derived from it.
     { provide: LinkSecrets, useFactory: () => LinkSecrets.fromPrivateKeyFile(process.env.JWT_PRIVATE_KEY_FILE!) },
     InvitationsRepository,
@@ -50,15 +54,10 @@ const emptyHistory = {
     { provide: LinkedAccounts, useValue: emptyHistory },
     { provide: AccountEvents, useValue: emptyHistory },
     { provide: PolicyHistory, useValue: { async forUser() { return []; } } satisfies PolicyHistory },
-    {
-      provide: OfficialCopySource,
-      useValue: {
-        async pinnedVersion() { return null; },
-        async coverageByIds() { return new Map(); },
-      } satisfies OfficialCopySource,
-    },
+    // An official copy is pinned to the item version its store install recorded.
+    { provide: OfficialCopySource, useExisting: StoreItemVersionRepository },
   ],
-  exports: [PendingMember, CaptchaCheck, LinkedAccounts, AccountEvents, PolicyHistory, OfficialCopySource],
+  exports: [PendingMember, CaptchaCheck, LinkedAccounts, AccountEvents, PolicyHistory, OfficialCopySource, StoreLinkService, StoreInstallRepository, StoreItemVersionRepository],
 })
 export class LocalServicesModule {
   /**
@@ -78,7 +77,7 @@ export class LocalServicesModule {
         { provide: StoreLinkInstance, useValue: link.instance },
         ...(link.client ? [{ provide: StoreClient, useValue: link.client }] : []),
       ],
-      exports: [DeploymentTrust, StoreSource],
+      exports: [DeploymentTrust, StoreSource, ...(link.client ? [StoreClient] : [])],
     };
   }
 }

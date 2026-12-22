@@ -5,8 +5,10 @@ import {
   instanceLinkRevokeRequestSchema, instanceLinkStartRequestSchema, instanceLinkStatusSchema, orderSchema,
   signedManifestSchema, storeErrorSchema, storeKeysSchema, storeKindsSchema, STORE_ERROR_CODES,
   CHECKOUT_RETURN_PATH, INSTANCE_LINK_EXCHANGE_PATH, INSTANCE_LINK_PATH, INSTANCE_LINK_REVOKE_PATH, LINK_RETURN_PATH,
-  LINK_CODE_QUERY, LINK_RETURN_QUERY, storeLinkCompletionSchema,
+  LINK_CODE_QUERY, LINK_RETURN_QUERY, storeLinkCompletionSchema, ENTITLEMENTS_PATH, entitlementIdSchema,
+  entitlementFilePath, entitlementManifestPath, SHA256_HEX, ITEM_DOCUMENT_PATH, itemAssetPath, storeItemDocumentSchema,
 } from "./schemas.ts";
+import { isManifestPath, isStoreUrlPath } from "./paths.ts";
 import { STORE_CONTRACT_HEADER, STORE_CONTRACT_VERSION, STORE_FAILURES } from "./index.ts";
 
 const sha = "a".repeat(64);
@@ -233,5 +235,42 @@ test("a checkout session id stays inside its path segment", () => {
   expect(checkoutSessionIdSchema.safeParse("cs_" + "A".repeat(32)).success).toBe(true);
   for (const bad of ["", "../links", "cs%2F1", "cs 1", "x".repeat(129)]) {
     expect([bad, checkoutSessionIdSchema.safeParse(bad).success]).toEqual([bad, false]);
+  }
+});
+
+test("an entitlement's manifest sits under its own path segment, and its id cannot leave it", () => {
+  expect(entitlementManifestPath("ent_1", 3)).toBe(`${ENTITLEMENTS_PATH}/ent_1/versions/3/manifest`);
+  expect(isStoreUrlPath(entitlementManifestPath("ent_1", 3))).toBe(true);
+  expect(entitlementFilePath("ent_1", 3, sha)).toBe(`${ENTITLEMENTS_PATH}/ent_1/versions/3/files/${sha}`);
+  expect(isStoreUrlPath(entitlementFilePath("ent_1", 3, sha))).toBe(true);
+  expect(SHA256_HEX.test(sha)).toBe(true);
+  expect(SHA256_HEX.test("A".repeat(64))).toBe(false);
+  expect(entitlementIdSchema.safeParse("0b7c3d1e-0000-4000-8000-000000000001_0b7c3d1e-0000-4000-8000-000000000002").success).toBe(true);
+  for (const bad of ["", "..", "a/b", "a%2Fb", "a.b", "x".repeat(129)]) {
+    expect([bad, entitlementIdSchema.safeParse(bad).success]).toEqual([bad, false]);
+  }
+});
+
+test("an item's document and assets sit at paths a manifest may name", () => {
+  expect(isManifestPath(ITEM_DOCUMENT_PATH)).toBe(true);
+  expect(itemAssetPath(sha, "texture")).toBe(`assets/${sha}.png`);
+  expect(itemAssetPath(sha, "model")).toBe(`assets/${sha}.json`);
+  expect(isManifestPath(itemAssetPath(sha, "model"))).toBe(true);
+});
+
+test("an item document names its pinned version and keeps fields a later store adds", () => {
+  const document = {
+    kind: "item",
+    productVersionId: "0b7c3d1e-0000-4000-8000-000000000001",
+    itemVersionId: "0b7c3d1e-0000-4000-8000-000000000002",
+    itemVersion: 2,
+    slug: "sword",
+    bedrockCoverage: { level: "full", reasons: [] },
+    document: { assets: [] },
+  };
+  expect(storeItemDocumentSchema.parse({ ...document, later: true })).toMatchObject({ later: true });
+  expect(storeItemDocumentSchema.safeParse({ ...document, bedrockCoverage: null }).success).toBe(true);
+  for (const bad of [{ slug: "Sword" }, { slug: "../x" }, { itemVersion: 0 }, { kind: "skin" }, { itemVersionId: "v1" }, { document: [] }]) {
+    expect([bad, storeItemDocumentSchema.safeParse({ ...document, ...bad }).success]).toEqual([bad, false]);
   }
 });

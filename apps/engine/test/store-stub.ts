@@ -1,13 +1,21 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, generateKeyPairSync, randomBytes, sign, type KeyObject } from "node:crypto";
 import {
   STORE_CONTRACT_HEADER,
   type CheckoutSessionRequest,
+  type Entitlement,
   type InstanceLinkStartRequest,
+  type ManifestFile,
   type Order,
+  type StoreKeys,
   type StoreProduct,
 } from "@apeyron-engineering/store-contract";
+import { canonicalDigest, canonicalJson } from "@apeyron-engineering/store-contract/verify";
 import {
   CHECKOUT_SESSION_PATH,
+  ENTITLEMENTS_PATH,
+  ITEM_DOCUMENT_PATH,
+  itemAssetPath,
+  STORE_KEYS_PATH,
   checkoutSessionRequestSchema,
   INSTANCE_LINK_EXCHANGE_PATH,
   INSTANCE_LINK_PATH,
@@ -108,6 +116,38 @@ export function stubLinkStore() {
     const token = request.headers.get("authorization")?.replace(/^Bearer /, "");
     return [...links.values()].some(link => link.state === "exchanged" && link.token === token) ? token! : null;
   };
+  const delivery = stubDelivery();
+  /** The delivery half: what the linked workspace owns, signed manifests and their files. */
+  const deliver = (pathname: string): Response => {
+    if (pathname === ENTITLEMENTS_PATH) return Response.json({ entitlements: delivery.entitlements.map(sold => sold.entitlement) });
+    const route = /^\/v1\/store\/entitlements\/([^/]+)\/versions\/([0-9]+)\/(manifest|files\/([0-9a-f]{64}))$/.exec(pathname);
+    const sold = route && delivery.entitlements.find(entry => entry.entitlement.id === decodeURIComponent(route[1]!));
+    if (!route || !sold || delivery.foreign.has(sold.entitlement.id)) return refuse("ENTITLEMENT_NOT_FOUND", 404);
+    if (sold.entitlement.state === "refunded") return refuse("ENTITLEMENT_REFUNDED", 410);
+    const version = Number(route[2]);
+    const item = sold.item;
+    if (version !== item.version) return refuse("MANIFEST_NOT_FOUND", 404);
+    if (route[3] === "manifest") {
+      const manifest = delivery.manifestOf(sold);
+      delivery.served.push(manifest);
+      return Response.json(manifest);
+    }
+    const file = item.files.find(entry => entry.sha256 === route[4]);
+    if (!file) return refuse("MANIFEST_NOT_FOUND", 404);
+    delivery.downloads.push(file.path);
+    const bytes = delivery.tamper.file?.(file.path, file.bytes) ?? file.bytes;
+    if (delivery.tamper.breakOff === file.path) {
+      // Sends half the file, then fails the connection.
+      const half = bytes.subarray(0, Math.floor(bytes.length / 2));
+      return new Response(new ReadableStream({
+        start(controller) {
+          controller.enqueue(half);
+          controller.error(new Error("connection reset"));
+        },
+      }), { headers: { "content-type": "application/octet-stream" } });
+    }
+    return new Response(bytes, { headers: { "content-type": "application/octet-stream" } });
+  };
   const server = stubStoreServer(async request => {
     const { pathname } = new URL(request.url);
     if (request.headers.get(STORE_CONTRACT_HEADER) !== "1") return refuse("CONTRACT_VERSION_UNSUPPORTED", 400);
@@ -145,6 +185,12 @@ export function stubLinkStore() {
         // Something a later contract adds: the engine passes on only what it knows.
         payoutReference: "po_123",
       } satisfies Order & { payoutReference: string });
+    }
+    if (request.method === "GET" && pathname === STORE_KEYS_PATH) return Response.json(delivery.keys);
+    if (request.method === "GET" && pathname.startsWith(ENTITLEMENTS_PATH)) {
+      const token = credentialOf(request);
+      if (!token) return refuse("CREDENTIAL_INVALID", 401);
+      return deliver(pathname);
     }
     if (request.method === "POST" && pathname === INSTANCE_LINK_PATH) {
       const start = instanceLinkStartRequestSchema.safeParse(await request.json());
@@ -218,7 +264,150 @@ export function stubLinkStore() {
       const [session] = [...sessions.values()].slice(-1);
       session!.state = state;
     },
+    delivery,
     /** The next sessions answer this checkout page instead of the store's. */
     checkoutPageIs: (page: (id: string) => string) => void (checkoutPage = page),
   };
+}
+
+/** One file of a stub item, as the store keeps it. */
+export interface StubFile {
+  path: string;
+  bytes: Uint8Array;
+  sha256: string;
+}
+
+/** An item version the stub store delivers. */
+export interface StubItem {
+  productId: string;
+  version: number;
+  slug: string;
+  files: StubFile[];
+}
+
+const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+const fileOf = (path: string, bytes: Uint8Array): StubFile => ({ path, bytes, sha256: sha(bytes) });
+
+/** A small PNG-like texture: the engine checks size and digest, not pixels. */
+export const texture = (seed: string) => new TextEncoder().encode(`\x89PNG synthetic texture ${seed}`);
+
+/**
+ * A synthetic item as a store would deliver it: a valid content definition that binds one texture,
+ * its document at `item.json`, the texture at its asset path. Change it with `edit` (the document
+ * before it is written).
+ */
+export function stubItem(
+  slug: string,
+  { productId = crypto.randomUUID(), version = 1, edit }: { productId?: string; version?: number; edit?: (document: Record<string, unknown>) => void } = {},
+): StubItem {
+  const art = texture(slug);
+  const document: Record<string, unknown> = {
+    kind: "item",
+    productVersionId: crypto.randomUUID(),
+    itemVersionId: crypto.randomUUID(),
+    itemVersion: version,
+    slug,
+    bedrockCoverage: { level: "full", reasons: [] },
+    document: {
+      schemaVersion: 2,
+      preset: "item",
+      presentation: { name: `Synthetic ${slug}` },
+      carrier: { material: "minecraft:stick" },
+      dataComponents: {},
+      capabilities: [],
+      assets: [{ id: "tex", kind: "texture", assetId: `theatron:item/${slug}`, sha256: sha(art) }],
+      recipes: [],
+      mechanics: [],
+    },
+  };
+  edit?.(document);
+  return {
+    productId,
+    version,
+    slug,
+    files: [fileOf(ITEM_DOCUMENT_PATH, new TextEncoder().encode(canonicalJson(document))), fileOf(itemAssetPath(sha(art), "texture"), art)],
+  };
+}
+
+interface Sold {
+  entitlement: Entitlement;
+  item: StubItem;
+}
+
+/**
+ * The stub store's delivery: an Ed25519 key generated per run (never stored), what the linked
+ * workspace owns, and ways to tamper with what it sends, as a broken or hostile store would.
+ */
+function stubDelivery() {
+  const { publicKey, privateKey } = generateKeyPairSync("ed25519");
+  const raw = (key: KeyObject) => key.export({ type: "spki", format: "der" }).subarray(12).toString("base64url");
+  const keys: StoreKeys = { keys: [{ keyId: "stub-key-1", algorithm: "Ed25519", publicKey: raw(publicKey), retiredAt: null }] };
+  const state = {
+    keys,
+    entitlements: [] as Sold[],
+    /** Entitlements listed but refused as another workspace's. */
+    foreign: new Set<string>(),
+    /** The manifests served, and the files, by path, in order. */
+    served: [] as Record<string, unknown>[],
+    downloads: [] as string[],
+    tamper: {} as {
+      /** Changes the manifest after it is signed (a forged or altered manifest). */
+      afterSigning?: (manifest: Record<string, unknown>) => Record<string, unknown>;
+      /** Signs with this key instead, under the same key id. */
+      signWith?: KeyObject;
+      /** Names this key id instead of the published one. */
+      keyId?: string;
+      /** Changes a manifest file entry before signing. */
+      entry?: (file: ManifestFile) => ManifestFile;
+      /** Changes a file's bytes as sent. */
+      file?: (path: string, bytes: Uint8Array) => Uint8Array;
+      /** Breaks the connection half-way through this file. */
+      breakOff?: string;
+      /** Signs a manifest for this product instead. */
+      productId?: string;
+    },
+    /** The workspace now owns `item` (bought alone, or in `bundleId`). */
+    sell(item: StubItem, { bundleId, orderId = crypto.randomUUID() }: { bundleId?: string; orderId?: string } = {}) {
+      const entitlement: Entitlement = {
+        id: crypto.randomUUID(),
+        orderId,
+        productRef: { type: "item", id: item.productId },
+        latestVersion: item.version,
+        state: "active",
+        ...(bundleId && { bundleRef: { type: "bundle", id: bundleId } }),
+        grantedAt: new Date().toISOString(),
+        refundedAt: null,
+      };
+      state.entitlements.push({ entitlement, item });
+      return entitlement;
+    },
+    refund(entitlementId: string) {
+      const sold = state.entitlements.find(entry => entry.entitlement.id === entitlementId)!;
+      sold.entitlement = { ...sold.entitlement, state: "refunded", refundedAt: new Date().toISOString() };
+    },
+    manifestOf({ entitlement, item }: Sold) {
+      const { tamper } = state;
+      const files: ManifestFile[] = item.files.map(file => {
+        const entry = {
+          path: file.path,
+          size: file.bytes.length,
+          sha256: file.sha256,
+          url: `${ENTITLEMENTS_PATH}/${entitlement.id}/versions/${item.version}/files/${file.sha256}`,
+        };
+        return tamper.entry?.(entry) ?? entry;
+      });
+      const document = {
+        contract: 1,
+        product: { productId: tamper.productId ?? item.productId, version: item.version },
+        files,
+        issuedAt: new Date().toISOString(),
+        keyId: tamper.keyId ?? "stub-key-1",
+      };
+      const digest = canonicalDigest(document);
+      const signature = sign(null, Buffer.from(digest, "hex"), tamper.signWith ?? privateKey).toString("base64url");
+      const signed = { ...document, digest, signature };
+      return tamper.afterSigning?.(signed) ?? signed;
+    },
+  };
+  return state;
 }

@@ -165,6 +165,28 @@
       "unknownBody": "It may belong to another workspace, or this workspace was connected again since. Start again from the store.",
       "loadFailed": "Couldn't reach {name} to check this purchase.",
       "tryAgain": "Try again"
+    },
+    "install": {
+      "install": "Install",
+      "tryAgain": "Try again",
+      "installed": "Installed",
+      "installedNote": "It's in this workspace's items and keeps working offline.",
+      "installFailed": "Install failed",
+      "verifiedNote": "Downloaded from {name} and checked before it's installed.",
+      "adminsInstall": "An administrator installs what this workspace buys.",
+      "installing": "Installing in this workspace…",
+      "installedAfterPurchase": "Installed in this workspace. You'll find it among your items.",
+      "notReady": "{name} is still preparing this purchase. Try again in a moment.",
+      "requestFailed": "Couldn't install right now. Try again in a moment.",
+      "failures": {
+        "unverified": "Nothing was installed: the download from {name} didn't pass verification. Try again; if it keeps failing, contact {name}.",
+        "invalid": "Nothing was installed: this content doesn't work with this version of Studio. Update Studio, then try again.",
+        "tooLarge": "Nothing was installed: the download from {name} is larger than this engine accepts.",
+        "refunded": "Nothing was installed: this purchase was refunded.",
+        "notFound": "Nothing was installed: {name} doesn't list this purchase for this workspace.",
+        "unreachable": "Nothing was installed: the download from {name} didn't finish. Try again in a moment.",
+        "failed": "Nothing was installed: something went wrong while installing. Try again."
+      }
     }
   }
 }

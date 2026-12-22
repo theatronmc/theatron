@@ -8,6 +8,8 @@ import { storeRefusal, useStoreCheckout, useStoreLink, useStoreLinkActions } fro
 import { useAuthorization } from "@/components/auth/authorization";
 import { Button } from "@/components/ui/button";
 import { connectToStore } from "../connect";
+import { StoreInstall } from "./store-install";
+import { StoreActionColumn, StoreNote } from "./store-note";
 
 /** The store's refusals of a checkout Buy has its own sentence for; any other is `failed`. */
 const BUY_REFUSALS: Partial<Record<StoreErrorCode, "noLongerOnSale" | "connectAgain" | "rateLimited">> = {
@@ -23,7 +25,8 @@ const sellable = (kind: string): kind is SelfHostedProductKind => (SELF_HOSTED_P
  * Buy, in a product's details. Only a workspace linked to its store buys, and, like linking, only
  * an administrator: the purchase is paid by the store workspace the link names. Buy asks the
  * engine to open a checkout (it holds the credential) and sends the browser to the store's own
- * checkout page; nothing here takes a payment. An unlinked workspace is offered Connect instead.
+ * checkout page; nothing here takes a payment. An unlinked workspace is offered Connect instead,
+ * and an item the workspace already owns shows whether it is installed.
  */
 export function StoreBuy({ product, storeName }: { product: StoreProduct; storeName: string }) {
   const t = useTranslations("Store.buy");
@@ -33,18 +36,16 @@ export function StoreBuy({ product, storeName }: { product: StoreProduct; storeN
   const checkout = useStoreCheckout();
   const price = product.prices.find((offer) => offer.currency === "EUR" && offer.kind === "one_time");
   const kind = product.kind;
-  if (product.owned || !price || !sellable(kind) || !link.data || link.data.state === "unavailable") return null;
+  // What the workspace owns is installed, not bought again.
+  if (product.owned) return kind === "item" ? <StoreInstall productId={product.id} storeName={storeName} /> : null;
+  if (!price || !sellable(kind) || !link.data || link.data.state === "unavailable") return null;
 
-  const note = (text: string, role: "status" | "alert" = "status") => (
-    <p role={role} className={role === "alert" ? "text-destructive-text text-caption" : "text-muted-foreground text-caption"}>
-      {text}
-    </p>
-  );
+  const note = (text: string, role: "status" | "alert" = "status") => <StoreNote alert={role === "alert"}>{text}</StoreNote>;
 
   if (link.data.state !== "linked") {
     const pending = link.data.state === "pending";
     return (
-      <div className="flex max-w-xs flex-col items-end gap-1.5 text-right" data-testid="store-connect-prompt">
+      <StoreActionColumn data-testid="store-connect-prompt">
         {note(t(pending ? "finishConnecting" : isWorkspaceAdmin ? "connectFirst" : "askAdminToConnect", { name: storeName }))}
         {isWorkspaceAdmin && !pending ? (
           <Button
@@ -58,7 +59,7 @@ export function StoreBuy({ product, storeName }: { product: StoreProduct; storeN
           </Button>
         ) : null}
         {start.error ? note(t("failed", { name: storeName }), "alert") : null}
-      </div>
+      </StoreActionColumn>
     );
   }
 
@@ -67,7 +68,7 @@ export function StoreBuy({ product, storeName }: { product: StoreProduct; storeN
   const refusal = storeRefusal(checkout.error);
   const failure = t((refusal && BUY_REFUSALS[refusal]) || "failed", { name: storeName });
   return (
-    <div className="flex max-w-xs flex-col items-end gap-1.5 text-right">
+    <StoreActionColumn>
       <Button
         loading={checkout.isPending || checkout.isSuccess}
         onClick={() =>
@@ -81,6 +82,6 @@ export function StoreBuy({ product, storeName }: { product: StoreProduct; storeN
         {t("buy")}
       </Button>
       {checkout.error ? note(failure, "alert") : note(t("paysOn", { name: storeName }))}
-    </div>
+    </StoreActionColumn>
   );
 }

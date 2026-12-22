@@ -292,9 +292,67 @@ export type Entitlement = z.infer<typeof entitlementSchema>;
 export const entitlementListSchema = z.object({ entitlements: z.array(entitlementSchema) });
 export type EntitlementList = z.infer<typeof entitlementListSchema>;
 
+// Delivery
+//
+// Delivery is pulled: the store never calls the instance. A linked engine lists its workspace's
+// entitlements at `ENTITLEMENTS_PATH` and reads the signed manifest of a version it may pull at
+// `entitlementManifestPath`, both with `Authorization: Bearer <instanceToken>`; it fetches each
+// file at the manifest's `url` with the same credential. Another workspace's entitlement is
+// `ENTITLEMENT_NOT_FOUND`, a version it may not pull `MANIFEST_NOT_FOUND`, and a refunded or
+// withdrawn purchase `ENTITLEMENT_REFUNDED`: nothing of it is served any more.
+
+export const ENTITLEMENTS_PATH = "/v1/store/entitlements";
+
+/** An entitlement's id where it travels in an address: URL-safe, so it never leaves its path segment. */
+export const entitlementIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
+
+/** Where the signed manifest of `version` of an entitlement's product is read. */
+export function entitlementManifestPath(entitlementId: string, version: number): string {
+  return `${ENTITLEMENTS_PATH}/${encodeURIComponent(entitlementId)}/versions/${version}/manifest`;
+}
+
+/** Where a file of `version` of an entitlement's product is fetched, by its digest. */
+export function entitlementFilePath(entitlementId: string, version: number, sha256: string): string {
+  return `${ENTITLEMENTS_PATH}/${encodeURIComponent(entitlementId)}/versions/${version}/files/${sha256}`;
+}
+
+/** A lowercase hex SHA-256, as a manifest names every digest. */
+export const SHA256_HEX = /^[0-9a-f]{64}$/;
+
+/**
+ * An item's manifest holds its document at `ITEM_DOCUMENT_PATH` and each asset the document binds
+ * at `assets/<sha256>.png` (a texture) or `assets/<sha256>.json` (a model), nothing else.
+ */
+export const ITEM_DOCUMENT_PATH = "item.json";
+
+/** Where an item's manifest holds the asset with this digest. */
+export function itemAssetPath(sha256: string, kind: "texture" | "model"): string {
+  return `assets/${sha256}.${kind === "texture" ? "png" : "json"}`;
+}
+
+/**
+ * The file at `ITEM_DOCUMENT_PATH`: the item's content definition without its `id` (the engine
+ * gives it a key from `slug`), and the version it is pinned to as an official copy. Covered by the
+ * manifest's signature through its `sha256`.
+ */
+export const storeItemDocumentSchema = z.looseObject({
+  kind: z.literal("item"),
+  /** The product version this copy was sold as; provenance only. */
+  productVersionId: z.uuid(),
+  /** The item version the copy is pinned to, and its number. */
+  itemVersionId: z.uuid(),
+  itemVersion: z.int().min(1),
+  /** The key the engine allocates from, `_2`, `_3`… on a clash. */
+  slug: z.string().regex(/^[a-z0-9][a-z0-9_]{0,95}$/),
+  /** What a Bedrock player gets of the item, as the version was sold with; null when not known. */
+  bedrockCoverage: z.looseObject({ level: z.string().max(32), reasons: z.array(z.string().max(500)).max(50) }).nullable(),
+  document: z.record(z.string(), z.unknown()),
+});
+export type StoreItemDocument = z.infer<typeof storeItemDocumentSchema>;
+
 // Signed manifest
 
-const sha256 = z.string().regex(/^[0-9a-f]{64}$/, "Expected a lowercase hex SHA-256");
+const sha256 = z.string().regex(SHA256_HEX, "Expected a lowercase hex SHA-256");
 
 /** The path rules are in `paths.ts`, shared with the verifier. */
 export const manifestPathSchema = z.string().refine(isManifestPath, "Expected a relative path inside the product");
@@ -338,7 +396,7 @@ export const signedManifestSchema = manifestDocumentSchema.extend({
 });
 export type SignedManifest = z.infer<typeof signedManifestSchema>;
 
-/** Where a store publishes the keys its manifests are signed with. */
+/** Where a store publishes the keys its manifests are signed with (public: no credential). */
 export const STORE_KEYS_PATH = "/v1/store/keys";
 
 export const storeKeysSchema = z.object({

@@ -165,6 +165,28 @@
       "unknownBody": "Potrebbe appartenere a un altro workspace, oppure questo workspace è stato ricollegato nel frattempo. Ricomincia dal negozio.",
       "loadFailed": "Impossibile raggiungere {name} per controllare questo acquisto.",
       "tryAgain": "Riprova"
+    },
+    "install": {
+      "install": "Installa",
+      "tryAgain": "Riprova",
+      "installed": "Installato",
+      "installedNote": "È tra gli oggetti di questo workspace e funziona anche offline.",
+      "installFailed": "Installazione non riuscita",
+      "verifiedNote": "Scaricato da {name} e verificato prima dell’installazione.",
+      "adminsInstall": "Un amministratore installa ciò che questo workspace acquista.",
+      "installing": "Installazione in questo workspace…",
+      "installedAfterPurchase": "Installato in questo workspace. Lo trovi tra i tuoi oggetti.",
+      "notReady": "{name} sta ancora preparando questo acquisto. Riprova tra un momento.",
+      "requestFailed": "Impossibile installare ora. Riprova tra un momento.",
+      "failures": {
+        "unverified": "Non è stato installato nulla: il download da {name} non ha superato la verifica. Riprova; se il problema continua, contatta {name}.",
+        "invalid": "Non è stato installato nulla: questo contenuto non funziona con questa versione di Studio. Aggiorna Studio e riprova.",
+        "tooLarge": "Non è stato installato nulla: il download da {name} supera la dimensione accettata da questo engine.",
+        "refunded": "Non è stato installato nulla: questo acquisto è stato rimborsato.",
+        "notFound": "Non è stato installato nulla: {name} non elenca questo acquisto per questo workspace.",
+        "unreachable": "Non è stato installato nulla: il download da {name} non è stato completato. Riprova tra un momento.",
+        "failed": "Non è stato installato nulla: qualcosa è andato storto durante l’installazione. Riprova."
+      }
     }
   }
 }

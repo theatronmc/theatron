@@ -204,6 +204,74 @@ export interface StoreUnlinkResult {
 }
 
 /**
+ * Why an engine did not install a version it owns, as it records and tells Studio. The manifest's
+ * own checks (`ManifestFailure`): `malformed`, `contract-unsupported`, `key-unknown`, `key-invalid`,
+ * `digest-mismatch`, `signature-invalid`. A file's: `size-mismatch`, `sha256-mismatch`, `too-large`.
+ * `product-mismatch`: the manifest is for another product or version. `content-invalid`: the item
+ * it delivers is not one this engine can install. `refunded`, `not-found`: the store no longer
+ * serves it. `download-failed`: the store could not be reached or a download broke off.
+ * `install-failed`: anything else.
+ */
+export const STORE_INSTALL_FAILURES = [
+  "malformed",
+  "contract-unsupported",
+  "key-unknown",
+  "key-invalid",
+  "digest-mismatch",
+  "signature-invalid",
+  "size-mismatch",
+  "sha256-mismatch",
+  "too-large",
+  "product-mismatch",
+  "content-invalid",
+  "refunded",
+  "not-found",
+  "download-failed",
+  "install-failed",
+] as const;
+export type StoreInstallFailure = (typeof STORE_INSTALL_FAILURES)[number];
+
+/**
+ * One product a workspace owns from its store, as an engine tells Studio. `installed`: a copy is
+ * in the workspace (it stays, and works, whatever the store says later). `available`: owned and not
+ * installed. `failed`: the last attempt installed nothing, for `failure`. `latestVersion` is null
+ * when the store could not be asked.
+ */
+export interface StoreOwnedProduct {
+  productId: string;
+  state: "installed" | "available" | "failed";
+  installedVersion: number | null;
+  latestVersion: number | null;
+  /** Every purchase of it was refunded or withdrawn from. */
+  refunded: boolean;
+  /** The bundles it was bought in, when it came in one. */
+  bundleIds?: string[];
+  failure?: StoreInstallFailure;
+  /** When it was installed, or when the last attempt failed. */
+  at?: string;
+}
+
+/** What a workspace owns from its store. `reachable` is false when only the local record answered. */
+export interface StoreLibrary {
+  reachable: boolean;
+  products: StoreOwnedProduct[];
+}
+
+/** What one install run did for a product it found owned and not installed. */
+export interface StoreInstallOutcome {
+  productId: string;
+  version: number;
+  state: "installed" | "failed";
+  failure?: StoreInstallFailure;
+}
+
+/** An engine's answer to Studio's request to install what the workspace owns. */
+export interface StoreInstallResult {
+  outcomes: StoreInstallOutcome[];
+  library: StoreLibrary;
+}
+
+/**
  * The version of what a self-hosted engine and a store exchange. It changes only when a reader of
  * the previous version could misread a body. Every request carries it in `STORE_CONTRACT_HEADER`,
  * as in `Theatron-Store-Contract: 1`; a store that cannot serve it answers

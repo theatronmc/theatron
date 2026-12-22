@@ -5,6 +5,8 @@ import type {
   CheckoutSessionResponse,
   Order,
   ProductKind,
+  StoreInstallResult,
+  StoreLibrary,
   StoreLinkView,
   StoreProduct,
   StoreProductPage,
@@ -79,6 +81,9 @@ let linkReplies: Partial<Record<string, StoreLinkView | StoreUnlinkResult>> = {}
 /** The engine's checkout answers: opening one, and the session's order (or the store's refusal). */
 let checkoutReply: CheckoutSessionResponse | { status: number; code: string } | undefined;
 let orderReply: Order | { status: number; code: string } | undefined;
+/** The engine's library, and what installing answers (or a failure's status). */
+let library: StoreLibrary = { reachable: true, products: [] };
+let installReply: StoreInstallResult | { status: number; code: string } | undefined;
 let admin = true;
 let search = "";
 const replaced: string[] = [];
@@ -108,6 +113,15 @@ const stubApi = realClient.withVerbs(async <T,>(path: string, init?: RequestInit
       throw new ApiError(status, code, { statusCode: status, error: { code, message: code } });
     }
     return reply as T;
+  }
+  if (route === "/api/tenants/store/installs") {
+    if (method === "GET") return library as T;
+    if (!installReply || "code" in installReply) {
+      const { status, code } = installReply ?? { status: 503, code: "STORE_UNAVAILABLE" };
+      throw new ApiError(status, code, { statusCode: status, error: { code, message: code } });
+    }
+    library = installReply.library;
+    return installReply as T;
   }
   if (route === "/api/tenants/store/status") return engine.status as T;
   if (engine.failure && route !== "/api/tenants/store/status") {
@@ -158,6 +172,8 @@ afterEach(async () => {
   assigned.length = 0;
   checkoutReply = undefined;
   orderReply = undefined;
+  library = { reachable: true, products: [] };
+  installReply = undefined;
 });
 
 const scope: WorkspaceScope = {
@@ -592,7 +608,7 @@ test("a member of a linked workspace sees that only administrators buy; an owned
   await unmount?.();
   admin = true;
   const owned = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
-  await until(() => expect(requested).toContain(LINK));
+  await until(() => expect(requested).toContain("/api/tenants/store/installs"));
   expect(owned.textContent).toBe("");
 });
 
@@ -640,4 +656,135 @@ test("an expired checkout says nothing was bought; an address without a session 
   const bad = await mount(<StoreCheckoutReturn />);
   await until(() => expect(bad.textContent).toContain("We can't find this purchase"));
   expect(requested.filter((call) => call.includes("checkout"))).toEqual([]);
+});
+
+const installed = (at = "2026-01-01T00:03:00.000Z"): StoreLibrary["products"][number] => ({
+  productId: "sword-1",
+  state: "installed",
+  installedVersion: 1,
+  latestVersion: 1,
+  refunded: false,
+  at,
+});
+
+test("an owned item shows Installed once it is in the workspace; Buy is not offered again", async () => {
+  linkState = linkedState;
+  library = { reachable: true, products: [installed()] };
+  const host = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
+  await until(() => expect(host.querySelector("[data-testid=store-installed]")?.textContent).toContain("Installed"));
+  expect(host.textContent).toContain("keeps working offline");
+  expect(buttons(host)).toEqual([]);
+  expect(requested).not.toContain("POST /api/tenants/store/installs");
+});
+
+test("an administrator installs an owned item; the engine's answer replaces the library", async () => {
+  library = { reachable: true, products: [{ ...installed(), state: "available", installedVersion: null, at: undefined }] };
+  installReply = { outcomes: [{ productId: "sword-1", version: 1, state: "installed" }], library: { reachable: true, products: [installed()] } };
+  const host = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
+  await until(() => expect(buttons(host)).toEqual(["Install"]));
+  expect(host.textContent).toContain("Downloaded from Theatron and checked before it's installed.");
+  await click(host, "Install");
+  await until(() => expect(host.querySelector("[data-testid=store-installed]")).not.toBeNull());
+  expect(requested.filter((call) => call === "POST /api/tenants/store/installs")).toHaveLength(1);
+});
+
+test("a failed install says why and offers Try again; a member sees why, and that an administrator installs", async () => {
+  library = {
+    reachable: true,
+    products: [{ ...installed(), state: "failed", installedVersion: null, failure: "signature-invalid" }],
+  };
+  const host = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
+  await until(() => expect(buttons(host)).toEqual(["Try again"]));
+  expect(host.querySelector("[data-testid=store-install-failed]")?.textContent).toContain("Install failed");
+  expect(host.querySelector("[role=alert]")?.textContent).toBe(
+    "Nothing was installed: the download from Theatron didn't pass verification. Try again; if it keeps failing, contact Theatron.",
+  );
+  // The engine refuses the retry: the request's own failure is said instead.
+  await click(host, "Try again");
+  await until(() => expect(host.querySelector("[role=alert]")?.textContent).toBe("Couldn't install right now. Try again in a moment."));
+  await unmount?.();
+  admin = false;
+  requested.length = 0;
+  library = { reachable: true, products: [{ ...installed(), state: "failed", installedVersion: null, failure: "too-large" }] };
+  const member = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
+  await until(() => expect(member.textContent).toContain("An administrator installs what this workspace buys."));
+  expect(member.textContent).toContain("larger than this engine accepts");
+  expect(buttons(member)).toEqual([]);
+});
+
+test("every install failure has a sentence, in English and Italian", async () => {
+  const { STORE_INSTALL_FAILURES } = await import("@apeyron-engineering/store-contract");
+  const { installFailureCopy } = await import("./components/store-install");
+  const it = (await import("./messages/it.json")).default;
+  for (const failure of STORE_INSTALL_FAILURES) {
+    const copy = installFailureCopy(failure);
+    expect(en.Store.install.failures[copy]).toBeString();
+    expect(it.Store.install.failures[copy]).toBeString();
+  }
+  expect(Object.keys(it.Store.install).sort()).toEqual(Object.keys(en.Store.install).sort());
+  expect(Object.keys(it.Store.install.failures).sort()).toEqual(Object.keys(en.Store.install.failures).sort());
+});
+
+test("back from a paid purchase, an administrator's return installs it once and says so", async () => {
+  engine = { status: { enabled: true, name: "Theatron" }, kinds: [], products: [] };
+  search = "session=cs_1";
+  orderReply = order("paid");
+  installReply = { outcomes: [{ productId: "sword-1", version: 1, state: "installed" }], library: { reachable: true, products: [installed()] } };
+  const host = await mount(<StoreCheckoutReturn />);
+  await until(() => expect(host.querySelector("[data-testid=purchase-installed]")?.textContent).toContain("Installed in this workspace."));
+  expect(requested.filter((call) => call === "POST /api/tenants/store/installs")).toHaveLength(1);
+});
+
+test("a purchase that fails verification says nothing was installed; one the store still prepares offers Try again", async () => {
+  engine = { status: { enabled: true, name: "Theatron" }, kinds: [], products: [] };
+  search = "session=cs_1";
+  orderReply = order("paid");
+  installReply = {
+    outcomes: [{ productId: "sword-1", version: 1, state: "failed", failure: "digest-mismatch" }],
+    library: { reachable: true, products: [] },
+  };
+  const host = await mount(<StoreCheckoutReturn />);
+  await until(() => expect(host.querySelector("[data-testid=purchase-install-failed]")?.textContent).toContain("didn't pass verification"));
+  await unmount?.();
+  installReply = { outcomes: [], library: { reachable: true, products: [] } };
+  const waiting = await mount(<StoreCheckoutReturn />);
+  await until(() => expect(waiting.querySelector("[data-testid=purchase-install-not-ready]")?.textContent).toContain("still preparing"));
+  expect(buttons(waiting)).toContain("Try again");
+});
+
+test("a member's return from a paid purchase installs nothing and says an administrator does", async () => {
+  engine = { status: { enabled: true, name: "Theatron" }, kinds: [], products: [] };
+  search = "session=cs_1";
+  orderReply = order("paid");
+  admin = false;
+  const host = await mount(<StoreCheckoutReturn />);
+  await until(() => expect(host.textContent).toContain("An administrator installs what this workspace buys."));
+  expect(requested).not.toContain("POST /api/tenants/store/installs");
+});
+
+test("a bundle bought and already installed reads as installed, not as still being prepared", async () => {
+  engine = { status: { enabled: true, name: "Theatron" }, kinds: [], products: [] };
+  search = "session=cs_1";
+  orderReply = { ...order("paid"), lines: [{ ref: { type: "bundle", id: "pack-1" }, quantity: 1, title: "Pack" }] };
+  // Everything was installed by an earlier sync: this one installs nothing.
+  installReply = {
+    outcomes: [],
+    library: { reachable: true, products: [{ ...installed(), bundleIds: ["pack-1"] }, { ...installed(), productId: "shield-1", bundleIds: ["pack-1"] }] },
+  };
+  const host = await mount(<StoreCheckoutReturn />);
+  await until(() => expect(host.querySelector("[data-testid=purchase-installed]")).not.toBeNull());
+  await unmount?.();
+  // One of the bundle's items is not installed yet: not done.
+  installReply = {
+    outcomes: [],
+    library: {
+      reachable: true,
+      products: [
+        { ...installed(), bundleIds: ["pack-1"] },
+        { ...installed(), productId: "shield-1", state: "available", installedVersion: null, bundleIds: ["pack-1"] },
+      ],
+    },
+  };
+  const partial = await mount(<StoreCheckoutReturn />);
+  await until(() => expect(partial.querySelector("[data-testid=purchase-install-not-ready]")).not.toBeNull());
 });

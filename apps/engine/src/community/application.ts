@@ -13,6 +13,7 @@ import { communityOrm } from "./orm.ts";
 import type { InstallationTrust } from "./trust.ts";
 import { reportingOff } from "./reporting/environment.ts";
 import { LocalServicesModule } from "./local-services.module.ts";
+import { StoreInstallModule } from "./store/store-install.module.ts";
 import type { StoreSource } from "../STORE_MODULE/ports/store-source.ts";
 import type { StoreClient } from "../STORE_MODULE/ports/store-client.ts";
 
@@ -71,6 +72,7 @@ export class CommunityApplication {
           client: storeClient,
         }),
         ...workspaceModules,
+        StoreInstallModule,
       ],
       providers: [
         { provide: APP_GUARD, useClass: ThrottlerGuard },
