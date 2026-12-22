@@ -1,6 +1,19 @@
+"use client";
+
+import { Suspense } from "react";
 import { WideWorkspacePresentation } from "@/components/ui/workspace-presentation";
-import { StoreScreen } from "@/features/store/public";
+import { StoreConnection, StoreScreen } from "@/features/store/public";
 
 export default function StorePage() {
-  return <WideWorkspacePresentation><StoreScreen /></WideWorkspacePresentation>;
+  return (
+    <WideWorkspacePresentation>
+      <StoreScreen
+        aside={({ name }) => (
+          <Suspense>
+            <StoreConnection storeName={name} />
+          </Suspense>
+        )}
+      />
+    </WideWorkspacePresentation>
+  );
 }

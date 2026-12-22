@@ -14,8 +14,8 @@ import { StoreShelf } from "./store-shelf";
 export interface StoreScreenProps {
   /** A control for one product, e.g. a buy button, on its card and in its details. */
   action?: (product: StoreProduct) => ReactNode;
-  /** Beside the title, e.g. a cart button. */
-  aside?: ReactNode;
+  /** Beside the title, e.g. a cart button; a function gets the store's name as Studio shows it. */
+  aside?: ReactNode | ((store: { name: string }) => ReactNode);
 }
 
 /**
@@ -34,7 +34,7 @@ export function StoreScreen({ action, aside }: StoreScreenProps) {
       <PageHeader
         title={t("title")}
         description={store?.enabled ? t("description", { name: givenName ?? store.name }) : undefined}
-        actions={store?.enabled ? aside : undefined}
+        actions={store?.enabled ? (typeof aside === "function" ? aside({ name: givenName ?? store.name }) : aside) : undefined}
       />
       {!tenantId ? (
         <EmptyState icon={Store} title={t("noWorkspace")} />

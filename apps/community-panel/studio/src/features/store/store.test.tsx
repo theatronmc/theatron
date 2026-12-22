@@ -1,7 +1,14 @@
 import { afterAll, afterEach, expect, mock, test } from "bun:test";
 import { act, type ReactNode } from "react";
 import { parseHTML } from "linkedom";
-import type { ProductKind, StoreProduct, StoreProductPage, StoreStatus } from "@apeyron-engineering/store-contract";
+import type {
+  ProductKind,
+  StoreLinkView,
+  StoreProduct,
+  StoreProductPage,
+  StoreStatus,
+  StoreUnlinkResult,
+} from "@apeyron-engineering/store-contract";
 
 const { document, window } = parseHTML("<!doctype html><html><body></body></html>");
 const globals: Record<string, unknown> = {
@@ -39,6 +46,8 @@ for (const [key, value] of Object.entries(globals)) {
 /** What the stubbed engine answers, per test. */
 let engine: { status: StoreStatus; products: StoreProduct[]; kinds: ProductKind[]; failure?: { status: number; code: string }; storeName?: string };
 const requested: string[] = [];
+/** The bodies of the link's writes, by call. */
+const sent: Record<string, unknown> = {};
 
 const realClient = { ...(await import("@/lib/api-client")) };
 const { ApiError } = await import("@/lib/api-transport");
@@ -47,9 +56,30 @@ mock.module("@/lib/api-client", () => ({
   ...realClient,
   useApi: () => (stubbing ? stubApi : realClient.useApi()),
 }));
-const stubApi = realClient.withVerbs(async <T,>(path: string) => {
-  requested.push(path);
+/** The engine's link answers, per test: what a read returns, and each write's next state. */
+let linkState: StoreLinkView = { state: "unlinked" };
+let linkReplies: Partial<Record<string, StoreLinkView | StoreUnlinkResult>> = {};
+let admin = true;
+let search = "";
+const replaced: string[] = [];
+mock.module("@/components/auth/authorization", () => ({ useAuthorization: () => ({ isWorkspaceAdmin: admin }) }));
+mock.module("next/navigation", () => ({
+  useSearchParams: () => new URLSearchParams(search),
+  usePathname: () => "/workspace/store",
+  useRouter: () => ({ replace: (to: string) => replaced.push(to) }),
+}));
+
+const stubApi = realClient.withVerbs(async <T,>(path: string, init?: RequestInit) => {
+  const method = init?.method ?? "GET";
+  requested.push(method === "GET" ? path : `${method} ${path}`);
   const route = path.split("?")[0];
+  if (route.startsWith("/api/tenants/store/link")) {
+    if (method === "GET") return linkState as T;
+    if (init?.body) sent[`${method} ${route}`] = JSON.parse(String(init.body));
+    const reply = linkReplies[`${method} ${route}`];
+    if (!reply) throw new ApiError(503, "down", { statusCode: 503, error: { code: "STORE_UNAVAILABLE", message: "down" } });
+    return reply as T;
+  }
   if (route === "/api/tenants/store/status") return engine.status as T;
   if (engine.failure && route !== "/api/tenants/store/status") {
     const { status, code } = engine.failure;
@@ -67,8 +97,14 @@ const { NextIntlClientProvider } = await import("next-intl");
 const { createRoot } = await import("react-dom/client");
 const { WorkspaceScopeContext } = await import("@/lib/workspace-scope");
 type WorkspaceScope = import("@/lib/workspace-scope").WorkspaceScopeValue;
-const { StoreScreen, useStoreNavItem } = await import("./public");
-const en = (await import("./messages/en.json")).default;
+const { StoreConnection, StoreScreen, useStoreNavItem } = await import("./public");
+// The shared dialogs' own copy too, which Disconnect's confirmation renders: the test supplies
+// it itself instead of reading the app's catalog.
+const en = {
+  ...(await import("./messages/en.json")).default,
+  SharedDialog: { close: "Close" },
+  UiConfirmDialog: { confirm: "Confirm", cancel: "Cancel", pleaseWait: "Please wait…", consequences: "What will be lost" },
+};
 
 afterAll(() => {
   stubbing = false;
@@ -83,6 +119,12 @@ afterEach(async () => {
   await unmount?.();
   unmount = undefined;
   requested.length = 0;
+  replaced.length = 0;
+  for (const key of Object.keys(sent)) delete sent[key];
+  linkState = { state: "unlinked" };
+  linkReplies = {};
+  admin = true;
+  search = "";
 });
 
 const scope: WorkspaceScope = {
@@ -312,4 +354,98 @@ test("the rail gains a Store entry once the engine reports a store", async () =>
   const host = await mount(<NavProbe />);
 
   await until(() => expect(host.textContent).toBe("Store at /workspace/store"));
+});
+
+const LINK = "/api/tenants/store/link";
+const buttons = (host: Element) => [...host.querySelectorAll("button, a")].map((node) => node.textContent?.trim());
+
+test("an administrator sees Connect; a member of an unlinked workspace sees nothing to press", async () => {
+  linkReplies = { [`POST ${LINK}`]: { state: "pending", approveUrl: "https://store.example.test/connect?link=l1", expiresAt: "2026-01-01T00:10:00.000Z" } };
+  const host = await mount(<StoreConnection storeName="Theatron" />);
+  await until(() => expect(buttons(host)).toEqual(["Connect to Theatron"]));
+  await unmount?.();
+  admin = false;
+  const memberHost = await mount(<StoreConnection storeName="Theatron" />);
+  await until(() => expect(requested).toContain(LINK));
+  expect(buttons(memberHost)).toEqual([]);
+});
+
+test("a pending link waits for approval, can be continued, checked or cancelled, and sends no address", async () => {
+  linkState = { state: "pending", approveUrl: "https://store.example.test/connect?link=l1", expiresAt: "2026-01-01T00:10:00.000Z" };
+  const host = await mount(<StoreConnection storeName="Theatron" />);
+  await until(() => expect(host.textContent).toContain("Waiting for approval in Theatron"));
+  expect(buttons(host)).toEqual(["Cancel", "Check again", "Continue in Theatron"]);
+  expect(host.querySelector("a")?.getAttribute("href")).toBe("https://store.example.test/connect?link=l1");
+});
+
+test("back from the store with a code, the link is finished once with only the link and code, and the query dropped", async () => {
+  linkState = { state: "pending", approveUrl: "https://store.example.test/connect?link=l1", expiresAt: "2026-01-01T00:10:00.000Z" };
+  linkReplies = { [`POST ${LINK}/complete`]: { state: "linked", workspace: { id: "w", name: "Synthetic Studio" }, linkedAt: "2026-01-01T00:01:00.000Z" } };
+  search = "link=l1&code=c1&returnUrl=https%3A%2F%2Fevil.example.test";
+  const host = await mount(<StoreConnection storeName="Theatron" />);
+  await until(() => expect(host.textContent).toContain("Connected to Synthetic Studio"));
+  expect(requested.filter((call) => call.startsWith("POST"))).toEqual([`POST ${LINK}/complete`]);
+  expect(sent).toEqual({ [`POST ${LINK}/complete`]: { linkId: "l1", code: "c1" } });
+  expect(replaced).toEqual(["/workspace/store"]);
+  expect(buttons(host)).toEqual(["Disconnect"]);
+});
+
+test("back from the store, the link and code leave the address even when nothing is finished", async () => {
+  admin = false;
+  linkState = { state: "pending", approveUrl: "https://store.example.test/connect?link=l1", expiresAt: "2026-01-01T00:10:00.000Z" };
+  search = "link=l1&code=c1";
+  const host = await mount(<StoreConnection storeName="Theatron" />);
+  await until(() => expect(host.textContent).toContain("Waiting for approval in Theatron"));
+  expect(replaced).toEqual(["/workspace/store"]);
+  await unmount?.();
+  admin = true;
+  replaced.length = 0;
+  linkState = { state: "unlinked" };
+  const unlinked = await mount(<StoreConnection storeName="Theatron" />);
+  await until(() => expect(unlinked.textContent).toContain("Connect to Theatron"));
+  expect(replaced).toEqual(["/workspace/store"]);
+  expect(requested.filter((call) => call.startsWith("POST"))).toEqual([]);
+});
+
+test("back from the store without a code (declined), the link is only checked; Check again checks too", async () => {
+  linkState = { state: "pending", approveUrl: "https://store.example.test/connect?link=l1", expiresAt: "2026-01-01T00:10:00.000Z" };
+  linkReplies = { [`POST ${LINK}/check`]: { state: "unlinked", ended: "declined" } };
+  search = "link=l1";
+  const host = await mount(<StoreConnection storeName="Theatron" />);
+  await until(() => expect(host.textContent).toContain("The connection was declined in Theatron."));
+  expect(requested.filter((call) => call.startsWith("POST"))).toEqual([`POST ${LINK}/check`]);
+  await unmount?.();
+  search = "";
+  requested.length = 0;
+  linkReplies = { [`POST ${LINK}/check`]: linkState };
+  const again = await mount(<StoreConnection storeName="Theatron" />);
+  await until(() => expect(buttons(again)).toContain("Check again"));
+  const button = [...again.querySelectorAll("button")].find((node) => node.textContent?.includes("Check again"))!;
+  await act(async () => button.dispatchEvent(new window.Event("click", { bubbles: true })));
+  await until(() => expect(requested).toContain(`POST ${LINK}/check`));
+  expect(requested).not.toContain(`POST ${LINK}/complete`);
+});
+
+test("a linked workspace shows its store workspace; a member cannot disconnect", async () => {
+  linkState = { state: "linked", workspace: { id: "w", name: "Synthetic Studio" }, linkedAt: "2026-01-01T00:01:00.000Z" };
+  admin = false;
+  const host = await mount(<StoreConnection storeName="Theatron" />);
+  await until(() => expect(host.textContent).toContain("Connected to Synthetic Studio"));
+  expect(buttons(host)).toEqual([]);
+});
+
+test("an attempt that ended says how, and a store that cannot be reached is named", async () => {
+  linkState = { state: "unlinked", ended: "declined" };
+  const host = await mount(<StoreConnection storeName="Theatron" />);
+  await until(() => expect(host.textContent).toContain("The connection was declined in Theatron."));
+  const connect = [...host.querySelectorAll("button")].find((node) => node.textContent?.includes("Connect"))!;
+  await act(async () => connect.dispatchEvent(new window.Event("click", { bubbles: true })));
+  await until(() => expect(host.querySelector("[role=alert]")?.textContent).toBe("Couldn't reach Theatron. Try again in a moment."));
+});
+
+test("the link is unavailable on an engine whose store does not link, and nothing shows", async () => {
+  linkState = { state: "unavailable" };
+  const host = await mount(<StoreConnection storeName="Theatron" />);
+  await until(() => expect(requested).toContain(LINK));
+  expect(host.textContent).toBe("");
 });

@@ -112,6 +112,25 @@
     },
     "skinPack": "Pacchetto di skin",
     "itemPack": "Pacchetto di oggetti",
-    "withSubkind": "{kind} · {subkind}"
+    "withSubkind": "{kind} · {subkind}",
+    "link": {
+      "connect": "Collega a {name}",
+      "pending": "In attesa di approvazione su {name}",
+      "continue": "Continua su {name}",
+      "checkAgain": "Controlla di nuovo",
+      "cancel": "Annulla",
+      "connected": "Collegato a {workspace}",
+      "disconnect": "Scollega",
+      "disconnectTitle": "Scollegare da {name}?",
+      "disconnectDescription": "Questo workspace non potrà più acquistare da {name} finché un amministratore non lo ricollega. Ciò che hai installato resta.",
+      "disconnectedLocally": "Scollegato qui, ma {name} non era raggiungibile. Revoca il collegamento anche su {name}.",
+      "failed": "Impossibile raggiungere {name}. Riprova tra poco.",
+      "rateLimited": "{name} sta ricevendo troppe richieste da questo engine. Riprova tra poco.",
+      "ended": {
+        "expired": "La richiesta di collegamento è scaduta. Collega di nuovo per ricominciare.",
+        "declined": "Il collegamento è stato rifiutato su {name}.",
+        "refused": "{name} non ha accettato questo collegamento. Collega di nuovo per ricominciare."
+      }
+    }
   }
 }

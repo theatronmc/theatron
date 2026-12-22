@@ -75,17 +75,36 @@ export type CatalogPage = z.infer<typeof catalogPageSchema>;
 
 // Instance link
 //
-// The link is a one-time exchange, as in the OAuth device flow with PKCE:
+// The link is a one-time exchange, as in the OAuth authorization-code flow with PKCE:
 //  1. The engine keeps a random secret `verifier` and starts a link with its `verifierChallenge`.
-//  2. A person approves the link at `approveUrl`, signed in to the store, and picks a workspace.
 //     The challenge method is S256, the only one: `BASE64URL(SHA256(ASCII(verifier)))`, unpadded.
 //     The verifier is 43 to 128 characters of RFC 7636's unreserved set, from a CSPRNG, and is
 //     never sent before the exchange. A store compares the recomputed challenge in constant time.
-//  3. The engine reads the link's state until it is `approved`, then exchanges `{linkId, verifier}`
-//     for the `instanceToken`, issued once. A status read never returns a token.
+//  2. A person approves the link at `approveUrl`, signed in to the store, and picks a workspace.
+//     The store then sends the browser to `instanceOrigin` plus `LINK_RETURN_PATH`, with
+//     `?<LINK_RETURN_QUERY>=<linkId>&<LINK_CODE_QUERY>=<code>`: a one-time approval code, 32 random
+//     bytes, which the store keeps only hashed and which expires with the link. Declining returns
+//     the browser there too, without a code.
+//  3. The engine exchanges `{linkId, verifier, code}` once for the `instanceToken`. A status read
+//     never returns a token, and an approved status alone is never enough to exchange.
 // The store fixes its return address to `instanceOrigin` when the link starts and never takes
-// another from a later request; `instanceOrigin` must serve the instance's
-// `/.well-known/theatron-instance` document.
+// another from a later request. A store never calls the instance: most run behind home routers.
+// Anyone can start a link naming any origin, so neither the origin nor the person's approval
+// proves the engine: the code does. It reaches only the browser at `instanceOrigin`, which hands
+// it to the engine there; that engine exchanges it only for the link it started itself.
+
+/** Where a store serves links: `POST` starts one, `GET <path>/<linkId>` reads its state. */
+export const INSTANCE_LINK_PATH = "/v1/store/links";
+/** `POST`: the one-time exchange of `{linkId, verifier, code}` for the credential. */
+export const INSTANCE_LINK_EXCHANGE_PATH = "/v1/store/links/exchange";
+/** `POST`, with the credential: the instance disconnects itself. */
+export const INSTANCE_LINK_REVOKE_PATH = "/v1/store/links/revoke";
+/** Where on `instanceOrigin` the browser comes back after approving or declining. */
+export const LINK_RETURN_PATH = "/store/link/return";
+/** The return address's query naming the link. */
+export const LINK_RETURN_QUERY = "link";
+/** The return address's query carrying the approval code, present only after an approval. */
+export const LINK_CODE_QUERY = "code";
 
 const origin = z.url().refine(value => {
   const url = new URL(value);
@@ -95,8 +114,23 @@ const origin = z.url().refine(value => {
 /** A PKCE verifier (RFC 7636): 43 to 128 characters of `A-Z a-z 0-9 - . _ ~`. */
 const verifier = z.string().regex(/^[A-Za-z0-9\-._~]{43,128}$/, "Expected a verifier of 43 to 128 unreserved characters");
 
+/** A link's id, as a store issues it. */
+export const instanceLinkIdSchema = id;
+/** A link's one-time approval code: 32 random bytes, unpadded base64url. */
+export const instanceLinkCodeSchema = base64url(43);
+
+/**
+ * What Studio hands its engine when the store sends the browser back after an approval: the link's
+ * id and its one-time code, both read from the return address. Nothing else.
+ */
+export const storeLinkCompletionSchema = z.strictObject({ linkId: instanceLinkIdSchema, code: instanceLinkCodeSchema });
+export type StoreLinkCompletion = z.infer<typeof storeLinkCompletionSchema>;
+
 export const instanceLinkStartRequestSchema = z.strictObject({
-  /** The origin the instance's `.well-known/theatron-instance` is served from. */
+  /**
+   * Studio's origin on the instance: the only place the store returns a browser to. A store may
+   * refuse one it would not send a browser to (`INSTANCE_UNVERIFIED`).
+   */
   instanceOrigin: origin,
   /** Stable across restarts of the same installation. */
   instanceId: id,
@@ -124,17 +158,24 @@ export const instanceLinkStatusSchema = z.object({
 });
 export type InstanceLinkStatus = z.infer<typeof instanceLinkStatusSchema>;
 
-export const instanceLinkExchangeRequestSchema = z.strictObject({ linkId: id, verifier });
+export const instanceLinkExchangeRequestSchema = z.strictObject({ linkId: id, verifier, code: instanceLinkCodeSchema });
 export type InstanceLinkExchangeRequest = z.infer<typeof instanceLinkExchangeRequestSchema>;
 
-/** Issued once per approved link; a second exchange fails. */
+/**
+ * Issued once per approved link; a second exchange fails. The store keeps one live credential per
+ * instance and workspace: issuing one revokes any earlier one for the same pair.
+ */
 export const instanceLinkExchangeResponseSchema = z.object({
   instanceToken: z.string().min(1).max(512),
   workspace: z.object({ id, name: z.string().min(1).max(120) }),
 });
 export type InstanceLinkExchangeResponse = z.infer<typeof instanceLinkExchangeResponseSchema>;
 
-/** The instance disconnects itself with its credential; the owner's own revoke gives the same state. */
+/**
+ * The instance disconnects itself, sending its credential as `Authorization: Bearer <instanceToken>`;
+ * the owner's own revoke gives the same state. A credential that is unknown or already revoked is
+ * `CREDENTIAL_INVALID`.
+ */
 export const instanceLinkRevokeRequestSchema = z.strictObject({ linkId: id });
 export type InstanceLinkRevokeRequest = z.infer<typeof instanceLinkRevokeRequestSchema>;
 
@@ -292,6 +333,7 @@ export const STORE_ERROR_CODES = [
   "LINK_PENDING",
   "LINK_ALREADY_EXCHANGED",
   "VERIFIER_MISMATCH",
+  "LINK_CODE_MISMATCH",
   "PRODUCT_NOT_FOUND",
   "PRODUCT_NOT_SELLABLE",
   "CHECKOUT_INVALID",
@@ -306,10 +348,12 @@ export const STORE_ERROR_CODES = [
   "STORE_REQUEST_INVALID",
 ] as const;
 /**
- * `INSTANCE_UNVERIFIED`: the instance's `/.well-known/theatron-instance` did not confirm its
- * `instanceOrigin` and `instanceId`, at link start or at approval. `LINK_PENDING`: not approved yet.
+ * `INSTANCE_UNVERIFIED`: the store will not return a browser to this `instanceOrigin` (for example
+ * plain HTTP outside loopback); the store does not call the instance to check it.
+ * `LINK_PENDING`: not approved yet.
  * `LINK_ALREADY_EXCHANGED`: the credential was issued once already. `VERIFIER_MISMATCH`: the
- * verifier does not match the challenge. `STORE_INCOMPATIBLE`: an answer this version cannot read.
+ * verifier does not match the challenge. `LINK_CODE_MISMATCH`: the approval code is not the one
+ * the store issued for this link. `STORE_INCOMPATIBLE`: an answer this version cannot read.
  * `STORE_REQUEST_INVALID`: the store refused a request as malformed.
  */
 export type StoreErrorCode = (typeof STORE_ERROR_CODES)[number];

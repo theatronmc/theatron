@@ -1,6 +1,14 @@
 "use client";
 
-import { infiniteQueryOptions, keepPreviousData, queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
 import {
   STORE_FAILURES,
   storeShelfSearch,
@@ -9,6 +17,9 @@ import {
   StoreProductPage,
   StoreShelfQuery,
   StoreStatus,
+  type StoreLinkCompletion,
+  type StoreLinkView,
+  type StoreUnlinkResult,
 } from "@apeyron-engineering/store-contract";
 import { useApi, type Api } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-transport";
@@ -75,4 +86,51 @@ export function useStoreKinds() {
   const api = useApi();
   const { tenantId } = useWorkspaceScope();
   return useQuery(queryOptions({ queryKey: queryKeys.store.kinds(tenantId), queryFn: () => getStoreKinds(api) }));
+}
+
+const LINK = "/api/tenants/store/link";
+
+/** The workspace's link to its store. The engine keeps the credential; Studio sees only this. */
+export function useStoreLink() {
+  const api = useApi();
+  const { tenantId } = useWorkspaceScope();
+  return useQuery(
+    queryOptions({
+      queryKey: queryKeys.store.link(tenantId),
+      queryFn: () => api.get<StoreLinkView>(LINK),
+      enabled: Boolean(tenantId),
+      meta: { silentError: true },
+    }),
+  );
+}
+
+/**
+ * Starting, finishing, checking and disconnecting a link. Each answer replaces the cached state,
+ * so the header never shows a stale one. Starting sends no address: the engine knows Studio's
+ * origin. Finishing sends only what the store's return address carried: the link's id and code.
+ */
+export function useStoreLinkActions() {
+  const api = useApi();
+  const client = useQueryClient();
+  const { tenantId } = useWorkspaceScope();
+  const key = queryKeys.store.link(tenantId);
+  const settle = (next: StoreLinkView) => client.setQueryData(key, next);
+  return {
+    start: useMutation({ meta: { silentError: true }, mutationFn: () => api.post<StoreLinkView>(LINK), onSuccess: settle }),
+    complete: useMutation({
+      meta: { silentError: true },
+      mutationFn: (returned: StoreLinkCompletion) => api.post<StoreLinkView>(`${LINK}/complete`, returned),
+      onSuccess: settle,
+    }),
+    check: useMutation({
+      meta: { silentError: true },
+      mutationFn: () => api.post<StoreLinkView>(`${LINK}/check`),
+      onSuccess: settle,
+    }),
+    disconnect: useMutation({
+      meta: { silentError: true },
+      mutationFn: () => api.delete<StoreUnlinkResult>(LINK),
+      onSuccess: () => settle({ state: "unlinked" }),
+    }),
+  };
 }

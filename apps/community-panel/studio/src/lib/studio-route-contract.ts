@@ -39,13 +39,6 @@ export function parseStudioServerId(value: unknown): string | null {
     : null;
 }
 
-const LEGACY_STUDIO_DESTINATIONS: ReadonlyMap<string, StudioDestination> = new Map([
-  ["studio", "map"],
-  ["studio/home", "map"],
-  ["items", "items"],
-  ["economy", "economy"],
-]);
-
 export function canonicalPublishPath(serverId: string): string {
   return `/workspace/servers/${encodeURIComponent(serverId)}/publish`;
 }
@@ -140,57 +133,13 @@ export function recognizedStudioSearchParams(searchParams: SearchParams): URLSea
 }
 
 /**
- * Resolves only retired Studio addresses. Canonical paths return null so callers can redirect once.
- */
-export function legacyStudioRedirect(
-  pathname: string,
-  searchParams: SearchParams,
-): { pathname: string; search: string } | null {
-  const segments = pathname.split("/").filter(Boolean);
-  if (
-    segments[0] !== "workspace" ||
-    segments[1] !== "servers" ||
-    !parseStudioServerId(segments[2])
-  ) {
-    return null;
-  }
-
-  const legacyPath = segments.slice(3).join("/");
-  if (legacyPath === "studio/publish") {
-    return { pathname: canonicalPublishPath(segments[2]), search: "" };
-  }
-
-  const destination = LEGACY_STUDIO_DESTINATIONS.get(legacyPath);
-  if (!destination) return null;
-
-  let recognized = recognizedStudioSearchParams(searchParams);
-  if (destination === "map" && recognized.has("worldKey")) {
-    const canonical = new URLSearchParams();
-    const world = recognized.get("world") ?? recognized.get("worldKey");
-    if (world) canonical.set("world", world);
-    for (const [key, value] of recognized.entries()) {
-      if (key !== "world" && key !== "worldKey") canonical.set(key, value);
-    }
-    recognized = canonical;
-  }
-  const query = recognized.toString();
-  return {
-    pathname: canonicalStudioPath(segments[2], destination),
-    search: query ? `?${query}` : "",
-  };
-}
-
-/**
  * Builds the local post-login destination for a protected request. Studio links retain only
- * the bounded shared route state; retired links are canonicalized before they enter `from`.
+ * the bounded shared route state; every other path is returned unchanged.
  */
 export function protectedLoginReturnPath(
   pathname: string,
   searchParams: SearchParams,
 ): string {
-  const legacy = legacyStudioRedirect(pathname, searchParams);
-  if (legacy) return `${legacy.pathname}${legacy.search}`;
-
   const segments = pathname.split("/").filter(Boolean);
   const canonicalStudioRoute =
     segments[0] === "workspace" &&

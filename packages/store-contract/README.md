@@ -15,11 +15,21 @@ zod's types but loads no zod; the runtime schemas are in `@apeyron-engineering/s
 - **Reading and writing.** A request is strict: a store refuses an unknown field. A response is read
   leniently: additive fields are ignored by older engines, so a store can add them without bumping
   the version. A signed manifest is the exception and keeps unknown fields, because its digest covers them.
-- **Link.** A one-time exchange, as in the OAuth device flow with PKCE. The engine starts a link with its
-  `instanceOrigin` and a `verifierChallenge` (S256: `BASE64URL(SHA256(ASCII(verifier)))`, unpadded, 43 characters), a person approves
-  it, and the status read returns only a state. The engine then exchanges `{linkId, verifier}` once for
-  the `instanceToken` and its workspace. The store's return address is fixed to `instanceOrigin` at link
-  time; a checkout returns to `instanceOrigin` plus `CHECKOUT_RETURN_PATH` with `?session=<id>`.
+- **Link.** A one-time exchange, as in the OAuth authorization-code flow with PKCE. The engine starts a
+  link with its `instanceOrigin` and a `verifierChallenge` (S256: `BASE64URL(SHA256(ASCII(verifier)))`,
+  unpadded, 43 characters), and a person approves it on the store's page. The store's return address is
+  fixed to `instanceOrigin` at link time: after approving, the browser returns to `instanceOrigin` plus
+  `LINK_RETURN_PATH` with `?link=<id>&code=<code>` (`LINK_RETURN_QUERY`, `LINK_CODE_QUERY`), a one-time
+  approval code; after declining, with `?link=<id>` only. The engine there exchanges
+  `{linkId, verifier, code}` once for the `instanceToken` and its workspace. The status read returns only
+  a state, and an approved state alone never exchanges: anyone can start a link naming any origin, and
+  the code, which reaches only the browser at that origin, is what ties the approval to the engine there.
+  The store never calls the instance, keeps one live credential per instance and workspace, and may refuse
+  an `instanceOrigin` it would not send a browser to (`INSTANCE_UNVERIFIED`). A checkout returns to
+  `instanceOrigin` plus `CHECKOUT_RETURN_PATH` with `?session=<id>`. Paths: `INSTANCE_LINK_PATH` (start,
+  and `/<linkId>` for the state), `INSTANCE_LINK_EXCHANGE_PATH` and `INSTANCE_LINK_REVOKE_PATH` (with
+  `Authorization: Bearer <instanceToken>`). An engine tells Studio a workspace's link as a
+  `StoreLinkView`, never with the credential.
 - **Checkout.** Lines name an item or a bundle and a quantity, never a plan. An order has a state, a
   total and the withdrawal waiver version and time (null until paid). Amounts share one shape,
   `currency` and `unitAmount` in the smallest unit, like a shelf price.

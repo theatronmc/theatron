@@ -112,6 +112,25 @@
     },
     "skinPack": "Skin pack",
     "itemPack": "Item pack",
-    "withSubkind": "{kind} · {subkind}"
+    "withSubkind": "{kind} · {subkind}",
+    "link": {
+      "connect": "Connect to {name}",
+      "pending": "Waiting for approval in {name}",
+      "continue": "Continue in {name}",
+      "checkAgain": "Check again",
+      "cancel": "Cancel",
+      "connected": "Connected to {workspace}",
+      "disconnect": "Disconnect",
+      "disconnectTitle": "Disconnect from {name}?",
+      "disconnectDescription": "This workspace stops buying from {name} until an administrator connects it again. What you've installed stays.",
+      "disconnectedLocally": "Disconnected here, but {name} couldn't be reached. Revoke the connection in {name} too.",
+      "failed": "Couldn't reach {name}. Try again in a moment.",
+      "rateLimited": "{name} is getting too many requests from this engine. Try again in a moment.",
+      "ended": {
+        "expired": "The connection request expired. Connect again to start over.",
+        "declined": "The connection was declined in {name}.",
+        "refused": "{name} didn't accept this connection. Connect again to start over."
+      }
+    }
   }
 }

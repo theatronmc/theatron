@@ -231,6 +231,17 @@ deploy with. An empty value (`COMMUNITY_STORE_URL=`) turns the store off. The
 development script leaves it unset. What the store and an installation
 exchange is defined by [the store contract](packages/store-contract).
 
+To buy, a workspace administrator links the workspace from the Store page.
+The engine starts the link with Studio's origin, the browser approves it on
+the store's own page and returns to `/store/link/return` with a one-time
+code, and the engine exchanges its verifier and that code, for the link it
+started itself, for the store's credential. The credential is
+sealed in the database with a key derived from the JWT private key, and
+Studio never receives it. Replacing that key makes a saved link unreadable:
+disconnect and link again. Disconnect revokes the credential at the store and
+forgets it here, even when the store cannot be reached. The store never calls
+the installation.
+
 ### Desktop sign-in
 
 Launcher opens Studio in the system browser. Approve access only when you

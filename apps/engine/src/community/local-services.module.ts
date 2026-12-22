@@ -15,6 +15,11 @@ import { PolicyHistory } from "../IDENTITY_MODULE/ports/policy-history.ts";
 import { OfficialCopySource } from "../AUTHORING_MODULE/ports/official-copy-source.ts";
 import { DeploymentTrust } from "../GATEWAY_MODULE/ports/deployment-trust.ts";
 import { NO_STORE, StoreSource } from "../STORE_MODULE/ports/store-source.ts";
+import { StoreLinkClient } from "../STORE_MODULE/ports/store-link.ts";
+import { StoreLinkController } from "./store-link/store-link.controller.ts";
+import { StoreLinkRepository } from "./store-link/store-link.repository.ts";
+import { StoreLinkInstance, StoreLinkService } from "./store-link/store-link.service.ts";
+import { LinkSecrets } from "./store-link/link-secrets.ts";
 
 const emptyHistory = {
   async findAllForUser() { return []; },
@@ -23,9 +28,13 @@ const emptyHistory = {
 
 @Global()
 @Module({
-  controllers: [DesktopController, MembershipsController, InvitationsController, ReportController],
+  controllers: [DesktopController, MembershipsController, InvitationsController, ReportController, StoreLinkController],
   providers: [
     DesktopGrants,
+    StoreLinkRepository,
+    StoreLinkService,
+    // Community requires the JWT key file; the link's sealing key is derived from it.
+    { provide: LinkSecrets, useFactory: () => LinkSecrets.fromPrivateKeyFile(process.env.JWT_PRIVATE_KEY_FILE!) },
     InvitationsRepository,
     ReportRepository,
     ReportingService,
@@ -49,12 +58,22 @@ const emptyHistory = {
   exports: [PendingMember, CaptchaCheck, LinkedAccounts, AccountEvents, PolicyHistory, OfficialCopySource],
 })
 export class LocalServicesModule {
-  static withTrust(trust: DeploymentTrust, store: StoreSource = NO_STORE): DynamicModule {
+  /**
+   * `link.client` is bound only when the store is remote: a workspace links to it. Without one, the
+   * link reads as unavailable.
+   */
+  static withTrust(
+    trust: DeploymentTrust,
+    store: StoreSource = NO_STORE,
+    link: { instance: StoreLinkInstance; client?: StoreLinkClient },
+  ): DynamicModule {
     return {
       module: LocalServicesModule,
       providers: [
         { provide: DeploymentTrust, useValue: trust },
         { provide: StoreSource, useValue: store },
+        { provide: StoreLinkInstance, useValue: link.instance },
+        ...(link.client ? [{ provide: StoreLinkClient, useValue: link.client }] : []),
       ],
       exports: [DeploymentTrust, StoreSource],
     };

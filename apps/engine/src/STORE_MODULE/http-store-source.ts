@@ -13,7 +13,7 @@ import { catalogPageSchema, storeErrorSchema, storeKindsSchema } from "@apeyron-
 import type { StoreSource } from "./ports/store-source.ts";
 
 /** How long one call to the store may take before the shelf says the store is unreachable. */
-const TIMEOUT_MS = 8_000;
+export const TIMEOUT_MS = 8_000;
 /** After a failed call, further calls fail at once for this long: a retrying screen never storms the store. */
 const COOLDOWN_MS = 5_000;
 /** The longest a store's `retryAfterSeconds` pauses a route, whatever it asks. */
@@ -37,7 +37,7 @@ const FAILURE_MESSAGE: Record<StoreFailure, (name: string) => string> = {
 };
 
 /** A store read that failed: the one place that builds every failure the engine reports. */
-class StoreReadFailure extends HttpException {
+export class StoreReadFailure extends HttpException {
   constructor(readonly failure: StoreFailure, name: string, private readonly retryAfterSeconds?: number) {
     super(
       { code: failure, message: FAILURE_MESSAGE[failure](name), ...(retryAfterSeconds !== undefined && { retryAfterSeconds }) },
@@ -138,7 +138,7 @@ export class HttpStoreSource implements StoreSource {
 }
 
 /** The body as text, refusing one past `MAX_BODY_BYTES` without holding it. */
-async function boundedText(response: Response, name: string): Promise<string> {
+export async function boundedText(response: Response, name: string): Promise<string> {
   const declared = Number(response.headers.get("content-length"));
   const tooLarge = () => new StoreReadFailure("STORE_INCOMPATIBLE", name);
   if (declared > MAX_BODY_BYTES) {

@@ -174,6 +174,26 @@ export interface StoreProductPage {
 /** Whether this engine has a store, and whose. */
 export type StoreStatus = { enabled: false } | { enabled: true; name: string };
 
+/** How a link attempt ended without linking: it ran out of time, the person declined, or the store refused it. */
+export const STORE_LINK_ENDINGS = ["expired", "declined", "refused"] as const;
+export type StoreLinkEnding = (typeof STORE_LINK_ENDINGS)[number];
+
+/**
+ * A workspace's link to its store, as an engine tells Studio. The credential never leaves the
+ * engine. `unavailable`: no store, or one this engine does not link to. `pending` carries the page
+ * where the person approves; `unlinked` may say how the last attempt ended.
+ */
+export type StoreLinkView =
+  | { state: "unavailable" }
+  | { state: "unlinked"; ended?: StoreLinkEnding }
+  | { state: "pending"; approveUrl: string; expiresAt: string }
+  | { state: "linked"; workspace: { id: string; name: string }; linkedAt: string };
+
+/** What disconnecting did: the local credential is always gone; `revokedAtStore` is false when the store could not be told. */
+export interface StoreUnlinkResult {
+  revokedAtStore: boolean;
+}
+
 /**
  * The version of what a self-hosted engine and a store exchange. It changes only when a reader of
  * the previous version could misread a body. Every request carries it in `STORE_CONTRACT_HEADER`,

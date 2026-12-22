@@ -4,6 +4,8 @@ import {
   entitlementSchema, instanceLinkExchangeRequestSchema, instanceLinkExchangeResponseSchema,
   instanceLinkRevokeRequestSchema, instanceLinkStartRequestSchema, instanceLinkStatusSchema, orderSchema,
   signedManifestSchema, storeErrorSchema, storeKeysSchema, storeKindsSchema, STORE_ERROR_CODES,
+  CHECKOUT_RETURN_PATH, INSTANCE_LINK_EXCHANGE_PATH, INSTANCE_LINK_PATH, INSTANCE_LINK_REVOKE_PATH, LINK_RETURN_PATH,
+  LINK_CODE_QUERY, LINK_RETURN_QUERY, storeLinkCompletionSchema,
 } from "./schemas.ts";
 import { STORE_CONTRACT_HEADER, STORE_CONTRACT_VERSION, STORE_FAILURES } from "./index.ts";
 
@@ -93,11 +95,15 @@ test("a link status carries a state and never a token", () => {
 });
 
 test("the exchange takes a linkId and verifier and returns the credential and workspace", () => {
-  expect(instanceLinkExchangeRequestSchema.safeParse({ linkId: "l", verifier: "v".repeat(43) }).success).toBe(true);
-  expect(instanceLinkExchangeRequestSchema.safeParse({ linkId: "l", verifier: "short" }).success).toBe(false);
-  expect(instanceLinkExchangeRequestSchema.safeParse({ linkId: "l", verifier: "v".repeat(43) + "!" }).success).toBe(false);
+  const code = "c".repeat(43);
+  expect(instanceLinkExchangeRequestSchema.safeParse({ linkId: "l", verifier: "v".repeat(43), code }).success).toBe(true);
+  // The approval code is required: an approved status alone never exchanges.
+  expect(instanceLinkExchangeRequestSchema.safeParse({ linkId: "l", verifier: "v".repeat(43) }).success).toBe(false);
+  expect(instanceLinkExchangeRequestSchema.safeParse({ linkId: "l", verifier: "v".repeat(43), code: "short" }).success).toBe(false);
+  expect(instanceLinkExchangeRequestSchema.safeParse({ linkId: "l", verifier: "short", code }).success).toBe(false);
+  expect(instanceLinkExchangeRequestSchema.safeParse({ linkId: "l", verifier: "v".repeat(43) + "!", code }).success).toBe(false);
   expect(instanceLinkExchangeResponseSchema.safeParse({ instanceToken: "t", workspace: { id: "w", name: "Studio" } }).success).toBe(true);
-  expect(instanceLinkExchangeRequestSchema.safeParse({ linkId: "l", verifier: "A1-._~".repeat(8) }).success).toBe(true);
+  expect(instanceLinkExchangeRequestSchema.safeParse({ linkId: "l", verifier: "A1-._~".repeat(8), code }).success).toBe(true);
   expect(instanceLinkExchangeResponseSchema.safeParse({ instanceToken: "t".repeat(513), workspace: { id: "w", name: "S" } }).success).toBe(false);
   expect(instanceLinkExchangeResponseSchema.safeParse({ instanceToken: "t" }).success).toBe(false);
   expect(instanceLinkRevokeRequestSchema.safeParse({ linkId: "l" }).success).toBe(true);
@@ -196,7 +202,7 @@ test("every failure an engine reports to Studio is a known error code", () => {
 });
 
 test("an error body names a known code; a rate limit may say when to retry", () => {
-  for (const code of ["ENTITLEMENT_REFUNDED", "CREDENTIAL_INVALID", "INSTANCE_UNVERIFIED", "LINK_PENDING", "LINK_ALREADY_EXCHANGED", "VERIFIER_MISMATCH", "CHECKOUT_EXPIRED"]) {
+  for (const code of ["ENTITLEMENT_REFUNDED", "CREDENTIAL_INVALID", "INSTANCE_UNVERIFIED", "LINK_PENDING", "LINK_ALREADY_EXCHANGED", "VERIFIER_MISMATCH", "LINK_CODE_MISMATCH", "CHECKOUT_EXPIRED"]) {
     expect(STORE_ERROR_CODES).toContain(code as never);
     expect(storeErrorSchema.safeParse({ error: { code, message: "x" } }).success).toBe(true);
   }
@@ -204,4 +210,19 @@ test("an error body names a known code; a rate limit may say when to retry", () 
   expect(storeErrorSchema.safeParse({ error: { code: "RATE_LIMITED", message: "x", retryAfterSeconds: -1 } }).success).toBe(false);
   expect(storeErrorSchema.safeParse({ error: { code: "NOPE", message: "x" } }).success).toBe(false);
   expect(STORE_ERROR_CODES).not.toContain("STORE_OFF" as never);
+});
+
+test("the link's store paths sit under the link path, and the return paths are paths on the instance", () => {
+  for (const path of [INSTANCE_LINK_EXCHANGE_PATH, INSTANCE_LINK_REVOKE_PATH]) expect(path.startsWith(INSTANCE_LINK_PATH + "/")).toBe(true);
+  for (const path of [LINK_RETURN_PATH, CHECKOUT_RETURN_PATH]) {
+    expect(new URL(path, "https://studio.example.test").pathname).toBe(path);
+  }
+  expect(LINK_RETURN_QUERY).not.toBe(LINK_CODE_QUERY);
+});
+
+test("Studio hands its engine only a link's id and code", () => {
+  const code = "c".repeat(43);
+  expect(storeLinkCompletionSchema.safeParse({ linkId: "l", code }).success).toBe(true);
+  expect(storeLinkCompletionSchema.safeParse({ linkId: "l" }).success).toBe(false);
+  expect(storeLinkCompletionSchema.safeParse({ linkId: "l", code, returnUrl: "https://evil.example.test" }).success).toBe(false);
 });
