@@ -1,6 +1,6 @@
 "use client";
 
-import { keepPreviousData, queryOptions, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, queryOptions, skipToken, useQuery } from "@tanstack/react-query";
 import type { LivePlayerDetail, LivePlayerRoster } from "@apeyron-engineering/shared-types";
 import { useApi, type Api } from "@/lib/api-client";
 import { toSearch } from "@/lib/api-paths";
@@ -40,13 +40,13 @@ export function useServerLivePlayers(
   });
 }
 
-export const getServerLivePlayer = (api: Api, serverId: string | undefined, key: string | undefined) =>
-  api.get<LivePlayerDetail>(`${livePlayersPath(serverId)}/${encodeURIComponent(key!)}`);
+export const getServerLivePlayer = (api: Api, serverId: string | undefined, key: string) =>
+  api.get<LivePlayerDetail>(`${livePlayersPath(serverId)}/${encodeURIComponent(key)}`);
 
 export const serverLivePlayerQueryOptions = (api: Api, serverId: string | undefined, key: string | undefined) =>
   queryOptions({
     queryKey: queryKeys.livePlayers.detail(serverId ?? "", key ?? ""),
-    queryFn: () => getServerLivePlayer(api, serverId, key),
+    queryFn: key ? () => getServerLivePlayer(api, serverId, key) : skipToken,
     refetchInterval: pollInterval,
   });
 

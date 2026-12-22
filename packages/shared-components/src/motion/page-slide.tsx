@@ -16,12 +16,12 @@ export function PageSlide({
   direction = 1,
   children,
   className,
-}: {
+}: Readonly<{
   pageKey: string | number;
   direction?: 1 | -1;
   children: ReactNode;
   className?: string;
-}) {
+}>) {
   const ref = useRef<HTMLDivElement>(null);
   const [shownKey, setShownKey] = useState(pageKey);
   const [exiting, setExiting] = useState<{ key: string | number; node: ReactNode } | null>(null);
@@ -38,10 +38,9 @@ export function PageSlide({
     setEntered(false);
   }
 
-  // The incoming page mounts at its start position; reflow, then mark it current so it transitions in.
   useLayoutEffect(() => {
     if (entered) return;
-    void ref.current?.offsetWidth;
+    ref.current?.getBoundingClientRect();
     setEntered(true);
   }, [entered]);
 
@@ -55,12 +54,7 @@ export function PageSlide({
   }, [exiting]);
 
   return (
-    <div
-      ref={ref}
-      className={cn("t-page-slide", className)}
-      data-page={pageKey}
-      data-direction={direction}
-    >
+    <div ref={ref} className={cn("t-page-slide", className)} data-page={pageKey} data-direction={direction}>
       {exiting && (
         <div key={exiting.key} className="t-page" data-state="exit" aria-hidden inert>
           {exiting.node}

@@ -1,5 +1,10 @@
 import type { useTranslations } from "next-intl";
-import { regionPermissionState, type RegionPolicy, type RegionPermissionRule, type RegionPolicyStateField } from "@apeyron-engineering/shared-types";
+import {
+  regionPermissionState,
+  type RegionPolicy,
+  type RegionPermissionRule,
+  type RegionPolicyStateField,
+} from "@apeyron-engineering/shared-types";
 
 type RegionPolicyT = ReturnType<typeof useTranslations<"MapRegionPolicy">>;
 
@@ -18,11 +23,7 @@ export function stateWarningKey(
   ) {
     return "entryExitBlocked";
   }
-  if (
-    field === "invincibility" &&
-    policy.invincibility === "allow" &&
-    policy.periodicHealth.mode === "damage"
-  ) {
+  if (field === "invincibility" && policy.invincibility === "allow" && policy.periodicHealth.mode === "damage") {
     return "invincibleDamage";
   }
   return undefined;

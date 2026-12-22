@@ -1,6 +1,13 @@
 import { useTranslations } from "next-intl";
-import { type RegionPeriodicHealth, type RegionPeriodicHunger, type RegionPolicy, type RegionPolicyMessage } from "@apeyron-engineering/shared-types";
-import { REGION_POLICY_EXTRA_HELP, type RegionPolicyExtraField } from "@/features/studio-world/components/world-map/region-policy-catalog";
+import {
+  type RegionPeriodicHealth,
+  type RegionPeriodicHunger,
+  type RegionPolicy,
+} from "@apeyron-engineering/shared-types";
+import {
+  REGION_POLICY_EXTRA_HELP,
+  type RegionPolicyExtraField,
+} from "@/features/studio-world/components/world-map/region-policy-catalog";
 import { ValueSelect } from "@/features/studio-world/components/world-map/region-policy/fields/value-select";
 import { EntitySetField } from "@/features/studio-world/components/world-map/region-policy/fields/entity-set";
 import { PeriodicField } from "@/features/studio-world/components/world-map/region-policy/fields/periodic";
@@ -12,13 +19,13 @@ export function RegionPolicyExtraControl({
   fullRow,
   parentLabel,
   onChange,
-}: {
+}: Readonly<{
   field: RegionPolicyExtraField;
   policy: RegionPolicy;
   fullRow: boolean;
   parentLabel?: string;
   onChange: (policy: RegionPolicy) => void;
-}) {
+}>) {
   const t = useTranslations("MapRegionPolicy");
   const label = t(`field.${field}`);
   const help = REGION_POLICY_EXTRA_HELP[field] ? t(`help.${field}` as never) : undefined;
@@ -97,8 +104,7 @@ export function RegionPolicyExtraControl({
             damage: t("periodic.damage"),
           }}
           warning={
-            policy.invincibility === "allow" &&
-            policy.periodicHealth.mode === "damage"
+            policy.invincibility === "allow" && policy.periodicHealth.mode === "damage"
               ? t("warning.invincibleDamage")
               : undefined
           }
@@ -140,7 +146,7 @@ export function RegionPolicyExtraControl({
           label={label}
           help={help}
           fullRow={fullRow}
-          value={policy[field] as RegionPolicyMessage}
+          value={policy[field]}
           parentLabel={parentLabel}
           onChange={(message) => onChange({ ...policy, [field]: message })}
         />

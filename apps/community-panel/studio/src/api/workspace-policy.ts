@@ -31,7 +31,9 @@ export function workspacePolicyOptions(api: Api, userId: string | undefined, mod
     refetchOnWindowFocus: "always",
     meta: { silentError: true },
     queryFn: async () => {
-      const policy: WorkspacePolicy = workspacePolicy.parse(await api.get(`/api/tenants/workspaces/${tenantId}/policy`));
+      const policy: WorkspacePolicy = workspacePolicy.parse(
+        await api.get(`/api/tenants/workspaces/${tenantId}/policy`),
+      );
       if (policy.workspaceId !== tenantId) {
         throw new Error("Invalid workspace policy");
       }
@@ -40,13 +42,18 @@ export function workspacePolicyOptions(api: Api, userId: string | undefined, mod
   });
 }
 
+function policyState(active: boolean, query: { isError: boolean; isPending: boolean }) {
+  if (!active || query.isError) return "unavailable";
+  return query.isPending ? "pending" : "ready";
+}
+
 export function useWorkspacePolicy(enabled = true) {
   const { user, status } = useAuth();
   const { mode, tenantId } = useWorkspaceScope();
   const api = useApi();
   const active = enabled && status === "authenticated" && !!tenantId && !!user;
   const query = useQuery({ ...workspacePolicyOptions(api, user?.id, mode, tenantId), enabled: active });
-  const state = !active || query.isError ? "unavailable" : query.isPending ? "pending" : "ready";
+  const state = policyState(active, query);
   const policy = state === "ready" ? query.data : undefined;
   return { state, values: policy?.values, revision: policy?.revision } as const;
 }

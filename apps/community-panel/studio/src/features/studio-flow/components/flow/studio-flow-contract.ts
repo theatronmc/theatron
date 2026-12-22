@@ -26,10 +26,6 @@ export const COOLDOWN_UNIT_SECONDS: Record<CooldownUnit, number> = {
   days: 24 * 60 * 60,
 };
 
-export function rewardCooldownSeconds(value: number, unit: CooldownUnit): number {
-  return Math.max(1, Math.min(STUDIO_FLOW_LIMITS.rewardCooldownSeconds, Math.round(value * COOLDOWN_UNIT_SECONDS[unit])));
-}
-
 export function rewardCooldownParts(seconds: number): { value: number; unit: CooldownUnit } {
   const bounded = Math.max(1, Math.min(STUDIO_FLOW_LIMITS.rewardCooldownSeconds, Math.round(seconds)));
   for (const unit of ["days", "hours", "minutes"] as const) {
@@ -44,10 +40,11 @@ export function experienceAmountMax(mode: unknown): number {
 }
 
 export function visibleStudioFlowSpecs(specs: readonly FlowNodeSpec[]): FlowNodeSpec[] {
-  return specs.filter((spec) =>
-    spec.category !== "event"
-      && (spec.category === "action" || spec.type === "condition.gate" || spec.type === "condition.comparison")
-      && !spec.type.startsWith("module:"),
+  return specs.filter(
+    (spec) =>
+      spec.category !== "event" &&
+      (spec.category === "action" || spec.type === "condition.gate" || spec.type === "condition.comparison") &&
+      !spec.type.startsWith("module:"),
   );
 }
 
@@ -58,20 +55,10 @@ export function canConnectStudioFlowPorts(
   targetType: string | undefined,
   targetPort: string | null | undefined,
 ): boolean {
-  if (
-    !sourceType ||
-    !targetType ||
-    sourceType.startsWith("module:") ||
-    targetType.startsWith("module:")
-  )
-    return false;
+  if (!sourceType || !targetType || sourceType.startsWith("module:") || targetType.startsWith("module:")) return false;
   return canConnectFlowPorts(
-    specs.get(sourceType)?.ports.find(
-      (port) => port.id === (sourcePort ?? "out"),
-    ),
-    specs.get(targetType)?.ports.find(
-      (port) => port.id === (targetPort ?? "in"),
-    ),
+    specs.get(sourceType)?.ports.find((port) => port.id === (sourcePort ?? "out")),
+    specs.get(targetType)?.ports.find((port) => port.id === (targetPort ?? "in")),
   );
 }
 
@@ -95,12 +82,24 @@ export function studioDefaultConfig(spec: Pick<FlowNodeSpec, "type" | "supported
   if (spec.type === "action.message") return { message: "" };
   if (spec.type === "action.command") return { command: "", executeAs: "server" };
   if (spec.type === "action.player-give-item") return { itemKey: "", amount: 1, rewardPolicy: { mode: "always" } };
-  if (spec.type === "action.player-give-experience") return { mode: "points", amount: 1, rewardPolicy: { mode: "always" } };
+  if (spec.type === "action.player-give-experience")
+    return { mode: "points", amount: 1, rewardPolicy: { mode: "always" } };
   if (spec.type === "action.player-teleport") return { destination: { kind: "event-player" } };
-  if (spec.type === "action.player-effect") return { effectKey: "minecraft:speed", durationSeconds: 10, amplifier: 0, particles: true };
+  if (spec.type === "action.player-effect")
+    return { effectKey: "minecraft:speed", durationSeconds: 10, amplifier: 0, particles: true };
   if (spec.type === "action.npc-combat") return { operation: "attack-player", chaseDistance: 32 };
   if (spec.type === "action.npc-gesture") return { ...gestureNodeConfigForClip(GESTURE_TALK_ID) };
-  if (spec.type === "action.player-sound") return { soundKey: "minecraft:entity.experience_orb.pickup", volume: 1, pitch: 1 };
-  if (spec.supportedOperations && spec.supportedOperations.length > 0) return { operation: spec.supportedOperations[0] };
+  if (spec.type === "action.player-sound")
+    return { soundKey: "minecraft:entity.experience_orb.pickup", volume: 1, pitch: 1 };
+  if (spec.supportedOperations && spec.supportedOperations.length > 0)
+    return { operation: spec.supportedOperations[0] };
   return {};
+}
+
+/** @public */
+export function rewardCooldownSeconds(value: number, unit: CooldownUnit): number {
+  return Math.max(
+    1,
+    Math.min(STUDIO_FLOW_LIMITS.rewardCooldownSeconds, Math.round(value * COOLDOWN_UNIT_SECONDS[unit])),
+  );
 }

@@ -16,15 +16,16 @@ export function useCreateServer(config?: MutationConfig<typeof createServer>) {
   const api = useApi();
   const queryClient = useQueryClient();
   const { onSuccess, onError, ...rest } = config ?? {};
-  const refreshFleet = () => Promise.all([
-    queryClient.invalidateQueries({ queryKey: queryKeys.servers.all }),
-    queryClient.invalidateQueries({ queryKey: queryKeys.serverLinks.all }),
-  ]);
+  const refreshFleet = () =>
+    Promise.all([
+      queryClient.invalidateQueries({ queryKey: queryKeys.servers.all }),
+      queryClient.invalidateQueries({ queryKey: queryKeys.serverLinks.all }),
+    ]);
   return useMutation({
-    onError: andThen(() => Promise.all([
-      refreshFleet(),
-      queryClient.invalidateQueries({ queryKey: queryKeys.workspacePolicy.all }),
-    ]), onError),
+    onError: andThen(
+      () => Promise.all([refreshFleet(), queryClient.invalidateQueries({ queryKey: queryKeys.workspacePolicy.all })]),
+      onError,
+    ),
     onSuccess: andThen(refreshFleet, onSuccess),
     ...rest,
     mutationFn: (variables: CreateServerVariables) => createServer(api, variables),
@@ -41,7 +42,6 @@ export function useDeleteServer(config?: MutationConfig<typeof deleteServer>) {
   const queryClient = useQueryClient();
   const { onSuccess, ...rest } = config ?? {};
   return useMutation({
-    // Removal also hides the server’s coins.
     onSuccess: andThen(
       () =>
         Promise.all([

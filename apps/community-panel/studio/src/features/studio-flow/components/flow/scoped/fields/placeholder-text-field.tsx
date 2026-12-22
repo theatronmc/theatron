@@ -11,13 +11,13 @@ export function PlaceholderTextField({
   vocabulary,
   value,
   onValueChange,
-}: {
+}: Readonly<{
   kind: "input" | "textarea";
   label: string;
   vocabulary: FlowVocabulary;
   value: string;
   onValueChange: (value: string) => void;
-}) {
+}>) {
   const t = useTranslations("FlowScoped");
   const inputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -32,8 +32,7 @@ export function PlaceholderTextField({
       const cursor = start + placeholder.length;
       onValueChange(next);
       requestAnimationFrame(() => {
-        const nextField =
-          kind === "input" ? inputRef.current : textareaRef.current;
+        const nextField = kind === "input" ? inputRef.current : textareaRef.current;
         nextField?.focus();
         nextField?.setSelectionRange(cursor, cursor);
       });
@@ -53,9 +52,7 @@ export function PlaceholderTextField({
   return (
     <div className="space-y-3">
       <label className="block space-y-2">
-        <span className="text-xs font-medium text-muted-foreground">
-          {label}
-        </span>
+        <span className="text-xs font-medium text-muted-foreground">{label}</span>
         {kind === "input" ? (
           <StoryTextField
             ref={inputRef}

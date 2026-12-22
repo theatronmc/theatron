@@ -25,7 +25,7 @@ import {
   type LinkCommand,
 } from "@/features/servers/utils/connect-state";
 
-function StepBadge({ n }: { n: number }) {
+function StepBadge({ n }: Readonly<{ n: number }>) {
   return (
     <span
       className="border-primary/40 text-primary bg-primary/10 flex size-8 shrink-0 items-center justify-center rounded-full border text-sm font-semibold"
@@ -36,7 +36,7 @@ function StepBadge({ n }: { n: number }) {
   );
 }
 
-export function ServerConnectGate({ server }: { server: ServerSummary | null }) {
+export function ServerConnectGate({ server }: Readonly<{ server: ServerSummary | null }>) {
   const t = useTranslations("ServerConnectGate");
   const links = useWorkspaceLinks();
   const { mutateAsync: issueToken } = useIssueInstallationEnrollmentToken();
@@ -57,8 +57,7 @@ export function ServerConnectGate({ server }: { server: ServerSummary | null }) 
 
   const { data: pluginState } = useServerPluginState(server?.id);
   const download = pluginState?.latestDownload ?? null;
-  const mcVersion =
-    pluginState?.installedMinecraftVersion ?? pluginState?.declaredMinecraftVersion ?? null;
+  const mcVersion = pluginState?.installedMinecraftVersion ?? pluginState?.declaredMinecraftVersion ?? null;
 
   const issue = useCallback(async () => {
     if (!serverId) return;
@@ -87,10 +86,11 @@ export function ServerConnectGate({ server }: { server: ServerSummary | null }) 
     const kept = readLinkCommand(serverId, Date.now());
     if (kept) setCommand(kept);
     else void issue();
-    // Issuing a token in another tab revokes this tab’s previous token.
     const adopt = () => {
       const newer = readLinkCommand(serverId, Date.now());
-      setCommand((current) => (newer && (!current || Date.parse(newer.expiresAt) > Date.parse(current.expiresAt)) ? newer : current));
+      setCommand((current) =>
+        newer && (!current || Date.parse(newer.expiresAt) > Date.parse(current.expiresAt)) ? newer : current,
+      );
     };
     window.addEventListener("storage", adopt);
     return () => window.removeEventListener("storage", adopt);
@@ -128,9 +128,7 @@ export function ServerConnectGate({ server }: { server: ServerSummary | null }) 
           <h1 className="text-3xl font-semibold tracking-tight">
             {server ? t("titleNamed", { name: server.name }) : t("titleAnonymous")}
           </h1>
-          <p className="text-muted-foreground">
-            {t("subtitle")}
-          </p>
+          <p className="text-muted-foreground">{t("subtitle")}</p>
         </div>
 
         <div className="divide-border/50 flex flex-col divide-y">
@@ -151,10 +149,12 @@ export function ServerConnectGate({ server }: { server: ServerSummary | null }) 
                     <Download className="size-4" /> {t("download", { version: download.version })}
                   </a>
                 </Button>
-              ) : links && (
-                <Button asChild variant="secondary">
-                  <Link href={links.plugin}>{t("seeAll")}</Link>
-                </Button>
+              ) : (
+                links && (
+                  <Button asChild variant="secondary">
+                    <Link href={links.plugin}>{t("seeAll")}</Link>
+                  </Button>
+                )
               )}
             </div>
           </div>
@@ -164,21 +164,21 @@ export function ServerConnectGate({ server }: { server: ServerSummary | null }) 
             <div className="min-w-0 flex-1 space-y-3">
               <div className="space-y-1">
                 <h2 className="text-base font-medium">{t("step2Title")}</h2>
-                <p className="text-muted-foreground text-sm">
-                  {t("step2Body")}
-                </p>
+                <p className="text-muted-foreground text-sm">{t("step2Body")}</p>
               </div>
               {tokenView.state === "loading" ? (
                 <div className="flex items-center gap-2 py-3">
                   <Loader2 className="text-primary size-5 animate-spin" />
                   <span className="text-muted-foreground text-sm">{t("fetchingToken")}</span>
                 </div>
-              ) : tokenView.state === "error" ? (
+              ) : null}
+              {tokenView.state === "error" ? (
                 <div className="border-destructive/40 bg-destructive/10 flex items-start gap-2 rounded-xs border p-3">
                   <AlertTriangle className="text-destructive-text mt-0.5 size-4 shrink-0" />
                   <span className="text-muted-foreground text-sm">{tokenView.message}</span>
                 </div>
-              ) : (
+              ) : null}
+              {tokenView.state !== "loading" && tokenView.state !== "error" ? (
                 <>
                   <div
                     className={cn(
@@ -192,15 +192,10 @@ export function ServerConnectGate({ server }: { server: ServerSummary | null }) 
                   <div className="text-muted-foreground text-caption flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span className="flex items-center gap-1.5">
                       <Clock className="size-3.5" aria-hidden />
-                      {/* Animate phase changes without remounting the countdown each second. */}
                       <TextSwap
                         variant="soft"
                         swapKey={stale ? "expired" : "counting"}
-                        value={
-                          stale
-                            ? t("expired")
-                            : command && <ExpiresIn seconds={secondsLeft(command, now)} />
-                        }
+                        value={stale ? t("expired") : command && <ExpiresIn seconds={secondsLeft(command, now)} />}
                       />
                     </span>
                     <Presence show={!stale} as="span" enter="fade" initial={false} className="inline-flex">
@@ -218,7 +213,7 @@ export function ServerConnectGate({ server }: { server: ServerSummary | null }) 
                     </Presence>
                   </div>
                 </>
-              )}
+              ) : null}
             </div>
           </div>
         </div>
@@ -230,21 +225,23 @@ export function ServerConnectGate({ server }: { server: ServerSummary | null }) 
           error={panel.state === "expired" && stale ? tokenError : null}
         />
 
-        {links && <p className="text-muted-foreground text-sm">
-          {t.rich("launcherPrompt", {
-            link: (chunks) => (
-              <Button asChild variant="link" size="sm" className="h-auto px-0">
-                <Link href={links.launcher}>{chunks}</Link>
-              </Button>
-            ),
-          })}
-        </p>}
+        {links && (
+          <p className="text-muted-foreground text-sm">
+            {t.rich("launcherPrompt", {
+              link: (chunks) => (
+                <Button asChild variant="link" size="sm" className="h-auto px-0">
+                  <Link href={links.launcher}>{chunks}</Link>
+                </Button>
+              ),
+            })}
+          </p>
+        )}
       </div>
     </div>
   );
 }
 
-function ExpiresIn({ seconds }: { seconds: number }) {
+function ExpiresIn({ seconds }: Readonly<{ seconds: number }>) {
   const t = useTranslations("ServerConnectGate");
   const clock = formatClock(seconds);
   const [before = "", after = ""] = t("expiresIn", { time: clock }).split(clock);
@@ -262,12 +259,12 @@ function LiveCheckPanel({
   name,
   command,
   error,
-}: {
+}: Readonly<{
   state: ReturnType<typeof liveCheck>;
   name: string;
   command: LinkCommand | null;
   error: string | null;
-}) {
+}>) {
   const t = useTranslations("ServerConnectGate");
   if (state.state === "online") return null;
   let iconKey = "listening";
@@ -304,7 +301,10 @@ function LiveCheckPanel({
     );
   }
   return (
-    <div className="bg-surface-raised/50 flex items-start gap-4 rounded-[28px] p-4 sm:p-5" data-testid={`live-check-${state.state}`}>
+    <div
+      className="bg-surface-raised/50 flex items-start gap-4 rounded-[28px] p-4 sm:p-5"
+      data-testid={`live-check-${state.state}`}
+    >
       <div className="grid size-8 shrink-0 place-items-center">
         <IconSwap swapKey={iconKey}>{icon}</IconSwap>
       </div>
@@ -313,7 +313,9 @@ function LiveCheckPanel({
           <TextSwap variant="soft" value={title} />
         </p>
         <CrossFade contentKey={state.state} className="space-y-1">
-          <p className={cn("text-sm", state.state === "listening" ? "text-shimmer" : "text-muted-foreground")}>{body}</p>
+          <p className={cn("text-sm", state.state === "listening" ? "text-shimmer" : "text-muted-foreground")}>
+            {body}
+          </p>
           {extra}
         </CrossFade>
       </div>

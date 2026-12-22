@@ -1,21 +1,15 @@
 "use client";
 
 import { missingSuggestions } from "@apeyron-engineering/shared-types/extensions";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactElement, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import type {
-  ExtensionEntry,
-  ExtensionSchemaNode,
-} from "@apeyron-engineering/shared-types/extensions";
+import type { ExtensionEntry, ExtensionSchemaNode } from "@apeyron-engineering/shared-types/extensions";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { FieldHelp, FieldLabel } from "@/components/ui/field";
 import { ScalarSetting } from "./scalar-setting";
 import { SettingSelect } from "./setting-select";
-import {
-  emptySetting,
-  settingObject,
-} from "./setting-values";
+import { emptySetting, settingObject } from "./setting-values";
 
 import { renderSettingList } from "./list-setting";
 import { ResourceSetting } from "./resource-setting";
@@ -28,13 +22,13 @@ export function NodeSettings({
   value,
   disabled,
   onChange,
-}: {
+}: Readonly<{
   serverId: string;
   entry: Pick<ExtensionEntry, "configuration" | "presentation">;
   value: unknown;
   disabled: boolean;
   onChange: (value: unknown) => void;
-}) {
+}>) {
   const t = useTranslations("ExtGraphSettings");
   const prefix = useId();
   const resourceName = useResourceNames(serverId, entry, value);
@@ -43,14 +37,25 @@ export function NodeSettings({
   const nodes = new Map(entry.configuration.nodes.map((row) => [row.id, row]));
   let remaining = DISPLAY_BUDGET;
 
-  function renderSuggestion(schema: ExtensionSchemaNode, suggested: unknown, label: string, apply: (next: unknown) => void) {
+  function renderSuggestion(
+    schema: ExtensionSchemaNode,
+    suggested: unknown,
+    label: string,
+    apply: (next: unknown) => void,
+  ) {
     if (suggested === undefined || suggested === null) return null;
     let preview: string | undefined;
     if (typeof suggested === "boolean") preview = t(suggested ? "yes" : "no");
     else if (schema.kind === "enum")
-      preview = entry.presentation.enumValues?.find((row) => row.schema === schema.id && row.value === suggested)?.label;
+      preview = entry.presentation.enumValues?.find(
+        (row) => row.schema === schema.id && row.value === suggested,
+      )?.label;
     if (preview === undefined && (typeof suggested === "number" || typeof suggested === "string"))
       preview = String(suggested);
+    let suggestionText: string;
+    if (preview === undefined) suggestionText = t("applyFieldDefault", { label });
+    else if (preview === "") suggestionText = t("insertEmptyText");
+    else suggestionText = t("insertSuggestion", { value: preview });
     return (
       <div className="pt-2">
         <Button
@@ -61,8 +66,7 @@ export function NodeSettings({
           disabled={disabled}
           onClick={() => apply(structuredClone(suggested))}
         >
-          {preview === undefined ? t("applyFieldDefault", { label })
-            : preview === "" ? t("insertEmptyText") : t("insertSuggestion", { value: preview })}
+          {suggestionText}
         </Button>
       </div>
     );
@@ -74,59 +78,57 @@ export function NodeSettings({
     path: string,
     change: (value: unknown) => void,
   ): ReactNode {
-    const settings =
-      current === undefined || current === null ? {} : settingObject(current);
-    if (!settings)
-      return (
-        <p role="alert">{t("notEditableView")}</p>
-      );
-    const controls = entry.presentation.controls.filter(
-      (control) => control.schema === schema.id,
-    );
+    const settings = current === undefined || current === null ? {} : settingObject(current);
+    if (!settings) return <p role="alert">{t("notEditableView")}</p>;
+    const controls = entry.presentation.controls.filter((control) => control.schema === schema.id);
     const suggestions = missingSuggestions(schema, settings, nodes);
     const fields: ReactNode[] = [];
     for (const control of controls) {
       if (remaining <= 0) break;
-      if (
-        control.visibleWhen &&
-        settings[control.visibleWhen.field] !== control.visibleWhen.equals
-      )
-        continue;
-      const field = schema.fields.find((row) => row.key === control.field)!;
-      const child = nodes.get(field.schema)!;
+      if (control.visibleWhen && settings[control.visibleWhen.field] !== control.visibleWhen.equals) continue;
+      const field = schema.fields.find((row) => row.key === control.field);
+      const child = field ? nodes.get(field.schema) : undefined;
+      if (!field || !child) continue;
       const fieldPath = `${path}.${field.key}`;
-      const fieldLabel = `${control.label}${control.unit ? ` (${control.unit})` : ""}${field.required ? " *" : ""}`;
+      const unit = control.unit ? ` (${control.unit})` : "";
+      const fieldLabel = `${control.label}${unit}${field.required ? " *" : ""}`;
       const currentValue = settings[field.key];
       const isInput = child.kind === "string" || child.kind === "integer" || child.kind === "decimal";
       const removeLabel = t("removeValue", { label: control.label });
-      const remove = !field.required && Object.hasOwn(settings, field.key) ? (
-        <Button
-          type="button"
-          variant="destructive"
-          size="icon"
-          className="size-7 shrink-0 rounded-full"
-          aria-label={removeLabel}
-          title={removeLabel}
-          disabled={disabled}
-          onClick={() => {
-            const next = { ...settings };
-            delete next[field.key];
-            change(next);
-            document.getElementById(`${prefix}-${fieldPath}`)?.focus();
-          }}
-        >
-          <X className="size-4" aria-hidden="true" />
-        </Button>
-      ) : null;
-      const suggested = Object.hasOwn(suggestions, field.key)
-        ? suggestions[field.key]
-        : currentValue == null ? child.default : undefined;
+      const remove =
+        !field.required && Object.hasOwn(settings, field.key) ? (
+          <Button
+            type="button"
+            variant="destructive"
+            size="icon"
+            className="size-7 shrink-0 rounded-full"
+            aria-label={removeLabel}
+            title={removeLabel}
+            disabled={disabled}
+            onClick={() => {
+              const next = { ...settings };
+              delete next[field.key];
+              change(next);
+              document.getElementById(`${prefix}-${fieldPath}`)?.focus();
+            }}
+          >
+            <X className="size-4" aria-hidden="true" />
+          </Button>
+        ) : null;
+      let suggested: unknown;
+      if (Object.hasOwn(suggestions, field.key)) suggested = suggestions[field.key];
+      else if (currentValue === null || currentValue === undefined) suggested = child.default;
       const content = (
         <div key={field.key} className="space-y-2">
           {renderValue(
-            child, currentValue, fieldPath, fieldLabel,
+            child,
+            currentValue,
+            fieldPath,
+            fieldLabel,
             (next) => change({ ...settings, [field.key]: next }),
-            control.help, false, isInput ? remove : null,
+            control.help,
+            false,
+            isInput ? remove : null,
           )}
           {!isInput && remove}
           {renderSuggestion(child, suggested, control.label, (next) => change({ ...settings, [field.key]: next }))}
@@ -142,12 +144,8 @@ export function NodeSettings({
             field.required &&
             !controls.some((control) => control.field === field.key) &&
             settings[field.key] === undefined,
-        ) && (
-          <p role="alert">{t("hiddenRequired")}</p>
-        )}
-        {schema.fields.length === 0 && (
-          <p className="text-muted-foreground text-sm">{t("noSettings")}</p>
-        )}
+        ) && <p role="alert">{t("hiddenRequired")}</p>}
+        {schema.fields.length === 0 && <p className="text-muted-foreground text-sm">{t("noSettings")}</p>}
       </div>
     );
   }
@@ -161,7 +159,7 @@ export function NodeSettings({
     help?: string,
     inlineObject = false,
     clearInput: ReactNode = null,
-  ): ReactNode {
+  ): ReactElement | null {
     if (remaining-- <= 0) return null;
     const id = `${prefix}-${path}`;
     const helpId = help ? `${id}-help` : undefined;
@@ -169,9 +167,7 @@ export function NodeSettings({
     if (schema.kind === "object")
       return (
         <fieldset className="border-border min-w-0 space-y-3 rounded-xs border p-3">
-          <legend className="max-w-full px-1 text-sm font-medium [overflow-wrap:anywhere]">
-            {label}
-          </legend>
+          <legend className="max-w-full px-1 text-sm font-medium [overflow-wrap:anywhere]">{label}</legend>
           {hint}
           {!inlineObject && (
             <Button
@@ -190,13 +186,12 @@ export function NodeSettings({
             </Button>
           )}
           {(inlineObject || groups[path]) && (
-            <div id={`${id}-fields`}>
-              {renderObject(schema, current, path, change)}
-            </div>
+            <div id={`${id}-fields`}>{renderObject(schema, current, path, change)}</div>
           )}
         </fieldset>
       );
-    if (schema.kind === "list")
+    if (schema.kind === "list") {
+      const itemSchema = nodes.get(schema.items);
       return renderSettingList({
         t,
         current,
@@ -205,57 +200,54 @@ export function NodeSettings({
         disabled,
         maximum: schema.maxItems,
         pageIndex: pages[path] ?? 0,
-        onPage: (page) =>
-          setPages((previous) => ({ ...previous, [path]: page })),
-        emptyItem: () => emptySetting(nodes.get(schema.items)),
+        onPage: (page) => setPages((previous) => ({ ...previous, [path]: page })),
+        emptyItem: () => emptySetting(itemSchema),
         change,
         renderItem: (item, index, next) =>
-          renderValue(
-            nodes.get(schema.items)!,
-            item,
-            `${path}[${index}]`,
-            t("item", { index: index + 1 }),
-            next,
-            undefined,
-            true,
-          ),
+          itemSchema
+            ? renderValue(itemSchema, item, `${path}[${index}]`, t("item", { index: index + 1 }), next, undefined, true)
+            : null,
       });
+    }
     if (schema.kind === "choice") {
       const choice = settingObject(current);
       const variant = schema.variants.find((row) => row.key === choice?.tag);
+      const variantSchema = variant ? nodes.get(variant.schema) : undefined;
       const binding = entry.presentation.variants?.find(
         (row) => row.schema === schema.id && row.variant === variant?.key,
       );
       return (
         <div className="space-y-3">
-          <FieldLabel htmlFor={id} className="[overflow-wrap:anywhere]">{label}</FieldLabel>
+          <FieldLabel htmlFor={id} className="[overflow-wrap:anywhere]">
+            {label}
+          </FieldLabel>
           {hint}
           <SettingSelect
             id={id}
             helpId={helpId}
             disabled={disabled}
             value={variant?.key ?? null}
-            placeholder={current != null && !variant ? t("savedOptionUnavailable") : t("chooseOption")}
+            placeholder={
+              current !== null && current !== undefined && !variant ? t("savedOptionUnavailable") : t("chooseOption")
+            }
             options={schema.variants.map((row, index) => ({
               value: row.key,
-              label: entry.presentation.variants?.find(
-                (binding) => binding.schema === schema.id && binding.variant === row.key,
-              )?.label ?? t("option", { index: index + 1 }),
+              label:
+                entry.presentation.variants?.find(
+                  (binding) => binding.schema === schema.id && binding.variant === row.key,
+                )?.label ?? t("option", { index: index + 1 }),
             }))}
             onChange={(next) => {
               const selected = schema.variants.find((row) => row.key === next);
               if (selected) change({ tag: selected.key, value: emptySetting(nodes.get(selected.schema)) });
             }}
           />
-          <p className="text-muted-foreground text-sm">
-            {t("changingOption")}
-          </p>
-          {binding?.help && (
-            <p className="text-muted-foreground text-sm">{binding.help}</p>
-          )}
+          <p className="text-muted-foreground text-sm">{t("changingOption")}</p>
+          {binding?.help && <p className="text-muted-foreground text-sm">{binding.help}</p>}
           {variant &&
+            variantSchema &&
             renderValue(
-              nodes.get(variant.schema)!,
+              variantSchema,
               choice?.value,
               `${path}.value`,
               binding?.label ?? t("optionSettings"),
@@ -281,7 +273,9 @@ export function NodeSettings({
       );
     return (
       <div className="space-y-2">
-        <FieldLabel htmlFor={id} className="[overflow-wrap:anywhere]">{label}</FieldLabel>
+        <FieldLabel htmlFor={id} className="[overflow-wrap:anywhere]">
+          {label}
+        </FieldLabel>
         <div className={clearInput ? "relative [&_input]:pr-12" : undefined}>
           <ScalarSetting
             schema={schema}
@@ -301,28 +295,20 @@ export function NodeSettings({
           {clearInput && <div className="absolute right-2 top-1/2 -translate-y-1/2">{clearInput}</div>}
         </div>
         {hint}
-        {inlineObject && current == null && renderSuggestion(schema, schema.default, label, change)}
+        {inlineObject &&
+          (current === null || current === undefined) &&
+          renderSuggestion(schema, schema.default, label, change)}
       </div>
     );
   }
 
   const root = nodes.get(entry.configuration.root);
-  if (root?.kind !== "object" || !settingObject(value))
-    return (
-      <p role="alert">{t("notEditableEditor")}</p>
-    );
-  const content = renderObject(
-    root,
-    value,
-    "settings",
-    onChange,
-  );
+  if (root?.kind !== "object" || !settingObject(value)) return <p role="alert">{t("notEditableEditor")}</p>;
+  const content = renderObject(root, value, "settings", onChange);
   return (
     <div className="space-y-5">
       {content}
-      {remaining <= 0 && (
-        <p role="status">{t("budget")}</p>
-      )}
+      {remaining <= 0 && <p role="status">{t("budget")}</p>}
     </div>
   );
 }

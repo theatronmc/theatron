@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import yaml from "js-yaml";
+import { executable } from "./executable.ts";
 
 export const target = "paper-1.21.4";
 export const root = resolve(import.meta.dir, "../.local/paper");
@@ -26,16 +27,20 @@ export function paperInputs(): Input[] {
   const manifest = "apps/plugin/dependencies.yml";
   const pins = yaml.load(readFileSync(manifest, "utf8")) as { dependencies: Record<string, { source: string }[]> };
   const providers = parseProviderManifest(pins, manifest)[lane.minecraftVersion];
+  if (!providers) throw new Error("Missing providers for Minecraft " + lane.minecraftVersion);
   const inputs = providers.map(({ name, sha256 }, index) => {
     if (!/^[\w-]+$/.test(name)) throw new Error("Invalid provider name");
-    const source = pins.dependencies[lane.minecraftVersion][index].source;
+    const source = pins.dependencies[lane.minecraftVersion]?.[index]?.source;
     const url = source === "manual" ? manual.get(name) : source;
     if (!url || !url.startsWith("https://")) throw new Error("Missing HTTPS source for " + name);
     return { path: join(plugins, name + ".jar"), sha256, url };
   });
   const sha256 = lane.paperServerSha256;
   const file = "paper-" + lane.minecraftVersion + "-" + lane.paperBuild + ".jar";
-  return [{ path: join(root, "paper.jar"), sha256, url: "https://fill-data.papermc.io/v1/objects/" + sha256 + "/" + file }, ...inputs];
+  return [
+    { path: join(root, "paper.jar"), sha256, url: "https://fill-data.papermc.io/v1/objects/" + sha256 + "/" + file },
+    ...inputs,
+  ];
 }
 
 export function checkJar(input: Input, file = input.path) {
@@ -52,12 +57,30 @@ function download(input: Input) {
   try {
     const file = join(temp, "download");
     console.log("Fetching", input.url);
-    execFileSync("curl", [
-      "-q", "--proto", "=https", "--proto-redir", "=https", "--fail", "--location",
-      "--max-time", "180", "--max-filesize", "104857600", "--retry", "1",
-      "--user-agent", "Theatron-Dev/1.0 (https://github.com/theatronmc/theatron)",
-      "--output", file, input.url,
-    ], { stdio: "inherit" });
+    execFileSync(
+      executable("curl"),
+      [
+        "-q",
+        "--proto",
+        "=https",
+        "--proto-redir",
+        "=https",
+        "--fail",
+        "--location",
+        "--max-time",
+        "180",
+        "--max-filesize",
+        "104857600",
+        "--retry",
+        "1",
+        "--user-agent",
+        "Theatron-Dev/1.0 (https://github.com/theatronmc/theatron)",
+        "--output",
+        file,
+        input.url,
+      ],
+      { stdio: "inherit" },
+    );
     checkJar(input, file);
     linkSync(file, input.path);
   } finally {

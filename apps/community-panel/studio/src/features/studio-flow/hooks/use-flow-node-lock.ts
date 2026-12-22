@@ -26,7 +26,8 @@ export function useFlowNodeLock(): (nodeType: string) => FlowNodeLock | null {
       const title = t(`features.${FEATURE_KEYS[requires.key]}` as "features.gestureNpc");
       const display = values && limits?.describeNode(requires, title);
       if (display) return { ...display, presentable: true };
-      const reason = values ? message("restricted", { title }) : message(state === "pending" ? "pending" : "unavailable");
+      const unavailableKey = state === "pending" ? "pending" : "unavailable";
+      const reason = values ? message("restricted", { title }) : message(unavailableKey);
       return { requires, title, reason };
     },
     [state, values, limits, t, message],
@@ -36,7 +37,7 @@ export function useFlowNodeLock(): (nodeType: string) => FlowNodeLock | null {
 export function lockedPickerFields(lock: FlowNodeLock | null): {
   disabled?: true;
   disabledReason?: string;
-  restriction?: { action?: NodeRestriction["action"] };
+  restriction?: { action?: NonNullable<NodeRestriction["action"]> };
 } {
   if (!lock) return {};
   return {

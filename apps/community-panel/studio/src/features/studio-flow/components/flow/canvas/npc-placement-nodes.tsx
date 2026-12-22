@@ -6,7 +6,11 @@ import { Handle, Position, useReactFlow, useUpdateNodeInternals, type NodeProps 
 import { FlowNodeRemoveButton } from "@/features/studio-flow/components/flow/flow-node-remove-button";
 import { cn } from "@/components/ui/utils";
 import { flowNodePresentation } from "@/features/studio-flow/components/flow/flow-editor-presentation";
-import { type PageCanvasNode, PORT_COLOR, STANDING_HANDLE } from "@/features/studio-flow/components/flow/canvas/canvas-model";
+import {
+  type PageCanvasNode,
+  PORT_COLOR,
+  STANDING_HANDLE,
+} from "@/features/studio-flow/components/flow/canvas/canvas-model";
 import { PageCanvasContext } from "@/features/studio-flow/components/flow/canvas/page-canvas-context";
 
 export const NpcCardNode = memo(function NpcCardNode({ id, data, selected }: NodeProps<PageCanvasNode>) {
@@ -27,11 +31,17 @@ export const NpcCardNode = memo(function NpcCardNode({ id, data, selected }: Nod
     previousStands.current = stands;
   }, [id, stands, updateNodeInternals]);
   return (
-    <div className={cn(
-      "group relative min-h-32 w-[22rem] cursor-pointer rounded-[32px] border-2 border-primary/35 bg-surface-raised px-6 py-5 text-foreground shadow-2xl ring-1 ring-inset ring-primary/10 transition duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]",
-      selected && "z-10 scale-[1.025] ring-primary ring-2 ring-offset-2 ring-offset-background",
-    )}>
-      <FlowNodeRemoveButton label={t("deleteNode", { name: label })} selected={selected} onRemove={() => void deleteElements({ nodes: [{ id }] })} />
+    <div
+      className={cn(
+        "group relative min-h-32 w-[22rem] cursor-pointer rounded-[32px] border-2 border-primary/35 bg-surface-raised px-6 py-5 text-foreground shadow-2xl ring-1 ring-inset ring-primary/10 transition duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]",
+        selected && "z-10 scale-[1.025] ring-primary ring-2 ring-offset-2 ring-offset-background",
+      )}
+    >
+      <FlowNodeRemoveButton
+        label={t("deleteNode", { name: label })}
+        selected={selected}
+        onRemove={() => void deleteElements({ nodes: [{ id }] })}
+      />
       <div className="flex items-start gap-4">
         {head ? (
           <NpcHeadAvatar image={head} alt="" size={64} className="size-16 shrink-0" />
@@ -46,11 +56,23 @@ export const NpcCardNode = memo(function NpcCardNode({ id, data, selected }: Nod
           <p className="mt-3 text-xs text-muted-foreground">{t("openSheetHint")}</p>
         </div>
       </div>
-      <Handle id="npc" type="source" position={Position.Right} className="flow-handle"
-        style={{ background: PORT_COLOR.data }} aria-label={t("npcOutputAria")} />
+      <Handle
+        id="npc"
+        type="source"
+        position={Position.Right}
+        className="flow-handle"
+        style={{ background: PORT_COLOR.data }}
+        aria-label={t("npcOutputAria")}
+      />
       {stands ? (
-        <Handle id={STANDING_HANDLE} type="source" position={Position.Bottom} isConnectable={false}
-          className="static-attribute-handle" aria-label={t("staticAttributes")} />
+        <Handle
+          id={STANDING_HANDLE}
+          type="source"
+          position={Position.Bottom}
+          isConnectable={false}
+          className="static-attribute-handle"
+          aria-label={t("staticAttributes")}
+        />
       ) : null}
     </div>
   );
@@ -64,11 +86,17 @@ export const PlacementCardNode = memo(function PlacementCardNode({ id, data, sel
   const Icon = presentation.icon;
   const label = String(node.config.label ?? t("placement"));
   return (
-    <div className={cn(
-      "group relative min-h-28 w-[19rem] cursor-pointer rounded-[24px] border border-dashed border-border-strong bg-surface-raised/95 px-5 py-4 text-foreground shadow-md transition duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]",
-      selected && "z-10 scale-[1.025] ring-primary ring-2 ring-offset-2 ring-offset-background",
-    )}>
-      <FlowNodeRemoveButton label={t("deleteNode", { name: label })} selected={selected} onRemove={() => void deleteElements({ nodes: [{ id }] })} />
+    <div
+      className={cn(
+        "group relative min-h-28 w-[19rem] cursor-pointer rounded-[24px] border border-dashed border-border-strong bg-surface-raised/95 px-5 py-4 text-foreground shadow-md transition duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]",
+        selected && "z-10 scale-[1.025] ring-primary ring-2 ring-offset-2 ring-offset-background",
+      )}
+    >
+      <FlowNodeRemoveButton
+        label={t("deleteNode", { name: label })}
+        selected={selected}
+        onRemove={() => void deleteElements({ nodes: [{ id }] })}
+      />
       <div className="flex items-start gap-3">
         <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-border bg-background/60 text-muted-foreground">
           <Icon className="size-5" aria-hidden />
@@ -79,14 +107,25 @@ export const PlacementCardNode = memo(function PlacementCardNode({ id, data, sel
           <p className="mt-2 text-xs text-muted-foreground">{t("openOnMapHint")}</p>
         </div>
       </div>
-      <Handle id={STANDING_HANDLE} type="target" position={Position.Top} isConnectable={false}
-        className="static-attribute-handle" aria-label={t("staticLink")} />
+      <Handle
+        id={STANDING_HANDLE}
+        type="target"
+        position={Position.Top}
+        isConnectable={false}
+        className="static-attribute-handle"
+        aria-label={t("staticLink")}
+      />
     </div>
   );
 });
 
 function placementWhere(node: FlowPageNode): string {
-  const { world, position } = node.config as { world?: unknown; position?: { x?: unknown; y?: unknown; z?: unknown } | null };
-  const at = position ? `${String(position.x ?? "—")}, ${String(position.y ?? "—")}, ${String(position.z ?? "—")}` : "—";
+  const { world, position } = node.config as {
+    world?: unknown;
+    position?: { x?: unknown; y?: unknown; z?: unknown } | null;
+  };
+  const at = position
+    ? `${String(position.x ?? "—")}, ${String(position.y ?? "—")}, ${String(position.z ?? "—")}`
+    : "—";
   return `${String(world ?? "world")} · ${at}`;
 }

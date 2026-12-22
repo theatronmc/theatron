@@ -30,22 +30,10 @@ export interface PresetSkinPage {
   offset: number;
 }
 
-export type PresetSkinImportBatchPhase =
-  | "staging"
-  | "processing"
-  | "cancelling"
-  | "failed"
-  | "cancelled";
+export type PresetSkinImportBatchPhase = "staging" | "processing" | "cancelling" | "failed" | "cancelled";
 
 export type PresetSkinImportCandidateStatus =
-  | "staged"
-  | "duplicate"
-  | "validation_failed"
-  | "queued"
-  | "running"
-  | "imported"
-  | "failed"
-  | "cancelled";
+  "staged" | "duplicate" | "validation_failed" | "queued" | "running" | "imported" | "failed" | "cancelled";
 
 export interface PresetSkinImportBatchSummary {
   id: string;

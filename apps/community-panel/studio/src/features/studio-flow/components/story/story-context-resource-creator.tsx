@@ -6,13 +6,7 @@ import { Database, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { PlaceholderSuggestionInput } from "./placeholder-suggestion-input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   contextualResourceIdentity,
   type StoryAuthoringResource,
@@ -25,19 +19,20 @@ export type PendingStoryResource = StoryAuthoringResource & {
   body: Record<string, unknown>;
 };
 
+/** @public */
 export function StoryContextResourceCreator({
   existing,
   onCreate,
   allowExternal = true,
   forceOpen = false,
   request = null,
-}: {
+}: Readonly<{
   existing: StoryAuthoringResource[];
   onCreate: (resource: PendingStoryResource) => void;
   allowExternal?: boolean;
   forceOpen?: boolean;
   request?: StoryResourceCreationRequest | null;
-}) {
+}>) {
   const t = useTranslations("StoryContextResourceCreator");
   const [name, setName] = useState("");
   const [type, setType] = useState<StoryValueType>("boolean");
@@ -48,8 +43,8 @@ export function StoryContextResourceCreator({
   const permittedTypes = request?.allowedTypes ?? (["boolean", "integer", "decimal", "enum"] as const);
   const permittedScopes = request?.allowedScopes ?? (["player", "server"] as const);
   const externalPermitted = allowExternal && (request?.allowExternal ?? true);
-  const effectiveType = permittedTypes.includes(type) ? type : permittedTypes[0]!;
-  const effectiveScope = permittedScopes.includes(scope) ? scope : permittedScopes[0]!;
+  const effectiveType = permittedTypes.includes(type) ? type : (permittedTypes[0] ?? type);
+  const effectiveScope = permittedScopes.includes(scope) ? scope : (permittedScopes[0] ?? scope);
   useEffect(() => {
     if (!externalPermitted) setExternal(false);
     setType(effectiveType);
@@ -59,16 +54,11 @@ export function StoryContextResourceCreator({
     const identity = contextualResourceIdentity(
       name,
       external ? "external" : "variable",
-      new Set(
-        existing
-          .map((resource) => resource.publicAlias)
-          .filter((alias): alias is string => !!alias),
-      ),
+      new Set(existing.map((resource) => resource.publicAlias).filter((alias): alias is string => !!alias)),
     );
     let key = identity.key;
     let suffix = 2;
-    while (existing.some((resource) => resource.key === key))
-      key = `${identity.key}-${suffix++}`;
+    while (existing.some((resource) => resource.key === key)) key = `${identity.key}-${suffix++}`;
     const body = external
       ? { type: effectiveType, scope: effectiveScope, papiToken: token, publicAlias: identity.publicAlias }
       : variableBody(effectiveType, effectiveScope, identity.publicAlias);
@@ -88,8 +78,13 @@ export function StoryContextResourceCreator({
   return (
     <details className="bg-surface-raised/55 group rounded-md p-4" open={forceOpen || undefined}>
       <summary className="flex cursor-pointer list-none items-center gap-3 text-sm font-medium [&::-webkit-details-marker]:hidden">
-        <span className="bg-primary/10 text-primary grid size-9 place-items-center rounded-xs"><Database className="size-4" /></span>
-        <span className="min-w-0 flex-1"><span className="block">{t("title")}</span><span className="text-muted-foreground mt-0.5 block text-xs font-normal">{t("subtitle")}</span></span>
+        <span className="bg-primary/10 text-primary grid size-9 place-items-center rounded-xs">
+          <Database className="size-4" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block">{t("title")}</span>
+          <span className="text-muted-foreground mt-0.5 block text-xs font-normal">{t("subtitle")}</span>
+        </span>
         <Plus className="text-muted-foreground size-4 transition-transform group-open:rotate-45" />
       </summary>
       <div className="mt-4 grid gap-3 md:grid-cols-2">
@@ -117,10 +112,7 @@ export function StoryContextResourceCreator({
             </SelectContent>
           </Select>
         ) : null}
-        <Select
-          value={effectiveType}
-          onValueChange={(value) => setType(value as StoryValueType)}
-        >
+        <Select value={effectiveType} onValueChange={(value) => setType(value as StoryValueType)}>
           <SelectTrigger className="w-full" aria-label={t("typeAria")}>
             <SelectValue />
           </SelectTrigger>
@@ -131,10 +123,7 @@ export function StoryContextResourceCreator({
             {!external && permittedTypes.includes("enum") ? <SelectItem value="enum">{t("enum")}</SelectItem> : null}
           </SelectContent>
         </Select>
-        <Select
-          value={effectiveScope}
-          onValueChange={(value) => setScope(value as StoryValueScope)}
-        >
+        <Select value={effectiveScope} onValueChange={(value) => setScope(value as StoryValueScope)}>
           <SelectTrigger className="w-full" aria-label={t("scopeAria")}>
             <SelectValue />
           </SelectTrigger>
@@ -143,16 +132,22 @@ export function StoryContextResourceCreator({
             {permittedScopes.includes("server") ? <SelectItem value="server">{t("server")}</SelectItem> : null}
           </SelectContent>
         </Select>
-        {external ? <div className="space-y-2"><span className="text-sm font-medium">{t("pluginCode")}</span>
-          <PlaceholderSuggestionInput ariaLabel={t("pluginCode")} placeholder="%vault_eco_balance%" value={token}
-            onChange={setToken} onTemplatePendingChange={setTemplatePending} />
-        </div> : null}
+        {external ? (
+          <div className="space-y-2">
+            <span className="text-sm font-medium">{t("pluginCode")}</span>
+            <PlaceholderSuggestionInput
+              ariaLabel={t("pluginCode")}
+              placeholder="%vault_eco_balance%"
+              value={token}
+              onChange={setToken}
+              onTemplatePendingChange={setTemplatePending}
+            />
+          </div>
+        ) : null}
         <Button
           type="button"
           variant="secondary"
-          disabled={
-            !name.trim() || (external && (!/^%[^%\r\n]{1,126}%$/.test(token) || templatePending))
-          }
+          disabled={!name.trim() || (external && (!/^%[^%\r\n]{1,126}%$/.test(token) || templatePending))}
           onClick={create}
         >
           {t("create")}
@@ -164,10 +159,7 @@ export function StoryContextResourceCreator({
 
 export function pendingStoryResourceInput(resource: PendingStoryResource) {
   return {
-    kind:
-      resource.kind === "variable"
-        ? ("variable" as const)
-        : ("external-value" as const),
+    kind: resource.kind === "variable" ? ("variable" as const) : ("external-value" as const),
     key: resource.key,
     label: resource.label,
     body: resource.body,
@@ -176,13 +168,8 @@ export function pendingStoryResourceInput(resource: PendingStoryResource) {
   };
 }
 
-function variableBody(
-  type: StoryValueType,
-  scope: StoryValueScope,
-  publicAlias: string,
-): Record<string, unknown> {
-  if (type === "boolean")
-    return { type, scope, initialValue: false, publicAlias };
+function variableBody(type: StoryValueType, scope: StoryValueScope, publicAlias: string): Record<string, unknown> {
+  if (type === "boolean") return { type, scope, initialValue: false, publicAlias };
   if (type === "integer")
     return {
       type,

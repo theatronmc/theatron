@@ -10,6 +10,26 @@ const LONG_PRESS_MS = 450;
 
 const DRAG_SLOP_PX = 6;
 
+function markerCursor(interactive: boolean, canDrag: boolean): "grab" | "pointer" | undefined {
+  if (!interactive) return undefined;
+  return canDrag ? "grab" : "pointer";
+}
+
+export type PlayerMarkerProps = {
+  serverId: string;
+  player: PlayerPosition;
+  r: number;
+  worldPerPx: number;
+  onTap?: (key: string) => void;
+  draggable?: boolean;
+  toWorld?: (clientX: number, clientY: number) => { x: number; z: number };
+  onDragStart?: (key: string, world: { x: number; z: number }) => void;
+  onDragMove?: (world: { x: number; z: number }) => void;
+  onDrop?: () => void;
+  onDragCancel?: () => void;
+  highlighted?: boolean;
+};
+
 export function PlayerMarker({
   serverId,
   player,
@@ -23,42 +43,15 @@ export function PlayerMarker({
   onDrop,
   onDragCancel,
   highlighted,
-}: {
-  serverId: string;
-  player: PlayerPosition;
-  r: number;
-  worldPerPx: number;
-  onTap?: (key: string) => void;
-  draggable?: boolean;
-  toWorld?: (clientX: number, clientY: number) => { x: number; z: number };
-  onDragStart?: (key: string, world: { x: number; z: number }) => void;
-  onDragMove?: (world: { x: number; z: number }) => void;
-  onDrop?: () => void;
-  /** Abort a captured gesture without proposing a teleport. */
-  onDragCancel?: () => void;
-  highlighted?: boolean;
-}) {
-  const head = useServerPlayerHead(
-    serverId,
-    player.uuid ?? player.name,
-    player.name,
-  );
-  const dataUrl = head.data
-    ? `data:${head.data.contentType};base64,${head.data.bytes}`
-    : null;
+}: Readonly<PlayerMarkerProps>) {
+  const head = useServerPlayerHead(serverId, player.uuid ?? player.name, player.name);
+  const dataUrl = head.data ? `data:${head.data.contentType};base64,${head.data.bytes}` : null;
 
   const size = r * 2.4;
   const y0 = player.z - size / 2;
   const strokeW = worldPerPx * 1.5;
 
-  const canDrag = !!(
-    draggable &&
-    player.uuid &&
-    toWorld &&
-    onDragStart &&
-    onDragMove &&
-    onDrop
-  );
+  const canDrag = !!(draggable && player.uuid && toWorld && onDragStart && onDragMove && onDrop);
   const interactive = !!onTap || canDrag;
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -74,7 +67,6 @@ export function PlayerMarker({
   useEffect(() => clearTimer, []);
 
   function handleDown(e: React.PointerEvent<SVGGElement>) {
-
     e.stopPropagation();
     e.currentTarget.setPointerCapture?.(e.pointerId);
     startRef.current = { x: e.clientX, y: e.clientY };
@@ -86,14 +78,14 @@ export function PlayerMarker({
       timerRef.current = setTimeout(() => {
         timerRef.current = null;
         draggingRef.current = true;
-        onDragStart!(playerKey(player), toWorld!(px, py));
+        onDragStart(playerKey(player), toWorld(px, py));
       }, LONG_PRESS_MS);
     }
   }
 
   function handleMove(e: React.PointerEvent<SVGGElement>) {
     if (draggingRef.current) {
-      onDragMove!(toWorld!(e.clientX, e.clientY));
+      if (canDrag) onDragMove(toWorld(e.clientX, e.clientY));
       return;
     }
     const dx = e.clientX - startRef.current.x;
@@ -109,7 +101,7 @@ export function PlayerMarker({
     e.currentTarget.releasePointerCapture?.(e.pointerId);
     if (draggingRef.current) {
       draggingRef.current = false;
-      onDrop!();
+      if (canDrag) onDrop();
     } else if (!movedRef.current) {
       onTap?.(playerKey(player));
     }
@@ -128,7 +120,7 @@ export function PlayerMarker({
     <g
       style={{
         pointerEvents: interactive ? "auto" : "none",
-        cursor: interactive ? (canDrag ? "grab" : "pointer") : undefined,
+        cursor: markerCursor(interactive, canDrag),
         touchAction: "none",
       }}
       onPointerDown={interactive ? handleDown : undefined}
@@ -136,9 +128,7 @@ export function PlayerMarker({
       onPointerUp={interactive ? handleUp : undefined}
       onPointerCancel={interactive ? handleCancel : undefined}
     >
-      {highlighted ? (
-        <SelectionRing cx={player.x} cz={player.z} r={size * 0.85} worldPerPx={worldPerPx} />
-      ) : null}
+      {highlighted ? <SelectionRing cx={player.x} cz={player.z} r={size * 0.85} worldPerPx={worldPerPx} /> : null}
       {dataUrl ? (
         <HeadFace
           image={{ url: dataUrl, skinAtlas: false }}
@@ -150,13 +140,7 @@ export function PlayerMarker({
         />
       ) : (
         <>
-          <circle
-            cx={player.x}
-            cy={player.z}
-            r={r * 1.5}
-            fill="var(--status-online)"
-            fillOpacity={0.25}
-          />
+          <circle cx={player.x} cy={player.z} r={r * 1.5} fill="var(--status-online)" fillOpacity={0.25} />
           <circle
             cx={player.x}
             cy={player.z}

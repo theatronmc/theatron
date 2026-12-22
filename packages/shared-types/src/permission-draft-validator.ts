@@ -8,10 +8,7 @@ import type {
   PermissionTrack,
   UnsupportedPermissionNode,
 } from "./permissions";
-import type {
-  PermissionMetaSource,
-  PermissionStyledText,
-} from "./permission-styled-text";
+import type { PermissionMetaSource, PermissionStyledText } from "./permission-styled-text";
 import { normalizePermissionStyledText } from "./permission-styled-text";
 
 const PROVIDER_KEY = /^[a-z0-9][a-z0-9_-]{0,63}$/;
@@ -24,16 +21,24 @@ export class PermissionDraftValidationError extends Error {
 export function parsePermissionDraft(input: unknown): PermissionDraft {
   const source = object(input, "draft");
   exactKeys(source, ["roles", "tracks", "defaultRoleId"], "draft");
-  const roles = array(source.roles, "draft.roles", 256).map((role, index) =>
-    parseRole(role, index),
+  const roles = array(source.roles, "draft.roles", 256).map((role, index) => parseRole(role, index));
+  const tracks = array(source.tracks, "draft.tracks", 128).map((track, index) => parseTrack(track, index));
+  unique(
+    roles.map((role) => role.id),
+    "role id",
   );
-  const tracks = array(source.tracks, "draft.tracks", 128).map((track, index) =>
-    parseTrack(track, index),
+  unique(
+    roles.map((role) => role.providerKey),
+    "role providerKey",
   );
-  unique(roles.map((role) => role.id), "role id");
-  unique(roles.map((role) => role.providerKey), "role providerKey");
-  unique(tracks.map((track) => track.id), "track id");
-  unique(tracks.map((track) => track.providerKey), "track providerKey");
+  unique(
+    tracks.map((track) => track.id),
+    "track id",
+  );
+  unique(
+    tracks.map((track) => track.providerKey),
+    "track providerKey",
+  );
   const roleIds = new Set(roles.map((role) => role.id));
   for (const role of roles) {
     for (const parent of role.parents) {
@@ -52,10 +57,7 @@ export function parsePermissionDraft(input: unknown): PermissionDraft {
       }
     }
   }
-  const defaultRoleId =
-    source.defaultRoleId === null
-      ? null
-      : text(source.defaultRoleId, "draft.defaultRoleId", 128);
+  const defaultRoleId = source.defaultRoleId === null ? null : text(source.defaultRoleId, "draft.defaultRoleId", 128);
   if (defaultRoleId !== null && !roleIds.has(defaultRoleId)) {
     fail(`Default role ${defaultRoleId} does not exist.`);
   }
@@ -83,10 +85,7 @@ function parseRole(input: unknown, index: number): PermissionRole {
   );
   const providerKey = text(value.providerKey, `${path}.providerKey`, 64);
   if (!PROVIDER_KEY.test(providerKey)) fail(`${path}.providerKey is invalid.`);
-  const weight =
-    value.weight === null
-      ? null
-      : integer(value.weight, `${path}.weight`, -1_000_000, 1_000_000);
+  const weight = value.weight === null ? null : integer(value.weight, `${path}.weight`, -1_000_000, 1_000_000);
   return {
     id: text(value.id, `${path}.id`, 128),
     providerKey,
@@ -95,8 +94,8 @@ function parseRole(input: unknown, index: number): PermissionRole {
     parents: array(value.parents, `${path}.parents`, 64).map((item, i) =>
       parseInheritance(item, `${path}.parents[${i}]`),
     ),
-    permissions: array(value.permissions, `${path}.permissions`, 1024).map(
-      (item, i) => parseGrant(item, `${path}.permissions[${i}]`),
+    permissions: array(value.permissions, `${path}.permissions`, 1024).map((item, i) =>
+      parseGrant(item, `${path}.permissions[${i}]`),
     ),
     prefixes: array(value.prefixes, `${path}.prefixes`, 64).map((item, i) =>
       parseMetaValue(item, `${path}.prefixes[${i}]`),
@@ -107,11 +106,9 @@ function parseRole(input: unknown, index: number): PermissionRole {
     metadata: array(value.metadata, `${path}.metadata`, 128).map((item, i) =>
       parseMetadata(item, `${path}.metadata[${i}]`),
     ),
-    unsupportedNodes: array(
-      value.unsupportedNodes,
-      `${path}.unsupportedNodes`,
-      256,
-    ).map((item, i) => parseUnsupported(item, `${path}.unsupportedNodes[${i}]`)),
+    unsupportedNodes: array(value.unsupportedNodes, `${path}.unsupportedNodes`, 256).map((item, i) =>
+      parseUnsupported(item, `${path}.unsupportedNodes[${i}]`),
+    ),
   };
 }
 
@@ -125,9 +122,7 @@ function parseTrack(input: unknown, index: number): PermissionTrack {
     id: text(value.id, `${path}.id`, 128),
     providerKey,
     displayName: text(value.displayName, `${path}.displayName`, 128),
-    roleIds: array(value.roleIds, `${path}.roleIds`, 256).map((item, i) =>
-      text(item, `${path}.roleIds[${i}]`, 128),
-    ),
+    roleIds: array(value.roleIds, `${path}.roleIds`, 256).map((item, i) => text(item, `${path}.roleIds[${i}]`, 128)),
   };
 }
 
@@ -147,21 +142,12 @@ function parseGrant(input: unknown, path: string): PermissionGrant {
 
 function parseMetaValue(input: unknown, path: string): PermissionMetaValue {
   const value = object(input, path);
-  exactKeysWithOptional(
-    value,
-    ["value", "priority", "contexts", "expiresAt"],
-    ["style", "source"],
-    path,
-  );
+  exactKeysWithOptional(value, ["value", "priority", "contexts", "expiresAt"], ["style", "source"], path);
   const rawValue = text(value.value, `${path}.value`, 2_048, true);
   return {
     value: rawValue,
-    ...(value.style === undefined
-      ? {}
-      : { style: parseStyledText(value.style, `${path}.style`) }),
-    ...(value.source === undefined
-      ? {}
-      : { source: parseMetaSource(value.source, rawValue, `${path}.source`) }),
+    ...(value.style === undefined ? {} : { style: parseStyledText(value.style, `${path}.style`) }),
+    ...(value.source === undefined ? {} : { source: parseMetaSource(value.source, rawValue, `${path}.source`) }),
     priority: integer(value.priority, `${path}.priority`, -1_000_000, 1_000_000),
     contexts: contexts(value.contexts, `${path}.contexts`),
     expiresAt: expiry(value.expiresAt, `${path}.expiresAt`),
@@ -173,24 +159,14 @@ function parseStyledText(input: unknown, path: string): PermissionStyledText {
   exactKeysWithOptional(value, ["text", "paint"], ["decorations"], path);
   const paintValue = object(value.paint, `${path}.paint`);
   const kind = text(paintValue.kind, `${path}.paint.kind`, 16);
-  exactKeys(
-    paintValue,
-    kind === "solid" ? ["kind", "color"] : ["kind"],
-    `${path}.paint`,
-  );
+  exactKeys(paintValue, kind === "solid" ? ["kind", "color"] : ["kind"], `${path}.paint`);
   if (kind !== "solid" && kind !== "rainbow") {
     fail(`${path}.paint.kind is invalid.`);
   }
   const decorationsValue =
-    value.decorations === undefined
-      ? undefined
-      : object(value.decorations, `${path}.decorations`);
+    value.decorations === undefined ? undefined : object(value.decorations, `${path}.decorations`);
   if (decorationsValue) {
-    noExtraKeys(
-      decorationsValue,
-      ["bold", "italic", "underline", "strikethrough"],
-      `${path}.decorations`,
-    );
+    noExtraKeys(decorationsValue, ["bold", "italic", "underline", "strikethrough"], `${path}.decorations`);
     if (Object.values(decorationsValue).some((enabled) => enabled !== true)) {
       fail(`${path}.decorations is invalid.`);
     }
@@ -198,24 +174,15 @@ function parseStyledText(input: unknown, path: string): PermissionStyledText {
   try {
     return normalizePermissionStyledText({
       text: text(value.text, `${path}.text`, 512),
-      paint:
-        kind === "rainbow"
-          ? { kind }
-          : { kind, color: text(paintValue.color, `${path}.paint.color`, 7) },
-      ...(decorationsValue
-        ? { decorations: decorationsValue as PermissionStyledText["decorations"] }
-        : {}),
+      paint: kind === "rainbow" ? { kind } : { kind, color: text(paintValue.color, `${path}.paint.color`, 7) },
+      ...(decorationsValue ? { decorations: decorationsValue } : {}),
     });
   } catch (error) {
     fail(error instanceof Error ? error.message : `${path} is invalid.`);
   }
 }
 
-function parseMetaSource(
-  input: unknown,
-  outerValue: string,
-  path: string,
-): PermissionMetaSource {
+function parseMetaSource(input: unknown, outerValue: string, path: string): PermissionMetaSource {
   const value = object(input, path);
   exactKeys(value, ["syntax", "value"], path);
   const syntax = text(value.syntax, `${path}.syntax`, 32);
@@ -256,10 +223,7 @@ function expiry(input: unknown, path: string): string | null {
   return expiresAt;
 }
 
-function parseUnsupported(
-  input: unknown,
-  path: string,
-): UnsupportedPermissionNode {
+function parseUnsupported(input: unknown, path: string): UnsupportedPermissionNode {
   const value = object(input, path);
   exactKeys(value, ["type", "payload"], path);
   const payload = object(value.payload, `${path}.payload`);
@@ -286,9 +250,7 @@ function contexts(input: unknown, path: string): PermissionContext[] {
 }
 
 function rejectCycles(roles: PermissionRole[]): void {
-  const parents = new Map(
-    roles.map((role) => [role.id, role.parents.map((parent) => parent.roleId)]),
-  );
+  const parents = new Map(roles.map((role) => [role.id, role.parents.map((parent) => parent.roleId)]));
   const visiting = new Set<string>();
   const visited = new Set<string>();
   const visit = (id: string): void => {
@@ -316,34 +278,15 @@ function array(value: unknown, path: string, maximum: number): unknown[] {
   return value;
 }
 
-function text(
-  value: unknown,
-  path: string,
-  maximum: number,
-  allowEmpty = false,
-): string {
-  if (
-    typeof value !== "string" ||
-    value.length > maximum ||
-    (!allowEmpty && value.length === 0)
-  ) {
+function text(value: unknown, path: string, maximum: number, allowEmpty = false): string {
+  if (typeof value !== "string" || value.length > maximum || (!allowEmpty && value.length === 0)) {
     fail(`${path} is invalid.`);
   }
   return value;
 }
 
-function integer(
-  value: unknown,
-  path: string,
-  minimum: number,
-  maximum: number,
-): number {
-  if (
-    typeof value !== "number" ||
-    !Number.isInteger(value) ||
-    value < minimum ||
-    value > maximum
-  ) {
+function integer(value: unknown, path: string, minimum: number, maximum: number): number {
+  if (typeof value !== "number" || !Number.isInteger(value) || value < minimum || value > maximum) {
     fail(`${path} is invalid.`);
   }
   return value;
@@ -353,11 +296,7 @@ function unique(values: string[], label: string): void {
   if (new Set(values).size !== values.length) fail(`Duplicate ${label}.`);
 }
 
-function exactKeys(
-  value: Record<string, unknown>,
-  keys: string[],
-  path: string,
-): void {
+function exactKeys(value: Record<string, unknown>, keys: string[], path: string): void {
   const allowed = new Set(keys);
   const extra = Object.keys(value).find((key) => !allowed.has(key));
   if (extra) fail(`${path}.${extra} is not supported.`);
@@ -365,11 +304,7 @@ function exactKeys(
   if (missing) fail(`${path}.${missing} is required.`);
 }
 
-function noExtraKeys(
-  value: Record<string, unknown>,
-  allowedKeys: string[],
-  path: string,
-): void {
+function noExtraKeys(value: Record<string, unknown>, allowedKeys: string[], path: string): void {
   const allowed = new Set(allowedKeys);
   const extra = Object.keys(value).find((key) => !allowed.has(key));
   if (extra) fail(`${path}.${extra} is not supported.`);

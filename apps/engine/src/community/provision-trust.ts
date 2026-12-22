@@ -13,20 +13,26 @@ export async function provisionTrust(directory: string, origin: string) {
   const issuer = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
   const signer = generateKeyPairSync("ec", { namedCurve: "prime256v1" });
   const publicKey = issuer.publicKey.export({ type: "spki", format: "pem" }).toString();
-  const certificate = await signDeploymentSigningCertificate({
-    formatVersion: 1,
-    alg: "ECDSA-P256-SHA256",
-    subjectKeyId: fingerprint(signer.publicKey),
-    issuerKeyId: fingerprint(issuer.publicKey),
-    issuedAt: new Date().toISOString(),
-    publicKeyJwk: signer.publicKey.export({ format: "jwk" }),
-  }, await importSigner(issuer.privateKey));
+  const certificate = await signDeploymentSigningCertificate(
+    {
+      formatVersion: 1,
+      alg: "ECDSA-P256-SHA256",
+      subjectKeyId: fingerprint(signer.publicKey),
+      issuerKeyId: fingerprint(issuer.publicKey),
+      issuedAt: new Date().toISOString(),
+      publicKeyJwk: signer.publicKey.export({ format: "jwk" }),
+    },
+    await importSigner(issuer.privateKey),
+  );
 
   const config = [
     "engine-url: " + JSON.stringify(origin),
     "auto-update: false",
     "product-root-public-key: |",
-    ...publicKey.trim().split("\n").map(line => "  " + line),
+    ...publicKey
+      .trim()
+      .split("\n")
+      .map((line) => "  " + line),
     "",
   ].join("\n");
   const runtime = join(directory, "runtime");

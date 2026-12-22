@@ -12,7 +12,8 @@ import {
   scopedFlowProjectionToSnapshot,
   scopedFlowSaveInput,
 } from "@/features/studio-flow/codec/scoped-flow-projection";
-import { createScopedFlowAuthoringSession } from "./scoped-flow-authoring-session";
+import { useLatest } from "@/hooks/use-latest";
+import { createScopedFlowAuthoringSession, scopedFlowScopeKey } from "./scoped-flow-authoring-session";
 
 export function useScopedFlowAuthoring(input: {
   serverId: string;
@@ -23,29 +24,42 @@ export function useScopedFlowAuthoring(input: {
 }) {
   const composition = useServerComposition(input.serverId);
   const compositionId = composition.data?.id;
-  const projection = useScopedFlowAuthoringProjection(compositionId, input.ownerHandle, {
-    worldKey: input.worldKey,
-    scope: input.requestedScope,
-  }, { enabled: !!compositionId && input.enabled !== false });
-  const saveUnit = useSaveCompositionUnit();
-  const scopeKey = `${input.serverId}:${input.worldKey}:${input.requestedScope}:${input.ownerHandle}`;
-  const session = useMemo(() => createScopedFlowAuthoringSession({
-    scopeKey,
-    adapter: {
-      load: async () => {
-        const result = await projection.refetch();
-        if (!result.isSuccess || !result.data) throw result.error ?? new Error("Flow not found.");
-        return scopedFlowProjectionToSnapshot(result.data);
-      },
-      save: async (flow, baseline, storyResourceCreates = []) => {
-        await saveUnit.mutateAsync({ compositionId: baseline.compositionId, input: scopedFlowSaveInput(baseline, flow, storyResourceCreates) });
-        const refreshed = await projection.refetch();
-        return refreshed.isSuccess && refreshed.data
-          ? scopedFlowProjectionToSnapshot(refreshed.data)
-          : scopedFlowAcceptedWithoutRefresh(baseline, flow);
-      },
+  const projection = useScopedFlowAuthoringProjection(
+    compositionId,
+    input.ownerHandle,
+    {
+      worldKey: input.worldKey,
+      scope: input.requestedScope,
     },
-  }), [scopeKey, compositionId]);
+    { enabled: !!compositionId && input.enabled !== false },
+  );
+  const saveUnit = useSaveCompositionUnit();
+  const scopeKey = scopedFlowScopeKey({ ...input, compositionId });
+  const operations = useLatest({ projection, saveUnit });
+  const session = useMemo(
+    () =>
+      createScopedFlowAuthoringSession({
+        scopeKey,
+        adapter: {
+          load: async () => {
+            const result = await operations.current.projection.refetch();
+            if (!result.isSuccess || !result.data) throw result.error ?? new Error("Flow not found.");
+            return scopedFlowProjectionToSnapshot(result.data);
+          },
+          save: async (flow, baseline, storyResourceCreates = []) => {
+            await operations.current.saveUnit.mutateAsync({
+              compositionId: baseline.compositionId,
+              input: scopedFlowSaveInput(baseline, flow, storyResourceCreates),
+            });
+            const refreshed = await operations.current.projection.refetch();
+            return refreshed.isSuccess && refreshed.data
+              ? scopedFlowProjectionToSnapshot(refreshed.data)
+              : scopedFlowAcceptedWithoutRefresh(baseline, flow);
+          },
+        },
+      }),
+    [scopeKey, operations],
+  );
   const state = useSyncExternalStore(session.subscribe, session.getState, session.getState);
 
   useEffect(() => {

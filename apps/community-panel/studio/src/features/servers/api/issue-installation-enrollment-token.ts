@@ -20,9 +20,7 @@ export const issueInstallationEnrollmentToken = (
   api: Api,
   { serverId, tenantId }: IssueInstallationEnrollmentTokenVariables,
 ) =>
-  api.post<InstallationEnrollmentTokenIssue>(
-    scopedPath(`servers/${serverId}/installation-enrollment-token`, tenantId),
-  );
+  api.post<InstallationEnrollmentTokenIssue>(scopedPath(`servers/${serverId}/installation-enrollment-token`, tenantId));
 
 export function useIssueInstallationEnrollmentToken(config?: MutationConfig<typeof issueInstallationEnrollmentToken>) {
   const api = useApi();

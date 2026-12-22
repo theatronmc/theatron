@@ -2,7 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { signedManifestSchema } from "./schemas.ts";
 import type { StoreKeys } from "./schemas.ts";
-import { hasUniquePaths, isManifestPath, isStoreUrlPath, manifestDigest, verifyFile, verifyManifest } from "./verify.ts";
+import {
+  hasUniquePaths,
+  isManifestPath,
+  isStoreUrlPath,
+  manifestDigest,
+  verifyFile,
+  verifyManifest,
+} from "./verify.ts";
 import type { VerifiableManifest } from "./verify.ts";
 
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -15,11 +22,16 @@ function keyPair() {
 
 const pair = keyPair();
 
-/** What a store publishes at `STORE_KEYS_PATH`. */
 const published = (...entries: { keyId: string; publicKey: string; retiredAt?: string | null }[]): StoreKeys => ({
-  keys: entries.map(entry => ({ algorithm: "Ed25519" as const, retiredAt: null, ...entry })),
+  keys: entries.map((entry) => ({ algorithm: "Ed25519" as const, retiredAt: null, ...entry })),
 });
 const keys = { ...pair, list: published({ keyId: "key-1", publicKey: pair.publicKey }) };
+
+function nth<T>(items: readonly T[], index: number): T {
+  const item = items[index];
+  if (item === undefined) throw new Error(`Expected an item at index ${index}`);
+  return item;
+}
 
 function document() {
   return {
@@ -34,7 +46,6 @@ function document() {
   };
 }
 
-/** Signs as an issuer does: the 32 raw digest bytes, unpadded base64url. */
 function signed(doc: Record<string, unknown> = document(), privateKey = keys.privateKey): VerifiableManifest {
   const digest = manifestDigest(doc);
   const signature = sign(null, Buffer.from(digest, "hex"), privateKey).toString("base64url");
@@ -114,7 +125,7 @@ describe("verifyManifest", () => {
 
   test("rejects a tampered file list", () => {
     const manifest = signed();
-    const files = [{ ...manifest.files[0]!, sha256: sha("evil") }, manifest.files[1]!];
+    const files = [{ ...nth(manifest.files, 0), sha256: sha("evil") }, nth(manifest.files, 1)];
     expect(verifyManifest({ ...manifest, files }, keys.list)).toEqual({ ok: false, reason: "digest-mismatch" });
   });
 
@@ -126,13 +137,16 @@ describe("verifyManifest", () => {
 
   test("a tampered file list with a recomputed digest still fails the signature", () => {
     const manifest = signed();
-    const files = [{ ...manifest.files[0]!, sha256: sha("evil") }, manifest.files[1]!];
+    const files = [{ ...nth(manifest.files, 0), sha256: sha("evil") }, nth(manifest.files, 1)];
     const forged = { ...manifest, files, digest: manifestDigest({ ...manifest, files }) };
     expect(verifyManifest(forged, keys.list)).toEqual({ ok: false, reason: "signature-invalid" });
   });
 
   test("rejects the wrong key", () => {
-    expect(verifyManifest(signed(), published({ keyId: "key-1", publicKey: keyPair().publicKey }))).toEqual({ ok: false, reason: "signature-invalid" });
+    expect(verifyManifest(signed(), published({ keyId: "key-1", publicKey: keyPair().publicKey }))).toEqual({
+      ok: false,
+      reason: "signature-invalid",
+    });
   });
 
   test("rejects a published key that is not 32 bytes", () => {
@@ -147,7 +161,6 @@ describe("verifyManifest", () => {
   test("a received digest that is not the recomputed one is rejected, and never signed over", () => {
     const manifest = signed();
     const other = sha("something else");
-    // The signature is valid for `other`, but the verifier recomputes the digest from the document.
     const signature = sign(null, Buffer.from(other, "hex"), keys.privateKey).toString("base64url");
     expect(verifyManifest({ ...manifest, digest: other, signature }, keys.list)).toEqual({
       ok: false,
@@ -175,16 +188,16 @@ describe("verifyManifest", () => {
   test("rejects unsafe paths and addresses even when signed", () => {
     for (const path of ["../x", "/abs", "a\\b", "C:/x", "a//b", "con.txt", "a/./b"]) {
       const doc = document();
-      doc.files[0]!.path = path;
+      nth(doc.files, 0).path = path;
       expect(verifyManifest(signed(doc), keys.list)).toEqual({ ok: false, reason: "malformed" });
     }
     for (const url of ["https://evil.test/x", "//evil.test/x", "x", "/a b"]) {
       const doc = document();
-      doc.files[0]!.url = url;
+      nth(doc.files, 0).url = url;
       expect(verifyManifest(signed(doc), keys.list)).toEqual({ ok: false, reason: "malformed" });
     }
     const doc = document();
-    doc.files[1]!.path = "MODELS/sword.json";
+    nth(doc.files, 1).path = "MODELS/sword.json";
     expect(verifyManifest(signed(doc), keys.list)).toEqual({ ok: false, reason: "malformed" });
   });
 
@@ -223,7 +236,22 @@ describe("path rules", () => {
   });
 
   test("refuse traversal, absolute, drive, backslash, NUL and reserved names", () => {
-    for (const path of ["", "..", "a/../b", "./a", "a/", "/a", "a//b", "a\\b", "a:b", "a\0b", "NUL", "aux.txt", "dir/COM1", "a".repeat(513)]) {
+    for (const path of [
+      "",
+      "..",
+      "a/../b",
+      "./a",
+      "a/",
+      "/a",
+      "a//b",
+      "a\\b",
+      "a:b",
+      "a\0b",
+      "NUL",
+      "aux.txt",
+      "dir/COM1",
+      "a".repeat(513),
+    ]) {
       expect(isManifestPath(path)).toBe(false);
     }
     expect(isManifestPath(3)).toBe(false);

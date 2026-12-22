@@ -20,7 +20,6 @@ export const authoringAssetJsonQueryOptions = (
     staleTime: Infinity,
   });
 
-/** Returns available, parsed model files in input order. */
 export function useAuthoringAssetJsons(hashes: readonly string[]): unknown[] {
   const request = useApiRequest();
   const scope = useWorkspaceScope();
@@ -36,7 +35,6 @@ export const uploadAuthoringAsset = (api: Api, file: Blob | File) => {
   return api.post<AssetSummary>("/api/tenants/authoring/assets", body);
 };
 
-/** Uploads a content-addressed authoring asset that the pack worker can resolve by hash. */
 export function useUploadAuthoringAsset(config?: MutationConfig<typeof uploadAuthoringAsset>) {
   const api = useApi();
   return useMutation({

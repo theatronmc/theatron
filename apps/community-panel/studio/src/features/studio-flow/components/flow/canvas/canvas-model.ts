@@ -3,7 +3,13 @@ import { flowNodeSpecForEditor } from "@/features/studio-flow/components/flow/fl
 import { type Node } from "@xyflow/react";
 import type { StoryAuthoringResource } from "@/features/studio-flow/components/story/story-authoring-model";
 import type { PendingStoryResource } from "@/features/studio-flow/components/story/story-context-resource-creator";
-import { FLOW_BOOK_CANVAS_LIMITS, type FlowPageBody, type FlowPageNode, type FlowPortKind, type FlowBookNodeIndexEntry } from "@apeyron-engineering/shared-types";
+import {
+  FLOW_BOOK_CANVAS_LIMITS,
+  type FlowPageBody,
+  type FlowPageNode,
+  type FlowPortKind,
+  type FlowBookNodeIndexEntry,
+} from "@apeyron-engineering/shared-types";
 import { isCanvasNode } from "@/features/studio-flow/components/flow/page-dialogues";
 
 export type PageCanvasNode = Node<{ node: FlowPageNode; sequenceLabel?: string; summary?: string }>;
@@ -14,12 +20,10 @@ export const PORT_COLOR: Record<FlowPortKind, string> = {
   data: "var(--status-online)",
 };
 
-// Match the card width before React Flow measures it.
 export const NODE_CARD_WIDTH_PX = 288;
 
 export const TOUR_ZOOM = 1.5;
 
-/** Display the saved NPC-to-placement binding as a non-connectable handle. */
 export const STANDING_HANDLE = "standing";
 
 export function toReactNodes(nodes: FlowPageNode[]): PageCanvasNode[] {

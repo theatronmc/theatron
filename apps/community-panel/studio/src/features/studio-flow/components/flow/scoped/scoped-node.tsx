@@ -16,10 +16,7 @@ export function ScopedNodeComponent({ id, data, selected, deletable }: NodeProps
     if (previousPorts.current !== nodeData.ports) updateNodeInternals(id);
     previousPorts.current = nodeData.ports;
   }, [id, nodeData.ports, updateNodeInternals]);
-  const presentation = flowNodePresentation(
-    nodeData.nodeType,
-    nodeData.category,
-  );
+  const presentation = flowNodePresentation(nodeData.nodeType, nodeData.category);
   const Icon = presentation.icon;
   const { deleteElements } = useReactFlow();
   const t = useTranslations("FlowScoped");
@@ -43,40 +40,39 @@ export function ScopedNodeComponent({ id, data, selected, deletable }: NodeProps
         />
       ) : null}
       <div className="flex items-start gap-3">
-        <span
-          className={cn(
-            "grid size-12 shrink-0 place-items-center rounded-2xl",
-            presentation.iconClass,
-          )}
-        >
+        <span className={cn("grid size-12 shrink-0 place-items-center rounded-2xl", presentation.iconClass)}>
           <Icon className="size-5" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            {nodeData.incomplete ? (
-              <Badge className="text-[10px]">
-                {t("editor.incomplete")}
-              </Badge>
-            ) : null}
+            {nodeData.incomplete ? <Badge className="text-[10px]">{t("editor.incomplete")}</Badge> : null}
           </div>
-          <p className="mt-1 line-clamp-2 text-sm font-semibold leading-5">
-            {label}
-          </p>
+          <p className="mt-1 line-clamp-2 text-sm font-semibold leading-5">{label}</p>
         </div>
       </div>
-      {(["input", "output"] as const).map(direction => {
-        const ports = (nodeData.ports ?? []).filter(port => port.id !== "condition" && port.direction === direction);
+      {(["input", "output"] as const).map((direction) => {
+        const ports = (nodeData.ports ?? []).filter((port) => port.id !== "condition" && port.direction === direction);
         return ports.map((port, index) => {
           const top = `${((index + 1) / (ports.length + 1)) * 100}%`;
           return [
-            <Handle key={port.id} id={port.id} type={direction === "output" ? "source" : "target"}
+            <Handle
+              key={port.id}
+              id={port.id}
+              type={direction === "output" ? "source" : "target"}
               position={direction === "output" ? Position.Right : Position.Left}
-              className="flow-handle" title={nodeText.portLabel(port)} aria-label={nodeText.portLabel(port)}
-              style={{ top, ...scopedHandleColor(port.id, ports.length) }} />,
+              className="flow-handle"
+              title={nodeText.portLabel(port)}
+              aria-label={nodeText.portLabel(port)}
+              style={{ top, ...scopedHandleColor(port.id, ports.length) }}
+            />,
             direction === "output" && nodeData.nodeType === "condition.gate" ? (
-              <span key={`${port.id}-label`} aria-hidden="true" data-gate-branch-label={port.id}
+              <span
+                key={`${port.id}-label`}
+                aria-hidden="true"
+                data-gate-branch-label={port.id}
                 className="pointer-events-none absolute right-4 -translate-y-1/2 text-[11px] font-semibold"
-                style={{ top, color: port.id === "else" ? "var(--destructive-text)" : "var(--status-online)" }}>
+                style={{ top, color: port.id === "else" ? "var(--destructive-text)" : "var(--status-online)" }}
+              >
                 {nodeText.portLabel(port)}
               </span>
             ) : null,

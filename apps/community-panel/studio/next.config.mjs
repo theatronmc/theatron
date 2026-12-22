@@ -9,8 +9,6 @@ if (source.protocol !== "https:" || source.username || source.password || source
 
 export default intl("./src/request.ts")({
   devIndicators: false,
-  // The store link's return carries a one-time code in the address, and a checkout's return its
-  // session: never send either on as a referrer.
   async headers() {
     const noReferrer = [{ key: "Referrer-Policy", value: "no-referrer" }];
     return [
@@ -25,8 +23,17 @@ export default intl("./src/request.ts")({
   outputFileTracingRoot: new URL("../../../", import.meta.url).pathname,
   webpack(config) {
     config.module.rules.push({ test: /\.obj$/i, type: "asset/source" });
+    config.module.parser = {
+      ...config.module.parser,
+      javascript: { ...config.module.parser?.javascript, exportsPresence: "error" },
+    };
     return config;
   },
-  transpilePackages: ["@apeyron-engineering/shared-types", "@apeyron-engineering/shared-components", "deepslate", "minecraft-renderer"],
+  transpilePackages: [
+    "@apeyron-engineering/shared-types",
+    "@apeyron-engineering/shared-components",
+    "deepslate",
+    "minecraft-renderer",
+  ],
   experimental: { optimizePackageImports: ["@apeyron-engineering/shared-types"] },
 });

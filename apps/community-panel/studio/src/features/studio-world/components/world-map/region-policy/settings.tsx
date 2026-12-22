@@ -13,20 +13,21 @@ export function RegionPolicySettings({
   serverId,
   parentLabel,
   onChange,
-}: {
+}: Readonly<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
   value: RegionPolicy;
   serverId?: string;
   parentLabel?: string;
   onChange: (value: RegionPolicy) => void;
-}) {
+}>) {
   const permissionView = useServerPermissions(serverId);
   const [dirty, setDirty] = useState(false);
   const [leaving, setLeaving] = useState(false);
   const t = useTranslations("MapRegionPolicy");
   const requestOpenChange = (next: boolean) => {
-    if (!next && dirty) setLeaving(true);
+    const blocked = !next && dirty;
+    if (blocked) setLeaving(true);
     else onOpenChange(next);
   };
   return (

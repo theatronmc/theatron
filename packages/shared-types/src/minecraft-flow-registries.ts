@@ -1506,7 +1506,7 @@ export const VANILLA_FLOW_ITEM_KEYS: readonly string[] = [
   "minecraft:zombie_nautilus_spawn_egg",
   "minecraft:zombie_spawn_egg",
   "minecraft:zombie_villager_spawn_egg",
-  "minecraft:zombified_piglin_spawn_egg"
+  "minecraft:zombified_piglin_spawn_egg",
 ];
 
 export const VANILLA_FLOW_ITEM_KEYS_SET: ReadonlySet<string> = new Set(VANILLA_FLOW_ITEM_KEYS);
@@ -1551,7 +1551,7 @@ export const VANILLA_FLOW_EFFECT_KEYS: readonly string[] = [
   "minecraft:weakness",
   "minecraft:weaving",
   "minecraft:wind_charged",
-  "minecraft:wither"
+  "minecraft:wither",
 ];
 
 export const VANILLA_FLOW_EFFECT_KEYS_SET: ReadonlySet<string> = new Set(VANILLA_FLOW_EFFECT_KEYS);
@@ -3458,7 +3458,7 @@ export const VANILLA_FLOW_SOUND_KEYS: readonly string[] = [
   "minecraft:ui.toast.out",
   "minecraft:weather.end_flash",
   "minecraft:weather.rain",
-  "minecraft:weather.rain.above"
+  "minecraft:weather.rain.above",
 ];
 
 export const VANILLA_FLOW_SOUND_KEYS_SET: ReadonlySet<string> = new Set(VANILLA_FLOW_SOUND_KEYS);

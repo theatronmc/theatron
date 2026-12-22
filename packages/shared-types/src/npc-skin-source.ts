@@ -1,4 +1,4 @@
-export const MOJANG_USERNAME_PATTERN = /^[A-Za-z0-9_]{1,16}$/;
+export const MOJANG_USERNAME_PATTERN = /^\w{1,16}$/;
 export const PRESET_SKIN_KEY_PATTERN = /^[a-z0-9][a-z0-9_.-]*:[a-z0-9][a-z0-9_./-]*$/;
 
 export interface MojangAccountSkinSource {

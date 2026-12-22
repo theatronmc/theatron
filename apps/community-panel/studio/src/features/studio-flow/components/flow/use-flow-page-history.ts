@@ -8,7 +8,12 @@ const graphOf = ({ nodes, edges }: FlowPageBody): Graph => ({ nodes, edges });
 const sameGraph = (left: Graph, right: Graph) => JSON.stringify(left) === JSON.stringify(right);
 const HISTORY_LIMIT = 50;
 
-export function useFlowPageHistory(page: FlowPageBody, savedPage: FlowPageBody | undefined, isDirty: boolean, onChange: (page: FlowPageBody) => boolean) {
+export function useFlowPageHistory(
+  page: FlowPageBody,
+  savedPage: FlowPageBody | undefined,
+  isDirty: boolean,
+  onChange: (page: FlowPageBody) => boolean,
+) {
   const history = useRef({
     savedPage,
     current: graphOf(page),
@@ -42,7 +47,6 @@ export function useFlowPageHistory(page: FlowPageBody, savedPage: FlowPageBody |
     const state = history.current;
     const graph = (direction === "undo" ? state.past : state.future).at(-1);
     if (!graph) return;
-    // Consume history only when the mutation gate accepts the change.
     state.pending = { direction, graph };
     onChange({ ...page, ...structuredClone(graph) });
   };

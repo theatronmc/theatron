@@ -5,14 +5,10 @@ import { useTranslations } from "next-intl";
 import type { ServerSummary } from "@apeyron-engineering/shared-types";
 import { LinkStatusDot, relativeTime } from "@/components/ui/link-status";
 
-/** A previously linked server can reconnect with its existing installation credentials. */
 export function ServerOfflineGate({
   server,
   lastSeenAt,
-}: {
-  server: ServerSummary | null;
-  lastSeenAt: string | null;
-}) {
+}: Readonly<{ server: ServerSummary | null; lastSeenAt: string | null }>) {
   const t = useTranslations("ServerOfflineGate");
   const seen = relativeTime(lastSeenAt);
 
@@ -27,26 +23,22 @@ export function ServerOfflineGate({
           <h1 className="text-3xl font-semibold tracking-tight">
             {server ? t("titleNamed", { name: server.name }) : t("titleAnonymous")}
           </h1>
-          <p className="text-muted-foreground">
-            {t("description")}
-          </p>
+          <p className="text-muted-foreground">{t("description")}</p>
         </div>
 
         <div className="bg-surface-raised text-muted-foreground flex items-center gap-3 rounded-2xl p-4 text-sm">
           <Unplug className="text-status-offline size-5 shrink-0" aria-hidden />
           <span>
-            {seen ? (
-              t.rich("lastSeen", {
-                when: seen,
-                strong: (chunks) => (
-                  <strong className="text-foreground" title={lastSeenAt ?? undefined}>
-                    {chunks}
-                  </strong>
-                ),
-              })
-            ) : (
-              t("unreachable")
-            )}
+            {seen
+              ? t.rich("lastSeen", {
+                  when: seen,
+                  strong: (chunks) => (
+                    <strong className="text-foreground" title={lastSeenAt ?? undefined}>
+                      {chunks}
+                    </strong>
+                  ),
+                })
+              : t("unreachable")}
           </span>
         </div>
       </div>

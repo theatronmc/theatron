@@ -12,33 +12,32 @@ import type { useMarkerAuthoring } from "@/features/studio-world/components/worl
 import type { useRegionCompletion } from "@/features/studio-world/components/world-map/editor/use-region-completion";
 
 export function useMapPointerInteraction({
-  viewport, cancelAnim, readOnly, svgRef, toWorld, tool, onSelection, createNpc, addMarker, drawing,
-  setDrawing, completePolygon, t, setView, mapRef, patch, replace,
-}: Pick<ReturnType<typeof useMapToolState>,
-    | "viewport"
-    | "readOnly"
-    | "svgRef"
-    | "tool"
-    | "drawing"
-    | "setDrawing"
-    | "t"
-  > & Pick<ReturnType<typeof useMapKeyboard>,
-    | "cancelAnim"
-  > & Pick<ReturnType<typeof useMapSession>,
-    | "toWorld"
-    | "setView"
-    | "mapRef"
-    | "patch"
-    | "replace"
-  > & Pick<WorldMapWorkspaceProps,
-    | "onSelection"
-  > & Pick<ReturnType<typeof useMarkerAuthoring>,
-    | "createNpc"
-    | "addMarker"
-  > & Pick<ReturnType<typeof useRegionCompletion>,
-    | "completePolygon"
-  >) {
-
+  viewport,
+  cancelAnim,
+  readOnly,
+  svgRef,
+  toWorld,
+  tool,
+  onSelection,
+  createNpc,
+  addMarker,
+  drawing,
+  setDrawing,
+  completePolygon,
+  t,
+  setView,
+  mapRef,
+  patch,
+  replace,
+}: Pick<
+  ReturnType<typeof useMapToolState>,
+  "viewport" | "readOnly" | "svgRef" | "tool" | "drawing" | "setDrawing" | "t"
+> &
+  Pick<ReturnType<typeof useMapKeyboard>, "cancelAnim"> &
+  Pick<ReturnType<typeof useMapSession>, "toWorld" | "setView" | "mapRef" | "patch" | "replace"> &
+  Pick<WorldMapWorkspaceProps, "onSelection"> &
+  Pick<ReturnType<typeof useMarkerAuthoring>, "createNpc" | "addMarker"> &
+  Pick<ReturnType<typeof useRegionCompletion>, "completePolygon">) {
   const onPointerDown = useCallback(
     (e: React.PointerEvent<SVGSVGElement>) => {
       viewport.capturePointer(e.currentTarget, e.pointerId);
@@ -86,8 +85,8 @@ export function useMapPointerInteraction({
         onSelection(null);
         return;
       }
-      const first = drawing.vertices[0]!;
-      const closeDistance = Math.hypot(vertex.x - first.x, vertex.z - first.z);
+      const first = drawing.vertices[0];
+      const closeDistance = first ? Math.hypot(vertex.x - first.x, vertex.z - first.z) : Number.POSITIVE_INFINITY;
       if (drawing.vertices.length >= 3 && closeDistance <= worldPerPx * 14) {
         completePolygon();
         return;
@@ -140,9 +139,9 @@ export function useMapPointerInteraction({
       const drag = viewport.getDrag();
       if (drawing) {
         const point = toWorld(e.clientX, e.clientY);
-        setDrawing((current) => current
-          ? { ...current, cursor: { x: Math.round(point.x), z: Math.round(point.z) } }
-          : null);
+        setDrawing((current) =>
+          current ? { ...current, cursor: { x: Math.round(point.x), z: Math.round(point.z) } } : null,
+        );
       }
       if (!drag) return;
       if (drag.mode === "pan") {
@@ -171,9 +170,9 @@ export function useMapPointerInteraction({
         if (!validatePolygon(vertices).ok) return;
         const nextMap = {
           ...mapRef.current,
-          zones: mapRef.current.zones.map((item) => item.id === drag.id
-            ? { ...item, vertices, ...polygonBounds(vertices) }
-            : item),
+          zones: mapRef.current.zones.map((item) =>
+            item.id === drag.id ? { ...item, vertices, ...polygonBounds(vertices) } : item,
+          ),
         };
         applyWorldMapDragSample(drag, nextMap, {
           patch: (next) => patch(() => next),
@@ -233,6 +232,11 @@ export function useMapPointerInteraction({
   );
 
   return {
-    onPointerDown, onPointerMove, endPointer, onPointerLeave, onWheel, startMarkerDrag,
+    onPointerDown,
+    onPointerMove,
+    endPointer,
+    onPointerLeave,
+    onWheel,
+    startMarkerDrag,
   };
 }

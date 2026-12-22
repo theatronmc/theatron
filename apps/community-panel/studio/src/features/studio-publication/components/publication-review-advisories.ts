@@ -16,13 +16,14 @@ export function publicationAdvisoryNotices(
   return advisories.map((advisory, index) => ({
     key: `${advisory.code}:${advisory.path}:${index}`,
     title:
-      advisory.code === "review.region-duplicate-effect" ? t("notices.duplicateEffect.title") : t("notices.checkRecommended.title"),
+      advisory.code === "review.region-duplicate-effect"
+        ? t("notices.duplicateEffect.title")
+        : t("notices.checkRecommended.title"),
     message: advisory.message,
     tone: "muted",
   }));
 }
 
-/** Extension code loaded by the server changes only at restart. */
 export function extensionRestartNotice(installation: ExtensionInstallationView | undefined, t: PublicationReviewT) {
   const reported = installation?.runtime.report?.state === "restart_required";
   if (installation?.runtime.state !== "restart_required" && !reported) return null;

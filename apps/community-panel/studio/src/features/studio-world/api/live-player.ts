@@ -1,6 +1,6 @@
 "use client";
 
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { queryOptions, skipToken, useQuery } from "@tanstack/react-query";
 import type { LivePlayerPermissionView, PlayerInventory } from "@apeyron-engineering/shared-types";
 import { useApi, type Api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
@@ -28,20 +28,19 @@ export function useLivePlayerPermissions(
   });
 }
 
-export const getServerPlayerInventory = (api: Api, serverId: string | undefined, uuid: string | undefined) =>
+export const getServerPlayerInventory = (api: Api, serverId: string | undefined, uuid: string) =>
   api.get<{ inventory: PlayerInventory | null }>(
-    `/api/tenants/server-links/${serverId}/inventory/${encodeURIComponent(uuid!)}`,
+    `/api/tenants/server-links/${serverId}/inventory/${encodeURIComponent(uuid)}`,
   );
 
 export const serverPlayerInventoryQueryOptions = (api: Api, serverId: string | undefined, uuid: string | undefined) =>
   queryOptions({
     queryKey: queryKeys.inventory.detail(serverId ?? "", uuid ?? ""),
-    queryFn: () => getServerPlayerInventory(api, serverId, uuid),
+    queryFn: uuid ? () => getServerPlayerInventory(api, serverId, uuid) : skipToken,
     enabled: !!serverId && !!uuid,
     refetchInterval: 2000,
   });
 
-/** Poll for the latest plugin reply. Inventory can be null until the plugin replies. */
 export function useServerPlayerInventory(
   serverId: string | undefined,
   uuid: string | undefined,

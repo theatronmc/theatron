@@ -1,9 +1,3 @@
-/**
- * Launcher Releases (Sprint 180, ADR-0136): the versions of the desktop launcher the platform owner
- * publishes and workspace users download. A release is a Draft until published, then never changes;
- * each platform's Installer can be withdrawn on its own. Terms: `specs/launcher/CONTEXT.md`.
- */
-
 export const LAUNCHER_PLATFORMS = ["macos", "windows"] as const;
 export type LauncherPlatform = (typeof LAUNCHER_PLATFORMS)[number];
 
@@ -15,15 +9,15 @@ export function isLauncherReleaseDraft(release: { status: LauncherReleaseStatus 
   return release.status === "draft";
 }
 
-/** A release's Installer for one platform — engine rows and API summaries alike carry `platform`. */
-export function launcherInstallerFor<T extends { platform: LauncherPlatform }>(installers: readonly T[], platform: LauncherPlatform): T | undefined {
+export function launcherInstallerFor<T extends { platform: LauncherPlatform }>(
+  installers: readonly T[],
+  platform: LauncherPlatform,
+): T | undefined {
   return installers.find((installer) => installer.platform === platform);
 }
 
-/** The file extension an Installer must carry, per platform. */
 export const LAUNCHER_INSTALLER_EXTENSIONS: Record<LauncherPlatform, string> = { macos: ".dmg", windows: ".exe" };
 
-/** Today's Installers are about 220 MiB (DMG) and 110 MiB (NSIS); nothing larger than this is taken. */
 export const MAX_LAUNCHER_INSTALLER_BYTES = 512 * 1024 * 1024;
 
 export const MAX_LAUNCHER_RELEASE_NOTES_LENGTH = 10_000;
@@ -41,7 +35,7 @@ export function isLauncherVersion(version: string): boolean {
  * Why an Installer's original file name is refused, or `null` when it is accepted. The name must end
  * in the platform's extension and contain the release version as a whole number: `…-0.2.0-….dmg`
  * names `0.2.0`, while `10.2.0` and `0.2.01` do not. It guards against publishing last week's build
- * under this week's version; the admin page checks before uploading and the engine checks again.
+ * names `0.2.0`, while `10.2.0` and `0.2.01` do not.
  */
 export function launcherInstallerFilenameError(
   platform: LauncherPlatform,
@@ -80,7 +74,6 @@ export interface CreateLauncherReleaseInput {
   notes?: string;
 }
 
-/** Publishing a draft; `notes`, when sent, replaces the draft's notes in the same step. */
 export interface PublishLauncherReleaseInput {
   notes?: string;
 }
@@ -127,7 +120,6 @@ export interface LatestLauncherInstaller extends LauncherInstallerDownload {
   publishedAt: string;
 }
 
-/** `GET /api/tenants/launcher-releases/latest`: the download page's hero. */
 export interface LatestLauncherRelease {
   /** The highest-version published release still offering an Installer, or `null` when there is none. */
   newest: LauncherReleaseDownload | null;
@@ -143,7 +135,6 @@ export interface LatestLauncherRelease {
 export interface LauncherReleaseQuery {
   /** Part of a version, `0.2` or `v0.2`. */
   search?: string;
-  /** Only releases offering this platform. */
   platform?: LauncherPlatform;
   limit?: number;
   offset?: number;

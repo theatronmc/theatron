@@ -1,8 +1,12 @@
 "use client";
-
-import type { ReactNode } from "react";
 import { useEffectiveRole } from "@/hooks/use-effective-role";
-import { canAdministerWorkspace, canPurchase, hasWorkspaceMembership, isPlatformOwner, isWorkspaceTenantAdmin } from "@/lib/authorization";
+import {
+  canAdministerWorkspace,
+  canPurchase,
+  hasWorkspaceMembership,
+  isPlatformOwner,
+  isWorkspaceTenantAdmin,
+} from "@/lib/authorization";
 import { useAuth } from "@/lib/auth";
 import { useWorkspaceScope } from "@/lib/workspace-scope";
 
@@ -26,18 +30,4 @@ export function useAuthorization({ resolveRole = true }: AuthorizationOptions = 
     isSupportMode: scope.isSupportMode,
     scope,
   };
-}
-
-export function Authorization({
-  policy,
-  forbiddenFallback = null,
-  children,
-  resolveRole,
-}: AuthorizationOptions & {
-  policy: (authorization: ReturnType<typeof useAuthorization>) => boolean;
-  forbiddenFallback?: ReactNode;
-  children: ReactNode;
-}) {
-  const authorization = useAuthorization({ resolveRole });
-  return policy(authorization) ? children : forbiddenFallback;
 }

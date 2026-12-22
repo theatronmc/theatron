@@ -23,7 +23,7 @@ export function PageGroup({
   onDragEnd,
   onDrop,
   onSelect,
-}: {
+}: Readonly<{
   chapterId: string | null;
   reserved?: ReservedChapter;
   groupLabel: string;
@@ -37,19 +37,17 @@ export function PageGroup({
   onDropTarget: (target: string) => void;
   onDragStart: (event: DragEvent<HTMLElement>, pageId: string) => void;
   onDragEnd: () => void;
-  onDrop: (
-    event: DragEvent<HTMLElement>,
-    chapterId: string | null,
-    index: number,
-  ) => void;
+  onDrop: (event: DragEvent<HTMLElement>, chapterId: string | null, index: number) => void;
   onSelect: (pageId: string) => void;
-}) {
+}>) {
   const t = useTranslations("FlowBook");
   const endDropKey = dropKey(chapterId, pages.length);
   const KindIcon = reserved ? RESERVED_ICONS[reserved] : FileText;
   return (
     <section
-      className={chapterId ? "ml-[11px] mt-1 border-l-2 border-[color-mix(in_oklch,var(--chapter)_45%,transparent)] pl-2" : ""}
+      className={
+        chapterId ? "ml-[11px] mt-1 border-l-2 border-[color-mix(in_oklch,var(--chapter)_45%,transparent)] pl-2" : ""
+      }
       style={chapterId ? undefined : chapterStyle("var(--foreground)")}
     >
       {chapterId === null && pages.length > 0 ? (
@@ -69,10 +67,7 @@ export function PageGroup({
               className={cn(
                 "rounded-xs transition-[background-color,box-shadow,opacity]",
                 page.id === draggedPageId && "opacity-40",
-                draggedPageId &&
-                  dropTarget === pageDropKey &&
-                  page.id !== draggedPageId &&
-                  "ring-2 ring-primary/60",
+                draggedPageId && dropTarget === pageDropKey && page.id !== draggedPageId && "ring-2 ring-primary/60",
               )}
               onDragStart={(event) => onDragStart(event, page.id)}
               onDragEnd={onDragEnd}
@@ -99,7 +94,10 @@ export function PageGroup({
                 onClick={() => onSelect(page.id)}
                 title={t("sidebar.dragToMove")}
               >
-                <KindIcon className={cn("size-4 shrink-0", page.id === selectedPageId && "text-[var(--chapter)]")} aria-hidden />
+                <KindIcon
+                  className={cn("size-4 shrink-0", page.id === selectedPageId && "text-[var(--chapter)]")}
+                  aria-hidden
+                />
                 <span className="truncate">{page.label}</span>
                 {dirty && <span aria-hidden className="bg-status-warning size-2 shrink-0 rounded-full" />}
               </Button>
@@ -113,9 +111,7 @@ export function PageGroup({
             draggedPageId
               ? "mt-1 h-7 place-items-center border border-dashed border-border text-muted-foreground"
               : "h-0",
-            draggedPageId &&
-              dropTarget === endDropKey &&
-              "border-primary bg-primary/10 text-primary",
+            draggedPageId && dropTarget === endDropKey && "border-primary bg-primary/10 text-primary",
           )}
           onDragOver={(event) => {
             if (!draggedPageId) return;

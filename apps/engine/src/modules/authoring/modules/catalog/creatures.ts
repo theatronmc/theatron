@@ -1,0 +1,54 @@
+import { z } from "zod";
+import type { ModuleSpec } from "engine/modules/authoring/modules/module.ts";
+
+export const creatureModules: ModuleSpec[] = [
+  {
+    type: "mob-spawner",
+    label: "Mob spawner",
+    hint: "Spawns monsters in the area at intervals, up to a cap",
+    category: "creatures",
+    schemaVersion: 1,
+    requiredCapabilities: ["mob"],
+    targets: ["region"],
+    schema: z.object({
+      mob: z
+        .enum(["zombie", "skeleton", "spider", "creeper", "enderman", "witch", "slime", "blaze", "piglin"])
+        .default("zombie"),
+      maxAlive: z.number().int().min(1).max(200).default(10),
+      spawnIntervalSeconds: z.number().int().min(1).max(600).default(30),
+      onlyAtNight: z.boolean().default(false),
+      despawnOnExit: z.boolean().default(true),
+    }),
+  },
+  {
+    type: "animal-population",
+    label: "Animals",
+    hint: "Fills the area with peaceful grazing animals",
+    category: "creatures",
+    schemaVersion: 1,
+    requiredCapabilities: ["mob"],
+    targets: ["region"],
+    schema: z.object({
+      animal: z.enum(["cow", "sheep", "pig", "chicken", "horse", "wolf", "cat", "rabbit", "fox", "bee"]).default("cow"),
+      count: z.number().int().min(1).max(100).default(8),
+      canBreed: z.boolean().default(false),
+      roams: z.boolean().default(true),
+      despawnOnExit: z.boolean().default(true),
+    }),
+  },
+  {
+    type: "boss-encounter",
+    label: "Boss",
+    hint: "A boss with a health bar and a reward when defeated",
+    category: "creatures",
+    schemaVersion: 1,
+    requiredCapabilities: ["mob", "boss"],
+    targets: ["region"],
+    schema: z.object({
+      boss: z.enum(["custom", "ender_dragon", "wither", "elder_guardian", "warden"]).default("custom"),
+      healthMultiplier: z.number().min(0.1).max(100).default(1),
+      showBossBar: z.boolean().default(true),
+      rewardKey: z.string().max(120).nullable().default(null),
+    }),
+  },
+];

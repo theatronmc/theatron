@@ -5,10 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { flowBookHref } from "@/features/authoring-kernel/public";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import {
-  useServerActionBarPlacement,
-  useServerSave,
-} from "@/components/navigation/server-save-guard";
+import { useServerActionBarPlacement, useServerSave } from "@/components/navigation/server-save-guard";
 import { UnsupportedHistoryGuardNotice } from "@/components/layouts/server-action-bar";
 import { useFlowBookAuthoring } from "@/features/studio-flow/session/use-flow-book-authoring";
 import { FlowBookWorkspace } from "./flow-book-workspace";
@@ -19,7 +16,7 @@ import {
 
 const UNGROUPED_CHAPTER = "ungrouped";
 
-export function FlowBookScreen({ serverId }: { serverId: string }) {
+export function FlowBookScreen({ serverId }: Readonly<{ serverId: string }>) {
   const t = useTranslations("FlowBookScreen");
   const discardT = useTranslations("FlowBook.discard");
   const router = useRouter();
@@ -29,19 +26,15 @@ export function FlowBookScreen({ serverId }: { serverId: string }) {
   const requestedChapterId = searchParams.get("chapterId")?.trim() || undefined;
   const requestedNodeId = searchParams.get("nodeId")?.trim() || undefined;
   const [stagedPageId, setStagedPageId] = useState<string | null>(null);
-  const authoring = useFlowBookAuthoring(
-    serverId,
-    requestedPageId,
-    stagedPageId,
-  );
+  const authoring = useFlowBookAuthoring(serverId, requestedPageId, stagedPageId);
   const { session, state } = authoring;
-  const [pendingStoryResourcesByPage, setPendingStoryResourcesByPage] = useState<Record<string, PendingStoryResource[]>>({});
+  const [pendingStoryResourcesByPage, setPendingStoryResourcesByPage] = useState<
+    Record<string, PendingStoryResource[]>
+  >({});
   const activePageId = state.page?.pageId;
-  const pendingStoryResources = activePageId ? pendingStoryResourcesByPage[activePageId] ?? [] : [];
+  const pendingStoryResources = activePageId ? (pendingStoryResourcesByPage[activePageId] ?? []) : [];
   const hasPendingStoryResources = Object.values(pendingStoryResourcesByPage).some((resources) => resources.length > 0);
-  const [historyDestination, setHistoryDestination] = useState<{ pageId: string; nodeId?: string } | null>(
-    null,
-  );
+  const [historyDestination, setHistoryDestination] = useState<{ pageId: string; nodeId?: string } | null>(null);
   const localDestination = useRef<string | null>(null);
   const clearPendingStoryResources = useCallback((pageId?: string) => {
     if (!pageId) return;
@@ -52,20 +45,20 @@ export function FlowBookScreen({ serverId }: { serverId: string }) {
       return next;
     });
   }, []);
-  const stageStoryResource = useCallback((resource: PendingStoryResource) => {
-    if (!activePageId) return;
-    setPendingStoryResourcesByPage((current) => ({
-      ...current,
-      [activePageId]: [
-        ...(current[activePageId] ?? []).filter((entry) => entry.key !== resource.key),
-        resource,
-      ],
-    }));
-  }, [activePageId]);
+  const stageStoryResource = useCallback(
+    (resource: PendingStoryResource) => {
+      if (!activePageId) return;
+      setPendingStoryResourcesByPage((current) => ({
+        ...current,
+        [activePageId]: [...(current[activePageId] ?? []).filter((entry) => entry.key !== resource.key), resource],
+      }));
+    },
+    [activePageId],
+  );
   const save = useCallback(async () => {
     const previousPageIds = session.getState().snapshot?.book?.body.pages.map((page) => page.id) ?? [];
     const pageId = session.getState().page?.pageId;
-    const pending = pageId ? pendingStoryResourcesByPage[pageId] ?? [] : [];
+    const pending = pageId ? (pendingStoryResourcesByPage[pageId] ?? []) : [];
     await session.save(pending.map(pendingStoryResourceInput));
     const saved = session.getState();
     if (!saved.dirty && saved.lifecycle !== "conflicted") {
@@ -76,32 +69,40 @@ export function FlowBookScreen({ serverId }: { serverId: string }) {
     }
     setStagedPageId(null);
     const savedPageId = saved.page?.pageId;
-    if (saved.book && savedPageId)
-      router.replace(flowBookHref(pathname, saved.book, savedPageId, requestedNodeId));
+    if (saved.book && savedPageId) router.replace(flowBookHref(pathname, saved.book, savedPageId, requestedNodeId));
     else router.replace(pathname);
   }, [clearPendingStoryResources, pathname, pendingStoryResourcesByPage, router, session, requestedNodeId]);
   const reload = useCallback(async () => {
     const discardedPageId = session.getState().page?.pageId;
     const destination =
-      requestedPageId === stagedPageId
-        ? state.snapshot?.page?.body.pageId ?? null
+      requestedPageId !== undefined && requestedPageId === stagedPageId
+        ? (state.snapshot?.page?.body.pageId ?? null)
         : requestedPageId;
     await session.reload(destination);
     clearPendingStoryResources(discardedPageId);
     setStagedPageId(null);
     const loaded = session.getState();
     const loadedPageId = loaded.page?.pageId;
-    if (loaded.book && loadedPageId)
-      router.replace(flowBookHref(pathname, loaded.book, loadedPageId, requestedNodeId));
+    if (loaded.book && loadedPageId) router.replace(flowBookHref(pathname, loaded.book, loadedPageId, requestedNodeId));
     else router.replace(pathname);
-  }, [clearPendingStoryResources, pathname, requestedPageId, requestedNodeId, router, session, stagedPageId, state.snapshot]);
+  }, [
+    clearPendingStoryResources,
+    pathname,
+    requestedPageId,
+    requestedNodeId,
+    router,
+    session,
+    stagedPageId,
+    state.snapshot,
+  ]);
 
   useServerActionBarPlacement("inline");
   const saveBeforeExit = useCallback(async () => {
     await save();
     const currentPageId = session.getState().page?.pageId;
-    const hasOtherPendingResources = Object.entries(pendingStoryResourcesByPage)
-      .some(([pageId, resources]) => pageId !== currentPageId && resources.length > 0);
+    const hasOtherPendingResources = Object.entries(pendingStoryResourcesByPage).some(
+      ([pageId, resources]) => pageId !== currentPageId && resources.length > 0,
+    );
     if (session.getState().dirtyPageIds.length > 0 || hasOtherPendingResources) {
       throw new Error(t("otherPagesUnsaved"));
     }
@@ -109,10 +110,7 @@ export function FlowBookScreen({ serverId }: { serverId: string }) {
   const otherUnsavedPageIds = new Set([
     ...state.dirtyPageIds.filter((pageId) => pageId !== activePageId),
     ...Object.entries(pendingStoryResourcesByPage)
-      .filter(
-        ([pageId, resources]) =>
-          pageId !== activePageId && resources.length > 0,
-      )
+      .filter(([pageId, resources]) => pageId !== activePageId && resources.length > 0)
       .map(([pageId]) => pageId),
   ]);
   const otherUnsavedPageCount = otherUnsavedPageIds.size;
@@ -163,15 +161,9 @@ export function FlowBookScreen({ serverId }: { serverId: string }) {
     }
     const canonical = flowBookHref(pathname, state.book, activePageId, requestedNodeId);
     const current = `${pathname}?${searchParams.toString()}`;
-    const selected = state.book.pages.find(
-      (entry) => entry.id === activePageId,
-    );
+    const selected = state.book.pages.find((entry) => entry.id === activePageId);
     const chapter = selected?.chapterId ?? UNGROUPED_CHAPTER;
-    if (
-      current !== canonical &&
-      (!requestedPageId || requestedChapterId !== chapter)
-    )
-      router.replace(canonical);
+    if (current !== canonical && (!requestedPageId || requestedChapterId !== chapter)) router.replace(canonical);
   }, [
     pathname,
     requestedChapterId,
@@ -187,21 +179,13 @@ export function FlowBookScreen({ serverId }: { serverId: string }) {
   if (!historyGuardSupported) return <UnsupportedHistoryGuardNotice />;
   if (authoring.selectionError) {
     return (
-      <div
-        role="alert"
-        className="text-destructive-text grid min-h-80 place-items-center p-6 text-sm"
-      >
+      <div role="alert" className="text-destructive-text grid min-h-80 place-items-center p-6 text-sm">
         {t("pageNotFound")}
       </div>
     );
   }
-  if (
-    authoring.loadingSelection ||
-    (authoring.loading && state.lifecycle === "initial")
-  ) {
-    return (
-      <p className="text-muted-foreground p-6 text-sm">{t("loadingPage")}</p>
-    );
+  if (authoring.loadingSelection || (authoring.loading && state.lifecycle === "initial")) {
+    return <p className="text-muted-foreground p-6 text-sm">{t("loadingPage")}</p>;
   }
   if (authoring.loadError) {
     return (
@@ -232,12 +216,17 @@ export function FlowBookScreen({ serverId }: { serverId: string }) {
         description={t("historyDiscardDescription")}
         confirmLabel={discardT("confirm")}
         showCancel={false}
-        alternateAction={state.dirtyUnit === "page" ? {
-          label: discardT("keepDraft"),
-          onClick: async () => {
-            if (historyDestination) await selectPage(historyDestination.pageId, { nodeId: historyDestination.nodeId });
-          },
-        } : undefined}
+        alternateAction={
+          state.dirtyUnit === "page"
+            ? {
+                label: discardT("keepDraft"),
+                onClick: async () => {
+                  if (historyDestination)
+                    await selectPage(historyDestination.pageId, { nodeId: historyDestination.nodeId });
+                },
+              }
+            : undefined
+        }
         onConfirm={async () => {
           const destination = historyDestination;
           setHistoryDestination(null);

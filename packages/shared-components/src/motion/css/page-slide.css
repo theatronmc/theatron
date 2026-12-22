@@ -29,9 +29,9 @@
   transform: translateX(calc(var(--t-page-dir) * var(--page-slide-distance) * var(--page-exit-enabled)));
   filter: blur(calc(var(--page-blur) * var(--page-exit-enabled)));
   transition:
-    opacity   var(--page-fade-dur)  var(--page-fade-ease),
+    opacity var(--page-fade-dur) var(--page-fade-ease),
     transform var(--page-slide-dur) var(--page-slide-ease),
-    filter    var(--page-slide-dur) var(--page-slide-ease);
+    filter var(--page-slide-dur) var(--page-slide-ease);
 }
 /* Only a page that is on its way in or out is promoted; the resting page carries no transform,
    no filter and no will-change (each would make a containing block / stacking context). */
@@ -51,5 +51,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .t-page-slide > .t-page { transition: none !important; }
+  .t-page-slide > .t-page {
+    transition: none !important;
+  }
 }

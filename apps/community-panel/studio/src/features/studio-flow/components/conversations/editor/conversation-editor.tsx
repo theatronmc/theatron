@@ -12,7 +12,10 @@ import { FlowCanvasMiniMap, FlowCanvasToolDock } from "@/features/studio-flow/co
 import type { StoryAuthoringResource } from "@/features/studio-flow/components/story/story-authoring-model";
 import { ConversationGraphNode } from "@/features/studio-flow/components/conversations/editor/nodes/conversation-graph-node";
 import { InsertReplyNode, LinearCreateNode, MessageCreateNode } from "./nodes/conversation-create-nodes";
-import { conversationEdgeOptions, type ConversationNodeData } from "@/features/studio-flow/components/conversations/editor/conversation-graph-model";
+import {
+  conversationEdgeOptions,
+  type ConversationNodeData,
+} from "@/features/studio-flow/components/conversations/editor/conversation-graph-model";
 import type { ConversationEditorProps } from "@/features/studio-flow/components/conversations/editor/conversation-editor-props";
 import { useConversationControlState } from "@/features/studio-flow/components/conversations/editor/use-conversation-control-state";
 import { useConversationEditing } from "@/features/studio-flow/components/conversations/editor/use-conversation-editing";
@@ -30,12 +33,21 @@ const nodeTypes = {
 const EMPTY_DESTINATIONS: FlowDestinationOption[] = [];
 const EMPTY_STORY_RESOURCES: StoryAuthoringResource[] = [];
 
+const MINIMAP_KIND_COLORS: Partial<Record<string, string>> = {
+  message: "var(--primary)",
+  reply: "var(--status-online)",
+};
+
 function hasDraggedFiles(event: DragEvent): boolean {
   return Array.from(event.dataTransfer.types).includes("Files");
 }
 
-export function EmbeddedConversationEditor(props: ConversationEditorProps) {
-  return <ReactFlowProvider><ConversationEditor {...props} /></ReactFlowProvider>;
+export function EmbeddedConversationEditor(props: Readonly<ConversationEditorProps>) {
+  return (
+    <ReactFlowProvider>
+      <ConversationEditor {...props} />
+    </ReactFlowProvider>
+  );
 }
 
 export function ConversationEditor({
@@ -48,46 +60,93 @@ export function ConversationEditor({
   onRequestStoryResource,
   onChange,
   onImportFile,
-}: ConversationEditorProps) {
+}: Readonly<ConversationEditorProps>) {
   const {
-    t, actions, conditions, placeholderChips, conversation, editingId, setEditingId, selectedId,
-    setSelectedId, pendingDeleteId, setPendingDeleteId, pendingActionSourceId, setPendingActionSourceId,
-    dragDepth, setDragDepth, reactFlow, setReactFlow, canvasRef, play,
+    t,
+    actions,
+    conditions,
+    placeholderChips,
+    conversation,
+    editingId,
+    setEditingId,
+    selectedId,
+    setSelectedId,
+    pendingDeleteId,
+    setPendingDeleteId,
+    pendingActionSourceId,
+    setPendingActionSourceId,
+    dragDepth,
+    setDragDepth,
+    reactFlow,
+    setReactFlow,
+    canvasRef,
+    play,
   } = useConversationControlState({
     authoredConversation,
   });
 
   const {
-    addMessageBelowMessage, addReply, insertReply, addMessage, addAction, openActionPicker,
-    requestDeleteNode, confirmDeleteNode,
+    addMessageBelowMessage,
+    addReply,
+    insertReply,
+    addMessage,
+    addAction,
+    openActionPicker,
+    requestDeleteNode,
+    confirmDeleteNode,
   } = useConversationEditing({
-    conversation, onChange, setSelectedId, setEditingId, setPendingActionSourceId, setPendingDeleteId,
+    conversation,
+    onChange,
+    setSelectedId,
+    setEditingId,
+    setPendingActionSourceId,
+    setPendingDeleteId,
     pendingDeleteId,
   });
 
-  const {
-    nodes, edges,
-  } = useConversationGraph({
-    conversation, selectedId, npcName, npcHead, destinations, storyResources, t, actions, conditions,
-    addMessageBelowMessage, addReply, insertReply, addMessage, openActionPicker, requestDeleteNode,
+  const { nodes, edges } = useConversationGraph({
+    conversation,
+    selectedId,
+    npcName,
+    npcHead,
+    destinations,
+    storyResources,
+    t,
+    actions,
+    conditions,
+    addMessageBelowMessage,
+    addReply,
+    insertReply,
+    addMessage,
+    openActionPicker,
+    requestDeleteNode,
   });
 
-  const {
-    closeEditor, navigate,
-  } = useConversationNavigation({
-    nodes, setSelectedId, reactFlow, editingId, setEditingId, selectedId, conversation,
+  const { closeEditor, navigate } = useConversationNavigation({
+    nodes,
+    setSelectedId,
+    reactFlow,
+    editingId,
+    setEditingId,
+    selectedId,
+    conversation,
   });
 
   const replyFieldRef = useRef<HTMLTextAreaElement>(null);
   const draftIssues = validateConversationDraft(conversation).issues;
   const editingNode = conversation.nodes.find((node) => node.id === editingId) ?? null;
   const pendingDeleteNode = conversation.nodes.find((node) => node.id === pendingDeleteId) ?? null;
+  let deleteTitle = t("deleteReplyTitle");
+  if (pendingDeleteNode?.kind === "message") deleteTitle = t("deleteMessageTitle");
+  else if (pendingDeleteNode?.kind === "action") deleteTitle = t("deleteActionTitle");
   const isDraggingFile = dragDepth > 0;
 
   return (
     <div
       ref={canvasRef}
-      className="bg-surface relative min-h-0 flex-1 overflow-hidden outline-none focus-visible:outline-none"
+      className="bg-surface relative min-h-0 flex-1 overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
+      role="application"
+      aria-label={t("canvas")}
       tabIndex={0}
       onDragEnter={(event) => {
         if (!hasDraggedFiles(event)) return;
@@ -155,7 +214,7 @@ export function ConversationEditor({
           nodeColor={(node) => {
             if (node.type !== "conversation") return "transparent";
             const kind = (node.data as unknown as ConversationNodeData).node.kind;
-            return kind === "message" ? "var(--primary)" : kind === "reply" ? "var(--status-online)" : "var(--border-strong)";
+            return MINIMAP_KIND_COLORS[kind] ?? "var(--border-strong)";
           }}
         />
         <FlowCanvasToolDock keyboardHint={t("keyboardHint")} />
@@ -217,7 +276,7 @@ export function ConversationEditor({
         onOpenChange={(open) => {
           if (!open) setPendingDeleteId(null);
         }}
-        title={pendingDeleteNode?.kind === "message" ? t("deleteMessageTitle") : pendingDeleteNode?.kind === "action" ? t("deleteActionTitle") : t("deleteReplyTitle")}
+        title={deleteTitle}
         description={t("deleteDescription")}
         confirmLabel={t("delete")}
         onConfirm={confirmDeleteNode}

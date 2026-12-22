@@ -14,7 +14,8 @@ import {
   conversationProjectionToSnapshot,
   conversationSaveInput,
 } from "@/features/studio-flow/codec/conversation-projection";
-import { createConversationAuthoringSession } from "./conversation-authoring-session";
+import { useLatest } from "@/hooks/use-latest";
+import { conversationScopeKey, createConversationAuthoringSession } from "./conversation-authoring-session";
 
 export function useConversationAuthoring(serverId: string, conversationId: string, worldKey = "world") {
   const composition = useServerComposition(serverId);
@@ -25,37 +26,42 @@ export function useConversationAuthoring(serverId: string, conversationId: strin
     enabled: !!compositionId && projectionNotFound,
   });
   const saveUnit = useSaveCompositionUnit();
-  const scopeKey = `${serverId}:${conversationId}`;
-  const session = useMemo(() => createConversationAuthoringSession({
-    scopeKey,
-    adapter: {
-      load: async () => {
-        const result = await projection.refetch();
-        if (!result.isSuccess || !result.data) {
-          throw result.error ?? new Error("Dialogue not found.");
-        }
-        return conversationProjectionToSnapshot(result.data);
-      },
-      save: async (draft, baseline) => {
-        await saveUnit.mutateAsync({
-          compositionId: baseline.compositionId,
-          input: conversationSaveInput(baseline, draft),
-        });
-        const refreshed = await projection.refetch();
-        if (refreshed.isSuccess && refreshed.data) {
-          return conversationProjectionToSnapshot(refreshed.data);
-        }
-        return {
-          ...baseline,
-          conversation: structuredClone(draft),
-          component: baseline.component
-            ? { ...baseline.component, lockVersion: baseline.component.lockVersion + 1 }
-            : null,
-          saveIdentityAvailable: baseline.component !== null,
-        };
-      },
-    },
-  }), [scopeKey, compositionId]);
+  const scopeKey = conversationScopeKey(serverId, compositionId, conversationId);
+  const operations = useLatest({ projection, saveUnit });
+  const session = useMemo(
+    () =>
+      createConversationAuthoringSession({
+        scopeKey,
+        adapter: {
+          load: async () => {
+            const result = await operations.current.projection.refetch();
+            if (!result.isSuccess || !result.data) {
+              throw result.error ?? new Error("Dialogue not found.");
+            }
+            return conversationProjectionToSnapshot(result.data);
+          },
+          save: async (draft, baseline) => {
+            await operations.current.saveUnit.mutateAsync({
+              compositionId: baseline.compositionId,
+              input: conversationSaveInput(baseline, draft),
+            });
+            const refreshed = await operations.current.projection.refetch();
+            if (refreshed.isSuccess && refreshed.data) {
+              return conversationProjectionToSnapshot(refreshed.data);
+            }
+            return {
+              ...baseline,
+              conversation: structuredClone(draft),
+              component: baseline.component
+                ? { ...baseline.component, lockVersion: baseline.component.lockVersion + 1 }
+                : null,
+              saveIdentityAvailable: baseline.component !== null,
+            };
+          },
+        },
+      }),
+    [scopeKey, operations],
+  );
   const state = useSyncExternalStore(session.subscribe, session.getState, session.getState);
 
   useEffect(() => {
@@ -70,9 +76,12 @@ export function useConversationAuthoring(serverId: string, conversationId: strin
     }
   }, [recoveryContext.data, session]);
 
-  const recover = useCallback((draft: ConversationDefinition) => {
-    if (compositionId) session.recover(draft, compositionId);
-  }, [compositionId, session]);
+  const recover = useCallback(
+    (draft: ConversationDefinition) => {
+      if (compositionId) session.recover(draft, compositionId);
+    },
+    [compositionId, session],
+  );
 
   return {
     conversation: state.conversation,

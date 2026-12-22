@@ -1,18 +1,12 @@
 "use client";
 
+import { RawImage } from "./raw-image";
 import * as React from "react";
 import { Check, ChevronsUpDown, LoaderCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
 
 import { cn } from "@/components/ui/utils";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "./command";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "./command";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 
 export interface ComboboxItem {
@@ -29,9 +23,7 @@ export function comboboxOptionLabel(item: ComboboxItem): string {
 }
 
 export function toggleComboboxValue(values: string[], value: string): string[] {
-  return values.includes(value)
-    ? values.filter((item) => item !== value)
-    : [...values, value];
+  return values.includes(value) ? values.filter((item) => item !== value) : [...values, value];
 }
 
 export function selectedComboboxItems(items: ComboboxItem[], values: string[]): ComboboxItem[] {
@@ -58,8 +50,11 @@ export function shouldRequestRemoteComboboxSearch(search: string, minSearchLengt
 }
 
 export const COMBOBOX_POPOVER_PROPS = { modal: true } as const;
+
+/** @public */
 export const MULTI_COMBOBOX_POPOVER_PROPS = COMBOBOX_POPOVER_PROPS;
-export const COMBOBOX_TRIGGER_CLASS = "bg-surface-raised data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:ring-ring/50 aria-invalid:shadow-[inset_0_0_0_2px_var(--destructive)] aria-invalid:ring-destructive/50 flex h-control-md w-full min-w-0 items-center justify-between gap-2 rounded-full border-0 px-4 py-2 text-sm whitespace-nowrap transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50";
+export const COMBOBOX_TRIGGER_CLASS =
+  "bg-surface-raised data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:ring-ring/50 aria-invalid:shadow-[inset_0_0_0_2px_var(--destructive)] aria-invalid:ring-destructive/50 flex h-control-md w-full min-w-0 items-center justify-between gap-2 rounded-full border-0 px-4 py-2 text-sm whitespace-nowrap transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50";
 
 interface ComboboxProps {
   items: ComboboxItem[];
@@ -111,7 +106,7 @@ export function Combobox({
   onOpenChange,
   errorMessage,
   onRetry,
-}: ComboboxProps) {
+}: Readonly<ComboboxProps>) {
   const t = useTranslations("UiCombobox");
   const placeholder = placeholderProp ?? t("select");
   const searchPlaceholder = searchPlaceholderProp ?? t("search");
@@ -121,14 +116,9 @@ export function Combobox({
   const [searchQuery, setSearchQuery] = React.useState("");
   const debounceRef = React.useRef<ReturnType<typeof setTimeout>>(null);
   const triggerRef = React.useRef<HTMLButtonElement>(null);
-  const [popoverWidth, setPopoverWidth] = React.useState<number | undefined>(
-    undefined,
-  );
+  const [popoverWidth, setPopoverWidth] = React.useState<number | undefined>(undefined);
 
-  const selectedItem = React.useMemo(
-    () => items.find((item) => item.value === value),
-    [items, value],
-  );
+  const selectedItem = React.useMemo(() => items.find((item) => item.value === value), [items, value]);
 
   const filteredItems = React.useMemo(() => {
     if (onSearchChange) {
@@ -161,14 +151,7 @@ export function Combobox({
         item.value.toLowerCase().includes(query) ||
         (item.keywords ?? []).some((keyword) => keyword.toLowerCase().includes(query)),
     );
-  }, [
-    items,
-    searchQuery,
-    minSearchLength,
-    value,
-    selectedItem,
-    onSearchChange,
-  ]);
+  }, [items, searchQuery, minSearchLength, value, selectedItem, onSearchChange]);
 
   React.useEffect(() => {
     if (debounceRef.current) {
@@ -199,6 +182,8 @@ export function Combobox({
     }
   }, [open]);
 
+  const listId = React.useId();
+
   function handleSelect(currentValue: string) {
     const newValue = currentValue === value ? "" : currentValue;
     onValueChange?.(newValue);
@@ -207,10 +192,7 @@ export function Combobox({
   }
 
   const customValue = searchQuery.trim();
-  const groupedItems = React.useMemo(
-    () => groupComboboxItems(filteredItems),
-    [filteredItems],
-  );
+  const groupedItems = React.useMemo(() => groupComboboxItems(filteredItems), [filteredItems]);
   const showCustomItem =
     allowCustom &&
     customValue.length > 0 &&
@@ -220,11 +202,18 @@ export function Combobox({
         item.label.toLowerCase() === customValue.toLowerCase(),
     );
 
+  const emptyContent = (): React.ReactNode => {
+    if (errorMessage) return null;
+    if (loading) return t("loading");
+    if (showCustomItem) return null;
+    return searchQuery.length >= minSearchLength ? emptyMessage : t("typeAtLeast", { count: minSearchLength });
+  };
+
   function defaultRenderItem(item: ComboboxItem) {
     return (
       <div className="flex items-center gap-2 flex-1 min-w-0">
         {item.textureUrl && (
-          <img
+          <RawImage
             src={item.textureUrl}
             alt={item.label}
             className="w-6 h-6 object-contain"
@@ -232,20 +221,22 @@ export function Combobox({
           />
         )}
         <div className="flex-1 min-w-0">
-          <div className="font-medium text-sm truncate">
-            {comboboxOptionLabel(item)}
-          </div>
+          <div className="font-medium text-sm truncate">{comboboxOptionLabel(item)}</div>
         </div>
       </div>
     );
   }
 
   return (
-    <Popover {...COMBOBOX_POPOVER_PROPS} open={open} onOpenChange={(nextOpen) => {
-      setOpen(nextOpen);
-      onOpenChange?.(nextOpen);
-      if (!nextOpen) setSearchQuery("");
-    }}>
+    <Popover
+      {...COMBOBOX_POPOVER_PROPS}
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        onOpenChange?.(nextOpen);
+        if (!nextOpen) setSearchQuery("");
+      }}
+    >
       <PopoverTrigger asChild>
         <button
           ref={triggerRef}
@@ -253,54 +244,40 @@ export function Combobox({
           role="combobox"
           aria-label={ariaLabel}
           aria-expanded={open}
+          aria-controls={open ? listId : undefined}
           disabled={disabled}
-          className={cn(
-            COMBOBOX_TRIGGER_CLASS,
-            className,
-          )}
+          className={cn(COMBOBOX_TRIGGER_CLASS, className)}
         >
           <div className="flex items-center gap-2 flex-1 min-w-0">
-            {selectedItem && renderSelectedItem ? renderSelectedItem(selectedItem) : <>{selectedItem?.textureUrl && (
-              <img
-                src={selectedItem.textureUrl}
-                alt={selectedItem.label}
-                className="w-4 h-4 object-contain"
-                style={{ imageRendering: "pixelated" }}
-              />
+            {selectedItem && renderSelectedItem ? (
+              renderSelectedItem(selectedItem)
+            ) : (
+              <>
+                {selectedItem?.textureUrl && (
+                  <RawImage
+                    src={selectedItem.textureUrl}
+                    alt={selectedItem.label}
+                    className="w-4 h-4 object-contain"
+                    style={{ imageRendering: "pixelated" }}
+                  />
+                )}
+                <span className="truncate">{selectedItem ? selectedItem.label : placeholder}</span>
+              </>
             )}
-            <span className="truncate">
-              {selectedItem ? selectedItem.label : placeholder}
-            </span></>}
           </div>
           <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
         </button>
       </PopoverTrigger>
       <PopoverContent
+        id={listId}
         className="glass z-[120] rounded-md border-0 p-2 shadow-float"
         align="start"
         style={{ width: popoverWidth ? `${popoverWidth}px` : undefined }}
       >
-        <Command
-          shouldFilter={!onSearchChange}
-          className="rounded-sm bg-transparent"
-        >
-          <CommandInput
-            placeholder={searchPlaceholder}
-            value={searchQuery}
-            onValueChange={setSearchQuery}
-          />
+        <Command shouldFilter={!onSearchChange} className="rounded-sm bg-transparent">
+          <CommandInput placeholder={searchPlaceholder} value={searchQuery} onValueChange={setSearchQuery} />
           <CommandList className="overscroll-contain">
-            <CommandEmpty>
-              {errorMessage
-                ? null
-                : loading
-                ? t("loading")
-                : showCustomItem
-                ? null
-                : searchQuery.length >= minSearchLength
-                  ? emptyMessage
-                  : t("typeAtLeast", { count: minSearchLength })}
-            </CommandEmpty>
+            <CommandEmpty>{emptyContent()}</CommandEmpty>
             {groupedItems.map(([group, groupItems]) => (
               <CommandGroup key={group ?? "ungrouped"} heading={group ?? undefined}>
                 {groupItems.map((item) => (
@@ -312,12 +289,7 @@ export function Combobox({
                     className="rounded-sm data-[selected=true]:text-foreground"
                   >
                     {renderItem ? renderItem(item) : defaultRenderItem(item)}
-                    <Check
-                      className={cn(
-                        "ml-auto h-4 w-4",
-                        value === item.value ? "opacity-100" : "opacity-0",
-                      )}
-                    />
+                    <Check className={cn("ml-auto h-4 w-4", value === item.value ? "opacity-100" : "opacity-0")} />
                   </CommandItem>
                 ))}
               </CommandGroup>
@@ -333,9 +305,7 @@ export function Combobox({
                   }}
                   className="rounded-sm data-[selected=true]:text-foreground"
                 >
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                    {customItemLabel(customValue)}
-                  </span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{customItemLabel(customValue)}</span>
                 </CommandItem>
               ) : null}
             </CommandGroup>
@@ -393,17 +363,14 @@ export function MultiCombobox({
   disabled = false,
   className,
   ariaLabel,
-}: MultiComboboxProps) {
+}: Readonly<MultiComboboxProps>) {
   const t = useTranslations("UiCombobox");
   const placeholder = placeholderProp ?? t("select");
   const searchPlaceholder = searchPlaceholderProp ?? t("search");
   const emptyMessage = emptyMessageProp ?? t("empty");
   const [open, setOpen] = React.useState(false);
   const [searchQuery, setSearchQuery] = React.useState("");
-  const selectedItems = React.useMemo(
-    () => selectedComboboxItems(items, values),
-    [items, values],
-  );
+  const selectedItems = React.useMemo(() => selectedComboboxItems(items, values), [items, values]);
   const filteredItems = React.useMemo(() => {
     const query = searchQuery.trim().toLowerCase();
     if (!query) return items;
@@ -421,16 +388,17 @@ export function MultiCombobox({
     }
     return [...groups.entries()];
   }, [filteredItems]);
-  const summary =
-    selectedItems.length === 0
-      ? placeholder
-      : selectedItems.length === 1
-        ? selectedItems[0]?.label
-        : t("selectedCount", { count: selectedItems.length });
+  const listId = React.useId();
+  const selectedSummary = () => {
+    if (selectedItems.length === 0) return placeholder;
+    if (selectedItems.length === 1) return selectedItems[0]?.label;
+    return t("selectedCount", { count: selectedItems.length });
+  };
+  const summary = selectedSummary();
 
   return (
     <Popover
-      {...MULTI_COMBOBOX_POPOVER_PROPS}
+      {...COMBOBOX_POPOVER_PROPS}
       open={open}
       onOpenChange={(next) => {
         setOpen(next);
@@ -443,17 +411,12 @@ export function MultiCombobox({
           role="combobox"
           aria-label={ariaLabel}
           aria-expanded={open}
+          aria-controls={open ? listId : undefined}
           disabled={disabled}
-          className={cn(
-            COMBOBOX_TRIGGER_CLASS,
-            className,
-          )}
+          className={cn(COMBOBOX_TRIGGER_CLASS, className)}
         >
           <span
-            className={cn(
-              "min-w-0 flex-1 truncate text-left",
-              selectedItems.length === 0 && "text-muted-foreground",
-            )}
+            className={cn("min-w-0 flex-1 truncate text-left", selectedItems.length === 0 && "text-muted-foreground")}
           >
             {summary}
           </span>
@@ -461,15 +424,12 @@ export function MultiCombobox({
         </button>
       </PopoverTrigger>
       <PopoverContent
+        id={listId}
         align="start"
         className="glass z-[120] w-[var(--radix-popover-trigger-width)] rounded-md border-0 p-2 shadow-float"
       >
         <Command shouldFilter={false} className="rounded-sm bg-transparent">
-          <CommandInput
-            placeholder={searchPlaceholder}
-            value={searchQuery}
-            onValueChange={setSearchQuery}
-          />
+          <CommandInput placeholder={searchPlaceholder} value={searchQuery} onValueChange={setSearchQuery} />
           <CommandList aria-multiselectable="true">
             <CommandEmpty>{emptyMessage}</CommandEmpty>
             {groupedItems.map(([group, groupItems]) => (
@@ -480,21 +440,12 @@ export function MultiCombobox({
                     <CommandItem
                       key={`${group}:${item.value}`}
                       value={`${group} ${item.label} ${item.value}`}
-                      onSelect={() =>
-                        onValuesChange(toggleComboboxValue(values, item.value))
-                      }
+                      onSelect={() => onValuesChange(toggleComboboxValue(values, item.value))}
                       aria-selected={selected}
                       className="rounded-sm data-[selected=true]:text-foreground"
                     >
-                      <span className="min-w-0 flex-1 truncate text-sm">
-                        {item.label}
-                      </span>
-                      <Check
-                        className={cn(
-                          "size-4 shrink-0",
-                          selected ? "opacity-100" : "opacity-0",
-                        )}
-                      />
+                      <span className="min-w-0 flex-1 truncate text-sm">{item.label}</span>
+                      <Check className={cn("size-4 shrink-0", selected ? "opacity-100" : "opacity-0")} />
                     </CommandItem>
                   );
                 })}

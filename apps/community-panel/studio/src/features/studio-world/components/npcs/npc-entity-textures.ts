@@ -96,7 +96,8 @@ import tex_entity_zombie_zombie from "mc-assets/dist/other-textures/latest/entit
 
 type TextureAsset = string | { src: string };
 
-const TRANSPARENT_ENTITY_TEXTURE = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADElEQVR42mP8z8BQDwAFgwJ/lmM8kgAAAABJRU5ErkJggg==";
+const TRANSPARENT_ENTITY_TEXTURE =
+  "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADElEQVR42mP8z8BQDwAFgwJ/lmM8kgAAAABJRU5ErkJggg==";
 
 const MC_ASSET_TEXTURES: Partial<Record<string, TextureAsset>> = {
   "textures/entity/bear/polarbear": tex_entity_bear_polarbear,
@@ -208,7 +209,9 @@ function resolveEntityTexture(texture: unknown): string {
 }
 
 export function npcEntityTextureOverrides(modelKey: NamespacedKey): Record<string, string> | undefined {
-  const definition = (entities as Record<string, { textures?: Record<string, unknown> } | undefined>)[entityName(modelKey)];
+  const definition = (entities as Record<string, { textures?: Record<string, unknown> } | undefined>)[
+    entityName(modelKey)
+  ];
   if (!definition?.textures) return undefined;
 
   return Object.fromEntries(

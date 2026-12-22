@@ -8,24 +8,30 @@ import type { useMapKeyboard } from "@/features/studio-world/components/world-ma
 import type { WorldMapWorkspaceProps } from "@/features/studio-world/components/world-map/editor/editor-model";
 
 export function usePlayerTeleportDrag({
-  viewport, cancelAnim, setModerateKey, setPlayerDrag, playerDrag, livePresenceStore, selectedWorldKey,
-  setPendingTeleport, pendingTeleport, tTeleport, serverId,
-}: Pick<ReturnType<typeof useMapToolState>,
-    | "viewport"
-    | "setModerateKey"
-    | "setPlayerDrag"
-    | "playerDrag"
-    | "livePresenceStore"
-    | "setPendingTeleport"
-    | "pendingTeleport"
-    | "tTeleport"
-  > & Pick<ReturnType<typeof useMapKeyboard>,
-    | "cancelAnim"
-  > & Pick<WorldMapWorkspaceProps,
-    | "selectedWorldKey"
-    | "serverId"
-  >) {
-
+  viewport,
+  cancelAnim,
+  setModerateKey,
+  setPlayerDrag,
+  playerDrag,
+  livePresenceStore,
+  selectedWorldKey,
+  setPendingTeleport,
+  pendingTeleport,
+  tTeleport,
+  serverId,
+}: Pick<
+  ReturnType<typeof useMapToolState>,
+  | "viewport"
+  | "setModerateKey"
+  | "setPlayerDrag"
+  | "playerDrag"
+  | "livePresenceStore"
+  | "setPendingTeleport"
+  | "pendingTeleport"
+  | "tTeleport"
+> &
+  Pick<ReturnType<typeof useMapKeyboard>, "cancelAnim"> &
+  Pick<WorldMapWorkspaceProps, "selectedWorldKey" | "serverId">) {
   const teleport = useDispatchIntent();
 
   const startPlayerDrag = useCallback(
@@ -38,9 +44,12 @@ export function usePlayerTeleportDrag({
     [cancelAnim, viewport, setModerateKey, setPlayerDrag],
   );
 
-  const movePlayerDrag = useCallback((world: { x: number; z: number }) => {
-    setPlayerDrag((d) => (d ? { ...d, x: world.x, z: world.z } : d));
-  }, [setPlayerDrag]);
+  const movePlayerDrag = useCallback(
+    (world: { x: number; z: number }) => {
+      setPlayerDrag((d) => (d ? { ...d, x: world.x, z: world.z } : d));
+    },
+    [setPlayerDrag],
+  );
 
   const cancelPlayerDrag = useCallback(() => setPlayerDrag(null), [setPlayerDrag]);
 
@@ -48,15 +57,13 @@ export function usePlayerTeleportDrag({
     const d = playerDrag;
     setPlayerDrag(null);
     if (!d) return;
-    const player = livePresenceStore
-      .getState()
-      .players.find(
-        (candidate) =>
-          (!selectedWorldKey || candidate.world === selectedWorldKey) &&
-          playerKey(candidate) === d.key,
-      ) ?? null;
-    if (player)
-      setPendingTeleport({ key: d.key, player, x: d.x, z: d.z, sent: false });
+    const player =
+      livePresenceStore
+        .getState()
+        .players.find(
+          (candidate) => (!selectedWorldKey || candidate.world === selectedWorldKey) && playerKey(candidate) === d.key,
+        ) ?? null;
+    if (player) setPendingTeleport({ key: d.key, player, x: d.x, z: d.z, sent: false });
   }, [livePresenceStore, playerDrag, selectedWorldKey, setPendingTeleport, setPlayerDrag]);
 
   const cancelTeleport = useCallback(() => setPendingTeleport(null), [setPendingTeleport]);
@@ -104,15 +111,17 @@ export function usePlayerTeleportDrag({
   const pendingSentKey = pendingTeleport?.sent ? pendingTeleport.key : null;
   useEffect(() => {
     if (!pendingSentKey) return;
-    const timer = setTimeout(
-      () => setPendingTeleport((p) => (p?.key === pendingSentKey ? null : p)),
-      8000,
-    );
+    const timer = setTimeout(() => setPendingTeleport((p) => (p?.key === pendingSentKey ? null : p)), 8000);
     return () => clearTimeout(timer);
   }, [pendingSentKey, setPendingTeleport]);
 
   return {
-    teleport, startPlayerDrag, movePlayerDrag, cancelPlayerDrag, dropPlayerDrag, cancelTeleport,
+    teleport,
+    startPlayerDrag,
+    movePlayerDrag,
+    cancelPlayerDrag,
+    dropPlayerDrag,
+    cancelTeleport,
     confirmTeleport,
   };
 }

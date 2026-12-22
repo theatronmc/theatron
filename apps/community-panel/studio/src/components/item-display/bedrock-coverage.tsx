@@ -32,27 +32,28 @@ export const BEDROCK_COVERAGE_COPY: Record<BedrockCoverageLevel, { mark: ReactNo
 };
 
 export function draftBedrockCoverage(item: BedrockCoverageItem, modelFiles: readonly unknown[]): BedrockCoverage {
-  return bedrockCoverage(item, modelFiles.flatMap((file) => {
-    const model = normalizeItemModel(file, "theatron:preview");
-    return model ? [model] : [];
-  }));
+  return bedrockCoverage(
+    item,
+    modelFiles.flatMap((file) => {
+      const model = normalizeItemModel(file, "theatron:preview");
+      return model ? [model] : [];
+    }),
+  );
 }
 
-/** The saved variant models a Bedrock player holds; the editors load them beside the base model being edited. */
 export function heldVariantModelHashes(body: Pick<ItemDraftBody, "presentation" | "assets">): string[] {
-  return bedrockHeldModelBindings(body).filter((binding) => binding.id !== "model").map((binding) => binding.sha256 ?? binding.assetId);
+  return bedrockHeldModelBindings(body)
+    .filter((binding) => binding.id !== "model")
+    .map((binding) => binding.sha256 ?? binding.assetId);
 }
 
-/**
- * The badge, green, yellow or red by level. With differences it is the trigger of what they are:
- * hovered, focused from the keyboard or tapped, it lists them. Nothing opens in place, so a dialog
- * holding it never changes height.
- */
-export function BedrockCoverageBadge({ coverage, className: sizing }: {
+export function BedrockCoverageBadge({
+  coverage,
+  className: sizing,
+}: Readonly<{
   coverage: BedrockCoverage;
-  /** Its size beside other tags, e.g. a catalogue card's rarity. */
   className?: string;
-}) {
+}>) {
   const t = useTranslations("BedrockCoverage");
   const copy = BEDROCK_COVERAGE_COPY[coverage.level];
   const meaning = t(coverage.level);
@@ -67,7 +68,7 @@ export function BedrockCoverageBadge({ coverage, className: sizing }: {
   return <BedrockDifferences coverage={coverage} className={className} />;
 }
 
-function BedrockDifferences({ coverage, className }: { coverage: BedrockCoverage; className: string }) {
+function BedrockDifferences({ coverage, className }: Readonly<{ coverage: BedrockCoverage; className: string }>) {
   const t = useTranslations("BedrockCoverage");
   const [open, setOpen] = useState(false);
   const copy = BEDROCK_COVERAGE_COPY[coverage.level];
@@ -77,7 +78,6 @@ function BedrockDifferences({ coverage, className }: { coverage: BedrockCoverage
       <TooltipTrigger
         type="button"
         aria-label={t("aria", { meaning })}
-        // Above a card's stretched link, so it can be hovered and tapped there.
         className={cn(className, "relative z-10 cursor-help")}
         // A touch has no hover: the tap opens it (Radix's own click would close it).
         onClick={(event) => {
@@ -99,7 +99,9 @@ function BedrockDifferences({ coverage, className }: { coverage: BedrockCoverage
       >
         <p className="font-medium">{meaning}</p>
         <ul aria-label={t("differences")} className="mt-1 list-disc space-y-0.5 pl-4">
-          {coverage.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+          {coverage.reasons.map((reason) => (
+            <li key={reason}>{reason}</li>
+          ))}
         </ul>
       </TooltipContent>
     </Tooltip>

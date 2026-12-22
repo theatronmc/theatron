@@ -9,7 +9,6 @@ function changedById<T extends { id: string }>(saved: readonly T[], draft: reado
   return changes;
 }
 
-/** Count each changed role or track once, plus any change to the default role. */
 export function countPermissionDraftChanges(saved: PermissionDraft, draft: PermissionDraft): number {
   return (
     changedById(saved.roles, draft.roles) +

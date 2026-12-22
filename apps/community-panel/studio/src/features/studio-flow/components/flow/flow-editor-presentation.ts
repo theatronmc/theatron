@@ -56,8 +56,17 @@ import {
 import { hasFlowInspector } from "./flow-inspector-presentation";
 import type { FlowNodesT } from "./flow-node-text";
 
-const PICKER_GROUP_ORDER = ["quest", "objectives", "rewards", "trigger", "npc", "conditions", "actions", "data"] as const;
-type PickerGroup = typeof PICKER_GROUP_ORDER[number];
+const PICKER_GROUP_ORDER = [
+  "quest",
+  "objectives",
+  "rewards",
+  "trigger",
+  "npc",
+  "conditions",
+  "actions",
+  "data",
+] as const;
+type PickerGroup = (typeof PICKER_GROUP_ORDER)[number];
 
 export function flowNodePickerGroupOrder(t: FlowNodesT): string[] {
   return PICKER_GROUP_ORDER.map((group) => t(`groups.${group}`));
@@ -69,11 +78,7 @@ const HIDDEN_FLOW_PICKER_NODE_TYPES = new Set([
   "condition.objective-completed",
 ]);
 
-const GLOBAL_FLOW_HIDDEN_ACTIONS = new Set([
-  "action.open-gui",
-  "action.npc-world",
-  "action.player-checkpoint",
-]);
+const GLOBAL_FLOW_HIDDEN_ACTIONS = new Set(["action.open-gui", "action.npc-world", "action.player-checkpoint"]);
 
 const NPC_PALETTE_SPECS: FlowPageNodeSpec[] = NPC_PAGE_NODE_SPECS.flatMap((spec) => {
   if (spec.type === "npc") return [{ ...spec, defaultConfig: {} }];
@@ -81,12 +86,15 @@ const NPC_PALETTE_SPECS: FlowPageNodeSpec[] = NPC_PAGE_NODE_SPECS.flatMap((spec)
   return trigger ? [{ ...spec, defaultConfig: { ...trigger.defaultConfig } }] : [];
 });
 
-/** Internal, system-generated, legacy, and foundation vocabulary remains readable but is not creatable. */
 export function visibleFlowPageNodeSpecs(
   specs: readonly FlowPageNodeSpec[] = FLOW_PAGE_NODE_SPECS,
 ): FlowPageNodeSpec[] {
-  return specs.filter((spec) => !HIDDEN_FLOW_PICKER_NODE_TYPES.has(spec.type)
-    && !GLOBAL_FLOW_HIDDEN_ACTIONS.has(spec.type) && hasFlowInspector(spec.type));
+  return specs.filter(
+    (spec) =>
+      !HIDDEN_FLOW_PICKER_NODE_TYPES.has(spec.type) &&
+      !GLOBAL_FLOW_HIDDEN_ACTIONS.has(spec.type) &&
+      hasFlowInspector(spec.type),
+  );
 }
 
 export function creatableFlowPageNodeSpecs(): FlowPageNodeSpec[] {
@@ -97,41 +105,68 @@ export function npcOperationLabel(operation: string, t: FlowNodesT): string {
   return t.has(`npcOperations.${operation}` as never) ? t(`npcOperations.${operation}` as never) : operation;
 }
 
-/** Keep legacy/forward-compatible nodes visible and editable instead of dropping their canvas card. */
 export function flowNodeSpecForEditor(nodeType: string, label?: string): FlowPageNodeSpec {
   const known = flowPageNodeSpec(nodeType);
   if (known) return known;
   const family = nodeFamily(nodeType);
-  if (family) return {
-    type: nodeType, label: bookNodeSpec(nodeType)?.label ?? label ?? nodeType,
-    hint: "",
-    category: nodeType.startsWith("event.") ? "event" : "data",
-    defaultConfig: {}, ports: [...family.ports],
-  };
+  if (family)
+    return {
+      type: nodeType,
+      label: bookNodeSpec(nodeType)?.label ?? label ?? nodeType,
+      hint: "",
+      category: nodeType.startsWith("event.") ? "event" : "data",
+      defaultConfig: {},
+      ports: [...family.ports],
+    };
   const descriptor = globalGameplayEventDescriptor(nodeType);
-  const category: FlowNodeCategory = descriptor || nodeType.startsWith("event.")
-    ? "event"
-    : nodeType.startsWith("condition.")
-      ? "condition"
-      : nodeType.startsWith("data.")
-        ? "data"
-        : "action";
+  const isEvent = Boolean(descriptor) || nodeType.startsWith("event.");
+  const category = fallbackCategory(nodeType, isEvent);
   return {
     type: nodeType,
     label: label?.trim() || descriptor?.label || nodeType,
     hint: descriptor?.hint ?? "",
     category,
     defaultConfig: { label: label?.trim() || descriptor?.label || nodeType },
-    ports: descriptor || nodeType.startsWith("event.")
-      ? [{ id: "out", label: "When it happens", direction: "output", kind: "execution", valueType: "flow", multiple: true }]
-      : category === "condition"
-        ? [{ id: "in", label: "Run", direction: "input", kind: "execution", valueType: "flow", multiple: true },
-          { id: "condition", label: "Condition", direction: "output", kind: "condition", valueType: "boolean", multiple: true }]
-        : category === "data"
-          ? [{ id: "value", label: "Value", direction: "output", kind: "data", valueType: "string", multiple: true }]
-          : [{ id: "in", label: "Run", direction: "input", kind: "execution", valueType: "flow", multiple: true },
-            { id: "out", label: "Then", direction: "output", kind: "execution", valueType: "flow", multiple: true }],
+    ports: fallbackPorts(category),
   };
+}
+
+function fallbackCategory(nodeType: string, isEvent: boolean): FlowNodeCategory {
+  if (isEvent) return "event";
+  if (nodeType.startsWith("condition.")) return "condition";
+  return nodeType.startsWith("data.") ? "data" : "action";
+}
+
+function fallbackPorts(category: FlowNodeCategory): FlowPageNodeSpec["ports"] {
+  if (category === "event")
+    return [
+      {
+        id: "out",
+        label: "When it happens",
+        direction: "output",
+        kind: "execution",
+        valueType: "flow",
+        multiple: true,
+      },
+    ];
+  if (category === "condition")
+    return [
+      { id: "in", label: "Run", direction: "input", kind: "execution", valueType: "flow", multiple: true },
+      {
+        id: "condition",
+        label: "Condition",
+        direction: "output",
+        kind: "condition",
+        valueType: "boolean",
+        multiple: true,
+      },
+    ];
+  if (category === "data")
+    return [{ id: "value", label: "Value", direction: "output", kind: "data", valueType: "string", multiple: true }];
+  return [
+    { id: "in", label: "Run", direction: "input", kind: "execution", valueType: "flow", multiple: true },
+    { id: "out", label: "Then", direction: "output", kind: "execution", valueType: "flow", multiple: true },
+  ];
 }
 
 export function flowNodePickerGroup(nodeType: string, category: FlowNodeCategory, t: FlowNodesT): string {
@@ -139,13 +174,16 @@ export function flowNodePickerGroup(nodeType: string, category: FlowNodeCategory
 }
 
 function pickerGroup(nodeType: string, category: FlowNodeCategory): PickerGroup {
-  if (nodeType === "npc" || npcTrigger(nodeType) || nodeType.startsWith("action.npc-") || nodeType === "action.conversation") return "npc";
-  if (globalGameplayEventDescriptor(nodeType)) return "trigger";
   if (
-    nodeType === "quest" ||
-    nodeType === "event.quest-completed" ||
-    nodeType === "condition.objective-completed"
-  ) return "quest";
+    nodeType === "npc" ||
+    npcTrigger(nodeType) ||
+    nodeType.startsWith("action.npc-") ||
+    nodeType === "action.conversation"
+  )
+    return "npc";
+  if (globalGameplayEventDescriptor(nodeType)) return "trigger";
+  if (nodeType === "quest" || nodeType === "event.quest-completed" || nodeType === "condition.objective-completed")
+    return "quest";
   if (isQuestObjectiveNode(nodeType)) return "objectives";
   if (isQuestRewardNode(nodeType)) return "rewards";
   if (category === "event") return "trigger";
@@ -154,12 +192,10 @@ function pickerGroup(nodeType: string, category: FlowNodeCategory): PickerGroup 
   return "data";
 }
 
-/** managedQuestRef is compiler metadata for generated objective groups, not creator input. */
-export function visibleFlowNodeReferenceInputs(
-  nodeType: string,
-): FlowNodeReferenceInput[] {
-  return (FLOW_PAGE_NODE_SPECS.find((spec) => spec.type === nodeType)?.referenceInputs ?? [])
-    .filter((input) => input.configKey !== "managedQuestRef");
+export function visibleFlowNodeReferenceInputs(nodeType: string): FlowNodeReferenceInput[] {
+  return (FLOW_PAGE_NODE_SPECS.find((spec) => spec.type === nodeType)?.referenceInputs ?? []).filter(
+    (input) => input.configKey !== "managedQuestRef",
+  );
 }
 
 export interface FlowCategoryPresentation {
@@ -243,9 +279,7 @@ const FLOW_NODE_ICON: Readonly<Record<string, LucideIcon>> = {
   population: MapPinned,
 };
 
-export function flowCategoryPresentation(
-  category: FlowNodeCategory,
-): FlowCategoryPresentation {
+export function flowCategoryPresentation(category: FlowNodeCategory): FlowCategoryPresentation {
   if (category === "event") {
     return {
       icon: MousePointerClick,
@@ -359,25 +393,27 @@ export function insertUnlinkedFlowNode<TNode, TEdge>(
   return { nodes: [...nodes, node], edges };
 }
 
-// Include spacing around the 18rem cards when placing nodes.
 const CARD_CLEARANCE = { x: 300, y: 180 };
 
-/** Content moved so its top-left node starts at (x, y), keeping its own layout. */
 export function flowContentAt<T extends { x: number; y: number }>(nodes: readonly T[], x: number, y: number): T[] {
   const left = Math.min(...nodes.map((node) => node.x));
   const top = Math.min(...nodes.map((node) => node.y));
   return nodes.map((node) => ({ ...node, x: node.x - left + x, y: node.y - top + y }));
 }
 
-/** Find the first position at or below the requested point where the group fits. */
 export function freeFlowContentOrigin(
   nodes: readonly { x: number; y: number }[],
   x: number,
   y: number,
   footprint: readonly { x: number; y: number }[] = [{ x: 0, y: 0 }],
 ): { x: number; y: number } {
-  const covers = (top: number) => footprint.some((part) => nodes.some((node) =>
-    Math.abs(node.x - (x + part.x)) < CARD_CLEARANCE.x && Math.abs(node.y - (top + part.y)) < CARD_CLEARANCE.y));
+  const covers = (top: number) =>
+    footprint.some((part) =>
+      nodes.some(
+        (node) =>
+          Math.abs(node.x - (x + part.x)) < CARD_CLEARANCE.x && Math.abs(node.y - (top + part.y)) < CARD_CLEARANCE.y,
+      ),
+    );
   let top = y;
   while (covers(top)) top += CARD_CLEARANCE.y + 20;
   return { x, y: top };

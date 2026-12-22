@@ -5,23 +5,24 @@ import { useTranslations } from "next-intl";
 import type { StoreProduct } from "@apeyron-engineering/store-contract";
 import { BedrockCoverageBadge } from "@/components/item-display/bedrock-coverage";
 import { rarityCardStyle } from "@/components/item-display/item-rarity";
-import { productBedrockCoverage } from "../product-artwork";
-import { useStoreLabels } from "../use-store-labels";
-import { HoldingBadge, StorePriceTag, useOfferLabel } from "./price-amount";
-import { StoreProductMedia } from "./store-product-media";
+import { productBedrockCoverage } from "@/lib/store-product-artwork";
+import { useStoreLabels } from "@/hooks/use-store-labels";
+import { HoldingBadge, StorePriceTag, useOfferLabel } from "@/components/store/price-amount";
+import { StoreProductMedia } from "@/components/store/store-product-media";
 
-/**
- * One product on the shelf: its stage, what it is, its offer and whether the workspace holds it
- * (owned, or refunded while its copy stays, which may be bought again). The whole card opens the details; `action` sits above that and acts on its own. Every
- * card has the same anatomy, so a row of mixed kinds stands at one height.
- */
-export function StoreProductCard({ product, owned, refunded = false, action, onDetails }: {
+export function StoreProductCard({
+  product,
+  owned,
+  refunded = false,
+  action,
+  onDetails,
+}: Readonly<{
   product: StoreProduct;
   owned: boolean;
   refunded?: boolean;
   action?: ReactNode;
   onDetails: () => void;
-}) {
+}>) {
   const t = useTranslations("Store.product");
   const labels = useStoreLabels();
   const offerLabel = useOfferLabel();
@@ -40,7 +41,6 @@ export function StoreProductCard({ product, owned, refunded = false, action, onD
       <div className="min-w-0 space-y-1.5">
         <p className="text-overline text-muted-foreground uppercase">{labels.product(product)}</p>
         <h2 className="text-title-3 truncate">
-          {/* Stretched over the whole card, under the action. */}
           <button
             type="button"
             onClick={onDetails}

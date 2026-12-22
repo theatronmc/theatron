@@ -1,11 +1,15 @@
 "use client";
 
 import { useMutation, useQueryClient, type QueryClient, type UseMutationOptions } from "@tanstack/react-query";
-import type { PageNodeCommandBatchRequest, PageNodeCommandBatchResult, PageNodeCommandRequest, PageNodeCommandResult } from "@apeyron-engineering/shared-types";
+import type {
+  PageNodeCommandBatchRequest,
+  PageNodeCommandBatchResult,
+  PageNodeCommandRequest,
+  PageNodeCommandResult,
+} from "@apeyron-engineering/shared-types";
 import { useApi, type Api } from "@/lib/api-client";
 import { andThen, type MutationConfig } from "@/lib/react-query";
-import { invalidateCompositionSaveCaches } from "./invalidate";
-import { refreshCompositionAfterWrite } from "./snapshot-refresh";
+import { invalidateCompositionSaveCachesBestEffort, refreshCompositionAfterWrite } from "./snapshot-refresh";
 
 type Variables = { compositionId: string; input: PageNodeCommandRequest };
 
@@ -20,11 +24,7 @@ export function executePageNodeCommandsMutationOptions(
     meta: { silentError: true },
     mutationFn: (variables) => executePageNodeCommands(api, variables),
     onSuccess: async (_result, { compositionId }) => {
-      try {
-        await invalidateCompositionSaveCaches(queryClient, compositionId);
-      } catch {
-        // A projection refresh can fail after the commands have committed.
-      }
+      await invalidateCompositionSaveCachesBestEffort(queryClient, compositionId);
     },
   };
 }
@@ -38,7 +38,10 @@ export function useExecutePageNodeCommands(config?: MutationConfig<typeof execut
 type BatchVariables = { compositionId: string; input: PageNodeCommandBatchRequest };
 
 export const executePageNodeCommandBatch = (api: Api, { compositionId, input }: BatchVariables) =>
-  api.post<PageNodeCommandBatchResult>(`/api/tenants/authoring/compositions/${compositionId}/node-command-batches`, input);
+  api.post<PageNodeCommandBatchResult>(
+    `/api/tenants/authoring/compositions/${compositionId}/node-command-batches`,
+    input,
+  );
 
 export function executePageNodeCommandBatchMutationOptions(
   api: Api,

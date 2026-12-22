@@ -15,41 +15,8 @@ import {
 import { Input } from "./input";
 import { cn } from "@/components/ui/utils";
 
-/**
- * "Are you sure?" — as a dialog, because two screens were asking with `window.confirm()`.
- *
- * ## Why the native one had to go
- *
- * `confirm()` renders the BROWSER's chrome, not the product's: a light-grey OS box with the
- * origin printed above it, in the middle of a dark interface. That is not only ugly, it is
- * the one moment in the app where a user is asked to authorise something destructive and the
- * surface asking them looks nothing like the thing they were using. It is also unstyleable,
- * untranslatable beyond the button labels, blocks the whole thread, and is silently
- * suppressed by some browsers when it fires outside a user gesture — a delete that "did
- * nothing" with no error anywhere.
- *
- * ## Not a replacement for a purpose-built dialog
- *
- * Deleting a server has its own dialog because it has its own consequences to explain
- * (cascades, the difference from deactivating). This is for the cases where the whole
- * question genuinely is "sure?" — an item, a coin — and where inventing a fourth bespoke
- * dialog would be ceremony.
- *
- * ## When the question is "sure?" and when it is "really?"
- *
- * `consequences` lists what the action will remove, one line each, in a tinted block under the
- * description: the person decides on the cost, not on a verb. `confirmText` goes further for the
- * irreversible ones: the confirm button stays disabled until the person has typed that text (a name,
- * an email, "DELETE"), so a stray Enter or a double click cannot delete an account. Both are optional;
- * a plain "sure?" is still just a title and two buttons.
- *
- * `destructive` sets the dialog's `tone`: a warning icon and the destructive-text accent on the title
- * (drawn by `DialogTitle`), and the destructive fill on the confirm button.
- *
- * `pending` is held here rather than by the caller so the confirm button can disable itself
- * for the round-trip: a destructive action that stays clickable while it is running is how
- * you get two deletes and a 404 toast for the second.
- */
+export const HANDLED_FAILURE = false;
+
 export function ConfirmDialog({
   open,
   onOpenChange,
@@ -66,44 +33,36 @@ export function ConfirmDialog({
   onConfirm,
   alternateAction,
   children,
-}: {
+}: Readonly<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: React.ReactNode;
   description?: React.ReactNode;
-  /** What will be lost, one entry per line. */
   consequences?: React.ReactNode[];
-  /** Heading of the consequences block. Defaults to "What will be lost". */
   consequencesLabel?: string;
-  /** Typed confirmation: the confirm button stays disabled until this text is typed (case-insensitive). */
   confirmText?: string;
   confirmLabel?: string;
   cancelLabel?: string;
   showCancel?: boolean;
   destructive?: boolean;
-  /** Holds the confirm button while what it would act on is still being read, or was refused. */
   confirmDisabled?: boolean;
-  /** Awaited. Return `false` to keep the dialog open after a handled failure. */
   onConfirm: () => void | boolean | Promise<void | boolean>;
   alternateAction?: {
     label: string;
     onClick: () => void | boolean | Promise<void | boolean>;
   };
-  /** Extra content under the consequences, e.g. an optional reason field. */
   children?: React.ReactNode;
-}) {
+}>) {
   const t = useTranslations("UiConfirmDialog");
   const [pending, setPending] = useState(false);
   const [typed, setTyped] = useState("");
   const typedId = useId();
 
-  // A reopened dialog starts blank: a typed name from the last time must not pre-arm the button.
   useEffect(() => {
     if (!open) setTyped("");
   }, [open]);
 
-  const typedMatches =
-    !confirmText || typed.trim().toLowerCase() === confirmText.trim().toLowerCase();
+  const typedMatches = !confirmText || typed.trim().toLowerCase() === confirmText.trim().toLowerCase();
 
   async function confirm(action = onConfirm) {
     setPending(true);
@@ -130,9 +89,7 @@ export function ConfirmDialog({
                 data-slot="confirm-consequences"
                 className="bg-surface-raised flex flex-col gap-2 rounded-sm px-4 py-3"
               >
-                <p className="text-caption text-muted-foreground">
-                  {consequencesLabel ?? t("consequences")}
-                </p>
+                <p className="text-caption text-muted-foreground">{consequencesLabel ?? t("consequences")}</p>
                 <ul className="flex flex-col gap-1.5">
                   {consequences.map((item, index) => (
                     <li key={index} className="text-body flex gap-2.5">
@@ -157,7 +114,9 @@ export function ConfirmDialog({
                 <label htmlFor={typedId} className="text-label">
                   {t.rich("typeToConfirm", {
                     text: confirmText,
-                    code: (chunks) => <code className="text-mono bg-surface-raised rounded-xs px-1.5 py-0.5 break-all">{chunks}</code>,
+                    code: (chunks) => (
+                      <code className="text-mono bg-surface-raised rounded-xs px-1.5 py-0.5 break-all">{chunks}</code>
+                    ),
                   })}
                 </label>
                 <Input

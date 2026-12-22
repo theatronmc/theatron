@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient, type QueryClient, type UseMutationOptions } from "@tanstack/react-query";
 import type { CompositionSaveUnitResult } from "@apeyron-engineering/shared-types";
 import { useApi, type Api } from "@/lib/api-client";
-import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/save-units/contract";
+import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/types/save-unit-contract";
 import { refreshCompositionAfterWrite } from "./snapshot-refresh";
 import type { MutationConfig } from "@/lib/react-query";
 

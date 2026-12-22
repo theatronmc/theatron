@@ -5,15 +5,45 @@ import { ItemCraftingWorkspace } from "@/components/item-editor/item-crafting-wo
 import type { ItemEditorInitial } from "@/features/studio-items/components/editor/item-editor-initial";
 import type { ItemEditorState } from "@/features/studio-items/components/editor/use-item-editor-state";
 
-export function CraftingStep({ initial, state }: {
+export function CraftingStep({
+  initial,
+  state,
+}: Readonly<{
   initial?: ItemEditorInitial;
-  state: Pick<ItemEditorState,
-    "crafting" | "busy" | "canCreate" | "saved" | "name" | "t" | "existingTextureHash" | "existingTextureHashes" | "model" | "modelRemoved" | "existingModelHash" | "material" | "previewTextureUrls" | "textureAssignments">;
-}) {
+  state: Pick<
+    ItemEditorState,
+    | "crafting"
+    | "busy"
+    | "canCreate"
+    | "saved"
+    | "name"
+    | "t"
+    | "existingTextureHash"
+    | "existingTextureHashes"
+    | "model"
+    | "modelRemoved"
+    | "existingModelHash"
+    | "material"
+    | "previewTextureUrls"
+    | "textureAssignments"
+  >;
+}>) {
   const isEditing = !!initial;
   const {
-    crafting, busy, canCreate, saved, name, t, existingTextureHash, existingTextureHashes, model,
-    modelRemoved, existingModelHash, material, previewTextureUrls, textureAssignments,
+    crafting,
+    busy,
+    canCreate,
+    saved,
+    name,
+    t,
+    existingTextureHash,
+    existingTextureHashes,
+    model,
+    modelRemoved,
+    existingModelHash,
+    material,
+    previewTextureUrls,
+    textureAssignments,
   } = state;
 
   return (
@@ -30,11 +60,7 @@ export function CraftingStep({ initial, state }: {
         preview: (
           <ItemPreviewProvider>
             {!isEditing ? (
-              <ItemPreview
-                textureUrls={previewTextureUrls}
-                model={model?.source ?? model?.model}
-                className="size-20"
-              />
+              <ItemPreview textureUrls={previewTextureUrls} model={model?.source ?? model?.model} className="size-20" />
             ) : (
               <ItemAssetPreview
                 textureHash={existingTextureHash}

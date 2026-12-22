@@ -1,6 +1,12 @@
 "use client";
 
-import { infiniteQueryOptions, keepPreviousData, queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
 import type { FlowVariableDetail, FlowVariablesCatalogProjection } from "@apeyron-engineering/shared-types";
 import { useApi, type Api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
@@ -48,7 +54,6 @@ export const flowVariablesCatalogQueryOptions = (
     enabled: !!compositionId,
   });
 
-/** Cache all catalog pages under the first-page key so writes can patch them in place. */
 export const flowVariablesCatalogPagesQueryOptions = (
   api: Api,
   compositionId: string | undefined,

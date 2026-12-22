@@ -16,8 +16,8 @@
   align-items: center;
   justify-content: center;
   transition:
-    opacity   var(--icon-swap-dur) var(--icon-swap-ease),
-    filter    var(--icon-swap-dur) var(--icon-swap-ease),
+    opacity var(--icon-swap-dur) var(--icon-swap-ease),
+    filter var(--icon-swap-dur) var(--icon-swap-ease),
     transform var(--icon-swap-dur) var(--icon-swap-ease);
   /* No will-change: it would freeze each icon's raster at its 0.25 start scale, so a large icon
      scales up blurry and pixelated. */
@@ -36,5 +36,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .t-icon-swap .t-icon { transition: none !important; }
+  .t-icon-swap .t-icon {
+    transition: none !important;
+  }
 }

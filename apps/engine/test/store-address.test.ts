@@ -3,7 +3,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { communityEnvironment } from "../src/community/environment.ts";
+import { communityEnvironment } from "engine/community/environment.ts";
 
 let dir: string;
 let base: NodeJS.ProcessEnv;
@@ -40,9 +40,16 @@ test("a store address is read as an origin", () => {
 });
 
 test("a store address with a path, a bad scheme or plain HTTP in production is refused", () => {
-  for (const value of ["https://store.example.test/api", "ftp://store.example.test", "not a url", "http://store.example.test"]) {
+  for (const value of [
+    "https://store.example.test/api",
+    "ftp://store.example.test",
+    "not a url",
+    "http://store.example.test",
+  ]) {
     expect(() => communityEnvironment({ ...base, COMMUNITY_STORE_URL: value })).toThrow();
   }
-  expect(communityEnvironment({ ...base, NODE_ENV: "development", COMMUNITY_STORE_URL: "http://127.0.0.1:4000" })
-    .COMMUNITY_STORE_URL).toBe("http://127.0.0.1:4000");
+  expect(
+    communityEnvironment({ ...base, NODE_ENV: "development", COMMUNITY_STORE_URL: "http://127.0.0.1:4000" })
+      .COMMUNITY_STORE_URL,
+  ).toBe("http://127.0.0.1:4000");
 });

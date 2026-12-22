@@ -21,13 +21,15 @@
   transform: translate3d(0, 0, 0);
   transition:
     transform var(--tabs-dur) var(--tabs-ease),
-    width     var(--tabs-dur) var(--tabs-ease),
-    height    var(--tabs-dur) var(--tabs-ease);
+    width var(--tabs-dur) var(--tabs-ease),
+    height var(--tabs-dur) var(--tabs-ease);
   will-change: transform, width, height;
   z-index: 0;
   pointer-events: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .t-tabs-pill { transition: none !important; }
+  .t-tabs-pill {
+    transition: none !important;
+  }
 }

@@ -1,5 +1,10 @@
-import { expect, test } from "bun:test";
-import ServerStudioPage from "./page";
+import { expect, mock, test } from "bun:test";
+
+// Bun cannot read the named exports of next/navigation as an ES module, because the package
+// replaces its exports object when it loads. Serve the same functions from the file behind it.
+const navigation = await import("next/dist/client/components/navigation");
+void mock.module("next/navigation", () => navigation);
+const { default: ServerStudioPage } = await import("./page");
 
 const serverId = "550e8400-e29b-41d4-a716-446655440000";
 
@@ -11,7 +16,7 @@ async function destination(id: string, query: Record<string, string>): Promise<s
     });
   } catch (error) {
     const digest = (error as { digest?: string }).digest ?? "";
-    if (digest.startsWith("NEXT_REDIRECT")) return digest.split(";")[2]!;
+    if (digest.startsWith("NEXT_REDIRECT")) return digest.split(";")[2] ?? "";
     if (digest.startsWith("NEXT_HTTP_ERROR_FALLBACK;404")) return "404";
     throw error;
   }

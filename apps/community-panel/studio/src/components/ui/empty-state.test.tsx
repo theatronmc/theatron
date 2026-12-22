@@ -3,6 +3,7 @@ import { parseHTML } from "linkedom";
 import { renderToStaticMarkup } from "react-dom/server";
 import { NextIntlClientProvider } from "next-intl";
 import { Download, Inbox } from "lucide-react";
+import { present } from "@/lib/test-support";
 import { EmptyState } from "./empty-state";
 
 function render(props: Partial<Parameters<typeof EmptyState>[0]> = {}) {
@@ -11,7 +12,7 @@ function render(props: Partial<Parameters<typeof EmptyState>[0]> = {}) {
       <EmptyState icon={Inbox} title="Nothing here" description="Add the first one." {...props} />
     </NextIntlClientProvider>,
   );
-  return parseHTML(`<html><body>${markup}</body></html>`).document.body.firstElementChild!;
+  return present(parseHTML(`<html><body>${markup}</body></html>`).document.body.firstElementChild);
 }
 const disc = (root: Element) => root.querySelector('[data-slot="empty-state-icon"]');
 
@@ -52,7 +53,6 @@ test("each system tone wears its status colour on a 52 disc, on a glass panel wh
     expect([tone, disc(root)?.getAttribute("class")?.includes(colour)]).toEqual([tone, true]);
     expect(disc(root)?.getAttribute("class")).toContain("size-control-lg");
     expect(root.querySelector('[data-slot="empty-state-panel"]')?.getAttribute("class")).toContain("glass");
-    // Inline, the same disc at 44 and no panel.
     const inline = render({ tone: tone as keyof typeof colours, size: "inline" });
     expect(disc(inline)?.getAttribute("class")).toContain("size-control-md");
     expect(inline.querySelector('[data-slot="empty-state-panel"]')).toBeNull();
@@ -81,7 +81,15 @@ test("a system tone without a glyph brings its own; neutral without one shows no
 });
 
 test("each tone is announced by its role: error alerts, warning, progress and success are a status", () => {
-  const roles = { neutral: null, create: null, info: null, success: "status", progress: "status", warning: "status", error: "alert" };
+  const roles = {
+    neutral: null,
+    create: null,
+    info: null,
+    success: "status",
+    progress: "status",
+    warning: "status",
+    error: "alert",
+  };
   for (const [tone, role] of Object.entries(roles)) {
     expect([tone, render({ tone: tone as keyof typeof roles }).getAttribute("role")]).toEqual([tone, role]);
   }
@@ -117,7 +125,9 @@ test("a state rises in: the panel on arrival, the words again when they change",
 test("the disc is its tinted fill only: no halo, ring or glow, and the panel has no border", () => {
   for (const tone of ["info", "success", "progress", "warning", "error"] as const) {
     const root = render({ tone, icon: undefined });
-    const classes = [disc(root), ...disc(root)!.querySelectorAll("*")].map((node) => node?.getAttribute("class") ?? "").join(" ");
+    const classes = [disc(root), ...present(disc(root)).querySelectorAll("*")]
+      .map((node) => node?.getAttribute("class") ?? "")
+      .join(" ");
     expect([tone, /shadow|ring-|pulse|glow/.test(classes)]).toEqual([tone, false]);
     expect(root.querySelector('[data-slot="empty-state-panel"]')?.getAttribute("class")).not.toContain("border");
   }

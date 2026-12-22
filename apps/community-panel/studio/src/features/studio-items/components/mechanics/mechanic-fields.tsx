@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { Zap } from "lucide-react";
+import type { Zap } from "lucide-react";
 import { RangeSlider } from "@/components/ui/range-slider";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/components/ui/utils";
@@ -14,7 +14,7 @@ export function Numeric({
   sliderStep = step,
   sliderMin = min,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   value: number;
   min: number;
@@ -24,7 +24,7 @@ export function Numeric({
   sliderStep?: number;
   sliderMin?: number;
   onChange: (value: number) => void;
-}) {
+}>) {
   const t = useTranslations("ItemMechanics");
   return (
     <label className="grid gap-2 text-xs font-medium">
@@ -54,15 +54,8 @@ export function Numeric({
           max={max}
           step={step}
           value={Number.isFinite(value) ? value : ""}
-          onChange={(event) =>
-            onChange(
-              event.target.value === "" ? NaN : Number(event.target.value),
-            )
-          }
-          className={cn(
-            "h-10 rounded-[28px] border-0 bg-surface-raised",
-            slider && "w-24",
-          )}
+          onChange={(event) => onChange(event.target.value === "" ? NaN : Number(event.target.value))}
+          className={cn("h-10 rounded-[28px] border-0 bg-surface-raised", slider && "w-24")}
         />
       </span>
     </label>
@@ -73,11 +66,7 @@ export function SectionHeading({
   icon: Icon,
   title,
   subtitle,
-}: {
-  icon: typeof Zap;
-  title: string;
-  subtitle: string;
-}) {
+}: Readonly<{ icon: typeof Zap; title: string; subtitle: string }>) {
   return (
     <div className="flex items-start gap-2.5">
       <Icon className="mt-0.5 size-4 shrink-0 text-primary" />

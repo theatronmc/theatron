@@ -1,4 +1,5 @@
 import { canonicalJson } from "./runtime-snapshot";
+import type { ResourcePackExactTarget, RuntimeResourcePackProjection } from "./resource-pack-contract";
 
 export const DEPLOYMENT_ENVELOPE_FORMAT_VERSION = 2;
 export const DEPLOYMENT_ASSET_ENVELOPE_FORMAT_VERSION = 1;
@@ -37,9 +38,9 @@ interface DeploymentEnvelopeMetadataBase {
 export interface DeploymentEnvelopeMetadata extends DeploymentEnvelopeMetadataBase {
   formatVersion: typeof DEPLOYMENT_ENVELOPE_FORMAT_VERSION;
   type: "runtime-snapshot";
-  exactTarget: import("./resource-pack-contract").ResourcePackExactTarget;
+  exactTarget: ResourcePackExactTarget;
   presentationInputHash: string;
-  resourcePack: import("./resource-pack-contract").RuntimeResourcePackProjection;
+  resourcePack: RuntimeResourcePackProjection;
 }
 
 export interface DeploymentAssetEnvelopeMetadata {
@@ -115,25 +116,20 @@ export function deploymentEnvelopeAssociatedData(
   return canonicalJson(metadata);
 }
 
-export function canonicalDeploymentEnvelopeSigningPayload(
-  envelope: SealedDeploymentEnvelope,
-): string {
+export function canonicalDeploymentEnvelopeSigningPayload(envelope: SealedDeploymentEnvelope): string {
   const unsigned: SealedDeploymentEnvelope = { ...envelope };
   delete unsigned.signature;
   return canonicalJson(unsigned);
 }
 
-export async function importAesGcmKey(
-  raw: Uint8Array,
-  extractable = false,
-): Promise<DeploymentCryptoKey> {
+export async function importAesGcmKey(raw: Uint8Array, extractable = false): Promise<DeploymentCryptoKey> {
   if (raw.byteLength !== 32) {
     throw new Error("Deployment content key must be 32 bytes.");
   }
   return crypto.subtle.importKey("raw", asArrayBuffer(raw), "AES-GCM", extractable, [
     "encrypt",
     "decrypt",
-    ...(extractable ? ["wrapKey"] as const : []),
+    ...(extractable ? (["wrapKey"] as const) : []),
   ]);
 }
 
@@ -143,16 +139,18 @@ export async function encryptDeploymentPayload(input: {
   iv: Uint8Array;
   associatedData: string;
 }): Promise<EncryptedDeploymentPayload> {
-  const encrypted = new Uint8Array(await crypto.subtle.encrypt(
-    {
-      name: "AES-GCM",
-      iv: asArrayBuffer(input.iv),
-      additionalData: utf8(input.associatedData),
-      tagLength: 128,
-    },
-    input.contentKey,
-    asArrayBuffer(input.plaintext),
-  ));
+  const encrypted = new Uint8Array(
+    await crypto.subtle.encrypt(
+      {
+        name: "AES-GCM",
+        iv: asArrayBuffer(input.iv),
+        additionalData: utf8(input.associatedData),
+        tagLength: 128,
+      },
+      input.contentKey,
+      asArrayBuffer(input.plaintext),
+    ),
+  );
   return {
     ciphertextWithTag: encrypted,
     ciphertextSha256: await sha256Hex(encrypted),
@@ -166,16 +164,18 @@ export async function decryptDeploymentPayload(input: {
   associatedData: string;
 }): Promise<Uint8Array> {
   try {
-    return new Uint8Array(await crypto.subtle.decrypt(
-      {
-        name: "AES-GCM",
-        iv: asArrayBuffer(input.iv),
-        additionalData: utf8(input.associatedData),
-        tagLength: 128,
-      },
-      input.contentKey,
-      asArrayBuffer(input.ciphertextWithTag),
-    ));
+    return new Uint8Array(
+      await crypto.subtle.decrypt(
+        {
+          name: "AES-GCM",
+          iv: asArrayBuffer(input.iv),
+          additionalData: utf8(input.associatedData),
+          tagLength: 128,
+        },
+        input.contentKey,
+        asArrayBuffer(input.ciphertextWithTag),
+      ),
+    );
   } catch {
     throw new Error("Deployment envelope cannot be decrypted for this binding.");
   }
@@ -235,25 +235,14 @@ export async function verifyDeploymentSigningCertificate(
 }
 
 export function importDeploymentSigningPublicKey(jwk: DeploymentJsonWebKey): Promise<DeploymentCryptoKey> {
-  return crypto.subtle.importKey(
-    "jwk",
-    jwk,
-    { name: "ECDSA", namedCurve: "P-256" },
-    true,
-    ["verify"],
-  );
+  return crypto.subtle.importKey("jwk", jwk, { name: "ECDSA", namedCurve: "P-256" }, true, ["verify"]);
 }
 
 export async function wrapDeploymentContentKey(
   contentKey: DeploymentCryptoKey,
   installationWrappingPublicKey: DeploymentCryptoKey,
 ): Promise<string> {
-  const wrapped = await crypto.subtle.wrapKey(
-    "raw",
-    contentKey,
-    installationWrappingPublicKey,
-    { name: "RSA-OAEP" },
-  );
+  const wrapped = await crypto.subtle.wrapKey("raw", contentKey, installationWrappingPublicKey, { name: "RSA-OAEP" });
   return bytesToBase64Url(new Uint8Array(wrapped));
 }
 
@@ -263,7 +252,7 @@ export async function unwrapDeploymentContentKey(
 ): Promise<DeploymentCryptoKey> {
   try {
     return await crypto.subtle.unwrapKey(
-    "raw",
+      "raw",
       asArrayBuffer(base64UrlToBytes(wrappedContentKey)),
       installationWrappingPrivateKey,
       { name: "RSA-OAEP" },
@@ -279,15 +268,11 @@ export async function unwrapDeploymentContentKey(
 export function bytesToBase64Url(bytes: Uint8Array): string {
   let binary = "";
   for (const byte of bytes) binary += String.fromCharCode(byte);
-  return btoa(binary)
-    .replaceAll("+", "-")
-    .replaceAll("/", "_")
-    .replaceAll("=", "");
+  return btoa(binary).replaceAll("+", "-").replaceAll("/", "_").replaceAll("=", "");
 }
 
 export function base64UrlToBytes(value: string): Uint8Array {
-  const padded = value.replaceAll("-", "+").replaceAll("_", "/")
-    + "=".repeat((4 - value.length % 4) % 4);
+  const padded = value.replaceAll("-", "+").replaceAll("_", "/") + "=".repeat((4 - (value.length % 4)) % 4);
   const binary = atob(padded);
   const bytes = new Uint8Array(binary.length);
   for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
@@ -305,9 +290,7 @@ async function serializableCertificateDraft(
   };
 }
 
-function isDeploymentCryptoKey(
-  value: DeploymentCryptoKey | DeploymentJsonWebKey,
-): value is DeploymentCryptoKey {
+function isDeploymentCryptoKey(value: DeploymentCryptoKey | DeploymentJsonWebKey): value is DeploymentCryptoKey {
   return "algorithm" in value && "extractable" in value && "type" in value && "usages" in value;
 }
 

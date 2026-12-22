@@ -38,14 +38,16 @@ export const MINECRAFT_COLOR_HEX: Record<MinecraftColor, string> = {
   black: "#000000",
 };
 
-export function minecraftColorValue(
-  value: unknown,
-): MinecraftColor | undefined {
-  return MINECRAFT_COLORS.some(([color]) => color === value)
-    ? (value as MinecraftColor)
-    : undefined;
+export function minecraftColorValue(value: unknown): MinecraftColor | undefined {
+  return MINECRAFT_COLORS.some(([color]) => color === value) ? (value as MinecraftColor) : undefined;
 }
 
 export function minecraftColorCss(color: MinecraftColor): string {
   return `var(--minecraft-color-${color})`;
 }
+
+const RAINBOW_ORDER = ["red", "gold", "yellow", "green", "aqua", "blue", "light_purple"] as const;
+
+export const MINECRAFT_RAINBOW_COLORS: readonly string[] = RAINBOW_ORDER.map((color) => MINECRAFT_COLOR_HEX[color]);
+
+export const MINECRAFT_RAINBOW_GRADIENT = `linear-gradient(90deg,${MINECRAFT_RAINBOW_COLORS.join(",")})`;

@@ -16,10 +16,9 @@ export type PlaceholderSuggestionsInput = {
   search: string;
 };
 
-/** Poll while the engine is waiting for the plugin to supply suggestions. */
 export const getPlaceholderSuggestionsPage = async (
   api: Api,
-  input: PlaceholderSuggestionsInput,
+  input: Omit<PlaceholderSuggestionsInput, "liveConnectionToken">,
   cursor: string | null,
 ) => {
   const deadline = Date.now() + DEADLINE_MILLIS;
@@ -48,7 +47,12 @@ export const placeholderSuggestionsQueryOptions = (api: Api, input: PlaceholderS
       input.search,
     ),
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam }) => getPlaceholderSuggestionsPage(api, input, pageParam),
+    queryFn: ({ pageParam }) =>
+      getPlaceholderSuggestionsPage(
+        api,
+        { serverId: input.serverId, requestId: input.requestId, search: input.search },
+        pageParam,
+      ),
     getNextPageParam: (page) => (page.status === "ready" ? (page.nextCursor ?? undefined) : undefined),
     meta: { silentError: true },
     retry: false,

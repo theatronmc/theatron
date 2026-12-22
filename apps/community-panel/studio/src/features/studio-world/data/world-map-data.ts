@@ -3,15 +3,18 @@
 import { useCallback, useMemo } from "react";
 import type { CompositionAuthoringSnapshot } from "@apeyron-engineering/shared-types";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCompositionAuthoringSnapshot } from "@/features/authoring-kernel/api/get-composition-authoring-snapshot";
-import { didCompositionSnapshotRefreshSucceed } from "@/features/authoring-kernel/api/snapshot-refresh";
-import { useEnsureServerComposition, useServerComposition } from "@/features/authoring-kernel/api/server-composition";
-import { useSaveCompositionUnit } from "@/features/authoring-kernel/api/save-composition-unit";
-import { useExecutePageNodeCommandBatch } from "@/features/authoring-kernel/api/page-node-commands";
-import { useUpdatePlacement } from "@/features/authoring-kernel/api/composition-placements";
+import {
+  useCompositionAuthoringSnapshot,
+  didCompositionSnapshotRefreshSucceed,
+  useEnsureServerComposition,
+  useServerComposition,
+  useSaveCompositionUnit,
+  useExecutePageNodeCommandBatch,
+  useUpdatePlacement,
+} from "@/features/authoring-kernel/public";
 import { ApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
-import { mapFromComposition } from "@/features/studio-world/composition/codec";
+import { mapFromComposition } from "@/features/studio-world/codec/composition-codec";
 
 export function isWorldMapConflict(error: unknown): boolean {
   return error instanceof ApiError && error.status === 409;
@@ -40,9 +43,7 @@ export function useAuthoringWorldMapData(serverId: string) {
   );
   const readSnapshotCache = useCallback(
     (compositionId: string) =>
-      queryClient.getQueryState<CompositionAuthoringSnapshot>(
-        queryKeys.composition.snapshot(compositionId),
-      ),
+      queryClient.getQueryState<CompositionAuthoringSnapshot>(queryKeys.composition.snapshot(compositionId)),
     [queryClient],
   );
   return {
@@ -56,17 +57,11 @@ export function useAuthoringWorldMapData(serverId: string) {
   };
 }
 
-export function useOperatorWorldMap(
-  serverId: string,
-  worldKey = "world",
-  discoveredWorldCount = 1,
-) {
+export function useOperatorWorldMap(serverId: string, worldKey = "world", discoveredWorldCount = 1) {
   const compositionQuery = useServerComposition(serverId);
   const snapshotQuery = useCompositionAuthoringSnapshot(compositionQuery.data?.id);
   return useMemo(
-    () => snapshotQuery.data
-      ? mapFromComposition(snapshotQuery.data, worldKey, discoveredWorldCount)
-      : null,
+    () => (snapshotQuery.data ? mapFromComposition(snapshotQuery.data, worldKey, discoveredWorldCount) : null),
     [discoveredWorldCount, snapshotQuery.data, worldKey],
   );
 }

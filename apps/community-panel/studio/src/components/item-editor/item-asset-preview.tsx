@@ -4,10 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
 import { normalizeItemModel } from "@apeyron-engineering/shared-types";
 import { ItemPreview } from "@/components/item-display/item-preview";
-import {
-  useAuthoringAssetContents,
-  useAuthoringAssetContent,
-} from "@/api/authoring-assets";
+import { useAuthoringAssetContents, useAuthoringAssetContent } from "@/api/authoring-assets";
 
 export function useObjectUrl(blob: Blob | null | undefined) {
   const [value, setValue] = useState<{ blob: Blob; url: string } | null>(null);
@@ -30,7 +27,6 @@ export function useObjectUrls(blobs: readonly Blob[]) {
   return urls.length === blobs.length ? urls : [];
 }
 
-/** Converts authorized immutable assets into browser-local preview inputs. */
 export function ItemAssetPreview({
   textureHash,
   textureHashes,
@@ -40,7 +36,7 @@ export function ItemAssetPreview({
   interactive = false,
   zoom,
   className,
-}: {
+}: Readonly<{
   textureHash: string | null;
   textureHashes?: string[];
   modelHash?: string | null;
@@ -49,24 +45,20 @@ export function ItemAssetPreview({
   interactive?: boolean;
   zoom?: number;
   className?: string;
-}) {
+}>) {
   const t = useTranslations("ItemAssetPreview");
-  const hashes = textureHashes?.length ? textureHashes : textureHash ? [textureHash] : [];
+  const singleHash = textureHash ? [textureHash] : [];
+  const hashes = textureHashes?.length ? textureHashes : singleHash;
   const textureAssets = useAuthoringAssetContents(hashes);
   const modelAsset = useAuthoringAssetContent(modelHash);
   const textureData = useStableArray(textureAssets.map((asset, index) => textureOverrides?.[index] ?? asset.data));
-  const textureBlobs = useMemo(
-    () => textureData.filter((blob): blob is Blob => !!blob),
-    [textureData],
-  );
+  const textureBlobs = useMemo(() => textureData.filter((blob): blob is Blob => !!blob), [textureData]);
   const textureUrls = useObjectUrls(textureBlobs);
   const previewTextureUrls = useMemo(
     () => Object.fromEntries(textureUrls.map((url, index) => [`layer${index}`, url])),
     [textureUrls],
   );
-  const [model, setModel] = useState<{ blob: Blob; value: unknown } | null>(
-    null,
-  );
+  const [model, setModel] = useState<{ blob: Blob; value: unknown } | null>(null);
   const [invalidModel, setInvalidModel] = useState<Blob | null>(null);
   useEffect(() => {
     if (modelValue !== undefined) return;
@@ -89,8 +81,7 @@ export function ItemAssetPreview({
       active = false;
     };
   }, [modelAsset.data, modelValue]);
-  const validOverride =
-    modelValue === undefined || !!normalizeItemModel(modelValue, "theatron:preview");
+  const validOverride = modelValue === undefined || !!normalizeItemModel(modelValue, "theatron:preview");
   if (
     textureAssets.some((asset, index) => !textureOverrides?.[index] && asset.isError) ||
     (modelValue === undefined && modelAsset.isError) ||
@@ -111,10 +102,7 @@ export function ItemAssetPreview({
   ) {
     return (
       <div className={className}>
-        <p
-          role="status"
-          className="grid h-full place-items-center text-sm text-muted-foreground"
-        >
+        <p role="status" className="grid h-full place-items-center text-sm text-muted-foreground">
           {t("loading")}
         </p>
       </div>
@@ -124,11 +112,7 @@ export function ItemAssetPreview({
     <ItemPreview
       textureUrl={textureUrls[0]}
       textureUrls={previewTextureUrls}
-      model={
-        modelValue ?? (modelHash && model && model.blob === modelAsset.data
-          ? model.value
-          : undefined)
-      }
+      model={modelValue ?? (modelHash && model && model.blob === modelAsset.data ? model.value : undefined)}
       interactive={interactive}
       zoom={zoom}
       className={className}

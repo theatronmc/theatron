@@ -6,21 +6,11 @@ interface AuthoringServerValue {
   serverId: string;
 }
 
-const AuthoringServerContext = createContext<AuthoringServerValue | undefined>(
-  undefined,
-);
+const AuthoringServerContext = createContext<AuthoringServerValue | undefined>(undefined);
 
-/** Supplies the current server identity shared by operational and Studio screens. */
-export function AuthoringServerProvider({
-  serverId,
-  children,
-}: AuthoringServerValue & { children: React.ReactNode }) {
+export function AuthoringServerProvider({ serverId, children }: AuthoringServerValue & { children: React.ReactNode }) {
   const value = useMemo(() => ({ serverId }), [serverId]);
-  return (
-    <AuthoringServerContext.Provider value={value}>
-      {children}
-    </AuthoringServerContext.Provider>
-  );
+  return <AuthoringServerContext.Provider value={value}>{children}</AuthoringServerContext.Provider>;
 }
 
 function useAuthoringServerValue(): AuthoringServerValue {
@@ -38,10 +28,8 @@ export function useAuthoringServer(): { serverId: string } {
   return useMemo(() => ({ serverId }), [serverId]);
 }
 
+/** @public */
 export function useAuthoringBasePath(): string {
   const { serverId } = useAuthoringServerValue();
-  return useMemo(
-    () => `/workspace/servers/${encodeURIComponent(serverId)}/studio`,
-    [serverId],
-  );
+  return useMemo(() => `/workspace/servers/${encodeURIComponent(serverId)}/studio`, [serverId]);
 }

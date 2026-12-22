@@ -36,7 +36,7 @@ export function resolveNpcScaleFromProperty(value: ContentPropertyValue | undefi
 }
 
 export function npcSizeSelection(scale: number): NpcSizeSelection {
-  return NPC_SIZE_PRESETS.find(preset => preset.scale === scale) ?? { id: "custom", label: "Custom" };
+  return NPC_SIZE_PRESETS.find((preset) => preset.scale === scale) ?? { id: "custom", label: "Custom" };
 }
 
 export function npcScalePropertyFor(scale: number): ContentPropertyValue | undefined {
@@ -58,29 +58,28 @@ export type PlayerStageFraming = {
   projectedFill: number;
 };
 
-/** Fits the exact uniform model transform inside skinview3d's 256-unit camera limit. */
 export function playerStageFramingForNpcScale(
   scale: number,
   referenceZoom = PLAYER_STAGE_REFERENCE_ZOOM,
 ): PlayerStageFraming {
-  const targetFill = scale <= NPC_SCALE_DEFAULT
-    ? scale * referenceZoom
-    : Math.min(PLAYER_STAGE_MAX_FILL, referenceZoom + Math.log2(scale) * 0.07);
-  const zoom = scale <= NPC_SCALE_DEFAULT
-    ? referenceZoom
-    : targetFill / Math.max(scale, NPC_SCALE_MIN);
-  const requiredFov = 2 * Math.atan(
-    PLAYER_STAGE_HALF_HEIGHT /
-      ((PLAYER_STAGE_MAX_DISTANCE - PLAYER_STAGE_CAMERA_OFFSET) * zoom),
-  ) * 180 / Math.PI;
+  const targetFill =
+    scale <= NPC_SCALE_DEFAULT
+      ? scale * referenceZoom
+      : Math.min(PLAYER_STAGE_MAX_FILL, referenceZoom + Math.log2(scale) * 0.07);
+  const zoom = scale <= NPC_SCALE_DEFAULT ? referenceZoom : targetFill / Math.max(scale, NPC_SCALE_MIN);
+  const requiredFov =
+    (2 *
+      Math.atan(PLAYER_STAGE_HALF_HEIGHT / ((PLAYER_STAGE_MAX_DISTANCE - PLAYER_STAGE_CAMERA_OFFSET) * zoom)) *
+      180) /
+    Math.PI;
   const fov = Math.min(110, Math.max(PLAYER_STAGE_FOV, requiredFov + 1));
   const cameraDistance = Math.min(
     PLAYER_STAGE_MAX_DISTANCE,
-    PLAYER_STAGE_CAMERA_OFFSET + PLAYER_STAGE_HALF_HEIGHT /
-      Math.tan(fov * Math.PI / 360) / zoom,
+    PLAYER_STAGE_CAMERA_OFFSET + PLAYER_STAGE_HALF_HEIGHT / Math.tan((fov * Math.PI) / 360) / zoom,
   );
-  const projectedFill = PLAYER_STAGE_HALF_HEIGHT * scale /
-    ((cameraDistance - PLAYER_STAGE_CAMERA_OFFSET) * Math.tan(fov * Math.PI / 360));
+  const projectedFill =
+    (PLAYER_STAGE_HALF_HEIGHT * scale) /
+    ((cameraDistance - PLAYER_STAGE_CAMERA_OFFSET) * Math.tan((fov * Math.PI) / 360));
   return { zoom, fov, cameraDistance, projectedFill };
 }
 
@@ -90,7 +89,6 @@ export type PlayerStageViewer = {
   fov: number;
 };
 
-/** Production collaboration seam: update the existing viewer, never replace it. */
 export function updatePlayerStage<T extends PlayerStageViewer>(
   viewer: T,
   scale: number,
@@ -113,7 +111,9 @@ export function npcScaleControlAvailable(
   }[],
 ): boolean {
   if (entityType !== "minecraft:player" || source !== "server") return false;
-  const descriptor = descriptors.find(item => item.key === NPC_APPEARANCE_SCALE_PROPERTY);
-  return descriptor?.support === "editable"
-    && (!descriptor.entityTypes || descriptor.entityTypes.includes("minecraft:player"));
+  const descriptor = descriptors.find((item) => item.key === NPC_APPEARANCE_SCALE_PROPERTY);
+  return (
+    descriptor?.support === "editable" &&
+    (!descriptor.entityTypes || descriptor.entityTypes.includes("minecraft:player"))
+  );
 }

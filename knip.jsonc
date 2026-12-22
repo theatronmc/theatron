@@ -1,0 +1,61 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  // An export used only inside its own file is not dead code, so it is not reported.
+  "ignoreExportsUsedInFile": true,
+  // `next` runs from the Studio folder in the build script, where the Studio package installs it.
+  "ignoreBinaries": ["next"],
+  "workspaces": {
+    ".": {
+      "entry": [
+        "scripts/*.ts",
+        "scripts/**/*.test.ts",
+        "scripts/data/generate-*.ts",
+        "scripts/resource-pack/managed-compiler.ts",
+        "eslint/*.mjs",
+        "eslint/**/*.test.ts",
+      ],
+      "project": ["scripts/**/*.ts", "eslint/**/*.{mjs,ts}", "migrations/**/*.ts"],
+      // ajv: pinned to the exact release ESLint resolves, so the lockfile keeps one copy.
+      // jscpd: scripts/checks/duplicates.ts runs its binary by path.
+      "ignoreDependencies": ["ajv", "jscpd"],
+    },
+    "apps/engine": {
+      "entry": [
+        "src/community/{main,setup,trust-setup,resource-pack-worker}.ts",
+        "test/**/*.ts",
+        "browser/**/*.ts",
+        "dev-flow.ts",
+      ],
+      "project": ["src/**/*.ts", "test/**/*.ts", "browser/**/*.ts"],
+    },
+    "apps/community-panel": {
+      "entry": [
+        "studio/src/app/**/{page,layout,error,loading,not-found,global-error,template,default,route}.{ts,tsx}",
+        "studio/src/{middleware,request}.ts",
+        "studio/next.config.mjs",
+        "studio/postcss.config.mjs",
+        "studio/src/**/*.test.{ts,tsx}",
+        // Part of the public API; kept for external consumers.
+        "studio/src/lib/library-{copy,path}.ts",
+      ],
+      "project": ["studio/src/**/*.{ts,tsx,css}", "studio/*.mjs"],
+      // The Studio postcss config names this plugin; the config sits below the package root.
+      "ignoreDependencies": ["@tailwindcss/postcss"],
+      // The ui folder wraps whole primitives and re-exports their complete API on purpose.
+      "ignoreIssues": {
+        "studio/src/components/ui/**": ["exports", "types"],
+        // Part of the public API; kept for external consumers.
+        "studio/src/components/ui/combobox.tsx": ["duplicates"],
+      },
+    },
+    "packages/gesture-compiler": {
+      // The command line tools are run by hand and by the pack build, so nothing imports them.
+      "entry": ["src/*-cli.ts", "src/cli.ts"],
+      "project": ["src/**/*.ts"],
+    },
+    "packages/*": {
+      "entry": ["src/**/*.test.{ts,tsx}"],
+      "project": ["src/**/*.{ts,tsx}"],
+    },
+  },
+}

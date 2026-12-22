@@ -1,8 +1,5 @@
-import type {
-  ConversationAuthoringProjection,
-  ConversationDefinition,
-} from "@apeyron-engineering/shared-types";
-import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/save-units/contract";
+import type { ConversationAuthoringProjection, ConversationDefinition } from "@apeyron-engineering/shared-types";
+import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/public";
 
 export interface ConversationAuthoringSnapshot {
   conversation: ConversationDefinition;
@@ -43,24 +40,32 @@ export function conversationSaveInput(
   const component = snapshot.component;
   return {
     unit: { type: "conversation", resourceKey: `conversation:${conversation.id}` },
-    createComponents: component ? [] : [{
-      kind: "global-flow",
-      key: `conversation:${conversation.id}`,
-      label: conversation.title,
-      body: { conversation: structuredClone(conversation) },
-      authoringMetadata: { worldMap: true, saveUnit: "conversation" },
-      schemaVersion: 1,
-    }],
-    updateComponents: component ? [{
-      id: component.id,
-      input: {
-        label: conversation.title,
-        body: { ...component.body, conversation: structuredClone(conversation) },
-        authoringMetadata: structuredClone(component.authoringMetadata),
-        expectedLockVersion: component.lockVersion,
-        schemaVersion: component.schemaVersion,
-      },
-    }] : [],
+    createComponents: component
+      ? []
+      : [
+          {
+            kind: "global-flow",
+            key: `conversation:${conversation.id}`,
+            label: conversation.title,
+            body: { conversation: structuredClone(conversation) },
+            authoringMetadata: { worldMap: true, saveUnit: "conversation" },
+            schemaVersion: 1,
+          },
+        ],
+    updateComponents: component
+      ? [
+          {
+            id: component.id,
+            input: {
+              label: conversation.title,
+              body: { ...component.body, conversation: structuredClone(conversation) },
+              authoringMetadata: structuredClone(component.authoringMetadata),
+              expectedLockVersion: component.lockVersion,
+              schemaVersion: component.schemaVersion,
+            },
+          },
+        ]
+      : [],
     deleteComponents: [],
     createPlacements: [],
     updatePlacements: [],

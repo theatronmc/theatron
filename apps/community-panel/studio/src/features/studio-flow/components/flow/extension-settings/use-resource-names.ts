@@ -1,27 +1,19 @@
 "use client";
 
-import {
-  extensionStandardSchema,
-  type ExtensionEntry,
-} from "@apeyron-engineering/shared-types/extensions";
-import { useResourceNameBatches } from "./resource-catalog";
+import { extensionStandardSchema, type ExtensionEntry } from "@apeyron-engineering/shared-types/extensions";
+import { useResourceNameBatches } from "@/features/studio-flow/api/resource-catalog";
 import { settingObject } from "./setting-values";
+import { compareStrings } from "@/lib/compare-strings";
 
-const RESOURCE_KEY = new RegExp(
-  extensionStandardSchema.$defs.resourceKey.pattern,
-  "u",
-);
+const RESOURCE_KEY = new RegExp(extensionStandardSchema.$defs.resourceKey.pattern, "u");
 
 export type ResourceName = {
   state: "loading" | "unavailable" | "missing" | "found";
   label?: string;
 };
 
-/** Drafts may be incomplete. Walk declared fields only, without repairing their values. */
 function references(entry: Pick<ExtensionEntry, "configuration">, value: unknown) {
-  const nodes = new Map(
-    entry.configuration.nodes.map((node) => [node.id, node]),
-  );
+  const nodes = new Map(entry.configuration.nodes.map((node) => [node.id, node]));
   const kinds = new Map<string, Set<string>>();
   let remaining = 50_000;
   let count = 0;
@@ -42,8 +34,7 @@ function references(entry: Pick<ExtensionEntry, "configuration">, value: unknown
     } else if (schema?.kind === "object" && object) {
       for (const field of schema.fields) {
         if (remaining < 0 || count >= 128) break;
-        if (Object.hasOwn(object, field.key))
-          visit(field.schema, object[field.key], depth + 1);
+        if (Object.hasOwn(object, field.key)) visit(field.schema, object[field.key], depth + 1);
       }
     } else if (schema?.kind === "list" && Array.isArray(current)) {
       for (const item of current) {
@@ -58,26 +49,18 @@ function references(entry: Pick<ExtensionEntry, "configuration">, value: unknown
   visit(entry.configuration.root, value, 0);
   return [...kinds]
     .sort(([a], [b]) => a.localeCompare(b))
-    .map(([kind, keys]) => ({ kind, keys: [...keys].sort() }));
+    .map(([kind, keys]) => ({ kind, keys: [...keys].sort(compareStrings) }));
 }
 
-export function useResourceNames(
-  serverId: string,
-  entry: Pick<ExtensionEntry, "configuration">,
-  value: unknown,
-) {
+export function useResourceNames(serverId: string, entry: Pick<ExtensionEntry, "configuration">, value: unknown) {
   const batches = references(entry, value);
   const results = useResourceNameBatches(serverId, batches);
   return (kind: string, key: string): ResourceName => {
-    const index = batches.findIndex(
-      (batch) => batch.kind === kind && batch.keys.includes(key),
-    );
+    const index = batches.findIndex((batch) => batch.kind === kind && batch.keys.includes(key));
     const result = results[index];
     if (!result || result.isError) return { state: "unavailable" };
     if (result.isPending) return { state: "loading" };
     const found = result.data.items.find((row) => row.key === key);
-    return found
-      ? { state: "found", label: found.label }
-      : { state: "missing" };
+    return found ? { state: "found", label: found.label } : { state: "missing" };
   };
 }

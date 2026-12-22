@@ -1,9 +1,6 @@
 import type { StoreShelfQuery } from "./index.ts";
 
-/**
- * The query string a shelf read carries: arrays travel as CSV, empty values stay out. One
- * spelling for Studio's call to its engine and the engine's call to a store.
- */
+/** The query string a shelf read carries: arrays travel as CSV, empty values stay out. */
 export function storeShelfSearch(query: StoreShelfQuery): string {
   const values: Record<string, string | number | boolean | undefined> = {
     kinds: query.kinds?.join(","),

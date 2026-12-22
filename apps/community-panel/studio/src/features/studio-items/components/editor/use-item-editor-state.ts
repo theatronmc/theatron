@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { normalizeItemModel, replaceItemMechanicPresets } from "@apeyron-engineering/shared-types";
-import type { ItemNameStyle } from "@apeyron-engineering/shared-types";
+import { replaceItemMechanicPresets } from "@apeyron-engineering/shared-types";
+import type { ItemNameStyle, normalizeItemModel } from "@apeyron-engineering/shared-types";
 import { aspettoControlState } from "@/features/studio-items/components/official-copy-editor";
 import { draftBedrockCoverage, heldVariantModelHashes } from "@/components/item-display/bedrock-coverage";
 import { useAuthoringAssetJsons } from "@/features/authoring-kernel/public";
@@ -29,15 +29,13 @@ export function useItemEditorState(serverId: string, initial?: ItemEditorInitial
   const isEditing = !!initial;
   const locked = !!initial?.officialCopy;
   const { isWorkspaceAdmin: canCreate } = useAuthorization();
-  const mechanics = useItemMechanicPresets(serverId, initial?.id, initial?.mechanicPresets ?? [], initial?.baseAttack, { locked });
+  const mechanics = useItemMechanicPresets(serverId, initial?.id, initial?.mechanicPresets ?? [], initial?.baseAttack, {
+    locked,
+  });
   const [name, setName] = useState(initial?.name ?? "");
-  const [nameStyle, setNameStyle] = useState<ItemNameStyle | undefined>(
-    initial?.nameStyle,
-  );
+  const [nameStyle, setNameStyle] = useState<ItemNameStyle | undefined>(initial?.nameStyle);
   const [description, setDescription] = useState(initial?.description ?? "");
-  const [material, setMaterial] = useState(
-    initial?.material ?? "minecraft:paper",
-  );
+  const [material, setMaterial] = useState(initial?.material ?? "minecraft:paper");
   const [maxStackSize, setMaxStackSize] = useState(initial?.maxStackSize ?? 1);
   const crafting = useItemCraftingRecipe({
     serverId,
@@ -46,10 +44,11 @@ export function useItemEditorState(serverId: string, initial?: ItemEditorInitial
     initial: initial?.recipes ?? [],
     maxStackSize,
   });
-  const [textureAssignments, setTextureAssignments] = useState<EditableTextureAssignment[]>(() =>
-    initial?.textureAssignments?.map(({ reference, textureHash }) => ({ reference, hash: textureHash }))
-      ?? initial?.textureHashes?.map((hash, index) => ({ reference: `layer${index}`, hash }))
-      ?? (initial?.textureHash ? [{ reference: "layer0", hash: initial.textureHash }] : []),
+  const [textureAssignments, setTextureAssignments] = useState<EditableTextureAssignment[]>(
+    () =>
+      initial?.textureAssignments?.map(({ reference, textureHash }) => ({ reference, hash: textureHash })) ??
+      initial?.textureHashes?.map((hash, index) => ({ reference: `layer${index}`, hash })) ??
+      (initial?.textureHash ? [{ reference: "layer0", hash: initial.textureHash }] : []),
   );
   const [model, setModel] = useState<ModelSelection | null>(null);
   const [modelRemoved, setModelRemoved] = useState(false);
@@ -75,17 +74,20 @@ export function useItemEditorState(serverId: string, initial?: ItemEditorInitial
   const importedName = useRef<string | null>(null);
   const zipImport = useItemImportSession(serverId);
   const texture = textureAssignments[0]?.file ?? null;
-  const textureFiles = useMemo(() => textureAssignments.map(({ file }) => file).filter((file): file is File => !!file), [textureAssignments]);
-  const textureUrls = useObjectUrls(textureFiles);
-  const previewTextureUrls = useMemo(
-    () => {
-      const urlsByFile = new Map(textureFiles.map((file, index) => [file, textureUrls[index]]));
-      return Object.fromEntries(textureAssignments.flatMap(({ file }, index) =>
-        file && urlsByFile.get(file) ? [[`layer${index}`, urlsByFile.get(file)!]] : [],
-      ));
-    },
-    [textureAssignments, textureFiles, textureUrls],
+  const textureFiles = useMemo(
+    () => textureAssignments.map(({ file }) => file).filter((file): file is File => !!file),
+    [textureAssignments],
   );
+  const textureUrls = useObjectUrls(textureFiles);
+  const previewTextureUrls = useMemo(() => {
+    const urlsByFile = new Map(textureFiles.map((file, index) => [file, textureUrls[index]]));
+    return Object.fromEntries(
+      textureAssignments.flatMap(({ file }, index) => {
+        const url = file ? urlsByFile.get(file) : undefined;
+        return url ? [[`layer${index}`, url]] : [];
+      }),
+    );
+  }, [textureAssignments, textureFiles, textureUrls]);
   const existingTextureHash = initial?.textureHash ?? null;
   const existingTextureHashes = textureAssignments.map(({ hash }) => hash ?? "");
   const existingModelHash = initial?.modelHash ?? null;
@@ -95,13 +97,27 @@ export function useItemEditorState(serverId: string, initial?: ItemEditorInitial
     ...(model || modelRemoved || !existingModelHash ? [] : [existingModelHash]),
     ...(savedBody ? heldVariantModelHashes(savedBody) : []),
   ]);
-  const liveCoverage = useMemo(() => draftBedrockCoverage({
-    carrier: { material },
-    presentation: savedBody?.presentation ?? {},
-    dataComponents: { ...savedBody?.dataComponents, "minecraft:max_stack_size": { type: "integer", value: maxStackSize } },
-    capabilities: savedBody?.capabilities ?? [],
-    interactions: replaceItemMechanicPresets(initial?.key ?? "theatron:item", savedBody?.interactions ?? [], mechanics.presets),
-  }, [...(model ? [model.source] : []), ...savedModelFiles]), [initial?.key, material, maxStackSize, mechanics.presets, model, savedBody, savedModelFiles]);
+  const liveCoverage = useMemo(
+    () =>
+      draftBedrockCoverage(
+        {
+          carrier: { material },
+          presentation: savedBody?.presentation ?? {},
+          dataComponents: {
+            ...savedBody?.dataComponents,
+            "minecraft:max_stack_size": { type: "integer", value: maxStackSize },
+          },
+          capabilities: savedBody?.capabilities ?? [],
+          interactions: replaceItemMechanicPresets(
+            initial?.key ?? "theatron:item",
+            savedBody?.interactions ?? [],
+            mechanics.presets,
+          ),
+        },
+        [...(model ? [model.source] : []), ...savedModelFiles],
+      ),
+    [initial?.key, material, maxStackSize, mechanics.presets, model, savedBody, savedModelFiles],
+  );
   const coverage = initial?.officialCopy?.bedrockCoverage ?? liveCoverage;
   const hasPreview = !!texture || isEditing;
   const base = `/workspace/servers/${serverId}/studio/items`;
@@ -124,9 +140,7 @@ export function useItemEditorState(serverId: string, initial?: ItemEditorInitial
     }
     if (imported.id !== zipModelId) setZipModelId(imported.id);
     const filesByPath = new Map(zipImport.files.map(({ path, file }) => [path, file]));
-    setName((current) =>
-      !current.trim() || current === importedName.current ? imported.name : current,
-    );
+    setName((current) => (!current.trim() || current === importedName.current ? imported.name : current));
     importedName.current = imported.name;
     setModel({
       file: imported.file,
@@ -135,32 +149,36 @@ export function useItemEditorState(serverId: string, initial?: ItemEditorInitial
       references: imported.textures.map(({ reference }) => reference),
       inactiveOverrideReferences: imported.inactiveOverrideReferences,
     });
-    setTextureAssignments(imported.textures.map(({ reference, selectedPath }) => ({
-      reference,
-      file: selectedPath ? filesByPath.get(selectedPath) : undefined,
-    })));
+    setTextureAssignments(
+      imported.textures.map(({ reference, selectedPath }) => ({
+        reference,
+        file: selectedPath ? filesByPath.get(selectedPath) : undefined,
+      })),
+    );
     setModelRemoved(false);
     setError(null);
   }, [zipImport.error, zipImport.files, zipImport.models, zipImport.sourceFailures, zipMode, zipModelId]);
   const dirty =
     !saved &&
-    (mechanics.dirty || crafting.dirty || (isEditing
-      ? name !== initial.name ||
-        JSON.stringify(nameStyle) !== JSON.stringify(initial.nameStyle) ||
-        description !== initial.description ||
-        material !== initial.material ||
-        maxStackSize !== initial.maxStackSize ||
-        textureAssignments.some(({ file }) => !!file) ||
-        !!model ||
-        modelRemoved
-      : !!(
-          name ||
-          nameStyle ||
-          description ||
-          textureAssignments.length ||
-          model ||
-          material !== "minecraft:paper"
-        )));
+    (mechanics.dirty ||
+      crafting.dirty ||
+      (isEditing
+        ? name !== initial.name ||
+          JSON.stringify(nameStyle) !== JSON.stringify(initial.nameStyle) ||
+          description !== initial.description ||
+          material !== initial.material ||
+          maxStackSize !== initial.maxStackSize ||
+          textureAssignments.some(({ file }) => !!file) ||
+          !!model ||
+          modelRemoved
+        : !!(
+            name ||
+            nameStyle ||
+            description ||
+            textureAssignments.length ||
+            model ||
+            material !== "minecraft:paper"
+          )));
   const valid =
     name.trim().length >= 2 &&
     textureAssignments.length > 0 &&
@@ -169,15 +187,69 @@ export function useItemEditorState(serverId: string, initial?: ItemEditorInitial
     !reading;
 
   return {
-    t, setError, setReading, setTextureAssignments, model, textureAssignments, setModel, setModelRemoved,
-    setZipFile, setZipModelId, setZipOperationId, zipImport, setDragging, uploads, saved, inFlight,
-    valid, mechanics, crafting, setSaving, existingTextureHash, modelRemoved, existingModelHash,
-    maxStackSize, name, nameStyle, description, material, locked, zipMode, zipModelId, zipOperationId,
-    setSaved, base, dirty, busy, gameplayStep, creationStep, setCreationStep, craftingStep, saving,
-    canCreate, error, stepDirection, controls, mechanicUndoAllowed, previewTextureUrls,
-    existingTextureHashes, hasPreview, coverage, setName, setNameStyle, setMaterial, setMaxStackSize,
-    setDescription, creationMode, setCreationMode, hasModel, unresolvedAssignments, zipFile, dragging,
-    textures, reading,
+    t,
+    setError,
+    setReading,
+    setTextureAssignments,
+    model,
+    textureAssignments,
+    setModel,
+    setModelRemoved,
+    setZipFile,
+    setZipModelId,
+    setZipOperationId,
+    zipImport,
+    setDragging,
+    uploads,
+    saved,
+    inFlight,
+    valid,
+    mechanics,
+    crafting,
+    setSaving,
+    existingTextureHash,
+    modelRemoved,
+    existingModelHash,
+    maxStackSize,
+    name,
+    nameStyle,
+    description,
+    material,
+    locked,
+    zipMode,
+    zipModelId,
+    zipOperationId,
+    setSaved,
+    base,
+    dirty,
+    busy,
+    gameplayStep,
+    creationStep,
+    setCreationStep,
+    craftingStep,
+    saving,
+    canCreate,
+    error,
+    stepDirection,
+    controls,
+    mechanicUndoAllowed,
+    previewTextureUrls,
+    existingTextureHashes,
+    hasPreview,
+    coverage,
+    setName,
+    setNameStyle,
+    setMaterial,
+    setMaxStackSize,
+    setDescription,
+    creationMode,
+    setCreationMode,
+    hasModel,
+    unresolvedAssignments,
+    zipFile,
+    dragging,
+    textures,
+    reading,
   };
 }
 

@@ -1,5 +1,6 @@
 import { type NpcPosition } from "@apeyron-engineering/shared-types";
-import { readNpcPoint, liveNpcHeadSource, useResolvedNpcHead } from "@/features/authoring-kernel/public";
+import type { readNpcPoint } from "@/features/authoring-kernel/public";
+import { liveNpcHeadSource, useResolvedNpcHead } from "@/features/authoring-kernel/public";
 import { liveNpcKey } from "@/features/studio-world/components/world-map/map-legend/legend-model";
 import { SelectionRing } from "@/features/studio-world/components/world-map/editor/markers/selection-ring";
 import { HeadFace } from "@/features/studio-world/components/world-map/editor/markers/head-face";
@@ -13,7 +14,7 @@ export function NpcLiveMarker({
   worldPerPx,
   onOpen,
   highlighted,
-}: {
+}: Readonly<{
   serverId: string;
   npc: NpcPosition;
   authored?: ReturnType<typeof readNpcPoint>;
@@ -21,7 +22,7 @@ export function NpcLiveMarker({
   worldPerPx: number;
   onOpen?: (key: string) => void;
   highlighted?: boolean;
-}) {
+}>) {
   const head = useResolvedNpcHead(serverId, liveNpcHeadSource(npc, authored));
 
   const size = r * 2.2;
@@ -40,7 +41,7 @@ export function NpcLiveMarker({
         interactive
           ? (e) => {
               e.stopPropagation();
-              onOpen!(liveNpcKey(npc));
+              onOpen(liveNpcKey(npc));
             }
           : undefined
       }
@@ -58,23 +59,9 @@ export function NpcLiveMarker({
         strokeOpacity={0.5}
       />
       {head ? (
-        <HeadFace
-          image={head}
-          cx={npc.x}
-          cz={npc.z}
-          size={size}
-          strokeW={strokeW}
-          color={color}
-        />
+        <HeadFace image={head} cx={npc.x} cz={npc.z} size={size} strokeW={strokeW} color={color} />
       ) : (
-        <circle
-          cx={npc.x}
-          cy={npc.z}
-          r={r}
-          fill={color}
-          stroke="var(--surface)"
-          strokeWidth={strokeW}
-        />
+        <circle cx={npc.x} cy={npc.z} r={r} fill={color} stroke="var(--surface)" strokeWidth={strokeW} />
       )}
 
       <Vitals

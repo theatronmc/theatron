@@ -5,13 +5,6 @@ import { TextSwap } from "@apeyron-engineering/shared-components/motion";
 import { Button } from "./button";
 import { cn } from "@/components/ui/utils";
 
-/**
- * Save and discard controls for a page with staged edits. The bar is visible while edits
- * differ from the saved data or a save is in progress.
- *
- * Pass `dirty` when the screen can detect edits without counting them. `sticky` pins the bar
- * to the bottom of its scroll container. Server workspaces position it with `ServerActionBar`.
- */
 export function ActionBar({
   count,
   dirty,
@@ -23,32 +16,26 @@ export function ActionBar({
   onDiscard,
   sticky = false,
   className,
-}: {
-  /** Number of staged changes. Absent (or 0) while `dirty` is set means "some, uncounted". */
+}: Readonly<{
   count?: number;
-  /** Whether anything is staged. Defaults to `count > 0`; pass it when the page knows better than its count. */
   dirty?: boolean;
   saving?: boolean;
-  /** Holds Save for a reason other than being clean (a field is invalid). */
   saveDisabled?: boolean;
-  /** Defaults to "Save"; use "Publish" where the commit publishes. */
   saveLabel?: string;
   discardLabel?: string;
   onSave: () => void;
-  /** Without it the bar offers no Discard. */
   onDiscard?: () => void;
   sticky?: boolean;
   className?: string;
-}) {
+}>) {
   const t = useTranslations("UiActionBar");
   const isDirty = dirty ?? (count !== undefined && count > 0);
   if (!isDirty && !saving) return null;
 
   const changes = count !== undefined && count > 0 ? count : undefined;
   const state = saving ? "saving" : "dirty";
-  const summary = saving
-    ? t("saving")
-    : changes === undefined ? t("unknownCount") : t("count", { count: changes });
+  const changesSummary = changes === undefined ? t("unknownCount") : t("count", { count: changes });
+  const summary = saving ? t("saving") : changesSummary;
 
   const bar = (
     <div
@@ -61,16 +48,8 @@ export function ActionBar({
         className,
       )}
     >
-      <span
-        aria-live="polite"
-        data-slot="action-bar-summary"
-        className="text-label text-foreground"
-      >
-        {/* Keyed by state: the line swaps when the state does, a ticking count just updates. */}
-        <TextSwap
-          swapKey={state}
-          value={summary}
-        />
+      <span aria-live="polite" data-slot="action-bar-summary" className="text-label text-foreground">
+        <TextSwap swapKey={state} value={summary} />
       </span>
       <div className="flex items-center gap-1">
         {onDiscard ? (

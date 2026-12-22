@@ -4,15 +4,11 @@ import { useCallback, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useServerNavigationGuard } from "@/components/navigation/server-save-guard";
 
-/** Programmatic counterpart to GuardedLink. */
 export function useAuthoringNavigation() {
   const router = useRouter();
   const { requestTransition } = useServerNavigationGuard();
 
-  const push = useCallback(
-    (href: string) => requestTransition(() => router.push(href)),
-    [requestTransition, router],
-  );
+  const push = useCallback((href: string) => requestTransition(() => router.push(href)), [requestTransition, router]);
   const replace = useCallback(
     (href: string) => requestTransition(() => router.replace(href)),
     [requestTransition, router],

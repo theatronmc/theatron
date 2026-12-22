@@ -1,18 +1,14 @@
+import { validPropertyValue } from "./content-definition-v2";
 import type { ContentPropertyValue, NamespacedKey, PropertyValueKind } from "./content-definition-v2";
 import { NPC_ENTITY_TYPE_CATALOG, npcEntityTypeDescriptor } from "./npc-entity-types";
 import type { NpcEntityTypeDescriptor } from "./npc-entity-types";
 import { MOJANG_USERNAME_PATTERN, PRESET_SKIN_KEY_PATTERN } from "./npc-skin-source";
 import { NPC_APPEARANCE_SCALE_PROPERTY, parseNpcScale } from "./npc-scale";
 
-/** Portable, capability-composed NPC contract (ADR-0058 / sprint 28). */
 export const NPC_SCHEMA_VERSION_V2 = 2 as const;
 
 export type NpcPropertySupport =
-  | "editable"
-  | "derived"
-  | "read-only"
-  | "requires-capability"
-  | "unsupported-with-reason";
+  "editable" | "derived" | "read-only" | "requires-capability" | "unsupported-with-reason";
 
 export type NpcRuntimeCost = "constant" | "event" | "spatial-index" | "bounded-periodic";
 
@@ -56,7 +52,6 @@ export interface NpcDefinitionV2 {
   /** Preservation boundary for namespaced values unknown to this build. */
   extensions?: Record<NamespacedKey, unknown>;
 }
-
 
 export interface NpcCapabilityCatalog {
   schemaVersion: 1;
@@ -104,19 +99,26 @@ const WORLD: NamespacedKey = "theatron:npc.world-action";
 const TRAIT: NamespacedKey = "theatron:npc.trait";
 const INTEGRATION: NamespacedKey = "theatron:npc.integration";
 
+function runtimeCostOf(section: string) {
+  if (section === "Interactions") return "event" as const;
+  return section === "Visibility" ? ("spatial-index" as const) : ("constant" as const);
+}
+
 function descriptors(section: string, group: string, entries: readonly Entry[]): NpcCapabilityDescriptor[] {
-  return entries.map(([id, label, valueKind, support = "requires-capability", sourceCapability = NPC, reason, entityTypes]) => ({
-    key: `theatron:npc.${id}` as NamespacedKey,
-    label,
-    section,
-    group,
-    valueKind,
-    support,
-    sourceCapability,
-    runtimeCost: section === "Interactions" ? "event" : section === "Visibility" ? "spatial-index" : "constant",
-    ...(reason ? { reason } : {}),
-    ...(entityTypes ? { entityTypes } : {}),
-  }));
+  return entries.map(
+    ([id, label, valueKind, support = "requires-capability", sourceCapability = NPC, reason, entityTypes]) => ({
+      key: `theatron:npc.${id}` as NamespacedKey,
+      label,
+      section,
+      group,
+      valueKind,
+      support,
+      sourceCapability,
+      runtimeCost: runtimeCostOf(section),
+      ...(reason ? { reason } : {}),
+      ...(entityTypes ? { entityTypes } : {}),
+    }),
+  );
 }
 
 const LIFECYCLE = descriptors("Lifecycle", "Creation and identity", [
@@ -280,7 +282,13 @@ const INTERACTIONS = descriptors("Interactions", "Players and dialogue", [
   ["interaction.sequence", "Action sequence", "list", "editable"],
   ["interaction.rotation", "Cyclic/random rotation", "object", "editable"],
   ["interaction.placeholders", "Placeholder player/NPC", "object", "editable"],
-  ["interaction.placeholder-provider", "Provider placeholder", "object", "requires-capability", "theatron:npc.placeholder"],
+  [
+    "interaction.placeholder-provider",
+    "Provider placeholder",
+    "object",
+    "requires-capability",
+    "theatron:npc.placeholder",
+  ],
   ["interaction.shop-gui", "Shop or GUI", "object", "requires-capability", "theatron:npc.gui"],
   ["interaction.speech", "Ordered/random lines", "object", "editable"],
   ["interaction.speech-bubble", "Speech bubble/hologram", "object", "requires-capability", "theatron:npc.hologram"],
@@ -342,52 +350,222 @@ const VISIBILITY = descriptors("Visibility", "Per viewer", [
 
 const ENTITY_PROPERTIES = descriptors("Entity", "Specific properties", [
   ["entity.allay.dance", "Allay: dance", "boolean", "editable", PAPER, undefined, ["minecraft:allay"]],
-  ["entity.armadillo.state", "Armadillo: state", "namespaced-key", "editable", PAPER, undefined, ["minecraft:armadillo"]],
+  [
+    "entity.armadillo.state",
+    "Armadillo: state",
+    "namespaced-key",
+    "editable",
+    PAPER,
+    undefined,
+    ["minecraft:armadillo"],
+  ],
   ["entity.axolotl.variant", "Axolotl: variant", "namespaced-key", "editable", PAPER, undefined, ["minecraft:axolotl"]],
   ["entity.axolotl.play-dead", "Axolotl: play dead", "boolean", "editable", PAPER, undefined, ["minecraft:axolotl"]],
   ["entity.bat.state", "Bat: awake/hanging", "namespaced-key", "editable", PAPER, undefined, ["minecraft:bat"]],
-  ["entity.bee.nectar-stinger-anger", "Bee: nectar, stinger and anger", "object", "editable", PAPER, undefined, ["minecraft:bee"]],
+  [
+    "entity.bee.nectar-stinger-anger",
+    "Bee: nectar, stinger and anger",
+    "object",
+    "editable",
+    PAPER,
+    undefined,
+    ["minecraft:bee"],
+  ],
   ["entity.camel.pose", "Camel: pose", "namespaced-key", "editable", PAPER, undefined, ["minecraft:camel"]],
   ["entity.cat-ocelot.variant-sit-collar", "Cat/Ocelot: variant, sitting and collar", "object", "editable", PAPER],
   ["entity.chicken-cow-pig.variants", "Chicken/Cow/Pig: variants", "object", "editable", PAPER],
   ["entity.creeper.powered", "Creeper: charged", "boolean", "editable", PAPER, undefined, ["minecraft:creeper"]],
-  ["entity.ender-dragon.phase", "Ender Dragon: phase/properties", "object", "editable", PAPER, undefined, ["minecraft:ender_dragon"]],
-  ["entity.enderman.anger-carried-block", "Enderman: anger and block", "object", "editable", PAPER, undefined, ["minecraft:enderman"]],
+  [
+    "entity.ender-dragon.phase",
+    "Ender Dragon: phase/properties",
+    "object",
+    "editable",
+    PAPER,
+    undefined,
+    ["minecraft:ender_dragon"],
+  ],
+  [
+    "entity.enderman.anger-carried-block",
+    "Enderman: anger and block",
+    "object",
+    "editable",
+    PAPER,
+    undefined,
+    ["minecraft:enderman"],
+  ],
   ["entity.fox.states", "Fox: variant and states", "object", "editable", PAPER, undefined, ["minecraft:fox"]],
   ["entity.frog.variant", "Frog: variant", "namespaced-key", "editable", PAPER, undefined, ["minecraft:frog"]],
   ["entity.goat.horns", "Goat: horns", "object", "editable", PAPER, undefined, ["minecraft:goat"]],
   ["entity.horse.properties", "Horse: color, type, style, saddle, chest, tame", "object", "editable", PAPER],
-  ["entity.llama.properties", "Llama: color, strength and chest", "object", "editable", PAPER, undefined, ["minecraft:llama"]],
+  [
+    "entity.llama.properties",
+    "Llama: color, strength and chest",
+    "object",
+    "editable",
+    PAPER,
+    undefined,
+    ["minecraft:llama"],
+  ],
   ["entity.panda.genes-states", "Panda: genes and states", "object", "editable", PAPER, undefined, ["minecraft:panda"]],
   ["entity.parrot-rabbit.variants", "Parrot/Rabbit: variants", "object", "editable", PAPER],
   ["entity.phantom-slime.size", "Phantom/Slime: size", "integer", "editable", PAPER],
   ["entity.piglin.dance", "Piglin: dance", "boolean", "editable", PAPER, undefined, ["minecraft:piglin"]],
-  ["entity.polar-bear.standing", "Polar Bear: standing", "boolean", "editable", PAPER, undefined, ["minecraft:polar_bear"]],
+  [
+    "entity.polar-bear.standing",
+    "Polar Bear: standing",
+    "boolean",
+    "editable",
+    PAPER,
+    undefined,
+    ["minecraft:polar_bear"],
+  ],
   ["entity.pufferfish.puff", "Pufferfish: puff", "integer", "editable", PAPER, undefined, ["minecraft:pufferfish"]],
-  ["entity.sheep.color-sheared", "Sheep: color and shearing", "object", "editable", PAPER, undefined, ["minecraft:sheep"]],
-  ["entity.shulker.peek-color", "Shulker: peek and color", "object", "editable", PAPER, undefined, ["minecraft:shulker"]],
+  [
+    "entity.sheep.color-sheared",
+    "Sheep: color and shearing",
+    "object",
+    "editable",
+    PAPER,
+    undefined,
+    ["minecraft:sheep"],
+  ],
+  [
+    "entity.shulker.peek-color",
+    "Shulker: peek and color",
+    "object",
+    "editable",
+    PAPER,
+    undefined,
+    ["minecraft:shulker"],
+  ],
   ["entity.sniffer.state", "Sniffer: state", "namespaced-key", "editable", PAPER, undefined, ["minecraft:sniffer"]],
-  ["entity.snow-golem.pumpkin-snow", "Snow Golem: pumpkin and snow", "object", "editable", PAPER, undefined, ["minecraft:snow_golem"]],
+  [
+    "entity.snow-golem.pumpkin-snow",
+    "Snow Golem: pumpkin and snow",
+    "object",
+    "editable",
+    PAPER,
+    undefined,
+    ["minecraft:snow_golem"],
+  ],
   ["entity.spellcaster.spell", "Spellcaster: spell", "namespaced-key", "editable", PAPER],
-  ["entity.tropical-fish.pattern", "Tropical Fish: body, pattern and colors", "object", "editable", PAPER, undefined, ["minecraft:tropical_fish"]],
+  [
+    "entity.tropical-fish.pattern",
+    "Tropical Fish: body, pattern and colors",
+    "object",
+    "editable",
+    PAPER,
+    undefined,
+    ["minecraft:tropical_fish"],
+  ],
   ["entity.vex.charging", "Vex: charging", "boolean", "editable", PAPER, undefined, ["minecraft:vex"]],
-  ["entity.villager.properties", "Villager: type, profession, level and animations", "object", "editable", PAPER, undefined, ["minecraft:villager"]],
-  ["entity.warden.states", "Warden: digging, emerging, roaring and anger", "object", "editable", PAPER, undefined, ["minecraft:warden"]],
-  ["entity.wither.defence", "Wither: invulnerability and defense", "object", "editable", PAPER, undefined, ["minecraft:wither"]],
-  ["entity.wolf.states", "Wolf: sitting, angry, tame, interested, collar and variant", "object", "editable", PAPER, undefined, ["minecraft:wolf"]],
-  ["entity.armor-stand.properties", "Armor stand: dedicated properties", "object", "editable", PAPER, undefined, ["minecraft:armor_stand"]],
+  [
+    "entity.villager.properties",
+    "Villager: type, profession, level and animations",
+    "object",
+    "editable",
+    PAPER,
+    undefined,
+    ["minecraft:villager"],
+  ],
+  [
+    "entity.warden.states",
+    "Warden: digging, emerging, roaring and anger",
+    "object",
+    "editable",
+    PAPER,
+    undefined,
+    ["minecraft:warden"],
+  ],
+  [
+    "entity.wither.defence",
+    "Wither: invulnerability and defense",
+    "object",
+    "editable",
+    PAPER,
+    undefined,
+    ["minecraft:wither"],
+  ],
+  [
+    "entity.wolf.states",
+    "Wolf: sitting, angry, tame, interested, collar and variant",
+    "object",
+    "editable",
+    PAPER,
+    undefined,
+    ["minecraft:wolf"],
+  ],
+  [
+    "entity.armor-stand.properties",
+    "Armor stand: dedicated properties",
+    "object",
+    "editable",
+    PAPER,
+    undefined,
+    ["minecraft:armor_stand"],
+  ],
   ["entity.boat.properties", "Boats: dedicated properties", "object", "editable", PAPER],
   ["entity.minecart.properties", "Minecart: dedicated properties", "object", "editable", PAPER],
-  ["entity.painting.properties", "Painting: dedicated properties", "object", "editable", PAPER, undefined, ["minecraft:painting"]],
+  [
+    "entity.painting.properties",
+    "Painting: dedicated properties",
+    "object",
+    "editable",
+    PAPER,
+    undefined,
+    ["minecraft:painting"],
+  ],
   ["entity.item-frame.properties", "Item frame: dedicated properties", "object", "editable", PAPER],
-  ["entity.area-effect-cloud.properties", "Area-effect cloud: dedicated properties", "object", "editable", PAPER, undefined, ["minecraft:area_effect_cloud"]],
-  ["entity.end-crystal.properties", "End crystal: dedicated properties", "object", "editable", PAPER, undefined, ["minecraft:end_crystal"]],
+  [
+    "entity.area-effect-cloud.properties",
+    "Area-effect cloud: dedicated properties",
+    "object",
+    "editable",
+    PAPER,
+    undefined,
+    ["minecraft:area_effect_cloud"],
+  ],
+  [
+    "entity.end-crystal.properties",
+    "End crystal: dedicated properties",
+    "object",
+    "editable",
+    PAPER,
+    undefined,
+    ["minecraft:end_crystal"],
+  ],
   ["entity.display.properties", "Display/text/item display: dedicated properties", "object", "editable", PAPER],
 ]);
 
 const EVENTS = descriptors("Events", "Hook runtime", [
-  ...["right-click", "left-click", "collision", "combust", "damage-received", "damage-dealt", "death", "spawn", "despawn", "move", "teleport", "push", "knockback", "door-open", "look-target-changed", "seen-by-player", "entity-targets-npc", "create", "rename", "select", "remove", "trait-add", "trait-remove"].map((id) => [`event.${id}`, `Event ${id}`, "object", "read-only"] as const),
-  ...["started", "cancelled", "completed", "replaced", "stuck", "callback"].map((id) => [`event.navigation-${id}`, `Navigation ${id}`, "object", "read-only"] as const),
+  ...[
+    "right-click",
+    "left-click",
+    "collision",
+    "combust",
+    "damage-received",
+    "damage-dealt",
+    "death",
+    "spawn",
+    "despawn",
+    "move",
+    "teleport",
+    "push",
+    "knockback",
+    "door-open",
+    "look-target-changed",
+    "seen-by-player",
+    "entity-targets-npc",
+    "create",
+    "rename",
+    "select",
+    "remove",
+    "trait-add",
+    "trait-remove",
+  ].map((id) => [`event.${id}`, `Event ${id}`, "object", "read-only"] as const),
+  ...["started", "cancelled", "completed", "replaced", "stuck", "callback"].map(
+    (id) => [`event.navigation-${id}`, `Navigation ${id}`, "object", "read-only"] as const,
+  ),
 ]);
 
 const TRAITS = descriptors("Trait", "Extension", [
@@ -541,8 +719,19 @@ const NON_NPC_SCENE_OBJECT_PREFIXES = [
 
 const ENTITY_PROPERTY_GROUPS: Readonly<Record<NamespacedKey, readonly NamespacedKey[]>> = Object.freeze({
   "theatron:npc.entity.cat-ocelot.variant-sit-collar": ["minecraft:cat", "minecraft:ocelot"],
-  "theatron:npc.entity.chicken-cow-pig.variants": ["minecraft:chicken", "minecraft:cow", "minecraft:pig", "minecraft:mooshroom"],
-  "theatron:npc.entity.horse.properties": ["minecraft:horse", "minecraft:donkey", "minecraft:mule", "minecraft:skeleton_horse", "minecraft:zombie_horse"],
+  "theatron:npc.entity.chicken-cow-pig.variants": [
+    "minecraft:chicken",
+    "minecraft:cow",
+    "minecraft:pig",
+    "minecraft:mooshroom",
+  ],
+  "theatron:npc.entity.horse.properties": [
+    "minecraft:horse",
+    "minecraft:donkey",
+    "minecraft:mule",
+    "minecraft:skeleton_horse",
+    "minecraft:zombie_horse",
+  ],
   "theatron:npc.entity.parrot-rabbit.variants": ["minecraft:parrot", "minecraft:rabbit"],
   "theatron:npc.entity.phantom-slime.size": ["minecraft:phantom", "minecraft:slime", "minecraft:magma_cube"],
   "theatron:npc.entity.spellcaster.spell": ["minecraft:evoker", "minecraft:illusioner", "minecraft:witch"],
@@ -550,7 +739,7 @@ const ENTITY_PROPERTY_GROUPS: Readonly<Record<NamespacedKey, readonly Namespaced
 
 export function npcRuntimeSupportForProperty(key: NamespacedKey): Pick<NpcCapabilityDescriptor, "support" | "reason"> {
   if (NPC_EXECUTABLE_PROPERTY_KEYS.has(key)) return { support: "editable" };
-  if (NON_NPC_SCENE_OBJECT_PREFIXES.some(prefix => key.startsWith(prefix))) {
+  if (NON_NPC_SCENE_OBJECT_PREFIXES.some((prefix) => key.startsWith(prefix))) {
     return {
       support: "unsupported-with-reason",
       reason: "Non-living scene object: kept in legacy data, but outside the NPC Studio.",
@@ -573,26 +762,17 @@ export function npcExecutablePropertiesForEntity(entityType: NamespacedKey): Npc
   const descriptor = npcEntityTypeDescriptor(entityType);
   if (!descriptor) return [];
   const generic = new Set(descriptor.capabilities.genericPropertyKeys);
-  return NPC_CAPABILITY_CATALOG
-    .map(npcDescriptorWithRuntimeSupport)
-    .filter(property => property.support === "editable")
-    .filter(property => {
+  return NPC_CAPABILITY_CATALOG.map(npcDescriptorWithRuntimeSupport)
+    .filter((property) => property.support === "editable")
+    .filter((property) => {
       if (property.entityTypes) return property.entityTypes.includes(entityType);
-      if (property.key in ENTITY_PROPERTY_GROUPS) return ENTITY_PROPERTY_GROUPS[property.key]?.includes(entityType) ?? false;
+      if (property.key in ENTITY_PROPERTY_GROUPS)
+        return ENTITY_PROPERTY_GROUPS[property.key]?.includes(entityType) ?? false;
       return generic.has(property.key);
     });
 }
 
-/**
- * Authoring destination for every catalog row. There is deliberately no "advanced/all" bucket:
- * a capability must have a concrete home or be executable in the NPC Flow.
- */
-export type NpcCapabilitySurface =
-  | "existing-control"
-  | "appearance"
-  | "behavior"
-  | "inventory"
-  | "flow";
+export type NpcCapabilitySurface = "existing-control" | "appearance" | "behavior" | "inventory" | "flow";
 
 const EXISTING_NPC_CONTROL_KEYS = new Set<string>([
   "theatron:npc.identity.name",
@@ -648,122 +828,253 @@ export function npcCapabilitySurface(descriptor: NpcCapabilityDescriptor): NpcCa
   if (FLOW_NPC_KEYS.has(descriptor.key)) return "flow";
   if (descriptor.section === "Animations" && !descriptor.key.startsWith("theatron:npc.armor-stand.")) return "flow";
   if (descriptor.section === "Trait") return "flow";
-  if (descriptor.key.startsWith("theatron:npc.equipment.") || descriptor.key === "theatron:npc.appearance.cosmetics") return "inventory";
+  if (descriptor.key.startsWith("theatron:npc.equipment.") || descriptor.key === "theatron:npc.appearance.cosmetics")
+    return "inventory";
   if (["Appearance", "Gaze", "Visibility"].includes(descriptor.section)) return "appearance";
   return "behavior";
 }
 
 export const PINNED_NPC_ENTITY_TYPES: readonly NamespacedKey[] = Object.freeze([
-  ...NPC_ENTITY_TYPE_CATALOG.map(entry => entry.key),
+  ...NPC_ENTITY_TYPE_CATALOG.map((entry) => entry.key),
 ]);
 
-export function validateNpcCapabilityCatalog(catalog: readonly NpcCapabilityDescriptor[] = NPC_CAPABILITY_CATALOG): NpcValidationIssue[] {
+export function validateNpcCapabilityCatalog(
+  catalog: readonly NpcCapabilityDescriptor[] = NPC_CAPABILITY_CATALOG,
+): NpcValidationIssue[] {
   const issues: NpcValidationIssue[] = [];
   const seen = new Set<string>();
-  const valueKinds = new Set(["flag", "boolean", "integer", "decimal", "text", "rich-text", "namespaced-key", "color", "list", "object"]);
+  const valueKinds = new Set([
+    "flag",
+    "boolean",
+    "integer",
+    "decimal",
+    "text",
+    "rich-text",
+    "namespaced-key",
+    "color",
+    "list",
+    "object",
+  ]);
   const supportStates = new Set(["editable", "derived", "read-only", "requires-capability", "unsupported-with-reason"]);
   const runtimeCosts = new Set(["constant", "event", "spatial-index", "bounded-periodic"]);
   for (const [index, descriptor] of catalog.entries()) {
     const path = `properties.${index}`;
-    if (!namespaced(descriptor.key)) issues.push({ path: `${path}.key`, code: "format", message: "Descriptor key must be namespaced" });
-    if (seen.has(descriptor.key)) issues.push({ path: `${path}.key`, code: "duplicate", message: `Duplicate descriptor ${descriptor.key}` });
+    if (!namespaced(descriptor.key))
+      issues.push({ path: `${path}.key`, code: "format", message: "Descriptor key must be namespaced" });
+    if (seen.has(descriptor.key))
+      issues.push({ path: `${path}.key`, code: "duplicate", message: `Duplicate descriptor ${descriptor.key}` });
     seen.add(descriptor.key);
-    if (!descriptor.label || !descriptor.section || !descriptor.group) issues.push({ path, code: "metadata", message: "Descriptor label, section and group are required" });
-    if (!valueKinds.has(descriptor.valueKind)) issues.push({ path: `${path}.valueKind`, code: "enum", message: "Descriptor value kind is invalid" });
-    if (!supportStates.has(descriptor.support)) issues.push({ path: `${path}.support`, code: "enum", message: "Descriptor support state is invalid" });
-    if (!namespaced(descriptor.sourceCapability)) issues.push({ path: `${path}.sourceCapability`, code: "format", message: "Source capability must be namespaced" });
-    if (!runtimeCosts.has(descriptor.runtimeCost)) issues.push({ path: `${path}.runtimeCost`, code: "enum", message: "Runtime cost is invalid" });
+    if (!descriptor.label || !descriptor.section || !descriptor.group)
+      issues.push({ path, code: "metadata", message: "Descriptor label, section and group are required" });
+    if (!valueKinds.has(descriptor.valueKind))
+      issues.push({ path: `${path}.valueKind`, code: "enum", message: "Descriptor value kind is invalid" });
+    if (!supportStates.has(descriptor.support))
+      issues.push({ path: `${path}.support`, code: "enum", message: "Descriptor support state is invalid" });
+    if (!namespaced(descriptor.sourceCapability))
+      issues.push({
+        path: `${path}.sourceCapability`,
+        code: "format",
+        message: "Source capability must be namespaced",
+      });
+    if (!runtimeCosts.has(descriptor.runtimeCost))
+      issues.push({ path: `${path}.runtimeCost`, code: "enum", message: "Runtime cost is invalid" });
     for (const [entityIndex, entityType] of (descriptor.entityTypes ?? []).entries()) {
-      if (!namespaced(entityType)) issues.push({ path: `${path}.entityTypes.${entityIndex}`, code: "format", message: "Entity type must be namespaced" });
+      if (!namespaced(entityType))
+        issues.push({
+          path: `${path}.entityTypes.${entityIndex}`,
+          code: "format",
+          message: "Entity type must be namespaced",
+        });
     }
-    if (descriptor.support === "unsupported-with-reason" && !descriptor.reason) issues.push({ path: `${path}.reason`, code: "required", message: "Unsupported descriptors require a reason" });
+    if (descriptor.support === "unsupported-with-reason" && !descriptor.reason)
+      issues.push({ path: `${path}.reason`, code: "required", message: "Unsupported descriptors require a reason" });
   }
   return issues;
 }
 
-export function validateNpcDefinitionV2(value: unknown): { valid: boolean; issues: NpcValidationIssue[] } {
-  const issues: NpcValidationIssue[] = [];
-  const issue = (path: string, code: string, message: string) => issues.push({ path, code, message });
-  if (!record(value)) return { valid: false, issues: [{ path: "", code: "type", message: "NPC Definition must be an object" }] };
-  if (value.schemaVersion !== NPC_SCHEMA_VERSION_V2) issue("schemaVersion", "unsupported", "NPC schema version 2 is required");
-  if (!namespaced(value.id)) issue("id", "format", "A namespaced NPC id is required");
-  if (typeof value.name !== "string" || value.name.trim().length < 1 || value.name.length > 64) issue("name", "length", "Name must contain 1-64 characters");
-  if (!namespaced(value.entityType)) issue("entityType", "format", "A namespaced entity type is required");
-  if (!record(value.lifecycle)) issue("lifecycle", "type", "Lifecycle is required");
-  else {
-    if (!["persistent", "temporary", "unspawned", "per-viewer"].includes(String(value.lifecycle.mode))) issue("lifecycle.mode", "enum", "Invalid lifecycle mode");
-    if (value.lifecycle.mode === "temporary" && (!Number.isInteger(value.lifecycle.ttlSeconds) || Number(value.lifecycle.ttlSeconds) < 1)) issue("lifecycle.ttlSeconds", "range", "Temporary NPCs require a positive TTL");
-    if (!record(value.lifecycle.respawn) || typeof value.lifecycle.respawn.enabled !== "boolean" || !Number.isInteger(value.lifecycle.respawn.delaySeconds)) issue("lifecycle.respawn", "type", "Respawn policy is invalid");
+type NpcIssueSink = (path: string, code: string, message: string) => void;
+
+function validateNpcLifecycle(lifecycle: unknown, issue: NpcIssueSink): void {
+  if (!record(lifecycle)) {
+    issue("lifecycle", "type", "Lifecycle is required");
+    return;
   }
+  if (!["persistent", "temporary", "unspawned", "per-viewer"].includes(String(lifecycle.mode)))
+    issue("lifecycle.mode", "enum", "Invalid lifecycle mode");
+  if (lifecycle.mode === "temporary" && (!Number.isInteger(lifecycle.ttlSeconds) || Number(lifecycle.ttlSeconds) < 1))
+    issue("lifecycle.ttlSeconds", "range", "Temporary NPCs require a positive TTL");
+  if (
+    !record(lifecycle.respawn) ||
+    typeof lifecycle.respawn.enabled !== "boolean" ||
+    !Number.isInteger(lifecycle.respawn.delaySeconds)
+  )
+    issue("lifecycle.respawn", "type", "Respawn policy is invalid");
+}
+
+function validateNpcSkinProperties(properties: Record<string, unknown>, issue: NpcIssueSink): void {
+  const scale = properties[NPC_APPEARANCE_SCALE_PROPERTY];
+  if (scale !== undefined && (!record(scale) || scale.type !== "object" || !parseNpcScale(scale.value).valid)) {
+    issue(
+      `properties.${NPC_APPEARANCE_SCALE_PROPERTY}`,
+      "scale",
+      "NPC scale must be a finite value between 0.0625 and 16",
+    );
+  }
+  const account = properties["theatron:npc.skin.account"];
+  const preset = properties["theatron:npc.skin.preset"];
+  if (account !== undefined && preset !== undefined) {
+    issue("properties", "skin-source", "NPC skin account and preset sources are mutually exclusive");
+  }
+  if (
+    account !== undefined &&
+    (!record(account) ||
+      account.type !== "text" ||
+      typeof account.value !== "string" ||
+      !MOJANG_USERNAME_PATTERN.test(account.value.trim()))
+  ) {
+    issue("properties.theatron:npc.skin.account", "skin-source", "Minecraft account skin requires a valid username");
+  }
+  if (preset !== undefined) {
+    const presetValue = record(preset) && preset.type === "object" && record(preset.value) ? preset.value : null;
+    if (!presetValue || typeof presetValue.key !== "string" || !PRESET_SKIN_KEY_PATTERN.test(presetValue.key)) {
+      issue("properties.theatron:npc.skin.preset", "skin-source", "Preset skin requires a valid catalog key");
+    }
+  }
+}
+
+function validateNpcProperties(properties: unknown, issue: NpcIssueSink): void {
   const known = new Set(NPC_CAPABILITY_KEYS);
-  if (!record(value.properties)) issue("properties", "type", "Properties must be a map");
-  else for (const [key, property] of Object.entries(value.properties)) {
+  if (!record(properties)) {
+    issue("properties", "type", "Properties must be a map");
+    return;
+  }
+  for (const [key, property] of Object.entries(properties)) {
     if (!namespaced(key)) issue(`properties.${key}`, "key", "Property keys must be namespaced");
-    else if (!known.has(key as NamespacedKey)) issue(`properties.${key}`, "unknown", "Unknown properties belong in extensions");
+    else if (!known.has(key)) issue(`properties.${key}`, "unknown", "Unknown properties belong in extensions");
     if (!validPropertyValue(property)) issue(`properties.${key}`, "value", "Invalid typed property value");
   }
-  if (record(value.properties)) {
-    const scale = value.properties[NPC_APPEARANCE_SCALE_PROPERTY];
-    if (scale !== undefined && (!record(scale) || scale.type !== "object" || !parseNpcScale(scale.value).valid)) {
-      issue(`properties.${NPC_APPEARANCE_SCALE_PROPERTY}`, "scale", "NPC scale must be a finite value between 0.0625 and 16");
-    }
-    const account = value.properties["theatron:npc.skin.account"];
-    const preset = value.properties["theatron:npc.skin.preset"];
-    if (account !== undefined && preset !== undefined) {
-      issue("properties", "skin-source", "NPC skin account and preset sources are mutually exclusive");
-    }
-    if (account !== undefined && (!record(account) || account.type !== "text" || typeof account.value !== "string" || !MOJANG_USERNAME_PATTERN.test(account.value.trim()))) {
-      issue("properties.theatron:npc.skin.account", "skin-source", "Minecraft account skin requires a valid username");
-    }
-    if (preset !== undefined) {
-      const presetValue = record(preset) && preset.type === "object" && record(preset.value) ? preset.value : null;
-      if (!presetValue || typeof presetValue.key !== "string" || !PRESET_SKIN_KEY_PATTERN.test(presetValue.key)) {
-        issue("properties.theatron:npc.skin.preset", "skin-source", "Preset skin requires a valid catalog key");
-      }
-    }
+  validateNpcSkinProperties(properties, issue);
+}
+
+function validateNpcTraits(traits: unknown, issue: NpcIssueSink): void {
+  if (!Array.isArray(traits)) {
+    issue("traits", "type", "Traits must be an array");
+    return;
   }
-  if (!Array.isArray(value.traits)) issue("traits", "type", "Traits must be an array");
-  else for (const [index, trait] of value.traits.entries()) {
-    if (!record(trait) || !namespaced(trait.id) || !Number.isInteger(trait.version) || !record(trait.config)) issue(`traits.${index}`, "type", "Trait binding is invalid");
+  for (const [index, trait] of traits.entries()) {
+    if (!record(trait) || !namespaced(trait.id) || !Number.isInteger(trait.version) || !record(trait.config))
+      issue(`traits.${index}`, "type", "Trait binding is invalid");
   }
-  if (value.extensions !== undefined) {
-    if (!record(value.extensions)) issue("extensions", "type", "Extensions must be a map");
-    else for (const key of Object.keys(value.extensions)) if (!namespaced(key)) issue(`extensions.${key}`, "key", "Extension keys must be namespaced");
+}
+
+function validateNpcExtensions(extensions: unknown, issue: NpcIssueSink): void {
+  if (extensions === undefined) return;
+  if (!record(extensions)) {
+    issue("extensions", "type", "Extensions must be a map");
+    return;
   }
-  for (const forbidden of findForbiddenKeys(value)) issue(forbidden, "portability", "Tenant, server and player identifiers are forbidden in NPC Definitions");
+  for (const key of Object.keys(extensions))
+    if (!namespaced(key)) issue(`extensions.${key}`, "key", "Extension keys must be namespaced");
+}
+
+export function validateNpcDefinitionV2(value: unknown): { valid: boolean; issues: NpcValidationIssue[] } {
+  const issues: NpcValidationIssue[] = [];
+  const issue: NpcIssueSink = (path, code, message) => issues.push({ path, code, message });
+  if (!record(value))
+    return { valid: false, issues: [{ path: "", code: "type", message: "NPC Definition must be an object" }] };
+  if (value.schemaVersion !== NPC_SCHEMA_VERSION_V2)
+    issue("schemaVersion", "unsupported", "NPC schema version 2 is required");
+  if (!namespaced(value.id)) issue("id", "format", "A namespaced NPC id is required");
+  if (typeof value.name !== "string" || value.name.trim().length < 1 || value.name.length > 64)
+    issue("name", "length", "Name must contain 1-64 characters");
+  if (!namespaced(value.entityType)) issue("entityType", "format", "A namespaced entity type is required");
+  validateNpcLifecycle(value.lifecycle, issue);
+  validateNpcProperties(value.properties, issue);
+  validateNpcTraits(value.traits, issue);
+  validateNpcExtensions(value.extensions, issue);
+  for (const forbidden of findForbiddenKeys(value))
+    issue(forbidden, "portability", "Tenant, server and player identifiers are forbidden in NPC Definitions");
   return { valid: issues.length === 0, issues };
 }
 
-/** Pure migration for npc.kind v1 and the shared npc-kit/world shapes. */
 export function migrateLegacyNpcToV2(source: Record<string, unknown>, id: NamespacedKey): NpcDefinitionV2 {
   const properties: Record<NamespacedKey, ContentPropertyValue> = {};
-  const set = (key: NamespacedKey, value: ContentPropertyValue | undefined) => { if (value) properties[key] = value; };
+  const set = (key: NamespacedKey, value: ContentPropertyValue | undefined) => {
+    if (value) properties[key] = value;
+  };
   set("theatron:npc.identity.name", textValue(source.name));
-  set("theatron:npc.identity.metadata", source.role ? { type: "object", value: { role: source.role, bio: source.bio ?? "" } } : undefined);
-  const skin = typeof source.skin === "string" ? source.skin : typeof source.skinUrl === "string" ? source.skinUrl : undefined;
+  set(
+    "theatron:npc.identity.metadata",
+    source.role ? { type: "object", value: { role: source.role, bio: source.bio ?? "" } } : undefined,
+  );
+  const skin = [source.skin, source.skinUrl].find((candidate) => typeof candidate === "string");
   set("theatron:npc.skin.account", skin ? { type: "text", value: skin } : undefined);
-  if (typeof source.roams === "boolean") set("theatron:npc.navigation.wander", { type: "object", value: { enabled: source.roams, radius: numberOr(source.roamRadius, 8) } });
-  if (typeof source.movement === "string") set("theatron:npc.navigation.wander", { type: "object", value: { mode: source.movement, radius: numberOr(source.roamRadius, 8), pauseSeconds: numberOr(source.pauseSeconds, 0) } });
-  if (record(source.patrol) && Array.isArray(source.patrol.points)) set("theatron:npc.navigation.waypoints", {
-    type: "list",
-    value: source.patrol.points,
-  });
-  if (typeof source.speed === "string" || typeof source.speed === "number") set("theatron:npc.navigation.speed", { type: "decimal", value: speedOf(source.speed) });
-  if (typeof source.lookClose === "boolean") set("theatron:npc.look-close.enabled", { type: "boolean", value: source.lookClose });
-  if (typeof source.pose === "string") set("theatron:npc.animation.entity-pose", { type: "namespaced-key", value: `theatron:${source.pose}` as NamespacedKey });
+  if (typeof source.roams === "boolean")
+    set("theatron:npc.navigation.wander", {
+      type: "object",
+      value: { enabled: source.roams, radius: numberOr(source.roamRadius, 8) },
+    });
+  if (typeof source.movement === "string")
+    set("theatron:npc.navigation.wander", {
+      type: "object",
+      value: {
+        mode: source.movement,
+        radius: numberOr(source.roamRadius, 8),
+        pauseSeconds: numberOr(source.pauseSeconds, 0),
+      },
+    });
+  if (record(source.patrol) && Array.isArray(source.patrol.points))
+    set("theatron:npc.navigation.waypoints", {
+      type: "list",
+      value: source.patrol.points,
+    });
+  if (typeof source.speed === "string" || typeof source.speed === "number")
+    set("theatron:npc.navigation.speed", { type: "decimal", value: speedOf(source.speed) });
+  if (typeof source.lookClose === "boolean")
+    set("theatron:npc.look-close.enabled", { type: "boolean", value: source.lookClose });
+  if (typeof source.pose === "string")
+    set("theatron:npc.animation.entity-pose", {
+      type: "namespaced-key",
+      value: `theatron:${source.pose}` as NamespacedKey,
+    });
   if (record(source.nameplate)) set("theatron:npc.appearance.nameplate", { type: "object", value: source.nameplate });
   if (record(source.equipment)) set("theatron:npc.equipment.armor", { type: "object", value: source.equipment });
-  if (Array.isArray(source.inventory)) set("theatron:npc.equipment.inventory", { type: "list", value: source.inventory });
+  if (Array.isArray(source.inventory))
+    set("theatron:npc.equipment.inventory", { type: "list", value: source.inventory });
   if (record(source.goal)) set("theatron:npc.combat.target", { type: "object", value: source.goal });
-  // Legacy `interactions` are dropped, not preserved: what an NPC does lives on its page (Sprint 154e-3d).
-  const mapped = new Set(["name", "role", "bio", "skin", "skinUrl", "roams", "roamRadius", "movement", "pauseSeconds", "speed", "lookClose", "pose", "nameplate", "equipment", "inventory", "goal", "patrol", "interactions"]);
+  const mapped = new Set([
+    "name",
+    "role",
+    "bio",
+    "skin",
+    "skinUrl",
+    "roams",
+    "roamRadius",
+    "movement",
+    "pauseSeconds",
+    "speed",
+    "lookClose",
+    "pose",
+    "nameplate",
+    "equipment",
+    "inventory",
+    "goal",
+    "patrol",
+    "interactions",
+  ]);
   const unmapped = Object.fromEntries(Object.entries(source).filter(([key]) => !mapped.has(key) && !forbiddenKey(key)));
   return {
     schemaVersion: NPC_SCHEMA_VERSION_V2,
     id,
     name: typeof source.name === "string" && source.name.trim() ? source.name.slice(0, 64) : "NPC",
     entityType: namespaced(source.entityType) ? source.entityType : "minecraft:player",
-    lifecycle: { mode: "persistent", respawn: { enabled: record(source.goal) && source.goal.respawnEnabled === true, delaySeconds: record(source.goal) ? numberOr(source.goal.respawnSeconds, 30) : 30 } },
+    lifecycle: {
+      mode: "persistent",
+      respawn: {
+        enabled: record(source.goal) && source.goal.respawnEnabled === true,
+        delaySeconds: record(source.goal) ? numberOr(source.goal.respawnSeconds, 30) : 30,
+      },
+    },
     properties,
     traits: [],
     ...(Object.keys(unmapped).length ? { extensions: { "theatron:legacy-unmapped": unmapped } } : {}),
@@ -776,7 +1087,8 @@ function textValue(value: unknown): ContentPropertyValue | undefined {
 
 function speedOf(value: unknown): number {
   if (typeof value === "number" && Number.isFinite(value)) return value;
-  return value === "slow" ? 0.75 : value === "fast" ? 1.5 : 1;
+  if (value === "slow") return 0.75;
+  return value === "fast" ? 1.5 : 1;
 }
 
 function numberOr(value: unknown, fallback: number): number {
@@ -785,21 +1097,6 @@ function numberOr(value: unknown, fallback: number): number {
 
 function namespaced(value: unknown): value is NamespacedKey {
   return typeof value === "string" && /^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(value);
-}
-
-/** A typed property value as NPC definitions and placement overrides hold them. */
-export function validPropertyValue(value: unknown): value is ContentPropertyValue {
-  if (!record(value) || typeof value.type !== "string") return false;
-  if (value.type === "flag") return true;
-  if (value.type === "boolean") return typeof value.value === "boolean";
-  if (value.type === "integer") return Number.isInteger(value.value);
-  if (value.type === "decimal") return typeof value.value === "number" && Number.isFinite(value.value);
-  if (value.type === "text") return typeof value.value === "string";
-  if (value.type === "rich-text") return typeof value.value === "string" || (Array.isArray(value.value) && value.value.every((entry) => typeof entry === "string"));
-  if (value.type === "namespaced-key") return namespaced(value.value);
-  if (value.type === "color") return Number.isInteger(value.value) && Number(value.value) >= 0 && Number(value.value) <= 0xffffff;
-  if (value.type === "list") return Array.isArray(value.value);
-  return value.type === "object" && record(value.value);
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -813,8 +1110,9 @@ function forbiddenKey(key: string): boolean {
 function findForbiddenKeys(value: unknown, path = ""): string[] {
   if (Array.isArray(value)) return value.flatMap((entry, index) => findForbiddenKeys(entry, `${path}.${index}`));
   if (!record(value)) return [];
+  const prefix = path ? `${path}.` : "";
   return Object.entries(value).flatMap(([key, child]) => [
-    ...(forbiddenKey(key) ? [`${path ? `${path}.` : ""}${key}`] : []),
-    ...findForbiddenKeys(child, `${path ? `${path}.` : ""}${key}`),
+    ...(forbiddenKey(key) ? [`${prefix}${key}`] : []),
+    ...findForbiddenKeys(child, `${prefix}${key}`),
   ]);
 }

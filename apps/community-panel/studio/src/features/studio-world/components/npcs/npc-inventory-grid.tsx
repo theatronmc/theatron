@@ -15,18 +15,18 @@ export function NpcInventoryGrid({
   serverId,
   inventory,
   onChange,
-}: {
+}: Readonly<{
   serverId: string;
   inventory: Inventory;
   onChange: (next: Inventory) => void;
-}) {
+}>) {
   const t = useTranslations("NpcInventory");
   const { catalogue, byKey } = useItemCatalogue(serverId);
 
   const backpack = Array.from({ length: INVENTORY_SIZE - HOTBAR_SIZE }, (_, i) => i + HOTBAR_SIZE);
   const hotbar = Array.from({ length: HOTBAR_SIZE }, (_, i) => i);
 
-  function Slot({ slot }: { slot: number }) {
+  function Slot({ slot }: Readonly<{ slot: number }>) {
     const entry = inventoryAt(inventory, slot);
     const selected = entry ? (byKey.get(entry.key) ?? null) : null;
     return (
@@ -38,16 +38,12 @@ export function NpcInventoryGrid({
         onAmount={(n) =>
           entry ? onChange(setInventorySlot(inventory, slot, { key: entry.key, amount: n })) : undefined
         }
-        onPick={(key) =>
-          onChange(
-            setInventorySlot(inventory, slot, key ? { key, amount: entry?.amount ?? 1 } : null),
-          )
-        }
+        onPick={(key) => onChange(setInventorySlot(inventory, slot, key ? { key, amount: entry?.amount ?? 1 } : null))}
       >
         <button
           type="button"
           title={selected?.label ?? entry?.key ?? t("slot", { number: slot + 1 })}
-          className="relative flex size-9 items-center justify-center border-2 border-black/40 bg-[#8b8b8b] transition-[filter] duration-[var(--duration-quick)] hover:brightness-110"
+          className="relative flex size-9 items-center justify-center border-2 border-black/40 bg-(--minecraft-ui-slot) transition-[filter] duration-[var(--duration-quick)] hover:brightness-110"
         >
           {entry ? (
             <>
@@ -72,12 +68,12 @@ export function NpcInventoryGrid({
 
   return (
     <div className="space-y-2">
-      <div className="grid w-fit grid-cols-9 gap-1.5 rounded-xs bg-[#c6c6c6] p-2">
+      <div className="grid w-fit grid-cols-9 gap-1.5 rounded-xs bg-(--minecraft-ui-panel) p-2">
         {backpack.map((slot) => (
           <Slot key={slot} slot={slot} />
         ))}
       </div>
-      <div className="grid w-fit grid-cols-9 gap-1.5 rounded-xs bg-[#c6c6c6] p-2">
+      <div className="grid w-fit grid-cols-9 gap-1.5 rounded-xs bg-(--minecraft-ui-panel) p-2">
         {hotbar.map((slot) => (
           <Slot key={slot} slot={slot} />
         ))}

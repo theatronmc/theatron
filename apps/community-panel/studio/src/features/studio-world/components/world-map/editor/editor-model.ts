@@ -2,8 +2,27 @@ import type { RefObject } from "react";
 import type { useTranslations } from "next-intl";
 import { Crosshair, Hand, MapPin, Shield, Sparkles, Square, Swords } from "lucide-react";
 import { toast } from "sonner";
-import { type MapRenderCapability, type MapRenderingPolicy, type MapRenderJobState, type MapTileCoverage, type NpcPosition, type PlayerPosition, normalizeRegionPolicy, regionPolicyValidationIssues } from "@apeyron-engineering/shared-types";
-import { useServerWorldCatalog, EMPTY_MAP, type MapMarker, type MapZone, type Tool, type ToolSpec, type WorldMap, DEFAULT_POI, DEFAULT_SPAWN, type WorldMapUrlCamera } from "@/features/authoring-kernel/public";
+import {
+  type MapRenderCapability,
+  type MapRenderingPolicy,
+  type MapRenderJobState,
+  type MapTileCoverage,
+  type NpcPosition,
+  type PlayerPosition,
+  normalizeRegionPolicy,
+  regionPolicyValidationIssues,
+} from "@apeyron-engineering/shared-types";
+import type { useServerWorldCatalog, EMPTY_MAP } from "@/features/authoring-kernel/public";
+import {
+  type MapMarker,
+  type MapZone,
+  type Tool,
+  type ToolSpec,
+  type WorldMap,
+  DEFAULT_POI,
+  DEFAULT_SPAWN,
+  type WorldMapUrlCamera,
+} from "@/features/authoring-kernel/public";
 import { type useAuthoringWorldMap } from "@/features/studio-world/session/use-world-map-authoring";
 
 export const WORLD_MAP_TOOLS: ToolSpec[] = [
@@ -28,10 +47,7 @@ export const TOOL_ICON: Record<Tool, typeof MapPin> = {
   region: Square,
 };
 
-export type RenderControlIntent =
-  | "map.render.full.start"
-  | "map.render.full.resume"
-  | "map.render.cancel";
+export type RenderControlIntent = "map.render.full.start" | "map.render.full.resume" | "map.render.cancel";
 
 const RENDER_KEY = {
   "map.render.full.start": "start",
@@ -39,15 +55,9 @@ const RENDER_KEY = {
   "map.render.cancel": "cancel",
 } as const;
 
-export function renderActionLabel(
-  intent: RenderControlIntent,
-  pendingIntent: RenderControlIntent | null,
-  t: EditorT,
-) {
+export function renderActionLabel(intent: RenderControlIntent, pendingIntent: RenderControlIntent | null, t: EditorT) {
   const key = RENDER_KEY[intent];
-  return pendingIntent === intent
-    ? t(`render.${key}.pending`)
-    : t(`render.${key}.label`);
+  return pendingIntent === intent ? t(`render.${key}.pending`) : t(`render.${key}.label`);
 }
 
 export function toastRenderResult(
@@ -61,23 +71,15 @@ export function toastRenderResult(
   else toast.info(message);
 }
 
-export function worldRenderIntent(
-  world: {
-    tileCoverage: MapTileCoverage;
-    renderJob: MapRenderJobState;
-    renderCapabilities: MapRenderCapability[];
-  },
-): RenderControlIntent | null {
-  if (
-    world.renderJob === "RUNNING" &&
-    world.renderCapabilities.includes("WORLD_RENDER_CANCEL")
-  ) {
+export function worldRenderIntent(world: {
+  tileCoverage: MapTileCoverage;
+  renderJob: MapRenderJobState;
+  renderCapabilities: MapRenderCapability[];
+}): RenderControlIntent | null {
+  if (world.renderJob === "RUNNING" && world.renderCapabilities.includes("WORLD_RENDER_CANCEL")) {
     return "map.render.cancel";
   }
-  if (
-    world.tileCoverage === "PARTIAL" &&
-    world.renderCapabilities.includes("FULL_RENDER_RESUME")
-  ) {
+  if (world.tileCoverage === "PARTIAL" && world.renderCapabilities.includes("FULL_RENDER_RESUME")) {
     return "map.render.full.resume";
   }
   if (world.renderCapabilities.includes("FULL_RENDER_START")) {
@@ -111,7 +113,7 @@ export function slugify(label: string, fallback: string): string {
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/^-|-$/g, "");
   return s || fallback;
 }
 
@@ -139,16 +141,11 @@ export function buildMarker(kind: "poi" | "spawn", x: number, z: number, label: 
   };
 }
 
-export type Selection =
-  { type: "marker"; id: string } | { type: "zone"; id: string } | null;
+export type Selection = { type: "marker"; id: string } | { type: "zone"; id: string } | null;
 
 type ScreenPoint = { x: number; y: number };
 
-export function touchMidpoint(
-  a: ScreenPoint,
-  b: ScreenPoint,
-  rect: Pick<DOMRect, "left" | "top">,
-): ScreenPoint {
+export function touchMidpoint(a: ScreenPoint, b: ScreenPoint, rect: Pick<DOMRect, "left" | "top">): ScreenPoint {
   return {
     x: (a.x + b.x) / 2 - rect.left,
     y: (a.y + b.y) / 2 - rect.top,
@@ -161,29 +158,15 @@ export function touchDistance(a: ScreenPoint, b: ScreenPoint): number {
 
 export const ignoreAction = () => undefined;
 
-export const ignoreMapUpdate = (updater: (map: WorldMap) => WorldMap) => {
-  void updater;
-};
+export const ignoreMapUpdate = (_updater: (map: WorldMap) => WorldMap) => undefined;
 
-export const ignoreReassignment = async (
-  placementId: string,
-  targetWorldKey: string,
-) => {
-  void placementId;
-  void targetWorldKey;
-};
+export const ignoreReassignment = async (_placementId: string, _targetWorldKey: string) => undefined;
 
-export const EMPTY_UNRESOLVED: ReturnType<
-  typeof useAuthoringWorldMap
->["unresolvedPlacements"] = [];
+export const EMPTY_UNRESOLVED: ReturnType<typeof useAuthoringWorldMap>["unresolvedPlacements"] = [];
 
 export function validAuthoringMap(map: typeof EMPTY_MAP | null): boolean {
   return (
-    map?.zones.every(
-      (zone) =>
-        regionPolicyValidationIssues(normalizeRegionPolicy(zone.flags))
-          .length === 0,
-    ) ?? true
+    map?.zones.every((zone) => regionPolicyValidationIssues(normalizeRegionPolicy(zone.flags)).length === 0) ?? true
   );
 }
 

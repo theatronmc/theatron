@@ -14,8 +14,11 @@ function humanoid() {
     const uuid = "cube-" + id;
     elements.push({ uuid, from, to, theatron: { geometrySlot: id, materialSlot: "skin" } });
     return {
-      uuid: "bone-" + id.replaceAll("_", "-"), origin, rotation: [0, 0, 0],
-      theatron: { boneId: id }, children: [uuid] as (string | object)[],
+      uuid: "bone-" + id.replaceAll("_", "-"),
+      origin,
+      rotation: [0, 0, 0],
+      theatron: { boneId: id },
+      children: [uuid] as (string | object)[],
     };
   }
   const root = bone("root", [0, 0, 0], [0, 0, 0], [0, 0, 0]);
@@ -31,31 +34,47 @@ function humanoid() {
   torso.children.push(limb("arm", 6, 24), limb("arm", -6, 24));
   root.children.push(limb("leg", 2, 12), limb("leg", -2, 12));
   const theatron = {
-    schemaVersion: 1, profile: "theatron-humanoid-v1", unitsPerBlock: 16,
+    schemaVersion: 1,
+    profile: "theatron-humanoid-v1",
+    unitsPerBlock: 16,
     coordinateSystem: { handedness: "right", up: "+y", forward: "+z", rotationUnit: "degrees" },
     proportions: { heightUnits: 32, armSpanUnits: 16, shoulderPivotY: 24, hipPivotY: 12 },
-    materialSlots: ["skin"], geometrySlots: [...geometrySlots, "cloak", "accessory_head"],
-    allowedInterpolations: ["linear"], markerTypes: ["sound", "particle"], requiredFeatures: ["rig-v1"],
+    materialSlots: ["skin"],
+    geometrySlots: [...geometrySlots, "cloak", "accessory_head"],
+    allowedInterpolations: ["linear"],
+    markerTypes: ["sound", "particle"],
+    requiredFeatures: ["rig-v1"],
   };
   return { meta: { format_version: "4.10", theatron }, elements, outliner: [root] };
 }
 
 export function prepareTalk() {
   const keyframes = [0, 5, 0, -2, 0].map((x, i) => ({
-    channel: "rotation", time: i / 4, interpolation: "linear", data_points: [{ x, y: 0, z: 0 }],
+    channel: "rotation",
+    time: i / 4,
+    interpolation: "linear",
+    data_points: [{ x, y: 0, z: 0 }],
   }));
   const talk = {
-    length: 1, animators: { "bone-head": { keyframes } },
+    length: 1,
+    animators: { "bone-head": { keyframes } },
     theatron: { clipId: GESTURE_TALK_ID, mask: ["head"], loopStart: 0, loopEnd: 1, blendIn: 0.1, blendOut: 0.1 },
   };
   const manifest = {
-    schemaVersion: 1, creator: "Theatron", source: "Procedural nod from scripts/dev-gesture.ts",
-    licence: "Same as the generator", redistributionRights: true, publicPackAcknowledged: true,
+    schemaVersion: 1,
+    creator: "Theatron",
+    source: "Procedural nod from scripts/dev-gesture.ts",
+    licence: "Same as the generator",
+    redistributionRights: true,
+    publicPackAcknowledged: true,
   };
-  const bytes = zipSync({
-    "manifest.json": strToU8(JSON.stringify(manifest)),
-    "talk.bbmodel": strToU8(JSON.stringify({ ...humanoid(), animations: [talk] })),
-  }, { mtime: new Date(2000, 0, 1), level: 0 });
+  const bytes = zipSync(
+    {
+      "manifest.json": strToU8(JSON.stringify(manifest)),
+      "talk.bbmodel": strToU8(JSON.stringify({ ...humanoid(), animations: [talk] })),
+    },
+    { mtime: new Date(2000, 0, 1), level: 0 },
+  );
   const result = compileGestureBundles([bytes]);
   if (!result.ok) throw new Error(JSON.stringify(result.diagnostics));
   const sha256 = createHash("sha256").update(bytes).digest("hex");

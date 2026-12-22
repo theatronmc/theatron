@@ -2,9 +2,7 @@ import { ConversationScreen } from "@/features/studio-flow/public";
 
 export default async function StudioConversationPage({
   params,
-}: {
-  params: Promise<{ conversationId: string }>;
-}) {
+}: Readonly<{ params: Promise<{ conversationId: string }> }>) {
   const { conversationId } = await params;
   return <ConversationScreen conversationId={conversationId} />;
 }

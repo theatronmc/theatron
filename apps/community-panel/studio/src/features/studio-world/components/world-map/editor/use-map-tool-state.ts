@@ -15,12 +15,7 @@ import { useWorldMapLivePresenceStore } from "@/features/studio-world/components
 import type { RenderControlIntent } from "@/features/studio-world/components/world-map/editor/editor-model";
 import type { WorldMapWorkspaceProps } from "@/features/studio-world/components/world-map/editor/editor-model";
 
-export function useMapToolState({
-  composition, serverId,
-}: Pick<WorldMapWorkspaceProps,
-    | "composition"
-    | "serverId"
-  >) {
+export function useMapToolState({ composition, serverId }: Pick<WorldMapWorkspaceProps, "composition" | "serverId">) {
   const t = useTranslations("MapEditor");
   const tTeleport = useTranslations("MapTeleport");
   const worldName = useWorldDisplayName();
@@ -72,28 +67,58 @@ export function useMapToolState({
     sent: boolean;
   } | null>(null);
   const [openingAuthoring, setOpeningAuthoring] = useState<
-    | { type: "marker"; id: string }
-    | { type: "zone"; id: string; section: RegionAuthoringSection }
-    | null
+    { type: "marker"; id: string } | { type: "zone"; id: string; section: RegionAuthoringSection } | null
   >(null);
   const [patrolMarkerId, setPatrolMarkerId] = useState<string | null>(null);
-  const [renderConfirm, setRenderConfirm] = useState<"full" | "cancel" | null>(
-    null,
-  );
-  const [pendingRenderIntent, setPendingRenderIntent] =
-    useState<RenderControlIntent | null>(null);
+  const [renderConfirm, setRenderConfirm] = useState<"full" | "cancel" | null>(null);
+  const [pendingRenderIntent, setPendingRenderIntent] = useState<RenderControlIntent | null>(null);
   const [unresolvedOpen, setUnresolvedOpen] = useState(false);
-  const [reassignmentTargets, setReassignmentTargets] = useState<
-    Record<string, string>
-  >({});
+  const [reassignmentTargets, setReassignmentTargets] = useState<Record<string, string>>({});
 
   return {
-    t, tTeleport, worldName, readOnly, link, tour, moderationAvailable, canModerate, router, mapBoxRef,
-    viewport, livePresenceStore, svgRef, play, tool, setTool, drawing, setDrawing,
-    selectedVertex, setSelectedVertex, liveFocus, setLiveFocus, moderateKey, setModerateKey,
-    npcModerateKey, setNpcModerateKey, openPlayerDetails, openNpcDetails, playerDrag, setPlayerDrag,
-    pendingTeleport, setPendingTeleport, openingAuthoring, setOpeningAuthoring, patrolMarkerId,
-    setPatrolMarkerId, renderConfirm, setRenderConfirm, pendingRenderIntent, setPendingRenderIntent,
-    unresolvedOpen, setUnresolvedOpen, reassignmentTargets, setReassignmentTargets,
+    t,
+    tTeleport,
+    worldName,
+    readOnly,
+    link,
+    tour,
+    moderationAvailable,
+    canModerate,
+    router,
+    mapBoxRef,
+    viewport,
+    livePresenceStore,
+    svgRef,
+    play,
+    tool,
+    setTool,
+    drawing,
+    setDrawing,
+    selectedVertex,
+    setSelectedVertex,
+    liveFocus,
+    setLiveFocus,
+    moderateKey,
+    setModerateKey,
+    npcModerateKey,
+    setNpcModerateKey,
+    openPlayerDetails,
+    openNpcDetails,
+    playerDrag,
+    setPlayerDrag,
+    pendingTeleport,
+    setPendingTeleport,
+    openingAuthoring,
+    setOpeningAuthoring,
+    patrolMarkerId,
+    setPatrolMarkerId,
+    renderConfirm,
+    setRenderConfirm,
+    pendingRenderIntent,
+    setPendingRenderIntent,
+    unresolvedOpen,
+    setUnresolvedOpen,
+    reassignmentTargets,
+    setReassignmentTargets,
   };
 }

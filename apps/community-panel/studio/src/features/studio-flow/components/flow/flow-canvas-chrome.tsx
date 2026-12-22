@@ -10,7 +10,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 
 export type FlowCanvasTool = "select" | "pan";
 
-/** Holding Space pans in both tool modes. */
 export function flowCanvasToolProps(tool: FlowCanvasTool): {
   selectionOnDrag: boolean;
   selectionMode: SelectionMode;
@@ -27,24 +26,35 @@ export function flowCanvasToolProps(tool: FlowCanvasTool): {
   };
 }
 
-/** Render inside the positioned canvas. Omit `tool` when the canvas has no marquee selection. */
 export function FlowCanvasToolDock({
   tool,
   onToolChange,
   keyboardHint,
-}: {
+}: Readonly<{
   tool?: FlowCanvasTool;
   onToolChange?: (tool: FlowCanvasTool) => void;
   keyboardHint?: string;
-}) {
+}>) {
   const t = useTranslations("FlowCanvasChrome");
   const { zoomIn, zoomOut, fitView } = useReactFlow();
   return (
     <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-surface-raised p-1.5 shadow-lg">
       {tool && onToolChange ? (
         <>
-          <DockButton icon={Hand} label={t("handTool")} hint={t("handHint")} active={tool === "pan"} onClick={() => onToolChange("pan")} />
-          <DockButton icon={MousePointer2} label={t("selectionTool")} hint={t("selectionHint")} active={tool === "select"} onClick={() => onToolChange("select")} />
+          <DockButton
+            icon={Hand}
+            label={t("handTool")}
+            hint={t("handHint")}
+            active={tool === "pan"}
+            onClick={() => onToolChange("pan")}
+          />
+          <DockButton
+            icon={MousePointer2}
+            label={t("selectionTool")}
+            hint={t("selectionHint")}
+            active={tool === "select"}
+            onClick={() => onToolChange("select")}
+          />
           <DockDivider />
         </>
       ) : null}
@@ -55,14 +65,13 @@ export function FlowCanvasToolDock({
         <>
           <DockDivider />
           <DockTooltip hint={keyboardHint}>
-            <span
-              tabIndex={0}
-              role="img"
+            <button
+              type="button"
               aria-label={keyboardHint}
               className="text-muted-foreground hover:bg-overlay hover:text-foreground grid size-9 cursor-help place-items-center rounded-full outline-none transition-colors"
             >
               <Keyboard className="size-4" aria-hidden />
-            </span>
+            </button>
           </DockTooltip>
         </>
       ) : null}
@@ -76,13 +85,13 @@ function DockButton({
   hint,
   active,
   onClick,
-}: {
+}: Readonly<{
   icon: ComponentType;
   label: string;
   hint: string;
   active?: boolean;
   onClick: () => void;
-}) {
+}>) {
   return (
     <DockTooltip hint={hint}>
       <Button
@@ -100,11 +109,13 @@ function DockButton({
   );
 }
 
-function DockTooltip({ hint, children }: { hint: string; children: ReactElement }) {
+function DockTooltip({ hint, children }: Readonly<{ hint: string; children: ReactElement }>) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side="top" sideOffset={8}>{hint}</TooltipContent>
+      <TooltipContent side="top" sideOffset={8}>
+        {hint}
+      </TooltipContent>
     </Tooltip>
   );
 }
@@ -113,20 +124,19 @@ function DockDivider() {
   return <div aria-hidden className="mx-1 h-6 w-px bg-border" />;
 }
 
-/** Expose the right-click hint visually while keeping the button’s accessible name stable. */
 export function FlowCanvasAddButton({
   label,
   onClick,
   disabled,
   className,
   tourTarget,
-}: {
+}: Readonly<{
   label: string;
   onClick: () => void;
   disabled?: boolean;
   className?: string;
   tourTarget?: string;
-}) {
+}>) {
   const t = useTranslations("FlowCanvasChrome");
   return (
     <Button
@@ -162,26 +172,13 @@ export function flowCategoryColor(category: FlowNodeCategory): string {
 }
 
 /** Render inside React Flow. Canvases that discard dimension changes must set initial node dimensions. */
-export function FlowCanvasMiniMap({
-  nodeColor,
-}: {
-  nodeColor: (node: Node) => string;
-}) {
-  return (
-    <MiniMap
-      position="bottom-right"
-      pannable
-      zoomable
-      nodeStrokeWidth={0}
-      nodeColor={nodeColor}
-    />
-  );
+export function FlowCanvasMiniMap({ nodeColor }: Readonly<{ nodeColor: (node: Node) => string }>) {
+  return <MiniMap position="bottom-right" pannable zoomable nodeStrokeWidth={0} nodeColor={nodeColor} />;
 }
 
 export const INSPECTOR_SHRINKS_CANVAS_MIN_WIDTH_PX = 768;
 const SELECTION_REVEAL_PADDING_PX = 32;
 
-/** Compute the minimum leftward shift after the inspector has resized the canvas. */
 export function viewportXRevealingNode({
   viewport,
   nodeX,

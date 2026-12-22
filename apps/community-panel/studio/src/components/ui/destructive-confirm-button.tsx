@@ -8,10 +8,6 @@ import { Button } from "./button";
 import { ConfirmDialog } from "./confirm-dialog";
 import { destructiveGhost } from "./destructive-action";
 
-/**
- * Opens a confirmation dialog from a destructive action. Defaults to a ghost button;
- * `destructive-soft` is the filled, quiet one (see `destructive-action.ts`).
- */
 export function DestructiveConfirmButton({
   label,
   icon: Icon = Trash2,
@@ -24,22 +20,19 @@ export function DestructiveConfirmButton({
   className,
   testId,
   variant = "ghost",
-}: {
-  /** The button's own label: "Delete", "Delete node". */
+}: Readonly<{
   label: string;
   icon?: LucideIcon;
-  /** The dialog's question: "Delete Mercante?". */
   title: string;
   description?: React.ReactNode;
   consequences?: React.ReactNode[];
-  /** Defaults to `label`. */
   confirmLabel?: string;
   onConfirm: () => void | boolean | Promise<void | boolean>;
   disabled?: boolean;
   className?: string;
   testId?: string;
   variant?: "ghost" | "destructive-soft" | "destructive";
-}) {
+}>) {
   const [open, setOpen] = React.useState(false);
   return (
     <>

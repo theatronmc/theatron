@@ -1,5 +1,3 @@
-// Set COMMUNITY_TEST_SERVER to a loopback Postgres URL with CREATEDB.
-// From apps/engine run bun --no-env-file test --timeout 60000 ./test
 import "reflect-metadata";
 import { SQL } from "bun";
 import { generateKeyPairSync, randomBytes } from "node:crypto";
@@ -9,18 +7,41 @@ import { join } from "node:path";
 import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import { configureApp } from "../src/bootstrap.ts";
-import { CommunityApplication } from "../src/community/application.ts";
-import { initializeCommunity } from "../src/community/initialize.ts";
-import { provisionTrust } from "../src/community/provision-trust.ts";
-import { installationTrust } from "../src/community/trust.ts";
-import type { StoreSource } from "../src/STORE_MODULE/ports/store-source.ts";
-import type { StoreClient } from "../src/STORE_MODULE/ports/store-client.ts";
+import { DataSource } from "typeorm";
+import { configureApp } from "engine/bootstrap.ts";
+import { CommunityApplication } from "engine/community/application.ts";
+import { initializeCommunity } from "engine/community/initialize.ts";
+import { provisionTrust } from "engine/community/provision-trust.ts";
+import { installationTrust } from "engine/community/trust.ts";
+import type { StoreClient, StoreSource } from "engine/modules/store";
 
 const defaults = { panel: "https://panel.example.test", api: "https://api.example.test", port: 0 };
 export const owner = { email: "owner@example.test", password: crypto.randomUUID() };
 
-async function start(url: string, dir: string, origins: typeof defaults, store?: StoreSource, storeClient?: StoreClient) {
+export async function ownerSession(app: NestExpressApplication, origin = defaults.panel) {
+  const url = await app.getUrl();
+  const [workspace] = await app.get(DataSource).query<Array<{ id: string }>>("SELECT id FROM tenants");
+  if (!workspace) throw new Error("The community has no workspace");
+  const login = await fetch(url + "/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json", origin },
+    body: JSON.stringify(owner),
+  });
+  if (!login.ok) throw new Error(`Owner login answered ${login.status}`);
+  const cookie = login.headers
+    .getSetCookie()
+    .map((value) => value.split(";")[0])
+    .join("; ");
+  return { url, tenantId: workspace.id, headers: { origin, cookie, "x-tenant-id": workspace.id } };
+}
+
+async function start(
+  url: string,
+  dir: string,
+  origins: typeof defaults,
+  store?: StoreSource,
+  storeClient?: StoreClient,
+) {
   const keys = generateKeyPairSync("rsa", { modulusLength: 2048 });
   process.env.JWT_PRIVATE_KEY_FILE = join(dir, "test.key");
   process.env.JWT_PUBLIC_KEY_FILE = join(dir, "test.pub");
@@ -32,7 +53,15 @@ async function start(url: string, dir: string, origins: typeof defaults, store?:
   const trust = await installationTrust(join(dir, "trust/runtime"));
   await initializeCommunity(url, { ...owner, name: "Owner", workspace: "Studio" });
   const app = await NestFactory.create<NestExpressApplication>(
-    CommunityApplication.forRoot({ url, panelOrigin: origins.panel, trust, apiOrigin: origins.api, store, storeClient }), { logger: false, abortOnError: false },
+    CommunityApplication.forRoot({
+      url,
+      panelOrigin: origins.panel,
+      trust,
+      apiOrigin: origins.api,
+      store,
+      storeClient,
+    }),
+    { logger: false, abortOnError: false },
   );
   try {
     configureApp(app, app.get(ConfigService), { isProd: true });
@@ -50,10 +79,12 @@ export async function withCommunity(
   store?: StoreSource,
   storeClient?: StoreClient,
 ) {
-  const server = new URL(process.env.COMMUNITY_TEST_SERVER!);
+  const address = process.env.COMMUNITY_TEST_SERVER;
+  if (!address) throw new Error("Set COMMUNITY_TEST_SERVER to a local Postgres address");
+  const server = new URL(address);
   if (server.hostname !== "127.0.0.1" || server.search || server.hash) throw new Error("Use local Postgres");
   const settings = ["JWT_PRIVATE_KEY_FILE", "JWT_PUBLIC_KEY_FILE", "COMMUNITY_REPORTING", "LOG_LEVEL"];
-  const previous = new Map(settings.map(key => [key, process.env[key]]));
+  const previous = new Map(settings.map((key) => [key, process.env[key]]));
   const admin = new SQL(server.href);
   const name = "community_test_" + randomBytes(8).toString("hex");
   const dir = await mkdtemp(join(tmpdir(), "community-test-"));

@@ -1,6 +1,5 @@
 import { PRESENTATION_KEY_PATTERN } from "./item-presentation";
 import { PLUGIN_EXACT_TARGET_NAMES } from "./plugin-targets";
-/** JSON Schema documents exported for workers and non-TypeScript contract consumers. */
 export const RUNTIME_CONTENT_ITEM_SCHEMA = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
   $id: "https://theatronmc.com/schemas/resource-pack/v1/content-item.json",
@@ -11,18 +10,34 @@ export const RUNTIME_CONTENT_ITEM_SCHEMA = {
     kind: { const: "theatron:content.item" },
     schemaVersion: { const: 1 },
     assetHashes: { type: "array", maxItems: 65_536, uniqueItems: true, items: { $ref: "#/$defs/sha256" } },
-    requiredCapabilities: { type: "array", maxItems: 128, uniqueItems: true, items: { type: "string", maxLength: 128 } },
+    requiredCapabilities: {
+      type: "array",
+      maxItems: 128,
+      uniqueItems: true,
+      items: { type: "string", maxLength: 128 },
+    },
     body: {
       type: "object",
-      required: ["presentationInputHash", "presentation", "carrier", "dataComponents", "capabilities", "recipes", "mechanics", "persistentData"],
+      required: [
+        "presentationInputHash",
+        "presentation",
+        "carrier",
+        "dataComponents",
+        "capabilities",
+        "recipes",
+        "mechanics",
+        "persistentData",
+      ],
       properties: {
         presentationInputHash: { $ref: "#/$defs/sha256" },
         definitionSha256: { $ref: "#/$defs/sha256" },
         interactions: {
-          type: "array", maxItems: 32,
+          type: "array",
+          maxItems: 32,
           description: "Admission policies only; binding IDs must also be unique within the Item.",
           items: {
-            type: "object", additionalProperties: false,
+            type: "object",
+            additionalProperties: false,
             required: ["id", "cooldownTicks", "consumeOne"],
             properties: {
               id: { type: "string", pattern: "^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,63}$" },
@@ -92,9 +107,17 @@ export const DEPLOYMENT_ENVELOPE_METADATA_SCHEMA = {
   type: "object",
   additionalProperties: false,
   required: [
-    "formatVersion", "type", "tenantId", "serverId", "installationId",
-    "acquiredDeploymentId", "runtimeSnapshotContentHash", "runtimeSnapshotSizeBytes",
-    "exactTarget", "presentationInputHash", "resourcePack",
+    "formatVersion",
+    "type",
+    "tenantId",
+    "serverId",
+    "installationId",
+    "acquiredDeploymentId",
+    "runtimeSnapshotContentHash",
+    "runtimeSnapshotSizeBytes",
+    "exactTarget",
+    "presentationInputHash",
+    "resourcePack",
   ],
   properties: {
     formatVersion: { const: 2 },
@@ -113,7 +136,18 @@ export const DEPLOYMENT_ENVELOPE_METADATA_SCHEMA = {
         {
           type: "object",
           additionalProperties: false,
-          required: ["type", "uuid", "uri", "minecraftSha1", "artifactSha256", "sizeBytes", "required", "prompt", "packFormat", "presentationKeys"],
+          required: [
+            "type",
+            "uuid",
+            "uri",
+            "minecraftSha1",
+            "artifactSha256",
+            "sizeBytes",
+            "required",
+            "prompt",
+            "packFormat",
+            "presentationKeys",
+          ],
           properties: {
             type: { const: "manifest" },
             uuid: { type: "string", format: "uuid" },
@@ -124,7 +158,12 @@ export const DEPLOYMENT_ENVELOPE_METADATA_SCHEMA = {
             required: { type: "boolean" },
             prompt: { type: "string", maxLength: 256 },
             packFormat: { type: "integer", minimum: 1, maximum: 1_024 },
-            presentationKeys: { type: "array", maxItems: 16_384, uniqueItems: true, items: { $ref: "#/$defs/presentationKey" } },
+            presentationKeys: {
+              type: "array",
+              maxItems: 16_384,
+              uniqueItems: true,
+              items: { $ref: "#/$defs/presentationKey" },
+            },
           },
         },
       ],

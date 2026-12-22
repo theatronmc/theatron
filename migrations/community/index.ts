@@ -33,7 +33,8 @@ export class CommunityBaseline1797000000000 implements MigrationInterface {
       tenancy,
       references,
       tools,
-    ]) await runner.query(sql);
+    ])
+      await runner.query(sql);
   }
 
   async down(): Promise<never> {

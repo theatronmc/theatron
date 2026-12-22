@@ -1,17 +1,13 @@
-"use client"
+"use client";
 
-import {
-  CircleCheckIcon,
-  InfoIcon,
-  Loader2Icon,
-  OctagonXIcon,
-  TriangleAlertIcon,
-} from "lucide-react"
-import { useTheme } from "next-themes"
-import { Toaster as Sonner, type ToasterProps } from "sonner"
+import { CircleCheckIcon, InfoIcon, Loader2Icon, OctagonXIcon, TriangleAlertIcon } from "lucide-react";
+import { useTheme } from "next-themes";
+import { Toaster as Sonner, type ToasterProps } from "sonner";
+
+const ABOVE_MOBILE_BOTTOM_BAR = "80px";
 
 const Toaster = ({ ...props }: ToasterProps) => {
-  const { theme = "system" } = useTheme()
+  const { theme = "system" } = useTheme();
 
   return (
     <Sonner
@@ -24,15 +20,10 @@ const Toaster = ({ ...props }: ToasterProps) => {
         error: <OctagonXIcon className="size-4" />,
         loading: <Loader2Icon className="size-4 animate-spin" />,
       }}
-      // Match the app bar exactly: the toast wears `.glass` for the SAME backdrop blur, and its fill
-      // is the shared `--glass-bg` token. Sonner paints the background from `--normal-bg` (an
-      // unlayered rule that outranks the `.glass` utility), so the class supplies only the blur while
-      // the var supplies the fill — together they reproduce the bar's frosted surface.
+      // Sonner paints the background from `--normal-bg`, an unlayered rule that outranks the
+      // `.glass` utility: the class supplies only the blur and the variable supplies the fill.
       toastOptions={{ classNames: { toast: "glass" } }}
-      // On a phone the toaster stack sits at the bottom, where the fixed bottom nav (~58px) lives —
-      // default-offset toasts would land on top of it. Lift the mobile stack clear of the bar; the
-      // desktop offset (no bottom nav there) keeps sonner's default.
-      mobileOffset={{ bottom: "80px" }}
+      mobileOffset={{ bottom: ABOVE_MOBILE_BOTTOM_BAR }}
       style={
         {
           "--normal-bg": "var(--glass-bg)",
@@ -43,7 +34,7 @@ const Toaster = ({ ...props }: ToasterProps) => {
       }
       {...props}
     />
-  )
-}
+  );
+};
 
-export { Toaster }
+export { Toaster };

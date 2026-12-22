@@ -25,15 +25,14 @@ export function NpcDetailsSheet({
   studioHref,
   modal = true,
   onClose,
-}: {
+}: Readonly<{
   serverId: string;
-  /** Latest presence, or null once the NPC disappears. */
   npc: NpcPosition | null;
   authored?: NpcPointSettings | null;
   studioHref?: string;
   modal?: boolean;
   onClose: () => void;
-}) {
+}>) {
   const t = useTranslations("MapNpcDetails");
   const present = !!npc;
 
@@ -50,7 +49,9 @@ export function NpcDetailsSheet({
   return (
     <EntitySheet
       open
-      onOpenChange={(open) => { if (!open) onClose(); }}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
       size="md"
       modal={modal}
       data-testid="npc-details-sheet"
@@ -80,17 +81,13 @@ export function NpcDetailsSheet({
       }
     >
       <EntitySheetSection title={t("characterStatus")}>
-        {npc ? (
-          <NpcFacts npc={npc} />
-        ) : (
-          <p className="text-muted-foreground text-sm">{t("gone")}</p>
-        )}
+        {npc ? <NpcFacts npc={npc} /> : <p className="text-muted-foreground text-sm">{t("gone")}</p>}
       </EntitySheetSection>
     </EntitySheet>
   );
 }
 
-function NpcFacts({ npc }: { npc: NpcPosition }) {
+function NpcFacts({ npc }: Readonly<{ npc: NpcPosition }>) {
   const t = useTranslations("MapNpcDetails");
   return (
     <div className="flex flex-col gap-6">

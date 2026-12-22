@@ -1,7 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
 import { type MapMarker, type MapZone, type WorldMap } from "@/features/authoring-kernel/public";
-import { addMarker as addMarkerToMap, patchMarker as patchMapMarker, patchZone as patchMapZone } from "@/features/studio-world/domain/commands";
+import {
+  addMarker as addMarkerToMap,
+  patchMarker as patchMapMarker,
+  patchZone as patchMapZone,
+} from "@/features/studio-world/domain/commands";
 import { buildMarker } from "@/features/studio-world/components/world-map/editor/editor-model";
 import type { useMapToolState } from "@/features/studio-world/components/world-map/editor/use-map-tool-state";
 import type { useMapSession } from "@/features/studio-world/components/world-map/editor/use-map-session";
@@ -9,28 +13,32 @@ import type { WorldMapWorkspaceProps } from "@/features/studio-world/components/
 import type { useRegionCompletion } from "@/features/studio-world/components/world-map/editor/use-region-completion";
 
 export function useMarkerAuthoring({
-  t, mapRef, patch, onSelection, engine, engineSaving, dirty, authoringSessionStore, mutate,
-}: Pick<ReturnType<typeof useMapToolState>,
-    | "t"
-  > & Pick<ReturnType<typeof useMapSession>,
-    | "mapRef"
-    | "patch"
-    | "engine"
-    | "engineSaving"
-    | "dirty"
-    | "authoringSessionStore"
-  > & Pick<WorldMapWorkspaceProps,
-    | "onSelection"
-  > & Pick<ReturnType<typeof useRegionCompletion>,
-    | "mutate"
-  >) {
-  const addMarker = useCallback((kind: "poi" | "spawn", x: number, z: number) => {
-    const marker = buildMarker(kind, x, z, t(`markerLabel.${kind}`));
-    const nextMap = addMarkerToMap(mapRef.current, marker);
-    patch(() => nextMap);
-    onSelection({ type: "marker", id: marker.id });
-    toast.info(t("toast.pointAdded"));
-  }, [onSelection, patch, t, mapRef]);
+  t,
+  mapRef,
+  patch,
+  onSelection,
+  engine,
+  engineSaving,
+  dirty,
+  authoringSessionStore,
+  mutate,
+}: Pick<ReturnType<typeof useMapToolState>, "t"> &
+  Pick<
+    ReturnType<typeof useMapSession>,
+    "mapRef" | "patch" | "engine" | "engineSaving" | "dirty" | "authoringSessionStore"
+  > &
+  Pick<WorldMapWorkspaceProps, "onSelection"> &
+  Pick<ReturnType<typeof useRegionCompletion>, "mutate">) {
+  const addMarker = useCallback(
+    (kind: "poi" | "spawn", x: number, z: number) => {
+      const marker = buildMarker(kind, x, z, t(`markerLabel.${kind}`));
+      const nextMap = addMarkerToMap(mapRef.current, marker);
+      patch(() => nextMap);
+      onSelection({ type: "marker", id: marker.id });
+      toast.info(t("toast.pointAdded"));
+    },
+    [onSelection, patch, t, mapRef],
+  );
 
   const [pendingNpcPageId, setPendingNpcPageId] = useState<string | null>(null);
   const createNpc = useCallback(
@@ -68,18 +76,19 @@ export function useMarkerAuthoring({
   }, [authoringSessionStore, onSelection, pendingNpcPageId]);
 
   const patchMarker = useCallback(
-    (id: string, patch: Partial<MapMarker>) =>
-      mutate((map) => patchMapMarker(map, id, patch)),
+    (id: string, patch: Partial<MapMarker>) => mutate((map) => patchMapMarker(map, id, patch)),
     [mutate],
   );
 
   const patchZone = useCallback(
-    (id: string, patch: Partial<MapZone>) =>
-      mutate((map) => patchMapZone(map, id, patch)),
+    (id: string, patch: Partial<MapZone>) => mutate((map) => patchMapZone(map, id, patch)),
     [mutate],
   );
 
   return {
-    addMarker, createNpc, patchMarker, patchZone,
+    addMarker,
+    createNpc,
+    patchMarker,
+    patchZone,
   };
 }

@@ -23,6 +23,13 @@
   /* The frosted-panel fill — `--surface` at 72% so the ambient wash bleeds through. Named here so
    * the `.glass` utility and anything that wants to MATCH it (the toaster) share one value. */
   --glass-bg: oklch(0.2 0.008 250 / 0.72);
+  --glass-bg-strong: oklch(0.2 0.008 250 / 0.82);
+
+  /* The washes of the app backdrop (`.app-ambient`): the accent and the online teal, faint, and the dark veil over the image. */
+  --ambient-glow-primary: oklch(0.78 0.16 138 / 0.22);
+  --ambient-glow-online: oklch(0.8 0.11 190 / 0.16);
+  --ambient-veil-top: oklch(0.155 0.006 250 / 0.86);
+  --ambient-veil-bottom: oklch(0.155 0.006 250 / 0.93);
 
   /*
    * TEXT — every pair below was checked against ALL FOUR surfaces, not just `background`.
@@ -236,9 +243,7 @@
    * matters: it is what renders during the font swap, and a chain that jumps metrics makes
    * every page visibly reflow.
    */
-  --font-sans-stack:
-    var(--font-plus-jakarta, ui-sans-serif), ui-sans-serif, system-ui,
-    sans-serif;
+  --font-sans-stack: var(--font-plus-jakarta, ui-sans-serif), ui-sans-serif, system-ui, sans-serif;
   --font-mono-stack: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -559,21 +564,9 @@
     z-index: 0;
     pointer-events: none;
     background-image:
-      radial-gradient(
-        55% 45% at 12% 4%,
-        oklch(0.78 0.16 138 / 0.22),
-        transparent 68%
-      ),
-      radial-gradient(
-        60% 55% at 88% 100%,
-        oklch(0.8 0.11 190 / 0.16),
-        transparent 70%
-      ),
-      linear-gradient(
-        oklch(0.155 0.006 250 / 0.86),
-        oklch(0.155 0.006 250 / 0.93)
-      ),
-      var(--app-ambient-image);
+      radial-gradient(55% 45% at 12% 4%, var(--ambient-glow-primary), transparent 68%),
+      radial-gradient(60% 55% at 88% 100%, var(--ambient-glow-online), transparent 70%),
+      linear-gradient(var(--ambient-veil-top), var(--ambient-veil-bottom)), var(--app-ambient-image);
     background-size: cover;
     background-position: center;
     filter: blur(56px) saturate(1.1);
@@ -598,9 +591,7 @@
   }
   .stagger-children > * {
     animation: rise-in var(--duration-fast) var(--ease-smooth-out) both;
-    animation-delay: calc(
-      min(var(--stagger-index, 0), 11) * var(--duration-stagger)
-    );
+    animation-delay: calc(min(var(--stagger-index, 0), 11) * var(--duration-stagger));
   }
 }
 

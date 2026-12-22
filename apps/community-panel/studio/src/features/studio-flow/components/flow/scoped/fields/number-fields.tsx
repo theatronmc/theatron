@@ -8,14 +8,14 @@ export function ScopedNumberField({
   max,
   step = 1,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   value: number;
   min: number;
   max: number;
   step?: number;
   onChange: (value: number) => void;
-}) {
+}>) {
   return (
     <label className="block space-y-2">
       <span className="text-xs font-medium text-muted-foreground">{label}</span>
@@ -25,11 +25,7 @@ export function ScopedNumberField({
         max={max}
         step={step}
         value={value}
-        onChange={(event) =>
-          onChange(
-            Math.max(min, Math.min(max, Number(event.target.value) || min)),
-          )
-        }
+        onChange={(event) => onChange(Math.max(min, Math.min(max, Number(event.target.value) || min)))}
       />
     </label>
   );
@@ -43,7 +39,7 @@ export function RangeField({
   step,
   landmarks,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   value: number;
   min: number;
@@ -51,17 +47,13 @@ export function RangeField({
   step: number;
   landmarks: string;
   onChange: (value: number) => void;
-}) {
+}>) {
   const bounded = Math.max(min, Math.min(max, value));
   return (
     <div className="space-y-2 rounded-2xl bg-surface-raised p-3">
       <div className="flex items-center justify-between gap-3">
-        <span className="text-xs font-medium text-muted-foreground">
-          {label}
-        </span>
-        <span className="rounded-full bg-background px-2.5 py-1 text-xs font-semibold tabular-nums">
-          {bounded}
-        </span>
+        <span className="text-xs font-medium text-muted-foreground">{label}</span>
+        <span className="rounded-full bg-background px-2.5 py-1 text-xs font-semibold tabular-nums">{bounded}</span>
       </div>
       <RangeSlider
         aria-label={label}
@@ -71,9 +63,7 @@ export function RangeField({
         value={bounded}
         onChange={(event) => onChange(Number(event.target.value))}
       />
-      <p className="text-muted-foreground text-[11px]">
-        {landmarks}
-      </p>
+      <p className="text-muted-foreground text-[11px]">{landmarks}</p>
     </div>
   );
 }

@@ -1,8 +1,23 @@
+import {
+  createAuthoringSessionStore,
+  failedSavePatch,
+  loadAuthoringSession,
+  remoteReplacesDraft,
+  type AuthoringLifecycle,
+} from "@/lib/authoring-session";
 import type { ScopedFlow } from "@apeyron-engineering/shared-types";
 import type {
   ScopedFlowAuthoringSnapshot,
   ScopedFlowStoryResourceCreate,
 } from "@/features/studio-flow/codec/scoped-flow-projection";
+
+export const scopedFlowScopeKey = (scope: {
+  serverId: string;
+  compositionId: string | undefined;
+  worldKey: string;
+  requestedScope: string;
+  ownerHandle: string;
+}) => `${scope.serverId}:${scope.compositionId ?? ""}:${scope.worldKey}:${scope.requestedScope}:${scope.ownerHandle}`;
 
 export interface ScopedFlowSessionAdapter {
   load(): Promise<ScopedFlowAuthoringSnapshot>;
@@ -13,7 +28,7 @@ export interface ScopedFlowSessionAdapter {
   ): Promise<ScopedFlowAuthoringSnapshot>;
 }
 
-export type ScopedFlowLifecycle = "initial" | "clean" | "dirty" | "saving" | "conflicted" | "load-error" | "save-error";
+export type ScopedFlowLifecycle = AuthoringLifecycle;
 export interface ScopedFlowSessionState {
   scopeKey: string;
   snapshot: ScopedFlowAuthoringSnapshot | null;
@@ -39,41 +54,47 @@ export function createScopedFlowAuthoringSession(input: {
   scopeKey: string;
   adapter: ScopedFlowSessionAdapter;
 }): ScopedFlowAuthoringSession {
-  const listeners = new Set<() => void>();
   let activeSave: Promise<void> | null = null;
-  let state: ScopedFlowSessionState = {
-    scopeKey: input.scopeKey, snapshot: null, flow: null, destinations: [], storyResources: [],
-    lifecycle: "initial", dirty: false, saving: false,
-  };
-  const emit = () => listeners.forEach((listener) => listener());
-  const set = (patch: Partial<ScopedFlowSessionState>) => { state = { ...state, ...patch }; emit(); };
-  const replace = (snapshot: ScopedFlowAuthoringSnapshot, scopeKey = state.scopeKey) => set({
-    scopeKey, snapshot, flow: structuredClone(snapshot.flow), destinations: structuredClone(snapshot.destinations),
-    storyResources: structuredClone(snapshot.storyResources),
-    lifecycle: "clean", dirty: false, saving: false,
+  const store = createAuthoringSessionStore<ScopedFlowSessionState>({
+    scopeKey: input.scopeKey,
+    snapshot: null,
+    flow: null,
+    destinations: [],
+    storyResources: [],
+    lifecycle: "initial",
+    dirty: false,
+    saving: false,
   });
-  const performSave = async (
-    storyResourceCreates: ScopedFlowStoryResourceCreate[] = [],
-  ): Promise<void> => {
+  const { getState, set, subscribe } = store;
+  const replace = (snapshot: ScopedFlowAuthoringSnapshot, scopeKey = getState().scopeKey) =>
+    set({
+      scopeKey,
+      snapshot,
+      flow: structuredClone(snapshot.flow),
+      destinations: structuredClone(snapshot.destinations),
+      storyResources: structuredClone(snapshot.storyResources),
+      lifecycle: "clean",
+      dirty: false,
+      saving: false,
+    });
+  const performSave = async (storyResourceCreates: ScopedFlowStoryResourceCreate[] = []): Promise<void> => {
+    const state = getState();
     if (!state.flow || !state.snapshot) return;
     const draft = structuredClone(state.flow);
     set({ saving: true, lifecycle: "saving" });
-    try { replace(await input.adapter.save(draft, state.snapshot, storyResourceCreates)); }
-    catch (error) {
-      const status = typeof error === "object" && error && "status" in error ? (error as { status?: unknown }).status : null;
-      set({ saving: false, dirty: true, lifecycle: status === 409 ? "conflicted" : "save-error" });
+    try {
+      replace(await input.adapter.save(draft, state.snapshot, storyResourceCreates));
+    } catch (error) {
+      set(failedSavePatch(error));
       throw error;
     }
   };
   return {
-    getState: () => state,
-    subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
-    async load() {
-      try { replace(await input.adapter.load()); }
-      catch (error) { set({ lifecycle: "load-error" }); throw error; }
-    },
-    acceptRemote(snapshot, scopeKey = state.scopeKey) {
-      if (scopeKey !== state.scopeKey || state.lifecycle === "initial" || state.lifecycle === "clean" || state.lifecycle === "load-error") {
+    getState,
+    subscribe,
+    load: () => loadAuthoringSession(store, async () => replace(await input.adapter.load())),
+    acceptRemote(snapshot, scopeKey = getState().scopeKey) {
+      if (remoteReplacesDraft(getState(), scopeKey)) {
         replace(snapshot, scopeKey);
       } else {
         set({
@@ -83,6 +104,7 @@ export function createScopedFlowAuthoringSession(input: {
       }
     },
     update(update) {
+      const state = getState();
       if (!state.flow || state.saving || state.lifecycle === "conflicted") return;
       const flow = typeof update === "function" ? update(state.flow) : update;
       const dirty = JSON.stringify(flow) !== JSON.stringify(state.snapshot?.flow);
@@ -90,9 +112,13 @@ export function createScopedFlowAuthoringSession(input: {
     },
     async save(storyResourceCreates = []) {
       if (activeSave) return activeSave;
-      activeSave = performSave(storyResourceCreates).finally(() => { activeSave = null; });
+      activeSave = performSave(storyResourceCreates).finally(() => {
+        activeSave = null;
+      });
       return activeSave;
     },
-    async reload() { replace(await input.adapter.load()); },
+    async reload() {
+      replace(await input.adapter.load());
+    },
   };
 }

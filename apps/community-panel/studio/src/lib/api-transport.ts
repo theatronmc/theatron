@@ -1,5 +1,3 @@
-/** Provider-independent authenticated transport for the Engine API. */
-
 import { env } from "@/config/env";
 
 export class ApiError extends Error {
@@ -18,20 +16,22 @@ export function engineUrl(path: string): string {
   return `${env.API_URL}${path}`;
 }
 
-/**
- * A bare engine call with the session cookies: no refresh, no error mapping. For the calls that
- * must not refresh on a 401 (signing in) or that read a failure themselves (`lib/auth-api.ts`).
- */
 export function engineFetch(path: string, init: RequestInit = {}): Promise<Response> {
   return fetch(engineUrl(path), { ...init, credentials: "include" });
 }
 
 interface ErrorEnvelope {
   statusCode: number;
-  error:
-    | string
-    | { message?: string | string[]; error?: string; [key: string]: unknown };
+  error: string | { message?: string | string[]; error?: string; [key: string]: unknown };
   timestamp: string;
+}
+
+async function readJsonBody(res: Response): Promise<unknown> {
+  try {
+    return await res.json();
+  } catch {
+    return null;
+  }
 }
 
 function messageFromEnvelope(status: number, body: unknown): string {
@@ -51,11 +51,6 @@ function messageFromEnvelope(status: number, body: unknown): string {
 
 let refreshInFlight: Promise<boolean> | null = null;
 
-/**
- * Rotate the session from the HttpOnly refresh cookie. Single-flight: every request that 401s at
- * once shares ONE refresh call and its result. Refresh tokens rotate on every use, so a second
- * parallel call would look like a replay, which the engine answers by revoking the whole chain.
- */
 export function refreshSession(): Promise<boolean> {
   if (!refreshInFlight) {
     refreshInFlight = postRefresh().finally(() => {
@@ -108,14 +103,12 @@ export async function apiRequest(
   isRetry = false,
 ): Promise<Response> {
   const headers = new Headers(init.headers);
-  const isFormData =
-    typeof FormData !== "undefined" && init.body instanceof FormData;
+  const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
   if (!headers.has("Content-Type") && init.body !== undefined && !isFormData) {
     headers.set("Content-Type", "application/json");
   }
   if (ctx.tenantId) headers.set("X-Tenant-Id", ctx.tenantId);
-  if (ctx.supportTenantId)
-    headers.set("X-Tenant-Support-Id", ctx.supportTenantId);
+  if (ctx.supportTenantId) headers.set("X-Tenant-Support-Id", ctx.supportTenantId);
 
   const res = await engineFetch(path, { ...init, headers });
   const bounce = (ctx.onUnauthorized ?? "redirect") === "redirect";
@@ -133,12 +126,7 @@ export async function apiRequest(
       ctx.onTerminalAuth?.();
       if (bounce) redirectToLogin();
     }
-    let body: unknown = null;
-    try {
-      body = await res.json();
-    } catch {
-      // Upstream errors may not have a JSON body.
-    }
+    const body = await readJsonBody(res);
     const error = (body as { error?: { code?: string } } | null)?.error;
     if (res.status === 410 && error?.code === "TENANT_SUPPORT_UNAVAILABLE") {
       ctx.onSupportUnavailable?.();

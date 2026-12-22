@@ -14,29 +14,37 @@ import { CrossFade } from "@/components/motion/cross-fade";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/components/ui/utils";
-import {
-  useUploadAuthoringAsset,
-  useLatestResourcePackBuild,
-} from "@/features/authoring-kernel/public";
+import { useUploadAuthoringAsset, useLatestResourcePackBuild } from "@/features/authoring-kernel/public";
 import { describeBedrockConversion, type BedrockConversionView } from "./bedrock-conversion";
 import { useWorkspacePolicy } from "@/api/workspace-policy";
 import { ImmediateSettingBadge } from "@/components/ui/immediate-setting-badge";
+
+function dropzoneStateClass(busy: boolean, dragging: boolean): string {
+  if (busy) return "cursor-wait border-border opacity-70";
+  return dragging
+    ? "cursor-copy border-primary bg-primary/10"
+    : "cursor-pointer border-border hover:border-primary/60 hover:bg-overlay";
+}
+
+function ArchiveGlyph({ busy, hasArchive }: Readonly<{ busy: boolean; hasArchive: boolean }>) {
+  if (busy) return <LoaderCircle className="text-primary size-6 animate-spin" />;
+  return hasArchive ? <Archive className="text-primary size-6" /> : <Upload className="text-primary size-6" />;
+}
 
 export function ResourcePackArchiveCard({
   serverId,
   value,
   onChange,
   publishing = false,
-}: {
+}: Readonly<{
   serverId: string;
   value: ServerResourcePackArchive | null;
   onChange: (value: ServerResourcePackArchive | null) => void;
   publishing?: boolean;
-}) {
+}>) {
   const t = useTranslations("ResourcePackArchive");
   const bedrockT = useTranslations("BedrockSupport");
   const upload = useUploadAuthoringAsset();
-  // The size limit includes bundled animations.
   const { state, values } = useWorkspacePolicy();
   const message = useTranslations("WorkspaceLimits");
   const limitBytes = values?.["resource-pack.max-bytes"];
@@ -73,11 +81,7 @@ export function ResourcePackArchiveCard({
       onChange({ assetHash: asset.hash, filename: asset.filename });
       toast.success(t("uploaded"));
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? t("uploadFailedWith", { message: error.message })
-          : t("uploadFailed"),
-      );
+      toast.error(error instanceof Error ? t("uploadFailedWith", { message: error.message }) : t("uploadFailed"));
     }
   }
 
@@ -106,13 +110,30 @@ export function ResourcePackArchiveCard({
     if (file) void uploadArchive(file);
   }
 
-  const statusLabel = uploading
-    ? t("uploading")
-    : publishing
-      ? removing
-        ? t("removing")
-        : t("publishing")
-      : null;
+  let statusLabel: string | null = null;
+  if (uploading) statusLabel = t("uploading");
+  else if (publishing) statusLabel = removing ? t("removing") : t("publishing");
+  const stateKey = state === "pending" ? "pending" : "unavailable";
+  const idleKey = value ? "value" : "empty";
+  const idleSwapKey = value ? "archive" : "upload";
+  let summary: React.ReactNode;
+  if (statusLabel) {
+    summary = <span className="text-sm font-medium">{statusLabel}</span>;
+  } else if (value) {
+    summary = (
+      <>
+        <span className="max-w-full truncate text-sm font-medium">{value.filename}</span>
+        <span className="text-muted-foreground text-xs">{t("replace")}</span>
+      </>
+    );
+  } else {
+    summary = (
+      <>
+        <span className="text-sm font-medium">{t("dragHere")}</span>
+        <span className="text-muted-foreground text-xs">{t("orClick")}</span>
+      </>
+    );
+  }
 
   return (
     <section className="bg-background/40 rounded-[28px] p-4 sm:p-5">
@@ -123,9 +144,7 @@ export function ResourcePackArchiveCard({
         </div>
         <p className="text-muted-foreground text-sm">
           {t("hint")}
-          {limitBytes !== undefined
-            ? t("planAllows", { size: formatPackMegabytes(limitBytes) })
-            : message(state === "pending" ? "pending" : "unavailable")}
+          {limitBytes !== undefined ? t("planAllows", { size: formatPackMegabytes(limitBytes) }) : message(stateKey)}
         </p>
       </div>
       <div
@@ -136,19 +155,12 @@ export function ResourcePackArchiveCard({
         aria-disabled={busy}
         className={cn(
           "glass flex min-h-28 w-full flex-col items-center justify-center gap-1 rounded-2xl border-2 border-dashed p-6 text-center transition-colors",
-          busy
-            ? "cursor-wait border-border opacity-70"
-            : dragging
-              ? "cursor-copy border-primary bg-primary/10"
-              : "cursor-pointer border-border hover:border-primary/60 hover:bg-overlay",
+          dropzoneStateClass(busy, dragging),
         )}
       >
         <label
           htmlFor="resource-pack-input"
-          className={cn(
-            "flex w-full flex-col items-center gap-1",
-            busy ? "pointer-events-none" : "cursor-pointer",
-          )}
+          className={cn("flex w-full flex-col items-center gap-1", busy ? "pointer-events-none" : "cursor-pointer")}
         >
           <Input
             ref={fileInput}
@@ -164,42 +176,14 @@ export function ResourcePackArchiveCard({
               if (file) void uploadArchive(file);
             }}
           />
-          <IconSwap swapKey={busy ? "busy" : value ? "archive" : "upload"}>
-            {busy ? (
-              <LoaderCircle className="text-primary size-6 animate-spin" />
-            ) : value ? (
-              <Archive className="text-primary size-6" />
-            ) : (
-              <Upload className="text-primary size-6" />
-            )}
+          <IconSwap swapKey={busy ? "busy" : idleSwapKey}>
+            <ArchiveGlyph busy={busy} hasArchive={!!value} />
           </IconSwap>
-          {/* The words under the icon change with it: a block, so they fade in as one. The key is the
-              state, not the file name, so picking another pack does not replay it. */}
           <CrossFade
-            contentKey={statusLabel ? `busy:${statusLabel}` : value ? "value" : "empty"}
+            contentKey={statusLabel ? `busy:${statusLabel}` : idleKey}
             className="flex w-full flex-col items-center gap-1"
           >
-            {statusLabel ? (
-              <span className="text-sm font-medium">{statusLabel}</span>
-            ) : value ? (
-              <>
-                <span className="max-w-full truncate text-sm font-medium">
-                  {value.filename}
-                </span>
-                <span className="text-muted-foreground text-xs">
-                  {t("replace")}
-                </span>
-              </>
-            ) : (
-              <>
-                <span className="text-sm font-medium">
-                  {t("dragHere")}
-                </span>
-                <span className="text-muted-foreground text-xs">
-                  {t("orClick")}
-                </span>
-              </>
-            )}
+            {summary}
           </CrossFade>
         </label>
         <Presence show={!!value && !busy} enter="fade">
@@ -224,7 +208,7 @@ export function ResourcePackArchiveCard({
   );
 }
 
-function BedrockConversionLine({ view }: { view: BedrockConversionView }) {
+function BedrockConversionLine({ view }: Readonly<{ view: BedrockConversionView }>) {
   const t = useTranslations("ResourcePackArchive");
   if (!view.skipped.length && !view.extras) return <p className="text-muted-foreground mt-3 text-sm">{view.summary}</p>;
   return (

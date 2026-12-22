@@ -19,7 +19,7 @@ export function RegionModuleConfig({
   config,
   onChange,
   roleOptions = [],
-}: RegionModuleConfigProps) {
+}: Readonly<RegionModuleConfigProps>) {
   const { serverId } = useAuthoringServer();
   const { catalogue } = useItemCatalogue(serverId);
   const tModules = useTranslations("FlowRegionModules");

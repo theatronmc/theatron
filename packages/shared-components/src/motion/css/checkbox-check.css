@@ -42,5 +42,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .t-check, .t-check svg path, .t-check-mark path { transition: none !important; }
+  .t-check,
+  .t-check svg path,
+  .t-check-mark path {
+    transition: none !important;
+  }
 }

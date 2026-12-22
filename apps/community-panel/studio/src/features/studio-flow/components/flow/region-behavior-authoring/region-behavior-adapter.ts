@@ -47,10 +47,7 @@ export type RegionBehaviorLoadResult =
 
 export interface RegionBehaviorAdapter {
   load(): Promise<RegionBehaviorLoadResult>;
-  save(
-    snapshot: RegionBehaviorSnapshot,
-    draft: RegionBehaviorDraft,
-  ): Promise<RegionBehaviorSnapshot>;
+  save(snapshot: RegionBehaviorSnapshot, draft: RegionBehaviorDraft): Promise<RegionBehaviorSnapshot>;
 }
 
 export class RegionBehaviorConflictError extends Error {
@@ -82,8 +79,7 @@ function layoutFromMetadata(value: unknown): RegionBehaviorLayout {
     if (!isRecord(position)) return [];
     const x = position.x;
     const y = position.y;
-    return typeof x === "number" && Number.isFinite(x) &&
-      typeof y === "number" && Number.isFinite(y)
+    return typeof x === "number" && Number.isFinite(x) && typeof y === "number" && Number.isFinite(y)
       ? [[id, { x, y }] as const]
       : [];
   });
@@ -107,7 +103,8 @@ function behaviorsFromBody(body: Record<string, unknown>): ZoneModule[] | null {
       typeof type !== "string" ||
       type.trim().length === 0 ||
       !isRecord(value.config)
-    ) return null;
+    )
+      return null;
     ids.add(id);
     behaviors.push(clone(value) as unknown as ZoneModule);
   }
@@ -121,10 +118,7 @@ function flowFromBody(body: Record<string, unknown>): ScopedFlow | null {
 function hasLegacyBehaviorNodes(flow: unknown): boolean {
   if (!isRecord(flow) || !Array.isArray(flow.nodes)) return false;
   return flow.nodes.some(
-    (node) =>
-      isRecord(node) &&
-      typeof node.nodeType === "string" &&
-      node.nodeType.startsWith("module:"),
+    (node) => isRecord(node) && typeof node.nodeType === "string" && node.nodeType.startsWith("module:"),
   );
 }
 
@@ -136,11 +130,7 @@ export function regionBehaviorSnapshotFromPlacements(
     (candidate) =>
       candidate.compositionId === input.compositionId &&
       candidate.kind === "region" &&
-      resolvePlacementWorldKey(
-        candidate,
-        input.discoveredWorldCount,
-        input.worldKey,
-      ) === input.worldKey &&
+      resolvePlacementWorldKey(candidate, input.discoveredWorldCount, input.worldKey) === input.worldKey &&
       (candidate.id === input.regionHandle ||
         candidate.key === input.regionHandle ||
         candidate.authoringMetadata.zoneId === input.regionHandle),

@@ -15,12 +15,12 @@ export function PolicyIconSwitch<T extends string>({
   value,
   options,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   value: T;
   options: readonly PolicyIconSwitchOption<T>[];
   onChange: (value: T) => void;
-}) {
+}>) {
   const name = useId();
 
   return (

@@ -17,7 +17,6 @@ export const serverPermissionsQueryOptions = (api: Api, serverId: string | undef
       ["waiting", "players"].includes(query.state.data?.operation?.status ?? "") ? 1_000 : false,
   });
 
-/** A server's permission view: read by the permissions screen and by the Studio screens that reflect its roles. */
 export function useServerPermissions(
   serverId: string | undefined,
   config?: QueryConfig<typeof serverPermissionsQueryOptions>,

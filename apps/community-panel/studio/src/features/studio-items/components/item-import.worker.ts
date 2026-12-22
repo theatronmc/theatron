@@ -11,9 +11,7 @@ import {
   type ItemImportParams,
 } from "@/components/item-editor/item-import";
 
-type ImportWorkerRequest =
-  | { id: string; mode: "files"; files: File[] }
-  | { id: string; mode: "zip"; files: [File] };
+type ImportWorkerRequest = { id: string; mode: "files"; files: File[] } | { id: string; mode: "zip"; files: [File] };
 
 type ImportWorkerResponse =
   | { id: string; ok: true; files: ImportFile[]; discovery: ItemImportDiscovery }
@@ -25,9 +23,7 @@ self.onmessage = (event: MessageEvent<ImportWorkerRequest>) => {
 
 async function processRequest(request: ImportWorkerRequest): Promise<ImportWorkerResponse> {
   try {
-    const files = request.mode === "zip"
-      ? await collectZipFiles(request.files[0])
-      : collectImportFiles(request.files);
+    const files = request.mode === "zip" ? await collectZipFiles(request.files[0]) : collectImportFiles(request.files);
     return {
       id: request.id,
       ok: true,
@@ -39,7 +35,10 @@ async function processRequest(request: ImportWorkerRequest): Promise<ImportWorke
       id: request.id,
       ok: false,
       error: cause instanceof Error ? cause.message : "Import could not be read.",
-      issue: cause instanceof ItemImportError ? { code: cause.code, params: cause.params } : { code: "readFailed" as const, params: {} },
+      issue:
+        cause instanceof ItemImportError
+          ? { code: cause.code, params: cause.params }
+          : { code: "readFailed" as const, params: {} },
     };
   }
 }

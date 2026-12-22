@@ -1,4 +1,9 @@
-import { type InterfaceLanguage, type NpcEntityTypeDescriptor, npcEntityCategoryName, npcEntityDisplayName } from "@apeyron-engineering/shared-types";
+import {
+  type InterfaceLanguage,
+  type NpcEntityTypeDescriptor,
+  npcEntityCategoryName,
+  npcEntityDisplayName,
+} from "@apeyron-engineering/shared-types";
 
 export interface NpcEntityTypeOption {
   value: string;
@@ -39,8 +44,8 @@ export function buildNpcEntityTypeOptions(
 ): NpcEntityTypeOption[] {
   const italian = text.language === "it";
   const options: Array<NpcEntityTypeOption & { rank: number }> = descriptors
-    .filter(descriptor => descriptor.runtime.available)
-    .map(descriptor => ({
+    .filter((descriptor) => descriptor.runtime.available)
+    .map((descriptor) => ({
       value: descriptor.key,
       label: italian && descriptor.labelIt ? descriptor.labelIt : npcEntityDisplayName(descriptor.key),
       category: italian && descriptor.categoryIt ? descriptor.categoryIt : npcEntityCategoryName(descriptor),
@@ -48,12 +53,9 @@ export function buildNpcEntityTypeOptions(
       aliases: [...descriptor.aliases],
       legacy: false,
     }))
-    .sort((left, right) => (
-      left.rank - right.rank
-      || left.label.localeCompare(right.label, text.language)
-    ));
+    .sort((left, right) => left.rank - right.rank || left.label.localeCompare(right.label, text.language));
 
-  if (currentValue && !options.some(option => option.value === currentValue)) {
+  if (currentValue && !options.some((option) => option.value === currentValue)) {
     options.unshift({
       value: currentValue,
       label: text.unsupported,
@@ -72,5 +74,5 @@ export function npcEntityTypeLabel(
   options: readonly NpcEntityTypeOption[],
   unsupported: string,
 ): string {
-  return options.find(option => option.value === value)?.label ?? unsupported;
+  return options.find((option) => option.value === value)?.label ?? unsupported;
 }

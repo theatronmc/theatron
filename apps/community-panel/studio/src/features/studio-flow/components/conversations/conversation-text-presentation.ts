@@ -3,34 +3,37 @@ import {
   type ConversationTextInlineSegment,
   type ConversationTextPaint,
 } from "@apeyron-engineering/shared-types";
-
-const RAINBOW_COLORS = ["#FF5555", "#FFAA00", "#FFFF55", "#55FF55", "#55FFFF", "#5555FF", "#FF55FF"];
+import { MINECRAFT_COLOR_HEX, MINECRAFT_RAINBOW_COLORS } from "@/lib/minecraft-colors";
 
 export type ConversationTextPresentationInlinePart =
   | { lineBreak: true }
   | {
-    text: string;
-    color: string;
-    paint?: ConversationTextPaint;
-    bold: boolean;
-    italic: boolean;
-    underline: boolean;
-    strikethrough: boolean;
-  };
-export type ConversationTextPresentationPart = ConversationTextPresentationInlinePart | {
-  list: true;
-  listType: "ordered" | "unordered";
-  items: ConversationTextPresentationInlinePart[][];
-};
+      text: string;
+      color: string;
+      paint?: ConversationTextPaint;
+      bold: boolean;
+      italic: boolean;
+      underline: boolean;
+      strikethrough: boolean;
+    };
+export type ConversationTextPresentationPart =
+  | ConversationTextPresentationInlinePart
+  | {
+      list: true;
+      listType: "ordered" | "unordered";
+      items: ConversationTextPresentationInlinePart[][];
+    };
 
 export function conversationTextPresentation(text: ConversationText): ConversationTextPresentationPart[] {
-  return text.segments.map((segment) => segment.kind === "list"
-    ? {
-      list: true as const,
-      listType: segment.listType,
-      items: segment.items.map((item) => item.segments.map(presentInlineSegment)),
-    }
-    : presentInlineSegment(segment));
+  return text.segments.map((segment) =>
+    segment.kind === "list"
+      ? {
+          list: true as const,
+          listType: segment.listType,
+          items: segment.items.map((item) => item.segments.map(presentInlineSegment)),
+        }
+      : presentInlineSegment(segment),
+  );
 }
 
 function presentInlineSegment(segment: ConversationTextInlineSegment): ConversationTextPresentationInlinePart {
@@ -44,7 +47,7 @@ function presentSegment(
     segment.decorations?.[decoration] === true;
   return {
     text: segment.text,
-    color: segment.paint?.kind === "solid" ? segment.paint.color : "#FFFFFF",
+    color: segment.paint?.kind === "solid" ? segment.paint.color : MINECRAFT_COLOR_HEX.white,
     ...(segment.paint ? { paint: segment.paint } : {}),
     bold: enabled("bold"),
     italic: enabled("italic"),
@@ -58,7 +61,7 @@ export function lexicalPaintStyle(paint: ConversationTextPaint | undefined): str
   if (paint.kind === "solid") {
     return `--theatron-paint:solid;--theatron-colors:${paint.color};color:${paint.color}`;
   }
-  const colors = RAINBOW_COLORS;
+  const colors = MINECRAFT_RAINBOW_COLORS;
   return [
     `--theatron-paint:${paint.kind}`,
     `--theatron-colors:${colors.join(",")}`,

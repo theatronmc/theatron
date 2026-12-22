@@ -1,57 +1,23 @@
 "use client";
 
-import {
-  useCallback,
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { QueryClientContext } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ApiError } from "@/lib/api-client";
-import {
-  invalidatePublicationState,
-  publicationScopesOf,
-  type PublicationArea,
-} from "@/lib/server-publication-state";
+import { invalidatePublicationState, publicationScopesOf, type PublicationArea } from "@/lib/server-publication-state";
 
-/**
- * THE SERVER SAVE GUARD — the registry behind the server action bar.
- *
- * A screen with unsaved edits registers its save state with `useServerSave`; the provider keeps it,
- * runs the shared save path (`saveWithFeedback`, then a refetch of the Publication Review) and guards
- * every way out of a dirty screen: `useServerNavigationGuard` for Links and buttons, the Navigation
- * API for browser history, `beforeunload` for the tab. The bar UI that reads this state lives with the
- * shell (`components/layouts/server-action-bar.tsx`); this file knows nothing about it.
- */
 export interface SaveState {
   dirty: boolean;
   saving: boolean;
-  /** A focused editor can reject saving without changing the shared draft. */
   canSave?: boolean;
   onSave: () => void | Promise<void>;
-  /** Optional local-cache cleanup used only when user explicitly discards. */
   onDiscard?: () => void | Promise<void>;
-  /**
-   * Reset the staged edits in place, back to what is saved. Offered as the bar's "Discard" button;
-   * without it the bar has no Discard (`onDiscard` is the leave-the-page cleanup, not a reset).
-   */
   onRevert?: () => void | Promise<void>;
-  /** How many things differ from what is saved, when the screen can count. Absent: "Unsaved changes". */
   changeCount?: number;
-  /**
-   * Where this unit's saved work shows up in the Publication Review; drives "Saved · not on the
-   * server yet". A list when one save can reach several areas (a Map save can move NPC placements):
-   * the state holds while ANY of them has Unpublished Changes.
-   */
   publicationScope?: PublicationArea | readonly PublicationArea[];
   onConflictReload?: () => void | Promise<void>;
-  /** Replaces impossible save-and-leave promises when several Save Units are dirty. */
   navigationReview?: { label: string; description: string };
 }
 
@@ -70,35 +36,25 @@ interface HistoryNavigateEvent extends Event {
   destination: { url: string; key: string; sameDocument: boolean };
 }
 
-/** The translator of the bar's wording (`ServerActionBar` in the catalog). */
 export type ActionBarT = ReturnType<typeof useTranslations<"ServerActionBar">>;
 
-/** Where the save control sits. Inline pages keep the floating control only as a mobile fallback. */
 type Placement = "bottom" | "top" | "inline";
 
 export type ServerSaveGuardValue = {
   save: SaveState | null;
   setSave: (state: SaveState | null) => void;
-  /** The shared save path: runs the registered save with feedback and remembers whether it failed. */
   runSave: () => Promise<boolean>;
   saveFailed: boolean;
-  /**
-   * The areas a save just reached, until the refetched review settles: the unit reads as "Saved ·
-   * not on the server yet" at once instead of flashing clean while the review is on its way.
-   */
   savedAwaitingReview: readonly PublicationArea[];
   placement: Placement;
   setPlacement: (p: Placement) => void;
   historyGuardSupported: boolean;
-  requestTransition: (
-    commit: PendingTransition["commit"],
-    options?: { allowNextHistoryTraversal?: boolean },
-  ) => void;
+  requestTransition: (commit: PendingTransition["commit"], options?: { allowNextHistoryTraversal?: boolean }) => void;
 };
 
 export const ServerSaveGuardContext = createContext<ServerSaveGuardValue | null>(null);
 
-export function ServerSaveGuardProvider({ children }: { children: ReactNode }) {
+export function ServerSaveGuardProvider({ children }: Readonly<{ children: ReactNode }>) {
   const t = useTranslations("ServerActionBar");
   const [save, setSave] = useState<SaveState | null>(null);
   const [placement, setPlacement] = useState<Placement>("bottom");
@@ -135,7 +91,6 @@ export function ServerSaveGuardProvider({ children }: { children: ReactNode }) {
     setSaveFailed(!ok);
     return ok;
   }, [saveAndRefreshPublication]);
-  // A new edit (or a clean unit) supersedes the last failure: the indicator reports the CURRENT state.
   const saveDirty = save?.dirty;
   useEffect(() => {
     if (!saveDirty) setSaveFailed(false);
@@ -167,15 +122,11 @@ export function ServerSaveGuardProvider({ children }: { children: ReactNode }) {
   );
 
   const requestTransition = useCallback(
-    (
-      commit: PendingTransition["commit"],
-      options?: { allowNextHistoryTraversal?: boolean },
-    ) => {
+    (commit: PendingTransition["commit"], options?: { allowNextHistoryTraversal?: boolean }) => {
       if (!saveRef.current?.dirty) {
         void commit();
         return;
       }
-      // First intent wins. Repeated clicks and repeated Back events cannot stack dialogs.
       if (transitionRef.current) return;
       setTransition({ commit, ...options });
     },
@@ -191,7 +142,6 @@ export function ServerSaveGuardProvider({ children }: { children: ReactNode }) {
     if (!save?.dirty) return;
     const beforeUnload = (event: BeforeUnloadEvent) => {
       event.preventDefault();
-      event.returnValue = "";
     };
     window.addEventListener("beforeunload", beforeUnload);
     return () => window.removeEventListener("beforeunload", beforeUnload);
@@ -234,12 +184,7 @@ export function ServerSaveGuardProvider({ children }: { children: ReactNode }) {
     };
     const interceptHistory = (raw: Event) => {
       const event = raw as HistoryNavigateEvent;
-      if (
-        event.defaultPrevented ||
-        event.navigationType !== "traverse" ||
-        !event.destination.sameDocument
-      )
-        return;
+      if (event.defaultPrevented || event.navigationType !== "traverse" || !event.destination.sameDocument) return;
       if (allowNextHistoryTraversalRef.current) {
         allowNextHistoryTraversalRef.current = false;
         return;
@@ -254,11 +199,7 @@ export function ServerSaveGuardProvider({ children }: { children: ReactNode }) {
         restoreSource();
         return;
       }
-      if (
-        !saveRef.current?.dirty ||
-        new URL(event.destination.url).pathname === window.location.pathname
-      )
-        return;
+      if (!saveRef.current?.dirty || new URL(event.destination.url).pathname === window.location.pathname) return;
       if (event.cancelable) {
         event.preventDefault();
         askToExit(event.destination.key);
@@ -307,9 +248,7 @@ export function ServerSaveGuardProvider({ children }: { children: ReactNode }) {
     try {
       await saveRef.current?.onDiscard?.();
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : t("discardFailed"),
-      );
+      toast.error(error instanceof Error ? error.message : t("discardFailed"));
       return false;
     }
     await finishTransition(pending);
@@ -337,10 +276,7 @@ export function ServerSaveGuardProvider({ children }: { children: ReactNode }) {
           if (!open) setTransition(null);
         }}
         title={t("unsavedTitle")}
-        description={
-          save?.navigationReview?.description ??
-          t("unsavedDescription")
-        }
+        description={save?.navigationReview?.description ?? t("unsavedDescription")}
         confirmLabel={t("discardAndContinue")}
         showCancel={false}
         onConfirm={discardAndContinue}
@@ -360,7 +296,6 @@ export function ServerSaveGuardProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** One guarded transition seam for Links, buttons, and browser history. */
 export function useServerNavigationGuard() {
   const ctx = useContext(ServerSaveGuardContext);
   return {
@@ -373,12 +308,6 @@ export function useServerNavigationGuard() {
   };
 }
 
-/**
- * Pin the bar to the top (or bottom) for the lifetime of the calling screen. The immersive NPC sheet
- * uses `"top"`: its 3D stage owns the bottom of the screen (the equipment HUD), so the publish
- * cluster would collide with it — up top, under the editor strip, it is clear. Resets to `"bottom"`
- * on unmount so every other section keeps the default.
- */
 export function useServerActionBarPlacement(placement: Placement) {
   const ctx = useContext(ServerSaveGuardContext);
   const setPlacement = ctx?.setPlacement;
@@ -388,22 +317,13 @@ export function useServerActionBarPlacement(placement: Placement) {
   }, [setPlacement, placement]);
 }
 
-/**
- * Register the open screen's save state with the bar. Pass a STABLE `onSave` (a `useCallback`)
- * and the primitive dirty/saving flags; the registration clears itself when the screen unmounts,
- * so the "Save" button never lingers on a page that has nothing to save.
- */
 export function useServerSave(state: SaveState) {
   const t = useTranslations("ServerActionBar");
   const { dirty, saving, onSave, canSave = true, changeCount } = state;
-  // A list literal is a new array every render: register by its content so it cannot loop the effect.
   const scopeKey = publicationScopesOf(state.publicationScope).join(",");
   const ctx = useContext(ServerSaveGuardContext);
   const setSave = ctx?.setSave;
   const runSave = ctx?.runSave;
-  // `onSave` is often a fresh closure each render; keep it in a ref so it does NOT re-trigger the
-  // registration effect (which would set state → re-render → loop). Re-register only when the
-  // dirty/saving FLAGS change; the registered callback always calls the latest `onSave`.
   const onSaveRef = useRef(onSave);
   onSaveRef.current = onSave;
   const stateRef = useRef(state);
@@ -462,13 +382,10 @@ export function useServerSave(state: SaveState) {
 
   useEffect(() => {
     const keyboardSave = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "s")
-        return;
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "s") return;
       event.preventDefault();
       if (dirty && !saving && stateRef.current.canSave !== false) {
-        void (runSave
-          ? runSave()
-          : saveWithFeedback({ ...stateRef.current, onSave: onSaveRef.current }, t));
+        void (runSave ? runSave() : saveWithFeedback({ ...stateRef.current, onSave: onSaveRef.current }, t));
       }
     };
     window.addEventListener("keydown", keyboardSave);
@@ -480,13 +397,8 @@ export function useServerSave(state: SaveState) {
 }
 
 function reportSaveError(error: unknown, state: SaveState, t: ActionBarT): void {
-  const message =
-    error instanceof Error ? error.message : t("saveFailed");
-  if (
-    error instanceof ApiError &&
-    error.status === 409 &&
-    state.onConflictReload
-  ) {
+  const message = error instanceof Error ? error.message : t("saveFailed");
+  if (error instanceof ApiError && error.status === 409 && state.onConflictReload) {
     toast.error(message, {
       duration: 10_000,
       action: {

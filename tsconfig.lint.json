@@ -1,0 +1,28 @@
+{
+  "extends": "./tsconfig.base.json",
+  "compilerOptions": {
+    "jsx": "react-jsx",
+    "lib": ["ESNext", "DOM", "DOM.Iterable"],
+    "types": ["node", "bun"],
+    "baseUrl": ".",
+    "paths": {
+      "engine/*": ["apps/engine/src/*"],
+      "repo/*": ["*"],
+      "@/*": ["apps/community-panel/studio/src/*"],
+      "@apeyron-engineering/shared-types": ["packages/shared-types/src/index.ts"],
+      "@apeyron-engineering/shared-types/*": ["packages/shared-types/src/*"]
+    }
+  },
+  "include": [
+    "apps/engine/**/*.ts",
+    "apps/community-panel/studio/src/**/*.ts",
+    "apps/community-panel/studio/src/**/*.tsx",
+    "packages/*/src/**/*.ts",
+    "packages/*/src/**/*.tsx",
+    "scripts/**/*.ts",
+    "eslint/**/*.ts",
+    "eslint/**/*.d.mts",
+    "migrations/**/*.ts"
+  ],
+  "exclude": ["**/node_modules", "**/dist", "**/.next", "scripts/fixtures", "**/specs/fixtures"]
+}

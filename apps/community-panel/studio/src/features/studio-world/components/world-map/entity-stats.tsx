@@ -1,12 +1,9 @@
 "use client";
 
+import { RawImage } from "@/components/ui/raw-image";
 import { Drumstick, Heart, Shield, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import {
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { NpcHeadAvatar, type NpcHeadImageValue } from "@/features/authoring-kernel/public";
 
 export function EntityIdentityHeader({
@@ -15,13 +12,13 @@ export function EntityIdentityHeader({
   name,
   fallbackColor,
   subtitle,
-}: {
+}: Readonly<{
   headUrl: string | null;
   headImage?: NpcHeadImageValue | null;
   name: string;
   fallbackColor: string;
   subtitle: React.ReactNode;
-}) {
+}>) {
   return (
     <DialogHeader className="shrink-0 gap-0 md:px-6 md:py-4">
       <div className="flex items-center gap-3 text-left">
@@ -32,8 +29,9 @@ export function EntityIdentityHeader({
             size={44}
             className="size-11 shrink-0 overflow-hidden rounded-xs"
           />
-        ) : headUrl ? (
-          <img
+        ) : null}
+        {!headImage && headUrl ? (
+          <RawImage
             src={headUrl}
             alt={name}
             width={44}
@@ -41,13 +39,10 @@ export function EntityIdentityHeader({
             className="size-11 shrink-0 rounded-xs"
             style={{ imageRendering: "pixelated" }}
           />
-        ) : (
-          <div
-            className="size-11 shrink-0 rounded-xs"
-            style={{ backgroundColor: fallbackColor }}
-            aria-hidden
-          />
-        )}
+        ) : null}
+        {!headImage && !headUrl ? (
+          <div className="size-11 shrink-0 rounded-xs" style={{ backgroundColor: fallbackColor }} aria-hidden />
+        ) : null}
         <div className="min-w-0 flex-1">
           <DialogTitle className="truncate text-base">{name}</DialogTitle>
           <DialogDescription asChild>
@@ -59,30 +54,28 @@ export function EntityIdentityHeader({
   );
 }
 
+function meterColor(tone: string | undefined, ratio: number): string {
+  if (tone === "armor") return "var(--muted-foreground)";
+  if (tone === "food") return "var(--status-warning)";
+  if (ratio > 0.6) return "var(--primary)";
+  return ratio > 0.3 ? "var(--status-warning)" : "var(--destructive)";
+}
+
 export function Meter({
   ratio,
   text,
   tone,
   label,
   icon: Icon,
-}: {
+}: Readonly<{
   ratio: number;
   text: string;
   tone: "health" | "armor" | "food";
   label: string;
   icon: LucideIcon;
-}) {
+}>) {
   const r = Math.max(0, Math.min(1, ratio));
-  const color =
-    tone === "armor"
-      ? "var(--muted-foreground)"
-      : tone === "food"
-        ? "var(--status-warning)"
-        : r > 0.6
-          ? "var(--primary)"
-          : r > 0.3
-            ? "var(--status-warning)"
-            : "var(--destructive)";
+  const color = meterColor(tone, r);
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between text-xs">
@@ -92,10 +85,7 @@ export function Meter({
         </span>
         <span className="text-muted-foreground tabular-nums">{text}</span>
       </div>
-      <div
-        className="h-2.5 w-full overflow-hidden rounded-full"
-        style={{ backgroundColor: "var(--surface-raised)" }}
-      >
+      <div className="h-2.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--surface-raised)" }}>
         <div className="h-full rounded-full" style={{ width: `${r * 100}%`, backgroundColor: color }} />
       </div>
     </div>
@@ -107,12 +97,12 @@ export function VitalsMeters({
   maxHealth,
   armor,
   foodLevel,
-}: {
+}: Readonly<{
   health?: number;
   maxHealth?: number;
   armor?: number;
   foodLevel?: number;
-}) {
+}>) {
   const t = useTranslations("MapEntityStats");
   const hasHealth = typeof health === "number" && typeof maxHealth === "number" && maxHealth > 0;
   const hasArmor = typeof armor === "number";
@@ -124,29 +114,17 @@ export function VitalsMeters({
       {hasHealth ? (
         <Meter
           icon={Heart}
-          ratio={health! / maxHealth!}
-          text={`${Math.round(health!)} / ${Math.round(maxHealth!)}`}
+          ratio={health / maxHealth}
+          text={`${Math.round(health)} / ${Math.round(maxHealth)}`}
           tone="health"
           label={t("health")}
         />
       ) : null}
       {hasArmor ? (
-        <Meter
-          icon={Shield}
-          ratio={armor! / 20}
-          text={`${Math.round(armor!)} / 20`}
-          tone="armor"
-          label={t("armor")}
-        />
+        <Meter icon={Shield} ratio={armor / 20} text={`${Math.round(armor)} / 20`} tone="armor" label={t("armor")} />
       ) : null}
       {hasFood ? (
-        <Meter
-          icon={Drumstick}
-          ratio={foodLevel! / 20}
-          text={`${foodLevel} / 20`}
-          tone="food"
-          label={t("hunger")}
-        />
+        <Meter icon={Drumstick} ratio={foodLevel / 20} text={`${foodLevel} / 20`} tone="food" label={t("hunger")} />
       ) : null}
     </div>
   );

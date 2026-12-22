@@ -28,9 +28,12 @@ export interface ResourcePackContractIssue {
   message: string;
 }
 
+export function contractIssue(path: string, code: string, message: string): ResourcePackContractIssue {
+  return { path, code, message };
+}
+
 export type ResourcePackContractResult<T> =
-  | { valid: true; value: T; issues: [] }
-  | { valid: false; issues: ResourcePackContractIssue[] };
+  { valid: true; value: T; issues: [] } | { valid: false; issues: ResourcePackContractIssue[] };
 
 const NAMESPACED_KEY = /^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/;
 const SHA256 = /^[a-f0-9]{64}$/;
@@ -63,23 +66,53 @@ const COMPONENT_TYPES = new Map<string, string>([
 const ATTRIBUTE_OPERATIONS = new Set(["add-value", "add-multiplied-base", "add-multiplied-total"]);
 const EQUIPMENT_SLOTS = new Set(["any", "main-hand", "off-hand", "head", "chest", "legs", "feet", "body"]);
 const CONTENT_BODY_FIELDS = new Set([
-  "presentationInputHash", "presentation", "carrier", "dataComponents", "capabilities",
-  "recipes", "mechanics", "persistentData", "interactions", "definitionSha256",
+  "presentationInputHash",
+  "presentation",
+  "carrier",
+  "dataComponents",
+  "capabilities",
+  "recipes",
+  "mechanics",
+  "persistentData",
+  "interactions",
+  "definitionSha256",
 ]);
-const HUD_BODY_FIELDS = new Set([
-  "presentationInputHash", "presentationKey", "fontKey", "glyphs", "layouts",
-]);
+const HUD_BODY_FIELDS = new Set(["presentationInputHash", "presentationKey", "fontKey", "glyphs", "layouts"]);
 const DEPLOYMENT_METADATA_FIELDS = new Set([
-  "formatVersion", "type", "tenantId", "serverId", "installationId",
-  "acquiredDeploymentId", "runtimeSnapshotContentHash", "runtimeSnapshotSizeBytes",
-  "exactTarget", "presentationInputHash", "resourcePack",
+  "formatVersion",
+  "type",
+  "tenantId",
+  "serverId",
+  "installationId",
+  "acquiredDeploymentId",
+  "runtimeSnapshotContentHash",
+  "runtimeSnapshotSizeBytes",
+  "exactTarget",
+  "presentationInputHash",
+  "resourcePack",
 ]);
 const RESOURCE_PACK_MANIFEST_FIELDS = new Set([
-  "type", "uuid", "uri", "minecraftSha1", "artifactSha256", "sizeBytes",
-  "required", "prompt", "packFormat", "presentationKeys", "bedrock",
+  "type",
+  "uuid",
+  "uri",
+  "minecraftSha1",
+  "artifactSha256",
+  "sizeBytes",
+  "required",
+  "prompt",
+  "packFormat",
+  "presentationKeys",
+  "bedrock",
 ]);
 const BEDROCK_PACK_MANIFEST_FIELDS = new Set([
-  "uri", "sha256", "sizeBytes", "uuid", "version", "mappingsUri", "mappingsSha256", "mappingsSizeBytes",
+  "uri",
+  "sha256",
+  "sizeBytes",
+  "uuid",
+  "version",
+  "mappingsUri",
+  "mappingsSha256",
+  "mappingsSizeBytes",
 ]);
 
 export function validateRuntimeContentItemResource(
@@ -99,7 +132,8 @@ export function validateRuntimeContentItemResource(
     presentationKey(body.presentation.key, "body.presentation.key", add);
     text(body.presentation.name, 1, 512, "body.presentation.name", add);
     optionalStrings(body.presentation.lore, 64, 1_024, "body.presentation.lore", add);
-    if (body.presentation.variants !== undefined) presentationVariants(body.presentation.variants, "body.presentation.variants", add);
+    if (body.presentation.variants !== undefined)
+      presentationVariants(body.presentation.variants, "body.presentation.variants", add);
   }
   if (!record(body.carrier)) add("body.carrier", "type", "Carrier must be an object.");
   else key(body.carrier.material, "body.carrier.material", add);
@@ -117,66 +151,92 @@ export function validateRuntimeContentItemResource(
   array(body.capabilities, 16, "body.capabilities", add, (entry, path) => {
     if (!record(entry)) return add(path, "type", "Capability must be an object.");
     key(entry.id, `${path}.id`, add);
-    // A retired capability reaches no runtime, refused with the code authoring and projection use.
     const retired = retiredCapabilityIssue(entry.id, `${path}.id`);
     if (retired) add(retired.path, retired.code, retired.message);
     integer(entry.version, 1, 1_024, `${path}.version`, add);
     if (!record(entry.config)) add(`${path}.config`, "type", "Capability config must be an object.");
-    // Projection publishes every vanilla-policy field and the plugin requires each, so this does too.
     else if (entry.id === "theatron:vanilla-policy") {
       for (const found of validateVanillaPolicyConfig(entry.config, `${path}.config`, "published")) {
         add(found.path, found.code, found.message);
       }
-    }
-    // Same shared validator authoring and projection use, in its published form.
-    else if (entry.id === TOOL_CLASS_CAPABILITY) {
+    } else if (entry.id === TOOL_CLASS_CAPABILITY) {
       for (const found of validateToolClassConfig(entry.config, `${path}.config`, "published")) {
         add(found.path, found.code, found.message);
       }
-    }
-    else if (entry.id === BLOCK_PROFILE_CAPABILITY) {
+    } else if (entry.id === BLOCK_PROFILE_CAPABILITY) {
       for (const found of validateBlockProfileConfig(entry.config, `${path}.config`, "published")) {
         add(found.path, found.code, found.message);
       }
-    }
-    // Version 2 is the published furniture profile; version 1 (display furniture) is retired, anything else refused.
-    else if (entry.id === FURNITURE_CAPABILITY) {
-      for (const found of validateFurnitureCapability(entry.version, entry.config, `${path}.config`, `${path}.version`, "published")) {
+    } else if (entry.id === FURNITURE_CAPABILITY) {
+      for (const found of validateFurnitureCapability(
+        entry.version,
+        entry.config,
+        `${path}.config`,
+        `${path}.version`,
+        "published",
+      )) {
         add(found.path, found.code, found.message);
       }
     }
   });
   if (Array.isArray(body.capabilities)) {
     const ids = body.capabilities.map((entry) => (record(entry) ? entry.id : undefined));
-    for (const found of validateBlockProfileCoexistence(ids, "body.capabilities")) add(found.path, found.code, found.message);
-    for (const found of validateFurnitureCoexistence(body.capabilities, body.dataComponents, body.persistentData, "body.capabilities")) {
+    for (const found of validateBlockProfileCoexistence(ids, "body.capabilities"))
+      add(found.path, found.code, found.message);
+    for (const found of validateFurnitureCoexistence(
+      body.capabilities,
+      body.dataComponents,
+      body.persistentData,
+      "body.capabilities",
+    )) {
       add(found.path, found.code, found.message);
     }
   }
   array(body.recipes, 32, "body.recipes", add, (entry, path) => recipe(entry, path, add));
-  // Legacy mechanics are retired: no mechanic of any kind reaches a runtime.
   if (!Array.isArray(body.mechanics)) add("body.mechanics", "type", "Mechanics must be an array.");
-  else if (body.mechanics.length > 0) add("body.mechanics", "legacy-mechanics-unsupported",
-    "Legacy mechanics require canonical Item programs and a fresh publication.");
+  else if (body.mechanics.length > 0)
+    add(
+      "body.mechanics",
+      "legacy-mechanics-unsupported",
+      "Legacy mechanics require canonical Item programs and a fresh publication.",
+    );
   if (body.interactions !== undefined) {
     const ids = new Set<string>();
     array(body.interactions, 32, "body.interactions", add, (entry, path) => {
       if (!record(entry)) return add(path, "type", "Interaction must be an object.");
       rejectUnknown(entry, new Set(["id", "permission", "cooldownTicks", "consumeOne"]), path, add);
-      for (const issue of validateItemInteractionBindingPolicy(entry, ids)) add(`${path}.${issue.path}`, issue.code, issue.message);
+      for (const issue of validateItemInteractionBindingPolicy(entry, ids))
+        add(`${path}.${issue.path}`, issue.code, issue.message);
     });
   }
   array(body.persistentData, 128, "body.persistentData", add, (entry, path) => {
     if (!record(entry)) return add(path, "type", "Persistent value must be an object.");
     key(entry.key, `${path}.key`, add);
-    if (typeof entry.type !== "string" || ![
-      "byte", "short", "integer", "long", "float", "double", "string",
-      "byte-array", "integer-array", "long-array", "uuid",
-    ].includes(entry.type)) add(`${path}.type`, "enum", "Persistent value type is unsupported.");
+    if (
+      typeof entry.type !== "string" ||
+      ![
+        "byte",
+        "short",
+        "integer",
+        "long",
+        "float",
+        "double",
+        "string",
+        "byte-array",
+        "integer-array",
+        "long-array",
+        "uuid",
+      ].includes(entry.type)
+    )
+      add(`${path}.type`, "enum", "Persistent value type is unsupported.");
     else if (entry.key === "theatron:item_instance" && entry.type !== "uuid")
       add(`${path}.type`, "reserved", "theatron:item_instance is plugin-reserved identity and must use type uuid.");
     else if (entry.key === "theatron:item_charges")
-      add(`${path}.key`, "reserved", "theatron:item_charges is plugin-managed and must not be declared in persistentData; use the theatron:charges capability instead.");
+      add(
+        `${path}.key`,
+        "reserved",
+        "theatron:item_charges is plugin-managed and must not be declared in persistentData; use the theatron:charges capability instead.",
+      );
     if (!("value" in entry)) add(`${path}.value`, "required", "Persistent value is required.");
     else if (typeof entry.type === "string" && !persistentValueMatches(entry.type, entry.value)) {
       add(`${path}.value`, "value", `Persistent value does not match type ${entry.type}.`);
@@ -187,16 +247,12 @@ export function validateRuntimeContentItemResource(
   return issues.length ? invalid(issues) : valid(value as unknown as RuntimeContentItemResource);
 }
 
-/**
- * Cross-field rules the plugin's item contract enforces on capabilities, recipes and instance state. The target
- * catalog reports no carrier stack size, so where the plugin falls back to the carrier's native stack this requires
- * an explicit `minecraft:max_stack_size` instead: stricter than the plugin, never looser.
- */
 function validateGameplayCombinations(body: Record<string, unknown>, add: AddIssue): void {
   const components = record(body.dataComponents) ? body.dataComponents : {};
   const maxStackSize = integerComponent(components, "minecraft:max_stack_size");
-  const bindings = new Set((Array.isArray(body.interactions) ? body.interactions : [])
-    .map((entry) => (record(entry) ? entry.id : undefined)));
+  const bindings = new Set(
+    (Array.isArray(body.interactions) ? body.interactions : []).map((entry) => (record(entry) ? entry.id : undefined)),
+  );
   let backpack = false;
   let furniture = false;
   (Array.isArray(body.capabilities) ? body.capabilities : []).forEach((entry, index) => {
@@ -207,13 +263,16 @@ function validateGameplayCombinations(body: Record<string, unknown>, add: AddIss
       backpack = true;
       rejectUnknown(entry.config, new Set(["rows"]), `${path}.config`, add);
       integer(entry.config.rows, 1, 6, `${path}.config.rows`, add);
-      // A backpack is one stack: the plugin refuses any other capacity.
       if (maxStackSize !== 1) add(path, "combination", "A backpack Item must declare minecraft:max_stack_size 1.");
     }
     if (entry.id === "theatron:repair-action") {
       rejectUnknown(entry.config, new Set(["bindingId", "materialKey", "restoreAmount"]), `${path}.config`, add);
       if (typeof entry.config.bindingId !== "string" || !bindings.has(entry.config.bindingId)) {
-        add(`${path}.config.bindingId`, "reference", "Repair action must reference one of this Item's own interaction bindings.");
+        add(
+          `${path}.config.bindingId`,
+          "reference",
+          "Repair action must reference one of this Item's own interaction bindings.",
+        );
       }
       key(entry.config.materialKey, `${path}.config.materialKey`, add);
       integer(entry.config.restoreAmount, 1, 1_000_000, `${path}.config.restoreAmount`, add);
@@ -223,17 +282,22 @@ function validateGameplayCombinations(body: Record<string, unknown>, add: AddIss
   const persistent = Array.isArray(body.persistentData) ? body.persistentData : [];
   const instance = persistent.findIndex((entry) => record(entry) && entry.key === "theatron:item_instance");
   if (instance >= 0 && maxStackSize === undefined) {
-    add(`body.persistentData.${instance}`, "combination",
-      "An Item with individual state must declare minecraft:max_stack_size 1.");
+    add(
+      `body.persistentData.${instance}`,
+      "combination",
+      "An Item with individual state must declare minecraft:max_stack_size 1.",
+    );
   }
   (Array.isArray(body.recipes) ? body.recipes : []).forEach((entry, index) => {
-    // An amount outside 1..64 is already refused as out of range; one bad value gets one issue.
     if (!record(entry) || !Number.isSafeInteger(entry.resultAmount) || (entry.resultAmount as number) > 64) return;
-    // The plugin caps a recipe's yield at the result Item's stack size.
     if ((entry.resultAmount as number) > (maxStackSize ?? 1)) {
-      add(`body.recipes.${index}.resultAmount`, "capacity", maxStackSize === undefined
-        ? "A recipe yielding more than one Item needs an explicit minecraft:max_stack_size."
-        : `Result amount exceeds the Item's stack size of ${maxStackSize}.`);
+      add(
+        `body.recipes.${index}.resultAmount`,
+        "capacity",
+        maxStackSize === undefined
+          ? "A recipe yielding more than one Item needs an explicit minecraft:max_stack_size."
+          : `Result amount exceeds the Item's stack size of ${maxStackSize}.`,
+      );
     }
   });
 }
@@ -264,10 +328,10 @@ export function validateRuntimeHudDefinitionResource(
     }
     text(entry.template, 1, 4_096, `${path}.template`, add);
     if (typeof entry.template === "string") {
-      for (const found of storyTextIssues(entry.template, STORY_TEXT_CONTEXT.hud)) add(`${path}.template`, "format", found.message);
+      for (const found of storyTextIssues(entry.template, STORY_TEXT_CONTEXT.hud))
+        add(`${path}.template`, "format", found.message);
     }
-    array(entry.glyphKeys, 64, `${path}.glyphKeys`, add, (glyphKey, keyPath) =>
-      key(glyphKey, keyPath, add));
+    array(entry.glyphKeys, 64, `${path}.glyphKeys`, add, (glyphKey, keyPath) => key(glyphKey, keyPath, add));
   });
   if (Array.isArray(body.layouts) && body.layouts.length === 0) {
     add("body.layouts", "limit", "At least one HUD layout is required.");
@@ -292,8 +356,7 @@ export function validateDeploymentEnvelopeMetadata(
   boundedIdentifier(value.installationId, "installationId", add);
   boundedIdentifier(value.acquiredDeploymentId, "acquiredDeploymentId", add);
   hash(value.runtimeSnapshotContentHash, "runtimeSnapshotContentHash", add);
-  integer(value.runtimeSnapshotSizeBytes, 1, RESOURCE_PACK_LIMITS.aggregateInputBytes,
-    "runtimeSnapshotSizeBytes", add);
+  integer(value.runtimeSnapshotSizeBytes, 1, RESOURCE_PACK_LIMITS.aggregateInputBytes, "runtimeSnapshotSizeBytes", add);
   if (typeof value.exactTarget !== "string" || !EXACT_TARGETS.has(value.exactTarget)) {
     add("exactTarget", "enum", "Exact target is unsupported.");
   }
@@ -319,8 +382,14 @@ function runtimeResource(
     add("body", "type", "Runtime body must be an object.");
     return false;
   }
-  array(value.assetHashes, RESOURCE_PACK_LIMITS.files, "assetHashes", add,
-    (assetHash, path) => hash(assetHash, path, add), true);
+  array(
+    value.assetHashes,
+    RESOURCE_PACK_LIMITS.files,
+    "assetHashes",
+    add,
+    (assetHash, path) => hash(assetHash, path, add),
+    true,
+  );
   optionalStrings(value.requiredCapabilities, 128, 128, "requiredCapabilities", add);
   return true;
 }
@@ -332,7 +401,7 @@ function projection(value: unknown, path: string, add: AddIssue, approvedOrigin:
     return;
   }
   if (value.type !== "manifest") return add(`${path}.type`, "enum", "Projection type is unsupported.");
-  const manifest = value as Record<string, unknown>;
+  const manifest = value;
   rejectUnknown(manifest, RESOURCE_PACK_MANIFEST_FIELDS, path, add);
   if (typeof manifest.uuid !== "string" || !UUID.test(manifest.uuid)) add(`${path}.uuid`, "format", "UUID is invalid.");
   resourcePackUri(manifest.uri, `${path}.uri`, add, approvedOrigin);
@@ -344,11 +413,19 @@ function projection(value: unknown, path: string, add: AddIssue, approvedOrigin:
   if (typeof manifest.required !== "boolean") add(`${path}.required`, "type", "Required must be boolean.");
   text(manifest.prompt, 0, 256, `${path}.prompt`, add);
   integer(manifest.packFormat, 1, 1_024, `${path}.packFormat`, add);
-  array(manifest.presentationKeys, RESOURCE_PACK_LIMITS.definitions, `${path}.presentationKeys`, add,
-    (entry, keyPath) => presentationKey(entry, keyPath, add));
+  array(
+    manifest.presentationKeys,
+    RESOURCE_PACK_LIMITS.definitions,
+    `${path}.presentationKeys`,
+    add,
+    (entry, keyPath) => presentationKey(entry, keyPath, add),
+  );
   if (Array.isArray(manifest.presentationKeys)) {
     const keys = manifest.presentationKeys.filter((entry): entry is string => typeof entry === "string");
-    if (new Set(keys).size !== keys.length || keys.some((entry, index) => index > 0 && keys[index - 1]! >= entry)) {
+    if (
+      new Set(keys).size !== keys.length ||
+      keys.some((entry, index) => index > 0 && (keys[index - 1] ?? "") >= entry)
+    ) {
       add(`${path}.presentationKeys`, "canonical", "Presentation keys must be sorted and unique.");
     }
   }
@@ -362,7 +439,8 @@ function bedrockPackManifest(value: unknown, path: string, add: AddIssue, approv
   hash(value.sha256, `${path}.sha256`, add);
   integer(value.sizeBytes, 1, RESOURCE_PACK_LIMITS.zipOutputBytes, `${path}.sizeBytes`, add);
   if (typeof value.uuid !== "string" || !UUID.test(value.uuid)) add(`${path}.uuid`, "format", "UUID is invalid.");
-  if (!Array.isArray(value.version) || value.version.length !== 3) add(`${path}.version`, "shape", "A Bedrock version is three integers.");
+  if (!Array.isArray(value.version) || value.version.length !== 3)
+    add(`${path}.version`, "shape", "A Bedrock version is three integers.");
   else value.version.forEach((part, index) => integer(part, 0, 2_147_483_647, `${path}.version.${index}`, add));
   resourcePackUri(value.mappingsUri, `${path}.mappingsUri`, add, approvedOrigin);
   hash(value.mappingsSha256, `${path}.mappingsSha256`, add);
@@ -374,8 +452,14 @@ function resourcePackUri(value: unknown, path: string, add: AddIssue, approvedOr
   try {
     const uri = new URL(value);
     const local = uri.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(uri.hostname);
-    if (uri.origin !== approvedOrigin || (uri.protocol !== "https:" && !local)
-      || uri.username || uri.password || uri.search || uri.hash) {
+    if (
+      uri.origin !== approvedOrigin ||
+      (uri.protocol !== "https:" && !local) ||
+      uri.username ||
+      uri.password ||
+      uri.search ||
+      uri.hash
+    ) {
       add(path, "origin", "Resource-pack URI is outside the approved HTTPS origin.");
     }
   } catch {
@@ -390,35 +474,15 @@ function recipe(value: unknown, path: string, add: AddIssue): void {
     return add(`${path}.type`, "enum", "Recipe type is unsupported.");
   }
   integer(value.resultAmount, 1, 64, `${path}.resultAmount`, add);
-  if (value.permission !== undefined
-    && (typeof value.permission !== "string" || !RECIPE_PERMISSION_PATTERN.test(value.permission))) {
+  if (
+    value.permission !== undefined &&
+    (typeof value.permission !== "string" || !RECIPE_PERMISSION_PATTERN.test(value.permission))
+  ) {
     add(`${path}.permission`, "format", "Recipe permission is invalid.");
   }
-  if (value.type === "shaped") {
-    array(value.shape, 3, `${path}.shape`, add, (row, rowPath) => text(row, 1, 3, rowPath, add));
-    if (Array.isArray(value.shape) && !hasEqualWidthRows(value.shape)) {
-      add(`${path}.shape`, "shape", "Shaped recipe rows must have equal width.");
-    }
-    if (!record(value.ingredients)) add(`${path}.ingredients`, "type", "Ingredients must be keyed by symbol.");
-    else for (const [symbol, ingredientValue] of Object.entries(value.ingredients)) {
-      if (symbol.length !== 1) add(`${path}.ingredients.${symbol}`, "key", "Ingredient symbol must be one character.");
-      ingredient(ingredientValue, `${path}.ingredients.${symbol}`, add);
-    }
-    if (record(value.ingredients) && Array.isArray(value.shape)) {
-      // The plugin requires exactly one ingredient per symbol the shape uses, and no other.
-      const used = new Set(value.shape.flatMap((row) => (typeof row === "string" ? [...row] : []))
-        .filter((symbol) => symbol !== " "));
-      const symbols = Object.keys(value.ingredients);
-      if (symbols.length !== used.size || symbols.some((symbol) => !used.has(symbol))) {
-        add(`${path}.ingredients`, "shape", "Shape symbols and ingredients must match.");
-      }
-    }
-  } else if (value.type === "shapeless") {
-    array(value.ingredients, SHAPELESS_GRID_SLOTS, `${path}.ingredients`, add, (entry, entryPath) => ingredient(entry, entryPath, add));
-    if (Array.isArray(value.ingredients) && expandedShapelessSlots(value.ingredients) > SHAPELESS_GRID_SLOTS) {
-      add(`${path}.ingredients`, "limit", "Shapeless ingredient amounts exceed nine grid slots.");
-    }
-  } else {
+  if (value.type === "shaped") shapedRecipe(value, path, add);
+  else if (value.type === "shapeless") shapelessRecipe(value, path, add);
+  else {
     ingredient(value.ingredient, `${path}.ingredient`, add);
     if (value.type === "cooking") {
       if (!RECIPE_COOKING_STATIONS.includes(String(value.station))) {
@@ -430,14 +494,49 @@ function recipe(value: unknown, path: string, add: AddIssue): void {
   }
 }
 
+function shapedRecipe(value: Record<string, unknown>, path: string, add: AddIssue): void {
+  array(value.shape, 3, `${path}.shape`, add, (row, rowPath) => text(row, 1, 3, rowPath, add));
+  if (Array.isArray(value.shape) && !hasEqualWidthRows(value.shape)) {
+    add(`${path}.shape`, "shape", "Shaped recipe rows must have equal width.");
+  }
+  if (!record(value.ingredients)) add(`${path}.ingredients`, "type", "Ingredients must be keyed by symbol.");
+  else
+    for (const [symbol, ingredientValue] of Object.entries(value.ingredients)) {
+      if (symbol.length !== 1) add(`${path}.ingredients.${symbol}`, "key", "Ingredient symbol must be one character.");
+      ingredient(ingredientValue, `${path}.ingredients.${symbol}`, add);
+    }
+  if (record(value.ingredients) && Array.isArray(value.shape)) {
+    const used = new Set(
+      value.shape.flatMap((row) => (typeof row === "string" ? [...row] : [])).filter((symbol) => symbol !== " "),
+    );
+    const symbols = Object.keys(value.ingredients);
+    if (symbols.length !== used.size || symbols.some((symbol) => !used.has(symbol))) {
+      add(`${path}.ingredients`, "shape", "Shape symbols and ingredients must match.");
+    }
+  }
+}
+
+function shapelessRecipe(value: Record<string, unknown>, path: string, add: AddIssue): void {
+  array(value.ingredients, SHAPELESS_GRID_SLOTS, `${path}.ingredients`, add, (entry, entryPath) =>
+    ingredient(entry, entryPath, add),
+  );
+  if (Array.isArray(value.ingredients) && expandedShapelessSlots(value.ingredients) > SHAPELESS_GRID_SLOTS) {
+    add(`${path}.ingredients`, "limit", "Shapeless ingredient amounts exceed nine grid slots.");
+  }
+}
+
+function ingredientField(type: string): "material" | "contentKey" | "tag" {
+  if (type === "material") return "material";
+  return type === "content" ? "contentKey" : "tag";
+}
+
 function ingredient(value: unknown, path: string, add: AddIssue): void {
   if (!record(value)) return add(path, "type", "Ingredient must be an object.");
   if (typeof value.type !== "string" || !INGREDIENT_TYPES.has(value.type)) {
     return add(`${path}.type`, "enum", "Ingredient type is unsupported.");
   }
-  const field = value.type === "material" ? "material" : value.type === "content" ? "contentKey" : "tag";
+  const field = ingredientField(value.type);
   key(value[field], `${path}.${field}`, add);
-  // The plugin resolves a material only in the minecraft namespace.
   if (value.type === "material" && typeof value.material === "string" && !value.material.startsWith("minecraft:")) {
     add(`${path}.material`, "namespace", "Recipe materials must use the minecraft namespace.");
   }
@@ -449,25 +548,36 @@ const INT_RANGE = [-(2 ** 31), 2 ** 31] as const;
 const LONG_RANGE = [-(2 ** 63), 2 ** 63] as const;
 const FLOAT_MAX = 3.4028234663852886e38;
 
-/** The plugin's typed persistent-data check: an integral kind must fit its Java range, a float a Java float. */
 function persistentValueMatches(type: string, value: unknown): boolean {
   const integral = (entry: unknown, [min, end]: readonly [number, number]) =>
     typeof entry === "number" && Number.isInteger(entry) && entry >= min && entry < end;
   const integers = (entry: unknown, limit: number, range: readonly [number, number]) =>
     Array.isArray(entry) && entry.length <= limit && entry.every((element) => integral(element, range));
   switch (type) {
-    case "byte": return integral(value, [-128, 128]);
-    case "short": return integral(value, [-32_768, 32_768]);
-    case "integer": return integral(value, INT_RANGE);
-    case "long": return integral(value, LONG_RANGE);
-    case "float": return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= FLOAT_MAX;
-    case "double": return typeof value === "number" && Number.isFinite(value);
-    case "string": return typeof value === "string" && value.length <= 4_096;
-    case "uuid": return typeof value === "string" && UUID.test(value);
-    case "byte-array": return integers(value, 4_096, [-128, 127]);
-    case "integer-array": return integers(value, 1_024, INT_RANGE);
-    case "long-array": return integers(value, 1_024, LONG_RANGE);
-    default: return false;
+    case "byte":
+      return integral(value, [-128, 128]);
+    case "short":
+      return integral(value, [-32_768, 32_768]);
+    case "integer":
+      return integral(value, INT_RANGE);
+    case "long":
+      return integral(value, LONG_RANGE);
+    case "float":
+      return typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= FLOAT_MAX;
+    case "double":
+      return typeof value === "number" && Number.isFinite(value);
+    case "string":
+      return typeof value === "string" && value.length <= 4_096;
+    case "uuid":
+      return typeof value === "string" && UUID.test(value);
+    case "byte-array":
+      return integers(value, 4_096, [-128, 127]);
+    case "integer-array":
+      return integers(value, 1_024, INT_RANGE);
+    case "long-array":
+      return integers(value, 1_024, LONG_RANGE);
+    default:
+      return false;
   }
 }
 
@@ -486,31 +596,21 @@ function componentValue(componentKey: string, value: unknown, path: string, add:
   if (value.type === "boolean" && typeof value.value === "boolean") return;
   if (value.type === "integer" && Number.isSafeInteger(value.value)) {
     const integerValue = value.value as number;
-    const bounds = componentKey === "minecraft:max_stack_size"
-      ? [1, 99]
-      : componentKey === "minecraft:enchantable"
-        ? [0, 255]
-      : componentKey === "minecraft:damage"
-        ? [0, 2_147_483_647]
-        : componentKey === "minecraft:max_damage"
-          ? [1, 2_147_483_647]
-          : undefined;
+    const bounds = INTEGER_COMPONENT_BOUNDS.get(componentKey);
     if (bounds && (integerValue < bounds[0] || integerValue > bounds[1])) {
       add(`${path}.value`, "range", `Component value must be between ${bounds[0]} and ${bounds[1]}.`);
     }
     return;
   }
-  if (value.type === "rich-text" && (typeof value.value === "string"
-    || Array.isArray(value.value) && value.value.every(entry => typeof entry === "string"))) return;
+  if (
+    value.type === "rich-text" &&
+    (typeof value.value === "string" ||
+      (Array.isArray(value.value) && value.value.every((entry) => typeof entry === "string")))
+  )
+    return;
   if (value.type === "namespaced-key" && typeof value.value === "string" && NAMESPACED_KEY.test(value.value)) return;
   if (value.type === "object" && record(value.value)) {
-    if (componentKey === "minecraft:enchantments") validateEnchantments(value.value, path, add);
-    else if (componentKey === "minecraft:equippable") validateEquippable(value.value, path, add);
-    else if (componentKey === "minecraft:food") validateFood(value.value, path, add);
-    else if (componentKey === "minecraft:consumable") validateConsumable(value.value, path, add);
-    else if (componentKey === "minecraft:use_cooldown") validateUseCooldown(value.value, path, add);
-    else if (componentKey === "minecraft:tool") validateTool(value.value, path, add);
-    else if (componentKey === "minecraft:repairable") validateRepairable(value.value, path, add);
+    OBJECT_COMPONENT_VALIDATORS.get(componentKey)?.(value.value, path, add);
     return;
   }
   if (value.type === "list" && Array.isArray(value.value)) {
@@ -519,6 +619,26 @@ function componentValue(componentKey: string, value: unknown, path: string, add:
   }
   add(path, "value", "Component value is invalid or unsupported.");
 }
+
+const INTEGER_COMPONENT_BOUNDS = new Map<string, readonly [number, number]>([
+  ["minecraft:max_stack_size", [1, 99]],
+  ["minecraft:enchantable", [0, 255]],
+  ["minecraft:damage", [0, 2_147_483_647]],
+  ["minecraft:max_damage", [1, 2_147_483_647]],
+]);
+
+const OBJECT_COMPONENT_VALIDATORS = new Map<
+  string,
+  (value: Record<string, unknown>, path: string, add: AddIssue) => void
+>([
+  ["minecraft:enchantments", validateEnchantments],
+  ["minecraft:equippable", validateEquippable],
+  ["minecraft:food", validateFood],
+  ["minecraft:consumable", validateConsumable],
+  ["minecraft:use_cooldown", validateUseCooldown],
+  ["minecraft:tool", validateTool],
+  ["minecraft:repairable", validateRepairable],
+]);
 
 function validateFood(value: Record<string, unknown>, path: string, add: AddIssue): void {
   rejectUnknown(value, new Set(["nutrition", "saturation", "canAlwaysEat"]), path, add);
@@ -537,9 +657,23 @@ function validateUseCooldown(value: Record<string, unknown>, path: string, add: 
 function validateConsumable(value: Record<string, unknown>, path: string, add: AddIssue): void {
   rejectUnknown(value, new Set(["consumeSeconds", "animation", "sound", "particles", "effects"]), path, add);
   number(value.consumeSeconds, 0, 3_600, `${path}.consumeSeconds`, add);
-  if (typeof value.animation !== "string" || !new Set([
-    "none", "eat", "drink", "block", "bow", "spear", "crossbow", "spyglass", "toot-horn", "brush", "bundle",
-  ]).has(value.animation)) add(`${path}.animation`, "enum", "Consumption animation is unsupported.");
+  if (
+    typeof value.animation !== "string" ||
+    !new Set([
+      "none",
+      "eat",
+      "drink",
+      "block",
+      "bow",
+      "spear",
+      "crossbow",
+      "spyglass",
+      "toot-horn",
+      "brush",
+      "bundle",
+    ]).has(value.animation)
+  )
+    add(`${path}.animation`, "enum", "Consumption animation is unsupported.");
   key(value.sound, `${path}.sound`, add);
   if (typeof value.particles !== "boolean") add(`${path}.particles`, "type", "Consumption particles must be boolean.");
   if (!Array.isArray(value.effects)) return add(`${path}.effects`, "type", "Consumption effects must be a list.");
@@ -548,7 +682,8 @@ function validateConsumable(value: Record<string, unknown>, path: string, add: A
 }
 
 function validateConsumeEffect(value: unknown, path: string, add: AddIssue): void {
-  if (!record(value) || typeof value.type !== "string") return add(path, "type", "Consumption effect must be an object.");
+  if (!record(value) || typeof value.type !== "string")
+    return add(path, "type", "Consumption effect must be an object.");
   if (value.type === "apply-status-effects") {
     rejectUnknown(value, new Set(["type", "probability", "effects"]), path, add);
     number(value.probability, 0, 1, `${path}.probability`, add);
@@ -557,7 +692,12 @@ function validateConsumeEffect(value: unknown, path: string, add: AddIssue): voi
     value.effects.forEach((raw, index) => {
       const effectPath = `${path}.effects.${index}`;
       if (!record(raw)) return add(effectPath, "type", "Status effect must be an object.");
-      rejectUnknown(raw, new Set(["effect", "durationTicks", "amplifier", "ambient", "particles", "icon"]), effectPath, add);
+      rejectUnknown(
+        raw,
+        new Set(["effect", "durationTicks", "amplifier", "ambient", "particles", "icon"]),
+        effectPath,
+        add,
+      );
       key(raw.effect, `${effectPath}.effect`, add);
       integer(raw.durationTicks, 1, 1_000_000, `${effectPath}.durationTicks`, add);
       integer(raw.amplifier, 0, 255, `${effectPath}.amplifier`, add);
@@ -627,7 +767,8 @@ function validateTool(value: Record<string, unknown>, path: string, add: AddIssu
     if (blocks !== undefined) {
       array(blocks, 128, `${rulePath}.blocks`, add, (entry, entryPath) => {
         key(entry, entryPath, add);
-        if (typeof entry === "string" && seenBlocks.has(entry)) add(entryPath, "duplicate", "Tool block is duplicated.");
+        if (typeof entry === "string" && seenBlocks.has(entry))
+          add(entryPath, "duplicate", "Tool block is duplicated.");
         if (typeof entry === "string") seenBlocks.add(entry);
       });
     }
@@ -685,30 +826,28 @@ function validateAttributes(value: unknown[], path: string, add: AddIssue): void
   });
 }
 
-function validateStackAndDamage(
-  body: Record<string, unknown>,
-  add: AddIssue,
-): void {
+function validateStackAndDamage(body: Record<string, unknown>, add: AddIssue): void {
   const components = body.dataComponents;
   if (!record(components)) return;
   const maxStackSize = integerComponent(components, "minecraft:max_stack_size");
   const maxDamage = integerComponent(components, "minecraft:max_damage");
   const damage = integerComponent(components, "minecraft:damage");
-  const stateful = Array.isArray(body.persistentData)
-    && body.persistentData.some((entry) => record(entry) && entry.key === "theatron:item_instance");
+  const stateful =
+    Array.isArray(body.persistentData) &&
+    body.persistentData.some((entry) => record(entry) && entry.key === "theatron:item_instance");
   if (maxStackSize !== undefined && maxStackSize > 1 && (maxDamage !== undefined || damage !== undefined || stateful)) {
-    add("body.dataComponents.minecraft:max_stack_size", "combination",
-      "Damageable or stateful items cannot be stackable.");
+    add(
+      "body.dataComponents.minecraft:max_stack_size",
+      "combination",
+      "Damageable or stateful items cannot be stackable.",
+    );
   }
 }
 
-function integerComponent(
-  components: Record<string, unknown>,
-  key: string,
-): number | undefined {
+function integerComponent(components: Record<string, unknown>, key: string): number | undefined {
   const component = components[key];
   return record(component) && component.type === "integer" && Number.isSafeInteger(component.value)
-    ? component.value as number
+    ? (component.value as number)
     : undefined;
 }
 
@@ -726,8 +865,8 @@ function boundedRuntimeBody(value: unknown, maxBytes: number, path: string, add:
   const visit = (node: unknown, depth: number): boolean => {
     nodes++;
     if (nodes > RESOURCE_PACK_LIMITS.runtimeJsonNodes || depth > RESOURCE_PACK_LIMITS.runtimeJsonDepth) return false;
-    if (Array.isArray(node)) return node.every(child => visit(child, depth + 1));
-    if (record(node)) return Object.values(node).every(child => visit(child, depth + 1));
+    if (Array.isArray(node)) return node.every((child) => visit(child, depth + 1));
+    if (record(node)) return Object.values(node).every((child) => visit(child, depth + 1));
     return true;
   };
   if (!visit(value, 0)) add(path, "complexity", "Runtime body exceeds its depth or node limit.");
@@ -736,8 +875,8 @@ function boundedRuntimeBody(value: unknown, maxBytes: number, path: string, add:
 function maxDepth(value: unknown, add: AddIssue): void {
   const visit = (node: unknown, depth: number): boolean => {
     if (depth > RESOURCE_PACK_LIMITS.nestingDepth) return false;
-    if (Array.isArray(node)) return node.every(child => visit(child, depth + 1));
-    if (record(node)) return Object.values(node).every(child => visit(child, depth + 1));
+    if (Array.isArray(node)) return node.every((child) => visit(child, depth + 1));
+    if (record(node)) return Object.values(node).every((child) => visit(child, depth + 1));
     return true;
   };
   if (!visit(value, 0)) add("", "depth", "Contract nesting limit exceeded.");
@@ -773,7 +912,8 @@ function optionalStrings(value: unknown, max: number, maxLength: number, path: s
 }
 
 function key(value: unknown, path: string, add: AddIssue): void {
-  if (typeof value !== "string" || !NAMESPACED_KEY.test(value)) add(path, "key", "A bounded namespaced key is required.");
+  if (typeof value !== "string" || !NAMESPACED_KEY.test(value))
+    add(path, "key", "A bounded namespaced key is required.");
 }
 
 function hash(value: unknown, path: string, add: AddIssue): void {
@@ -781,19 +921,23 @@ function hash(value: unknown, path: string, add: AddIssue): void {
 }
 
 function boundedIdentifier(value: unknown, path: string, add: AddIssue): void {
-  if (typeof value !== "string" || value.length < 1 || value.length > 128) add(path, "identifier", "A bounded identifier is required.");
+  if (typeof value !== "string" || value.length < 1 || value.length > 128)
+    add(path, "identifier", "A bounded identifier is required.");
 }
 
 function text(value: unknown, min: number, max: number, path: string, add: AddIssue): void {
-  if (typeof value !== "string" || value.length < min || value.length > max) add(path, "length", `Text must contain ${min} to ${max} characters.`);
+  if (typeof value !== "string" || value.length < min || value.length > max)
+    add(path, "length", `Text must contain ${min} to ${max} characters.`);
 }
 
 function integer(value: unknown, min: number, max: number, path: string, add: AddIssue): void {
-  if (!Number.isSafeInteger(value) || (value as number) < min || (value as number) > max) add(path, "range", `Integer must be between ${min} and ${max}.`);
+  if (!Number.isSafeInteger(value) || (value as number) < min || (value as number) > max)
+    add(path, "range", `Integer must be between ${min} and ${max}.`);
 }
 
 function number(value: unknown, min: number, max: number, path: string, add: AddIssue): void {
-  if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max) add(path, "range", `Number must be between ${min} and ${max}.`);
+  if (typeof value !== "number" || !Number.isFinite(value) || value < min || value > max)
+    add(path, "range", `Number must be between ${min} and ${max}.`);
 }
 
 function record(value: unknown): value is Record<string, unknown> {
@@ -808,20 +952,30 @@ function invalid<T>(issues: ResourcePackContractIssue[]): ResourcePackContractRe
   return { valid: false, issues };
 }
 
-/** The runtime shape of Presentation Variants: the compiler reads state, index and model; the document validator owns the rules. */
 function presentationVariants(value: unknown, path: string, add: AddIssue): void {
-  if (!Array.isArray(value) || value.length > ITEM_VARIANT_LIMIT) { add(path, "limit", `At most ${ITEM_VARIANT_LIMIT} presentation variants are allowed.`); return; }
+  if (!Array.isArray(value) || value.length > ITEM_VARIANT_LIMIT) {
+    add(path, "limit", `At most ${ITEM_VARIANT_LIMIT} presentation variants are allowed.`);
+    return;
+  }
   value.forEach((variant, index) => {
     const entryPath = `${path}.${index}`;
-    if (!record(variant)) { add(entryPath, "type", "Variant must be an object."); return; }
+    if (!record(variant)) {
+      add(entryPath, "type", "Variant must be an object.");
+      return;
+    }
     rejectUnknown(variant, new Set(["state", "index", "model"]), entryPath, add);
     if (!isItemVariantState(variant.state)) add(`${entryPath}.state`, "enum", "Variant state is unsupported.");
-    if (variant.index !== undefined && (!Number.isInteger(variant.index) || Number(variant.index) < 0 || Number(variant.index) >= ITEM_VARIANT_LIMIT))
+    if (
+      variant.index !== undefined &&
+      (!Number.isInteger(variant.index) || Number(variant.index) < 0 || Number(variant.index) >= ITEM_VARIANT_LIMIT)
+    )
       add(`${entryPath}.index`, "range", "Variant index is out of range.");
-    if (typeof variant.model !== "string" || !/^[a-z0-9][a-z0-9_.-]{0,63}$/.test(variant.model)) add(`${entryPath}.model`, "format", "Variant model binding id is invalid.");
+    if (typeof variant.model !== "string" || !/^[a-z0-9][a-z0-9_.-]{0,63}$/.test(variant.model))
+      add(`${entryPath}.model`, "format", "Variant model binding id is invalid.");
   });
 }
 
 function presentationKey(value: unknown, path: string, add: AddIssue): void {
-  if (typeof value !== "string" || !new RegExp(PRESENTATION_KEY_PATTERN).test(value)) add(path, "key", "A bounded presentation key is required.");
+  if (typeof value !== "string" || !new RegExp(PRESENTATION_KEY_PATTERN).test(value))
+    add(path, "key", "A bounded presentation key is required.");
 }

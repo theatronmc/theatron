@@ -1,4 +1,13 @@
-import { DEFAULT_REGION_POLICY, NPC_ENTITY_TYPE_CATALOG, REGION_PERMISSION_FIELDS, REGION_POLICY_STATE_FIELDS, type RegionPolicy, type RegionPolicyStateField, npcEntityCategoryName, npcEntityDisplayName } from "@apeyron-engineering/shared-types";
+import {
+  DEFAULT_REGION_POLICY,
+  NPC_ENTITY_TYPE_CATALOG,
+  REGION_PERMISSION_FIELDS,
+  REGION_POLICY_STATE_FIELDS,
+  type RegionPolicy,
+  type RegionPolicyStateField,
+  npcEntityCategoryName,
+  npcEntityDisplayName,
+} from "@apeyron-engineering/shared-types";
 
 export type StateSpec = { field: RegionPolicyStateField; help?: boolean };
 export type Section = { id: string; states: StateSpec[] };
@@ -94,15 +103,7 @@ const MESSAGES: Section = {
   id: "messages",
   states: [],
 };
-export const SECTIONS = [
-  PERMISSIONS,
-  ACTIONS,
-  COMBAT,
-  CREATURES,
-  ENVIRONMENT,
-  STATUS,
-  MESSAGES,
-];
+export const SECTIONS = [PERMISSIONS, ACTIONS, COMBAT, CREATURES, ENVIRONMENT, STATUS, MESSAGES];
 
 export type RegionPolicyExtraField =
   | "gameMode"
@@ -118,9 +119,7 @@ export type RegionPolicyExtraField =
   | "exitTitle"
   | "exitSubtitle";
 
-export const REGION_POLICY_EXTRA_HELP: Partial<
-  Record<RegionPolicyExtraField, true>
-> = {
+export const REGION_POLICY_EXTRA_HELP: Partial<Record<RegionPolicyExtraField, true>> = {
   periodicHealth: true,
   periodicHunger: true,
   denyMessage: true,
@@ -132,43 +131,19 @@ export type RegionPolicyGroup = {
   extras?: readonly RegionPolicyExtraField[];
 };
 
-export const REGION_POLICY_GROUPS: Record<
-  string,
-  readonly RegionPolicyGroup[]
-> = {
+export const REGION_POLICY_GROUPS: Record<string, readonly RegionPolicyGroup[]> = {
   permissions: [
     {
       id: "access",
-      fields: [
-        "entry",
-        "exit",
-        "enderPearl",
-        "chorusTeleport",
-        "exitViaTeleport",
-      ],
+      fields: ["entry", "exit", "enderPearl", "chorusTeleport", "exitViaTeleport"],
     },
     {
       id: "construction",
-      fields: [
-        "build",
-        "blockBreak",
-        "blockPlace",
-        "use",
-        "interact",
-        "chestAccess",
-      ],
+      fields: ["build", "blockBreak", "blockPlace", "use", "interact", "chestAccess"],
     },
     {
       id: "items",
-      fields: [
-        "itemDrop",
-        "itemPickup",
-        "sleep",
-        "ride",
-        "vehiclePlace",
-        "vehicleDestroy",
-        "respawnAnchors",
-      ],
+      fields: ["itemDrop", "itemPickup", "sleep", "ride", "vehiclePlace", "vehicleDestroy", "respawnAnchors"],
     },
     {
       id: "combat",
@@ -203,14 +178,7 @@ export const REGION_POLICY_GROUPS: Record<
     },
     {
       id: "explosions",
-      fields: [
-        "tnt",
-        "creeperExplosion",
-        "ghastFireball",
-        "otherExplosion",
-        "witherDamage",
-        "endermanGrief",
-      ],
+      fields: ["tnt", "creeperExplosion", "ghastFireball", "otherExplosion", "witherDamage", "endermanGrief"],
     },
   ],
   environment: [
@@ -224,14 +192,7 @@ export const REGION_POLICY_GROUPS: Record<
     },
     {
       id: "nature",
-      fields: [
-        "cropGrowth",
-        "leafDecay",
-        "iceForm",
-        "iceMelt",
-        "snowFall",
-        "snowMelt",
-      ],
+      fields: ["cropGrowth", "leafDecay", "iceForm", "iceMelt", "snowFall", "snowMelt"],
     },
   ],
   status: [
@@ -270,8 +231,7 @@ export const REGION_POLICY_GROUPS: Record<
 };
 
 export const REGION_POLICY_ENTITY_OPTIONS = NPC_ENTITY_TYPE_CATALOG.filter(
-  (descriptor) =>
-    descriptor.runtime.available && descriptor.key !== "minecraft:player",
+  (descriptor) => descriptor.runtime.available && descriptor.key !== "minecraft:player",
 ).map((descriptor) => ({
   value: descriptor.key,
   label: npcEntityDisplayName(descriptor.key),
@@ -279,44 +239,13 @@ export const REGION_POLICY_ENTITY_OPTIONS = NPC_ENTITY_TYPE_CATALOG.filter(
   keywords: descriptor.aliases,
 }));
 
-export const OWNED_FIELDS: Record<string, readonly (keyof RegionPolicy)[]> = {
-  permissions: PERMISSIONS.states.map((item) => item.field),
-  actions: ACTIONS.states.map((item) => item.field),
-  combat: COMBAT.states.map((item) => item.field),
-  creatures: [...CREATURES.states.map((item) => item.field), "denySpawn"],
-  environment: ENVIRONMENT.states.map((item) => item.field),
-  status: [
-    ...STATUS.states.map((item) => item.field),
-    "gameMode",
-    "weather",
-    "periodicHealth",
-    "periodicHunger",
-  ],
-  messages: [
-    ...MESSAGES.states.map((item) => item.field),
-    "denyMessage",
-    "entryDenyMessage",
-    "exitDenyMessage",
-    "entryTitle",
-    "entrySubtitle",
-    "exitTitle",
-    "exitSubtitle",
-  ],
-};
-
-export function resetRegionPolicyFields(
-  policy: RegionPolicy,
-  fields: readonly (keyof RegionPolicy)[],
-): RegionPolicy {
+export function resetRegionPolicyFields(policy: RegionPolicy, fields: readonly (keyof RegionPolicy)[]): RegionPolicy {
   const next = { ...policy };
-  for (const field of fields)
-    next[field] = DEFAULT_REGION_POLICY[field] as never;
+  for (const field of fields) next[field] = DEFAULT_REGION_POLICY[field];
   return next;
 }
 
-export function resetAllCuratedRegionPolicy(
-  policy: RegionPolicy,
-): RegionPolicy {
+export function resetAllCuratedRegionPolicy(policy: RegionPolicy): RegionPolicy {
   return resetRegionPolicyFields(policy, [
     ...REGION_POLICY_STATE_FIELDS,
     "gameMode",
@@ -334,9 +263,8 @@ export function resetAllCuratedRegionPolicy(
   ]);
 }
 
-/** Count each changed setting once, including compound permission settings. */
 export function countRegionPolicyChanges(saved: RegionPolicy, edited: RegionPolicy): number {
-  const keys = new Set([...Object.keys(saved), ...Object.keys(edited)]) as Set<keyof RegionPolicy>;
+  const keys = new Set([...Object.keys(saved), ...Object.keys(edited)]);
   let changes = 0;
   for (const key of keys) {
     if (JSON.stringify(saved[key]) !== JSON.stringify(edited[key])) changes += 1;

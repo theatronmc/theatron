@@ -1,12 +1,13 @@
 import { expect, test } from "bun:test";
 import { DataSource } from "typeorm";
 import { GATEWAY_PROTOCOL_VERSION } from "@apeyron-engineering/shared-types";
-import { PluginReleaseService } from "../src/CORE_MODULE/services/plugin-release.service.ts";
-import { DeploymentTrust } from "../src/GATEWAY_MODULE/ports/deployment-trust.ts";
+import { PluginReleaseService } from "engine/modules/core";
+import { DeploymentTrust } from "engine/modules/gateway";
 import { withCommunity } from "./community.ts";
 
 async function seedCatalog(db: DataSource) {
-  await db.query(`
+  await db.query(
+    `
     WITH builds AS (
       INSERT INTO plugin_releases (version, channel, min_protocol, max_protocol, released_at)
       SELECT version, CASE WHEN version = '2.0.0' THEN 'beta' ELSE 'release' END,
@@ -24,12 +25,14 @@ async function seedCatalog(db: DataSource) {
            CASE WHEN version = '4.0.0' THEN 'legacy-declared' ELSE 'verified' END,
            CASE WHEN version = '5.0.0' THEN now() END
     FROM builds
-  `, [GATEWAY_PROTOCOL_VERSION]);
+  `,
+    [GATEWAY_PROTOCOL_VERSION],
+  );
 }
 
 test("discovery uses configured origins and advertises the latest compatible verified release", () =>
-  withCommunity(async app => {
-    const url = await app.getUrl() + "/.well-known/theatron-instance";
+  withCommunity(async (app) => {
+    const url = (await app.getUrl()) + "/.well-known/theatron-instance";
     const response = await fetch(url, { headers: { "x-forwarded-host": "unexpected.example.test" } });
     expect(response.status).toBe(200);
     expect(response.headers.get("cache-control")).toBe("no-store");
@@ -51,6 +54,5 @@ test("discovery uses configured origins and advertises the latest compatible ver
       plugin: { targets: [{ minecraftVersion: "1.21.4", pluginVersion: "1.10.0" }] },
     });
     const downloads = await app.get(PluginReleaseService).listDownloads();
-    expect(downloads.find(row => row.version === "4.0.0")?.certificationKind).toBe("legacy-declared");
-  }),
-);
+    expect(downloads.find((row) => row.version === "4.0.0")?.certificationKind).toBe("legacy-declared");
+  }));

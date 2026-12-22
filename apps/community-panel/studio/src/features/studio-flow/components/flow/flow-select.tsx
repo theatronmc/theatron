@@ -1,23 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, ChevronsUpDown } from "lucide-react";
-import {
-  Command,
-  CommandGroup,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  COMBOBOX_POPOVER_PROPS,
-  COMBOBOX_TRIGGER_CLASS,
-} from "@/components/ui/combobox";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Command, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
+import { COMBOBOX_POPOVER_PROPS, COMBOBOX_TRIGGER_CLASS } from "@/components/ui/combobox";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/components/ui/utils";
 
 const EMPTY_VALUE = "__flow-empty-selection__";
@@ -36,7 +24,7 @@ export function FlowSelect({
   disabled = false,
   className,
   onValueChange,
-}: {
+}: Readonly<{
   ariaLabel: string;
   value: string;
   options: readonly FlowSelectOption[];
@@ -44,13 +32,12 @@ export function FlowSelect({
   disabled?: boolean;
   className?: string;
   onValueChange: (value: string) => void;
-}) {
+}>) {
   const t = useTranslations("FlowControls");
   const [open, setOpen] = useState(false);
+  const listId = useId();
   const hasEmptyChoice = placeholder !== undefined;
-  const selected = value
-    ? options.find((option) => option.value === value)
-    : undefined;
+  const selected = value ? options.find((option) => option.value === value) : undefined;
   return (
     <Popover {...COMBOBOX_POPOVER_PROPS} open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -59,17 +46,17 @@ export function FlowSelect({
           role="combobox"
           aria-label={ariaLabel}
           aria-expanded={open}
+          aria-controls={open ? listId : undefined}
           data-placeholder={!value ? "" : undefined}
           disabled={disabled}
           className={cn(COMBOBOX_TRIGGER_CLASS, className)}
         >
-          <span className="min-w-0 flex-1 truncate text-left">
-            {selected?.label ?? placeholder ?? t("select")}
-          </span>
+          <span className="min-w-0 flex-1 truncate text-left">{selected?.label ?? placeholder ?? t("select")}</span>
           <ChevronsUpDown className="text-muted-foreground size-4 shrink-0" />
         </button>
       </PopoverTrigger>
       <PopoverContent
+        id={listId}
         align="start"
         className="glass z-[120] w-[var(--radix-popover-trigger-width)] rounded-[28px] border-0 p-2 shadow-float"
       >
@@ -114,13 +101,13 @@ function FlowSelectItem({
   selected,
   disabled,
   onSelect,
-}: {
+}: Readonly<{
   value: string;
   label: string;
   selected: boolean;
   disabled?: boolean;
   onSelect: () => void;
-}) {
+}>) {
   return (
     <CommandItem
       value={`${label} ${value}`}
@@ -130,12 +117,7 @@ function FlowSelectItem({
       className="rounded-sm data-[selected=true]:text-foreground"
     >
       <span className="min-w-0 flex-1 truncate text-sm">{label}</span>
-      <Check
-        className={cn(
-          "size-4 shrink-0",
-          selected ? "opacity-100" : "opacity-0",
-        )}
-      />
+      <Check className={cn("size-4 shrink-0", selected ? "opacity-100" : "opacity-0")} />
     </CommandItem>
   );
 }

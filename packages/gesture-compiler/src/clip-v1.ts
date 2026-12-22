@@ -1,14 +1,6 @@
 import { createHash } from "node:crypto";
-import type {
-  GestureBundleDiagnostic,
-  GestureBundlePreflightResult,
-} from "./preflight.ts";
-import {
-  compileRigV1Bundle,
-  type RigV1,
-  type RigV1Artifact,
-  type RigV1CompilationResult,
-} from "./rig-v1.ts";
+import type { GestureBundleDiagnostic, GestureBundlePreflightResult } from "./preflight.ts";
+import { compileRigV1Bundle, type RigV1, type RigV1Artifact, type RigV1CompilationResult } from "./rig-v1.ts";
 
 const COMPILER_VERSION = "gesture-compiler-v1";
 const MAX_CLIPS = 16;
@@ -86,9 +78,7 @@ interface Segment {
   to: Vec;
 }
 
-export function compileGestureBundle(
-  archive: Uint8Array,
-): GestureCompilationResult {
+export function compileGestureBundle(archive: Uint8Array): GestureCompilationResult {
   const rigResult = compileRigV1Bundle(archive);
   if (
     !rigResult.ok ||
@@ -97,17 +87,9 @@ export function compileGestureBundle(
     rigResult.preflight.acceptedSource === null
   )
     return fromRigFailure(rigResult);
-  const compiled = compileClips(
-    rigResult.preflight.acceptedSource.model,
-    rigResult.preflight.acceptedSource.modelPath,
-  );
-  const diagnostics = [...rigResult.diagnostics, ...compiled.diagnostics].sort(
-    compareDiagnostics,
-  );
-  if (
-    diagnostics.some((item) => item.severity === "error") ||
-    compiled.clip === null
-  )
+  const compiled = compileClips(rigResult.preflight.acceptedSource.model, rigResult.preflight.acceptedSource.modelPath);
+  const diagnostics = [...rigResult.diagnostics, ...compiled.diagnostics].sort(compareDiagnostics);
+  if (diagnostics.some((item) => item.severity === "error") || compiled.clip === null)
     return {
       ok: false,
       rig: rigResult.rig,
@@ -147,11 +129,7 @@ function compileClips(
       ),
     );
   const clips: ClipV1Clip[] = [];
-  for (
-    let clipIndex = 0;
-    clipIndex < animations.length && clipIndex < MAX_CLIPS;
-    clipIndex += 1
-  ) {
+  for (let clipIndex = 0; clipIndex < animations.length && clipIndex < MAX_CLIPS; clipIndex += 1) {
     const source = animations[clipIndex];
     if (!record(source) || !record(source.theatron)) {
       diagnostics.push(
@@ -168,8 +146,7 @@ function compileClips(
       continue;
     }
     const metadata = source.theatron;
-    const id =
-      typeof metadata.clipId === "string" ? metadata.clipId : `#${clipIndex}`;
+    const id = typeof metadata.clipId === "string" ? metadata.clipId : `#${clipIndex}`;
     const durationMs = milliseconds(source.length);
     if (!RESOURCE_ID.test(id))
       diagnostics.push(
@@ -200,13 +177,7 @@ function compileClips(
     const loopEnd = milliseconds(metadata.loopEnd);
     const blendIn = milliseconds(metadata.blendIn);
     const blendOut = milliseconds(metadata.blendOut);
-    if (
-      loopStart === null ||
-      loopEnd === null ||
-      loopStart < 0 ||
-      loopEnd <= loopStart ||
-      loopEnd > duration
-    )
+    if (loopStart === null || loopEnd === null || loopStart < 0 || loopEnd <= loopStart || loopEnd > duration)
       diagnostics.push(
         diag(
           "loop_range_invalid",
@@ -218,14 +189,7 @@ function compileClips(
           "clip-v1.loop",
         ),
       );
-    if (
-      blendIn === null ||
-      blendOut === null ||
-      blendIn < 0 ||
-      blendOut < 0 ||
-      blendIn > 5000 ||
-      blendOut > 5000
-    )
+    if (blendIn === null || blendOut === null || blendIn < 0 || blendOut < 0 || blendIn > 5000 || blendOut > 5000)
       diagnostics.push(
         diag(
           "blend_limit",
@@ -238,29 +202,9 @@ function compileClips(
         ),
       );
     const maskWords = compileMask(metadata.mask, id, path, diagnostics);
-    const segments = compileSegments(
-      source.animators,
-      id,
-      duration,
-      path,
-      diagnostics,
-    );
-    const markers = compileMarkers(
-      metadata.markers,
-      id,
-      duration,
-      path,
-      diagnostics,
-    );
-    const allowed = new Set([
-      "clipId",
-      "mask",
-      "loopStart",
-      "loopEnd",
-      "blendIn",
-      "blendOut",
-      "markers",
-    ]);
+    const segments = compileSegments(source.animators, id, duration, path, diagnostics);
+    const markers = compileMarkers(metadata.markers, id, duration, path, diagnostics);
+    const allowed = new Set(["clipId", "mask", "loopStart", "loopEnd", "blendIn", "blendOut", "markers"]);
     for (const key of Object.keys(metadata))
       if (!allowed.has(key))
         diagnostics.push(
@@ -295,13 +239,8 @@ function compileClips(
   return { clip: assembleClipV1(clips), diagnostics };
 }
 
-/** Most clips one ClipV1 may hold, whether from one bundle or merged from several. */
 export const CLIP_V1_MAX_CLIPS = MAX_CLIPS;
 
-/**
- * Orders clips by id and derives the content hash. A single-bundle compile and a merged clip set
- * both go through here, so identical clips always produce identical ClipV1 bytes.
- */
 export function assembleClipV1(clips: readonly ClipV1Clip[]): ClipV1 {
   const ordered = [...clips].sort((a, b) => compare(a.id, b.id));
   return {
@@ -314,12 +253,7 @@ export function assembleClipV1(clips: readonly ClipV1Clip[]): ClipV1 {
   };
 }
 
-function compileMask(
-  value: unknown,
-  clip: string,
-  path: string,
-  diagnostics: GestureBundleDiagnostic[],
-): number[] {
+function compileMask(value: unknown, clip: string, path: string, diagnostics: GestureBundleDiagnostic[]): number[] {
   const names = Array.isArray(value) ? value : [];
   let word = 0;
   for (const name of names) {
@@ -339,6 +273,157 @@ function compileMask(
     else word |= 1 << index;
   }
   return [word >>> 0];
+}
+
+interface SegmentContext {
+  clip: string;
+  duration: number;
+  path: string;
+  diagnostics: GestureBundleDiagnostic[];
+}
+
+function normalizeKeyValue(channel: number, raw: Vec): Vec {
+  if (channel === 1) return eulerQuaternion(raw);
+  return channel === 0 ? raw.map((item) => item / 16) : raw;
+}
+
+function markerTypeCode(marker: unknown): number {
+  if (!record(marker)) return -1;
+  if (marker.type === "sound") return 0;
+  return marker.type === "particle" ? 1 : -1;
+}
+
+function channelCode(channel: unknown): number {
+  if (channel === "position") return 0;
+  if (channel === "rotation") return 1;
+  return channel === "scale" ? 2 : -1;
+}
+
+function translationAndScaleDiagnostics(
+  context: SegmentContext,
+  channel: number,
+  raw: Vec,
+  bone: number,
+  index: number,
+): void {
+  const { clip, path, diagnostics } = context;
+  if (channel === 0 && raw.some((component) => Math.abs(component) > 64))
+    diagnostics.push(
+      diag(
+        "translation_limit",
+        "Translation is limited to 64 Blockbench units",
+        `${path}#/animations`,
+        clip,
+        BONE_IDS[bone],
+        index,
+        "clip-v1.translation",
+      ),
+    );
+  if (channel === 2 && raw.some((component) => component < 0.01 || component > 8))
+    diagnostics.push(
+      diag(
+        "scale_limit",
+        "Scale components must be between 0.01 and 8",
+        `${path}#/animations`,
+        clip,
+        BONE_IDS[bone],
+        index,
+        "clip-v1.scale",
+      ),
+    );
+}
+
+function collectChannelKey(
+  context: SegmentContext,
+  byChannel: Map<number, Key[]>,
+  bone: number,
+  key: unknown,
+  index: number,
+): void {
+  const { clip, duration, path, diagnostics } = context;
+  if (!record(key)) return;
+  const channel = channelCode(key.channel);
+  if (channel < 0) {
+    diagnostics.push(
+      diag(
+        "channel_unsupported",
+        `Unsupported channel ${String(key.channel)}`,
+        `${path}#/animations`,
+        clip,
+        BONE_IDS[bone],
+        index,
+        "clip-v1.channels",
+      ),
+    );
+    return;
+  }
+  if (key.interpolation !== "linear")
+    diagnostics.push(
+      diag(
+        "interpolation_unsupported",
+        "Only linear interpolation is accepted",
+        `${path}#/animations`,
+        clip,
+        BONE_IDS[bone],
+        index,
+        "clip-v1.interpolation",
+      ),
+    );
+  const time = milliseconds(key.time);
+  const point = Array.isArray(key.data_points) ? key.data_points[0] : null;
+  const raw = record(point) ? vector(point) : null;
+  if (time === null || time < 0 || time > duration || raw === null) {
+    diagnostics.push(
+      diag(
+        "keyframe_invalid",
+        "Keyframe time and values must be finite and bounded",
+        `${path}#/animations`,
+        clip,
+        BONE_IDS[bone],
+        index,
+        "clip-v1.keyframe",
+      ),
+    );
+    return;
+  }
+  translationAndScaleDiagnostics(context, channel, raw, bone, index);
+  const normalized = normalizeKeyValue(channel, raw);
+  const channelKeys = byChannel.get(channel) ?? [];
+  const previousKey = channelKeys.at(-1);
+  if (channel === 1 && previousKey !== undefined && dot(previousKey.value, normalized) < 0)
+    normalized.forEach((item, component) => {
+      normalized[component] = -item;
+    });
+  channelKeys.push({ timeMs: time, value: normalized, sourceIndex: index });
+  byChannel.set(channel, channelKeys);
+}
+
+function boneSegments(context: SegmentContext, bone: number, keys: unknown[]): Segment[] {
+  const { clip, path, diagnostics } = context;
+  const byChannel = new Map<number, Key[]>();
+  for (let index = 0; index < keys.length; index += 1) collectChannelKey(context, byChannel, bone, keys[index], index);
+  const segments: Segment[] = [];
+  for (const [channel, channelKeys] of byChannel) {
+    channelKeys.sort((a, b) => a.timeMs - b.timeMs || a.sourceIndex - b.sourceIndex);
+    for (let index = 1; index < channelKeys.length; index += 1) {
+      const current = channelKeys[index];
+      const previous = channelKeys[index - 1];
+      if (current && previous && current.timeMs <= previous.timeMs)
+        diagnostics.push(
+          diag(
+            "keyframe_order_invalid",
+            "Channel times must be unique and increasing",
+            `${path}#/animations`,
+            clip,
+            BONE_IDS[bone],
+            current.sourceIndex,
+            "clip-v1.keyframe-order",
+          ),
+        );
+    }
+    segments.push(...segmentKeys(channelKeys, bone, channel));
+  }
+  return segments;
 }
 
 function compileSegments(
@@ -362,6 +447,7 @@ function compileSegments(
     );
     return [];
   }
+  const context: SegmentContext = { clip, duration, path, diagnostics };
   const segments: Segment[] = [];
   let totalKeys = 0;
   for (const [uuid, animator] of Object.entries(value)) {
@@ -382,125 +468,7 @@ function compileSegments(
     }
     const keys = Array.isArray(animator.keyframes) ? animator.keyframes : [];
     totalKeys += keys.length;
-    const byChannel = new Map<number, Key[]>();
-    for (let index = 0; index < keys.length; index += 1) {
-      const key = keys[index];
-      if (!record(key)) continue;
-      const channel =
-        key.channel === "position"
-          ? 0
-          : key.channel === "rotation"
-            ? 1
-            : key.channel === "scale"
-              ? 2
-              : -1;
-      if (channel < 0) {
-        diagnostics.push(
-          diag(
-            "channel_unsupported",
-            `Unsupported channel ${String(key.channel)}`,
-            `${path}#/animations`,
-            clip,
-            BONE_IDS[bone],
-            index,
-            "clip-v1.channels",
-          ),
-        );
-        continue;
-      }
-      if (key.interpolation !== "linear")
-        diagnostics.push(
-          diag(
-            "interpolation_unsupported",
-            "Only linear interpolation is accepted",
-            `${path}#/animations`,
-            clip,
-            BONE_IDS[bone],
-            index,
-            "clip-v1.interpolation",
-          ),
-        );
-      const time = milliseconds(key.time);
-      const point = Array.isArray(key.data_points) ? key.data_points[0] : null;
-      const raw = record(point) ? vector(point) : null;
-      if (time === null || time < 0 || time > duration || raw === null) {
-        diagnostics.push(
-          diag(
-            "keyframe_invalid",
-            "Keyframe time and values must be finite and bounded",
-            `${path}#/animations`,
-            clip,
-            BONE_IDS[bone],
-            index,
-            "clip-v1.keyframe",
-          ),
-        );
-        continue;
-      }
-      if (channel === 0 && raw.some((component) => Math.abs(component) > 64))
-        diagnostics.push(
-          diag(
-            "translation_limit",
-            "Translation is limited to 64 Blockbench units",
-            `${path}#/animations`,
-            clip,
-            BONE_IDS[bone],
-            index,
-            "clip-v1.translation",
-          ),
-        );
-      if (
-        channel === 2 &&
-        raw.some((component) => component < 0.01 || component > 8)
-      )
-        diagnostics.push(
-          diag(
-            "scale_limit",
-            "Scale components must be between 0.01 and 8",
-            `${path}#/animations`,
-            clip,
-            BONE_IDS[bone],
-            index,
-            "clip-v1.scale",
-          ),
-        );
-      const normalized =
-        channel === 1
-          ? eulerQuaternion(raw)
-          : channel === 0
-            ? raw.map((item) => item / 16)
-            : raw;
-      const channelKeys = byChannel.get(channel) ?? [];
-      if (
-        channel === 1 &&
-        channelKeys.length > 0 &&
-        dot(channelKeys.at(-1)!.value, normalized) < 0
-      )
-        normalized.forEach((item, component) => {
-          normalized[component] = -item;
-        });
-      channelKeys.push({ timeMs: time, value: normalized, sourceIndex: index });
-      byChannel.set(channel, channelKeys);
-    }
-    for (const [channel, channelKeys] of byChannel) {
-      channelKeys.sort(
-        (a, b) => a.timeMs - b.timeMs || a.sourceIndex - b.sourceIndex,
-      );
-      for (let index = 1; index < channelKeys.length; index += 1)
-        if (channelKeys[index]!.timeMs <= channelKeys[index - 1]!.timeMs)
-          diagnostics.push(
-            diag(
-              "keyframe_order_invalid",
-              "Channel times must be unique and increasing",
-              `${path}#/animations`,
-              clip,
-              BONE_IDS[bone],
-              channelKeys[index]!.sourceIndex,
-              "clip-v1.keyframe-order",
-            ),
-          );
-      segments.push(...segmentKeys(channelKeys, bone, channel));
-    }
+    segments.push(...boneSegments(context, bone, keys));
   }
   if (totalKeys > MAX_KEYFRAMES)
     diagnostics.push(
@@ -514,9 +482,7 @@ function compileSegments(
         "clip-v1.keyframe-count",
       ),
     );
-  return segments.sort(
-    (a, b) => a.bone - b.bone || a.channel - b.channel || a.start - b.start,
-  );
+  return segments.sort((a, b) => a.bone - b.bone || a.channel - b.channel || a.start - b.start);
 }
 
 function segmentKeys(keys: Key[], bone: number, channel: number): Segment[] {
@@ -525,16 +491,14 @@ function segmentKeys(keys: Key[], bone: number, channel: number): Segment[] {
     let end = index + 1;
     while (
       end + 1 < keys.length &&
-      keys[end + 1]!.timeMs - keys[index]!.timeMs <= MAX_SEGMENT_MS &&
+      keyGap(keys, index, end + 1) <= MAX_SEGMENT_MS &&
       withinError(keys, index, end + 1, channel)
     )
       end += 1;
-    const from = keys[index]!;
-    const to = keys[end]!;
-    const parts = Math.max(
-      1,
-      Math.ceil((to.timeMs - from.timeMs) / MAX_SEGMENT_MS),
-    );
+    const from = keys[index];
+    const to = keys[end];
+    if (!from || !to) break;
+    const parts = Math.max(1, Math.ceil((to.timeMs - from.timeMs) / MAX_SEGMENT_MS));
     for (let part = 0; part < parts; part += 1) {
       const a = part / parts;
       const b = (part + 1) / parts;
@@ -552,29 +516,25 @@ function segmentKeys(keys: Key[], bone: number, channel: number): Segment[] {
   return result;
 }
 
-function withinError(
-  keys: Key[],
-  start: number,
-  end: number,
-  channel: number,
-): boolean {
-  const first = keys[start]!;
-  const last = keys[end]!;
+function keyGap(keys: Key[], start: number, end: number): number {
+  const first = keys[start];
+  const last = keys[end];
+  return first && last ? last.timeMs - first.timeMs : Number.POSITIVE_INFINITY;
+}
+
+function withinError(keys: Key[], start: number, end: number, channel: number): boolean {
+  const first = keys[start];
+  const last = keys[end];
+  if (!first || !last) return false;
   for (let index = start + 1; index < end; index += 1) {
-    const key = keys[index]!;
+    const key = keys[index];
+    if (!key) return false;
     const ratio = (key.timeMs - first.timeMs) / (last.timeMs - first.timeMs);
     const expected = interpolate(first.value, last.value, ratio, channel);
     const error =
       channel === 1
-        ? (2 *
-            Math.acos(Math.min(1, Math.abs(dot(expected, key.value)))) *
-            180) /
-          Math.PI
-        : Math.max(
-            ...expected.map((value, component) =>
-              Math.abs(value - key.value[component]!),
-            ),
-          );
+        ? (2 * Math.acos(Math.min(1, Math.abs(dot(expected, key.value)))) * 180) / Math.PI
+        : Math.max(...expected.map((value, component) => Math.abs(value - componentAt(key.value, component))));
     if (error > (channel === 1 ? 0.25 : 1 / 1024)) return false;
   }
   return true;
@@ -588,11 +548,7 @@ function compileMarkers(
   diagnostics: GestureBundleDiagnostic[],
 ): Pick<
   ClipV1Clip,
-  | "markerTimesMs"
-  | "markerTypeCodes"
-  | "markerResources"
-  | "markerParameterOffsets"
-  | "markerParameters"
+  "markerTimesMs" | "markerTypeCodes" | "markerResources" | "markerParameterOffsets" | "markerParameters"
 > {
   const source = Array.isArray(value) ? value : [];
   if (source.length > MAX_MARKERS)
@@ -614,18 +570,9 @@ function compileMarkers(
     parameters: number[];
     source: number;
   }> = [];
-  for (
-    let index = 0;
-    index < source.length && index < MAX_MARKERS;
-    index += 1
-  ) {
+  for (let index = 0; index < source.length && index < MAX_MARKERS; index += 1) {
     const marker = source[index];
-    const type =
-      record(marker) && marker.type === "sound"
-        ? 0
-        : record(marker) && marker.type === "particle"
-          ? 1
-          : -1;
+    const type = markerTypeCode(marker);
     if (!record(marker) || type < 0) {
       diagnostics.push(
         diag(
@@ -643,12 +590,7 @@ function compileMarkers(
     }
     const time = milliseconds(marker.time);
     const resource = typeof marker.resource === "string" ? marker.resource : "";
-    if (
-      time === null ||
-      time < 0 ||
-      time > duration ||
-      !RESOURCE_ID.test(resource)
-    ) {
+    if (time === null || time < 0 || time > duration || !RESOURCE_ID.test(resource)) {
       diagnostics.push(
         diag(
           "marker_invalid",
@@ -667,13 +609,11 @@ function compileMarkers(
       type === 0
         ? [number(marker.volume), number(marker.pitch)]
         : [number(marker.count), number(marker.spread), number(marker.speed)];
+    const [first = Number.NaN, second = Number.NaN, third = Number.NaN] = parameters;
     const valid =
       type === 0
-        ? inRange(parameters[0], 0, 4) && inRange(parameters[1], 0.5, 2)
-        : Number.isInteger(parameters[0]) &&
-          inRange(parameters[0], 0, 1000) &&
-          inRange(parameters[1], 0, 16) &&
-          inRange(parameters[2], 0, 4);
+        ? inRange(first, 0, 4) && inRange(second, 0.5, 2)
+        : Number.isInteger(first) && inRange(first, 0, 1000) && inRange(second, 0, 16) && inRange(third, 0, 4);
     if (!valid)
       diagnostics.push(
         diag(
@@ -707,20 +647,12 @@ function compileMarkers(
       );
     markers.push({ time, type, resource, parameters, source: index });
   }
-  markers.sort(
-    (a, b) =>
-      a.time - b.time ||
-      a.type - b.type ||
-      compare(a.resource, b.resource) ||
-      a.source - b.source,
-  );
+  markers.sort((a, b) => a.time - b.time || a.type - b.type || compare(a.resource, b.resource) || a.source - b.source);
   return {
     markerTimesMs: markers.map((item) => item.time),
     markerTypeCodes: markers.map((item) => item.type),
     markerResources: markers.map((item) => item.resource),
-    markerParameterOffsets: offsets(
-      markers.map((item) => item.parameters.length),
-    ),
+    markerParameterOffsets: offsets(markers.map((item) => item.parameters.length)),
     markerParameters: markers.flatMap((item) => item.parameters),
   };
 }
@@ -732,51 +664,43 @@ export function evaluateClipV1(
   channelCode: number,
   output: number[] = [],
 ): number[] | null {
-  for (let index = 0; index < clip.segmentBoneIndices.length; index += 1)
+  for (let index = 0; index < clip.segmentBoneIndices.length; index += 1) {
+    const startMs = componentAt(clip.segmentStartMs, index);
+    const endMs = componentAt(clip.segmentEndMs, index);
     if (
-      clip.segmentBoneIndices[index] === boneIndex &&
-      clip.segmentChannelCodes[index] === channelCode &&
-      timeMs >= clip.segmentStartMs[index]! &&
-      timeMs <= clip.segmentEndMs[index]!
-    ) {
-      const start = clip.segmentValueOffsets[index]!;
-      const end = clip.segmentValueOffsets[index + 1]!;
-      const ratio =
-        clip.segmentEndMs[index] === clip.segmentStartMs[index]
-          ? 0
-          : (timeMs - clip.segmentStartMs[index]!) /
-            (clip.segmentEndMs[index]! - clip.segmentStartMs[index]!);
-      output.length = end - start;
-      let lengthSquared = 0;
-      for (let component = start; component < end; component += 1) {
-        const value =
-          clip.segmentFromValues[component]! +
-          (clip.segmentToValues[component]! -
-            clip.segmentFromValues[component]!) *
-            ratio;
-        output[component - start] = value;
-        lengthSquared += value * value;
-      }
-      if (channelCode === 1) {
-        const inverseLength = 1 / Math.sqrt(lengthSquared);
-        for (let component = 0; component < output.length; component += 1)
-          output[component] *= inverseLength;
-      }
-      return output;
+      clip.segmentBoneIndices[index] !== boneIndex ||
+      clip.segmentChannelCodes[index] !== channelCode ||
+      !(timeMs >= startMs && timeMs <= endMs)
+    )
+      continue;
+    const start = componentAt(clip.segmentValueOffsets, index);
+    const end = componentAt(clip.segmentValueOffsets, index + 1);
+    if (Number.isNaN(start + end)) continue;
+    const ratio = endMs === startMs ? 0 : (timeMs - startMs) / (endMs - startMs);
+    output.length = end - start;
+    let lengthSquared = 0;
+    for (let component = start; component < end; component += 1) {
+      const from = componentAt(clip.segmentFromValues, component);
+      const value = from + (componentAt(clip.segmentToValues, component) - from) * ratio;
+      output[component - start] = value;
+      lengthSquared += value * value;
     }
+    if (channelCode === 1) {
+      const inverseLength = 1 / Math.sqrt(lengthSquared);
+      for (let component = 0; component < output.length; component += 1)
+        output[component] = componentAt(output, component) * inverseLength;
+    }
+    return output;
+  }
   return null;
 }
 
 export function encodeClipV1(clip: ClipV1): RigV1Artifact {
-  const bytes = new TextEncoder().encode(
-    `${JSON.stringify(canonical(clip))}\n`,
-  );
+  const bytes = new TextEncoder().encode(`${JSON.stringify(canonical(clip))}\n`);
   return { bytes, sha256: createHash("sha256").update(bytes).digest("hex") };
 }
 export function decodeClipV1(bytes: Uint8Array): ClipV1 {
-  const value: unknown = JSON.parse(
-    new TextDecoder("utf-8", { fatal: true }).decode(bytes),
-  );
+  const value: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
   if (
     !record(value) ||
     value.schemaVersion !== 1 ||
@@ -789,45 +713,42 @@ export function decodeClipV1(bytes: Uint8Array): ClipV1 {
 }
 
 function milliseconds(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value)
-    ? Math.round(value * 1000)
-    : null;
+  return typeof value === "number" && Number.isFinite(value) ? Math.round(value * 1000) : null;
 }
 function vector(value: Record<string, unknown>): Vec | null {
   const result = [value.x, value.y, value.z];
-  return result.every(
-    (item) => typeof item === "number" && Number.isFinite(item),
-  )
-    ? (result as number[])
-    : null;
+  return result.every((item) => typeof item === "number" && Number.isFinite(item)) ? (result as number[]) : null;
+}
+function componentAt(values: readonly number[], index: number): number {
+  return values[index] ?? Number.NaN;
 }
 function eulerQuaternion(v: Vec): Vec {
-  const [x, y, z] = v.map((item) => (item * Math.PI) / 360);
+  const [x = Number.NaN, y = Number.NaN, z = Number.NaN] = v.map((item) => (item * Math.PI) / 360);
   const q = [
-    Math.sin(x!) * Math.cos(y!) * Math.cos(z!) -
-      Math.cos(x!) * Math.sin(y!) * Math.sin(z!),
-    Math.cos(x!) * Math.sin(y!) * Math.cos(z!) +
-      Math.sin(x!) * Math.cos(y!) * Math.sin(z!),
-    Math.cos(x!) * Math.cos(y!) * Math.sin(z!) -
-      Math.sin(x!) * Math.sin(y!) * Math.cos(z!),
-    Math.cos(x!) * Math.cos(y!) * Math.cos(z!) +
-      Math.sin(x!) * Math.sin(y!) * Math.sin(z!),
+    Math.sin(x) * Math.cos(y) * Math.cos(z) - Math.cos(x) * Math.sin(y) * Math.sin(z),
+    Math.cos(x) * Math.sin(y) * Math.cos(z) + Math.sin(x) * Math.cos(y) * Math.sin(z),
+    Math.cos(x) * Math.cos(y) * Math.sin(z) - Math.sin(x) * Math.sin(y) * Math.cos(z),
+    Math.cos(x) * Math.cos(y) * Math.cos(z) + Math.sin(x) * Math.sin(y) * Math.sin(z),
   ];
   const length = Math.hypot(...q);
   return q.map((item) => item / length);
 }
 function interpolate(a: Vec, b: Vec, t: number, channel: number): Vec {
-  const mixed = a.map((value, index) => value + (b[index]! - value) * t);
+  const mixed = a.map((value, index) => value + (componentAt(b, index) - value) * t);
   if (channel !== 1) return mixed;
   const length = Math.hypot(...mixed);
   return mixed.map((value) => value / length);
 }
 function dot(a: Vec, b: Vec): number {
-  return a.reduce((sum, value, index) => sum + value * b[index]!, 0);
+  return a.reduce((sum, value, index) => sum + value * componentAt(b, index), 0);
 }
 function offsets(lengths: number[]): number[] {
   const result = [0];
-  for (const length of lengths) result.push(result.at(-1)! + length);
+  let end = 0;
+  for (const length of lengths) {
+    end += length;
+    result.push(end);
+  }
   return result;
 }
 function number(value: unknown): number {
@@ -850,12 +771,10 @@ function canonical(value: unknown): unknown {
   return value;
 }
 function compare(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
 }
-function compareDiagnostics(
-  a: GestureBundleDiagnostic,
-  b: GestureBundleDiagnostic,
-): number {
+function compareDiagnostics(a: GestureBundleDiagnostic, b: GestureBundleDiagnostic): number {
   return (
     compare(a.path ?? "", b.path ?? "") ||
     compare(a.clip ?? "", b.clip ?? "") ||
@@ -887,9 +806,7 @@ function diag(
     message,
   };
 }
-function fromRigFailure(
-  result: RigV1CompilationResult,
-): GestureCompilationResult {
+function fromRigFailure(result: RigV1CompilationResult): GestureCompilationResult {
   return {
     ok: false,
     rig: result.rig,

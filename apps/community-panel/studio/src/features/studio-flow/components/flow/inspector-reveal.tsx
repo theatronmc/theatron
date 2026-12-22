@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { Presence, motionMs } from "@apeyron-engineering/shared-components/motion";
 import { cn } from "@/components/ui/utils";
 
-/** Keep the last selection mounted and inert during close. Change `contentKey` to cross-fade selections. */
 export function InspectorReveal({
   open,
   contentKey,
@@ -12,14 +11,14 @@ export function InspectorReveal({
   maxWidth = "calc(100vw - 1rem)",
   className,
   children,
-}: {
+}: Readonly<{
   open: boolean;
   contentKey?: string | number | null;
   width?: string;
   maxWidth?: string;
   className?: string;
   children: ReactNode;
-}) {
+}>) {
   const [mounted, setMounted] = useState(open);
   const [shown, setShown] = useState(open);
   const lastChildren = useRef(children);
@@ -38,7 +37,7 @@ export function InspectorReveal({
   if (open && !mounted) setMounted(true);
   useLayoutEffect(() => {
     if (!open) return;
-    void wrapper.current?.offsetWidth;
+    wrapper.current?.getBoundingClientRect();
     setShown(true);
   }, [open]);
 

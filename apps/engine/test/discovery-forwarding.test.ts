@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { GET } from "../../community-panel/studio/src/app/.well-known/theatron-instance/route.ts";
-import { launcherInstance } from "../src/shared/launcher-instance.ts";
+import { GET } from "repo/apps/community-panel/studio/src/app/.well-known/theatron-instance/route.ts";
+import { launcherInstance } from "engine/shared/launcher-instance.ts";
 
 test("a shared origin cannot send Studio through a second discovery hop", async () => {
   const previous = process.env.NEXT_PUBLIC_API_URL;
@@ -20,24 +20,29 @@ test("a shared origin cannot send Studio through a second discovery hop", async 
     expect(response.status).toBe(502);
     expect(calls).toBe(1);
   } finally {
-    server.stop(true);
+    await server.stop(true);
     if (previous === undefined) delete process.env.NEXT_PUBLIC_API_URL;
     else process.env.NEXT_PUBLIC_API_URL = previous;
   }
 });
 
 test("remote discovery cannot point to a local HTTP panel", () => {
-  expect(() => launcherInstance({
-    apiOrigin: "https://api.example.test",
-    panelOrigin: "http://localhost:3001",
-    rootFingerprint: "a".repeat(64),
-  })).toThrow("HTTPS");
+  expect(() =>
+    launcherInstance({
+      apiOrigin: "https://api.example.test",
+      panelOrigin: "http://localhost:3001",
+      rootFingerprint: "a".repeat(64),
+    }),
+  ).toThrow("HTTPS");
 });
 
 test("the API origin must fit the Launcher link format", () => {
-  const instance = (apiOrigin: string) => launcherInstance({
-    apiOrigin, panelOrigin: apiOrigin, rootFingerprint: "a".repeat(64),
-  });
+  const instance = (apiOrigin: string) =>
+    launcherInstance({
+      apiOrigin,
+      panelOrigin: apiOrigin,
+      rootFingerprint: "a".repeat(64),
+    });
   for (const host of ["api.example.test.", "api_test.example.test", "[::ffff:7f00:1]", "example.test:0"]) {
     expect(() => instance("https://" + host)).toThrow();
   }

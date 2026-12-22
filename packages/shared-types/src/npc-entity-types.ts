@@ -31,11 +31,6 @@ export interface NpcEntityAuthoringProfile {
 
 export interface NpcEntityTypeDescriptor {
   key: NamespacedKey;
-  /**
-   * The certified catalog's original Italian fields. They stay because the catalog's hash is
-   * pinned by the plugin and `categoryIt` derives capability families; nothing displays them —
-   * the application shows {@link npcEntityDisplayName} and {@link npcEntityCategoryName}.
-   */
   labelIt: string;
   categoryIt: string;
   aliases: readonly string[];
@@ -53,50 +48,98 @@ export const NPC_ENTITY_TYPE_MINECRAFT_VERSION = manifest.minecraftVersion;
 export const NPC_ENTITY_TYPE_CATALOG_HASH = manifest.hash;
 
 const HUMANOID_TYPES = new Set<string>([
-  "minecraft:player", "minecraft:villager", "minecraft:wandering_trader",
-  "minecraft:zombie_villager", "minecraft:witch", "minecraft:evoker", "minecraft:illusioner",
-  "minecraft:vindicator", "minecraft:pillager", "minecraft:zombie", "minecraft:husk",
-  "minecraft:drowned", "minecraft:skeleton", "minecraft:stray", "minecraft:bogged",
-  "minecraft:wither_skeleton", "minecraft:piglin", "minecraft:piglin_brute",
+  "minecraft:player",
+  "minecraft:villager",
+  "minecraft:wandering_trader",
+  "minecraft:zombie_villager",
+  "minecraft:witch",
+  "minecraft:evoker",
+  "minecraft:illusioner",
+  "minecraft:vindicator",
+  "minecraft:pillager",
+  "minecraft:zombie",
+  "minecraft:husk",
+  "minecraft:drowned",
+  "minecraft:skeleton",
+  "minecraft:stray",
+  "minecraft:bogged",
+  "minecraft:wither_skeleton",
+  "minecraft:piglin",
+  "minecraft:piglin_brute",
   "minecraft:zombified_piglin",
 ]);
 
-const MERCHANT_TYPES = new Set<string>([
-  "minecraft:villager", "minecraft:wandering_trader",
-]);
+const MERCHANT_TYPES = new Set<string>(["minecraft:villager", "minecraft:wandering_trader"]);
 
 const TAMABLE_TYPES = new Set<string>([
-  "minecraft:cat", "minecraft:wolf", "minecraft:parrot", "minecraft:horse",
-  "minecraft:donkey", "minecraft:mule", "minecraft:llama", "minecraft:trader_llama",
-  "minecraft:skeleton_horse", "minecraft:zombie_horse",
+  "minecraft:cat",
+  "minecraft:wolf",
+  "minecraft:parrot",
+  "minecraft:horse",
+  "minecraft:donkey",
+  "minecraft:mule",
+  "minecraft:llama",
+  "minecraft:trader_llama",
+  "minecraft:skeleton_horse",
+  "minecraft:zombie_horse",
 ]);
 
 const AGEABLE_TYPES = new Set<string>([
-  "minecraft:armadillo", "minecraft:axolotl", "minecraft:camel", "minecraft:cat",
-  "minecraft:chicken", "minecraft:cow", "minecraft:donkey", "minecraft:fox",
-  "minecraft:frog", "minecraft:goat", "minecraft:hoglin", "minecraft:horse",
-  "minecraft:llama", "minecraft:mooshroom", "minecraft:mule", "minecraft:ocelot",
-  "minecraft:panda", "minecraft:pig", "minecraft:polar_bear", "minecraft:rabbit",
-  "minecraft:sheep", "minecraft:sniffer", "minecraft:strider", "minecraft:turtle",
-  "minecraft:villager", "minecraft:wandering_trader", "minecraft:wolf",
-  "minecraft:zoglin", "minecraft:zombie_horse", "minecraft:zombie_villager",
+  "minecraft:armadillo",
+  "minecraft:axolotl",
+  "minecraft:camel",
+  "minecraft:cat",
+  "minecraft:chicken",
+  "minecraft:cow",
+  "minecraft:donkey",
+  "minecraft:fox",
+  "minecraft:frog",
+  "minecraft:goat",
+  "minecraft:hoglin",
+  "minecraft:horse",
+  "minecraft:llama",
+  "minecraft:mooshroom",
+  "minecraft:mule",
+  "minecraft:ocelot",
+  "minecraft:panda",
+  "minecraft:pig",
+  "minecraft:polar_bear",
+  "minecraft:rabbit",
+  "minecraft:sheep",
+  "minecraft:sniffer",
+  "minecraft:strider",
+  "minecraft:turtle",
+  "minecraft:villager",
+  "minecraft:wandering_trader",
+  "minecraft:wolf",
+  "minecraft:zoglin",
+  "minecraft:zombie_horse",
+  "minecraft:zombie_villager",
 ]);
 
-const GOLEM_TYPES = new Set<string>([
-  "minecraft:iron_golem", "minecraft:snow_golem",
-]);
+const GOLEM_TYPES = new Set<string>(["minecraft:iron_golem", "minecraft:snow_golem"]);
 
-const BOSS_TYPES = new Set<string>([
-  "minecraft:ender_dragon", "minecraft:wither", "minecraft:warden",
-]);
+const BOSS_TYPES = new Set<string>(["minecraft:ender_dragon", "minecraft:wither", "minecraft:warden"]);
 
 const PASSIVE_ONLY_TYPES = new Set<string>([
-  "minecraft:cod", "minecraft:salmon", "minecraft:tropical_fish", "minecraft:pufferfish",
-  "minecraft:tadpole", "minecraft:squid", "minecraft:glow_squid",
+  "minecraft:cod",
+  "minecraft:salmon",
+  "minecraft:tropical_fish",
+  "minecraft:pufferfish",
+  "minecraft:tadpole",
+  "minecraft:squid",
+  "minecraft:glow_squid",
 ]);
 
 const HOSTILE_CATEGORY = "Creature ostili";
-const HUMANOID_EQUIPMENT: readonly NpcEquipmentSlot[] = Object.freeze(["head", "chest", "legs", "feet", "mainhand", "offhand"]);
+const HUMANOID_EQUIPMENT: readonly NpcEquipmentSlot[] = Object.freeze([
+  "head",
+  "chest",
+  "legs",
+  "feet",
+  "mainhand",
+  "offhand",
+]);
 const EMPTY_SLOTS: readonly NpcEquipmentSlot[] = Object.freeze([]);
 
 const BASE_GENERIC_PROPERTIES: readonly NamespacedKey[] = Object.freeze([
@@ -144,6 +187,11 @@ const MOVEMENT_PROPERTIES: readonly NamespacedKey[] = Object.freeze([
   "theatron:npc.navigation.water",
 ]);
 
+function inventoryOf(families: ReadonlySet<string>): "usable" | "cosmetic" | "none" {
+  if (families.has("humanoid")) return "usable";
+  return families.has("tamable") ? "cosmetic" : "none";
+}
+
 function authoringProfileFor(entry: {
   key: NamespacedKey;
   categoryIt: string;
@@ -180,13 +228,12 @@ function authoringProfileFor(entry: {
     locomotion: entry.locomotion,
     previewKey: entry.key,
     equipmentSlots: families.has("humanoid") ? HUMANOID_EQUIPMENT : EMPTY_SLOTS,
-    inventory: families.has("humanoid") ? "usable" : families.has("tamable") ? "cosmetic" : "none",
+    inventory: inventoryOf(families),
     combat: Object.freeze([...combat]),
     genericPropertyKeys: Object.freeze([...genericPropertyKeys]),
   });
 }
 
-/** The catalog's editorial categories, keyed by their certified Italian names, in English. */
 const ENTITY_CATEGORY_LABEL: Readonly<Record<string, string>> = {
   Giocatori: "Players",
   Abitanti: "Inhabitants",
@@ -197,12 +244,10 @@ const ENTITY_CATEGORY_LABEL: Readonly<Record<string, string>> = {
   "Creature speciali": "Special mobs",
 };
 
-/** The English display category of an entity type, from its certified `categoryIt`. */
 export function npcEntityCategoryName(descriptor: Pick<NpcEntityTypeDescriptor, "categoryIt">): string {
   return ENTITY_CATEGORY_LABEL[descriptor.categoryIt] ?? descriptor.categoryIt;
 }
 
-/** The English display name of an entity type, from its key: `minecraft:wandering_trader` → "Wandering trader". */
 export function npcEntityDisplayName(key: string): string {
   const path = key.includes(":") ? key.slice(key.indexOf(":") + 1) : key;
   const words = path.replaceAll("_", " ");
@@ -210,21 +255,25 @@ export function npcEntityDisplayName(key: string): string {
 }
 
 export const NPC_ENTITY_TYPE_CATALOG = Object.freeze(
-  manifest.entries.map(entry => Object.freeze({
-    ...entry,
-    key: entry.key as NamespacedKey,
-    previewKey: entry.key as NamespacedKey,
-    capabilities: Object.freeze(authoringProfileFor({
+  manifest.entries.map((entry) =>
+    Object.freeze({
+      ...entry,
       key: entry.key as NamespacedKey,
-      categoryIt: entry.categoryIt,
-      locomotion: entry.locomotion as NpcLocomotionProfile,
-    })),
-    aliases: Object.freeze([...entry.aliases]),
-    runtime: Object.freeze({ ...entry.runtime }),
-  })) as readonly NpcEntityTypeDescriptor[],
+      previewKey: entry.key as NamespacedKey,
+      capabilities: Object.freeze(
+        authoringProfileFor({
+          key: entry.key as NamespacedKey,
+          categoryIt: entry.categoryIt,
+          locomotion: entry.locomotion as NpcLocomotionProfile,
+        }),
+      ),
+      aliases: Object.freeze([...entry.aliases]),
+      runtime: Object.freeze({ ...entry.runtime }),
+    }),
+  ) as readonly NpcEntityTypeDescriptor[],
 );
 
-const NPC_ENTITY_TYPE_BY_KEY = new Map(NPC_ENTITY_TYPE_CATALOG.map(entry => [entry.key, entry]));
+const NPC_ENTITY_TYPE_BY_KEY = new Map(NPC_ENTITY_TYPE_CATALOG.map((entry) => [entry.key, entry]));
 
 export function npcEntityTypeDescriptor(key: string): NpcEntityTypeDescriptor | undefined {
   return NPC_ENTITY_TYPE_BY_KEY.get(key as NamespacedKey);

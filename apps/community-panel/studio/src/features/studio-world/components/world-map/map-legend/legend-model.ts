@@ -24,13 +24,7 @@ export interface LegendItem {
   avatar?: { type: "player"; key: string; name: string } | NpcHeadSource;
 }
 
-export type LegendCategoryId =
-  | "players"
-  | "liveNpcs"
-  | "spawn"
-  | "poi"
-  | "regions"
-  | "ruleZones";
+export type LegendCategoryId = "players" | "liveNpcs" | "spawn" | "poi" | "regions" | "ruleZones";
 
 export interface LegendCategory {
   id: LegendCategoryId;
@@ -56,7 +50,6 @@ export function buildCategories(
   map: WorldMap,
   players: PlayerPosition[],
   liveNpcs: NpcPosition[],
-  /** Operator mode includes live presence. Authoring mode lists NPC placements. */
   mode: "operator" | "authoring" = "operator",
 ): LegendCategory[] {
   const authoring = mode === "authoring";
@@ -70,10 +63,7 @@ export function buildCategories(
     };
   });
 
-  const liveNpcItem = (
-    n: NpcPosition,
-    authored?: ReturnType<typeof readNpcPoint>,
-  ): LegendItem => {
+  const liveNpcItem = (n: NpcPosition, authored?: ReturnType<typeof readNpcPoint>): LegendItem => {
     const key = liveNpcKey(n);
     return {
       id: key,
@@ -88,7 +78,7 @@ export function buildCategories(
     return {
       id: m.id,
       label: m.label,
-      ref: { kind: "marker", id: m.id } as TargetRef,
+      ref: { kind: "marker", id: m.id },
       avatar: source ?? undefined,
     };
   };
@@ -104,9 +94,7 @@ export function buildCategories(
       const live = liveByKey.get(m.key);
       return live ? liveNpcItem(live, readNpcPoint(m.npc)) : authoredNpcItem(m);
     }),
-    ...liveNpcs
-      .filter((n) => !n.key || !authoredKeys.has(n.key))
-      .map((n) => liveNpcItem(n)),
+    ...liveNpcs.filter((n) => !n.key || !authoredKeys.has(n.key)).map((n) => liveNpcItem(n)),
   ];
 
   const spawnItems: LegendItem[] = map.markers

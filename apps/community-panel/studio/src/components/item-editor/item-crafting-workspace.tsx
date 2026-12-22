@@ -1,24 +1,7 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-  type SetStateAction,
-} from "react";
-import {
-  ArrowRight,
-  CircleAlert,
-  LoaderCircle,
-  Minus,
-  PackagePlus,
-  Plus,
-  RefreshCw,
-  Trash2,
-} from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode, type SetStateAction } from "react";
+import { ArrowRight, CircleAlert, LoaderCircle, Minus, PackagePlus, Plus, RefreshCw, Trash2 } from "lucide-react";
 import {
   GUIDED_ITEM_RECIPE_ID,
   normalizeGuidedItemRecipe,
@@ -59,17 +42,15 @@ export function useItemCraftingRecipe({
   const t = useTranslations("ItemCrafting");
   const api = useApi();
   const serverRefs = useServerItemRefs(serverId ?? undefined);
-  // No server, nothing to fetch: the catalogue is the vanilla one and never pending.
-  const refs = serverId === null
-    ? { data: undefined, isPending: false, isError: false, refetch: serverRefs.refetch }
-    : serverRefs;
+  const refs =
+    serverId === null ? { data: undefined, isPending: false, isError: false, refetch: serverRefs.refetch } : serverRefs;
   const initialShaped = initial.find(
     (recipe): recipe is Extract<ContentRecipe, { type: "shaped" }> =>
       recipe.id === "crafting" && recipe.type === "shaped",
   );
-  const preservedRecipes = useRef(initial.filter(
-    (recipe) => !(recipe.id === GUIDED_ITEM_RECIPE_ID && recipe.type === "shaped"),
-  )).current;
+  const preservedRecipes = useRef(
+    initial.filter((recipe) => !(recipe.id === GUIDED_ITEM_RECIPE_ID && recipe.type === "shaped")),
+  ).current;
   const initialDraft = useRef(recipeToDraft(initialShaped)).current;
   const [enabled, setEnabled] = useState(!!initialShaped);
   const [grid, setGrid] = useState<Grid>(initialDraft.grid);
@@ -92,36 +73,56 @@ export function useItemCraftingRecipe({
     [byKey, clampedAmount, enabled, grid],
   );
   const missingKeys = useMemo(
-    () => refs.isPending || refs.isError
-      ? []
-      : [...new Set(grid.filter((key): key is string => !!key && !key.startsWith("minecraft:") && !byKey.has(key)))],
+    () =>
+      refs.isPending || refs.isError
+        ? []
+        : [...new Set(grid.filter((key): key is string => !!key && !key.startsWith("minecraft:") && !byKey.has(key)))],
     [byKey, grid, refs.isError, refs.isPending],
   );
   const selfReference = !!itemKey && grid.includes(itemKey);
   const empty = enabled && !grid.some(Boolean);
   const localDiagnostics = useMemo<GuidedItemRecipeDiagnostic[]>(() => {
     if (!enabled) return [];
-    if (refs.isError) return [{
-      code: "item.recipe.verification-unavailable",
-      path: "recipe",
-      message: t("diag.verificationUnavailable"),
-    }];
+    if (refs.isError)
+      return [
+        {
+          code: "item.recipe.verification-unavailable",
+          path: "recipe",
+          message: t("diag.verificationUnavailable"),
+        },
+      ];
     if (empty) return [{ code: "item.recipe.empty", path: "recipe", message: t("diag.empty") }];
-    if (selfReference) return [{ code: "item.recipe.self-reference", path: "recipe", message: t("diag.selfReference") }];
-    if (missingKeys.length) return [{
-      code: "item.recipe.ingredient-unavailable",
-      path: "recipe",
-      message: serverId === null
-        ? t("diag.officialIngredients")
-        : t("diag.customUnavailable"),
-    }];
-    if (resultAmount !== clampedAmount) return [{
-      code: "item.recipe.result-capacity",
-      path: "recipe.resultAmount",
-      message: t("diag.resultCapacity", { max: safeMaxStackSize }),
-    }];
+    if (selfReference)
+      return [{ code: "item.recipe.self-reference", path: "recipe", message: t("diag.selfReference") }];
+    if (missingKeys.length)
+      return [
+        {
+          code: "item.recipe.ingredient-unavailable",
+          path: "recipe",
+          message: serverId === null ? t("diag.officialIngredients") : t("diag.customUnavailable"),
+        },
+      ];
+    if (resultAmount !== clampedAmount)
+      return [
+        {
+          code: "item.recipe.result-capacity",
+          path: "recipe.resultAmount",
+          message: t("diag.resultCapacity", { max: safeMaxStackSize }),
+        },
+      ];
     return [];
-  }, [clampedAmount, empty, enabled, missingKeys.length, refs.isError, resultAmount, safeMaxStackSize, selfReference, serverId, t]);
+  }, [
+    clampedAmount,
+    empty,
+    enabled,
+    missingKeys.length,
+    refs.isError,
+    resultAmount,
+    safeMaxStackSize,
+    selfReference,
+    serverId,
+    t,
+  ]);
   const requestSignature = JSON.stringify({ recipe, maxStackSize: safeMaxStackSize });
 
   const invalidate = useCallback(() => {
@@ -136,14 +137,20 @@ export function useItemCraftingRecipe({
     if (!value) setDiagnostics([]);
     setEnabled(value);
   }, []);
-  const updateGrid = useCallback((value: SetStateAction<Grid>) => {
-    invalidate();
-    setGrid(value);
-  }, [invalidate]);
-  const updateResultAmount = useCallback((value: SetStateAction<number>) => {
-    invalidate();
-    setResultAmount(value);
-  }, [invalidate]);
+  const updateGrid = useCallback(
+    (value: SetStateAction<Grid>) => {
+      invalidate();
+      setGrid(value);
+    },
+    [invalidate],
+  );
+  const updateResultAmount = useCallback(
+    (value: SetStateAction<number>) => {
+      invalidate();
+      setResultAmount(value);
+    },
+    [invalidate],
+  );
 
   const verify = useCallback(async () => {
     if (!enabled) {
@@ -159,7 +166,6 @@ export function useItemCraftingRecipe({
     }
     const current = ++sequence.current;
     if (serverId === null) {
-      // Nothing server-side to check against: the local rules above are the whole verification.
       setDiagnostics([]);
       verifiedSignature.current = requestSignature;
       setStatus("valid");
@@ -186,15 +192,29 @@ export function useItemCraftingRecipe({
       return result.valid;
     } catch {
       if (current !== sequence.current) return false;
-      setDiagnostics([{
-        code: "item.recipe.verification-unavailable",
-        path: "recipe",
-        message: t("diag.checkUnavailable"),
-      }]);
+      setDiagnostics([
+        {
+          code: "item.recipe.verification-unavailable",
+          path: "recipe",
+          message: t("diag.checkUnavailable"),
+        },
+      ]);
       setStatus("error");
       return false;
     }
-  }, [api, enabled, itemId, localDiagnostics, recipe, refs.isError, refs.isPending, requestSignature, safeMaxStackSize, serverId, t]);
+  }, [
+    api,
+    enabled,
+    itemId,
+    localDiagnostics,
+    recipe,
+    refs.isError,
+    refs.isPending,
+    requestSignature,
+    safeMaxStackSize,
+    serverId,
+    t,
+  ]);
 
   useEffect(() => {
     sequence.current++;
@@ -221,12 +241,13 @@ export function useItemCraftingRecipe({
     if (resultAmount !== clampedAmount) updateResultAmount(clampedAmount);
   }, [clampedAmount, resultAmount, updateResultAmount]);
 
-  // The saved recipe the draft compares against; `rebase` moves it after a save that did not remount the editor.
-  const [initialSignature, setInitialSignature] = useState(() => JSON.stringify({
-    enabled: !!initialShaped,
-    grid: initialDraft.grid,
-    resultAmount: initialDraft.resultAmount,
-  }));
+  const [initialSignature, setInitialSignature] = useState(() =>
+    JSON.stringify({
+      enabled: !!initialShaped,
+      grid: initialDraft.grid,
+      resultAmount: initialDraft.resultAmount,
+    }),
+  );
   const currentSignature = JSON.stringify({ enabled, grid, resultAmount: clampedAmount });
 
   return {
@@ -244,13 +265,13 @@ export function useItemCraftingRecipe({
     missingKeys,
     diagnostics,
     status,
-    ready: !enabled || (
-      !refs.isPending
-      && !refs.isError
-      && localDiagnostics.length === 0
-      && status === "valid"
-      && verifiedSignature.current === requestSignature
-    ),
+    ready:
+      !enabled ||
+      (!refs.isPending &&
+        !refs.isError &&
+        localDiagnostics.length === 0 &&
+        status === "valid" &&
+        verifiedSignature.current === requestSignature),
     dirty: currentSignature !== initialSignature,
     rebase: () => setInitialSignature(currentSignature),
     async preflight() {
@@ -258,7 +279,6 @@ export function useItemCraftingRecipe({
       if (currentSignature === initialSignature) return {};
       return { recipes: [...preservedRecipes, ...(recipe ? [recipe] : [])] };
     },
-    /** A diagnostic in the Interface Language: the codes the guided recipe knows, otherwise the engine's own message. */
     diagnosticText(diagnostic: GuidedItemRecipeDiagnostic): string {
       const key = `diag.${diagnostic.code.replace(/^item\.recipe\./, "").replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())}`;
       if (!t.has(key as never)) return diagnostic.message;
@@ -279,7 +299,7 @@ export function ItemCraftingWorkspace({
   draft,
   disabled,
   output,
-}: {
+}: Readonly<{
   draft: CraftingDraft;
   disabled: boolean;
   output: {
@@ -291,13 +311,12 @@ export function ItemCraftingWorkspace({
     material: string;
     preview?: ReactNode;
   };
-}) {
+}>) {
   const t = useTranslations("ItemCrafting");
   const [selected, setSelected] = useState<number | null>(null);
   const [dragged, setDragged] = useState<number | null>(null);
   const draggedCell = useRef<number | null>(null);
   const invalid = draft.enabled && (draft.status === "invalid" || draft.status === "error");
-  const diagnostic = draft.diagnostics[0];
 
   if (!draft.enabled) {
     return (
@@ -307,15 +326,8 @@ export function ItemCraftingWorkspace({
             <PackagePlus className="size-7" aria-hidden />
           </span>
           <h2 className="text-xl font-semibold">{t("notCraftable")}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {t("notCraftableHint")}
-          </p>
-          <Button
-            type="button"
-            className="mt-6"
-            disabled={disabled}
-            onClick={() => draft.setEnabled(true)}
-          >
+          <p className="mt-2 text-sm text-muted-foreground">{t("notCraftableHint")}</p>
+          <Button type="button" className="mt-6" disabled={disabled} onClick={() => draft.setEnabled(true)}>
             <Plus className="size-4" />
             {t("addRecipe")}
           </Button>
@@ -358,7 +370,9 @@ export function ItemCraftingWorkspace({
 
       <div className="grid flex-1 place-items-center py-7 lg:grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] lg:gap-8">
         <div className="flex flex-col items-center">
-          <p className="mb-3 text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">{t("ingredients")}</p>
+          <p className="mb-3 text-xs font-medium uppercase tracking-[0.16em] text-muted-foreground">
+            {t("ingredients")}
+          </p>
           <div
             className={cn(
               "grid grid-cols-3 gap-2 rounded-md p-3 transition-colors",
@@ -369,7 +383,8 @@ export function ItemCraftingWorkspace({
           >
             {draft.grid.map((key, index) => {
               const item = key ? draft.byKey.get(key) : undefined;
-              const missing = !!key && !key.startsWith("minecraft:") && !item && !draft.refsPending && !draft.refsUnavailable;
+              const missing =
+                !!key && !key.startsWith("minecraft:") && !item && !draft.refsPending && !draft.refsUnavailable;
               return (
                 <ItemPicker
                   key={index}
@@ -377,7 +392,7 @@ export function ItemCraftingWorkspace({
                   catalogue={draft.catalogue}
                   value={key}
                   onPick={(next) => {
-                    draft.setGrid((current) => current.map((value, cell) => cell === index ? next : value));
+                    draft.setGrid((current) => current.map((value, cell) => (cell === index ? next : value)));
                     setSelected(index);
                   }}
                   emptyLabel={t("clearCell")}
@@ -386,13 +401,17 @@ export function ItemCraftingWorkspace({
                     type="button"
                     disabled={disabled}
                     draggable={!!key && !disabled}
-                    aria-label={key ? t("cellFilled", { cell: index + 1, name: item?.label ?? t("notAvailable") }) : t("cellEmpty", { cell: index + 1 })}
+                    aria-label={
+                      key
+                        ? t("cellFilled", { cell: index + 1, name: item?.label ?? t("notAvailable") })
+                        : t("cellEmpty", { cell: index + 1 })
+                    }
                     aria-pressed={selected === index}
                     onFocus={() => setSelected(index)}
                     onKeyDown={(event) => {
                       if ((event.key === "Backspace" || event.key === "Delete") && key) {
                         event.preventDefault();
-                        draft.setGrid((current) => current.map((value, cell) => cell === index ? null : value));
+                        draft.setGrid((current) => current.map((value, cell) => (cell === index ? null : value)));
                       }
                     }}
                     onDragStart={(event) => {
@@ -425,25 +444,7 @@ export function ItemCraftingWorkspace({
                       missing && "bg-destructive/15 text-destructive-text",
                     )}
                   >
-                    {key ? missing ? (
-                      <span className="grid gap-1 place-items-center px-1 text-center">
-                        <CircleAlert className="size-5" />
-                        <span className="text-[9px] leading-tight">{t("notAvailable")}</span>
-                      </span>
-                    ) : (
-                      <span className="grid place-items-center gap-1">
-                        <MinecraftItemIcon
-                          itemKey={key}
-                          textureHash={item?.textureHash}
-                          textureHashes={item?.textureHashes}
-                          modelHash={item?.modelHash}
-                          className="size-9"
-                        />
-                        <span className="max-w-16 truncate text-[9px] text-muted-foreground">{item?.label ?? key}</span>
-                      </span>
-                    ) : (
-                      <Plus className="size-5 text-muted-foreground/60" aria-hidden />
-                    )}
+                    <CraftingCellFace itemKey={key} item={item} missing={missing} />
                   </button>
                 </ItemPicker>
               );
@@ -508,17 +509,13 @@ export function ItemCraftingWorkspace({
         </div>
       </div>
 
-      <div className={cn(
-        "flex min-h-14 flex-wrap items-center gap-3 rounded-md px-4 py-3 text-sm",
-        invalid ? "bg-destructive/10 text-destructive-text" : "bg-surface-raised text-muted-foreground",
-      )}>
-        {draft.status === "checking" ? (
-          <><LoaderCircle className="size-4 animate-spin" /> {t("checking")}</>
-        ) : diagnostic ? (
-          <><CircleAlert className="size-4 shrink-0" /> <span className="min-w-0 flex-1">{draft.diagnosticText(diagnostic)}</span></>
-        ) : (
-          <span className="flex-1">{t("ready")}</span>
+      <div
+        className={cn(
+          "flex min-h-14 flex-wrap items-center gap-3 rounded-md px-4 py-3 text-sm",
+          invalid ? "bg-destructive/10 text-destructive-text" : "bg-surface-raised text-muted-foreground",
         )}
+      >
+        <RecipeStatus draft={draft} />
         {draft.status === "error" ? (
           <Button type="button" variant="secondary" size="sm" disabled={disabled} onClick={() => void draft.retry()}>
             <RefreshCw className="size-4" /> {t("retry")}
@@ -526,6 +523,56 @@ export function ItemCraftingWorkspace({
         ) : null}
       </div>
     </section>
+  );
+}
+
+function RecipeStatus({ draft }: Readonly<{ draft: CraftingDraft }>) {
+  const t = useTranslations("ItemCrafting");
+  const diagnostic = draft.diagnostics[0];
+  if (draft.status === "checking") {
+    return (
+      <>
+        <LoaderCircle className="size-4 animate-spin" /> {t("checking")}
+      </>
+    );
+  }
+  if (diagnostic) {
+    return (
+      <>
+        <CircleAlert className="size-4 shrink-0" />{" "}
+        <span className="min-w-0 flex-1">{draft.diagnosticText(diagnostic)}</span>
+      </>
+    );
+  }
+  return <span className="flex-1">{t("ready")}</span>;
+}
+
+function CraftingCellFace({
+  itemKey,
+  item,
+  missing,
+}: Readonly<{ itemKey: string | null | undefined; item: Pickable | undefined; missing: boolean }>) {
+  const t = useTranslations("ItemCrafting");
+  if (!itemKey) return <Plus className="size-5 text-muted-foreground/60" aria-hidden />;
+  if (missing) {
+    return (
+      <span className="grid gap-1 place-items-center px-1 text-center">
+        <CircleAlert className="size-5" />
+        <span className="text-[9px] leading-tight">{t("notAvailable")}</span>
+      </span>
+    );
+  }
+  return (
+    <span className="grid place-items-center gap-1">
+      <MinecraftItemIcon
+        itemKey={itemKey}
+        textureHash={item?.textureHash}
+        textureHashes={item?.textureHashes}
+        modelHash={item?.modelHash}
+        className="size-9"
+      />
+      <span className="max-w-16 truncate text-[9px] text-muted-foreground">{item?.label ?? itemKey}</span>
+    </span>
   );
 }
 
@@ -550,11 +597,7 @@ function ingredientKey(ingredient: RecipeIngredient): string {
   return ingredient.tag;
 }
 
-function gridToRecipe(
-  grid: Grid,
-  resultAmount: number,
-  byKey: Map<string, Pickable>,
-): GuidedItemRecipe | null {
+function gridToRecipe(grid: Grid, resultAmount: number, byKey: Map<string, Pickable>): GuidedItemRecipe | null {
   if (!grid.some(Boolean)) return null;
   const symbolByKey = new Map<string, string>();
   const ingredients: Record<string, RecipeIngredient> = {};
@@ -569,11 +612,10 @@ function gridToRecipe(
       }
       let symbol = symbolByKey.get(key);
       if (!symbol) {
-        symbol = SYMBOLS[symbolByKey.size]!;
+        symbol = SYMBOLS.charAt(symbolByKey.size);
         symbolByKey.set(key, symbol);
-        ingredients[symbol] = byKey.get(key)?.custom || !key.startsWith("minecraft:")
-          ? { type: "content", contentId: key }
-          : { type: "material", material: key };
+        const custom = byKey.get(key)?.custom || !key.startsWith("minecraft:");
+        ingredients[symbol] = custom ? { type: "content", contentId: key } : { type: "material", material: key };
       }
       pattern += symbol;
     }

@@ -2,10 +2,13 @@ import { type ItemMechanicPreset } from "@apeyron-engineering/shared-types";
 import { type MechanicSelection } from "@/features/studio-items/components/mechanics/use-mechanic-selection";
 import { Numeric } from "@/features/studio-items/components/mechanics/mechanic-fields";
 
-export function ComboFields({ active, selection }: {
+export function ComboFields({
+  active,
+  selection,
+}: Readonly<{
   active: Extract<ItemMechanicPreset, { type: "combo" }>;
   selection: Pick<MechanicSelection, "t" | "update">;
-}) {
+}>) {
   const { t, update } = selection;
 
   return (
@@ -28,9 +31,7 @@ export function ComboFields({ active, selection }: {
           min={0.05}
           max={60}
           step={0.05}
-          onChange={(windowSeconds) =>
-            update({ ...active, windowSeconds })
-          }
+          onChange={(windowSeconds) => update({ ...active, windowSeconds })}
         />
         <Numeric
           slider
@@ -39,9 +40,7 @@ export function ComboFields({ active, selection }: {
           min={0}
           max={4}
           step={0.1}
-          onChange={(horizontal) =>
-            update({ ...active, horizontal })
-          }
+          onChange={(horizontal) => update({ ...active, horizontal })}
         />
         <Numeric
           slider
@@ -53,9 +52,7 @@ export function ComboFields({ active, selection }: {
           onChange={(vertical) => update({ ...active, vertical })}
         />
       </div>
-      <p className="text-xs text-muted-foreground">
-        {t("form.comboNote")}
-      </p>
+      <p className="text-xs text-muted-foreground">{t("form.comboNote")}</p>
     </>
   );
 }

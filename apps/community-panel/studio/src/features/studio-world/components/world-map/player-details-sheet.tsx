@@ -3,19 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
-import {
-  Ban,
-  Crosshair,
-  Feather,
-  Gamepad2,
-  Gavel,
-  Globe,
-  Mic,
-  MicOff,
-  Star,
-  VenetianMask,
-  Wifi,
-} from "lucide-react";
+import { Ban, Crosshair, Feather, Gamepad2, Gavel, Globe, Mic, MicOff, Star, VenetianMask, Wifi } from "lucide-react";
 import type {
   InventoryItem,
   InventoryItemMeta,
@@ -24,7 +12,7 @@ import type {
   ServerGameMode,
 } from "@apeyron-engineering/shared-types";
 import { SERVER_GAME_MODES } from "@apeyron-engineering/shared-types";
-import { useIsMobile } from "@apeyron-engineering/shared-components/use-mobile";
+import { useIsMobile } from "@/components/ui/use-mobile";
 import { SkeletonReveal } from "@apeyron-engineering/shared-components/motion";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
@@ -33,13 +21,7 @@ import { EntitySheetSection } from "@/components/ui/entity-sheet";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLivePlayerPermissions, useServerPlayerInventory } from "@/features/studio-world/api/live-player";
 import { useDispatchIntent } from "@/api/control-intents";
 import { useServerPlayerHead } from "@/api/server-runtime";
@@ -60,17 +42,15 @@ export function PlayerDetailsSheet({
   canReadInventory = false,
   loading = false,
   onClose,
-}: {
+}: Readonly<{
   serverId: string;
-  /** Latest presence, or null once the player disconnects. */
   player: PlayerPosition | null;
   identity?: { key: string; name: string };
   canModerate?: boolean;
   canReadInventory?: boolean;
-  /** Show loading state while the initial player details are pending. */
   loading?: boolean;
   onClose: () => void;
-}) {
+}>) {
   const t = useTranslations("MapModeration");
   const online = !!player;
   const [banOpen, setBanOpen] = useState(false);
@@ -93,7 +73,11 @@ export function PlayerDetailsSheet({
   const permissions = useLivePlayerPermissions(serverId, uuid, { enabled: canModerate && online });
   const canAct = canModerate && online && !!uuid && !moderate.isPending;
 
-  function dispatch(type: Parameters<typeof moderate.mutate>[0]["type"], params: Record<string, unknown>, awaitSettlement = false) {
+  function dispatch(
+    type: Parameters<typeof moderate.mutate>[0]["type"],
+    params: Record<string, unknown>,
+    awaitSettlement = false,
+  ) {
     if (!uuid) return;
     moderate.mutate(
       { serverId, type, targetUuid: uuid, params, awaitSettlement },
@@ -115,7 +99,12 @@ export function PlayerDetailsSheet({
 
   return (
     <>
-      <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <Dialog
+        open
+        onOpenChange={(open) => {
+          if (!open) onClose();
+        }}
+      >
         <DialogContent
           data-testid="player-details-sheet"
           className="outline-none focus:outline-none focus-visible:outline-none md:glass-strong md:flex md:h-[min(700px,90vh)] md:w-full md:flex-col md:gap-0 md:overflow-hidden md:border-0 md:p-0 md:shadow-2xl md:max-w-6xl"
@@ -245,15 +234,11 @@ export function PlayerDetailsSheet({
   );
 }
 
-function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <h3 className="text-muted-foreground mb-4 text-xs font-medium tracking-wide uppercase">
-      {children}
-    </h3>
-  );
+function SectionTitle({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <h3 className="text-muted-foreground mb-4 text-xs font-medium tracking-wide uppercase">{children}</h3>;
 }
 
-function StatusPill({ tone, children }: { tone: "destructive" | "muted"; children: React.ReactNode }) {
+function StatusPill({ tone, children }: Readonly<{ tone: "destructive" | "muted"; children: React.ReactNode }>) {
   return (
     <span
       className="rounded-full px-2 py-0.5 text-[10px] font-medium"
@@ -267,7 +252,7 @@ function StatusPill({ tone, children }: { tone: "destructive" | "muted"; childre
   );
 }
 
-function PlayerFacts({ player }: { player: PlayerPosition }) {
+function PlayerFacts({ player }: Readonly<{ player: PlayerPosition }>) {
   const t = useTranslations("MapModeration");
   return (
     <div className="flex flex-1 flex-col gap-6">
@@ -345,11 +330,11 @@ function GamemodeSelect({
   value,
   disabled,
   onChange,
-}: {
+}: Readonly<{
   value?: ServerGameMode;
   disabled: boolean;
   onChange: (mode: ServerGameMode) => void;
-}) {
+}>) {
   const t = useTranslations("MapModeration");
   const [mode, setMode] = useState<ServerGameMode | undefined>(value);
   useEffect(() => {
@@ -383,7 +368,7 @@ function GamemodeSelect({
   );
 }
 
-function PlayerInventoryPanel(props: React.ComponentProps<typeof InventorySection>) {
+function PlayerInventoryPanel(props: Readonly<React.ComponentProps<typeof InventorySection>>) {
   const t = useTranslations("MapModeration");
   if (useIsMobile()) {
     return (
@@ -406,35 +391,29 @@ function InventorySection({
   serverId,
   uuid,
   online,
-}: {
-  serverId: string;
-  uuid: string | undefined;
-  online: boolean;
-}) {
+}: Readonly<{ serverId: string; uuid: string | undefined; online: boolean }>) {
   const t = useTranslations("MapModeration");
   const query = useServerPlayerInventory(serverId, uuid, { enabled: online && !!uuid });
   const { byKey } = useItemCatalogue(serverId);
   const inv = query.data?.inventory ?? null;
 
   const unavailable = !online || !uuid || (inv !== null && !inv.online);
-  const loading = !unavailable && inv === null;
+
+  let content: React.ReactNode;
+  if (unavailable) content = <p className="text-muted-foreground text-sm">{t("inventoryUnavailable")}</p>;
+  else if (inv === null) content = <p className="text-muted-foreground text-sm">{t("inventoryLoading")}</p>;
+  else content = <InventoryContent inv={inv} byKey={byKey} />;
 
   return (
     <div className="min-w-0" data-testid="inventory-grid">
-      {unavailable ? (
-        <p className="text-muted-foreground text-sm">{t("inventoryUnavailable")}</p>
-      ) : loading ? (
-        <p className="text-muted-foreground text-sm">{t("inventoryLoading")}</p>
-      ) : (
-        <InventoryContent inv={inv!} byKey={byKey} />
-      )}
+      {content}
     </div>
   );
 }
 
 const ARMOR_SLOTS: EquipSlot[] = ["head", "chest", "legs", "feet"];
 
-function InventoryContent({ inv, byKey }: { inv: PlayerInventory; byKey: Map<string, Pickable> }) {
+function InventoryContent({ inv, byKey }: Readonly<{ inv: PlayerInventory; byKey: Map<string, Pickable> }>) {
   const t = useTranslations("MapModeration");
   const bySlot = new Map(inv.slots.map((s) => [s.slot, s]));
   const hotbar = Array.from({ length: 9 }, (_, i) => i);
@@ -467,7 +446,15 @@ function InventoryContent({ inv, byKey }: { inv: PlayerInventory; byKey: Map<str
   );
 }
 
-function LabeledSlot({ item, label, byKey }: { item: InventoryItem | null; label: string; byKey: Map<string, Pickable> }) {
+function LabeledSlot({
+  item,
+  label,
+  byKey,
+}: Readonly<{
+  item: InventoryItem | null;
+  label: string;
+  byKey: Map<string, Pickable>;
+}>) {
   return (
     <div className="flex items-center gap-2">
       <ItemSlot item={item} byKey={byKey} />
@@ -476,10 +463,10 @@ function LabeledSlot({ item, label, byKey }: { item: InventoryItem | null; label
   );
 }
 
-function GreyGrid({ children }: { children: React.ReactNode }) {
+function GreyGrid({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <div
-      className="grid w-fit grid-cols-[repeat(9,max-content)] gap-1.5 rounded-xs bg-[#c6c6c6] p-2"
+      className="grid w-fit grid-cols-[repeat(9,max-content)] gap-1.5 rounded-xs bg-(--minecraft-ui-panel) p-2"
       style={{ overflowX: "auto", maxWidth: "100%" }}
     >
       {children}
@@ -501,18 +488,13 @@ function itemTitle(item: InventoryItem, t: ModerationT, customLabel?: string): s
   return lines.join("\n");
 }
 
-function DurabilityBar({ meta }: { meta?: InventoryItemMeta }) {
+function DurabilityBar({ meta }: Readonly<{ meta?: InventoryItemMeta }>) {
   const damage = meta?.damage;
   const max = meta?.maxDurability;
   if (typeof damage !== "number" || typeof max !== "number" || max <= 0) return null;
   const remaining = Math.max(0, Math.min(1, (max - damage) / max));
   if (remaining >= 1) return null;
-  const color =
-    remaining > 0.5
-      ? "var(--primary)"
-      : remaining > 0.25
-        ? "var(--status-warning)"
-        : "var(--destructive)";
+  const color = durabilityColor(remaining);
   return (
     <div className="absolute inset-x-0.5 bottom-0.5 h-1 overflow-hidden rounded-xs bg-black/60">
       <div className="h-full rounded-xs" style={{ width: `${remaining * 100}%`, backgroundColor: color }} />
@@ -520,13 +502,22 @@ function DurabilityBar({ meta }: { meta?: InventoryItemMeta }) {
   );
 }
 
-function ItemSlot({ item, held, byKey }: { item: InventoryItem | null; held?: boolean; byKey: Map<string, Pickable> }) {
+function durabilityColor(remaining: number): string {
+  if (remaining > 0.5) return "var(--primary)";
+  return remaining > 0.25 ? "var(--status-warning)" : "var(--destructive)";
+}
+
+function ItemSlot({
+  item,
+  held,
+  byKey,
+}: Readonly<{ item: InventoryItem | null; held?: boolean; byKey: Map<string, Pickable> }>) {
   const t = useTranslations("MapModeration");
   const custom = item?.customKey ? byKey.get(item.customKey) : undefined;
   const displayKey = item?.customKey ?? item?.key ?? "";
   return (
     <div
-      className="relative flex size-12 items-center justify-center border-2 border-black/40 bg-[#8b8b8b]"
+      className="relative flex size-12 items-center justify-center border-2 border-black/40 bg-(--minecraft-ui-slot)"
       style={held ? { boxShadow: "0 0 0 2px var(--primary)" } : undefined}
       title={item ? itemTitle(item, t, custom?.label) : undefined}
     >

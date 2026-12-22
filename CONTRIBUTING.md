@@ -70,15 +70,15 @@ supply your own `.local/paper/eula.txt` containing `eula=true`. No command
 creates that file for you. To skip the fetch command, supply these JARs
 yourself in the same dedicated directory.
 
-| Path under `.local/paper` | Required file |
-| --- | --- |
-| `paper.jar` | [Paper 1.21.4 build 232](https://fill.papermc.io/v3/projects/paper/versions/1.21.4/builds/232) |
-| `plugins/Dynmap.jar` | [Dynmap 3.8](https://dynmap.us/builds/dynmap/) |
-| `plugins/packetevents.jar` | packetevents 2.13.0 |
-| `plugins/Citizens.jar` | [Citizens 2.0.37-b3760](https://ci.citizensnpcs.co/job/Citizens2/3760/) |
-| `plugins/FastAsyncWorldEdit.jar` | FastAsyncWorldEdit 2.15.4 |
-| `plugins/WorldGuard.jar` | WorldGuard 7.0.13 |
-| `plugins/LuckPerms.jar` | LuckPerms 5.5.53 |
+| Path under `.local/paper`        | Required file                                                                                  |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `paper.jar`                      | [Paper 1.21.4 build 232](https://fill.papermc.io/v3/projects/paper/versions/1.21.4/builds/232) |
+| `plugins/Dynmap.jar`             | [Dynmap 3.8](https://dynmap.us/builds/dynmap/)                                                 |
+| `plugins/packetevents.jar`       | packetevents 2.13.0                                                                            |
+| `plugins/Citizens.jar`           | [Citizens 2.0.37-b3760](https://ci.citizensnpcs.co/job/Citizens2/3760/)                        |
+| `plugins/FastAsyncWorldEdit.jar` | FastAsyncWorldEdit 2.15.4                                                                      |
+| `plugins/WorldGuard.jar`         | WorldGuard 7.0.13                                                                              |
+| `plugins/LuckPerms.jar`          | LuckPerms 5.5.53                                                                               |
 
 Check [the server hash](apps/plugin/targets.json) and the 1.21.4 section
 of [the provider manifest](apps/plugin/dependencies.yml). The other four URLs are listed
@@ -135,13 +135,13 @@ Studio for an API at `http://localhost:3000`. Set `NEXT_PUBLIC_API_URL`
 before building Studio to target a different local API. The build does
 not start a server.
 
-| To change | Start here | Check your change |
-| --- | --- | --- |
+| To change                   | Start here                                                     | Check your change                              |
+| --------------------------- | -------------------------------------------------------------- | ---------------------------------------------- |
 | API, accounts or publishing | `apps/engine/src/community` and the module that owns the route | `bun run typecheck` and `bun run build:engine` |
-| Studio views | `apps/community-panel/studio/src/features` | `bun run build:studio` |
-| Shared data shapes | `packages/shared-types/src` | `bun run build` |
-| Paper runtime | `apps/plugin` | Run the affected module’s Gradle tests |
-| Pack generation | `apps/resource-pack-compiler` | Run the compiler’s Gradle tests |
+| Studio views                | `apps/community-panel/studio/src/features`                     | `bun run build:studio`                         |
+| Shared data shapes          | `packages/shared-types/src`                                    | `bun run build`                                |
+| Paper runtime               | `apps/plugin`                                                  | Run the affected module’s Gradle tests         |
+| Pack generation             | `apps/resource-pack-compiler`                                  | Run the compiler’s Gradle tests                |
 
 For the Paper 1.21.4 distribution and pack compiler, use JDK 21 and
 the included wrapper.
@@ -184,6 +184,38 @@ Studio embeds this link at build time on the login and account pages.
 The local default points to the upstream repository. Check the link from
 a signed-out browser before sharing the installation.
 
+## Checks before you commit
+
+`bun install` turns on a pre-commit hook (it sets `core.hooksPath` to `.githooks`). If you
+installed with `--ignore-scripts`, run `git config core.hooksPath .githooks` once. On the files
+you stage, the hook runs these in order and stops at the first failure:
+
+1. an env guard that refuses any staged `.env` file except `.env.example`;
+2. gitleaks on the staged changes;
+3. Prettier;
+4. ESLint with no warnings allowed;
+5. the fast repository checks;
+6. the database-free unit tests next to the staged files.
+
+A typical commit takes a few seconds. Messages from Theatron's own rules say how to fix the problem; CODING_STANDARDS.md explains the rest. Skip the hook
+only when you must, with `git commit --no-verify`; CI runs the same checks.
+
+The hook needs [gitleaks](https://github.com/gitleaks/gitleaks#installing) on your path. Install it
+with `brew install gitleaks` on macOS, or download a release for Linux. Secrets that are false
+positives go in `.gitleaks.toml` with a reason, never a real credential.
+
+Before you open a pull request, run the whole set locally.
+
+```sh
+COMMUNITY_TEST_SERVER=postgres://postgres:postgres@127.0.0.1:5432/postgres bun run gate
+```
+
+`bun run gate` runs the format check, lint, typecheck, `knip` (unused files, exports and
+dependencies), the repository checks, the script tests, the package tests, the Studio unit tests,
+the engine tests and the Studio build, in that order. It stops at the first failure and prints how long each step took. The engine tests
+need a PostgreSQL server: set `COMMUNITY_TEST_SERVER` to a loopback URL whose user can create a
+temporary database. The gate refuses to run without it.
+
 ## Before opening a pull request
 
 Submit only work you can share under the [project license](LICENSE).
@@ -195,6 +227,10 @@ For a permission change include a case where access must be denied.
 Keep API calls outside view components. Keep database queries inside
 repositories. If a change affects stored data, include an explicit
 migration under `migrations/community` and explain the upgrade path.
+
+Run `bun run format` before committing; CI checks it with `bun run format:check`.
+To make `git blame` skip the formatting commit, run
+`git config blame.ignoreRevsFile .git-blame-ignore-revs`.
 
 Use invented accounts and server names in examples. Omit keys, cookies,
 database exports and player data from commits, screenshots and issues.

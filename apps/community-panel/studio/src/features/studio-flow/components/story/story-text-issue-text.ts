@@ -12,7 +12,6 @@ const ISSUE_KEY = {
   "story-text.boolean-unsupported": "booleanUnsupported",
 } as const satisfies Record<StoryTextIssue["code"], string>;
 
-/** Translate known issues and preserve the validator’s message for unknown codes. */
 export function useStoryTextIssueText(): (issue: StoryTextIssue) => string {
   const t = useTranslations("StoryTextIssues");
   return (issue) => {

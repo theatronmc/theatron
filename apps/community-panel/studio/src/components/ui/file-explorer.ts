@@ -1,1 +1,6 @@
-export { FileExplorer, type ExplorerDirectory, type FileExplorerLabels } from "@apeyron-engineering/shared-components/file-explorer";
+/** @public */
+export {
+  FileExplorer,
+  type ExplorerDirectory,
+  type FileExplorerLabels,
+} from "@apeyron-engineering/shared-components/file-explorer";

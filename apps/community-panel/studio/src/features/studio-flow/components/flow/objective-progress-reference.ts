@@ -19,7 +19,11 @@ export interface ObjectiveProgressInspection {
   suggestion?: { id: string; label: string };
 }
 
-export function inspectObjectiveProgress(page: FlowPageBody, node: FlowPageNode, t: ObjectiveProgressT): ObjectiveProgressInspection | undefined {
+export function inspectObjectiveProgress(
+  page: FlowPageBody,
+  node: FlowPageNode,
+  t: ObjectiveProgressT,
+): ObjectiveProgressInspection | undefined {
   if (!isGenericObjectiveNode(node.nodeType)) return undefined;
   const ref = node.config.progressRef;
   const candidates = objectiveProgressCandidates(page, node.id);
@@ -31,18 +35,24 @@ export function inspectObjectiveProgress(page: FlowPageBody, node: FlowPageNode,
   };
 }
 
-export function objectiveProgressReferenceProps(input: FlowNodeReferenceInput, progress: ObjectiveProgressInspection | undefined, resources: StoryAuthoringResource[] = [], t: ObjectiveProgressT) {
+export function objectiveProgressReferenceProps(
+  input: FlowNodeReferenceInput,
+  progress: ObjectiveProgressInspection | undefined,
+  resources: StoryAuthoringResource[] = [],
+  t: ObjectiveProgressT,
+) {
   if (input.configKey !== "progressRef" || !progress) return {};
   return {
     candidates: progress.candidates,
     suggestion: progress.suggestion,
     description: t("progressDescription", { value: "{value}", target: "{target}" }),
     issue: progress.resolution?.ok === false ? progress.resolution.message : undefined,
-    preview: progress.resolution?.ok ? `${operandLabel(progress.resolution.progress.current, resources)} → ${operandLabel(progress.resolution.progress.target, resources)}` : undefined,
+    preview: progress.resolution?.ok
+      ? `${operandLabel(progress.resolution.progress.current, resources)} → ${operandLabel(progress.resolution.progress.target, resources)}`
+      : undefined,
   };
 }
 
-/** The Variable, External Value or literal an operand names, for a brief on-card preview. */
 function operandLabel(operand: StoryOperand, resources: StoryAuthoringResource[]): string {
   if (operand.kind === "literal") return String(operand.value);
   const key = operand.kind === "variable" ? operand.variableKey : operand.externalKey;

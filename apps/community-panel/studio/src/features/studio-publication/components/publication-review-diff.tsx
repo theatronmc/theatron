@@ -4,7 +4,16 @@ import { Collapsible, NumberSubtle, Presence, SkeletonReveal } from "@apeyron-en
 import { useId, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { LucideIcon } from "lucide-react";
-import { AlertTriangle, Check, ChevronRight, PackageOpen, ExternalLink, FileText, FolderOpen, Folder } from "lucide-react";
+import {
+  AlertTriangle,
+  Check,
+  ChevronRight,
+  PackageOpen,
+  ExternalLink,
+  FileText,
+  FolderOpen,
+  Folder,
+} from "lucide-react";
 import type { PublicationChange, PublicationChangeGroup } from "@apeyron-engineering/shared-types";
 import type { PublicationReviewResponse } from "@/lib/server-publication-state";
 import { DisclosurePill } from "@/components/ui/disclosure-pill";
@@ -24,7 +33,7 @@ export type PublicationCounts = {
   removed: number;
 };
 
-export function DiffPanel({ data }: { data: PublicationReviewResponse | null }) {
+export function DiffPanel({ data }: Readonly<{ data: PublicationReviewResponse | null }>) {
   const t = useTranslations("PublicationReview");
   return (
     <ReviewPanel
@@ -43,25 +52,28 @@ export function DiffPanel({ data }: { data: PublicationReviewResponse | null }) 
   );
 }
 
-function DiffBody({ data }: { data: PublicationReviewResponse }) {
+function DiffBody({ data }: Readonly<{ data: PublicationReviewResponse }>) {
   const t = useTranslations("PublicationReview");
-  return data.diff.groups.length ? (
-    <div className="space-y-3">
-      {data.diff.groups.map((group) => (
-        <ChangeGroup
-          key={group.id}
-          group={group}
-        />
-      ))}
-    </div>
-  ) : data.presentationChanged ? (
-    <EmptyState
-      icon={PackageOpen}
-      title={t("packReadyTitle")}
-      description={t("packReadyDescription")}
-      className="rounded-lg bg-surface/80 py-14"
-    />
-  ) : (
+  if (data.diff.groups.length) {
+    return (
+      <div className="space-y-3">
+        {data.diff.groups.map((group) => (
+          <ChangeGroup key={group.id} group={group} />
+        ))}
+      </div>
+    );
+  }
+  if (data.presentationChanged) {
+    return (
+      <EmptyState
+        icon={PackageOpen}
+        title={t("packReadyTitle")}
+        description={t("packReadyDescription")}
+        className="rounded-lg bg-surface/80 py-14"
+      />
+    );
+  }
+  return (
     <EmptyState
       icon={Check}
       title={t("noChangesTitle")}
@@ -87,41 +99,30 @@ function DiffRowsSkeleton() {
   );
 }
 
-export function DiffPanelSkeleton() {
-  const t = useTranslations("PublicationReview");
-  return (
-    <ReviewPanel
-      title={t("changesTitle")}
-      action={<Skeleton className="h-6 w-28 rounded-full" />}
-      className="min-w-0"
-    >
-      <DiffRowsSkeleton />
-    </ReviewPanel>
-  );
-}
-
 export function PublicationWarnings({
   data,
   serverId,
   installation,
-}: {
+}: Readonly<{
   data: PublicationReviewResponse | null;
   serverId: string;
   installation?: ExtensionInstallationView;
-}) {
+}>) {
   const t = useTranslations("PublicationReview");
   const blockers = data ? publicationBlockers(data, serverId, t) : [];
-  const notices = !data ? [] : [
-    data.capabilityPreflight?.status === "unknown"
-      ? {
-          key: "capability:unknown",
-          title: t("notices.capabilityUnknown.title"),
-          message: t("notices.capabilityUnknown.message"),
-        }
-      : null,
-    extensionRestartNotice(installation, t),
-    ...publicationAdvisoryNotices(data.advisories, t),
-  ].filter((notice) => notice !== null);
+  const notices = !data
+    ? []
+    : [
+        data.capabilityPreflight?.status === "unknown"
+          ? {
+              key: "capability:unknown",
+              title: t("notices.capabilityUnknown.title"),
+              message: t("notices.capabilityUnknown.message"),
+            }
+          : null,
+        extensionRestartNotice(installation, t),
+        ...publicationAdvisoryNotices(data.advisories, t),
+      ].filter((notice) => notice !== null);
 
   return (
     <Presence show={blockers.length > 0 || notices.length > 0}>
@@ -146,17 +147,23 @@ export function publicationBlockers(
   serverId: string,
   t: PublicationReviewT,
 ): PublicationBlocker[] {
-  const blockers: PublicationBlocker[] = groupPublicationDiagnostics(data.diagnostics).map((group) => {
-    const diagnostic = group.diagnostics[0]!;
+  const blockers: PublicationBlocker[] = groupPublicationDiagnostics(data.diagnostics).flatMap((group) => {
+    const diagnostic = group.diagnostics[0];
+    if (!diagnostic) return [];
     const grouped = group.diagnostics.length > 1;
     const address = publicationDiagnosticAddress(diagnostic);
-    return {
-      key: group.key,
-      message: grouped
-        ? t("pageProblems", { page: address.pageLabel ?? address.pageId ?? t("pageSelected"), count: group.diagnostics.length })
-        : extensionAvailabilityMessage(diagnostic, t),
-      location: publicationDiagnosticLocation(serverId, diagnostic, { pageOnly: grouped, t }),
-    };
+    return [
+      {
+        key: group.key,
+        message: grouped
+          ? t("pageProblems", {
+              page: address.pageLabel ?? address.pageId ?? t("pageSelected"),
+              count: group.diagnostics.length,
+            })
+          : extensionAvailabilityMessage(diagnostic, t),
+        location: publicationDiagnosticLocation(serverId, diagnostic, { pageOnly: grouped, t }),
+      },
+    ];
   });
   if (data.capabilityPreflight?.status === "missing_capabilities") {
     blockers.push({
@@ -175,13 +182,13 @@ export function ReviewPanel({
   action,
   children,
   className,
-}: {
+}: Readonly<{
   title: string;
   icon?: LucideIcon;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
-}) {
+}>) {
   return (
     <section className={cn("glass rounded-[28px] p-4 sm:p-5", className)}>
       <header className="mb-4 flex min-w-0 items-center justify-between gap-3">
@@ -200,7 +207,7 @@ export function ReviewPanel({
   );
 }
 
-export function Counts({ counts }: { counts: PublicationCounts }) {
+export function Counts({ counts }: Readonly<{ counts: PublicationCounts }>) {
   return (
     <div className="flex items-center gap-2">
       <Count kind="added" value={counts.added} tone="text-status-online" />
@@ -210,11 +217,7 @@ export function Counts({ counts }: { counts: PublicationCounts }) {
   );
 }
 
-export function ChangeGroup({
-  group,
-}: {
-  group: PublicationChangeGroup;
-}) {
+export function ChangeGroup({ group }: Readonly<{ group: PublicationChangeGroup }>) {
   const t = useTranslations("PublicationReview");
   const groupLabel = t.has(`groups.${group.id}`) ? t(`groups.${group.id}`) : group.label;
   const [open, setOpen] = useState(true);
@@ -243,10 +246,7 @@ export function ChangeGroup({
       <Collapsible open={open} id={bodyId}>
         <ul aria-label={groupLabel} className="ml-6 mr-2 pb-3 sm:ml-7 sm:mr-3">
           {group.changes.map((change) => (
-            <ChangeSummary
-              key={`${change.type}:${change.key}`}
-              change={change}
-            />
+            <ChangeSummary key={`${change.type}:${change.key}`} change={change} />
           ))}
         </ul>
       </Collapsible>
@@ -254,7 +254,7 @@ export function ChangeGroup({
   );
 }
 
-function BlockedNotice({ blockers }: { blockers: PublicationBlocker[] }) {
+function BlockedNotice({ blockers }: Readonly<{ blockers: PublicationBlocker[] }>) {
   const t = useTranslations("PublicationReview");
   return (
     <DisclosurePill
@@ -265,7 +265,9 @@ function BlockedNotice({ blockers }: { blockers: PublicationBlocker[] }) {
         <span className="flex items-center gap-2">
           <AlertTriangle aria-hidden className="size-4" />
           {t("blocked")}
-          {blockers.length > 1 ? <span className="font-normal opacity-70">{t("problemCount", { count: blockers.length })}</span> : null}
+          {blockers.length > 1 ? (
+            <span className="font-normal opacity-70">{t("problemCount", { count: blockers.length })}</span>
+          ) : null}
         </span>
       }
     >
@@ -290,7 +292,7 @@ function BlockedNotice({ blockers }: { blockers: PublicationBlocker[] }) {
   );
 }
 
-function Notice({ title, message }: { title: string; message: string }) {
+function Notice({ title, message }: Readonly<{ title: string; message: string }>) {
   return (
     <div className="bg-surface/80 text-muted-foreground rounded-md p-4 text-sm">
       <p className="flex items-center gap-2 font-medium">
@@ -324,15 +326,14 @@ interface PublicationDiagnosticGroup {
   diagnostics: PublicationDiagnostic[];
 }
 
-export function groupPublicationDiagnostics(
-  diagnostics: PublicationDiagnostic[],
-): PublicationDiagnosticGroup[] {
+export function groupPublicationDiagnostics(diagnostics: PublicationDiagnostic[]): PublicationDiagnosticGroup[] {
   const grouped = new Map<string, PublicationDiagnosticGroup>();
   diagnostics.forEach((diagnostic, index) => {
     const pageId = publicationDiagnosticAddress(diagnostic).pageId;
-    const key = pageId && !isExtensionAvailabilityDiagnostic(diagnostic.code)
-      ? `page:${pageId}`
-      : `diagnostic:${diagnostic.code}:${diagnostic.path}:${index}`;
+    const key =
+      pageId && !isExtensionAvailabilityDiagnostic(diagnostic.code)
+        ? `page:${pageId}`
+        : `diagnostic:${diagnostic.code}:${diagnostic.path}:${index}`;
     const current = grouped.get(key);
     if (current) current.diagnostics.push(diagnostic);
     else grouped.set(key, { key, pageId, diagnostics: [diagnostic] });
@@ -340,33 +341,32 @@ export function groupPublicationDiagnostics(
   return [...grouped.values()];
 }
 
-function publicationDiagnosticAddress(
-  diagnostic: PublicationDiagnostic,
-): PublicationDiagnosticAddress {
+function publicationDiagnosticAddress(diagnostic: PublicationDiagnostic): PublicationDiagnosticAddress {
   const details = diagnostic.details ?? {};
   const path = diagnostic.path.split(".");
   const pageIndex = path.indexOf("pages");
   const nodeIndex = path.indexOf("nodes");
   const owner = detailRecord(details, "owner");
   return {
-    pageId: stringDetail(details, "sourcePageId")
-      ?? stringDetail(details, "pageId")
-      ?? (pageIndex >= 0 ? path[pageIndex + 1] : undefined),
-    pageLabel: stringDetail(details, "sourcePageLabel")
-      ?? stringDetail(details, "pageLabel"),
-    nodeId: stringDetail(details, "sourceNodeId")
-      ?? stringDetail(details, "nodeId")
-      ?? (nodeIndex >= 0 ? path[nodeIndex + 1] : undefined),
-    nodeLabel: stringDetail(details, "sourceNodeLabel")
-      ?? stringDetail(details, "nodeLabel")
-      ?? stringDetail(details, "ownerLabel"),
-    ownerLabel: stringDetail(details, "resourceLabel")
-      ?? stringDetail(details, "entityLabel")
-      ?? stringDetail(owner, "label")
-      ?? stringDetail(owner, "key"),
-    field: stringDetail(details, "configKey")
-      ?? stringDetail(details, "field")
-      ?? diagnosticField(path, nodeIndex),
+    pageId:
+      stringDetail(details, "sourcePageId") ??
+      stringDetail(details, "pageId") ??
+      (pageIndex >= 0 ? path[pageIndex + 1] : undefined),
+    pageLabel: stringDetail(details, "sourcePageLabel") ?? stringDetail(details, "pageLabel"),
+    nodeId:
+      stringDetail(details, "sourceNodeId") ??
+      stringDetail(details, "nodeId") ??
+      (nodeIndex >= 0 ? path[nodeIndex + 1] : undefined),
+    nodeLabel:
+      stringDetail(details, "sourceNodeLabel") ??
+      stringDetail(details, "nodeLabel") ??
+      stringDetail(details, "ownerLabel"),
+    ownerLabel:
+      stringDetail(details, "resourceLabel") ??
+      stringDetail(details, "entityLabel") ??
+      stringDetail(owner, "label") ??
+      stringDetail(owner, "key"),
+    field: stringDetail(details, "configKey") ?? stringDetail(details, "field") ?? diagnosticField(path, nodeIndex),
   };
 }
 
@@ -381,48 +381,29 @@ export function publicationDiagnosticLocation(
 
   if (!pageId && !nodeId && !ownerLabel && !diagnostic.path) return null;
 
+  const pageNodeId = options.pageOnly ? undefined : nodeId;
+  const flowBookLocation = diagnostic.code.startsWith("flow-book") ? t("location.flowBook") : null;
   const locationParts = [
     ownerLabel ? t("location.resource", { name: ownerLabel }) : null,
-    pageId || pageLabel
-      ? t("location.flowBookPage", { name: pageLabel ?? pageId ?? "" })
-      : diagnostic.code.startsWith("flow-book")
-        ? t("location.flowBook")
-        : null,
-    !options.pageOnly && (nodeId || nodeLabel)
-      ? t("location.node", { name: nodeLabel ?? nodeId ?? "" })
-      : null,
+    pageId || pageLabel ? t("location.flowBookPage", { name: pageLabel ?? pageId ?? "" }) : flowBookLocation,
+    !options.pageOnly && (nodeId || nodeLabel) ? t("location.node", { name: nodeLabel ?? nodeId ?? "" }) : null,
     !options.pageOnly && field ? t("location.field", { name: field }) : null,
   ].filter((part): part is string => !!part);
 
   return {
     label: locationParts.join(" · ") || diagnostic.path,
-    href: pageId
-      ? flowBookNodeHref(
-          `/workspace/servers/${serverId}/studio/flow`,
-          pageId,
-          null,
-          options.pageOnly ? undefined : nodeId,
-        )
-      : undefined,
+    href: pageId ? flowBookNodeHref(`/workspace/servers/${serverId}/studio/flow`, pageId, null, pageNodeId) : undefined,
   };
 }
 
-function stringDetail(
-  details: Record<string, unknown> | undefined,
-  key: string,
-): string | undefined {
+function stringDetail(details: Record<string, unknown> | undefined, key: string): string | undefined {
   const value = details?.[key];
   return typeof value === "string" && value.trim() ? value : undefined;
 }
 
-function detailRecord(
-  details: Record<string, unknown>,
-  key: string,
-): Record<string, unknown> | undefined {
+function detailRecord(details: Record<string, unknown>, key: string): Record<string, unknown> | undefined {
   const value = details[key];
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : undefined;
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
 }
 
 function diagnosticField(path: string[], nodeIndex: number): string | undefined {
@@ -431,44 +412,69 @@ function diagnosticField(path: string[], nodeIndex: number): string | undefined 
   return field.length ? field.join(".") : undefined;
 }
 
-function ChangeSummary({
-  change,
-}: {
-  change: PublicationChange;
-}) {
+function ChangeSummary({ change }: Readonly<{ change: PublicationChange }>) {
   const t = useTranslations("PublicationReview");
-  const categoryKey = `categories.${change.category.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+  const categoryKey = `categories.${change.category
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "")}`;
   const categoryText = t.has(categoryKey as never) ? t(categoryKey as never) : change.category;
   const [open, setOpen] = useState(true);
   const childrenId = useId();
-  const hasChildren = change.category !== "Page" && !!change.children?.length;
+  const children = change.category === "Page" ? [] : (change.children ?? []);
+  const hasChildren = children.length > 0;
   const tone = changeTone(change.type);
   const counts = publicationChangeCounts(change);
-  const Icon = hasChildren ? open ? FolderOpen : Folder : FileText;
-  const content = <>
-    <span className="flex size-5 shrink-0 items-center justify-center">
-      {hasChildren ? <ChevronRight aria-hidden className={cn("size-3.5 transition-transform", open && "rotate-90")} /> : <span className={cn("size-1.5 rounded-full", tone.dot)} />}
-    </span>
-    <Icon aria-hidden className={cn("size-4 shrink-0", tone.text)} />
-    <span className="min-w-0 flex-1">
-      <span className="block truncate text-sm font-medium" title={change.label}>{change.label}</span>
-      {change.category !== change.label ? <span className="text-muted-foreground block truncate text-xs">{categoryText}</span> : null}
-    </span>
-    <Counts counts={counts} />
-  </>;
-  const rowClass = "relative flex min-h-14 w-full min-w-0 items-center gap-2 rounded-xs px-2 py-2 text-left transition-colors hover:bg-surface-raised/60 sm:gap-3";
+  const FolderIcon = open ? FolderOpen : Folder;
+  const Icon = hasChildren ? FolderIcon : FileText;
+  const content = (
+    <>
+      <span className="flex size-5 shrink-0 items-center justify-center">
+        {hasChildren ? (
+          <ChevronRight aria-hidden className={cn("size-3.5 transition-transform", open && "rotate-90")} />
+        ) : (
+          <span className={cn("size-1.5 rounded-full", tone.dot)} />
+        )}
+      </span>
+      <Icon aria-hidden className={cn("size-4 shrink-0", tone.text)} />
+      <span className="min-w-0 flex-1">
+        <span className="block truncate text-sm font-medium" title={change.label}>
+          {change.label}
+        </span>
+        {change.category !== change.label ? (
+          <span className="text-muted-foreground block truncate text-xs">{categoryText}</span>
+        ) : null}
+      </span>
+      <Counts counts={counts} />
+    </>
+  );
+  const rowClass =
+    "relative flex min-h-14 w-full min-w-0 items-center gap-2 rounded-xs px-2 py-2 text-left transition-colors hover:bg-surface-raised/60 sm:gap-3";
 
   return (
     <li className="relative min-w-0 pl-4 before:absolute before:bottom-0 before:left-0 before:top-0 before:border-l before:border-border last:before:bottom-auto last:before:h-7 after:absolute after:left-0 after:top-7 after:w-4 after:border-t after:border-border sm:pl-5 sm:after:w-5">
-      {hasChildren ? <button type="button" aria-label={change.label} aria-expanded={open} aria-controls={childrenId} onClick={() => setOpen(!open)} className={cn(rowClass, "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring")}>{content}</button> : <div className={rowClass}>{content}</div>}
+      {hasChildren ? (
+        <button
+          type="button"
+          aria-label={change.label}
+          aria-expanded={open}
+          aria-controls={childrenId}
+          onClick={() => setOpen(!open)}
+          className={cn(
+            rowClass,
+            "cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+          )}
+        >
+          {content}
+        </button>
+      ) : (
+        <div className={rowClass}>{content}</div>
+      )}
       {hasChildren ? (
         <Collapsible open={open}>
           <ul id={childrenId} aria-label={change.label} className="ml-4">
-            {change.children!.map((child) => (
-              <ChangeSummary
-                key={`${child.type}:${child.key}`}
-                change={child}
-              />
+            {children.map((child) => (
+              <ChangeSummary key={`${child.type}:${child.key}`} change={child} />
             ))}
           </ul>
         </Collapsible>
@@ -512,13 +518,27 @@ function slugId(value: string) {
   return value.replace(/[^a-zA-Z0-9_-]+/g, "-");
 }
 
-function Count({ value, tone, kind }: { value: number; tone: string; kind: "added" | "modified" | "removed" }) {
+function Count({
+  value,
+  tone,
+  kind,
+}: Readonly<{ value: number; tone: string; kind: "added" | "modified" | "removed" }>) {
   const t = useTranslations("PublicationReview");
   return (
-    <span
-      className={cn("bg-surface-raised rounded-full px-2.5 py-1 text-xs", tone)}
-    >
-      <strong aria-label={t(`countAria.${kind}`, { value })}><NumberSubtle value={value} /></strong>
+    <span className={cn("bg-surface-raised rounded-full px-2.5 py-1 text-xs", tone)}>
+      <strong aria-label={t(`countAria.${kind}`, { value })}>
+        <NumberSubtle value={value} />
+      </strong>
     </span>
+  );
+}
+
+/** @public */
+export function DiffPanelSkeleton() {
+  const t = useTranslations("PublicationReview");
+  return (
+    <ReviewPanel title={t("changesTitle")} action={<Skeleton className="h-6 w-28 rounded-full" />} className="min-w-0">
+      <DiffRowsSkeleton />
+    </ReviewPanel>
   );
 }

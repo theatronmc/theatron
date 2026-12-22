@@ -1,4 +1,8 @@
-import type { CompositionComponentDetail, FlowVariableDetail, FlowVariableSummary } from "@apeyron-engineering/shared-types";
+import type {
+  CompositionComponentDetail,
+  FlowVariableDetail,
+  FlowVariableSummary,
+} from "@apeyron-engineering/shared-types";
 import { useTranslations } from "next-intl";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -31,7 +35,7 @@ export function VariableInspector({
   onResetState,
   resetStateUnavailableReason = null,
   onReloadDetail,
-}: {
+}: Readonly<{
   serverId: string;
   title: string;
   variable?: CompositionComponentDetail | FlowVariableSummary | null;
@@ -50,14 +54,12 @@ export function VariableInspector({
   onResetState?: () => void;
   resetStateUnavailableReason?: string | null;
   onReloadDetail?: () => void;
-}) {
+}>) {
   const t = useTranslations("FlowVariables");
   return (
     <aside
       className="bg-surface/80 flex h-full w-full flex-col gap-5 overflow-y-auto p-5"
-      aria-label={
-        creating ? t("inspector.createLabel") : t("inspector.editLabel", { title })
-      }
+      aria-label={creating ? t("inspector.createLabel") : t("inspector.editLabel", { title })}
     >
       <InspectorHeader
         title={creating ? t("inspector.newTitle") : title}
@@ -67,33 +69,16 @@ export function VariableInspector({
             : t("inspector.eyebrowVariable")
         }
         icon={
-          creating ? (
-            <Plus className="size-4" aria-hidden />
-          ) : (
-            <VariableIcon type={String(variable?.body.type ?? "")} />
-          )
+          creating ? <Plus className="size-4" aria-hidden /> : <VariableIcon type={String(variable?.body.type ?? "")} />
         }
         external={(draft?.kind ?? variable?.kind) === "external-value"}
         onClose={onClose}
         onDelete={!creating ? onDelete : undefined}
-        deleteDisabled={
-          busy ||
-          !variable ||
-          !detail ||
-          hasGeneratedOrigin(variable.authoringMetadata)
-        }
-        deleteLabel={
-          variable
-            ? t("inspector.deleteLabel", { label: variable.label })
-            : t("inspector.deleteFallback")
-        }
+        deleteDisabled={busy || !variable || !detail || hasGeneratedOrigin(variable.authoringMetadata)}
+        deleteLabel={variable ? t("inspector.deleteLabel", { label: variable.label }) : t("inspector.deleteFallback")}
         onResetState={!creating ? onResetState : undefined}
         resetStateDisabled={busy || !variable || !!resetStateUnavailableReason}
-        resetStateLabel={
-          variable
-            ? t("inspector.resetLabel", { label: variable.label })
-            : t("inspector.resetFallback")
-        }
+        resetStateLabel={variable ? t("inspector.resetLabel", { label: variable.label }) : t("inspector.resetFallback")}
         resetStateTitle={resetStateUnavailableReason ?? undefined}
       />
       <div className="space-y-5">
@@ -114,15 +99,11 @@ export function VariableInspector({
           </div>
         ) : null}
         {detailLoading && !draft ? (
-          <p className="text-muted-foreground py-8 text-sm">
-            {t("inspector.loadingDetails")}
-          </p>
+          <p className="text-muted-foreground py-8 text-sm">{t("inspector.loadingDetails")}</p>
         ) : null}
         {detailError && !draft ? (
           <div role="alert" className="space-y-3 py-4 text-sm">
-            <p className="text-destructive-text">
-              {t("inspector.loadFailed")}
-            </p>
+            <p className="text-destructive-text">{t("inspector.loadFailed")}</p>
             <Button variant="outline" size="sm" onClick={onReloadDetail}>
               {t("inspector.tryAgain")}
             </Button>
@@ -130,27 +111,44 @@ export function VariableInspector({
         ) : null}
         {draft ? (
           <>
-            {creating ? <label className="mb-5 grid gap-2 text-xs font-medium">
-              <span>{t("sources.label")}</span>
-              <FlowSelect
-                ariaLabel={t("sources.label")}
-                value={draft.kind}
-                disabled={busy}
-                options={[
-                  { value: "variable", label: t("sources.variable") },
-                  { value: "external-value", label: t("sources.external") },
-                ]}
-                onValueChange={(kind) => onDraftChange(kind === "external-value"
-                  ? { label: draft.label, kind, body: { type: draft.body.type === "enum" ? "boolean" : draft.body.type, scope: draft.body.scope, publicAlias: "pending", papiToken: "" } }
-                  : { label: draft.label, kind: "variable", body: defaultStoryVariableBody(draft.body.type, draft.body.scope) })}
-              />
-            </label> : null}
+            {creating ? (
+              <label className="mb-5 grid gap-2 text-xs font-medium">
+                <span>{t("sources.label")}</span>
+                <FlowSelect
+                  ariaLabel={t("sources.label")}
+                  value={draft.kind}
+                  disabled={busy}
+                  options={[
+                    { value: "variable", label: t("sources.variable") },
+                    { value: "external-value", label: t("sources.external") },
+                  ]}
+                  onValueChange={(kind) =>
+                    onDraftChange(
+                      kind === "external-value"
+                        ? {
+                            label: draft.label,
+                            kind,
+                            body: {
+                              type: draft.body.type === "enum" ? "boolean" : draft.body.type,
+                              scope: draft.body.scope,
+                              publicAlias: "pending",
+                              papiToken: "",
+                            },
+                          }
+                        : {
+                            label: draft.label,
+                            kind: "variable",
+                            body: defaultStoryVariableBody(draft.body.type, draft.body.scope),
+                          },
+                    )
+                  }
+                />
+              </label>
+            ) : null}
             <VariableForm
               draft={draft}
               creating={creating}
-              generated={
-                !!variable && hasGeneratedOrigin(variable.authoringMetadata)
-              }
+              generated={!!variable && hasGeneratedOrigin(variable.authoringMetadata)}
               busy={busy}
               dirty={dirty}
               onChange={onDraftChange}

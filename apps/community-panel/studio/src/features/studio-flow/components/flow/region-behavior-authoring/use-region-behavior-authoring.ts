@@ -1,19 +1,9 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
-import type {
-  ModuleDescriptor,
-  PlacementDetail,
-  ServerCompositionSummary,
-} from "@apeyron-engineering/shared-types";
+import type { ModuleDescriptor, PlacementDetail, ServerCompositionSummary } from "@apeyron-engineering/shared-types";
 import {
   useCompositionPlacements,
   useEnsureServerComposition,
@@ -21,6 +11,7 @@ import {
   useServerComposition,
 } from "@/features/authoring-kernel/public";
 import { ApiError } from "@/lib/api-transport";
+import { useLatest } from "@/hooks/use-latest";
 import { queryKeys } from "@/lib/query-keys";
 import {
   RegionBehaviorConflictError,
@@ -93,9 +84,7 @@ export function regionBehaviorSaveError(error: unknown, t: RegionBehaviorT): unk
 }
 
 export function regionBehaviorAuthoringSaveError(error: unknown): unknown {
-  return error instanceof RegionBehaviorConflictError
-    ? new ApiError(409, error.message)
-    : error;
+  return error instanceof RegionBehaviorConflictError ? new ApiError(409, error.message) : error;
 }
 
 function requireReadySnapshot(
@@ -150,14 +139,10 @@ export function createRegionBehaviorHookCoordinator(
   let synchronizedProjection: RegionBehaviorProjectionSource | null = null;
   let loadedSelectionKey: string | null = null;
 
-  const selectionKey = (
-    compositionId: string,
-    discoveredWorldCount: number,
-  ) => `${compositionId}\u0000${discoveredWorldCount}`;
+  const selectionKey = (compositionId: string, discoveredWorldCount: number) =>
+    `${compositionId}\u0000${discoveredWorldCount}`;
 
-  const projectionSource = (
-    source: RegionBehaviorHookReconcileInput,
-  ): RegionBehaviorProjectionSource | null => {
+  const projectionSource = (source: RegionBehaviorHookReconcileInput): RegionBehaviorProjectionSource | null => {
     const composition = source.composition.data;
     const placements = source.placements.data;
     return composition && placements !== undefined
@@ -169,20 +154,15 @@ export function createRegionBehaviorHookCoordinator(
       : null;
   };
 
-  const sameProjection = (
-    left: RegionBehaviorProjectionSource | null,
-    right: RegionBehaviorProjectionSource,
-  ) => !!left &&
+  const sameProjection = (left: RegionBehaviorProjectionSource | null, right: RegionBehaviorProjectionSource) =>
+    !!left &&
     left.compositionId === right.compositionId &&
     left.discoveredWorldCount === right.discoveredWorldCount &&
     left.placements === right.placements;
 
   const rememberPlacements = (
     placements: PlacementDetail[],
-    source: Pick<
-      RegionBehaviorProjectionSource,
-      "compositionId" | "discoveredWorldCount"
-    >,
+    source: Pick<RegionBehaviorProjectionSource, "compositionId" | "discoveredWorldCount">,
   ) => {
     latest = {
       ...latest,
@@ -203,27 +183,24 @@ export function createRegionBehaviorHookCoordinator(
       if (!composition || placements === undefined) {
         throw new Error(t("session.compositionNotReady"));
       }
-      loadedSelectionKey = selectionKey(
-        composition.id,
-        latest.discoveredWorldCount,
+      loadedSelectionKey = selectionKey(composition.id, latest.discoveredWorldCount);
+      return regionBehaviorSnapshotFromPlacements(
+        {
+          compositionId: composition.id,
+          placements,
+          regionHandle: input.scope.regionHandle,
+          worldKey: input.scope.worldKey,
+          discoveredWorldCount: latest.discoveredWorldCount,
+        },
+        t,
       );
-      return regionBehaviorSnapshotFromPlacements({
-        compositionId: composition.id,
-        placements,
-        regionHandle: input.scope.regionHandle,
-        worldKey: input.scope.worldKey,
-        discoveredWorldCount: latest.discoveredWorldCount,
-      }, t);
     },
     save: async (snapshot, draft) => {
       const discoveredWorldCount = latest.discoveredWorldCount;
       const currentCompositionId = latest.composition.data?.id;
       if (
         !currentCompositionId ||
-        loadedSelectionKey !== selectionKey(
-          currentCompositionId,
-          discoveredWorldCount,
-        ) ||
+        loadedSelectionKey !== selectionKey(currentCompositionId, discoveredWorldCount) ||
         snapshot.compositionId !== currentCompositionId
       ) {
         throw new RegionBehaviorConflictError(t("session.selectionChanged"));
@@ -235,13 +212,19 @@ export function createRegionBehaviorHookCoordinator(
           compositionId: snapshot.compositionId,
           discoveredWorldCount,
         });
-        return requireReadySnapshot(regionBehaviorSnapshotFromPlacements({
-          compositionId: snapshot.compositionId,
-          placements,
-          regionHandle: input.scope.regionHandle,
-          worldKey: input.scope.worldKey,
-          discoveredWorldCount,
-        }, t), t);
+        return requireReadySnapshot(
+          regionBehaviorSnapshotFromPlacements(
+            {
+              compositionId: snapshot.compositionId,
+              placements,
+              regionHandle: input.scope.regionHandle,
+              worldKey: input.scope.worldKey,
+              discoveredWorldCount,
+            },
+            t,
+          ),
+          t,
+        );
       } catch (error) {
         throw regionBehaviorSaveError(error, t);
       }
@@ -250,9 +233,7 @@ export function createRegionBehaviorHookCoordinator(
   const session = createRegionBehaviorSession({ adapter, descriptors, t });
   const canReplaceSessionState = () => {
     const state = session.getState();
-    return state.status !== "ready" || (
-      !state.dirty && !state.saving && !state.conflict
-    );
+    return state.status !== "ready" || (!state.dirty && !state.saving && !state.conflict);
   };
   const publishLoadError = (error: unknown) => {
     if (initialLoadStarted && !canReplaceSessionState()) return;
@@ -298,7 +279,8 @@ export function createRegionBehaviorHookCoordinator(
       if (next.composition.data === null) {
         if (ensureFailed) return;
         if (!ensureInFlight) {
-          ensureInFlight = input.ensureComposition(input.scope.serverId)
+          ensureInFlight = input
+            .ensureComposition(input.scope.serverId)
             .then(() => undefined)
             .catch((error: unknown) => {
               ensureFailed = true;
@@ -324,10 +306,7 @@ export function createRegionBehaviorHookCoordinator(
       if (!nextProjection) return;
 
       if (initialLoadStarted) {
-        if (
-          sameProjection(synchronizedProjection, nextProjection) ||
-          !canReplaceSessionState()
-        ) return;
+        if (sameProjection(synchronizedProjection, nextProjection) || !canReplaceSessionState()) return;
         synchronizedProjection = nextProjection;
         await session.reload();
         return;
@@ -340,6 +319,41 @@ export function createRegionBehaviorHookCoordinator(
   };
 }
 
+function useCoordinatorForScope(
+  scope: RegionBehaviorHookCoordinatorInput["scope"],
+  descriptors: ModuleDescriptor[],
+): RegionBehaviorHookCoordinator {
+  const ensureComposition = useEnsureServerComposition();
+  const saveCompositionUnit = useSaveCompositionUnit();
+  const queryClient = useQueryClient();
+  const translator = useTranslations("FlowRegionBehaviors");
+  const translatorRef = useLatest(translator);
+  const t = useMemo(
+    () => ((...args: Parameters<RegionBehaviorT>) => translatorRef.current(...args)) as RegionBehaviorT,
+    [translatorRef],
+  );
+  const operations = useLatest({
+    ensureComposition: ensureComposition.mutateAsync,
+    saveUnit: saveCompositionUnit.mutateAsync,
+    queryClient,
+  });
+  const latestDescriptors = useLatest(descriptors);
+  const { serverId, worldKey, regionHandle } = scope;
+  return useMemo(
+    () =>
+      createRegionBehaviorHookCoordinator({
+        scope: { serverId, worldKey, regionHandle },
+        descriptors: latestDescriptors.current,
+        t,
+        ensureComposition: (id) => operations.current.ensureComposition(id),
+        saveUnit: (saveInput) => operations.current.saveUnit(saveInput),
+        fetchPlacements: (capturedCompositionId) =>
+          refetchRegionBehaviorPlacements(operations.current.queryClient, capturedCompositionId, t),
+      }),
+    [regionHandle, serverId, worldKey, t, operations, latestDescriptors],
+  );
+}
+
 export function useRegionBehaviorAuthoring(input: {
   enabled: boolean;
   serverId: string;
@@ -348,58 +362,16 @@ export function useRegionBehaviorAuthoring(input: {
   discoveredWorldCount: number;
   descriptors: ModuleDescriptor[];
 }): RegionBehaviorAuthoring {
-  const compositionQuery = useServerComposition(
-    input.enabled ? input.serverId : undefined,
-  );
-  const ensureComposition = useEnsureServerComposition();
+  const compositionQuery = useServerComposition(input.enabled ? input.serverId : undefined);
   const compositionId = input.enabled ? compositionQuery.data?.id : undefined;
   const placementsQuery = useCompositionPlacements(compositionId);
-  const saveCompositionUnit = useSaveCompositionUnit();
-  const queryClient = useQueryClient();
-  const translator = useTranslations("FlowRegionBehaviors");
-  // Read translations via a ref so language changes keep the current session draft.
-  const translatorRef = useRef(translator);
-  translatorRef.current = translator;
-  const t = useMemo(
-    () => ((...args: Parameters<RegionBehaviorT>) => translatorRef.current(...args)) as RegionBehaviorT,
-    [],
+  const coordinator = useCoordinatorForScope(
+    { serverId: input.serverId, worldKey: input.worldKey, regionHandle: input.regionHandle },
+    input.descriptors,
   );
-
-  const operations = useRef({
-    ensureComposition: ensureComposition.mutateAsync,
-    saveUnit: saveCompositionUnit.mutateAsync,
-    queryClient,
-  });
-  operations.current = {
-    ensureComposition: ensureComposition.mutateAsync,
-    saveUnit: saveCompositionUnit.mutateAsync,
-    queryClient,
-  };
-
-  const coordinator = useMemo(() => createRegionBehaviorHookCoordinator({
-    scope: {
-      serverId: input.serverId,
-      worldKey: input.worldKey,
-      regionHandle: input.regionHandle,
-    },
-    descriptors: input.descriptors,
-    t,
-    ensureComposition: (serverId) => operations.current.ensureComposition(serverId),
-    saveUnit: (saveInput) => operations.current.saveUnit(saveInput),
-    fetchPlacements: (capturedCompositionId) =>
-      refetchRegionBehaviorPlacements(
-        operations.current.queryClient,
-        capturedCompositionId,
-        t,
-      ),
-  }), [input.regionHandle, input.serverId, input.worldKey, t]);
   const session = coordinator.session;
 
-  const state = useSyncExternalStore(
-    session.subscribe,
-    session.getState,
-    session.getState,
-  );
+  const state = useSyncExternalStore(session.subscribe, session.getState, session.getState);
 
   useEffect(() => {
     void coordinator.reconcile({
@@ -450,36 +422,25 @@ export function useRegionBehaviorAuthoring(input: {
     (id, position) => session.moveBehavior(id, position),
     [session],
   );
-  const save = useCallback<RegionBehaviorSession["save"]>(
-    async () => {
-      try {
-        await session.save();
-      } catch (error) {
-        throw regionBehaviorAuthoringSaveError(error);
-      }
-    },
-    [session],
-  );
-  const reload = useCallback<RegionBehaviorSession["reload"]>(
-    () => coordinator.reload(),
-    [coordinator],
-  );
+  const save = useCallback<RegionBehaviorSession["save"]>(async () => {
+    try {
+      await session.save();
+    } catch (error) {
+      throw regionBehaviorAuthoringSaveError(error);
+    }
+  }, [session]);
+  const reload = useCallback<RegionBehaviorSession["reload"]>(() => coordinator.reload(), [coordinator]);
 
-  return useMemo(() => ({
-    state,
-    addBehavior,
-    updateBehavior,
-    removeBehavior,
-    moveBehavior,
-    save,
-    reload,
-  }), [
-    addBehavior,
-    moveBehavior,
-    reload,
-    removeBehavior,
-    save,
-    state,
-    updateBehavior,
-  ]);
+  return useMemo(
+    () => ({
+      state,
+      addBehavior,
+      updateBehavior,
+      removeBehavior,
+      moveBehavior,
+      save,
+      reload,
+    }),
+    [addBehavior, moveBehavior, reload, removeBehavior, save, state, updateBehavior],
+  );
 }

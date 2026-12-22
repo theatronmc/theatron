@@ -1,6 +1,9 @@
 import { useTranslations } from "next-intl";
 import { Check, ShieldCheck, Slash, X } from "lucide-react";
-import { type RegionPermissionMode, regionPolicyInheritLabel } from "@/features/studio-world/components/world-map/region-policy/policy-copy";
+import {
+  type RegionPermissionMode,
+  regionPolicyInheritLabel,
+} from "@/features/studio-world/components/world-map/region-policy/policy-copy";
 import { PolicyIconSwitch } from "@/features/studio-world/components/world-map/region-policy/policy-icon-switch";
 
 export function RegionPermissionModeSwitch({
@@ -8,12 +11,12 @@ export function RegionPermissionModeSwitch({
   value,
   parentLabel,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   value: RegionPermissionMode;
   parentLabel?: string;
   onChange: (value: RegionPermissionMode) => void;
-}) {
+}>) {
   const t = useTranslations("MapRegionPolicy");
   const options = [
     {
@@ -46,12 +49,5 @@ export function RegionPermissionModeSwitch({
     },
   ] as const;
 
-  return (
-    <PolicyIconSwitch
-      label={label}
-      value={value}
-      options={options}
-      onChange={onChange}
-    />
-  );
+  return <PolicyIconSwitch label={label} value={value} options={options} onChange={onChange} />;
 }

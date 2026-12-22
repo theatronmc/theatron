@@ -1,3 +1,5 @@
+import { compareCodeUnits } from "./code-unit-order";
+
 export type RegionPolicyState = "inherit" | "allow" | "deny";
 
 export type RegionPermissionRule =
@@ -10,14 +12,11 @@ export type RegionPermissionRule =
       minimumRank?: { trackId: string; minimumRoleId: string };
     };
 
-/** Accepted only while old drafts are being normalized. New writes use RegionPermissionRule. */
 export type RegionPermissionValue = RegionPermissionRule | RegionPolicyState;
 
-export type RegionPolicyMessage =
-  { mode: "inherit" } | { mode: "silent" } | { mode: "custom"; text: string };
+export type RegionPolicyMessage = { mode: "inherit" } | { mode: "silent" } | { mode: "custom"; text: string };
 
-export type RegionEntitySet =
-  { mode: "inherit" } | { mode: "custom"; entities: string[] };
+export type RegionEntitySet = { mode: "inherit" } | { mode: "custom"; entities: string[] };
 
 export type RegionPeriodicHealth =
   | { mode: "inherit" | "disabled" }
@@ -88,10 +87,8 @@ export const REGION_POLICY_STATE_FIELDS = [
   "receiveChat",
 ] as const;
 
-export type RegionPolicyStateField =
-  (typeof REGION_POLICY_STATE_FIELDS)[number];
+export type RegionPolicyStateField = (typeof REGION_POLICY_STATE_FIELDS)[number];
 
-/** Existing actor-controlled Region actions; this list is not a WorldGuard flag expansion. */
 export const REGION_PERMISSION_FIELDS = [
   "entry",
   "exit",
@@ -120,20 +117,14 @@ export const REGION_PERMISSION_FIELDS = [
 
 export type RegionPermissionField = (typeof REGION_PERMISSION_FIELDS)[number];
 
-const REGION_PERMISSION_FIELD_SET = new Set<RegionPolicyStateField>(
-  REGION_PERMISSION_FIELDS,
-);
+const REGION_PERMISSION_FIELD_SET = new Set<RegionPolicyStateField>(REGION_PERMISSION_FIELDS);
 
-export function isRegionPermissionField(
-  field: RegionPolicyStateField,
-): field is RegionPermissionField {
+export function isRegionPermissionField(field: RegionPolicyStateField): field is RegionPermissionField {
   return REGION_PERMISSION_FIELD_SET.has(field);
 }
 
 export type RegionPolicy = {
-  [Field in RegionPolicyStateField]: Field extends RegionPermissionField
-    ? RegionPermissionValue
-    : RegionPolicyState;
+  [Field in RegionPolicyStateField]: Field extends RegionPermissionField ? RegionPermissionValue : RegionPolicyState;
 } & Record<string, unknown> & {
     gameMode: "inherit" | "survival" | "adventure" | "creative" | "spectator";
     weather: "inherit" | "clear" | "rain" | "thunder";
@@ -173,21 +164,18 @@ export const DEFAULT_REGION_POLICY: RegionPolicy = {
 } as RegionPolicy;
 
 export function normalizeRegionPolicy(value: unknown): RegionPolicy {
-  const stored =
-    value && typeof value === "object" && !Array.isArray(value)
-      ? (value as Record<string, unknown>)
-      : {};
+  const stored = value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
   const normalized: RegionPolicy = {
     ...DEFAULT_REGION_POLICY,
     ...stored,
-  } as RegionPolicy;
+  };
   for (const field of REGION_POLICY_STATE_FIELDS) {
     const value = stored[field];
     if (isRegionPermissionField(field)) {
       normalized[field] = normalizePermissionRule(value);
       continue;
     }
-    normalized[field] = normalizeState(value) as never;
+    normalized[field] = normalizeState(value);
   }
   for (const field of [
     "denyMessage",
@@ -199,23 +187,19 @@ export function normalizeRegionPolicy(value: unknown): RegionPolicy {
     "exitSubtitle",
   ] as const) {
     const message = stored[field];
-    normalized[field] =
-      typeof message === "string"
-        ? message.length
-          ? { mode: "custom", text: message }
-          : { mode: "silent" }
-        : message === null
-          ? { mode: "inherit" }
-          : message && typeof message === "object" && !Array.isArray(message)
-            ? (message as RegionPolicyMessage)
-            : { mode: "inherit" };
+    normalized[field] = normalizeStoredMessage(message);
   }
   return normalized;
 }
 
-export function regionPolicyHasAdditionalOverrides(
-  policy: RegionPolicy,
-): boolean {
+function normalizeStoredMessage(message: unknown): RegionPolicyMessage {
+  if (typeof message === "string") return message.length ? { mode: "custom", text: message } : { mode: "silent" };
+  if (message === null) return { mode: "inherit" };
+  if (message && typeof message === "object" && !Array.isArray(message)) return message as RegionPolicyMessage;
+  return { mode: "inherit" };
+}
+
+export function regionPolicyHasAdditionalOverrides(policy: RegionPolicy): boolean {
   return Object.entries(policy).some(([field, value]) => {
     if (["pvp", "build", "entry"].includes(field)) return false;
     if (!(field in DEFAULT_REGION_POLICY)) return true;
@@ -230,27 +214,17 @@ export function regionPolicyValidationIssues(policy: RegionPolicy): string[] {
   const issues: string[] = [];
   for (const field of REGION_PERMISSION_FIELDS) {
     const rule = normalizePermissionRule(policy[field]);
-    if (
-      rule.mode === "roles" &&
-      rule.roleIds.length === 0 &&
-      !rule.minimumRank
-    ) {
-      issues.push(
-        `${REGION_POLICY_LABELS[field] ?? field}: select at least one role.`,
-      );
+    if (rule.mode === "roles" && rule.roleIds.length === 0 && !rule.minimumRank) {
+      issues.push(`${REGION_POLICY_LABELS[field] ?? field}: select at least one role.`);
     }
   }
   validatePeriodic(policy.periodicHealth, 10, true, "Periodic health", issues);
   validatePeriodic(policy.periodicHunger, 20, false, "Periodic hunger", issues);
   if (
     policy.denySpawn.mode === "custom" &&
-    policy.denySpawn.entities.some(
-      (entity) => !/^minecraft:[a-z0-9_./-]+$/.test(entity),
-    )
+    policy.denySpawn.entities.some((entity) => !/^minecraft:[a-z0-9_./-]+$/.test(entity))
   ) {
-    issues.push(
-      "The creature selection contains an invalid identifier.",
-    );
+    issues.push("The creature selection contains an invalid identifier.");
   }
   for (const message of [
     policy.denyMessage,
@@ -261,19 +235,14 @@ export function regionPolicyValidationIssues(policy: RegionPolicy): string[] {
     policy.exitTitle,
     policy.exitSubtitle,
   ]) {
-    if (message.mode === "custom" && !message.text.trim())
-      issues.push(
-        "A custom text cannot be empty: use Silent.",
-      );
+    if (message.mode === "custom" && !message.text.trim()) issues.push("A custom text cannot be empty: use Silent.");
     if (message.mode === "custom" && message.text.length > 240)
       issues.push("Region texts cannot exceed 240 characters.");
   }
   return [...new Set(issues)];
 }
 
-export function regionPermissionState(
-  value: RegionPermissionValue,
-): RegionPolicyState {
+export function regionPermissionState(value: RegionPermissionValue): RegionPolicyState {
   const rule = normalizePermissionRule(value);
   if (rule.mode === "inherit") return "inherit";
   if (rule.mode === "nobody") return "deny";
@@ -289,32 +258,21 @@ function normalizeState(value: unknown): RegionPolicyState {
 function normalizePermissionRule(value: unknown): RegionPermissionRule {
   if (typeof value === "string") {
     const state = normalizeState(value);
-    return state === "allow"
-      ? { mode: "everyone" }
-      : state === "deny"
-        ? { mode: "nobody" }
-        : { mode: "inherit" };
+    if (state === "allow") return { mode: "everyone" };
+    return state === "deny" ? { mode: "nobody" } : { mode: "inherit" };
   }
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return { mode: "inherit" };
   }
   const source = value as Record<string, unknown>;
-  if (
-    source.mode === "inherit" ||
-    source.mode === "everyone" ||
-    source.mode === "nobody"
-  ) {
+  if (source.mode === "inherit" || source.mode === "everyone" || source.mode === "nobody") {
     return { mode: source.mode };
   }
   if (source.mode !== "roles") return { mode: "inherit" };
   const roleIds = Array.isArray(source.roleIds)
-    ? [
-        ...new Set(
-          source.roleIds.filter(
-            (id): id is string => typeof id === "string" && id.length > 0,
-          ),
-        ),
-      ].sort()
+    ? [...new Set(source.roleIds.filter((id): id is string => typeof id === "string" && id.length > 0))].sort(
+        compareCodeUnits,
+      )
     : [];
   const rank = source.minimumRank;
   const minimumRank =
@@ -328,9 +286,7 @@ function normalizePermissionRule(value: unknown): RegionPermissionRule {
           minimumRoleId: (rank as { minimumRoleId: string }).minimumRoleId,
         }
       : undefined;
-  return minimumRank
-    ? { mode: "roles", roleIds, minimumRank }
-    : { mode: "roles", roleIds };
+  return minimumRank ? { mode: "roles", roleIds, minimumRank } : { mode: "roles", roleIds };
 }
 
 function validatePeriodic(
@@ -350,9 +306,7 @@ function validatePeriodic(
     issues.push(`${label}: enter a valid positive amount.`);
   }
   if (!Number.isInteger(effect.intervalSeconds) || effect.intervalSeconds <= 0)
-    issues.push(
-      `${label}: the interval must be a positive whole number of seconds.`,
-    );
+    issues.push(`${label}: the interval must be a positive whole number of seconds.`);
   if (
     effect.threshold < 0 ||
     effect.threshold > maximumThreshold ||

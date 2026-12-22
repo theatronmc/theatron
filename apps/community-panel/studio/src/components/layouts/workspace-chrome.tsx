@@ -13,10 +13,10 @@ export interface WorkspaceChromeSlots {
   overlays?: ReactNode;
 }
 
-export function WorkspaceChrome({ slots = {}, children }: {
-  slots?: WorkspaceChromeSlots;
-  children: ReactNode;
-}) {
+export function WorkspaceChrome({
+  slots = {},
+  children,
+}: Readonly<{ slots?: WorkspaceChromeSlots; children: ReactNode }>) {
   const { role } = useAuthorization();
   const Providers = slots.Providers;
   const frame = (
@@ -26,9 +26,5 @@ export function WorkspaceChrome({ slots = {}, children }: {
       {slots.overlays}
     </DashboardLayout>
   );
-  return (
-    <ServerSaveGuardProvider>
-      {Providers ? <Providers>{frame}</Providers> : frame}
-    </ServerSaveGuardProvider>
-  );
+  return <ServerSaveGuardProvider>{Providers ? <Providers>{frame}</Providers> : frame}</ServerSaveGuardProvider>;
 }

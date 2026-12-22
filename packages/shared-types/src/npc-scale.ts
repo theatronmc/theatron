@@ -1,4 +1,3 @@
-/** The sole authored property identity for visual and physical player NPC scale. */
 export const NPC_APPEARANCE_SCALE_PROPERTY = "theatron:npc.appearance.scale" as const;
 
 export const NPC_SCALE_MIN = 0.0625;
@@ -9,25 +8,20 @@ export interface NpcScaleValue {
   scale: number;
 }
 
-export type NpcScaleParseResult =
-  | { valid: true; value: NpcScaleValue }
-  | { valid: false; reason: "type" | "scale" };
+export type NpcScaleParseResult = { valid: true; value: NpcScaleValue } | { valid: false; reason: "type" | "scale" };
 
-/** Validates the one persisted scale member while tolerating removable legacy members. */
 export function parseNpcScale(value: unknown): NpcScaleParseResult {
   if (!isRecord(value)) return { valid: false, reason: "type" };
   if (!isNpcScale(value.scale)) return { valid: false, reason: "scale" };
   return { valid: true, value: { scale: value.scale } };
 }
 
-/** Removes legacy presentation and hitbox members from an authored scale value. */
 export function canonicalNpcScale(value: unknown): NpcScaleValue | undefined {
   if (value === undefined) return undefined;
   const parsed = parseNpcScale(value);
   return parsed.valid ? parsed.value : undefined;
 }
 
-/** Resolves the runtime value without emitting an authored override for the default. */
 export function resolveEffectiveNpcScale(value: unknown): number {
   return canonicalNpcScale(value)?.scale ?? NPC_SCALE_DEFAULT;
 }

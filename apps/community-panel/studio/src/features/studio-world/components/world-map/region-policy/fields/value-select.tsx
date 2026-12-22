@@ -11,7 +11,7 @@ export function ValueSelect({
   values,
   parentLabel,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   help?: string;
   fullRow?: boolean;
@@ -19,7 +19,7 @@ export function ValueSelect({
   values: Record<string, string>;
   parentLabel?: string;
   onChange: (value: string) => void;
-}) {
+}>) {
   const t = useTranslations("MapRegionPolicy");
   return (
     <div
@@ -35,10 +35,7 @@ export function ValueSelect({
       <Select value={value} onValueChange={onChange}>
         <SelectTrigger
           data-adaptive-width={fullRow ? "true" : undefined}
-          className={cn(
-            "w-full min-w-0 overflow-hidden",
-            fullRow && "xl:w-auto xl:min-w-48 xl:max-w-full",
-          )}
+          className={cn("w-full min-w-0 overflow-hidden", fullRow && "xl:w-auto xl:min-w-48 xl:max-w-full")}
           aria-label={label}
         >
           <SelectValue className="!block min-w-0 flex-1 overflow-hidden text-left text-ellipsis whitespace-nowrap" />

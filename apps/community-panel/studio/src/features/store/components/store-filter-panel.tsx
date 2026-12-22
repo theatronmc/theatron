@@ -2,7 +2,18 @@
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Check, ChevronDown, Clock, Coins, Euro, Infinity as InfinityIcon, Library, Tag, Wallet, type LucideIcon } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Clock,
+  Coins,
+  Euro,
+  Infinity as InfinityIcon,
+  Library,
+  Tag,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import {
   SHELF_AVAILABILITIES,
   type PriceCurrency,
@@ -12,10 +23,9 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/components/ui/utils";
-import { useStoreLabels } from "../use-store-labels";
-import { KIND_ICONS } from "./kind-glyph";
+import { useStoreLabels } from "@/hooks/use-store-labels";
+import { KIND_ICONS } from "@/components/store/kind-glyph";
 
-/** The criteria the panel shows and writes. Prices are euros as typed; the shelf asks in cents. */
 export interface ShelfFilters {
   kinds: ProductKind[];
   minPrice: string;
@@ -34,7 +44,6 @@ export const EMPTY_FILTERS: ShelfFilters = {
   hideOwned: false,
 };
 
-/** How many criteria are set: what the filter switch counts. */
 export function countFilters(filters: ShelfFilters): number {
   return (
     filters.kinds.length +
@@ -48,19 +57,25 @@ export function countFilters(filters: ShelfFilters): number {
 const CURRENCY_ICONS: Record<PriceCurrency, LucideIcon> = { EUR: Euro, COIN: Coins };
 const AVAILABILITY_ICONS: Record<ShelfAvailability, LucideIcon> = { limited: Clock, permanent: InfinityIcon };
 
-function toggle<T>(list: T[], value: T, on: boolean): T[] {
-  return on ? [...list, value] : list.filter((entry) => entry !== value);
+function withEntry<T>(list: T[], value: T): T[] {
+  return [...list, value];
 }
 
-/** The shelf's filter column. Each criterion folds (`<details>`); the two a buyer reaches for start open. */
-export function StoreFilterPanel({ kinds, currencies, filters, onChange }: {
-  /** The kinds on sale now: a criterion nothing matches is never offered, nor a choice of one. */
+function withoutEntry<T>(list: T[], value: T): T[] {
+  return list.filter((entry) => entry !== value);
+}
+
+export function StoreFilterPanel({
+  kinds,
+  currencies,
+  filters,
+  onChange,
+}: Readonly<{
   kinds: readonly ProductKind[];
-  /** The currencies the store sells in: offered only when there are two or more. */
   currencies: readonly PriceCurrency[];
   filters: ShelfFilters;
   onChange: (next: Partial<ShelfFilters>) => void;
-}) {
+}>) {
   const t = useTranslations("Store.filters");
   const labels = useStoreLabels();
   return (
@@ -82,7 +97,9 @@ export function StoreFilterPanel({ kinds, currencies, filters, onChange }: {
               label={labels.kindFilter(kind)}
               icon={KIND_ICONS[kind]}
               checked={filters.kinds.includes(kind)}
-              onChange={(on) => onChange({ kinds: toggle(filters.kinds, kind, on) })}
+              onChange={(on) =>
+                onChange({ kinds: on ? withEntry(filters.kinds, kind) : withoutEntry(filters.kinds, kind) })
+              }
             />
           ))}
         </FilterSection>
@@ -99,7 +116,9 @@ export function StoreFilterPanel({ kinds, currencies, filters, onChange }: {
             value={filters.minPrice}
             onChange={(event) => onChange({ minPrice: event.target.value })}
           />
-          <span aria-hidden className="text-muted-foreground">–</span>
+          <span aria-hidden className="text-muted-foreground">
+            –
+          </span>
           <Input
             type="number"
             inputMode="decimal"
@@ -120,7 +139,11 @@ export function StoreFilterPanel({ kinds, currencies, filters, onChange }: {
               label={labels.currency(currency)}
               icon={CURRENCY_ICONS[currency]}
               checked={filters.currencies.includes(currency)}
-              onChange={(on) => onChange({ currencies: toggle(filters.currencies, currency, on) })}
+              onChange={(on) =>
+                onChange({
+                  currencies: on ? withEntry(filters.currencies, currency) : withoutEntry(filters.currencies, currency),
+                })
+              }
             />
           ))}
         </FilterSection>
@@ -133,7 +156,6 @@ export function StoreFilterPanel({ kinds, currencies, filters, onChange }: {
             label={t(`availabilities.${value}`)}
             icon={AVAILABILITY_ICONS[value]}
             checked={filters.availability === value}
-            // One, the other or neither: ticking the one that is on clears it.
             onChange={(on) => onChange({ availability: on ? value : null })}
           />
         ))}
@@ -151,13 +173,17 @@ export function StoreFilterPanel({ kinds, currencies, filters, onChange }: {
   );
 }
 
-/** One option: the whole row lights up; the checkbox stays in the markup for its role and keyboard. */
-function OptionRow({ label, icon: Icon, checked, onChange }: {
+function OptionRow({
+  label,
+  icon: Icon,
+  checked,
+  onChange,
+}: Readonly<{
   label: string;
   icon: LucideIcon;
   checked: boolean;
   onChange: (checked: boolean) => void;
-}) {
+}>) {
   return (
     <label
       className={cn(
@@ -165,7 +191,12 @@ function OptionRow({ label, icon: Icon, checked, onChange }: {
         checked ? "bg-primary/20 text-primary font-medium" : "bg-surface-raised/50 hover:bg-surface-raised",
       )}
     >
-      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="sr-only" />
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="sr-only"
+      />
       <span
         className={cn(
           "grid size-7 shrink-0 place-items-center rounded-sm transition-colors",
@@ -180,12 +211,17 @@ function OptionRow({ label, icon: Icon, checked, onChange }: {
   );
 }
 
-function FilterSection({ title, icon: Icon, defaultOpen, children }: {
+function FilterSection({
+  title,
+  icon: Icon,
+  defaultOpen,
+  children,
+}: Readonly<{
   title: string;
   icon: LucideIcon;
   defaultOpen?: boolean;
   children: ReactNode;
-}) {
+}>) {
   return (
     <details open={defaultOpen} className="group border-border/40 border-t py-4 first-of-type:border-t-0">
       <summary className="text-label flex min-h-9 cursor-pointer list-none items-center gap-2.5 px-1 [&::-webkit-details-marker]:hidden">

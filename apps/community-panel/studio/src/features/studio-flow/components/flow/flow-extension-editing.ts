@@ -18,12 +18,7 @@ import {
 import { upstreamNodeIds } from "./flow-inspector-presentation";
 import { sameExtensionType, validateExtensionConfiguration } from "@apeyron-engineering/shared-types/extensions";
 
-/** The values of the upstream event an input can take: its type is the one the port declares. */
-export function eventValueOptions(
-  body: FlowPageBody,
-  nodeId: string,
-  port: ExtensionEntryNodePort,
-): string[] {
+export function eventValueOptions(body: FlowPageBody, nodeId: string, port: ExtensionEntryNodePort): string[] {
   if (!extensionEventInputKind(port)) return [];
   const expected = flowPortForExtensionPort(port).valueType;
   const upstream = upstreamNodeIds(body, nodeId);
@@ -32,32 +27,33 @@ export function eventValueOptions(
     const event = globalGameplayEventDescriptor(node.nodeType);
     return event ? [event] : [];
   });
-  if (triggers.some((node) => node.nodeType === EXTENSION_ENTRY_NODE_TYPE &&
-    extensionEntryNodeRole(extensionEntryNodeConfig(node.config)?.ports ?? []) === "event")) return [];
-  const event = new Map((events[0]?.contextPorts ?? [])
-    .filter((port) => port.key !== "player" && events.every((candidate) =>
-      candidate.contextPorts.some((other) => other.key === port.key && other.valueType === port.valueType)))
-    .map((port) => [port.key, port.valueType]));
+  if (
+    triggers.some(
+      (node) =>
+        node.nodeType === EXTENSION_ENTRY_NODE_TYPE &&
+        extensionEntryNodeRole(extensionEntryNodeConfig(node.config)?.ports ?? []) === "event",
+    )
+  )
+    return [];
+  const event = new Map(
+    (events[0]?.contextPorts ?? [])
+      .filter(
+        (port) =>
+          port.key !== "player" &&
+          events.every((candidate) =>
+            candidate.contextPorts.some((other) => other.key === port.key && other.valueType === port.valueType),
+          ),
+      )
+      .map((port) => [port.key, port.valueType]),
+  );
   const keys = [...event.keys()];
   const types = Object.fromEntries(event);
   return [...event]
-    .filter(
-      ([key]) =>
-        flowValueRefIssues(
-          { kind: "event", key },
-          expected,
-          undefined,
-          keys,
-          types,
-        ).length === 0,
-    )
+    .filter(([key]) => flowValueRefIssues({ kind: "event", key }, expected, undefined, keys, types).length === 0)
     .map(([key]) => key);
 }
 
-function without<Value>(
-  record: Record<string, Value>,
-  key: string | undefined,
-): Record<string, Value> {
+function without<Value>(record: Record<string, Value>, key: string | undefined): Record<string, Value> {
   const next = { ...record };
   if (key !== undefined) delete next[key];
   return next;
@@ -73,7 +69,6 @@ function withInputs(
   return config;
 }
 
-/** An input's value taken from the event, or from a typed value; `null` returns it to a typed value. */
 export function withInputSource(
   snapshot: ExtensionEntryNodeConfig,
   port: ExtensionEntryNodePort,
@@ -91,54 +86,34 @@ export function withInputSource(
   );
 }
 
-/** A node with a wire on an input gives up the value that input took from the event or a typed value. */
-export function releaseWiredInput(
-  body: FlowPageBody,
-  nodeId: string,
-  portId: string,
-): FlowPageBody {
+export function releaseWiredInput(body: FlowPageBody, nodeId: string, portId: string): FlowPageBody {
   const node = body.nodes.find((entry) => entry.id === nodeId);
   const snapshot = node?.nodeType === EXTENSION_ENTRY_NODE_TYPE && extensionEntryNodeConfig(node.config);
-  const port = snapshot ? snapshot.ports.find(
-    (candidate) =>
-      candidate.id === portId &&
-      candidate.direction === "input" &&
-      candidate.channel !== "execution",
-  ) : undefined;
+  const port = snapshot
+    ? snapshot.ports.find(
+        (candidate) => candidate.id === portId && candidate.direction === "input" && candidate.channel !== "execution",
+      )
+    : undefined;
   if (!snapshot || !port) return body;
   const config = withInputSource(snapshot, port, null);
   config.configuration = without(snapshot.configuration, port.literalField);
   return {
     ...body,
-    nodes: body.nodes.map((entry) =>
-      entry.id === nodeId ? { ...entry, config } : entry,
-    ),
+    nodes: body.nodes.map((entry) => (entry.id === nodeId ? { ...entry, config } : entry)),
   };
 }
 
-const samePort = (
-  before: ExtensionEntryNodePort,
-  after: ExtensionEntryNodePort | undefined,
-) =>
+const samePort = (before: ExtensionEntryNodePort, after: ExtensionEntryNodePort | undefined) =>
   !!after &&
   before.channel === after.channel &&
-  (before.type && after.type
-    ? sameExtensionType(before.type, after.type)
-    : before.type === after.type);
+  (before.type && after.type ? sameExtensionType(before.type, after.type) : before.type === after.type);
 
 export interface EntryUpdate {
   body: FlowPageBody;
-  /** The wires the new definition has no port for, which the update removes. */
   lostWires: FlowPageEdge[];
-  /** The settings and event values the new definition no longer takes, by name. */
   removed: string[];
 }
 
-/**
- * A node rebuilt from the server's current definition of its entry. What still fits is kept: the
- * settings the new schema accepts, the wires onto ports that keep their kind and type, and the
- * values taken from the event that the page's events still provide.
- */
 export function updateEntryNode(
   body: FlowPageBody,
   nodeId: string,
@@ -161,42 +136,28 @@ export function updateEntryNode(
   const lostWires = body.edges.filter((edge) => {
     const { sourcePort, targetPort } = edge;
     return (
-      (edge.source === nodeId && !fits(sourcePort, "output")) ||
-      (edge.target === nodeId && !fits(targetPort, "input"))
+      (edge.source === nodeId && !fits(sourcePort, "output")) || (edge.target === nodeId && !fits(targetPort, "input"))
     );
   });
   const lost = new Set(lostWires.map((edge) => edge.id));
   const edges = body.edges.filter((edge) => !lost.has(edge.id));
 
-  const nodes = new Map(
-    item.configuration.nodes.map((entry) => [entry.id, entry]),
-  );
+  const nodes = new Map(item.configuration.nodes.map((entry) => [entry.id, entry]));
   const root = nodes.get(item.configuration.root);
   const removed: string[] = [];
   const configuration = { ...fresh.configuration };
   const label = (key: string) =>
-    item.presentation.controls.find(
-      (control) => control.schema === root?.id && control.field === key,
-    )?.label ?? key;
+    item.presentation.controls.find((control) => control.schema === root?.id && control.field === key)?.label ?? key;
   for (const [key, value] of Object.entries(before.configuration)) {
-    const field =
-      root?.kind === "object"
-        ? root.fields.find((candidate) => candidate.key === key)
-        : undefined;
-    if (
-      field &&
-      validateExtensionConfiguration(item.configuration, value, field.schema)
-        .length === 0
-    )
+    const field = root?.kind === "object" ? root.fields.find((candidate) => candidate.key === key) : undefined;
+    if (field && validateExtensionConfiguration(item.configuration, value, field.schema).length === 0)
       configuration[key] = value;
     else removed.push(label(key));
   }
 
   const withConfig = (config: Record<string, unknown>) => ({
     ...body,
-    nodes: body.nodes.map((entry) =>
-      entry.id === nodeId ? { ...entry, config } : entry,
-    ),
+    nodes: body.nodes.map((entry) => (entry.id === nodeId ? { ...entry, config } : entry)),
     edges,
   });
   const inputs: Record<string, ExtensionEntryNodeInput> = {};
@@ -207,23 +168,14 @@ export function updateEntryNode(
       fits(portId, "input") &&
       isExtensionDataInput(port) &&
       (source.kind === "context" ||
-        eventValueOptions(
-          withConfig({ ...fresh, configuration }),
-          nodeId,
-          port,
-        ).includes(source.key));
+        eventValueOptions(withConfig({ ...fresh, configuration }), nodeId, port).includes(source.key));
     if (kept) inputs[portId] = source;
     else removed.push(portIn(before.ports, portId, "input")?.label ?? portId);
   }
 
-  // An input with a wire or a value from the event has no typed value beside it.
   for (const port of fresh.ports) {
-    const wired = edges.some(
-      (edge) =>
-        edge.target === nodeId && edge.targetPort === port.id,
-    );
-    if (port.literalField !== undefined && (wired || inputs[port.id]))
-      delete configuration[port.literalField];
+    const wired = edges.some((edge) => edge.target === nodeId && edge.targetPort === port.id);
+    if (port.literalField !== undefined && (wired || inputs[port.id])) delete configuration[port.literalField];
   }
   const config: Record<string, unknown> = { ...fresh, configuration };
   if (Object.keys(inputs).length) config.inputs = inputs;

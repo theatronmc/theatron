@@ -1,12 +1,20 @@
 import { z } from "zod";
 
-const required = z.string().min(1).refine(value => value.trim().length > 0);
-const url = z.string().url().refine(value => {
+const required = z
+  .string()
+  .min(1)
+  .refine((value) => value.trim().length > 0);
+const url = z.url().refine((value) => {
   if (!URL.canParse(value)) return false;
   const target = new URL(value);
-  return !target.username && !target.password && !target.hash && !target.search
-    && (target.protocol === "https:" || (target.protocol === "http:"
-      && ["127.0.0.1", "localhost", "[::1]"].includes(target.hostname)));
+  return (
+    !target.username &&
+    !target.password &&
+    !target.hash &&
+    !target.search &&
+    (target.protocol === "https:" ||
+      (target.protocol === "http:" && ["127.0.0.1", "localhost", "[::1]"].includes(target.hostname)))
+  );
 }, "Use HTTPS or HTTP loopback without embedded credentials, query or fragment.");
 
 const sources = z.object({
@@ -20,7 +28,7 @@ const sources = z.object({
   S3_FORCE_PATH_STYLE: z.enum(["true", "false"]).optional(),
   S3_DEFAULT_ACL: z.enum(["", "private"]).optional(),
   RESOURCE_PACK_S3_PUBLIC_URL_BASE: url,
-  RESOURCE_PACK_REDIS_URL: z.string().url().regex(/^rediss?:\/\//),
+  RESOURCE_PACK_REDIS_URL: z.url().regex(/^rediss?:\/\//),
 });
 
 export function checkSourceStorage(env: NodeJS.ProcessEnv) {
@@ -30,7 +38,7 @@ export function checkSourceStorage(env: NodeJS.ProcessEnv) {
 
 const worker = sources.extend({
   THEATRON_PROFILE: z.literal("community").optional(),
-  COMMUNITY_WORKER_DATABASE_URI: z.string().url().regex(/^postgres(ql)?:\/\//),
+  COMMUNITY_WORKER_DATABASE_URI: z.url().regex(/^postgres(ql)?:\/\//),
   RESOURCE_PACK_S3_BUCKET: required,
   RESOURCE_PACK_S3_ENDPOINT: url,
   RESOURCE_PACK_S3_REGION: required,

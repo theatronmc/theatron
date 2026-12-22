@@ -3,6 +3,7 @@ import { type RegionEntitySet } from "@apeyron-engineering/shared-types";
 import { MultiCombobox } from "@/components/ui/combobox";
 import { REGION_POLICY_ENTITY_OPTIONS } from "@/features/studio-world/components/world-map/region-policy-catalog";
 import { ValueSelect } from "@/features/studio-world/components/world-map/region-policy/fields/value-select";
+import { compareStrings } from "@/lib/compare-strings";
 
 export function EntitySetField({
   label,
@@ -11,14 +12,14 @@ export function EntitySetField({
   value,
   parentLabel,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   help?: string;
   fullRow?: boolean;
   value: RegionEntitySet;
   parentLabel?: string;
   onChange: (value: RegionEntitySet) => void;
-}) {
+}>) {
   const t = useTranslations("MapRegionPolicy");
   const selected = value.mode === "custom" ? value.entities : [];
   return (
@@ -30,21 +31,13 @@ export function EntitySetField({
         value={value.mode}
         parentLabel={parentLabel}
         values={{ inherit: t("mode.inherit"), custom: t("entities.custom") }}
-        onChange={(mode) =>
-          onChange(
-            mode === "custom"
-              ? { mode, entities: selected }
-              : { mode: "inherit" },
-          )
-        }
+        onChange={(mode) => onChange(mode === "custom" ? { mode, entities: selected } : { mode: "inherit" })}
       />
       {value.mode === "custom" ? (
         <MultiCombobox
           items={REGION_POLICY_ENTITY_OPTIONS}
           values={selected}
-          onValuesChange={(entities) =>
-            onChange({ mode: "custom", entities: entities.toSorted() })
-          }
+          onValuesChange={(entities) => onChange({ mode: "custom", entities: entities.toSorted(compareStrings) })}
           placeholder={t("entities.none")}
           searchPlaceholder={t("entities.search")}
           emptyMessage={t("entities.empty")}

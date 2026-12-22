@@ -7,7 +7,8 @@ export class ReportRepository {
   constructor(private readonly db: DataSource) {}
 
   async counts(at: Date): Promise<ReportCounts> {
-    const [row] = await this.db.query<ReportCounts[]>(`
+    const [row] = await this.db.query<ReportCounts[]>(
+      `
       WITH bounds AS (
         SELECT ($1::timestamptz AT TIME ZONE 'UTC')::date AS cutoff
       )
@@ -20,7 +21,9 @@ export class ReportRepository {
       FROM deployment_deliveries, bounds
       WHERE updated_at >= ((cutoff - 7)::timestamp AT TIME ZONE 'UTC')
         AND updated_at < (cutoff::timestamp AT TIME ZONE 'UTC')
-    `, [at]);
+    `,
+      [at],
+    );
     if (!row) throw new Error("Missing installation counts");
     return row;
   }

@@ -7,7 +7,7 @@ import { StatDashboard } from "@/components/ui/stat-card";
 import { FeatureCard } from "@/features/servers/components/feature-card";
 import { isComingSoon } from "@/lib/features";
 
-export function ServerDashboard({ serverId }: { serverId: string }) {
+export function ServerDashboard({ serverId }: Readonly<{ serverId: string }>) {
   const t = useTranslations("ServerOverview");
   const { data: link } = useServerLink(serverId);
   const base = `/workspace/servers/${serverId}`;

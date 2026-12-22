@@ -5,12 +5,11 @@ import { useSound } from "@apeyron-engineering/shared-components/sound-provider"
 
 export type { SegmentedOption } from "@apeyron-engineering/shared-components/segmented-control";
 
-// Sound belongs to the web shell; the skin and the keyboard model belong to the shared primitive.
 export function SegmentedControl<T extends string>({
   onValueChange,
   onItemPointerEnter,
   ...props
-}: React.ComponentProps<typeof SharedSegmentedControl<T>>) {
+}: Readonly<React.ComponentProps<typeof SharedSegmentedControl<T>>>) {
   const { play } = useSound();
   return (
     <SharedSegmentedControl

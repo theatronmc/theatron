@@ -11,13 +11,13 @@ export function PermissionRuleRow({
   permissionDraft,
   parentLabel,
   onChange,
-}: {
+}: Readonly<{
   spec: StateSpec;
   value: RegionPermissionRule;
   permissionDraft?: PermissionDraft;
   parentLabel?: string;
   onChange: (value: RegionPermissionRule) => void;
-}) {
+}>) {
   const t = useTranslations("MapRegionPolicy");
   const label = t(`field.${spec.field}`);
   const roles = permissionDraft?.roles ?? [];
@@ -27,9 +27,7 @@ export function PermissionRuleRow({
     label: role.displayName,
   }));
   const minimumRank = value.mode === "roles" ? value.minimumRank : undefined;
-  const selectedTrack = tracks.find(
-    (track) => track.id === minimumRank?.trackId,
-  );
+  const selectedTrack = tracks.find((track) => track.id === minimumRank?.trackId);
   const rankedRoles = (selectedTrack?.roleIds ?? [])
     .map((roleId) => roles.find((role) => role.id === roleId))
     .filter((role) => role !== undefined);
@@ -38,9 +36,7 @@ export function PermissionRuleRow({
     <div className="grid min-w-0 gap-3 md:grid-cols-[minmax(0,1fr)_max-content] md:items-center">
       <div className="min-w-0">
         <p className="text-sm font-medium">{label}</p>
-        {spec.help ? (
-          <p className="text-muted-foreground text-xs">{t(`help.${spec.field}` as never)}</p>
-        ) : null}
+        {spec.help ? <p className="text-muted-foreground text-xs">{t(`help.${spec.field}` as never)}</p> : null}
       </div>
       <RegionPermissionModeSwitch
         label={label}
@@ -50,7 +46,7 @@ export function PermissionRuleRow({
           if (mode === "roles") {
             onChange({ mode, roleIds: [] });
           } else {
-            onChange({ mode: mode as "inherit" | "everyone" | "nobody" });
+            onChange({ mode: mode });
           }
         }}
       />
@@ -82,20 +78,14 @@ export function PermissionRuleRow({
                     onChange({ mode: "roles", roleIds: value.roleIds });
                     return;
                   }
-                  const minimumRoleId = tracks.find(
-                    (track) => track.id === trackId,
-                  )?.roleIds[0];
-                  onChange(
-                    minimumRoleId
-                      ? { ...value, minimumRank: { trackId, minimumRoleId } }
-                      : value,
-                  );
+                  const minimumRoleId = tracks.find((track) => track.id === trackId)?.roleIds[0];
+                  onChange(minimumRoleId ? { ...value, minimumRank: { trackId, minimumRoleId } } : value);
                 }}
               />
-              {value.minimumRank ? (
+              {minimumRank ? (
                 <PermissionChoiceSwitch
                   label={t("roles.minimumRole", { field: label })}
-                  value={value.minimumRank.minimumRoleId}
+                  value={minimumRank.minimumRoleId}
                   options={rankedRoles.map((role) => ({
                     value: role.id,
                     label: role.displayName,
@@ -104,7 +94,7 @@ export function PermissionRuleRow({
                     onChange({
                       ...value,
                       minimumRank: {
-                        trackId: value.minimumRank!.trackId,
+                        trackId: minimumRank.trackId,
                         minimumRoleId,
                       },
                     })

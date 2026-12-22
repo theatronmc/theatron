@@ -1,0 +1,10 @@
+[
+  {
+    "path": "apps/community-panel/studio/src/lib/minecraft-colors.ts",
+    "reason": "The sixteen Minecraft chat colors as hex. They are game data that the editors save and the server renders, so a themed shade would show the wrong color in game. Every other file reads them from here."
+  },
+  {
+    "path": "apps/community-panel/studio/src/features/servers/components/server-identity.tsx",
+    "reason": "A server's mark is one shade of green computed from its id, so each server keeps a stable identity. The lightness and hue bands are fixed in the file, so the shade stays readable. It is identity data, not a palette choice."
+  }
+]

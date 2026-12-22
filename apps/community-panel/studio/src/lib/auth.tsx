@@ -13,8 +13,14 @@ async function currentSession(): Promise<Session> {
   const request = { onUnauthorized: "throw" } as const;
   const { sub, email, role } = await apiFetch<{ sub: string; email: string; role: string }>("/auth/me", {}, request);
   const { items } = await apiFetch<{ items: TenantSummary[] }>("/api/tenants", {}, request);
-  if (items.length !== 1 || items[0].active === false) throw new Error("No local workspace");
+  const [workspace] = items;
+  if (items.length !== 1 || !workspace || workspace.active === false) throw new Error("No local workspace");
   return { user: { id: sub, email, role }, tenants: items };
+}
+
+function sessionStatus(session: Session | null | undefined) {
+  if (session === undefined) return "loading";
+  return session ? "authenticated" : "anonymous";
 }
 
 function useSession() {
@@ -27,18 +33,29 @@ function useSession() {
       return;
     }
     void currentSession().then(
-      (current) => { if (active) setSession(current); },
-      () => { if (active) setSession(null); },
+      (current) => {
+        if (active) setSession(current);
+      },
+      () => {
+        if (active) setSession(null);
+      },
     );
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
   return {
-    status: session === undefined ? "loading" : session ? "authenticated" : "anonymous",
+    status: sessionStatus(session),
     user: session?.user ?? null,
     tenants: session?.tenants ?? [],
-    activeTenant: session?.tenants[0].id ?? null,
+    activeTenant: session?.tenants[0]?.id ?? null,
     async login(email: string, password: string) {
-      await apiRequest("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }, { onUnauthorized: "throw" }, true);
+      await apiRequest(
+        "/auth/login",
+        { method: "POST", body: JSON.stringify({ email, password }) },
+        { onUnauthorized: "throw" },
+        true,
+      );
       setSession(await currentSession());
     },
     async logout() {
@@ -49,7 +66,7 @@ function useSession() {
 }
 
 const Auth = createContext<ReturnType<typeof useSession> | null>(null);
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   const session = useSession();
   return <Auth.Provider value={session}>{children}</Auth.Provider>;
 }

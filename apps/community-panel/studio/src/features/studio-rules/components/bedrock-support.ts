@@ -14,7 +14,6 @@ export interface BedrockStatusView {
   detail?: string;
 }
 
-/** Listening is reported by the server, without a public reachability check. */
 export function describeBedrockStatus(input: {
   plan: BedrockPlanStatus | undefined;
   linkStatus: ServerLinkStatus | undefined;
@@ -57,7 +56,8 @@ export function describeBedrockStatus(input: {
   if (runtime.listeningPort !== undefined) parts.push(t("status.port", { port: String(runtime.listeningPort) }));
   const versions = bedrockVersionRange(runtime.bedrockVersions);
   if (versions) parts.push(t("status.versions", { versions }));
-  if (plan?.state === "ready" && runtime.setId === plan.set.setId) parts.push(t("status.set", { seq: String(plan.set.seq) }));
+  if (plan?.state === "ready" && runtime.setId === plan.set.setId)
+    parts.push(t("status.set", { seq: String(plan.set.seq) }));
   return {
     tone: "ok",
     title: t("status.active"),
@@ -65,7 +65,11 @@ export function describeBedrockStatus(input: {
   };
 }
 
-export function describeBedrockCustomItems(runtime: BedrockRuntimeStatus | undefined, pack: ResourcePackBedrockOutcome | null, t: BedrockSupportT): string[] {
+export function describeBedrockCustomItems(
+  runtime: BedrockRuntimeStatus | undefined,
+  pack: ResourcePackBedrockOutcome | null,
+  t: BedrockSupportT,
+): string[] {
   const items = runtime?.customItems;
   return [
     ...(pack ? [packLine(pack, t)] : []),
@@ -83,7 +87,7 @@ function packLine(pack: ResourcePackBedrockOutcome, t: BedrockSupportT): string 
 
 export function bedrockVersionRange(versions: string[] | undefined): string | null {
   if (!versions || versions.length === 0) return null;
-  const first = versions[0]!;
-  const last = versions[versions.length - 1]!;
+  const [first = "", ...rest] = versions;
+  const last = rest.at(-1) ?? first;
   return first === last ? first : `${first}–${last}`;
 }

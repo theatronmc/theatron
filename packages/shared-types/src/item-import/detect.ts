@@ -1,16 +1,15 @@
 import { isRecord, type ExternalItemDialect } from "./external-item-source";
 
-/**
- * Structural dialect detection, never by file name. Nexo and Oraxen share a family; the keys that
- * tell them apart are Oraxen's generated-model trio (`Pack.generate_model`, `Pack.textures`,
- * `Pack.parent_model`) and integer `custom_model_data`, versus Nexo's pre-made `Pack.model` and its
- * `pack/external_packs` layout. A file with neither signal is read as Nexo, the newer of the two.
- */
-export function detectExternalItemDialect(parsed: unknown, bundlePaths: Iterable<string> = []): ExternalItemDialect | null {
+export function detectExternalItemDialect(
+  parsed: unknown,
+  bundlePaths: Iterable<string> = [],
+): ExternalItemDialect | null {
   if (!isRecord(parsed)) return null;
   const items = Object.values(parsed).filter(isRecord);
   if (!items.length) return null;
-  const family = items.some((item) => ["itemname", "displayname", "material", "Pack", "Mechanics", "Components"].some((key) => key in item));
+  const family = items.some((item) =>
+    ["itemname", "displayname", "material", "Pack", "Mechanics", "Components"].some((key) => key in item),
+  );
   if (!family) return null;
   let oraxen = 0;
   let nexo = 0;

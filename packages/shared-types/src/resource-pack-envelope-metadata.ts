@@ -1,7 +1,4 @@
-import {
-  DEPLOYMENT_ENVELOPE_FORMAT_VERSION,
-  type DeploymentEnvelopeMetadata,
-} from "./deployment-envelope";
+import { DEPLOYMENT_ENVELOPE_FORMAT_VERSION, type DeploymentEnvelopeMetadata } from "./deployment-envelope";
 import {
   RESOURCE_PACK_TARGET_METADATA,
   type ResourcePackArtifact,
@@ -12,6 +9,7 @@ import {
   type RuntimeResourcePackProjection,
 } from "./resource-pack-contract";
 import { validateDeploymentEnvelopeMetadata } from "./resource-pack-validation";
+import { compareCodeUnits } from "./code-unit-order";
 
 interface RuntimeEnvelopeIdentity {
   tenantId: string;
@@ -30,9 +28,7 @@ export function createResourcePackEnvelopeMetadata(
     pack: null | EnvelopePack;
   },
 ): DeploymentEnvelopeMetadata {
-  const resourcePack = input.pack
-    ? createManifest(input, input.pack)
-    : { type: "none" as const };
+  const resourcePack = input.pack ? createManifest(input, input.pack) : { type: "none" as const };
   const metadata: DeploymentEnvelopeMetadata = {
     formatVersion: DEPLOYMENT_ENVELOPE_FORMAT_VERSION,
     type: "runtime-snapshot",
@@ -48,9 +44,7 @@ export function createResourcePackEnvelopeMetadata(
   };
   const validation = validateDeploymentEnvelopeMetadata(metadata, input.approvedOrigin);
   if (!validation.valid) {
-    throw new Error(
-      `Resource-pack envelope metadata is invalid: ${validation.issues[0]?.path}`,
-    );
+    throw new Error(`Resource-pack envelope metadata is invalid: ${validation.issues[0]?.path}`);
   }
   return metadata;
 }
@@ -62,10 +56,7 @@ interface EnvelopePack {
 }
 
 function createManifest(
-  identity: Pick<
-    RuntimeEnvelopeIdentity,
-    "exactTarget" | "presentationInputHash"
-  >,
+  identity: Pick<RuntimeEnvelopeIdentity, "exactTarget" | "presentationInputHash">,
   pack: EnvelopePack,
 ): RuntimeResourcePackProjection {
   const { buildInput, artifact, bedrock } = pack;
@@ -80,14 +71,10 @@ function createManifest(
     artifact.protocolMin !== target.protocol ||
     artifact.protocolMax !== target.protocol
   ) {
-    throw new Error(
-      "Resource-pack artifact does not match its acquired deployment.",
-    );
+    throw new Error("Resource-pack artifact does not match its acquired deployment.");
   }
   if (buildInput.requirement !== "required") {
-    throw new Error(
-      "A visual launch publication must require its resource pack.",
-    );
+    throw new Error("A visual launch publication must require its resource pack.");
   }
   return {
     type: "manifest",
@@ -100,32 +87,32 @@ function createManifest(
     prompt: "Theatron story assets",
     packFormat: artifact.packFormat,
     presentationKeys: presentationKeys(buildInput),
-    ...(bedrock && buildInput.bedrock ? { bedrock: {
-      uri: bedrock.publicUrl,
-      sha256: bedrock.sha256,
-      sizeBytes: bedrock.sizeBytes,
-      uuid: bedrock.uuid,
-      version: bedrock.version,
-      mappingsUri: bedrock.mappingsPublicUrl,
-      mappingsSha256: bedrock.mappingsSha256,
-      mappingsSizeBytes: bedrock.mappingsSizeBytes,
-    } } : {}),
+    ...(bedrock && buildInput.bedrock
+      ? {
+          bedrock: {
+            uri: bedrock.publicUrl,
+            sha256: bedrock.sha256,
+            sizeBytes: bedrock.sizeBytes,
+            uuid: bedrock.uuid,
+            version: bedrock.version,
+            mappingsUri: bedrock.mappingsPublicUrl,
+            mappingsSha256: bedrock.mappingsSha256,
+            mappingsSizeBytes: bedrock.mappingsSizeBytes,
+          },
+        }
+      : {}),
   } satisfies RuntimeResourcePackManifest;
 }
 
-function presentationKeys(
-  input: ResourcePackBuildInput,
-): `${string}:${string}`[] {
+function presentationKeys(input: ResourcePackBuildInput): `${string}:${string}`[] {
   return [
     ...new Set([
-      ...input.contentResources.map(
-        (resource) => resource.body.presentation.key,
-      ),
+      ...input.contentResources.map((resource) => resource.body.presentation.key),
       ...input.hudResources.flatMap((resource) => [
         resource.body.presentationKey,
         resource.body.fontKey,
         ...resource.body.glyphs.map((glyph) => glyph.key),
       ]),
     ]),
-  ].sort() as `${string}:${string}`[];
+  ].sort(compareCodeUnits);
 }

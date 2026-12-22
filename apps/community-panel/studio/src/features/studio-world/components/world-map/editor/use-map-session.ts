@@ -1,33 +1,34 @@
 import { useEffect, useRef, useState } from "react";
 import { EMPTY_MAP } from "@/features/authoring-kernel/public";
 import { useOptionalWorldMapAuthoringSessionStore } from "@/features/studio-world/session/world-map-session-provider";
-import { ignoreMapUpdate, ignoreAction, EMPTY_UNRESOLVED, ignoreReassignment } from "@/features/studio-world/components/world-map/editor/editor-model";
+import {
+  ignoreMapUpdate,
+  ignoreAction,
+  EMPTY_UNRESOLVED,
+  ignoreReassignment,
+} from "@/features/studio-world/components/world-map/editor/editor-model";
 import type { useMapToolState } from "@/features/studio-world/components/world-map/editor/use-map-tool-state";
 import type { WorldMapWorkspaceProps } from "@/features/studio-world/components/world-map/editor/editor-model";
 import type { useRenderControl } from "@/features/studio-world/components/world-map/editor/use-render-control";
+import { worldSpawn } from "@/features/studio-world/domain/world-spawn";
 
 export function useMapSession({
-  viewport, composition, readOnly, setSelectedVertex, serverId, selectedWorldKey,
-  selectedWorld, openingCamera,
-}: Pick<ReturnType<typeof useMapToolState>,
-    | "viewport"
-    | "readOnly"
-    | "setSelectedVertex"
-  > & Pick<WorldMapWorkspaceProps,
-    | "composition"
-    | "serverId"
-    | "selectedWorldKey"
-    | "openingCamera"
-  > & Pick<ReturnType<typeof useRenderControl>,
-    | "selectedWorld"
-  >) {
+  viewport,
+  composition,
+  readOnly,
+  setSelectedVertex,
+  serverId,
+  selectedWorldKey,
+  selectedWorld,
+  openingCamera,
+}: Pick<ReturnType<typeof useMapToolState>, "viewport" | "readOnly" | "setSelectedVertex"> &
+  Pick<WorldMapWorkspaceProps, "composition" | "serverId" | "selectedWorldKey" | "openingCamera"> &
+  Pick<ReturnType<typeof useRenderControl>, "selectedWorld">) {
   const { setView, toWorld } = viewport;
   const authoringSessionStore = useOptionalWorldMapAuthoringSessionStore();
 
   const engine = composition.kind === "authoring" ? composition.engine : null;
-  const map = composition.kind === "operator"
-    ? (composition.map ?? EMPTY_MAP)
-    : EMPTY_MAP;
+  const map = composition.kind === "operator" ? (composition.map ?? EMPTY_MAP) : EMPTY_MAP;
   const patch = engine?.patch ?? ignoreMapUpdate;
   const replace = engine?.replace ?? ignoreMapUpdate;
   const undo = engine?.undo ?? ignoreAction;
@@ -54,9 +55,8 @@ export function useMapSession({
   const [framedWorldKey, setFramedWorldKey] = useState<string | null>(null);
   useEffect(() => {
     if (!selectedWorldKey || !selectedWorld || framedWorldKey === selectedWorldKey) return;
-    const spawn = Number.isFinite(selectedWorld.spawnX) && Number.isFinite(selectedWorld.spawnZ)
-      ? { cx: selectedWorld.spawnX!, cz: selectedWorld.spawnZ!, span: 512 }
-      : null;
+    const point = worldSpawn(selectedWorld);
+    const spawn = point ? { cx: point.x, cz: point.z, span: 512 } : null;
     const view = (framedWorldKey === null ? openingCamera : null) ?? spawn;
     if (!view) return;
     setFramedWorldKey(selectedWorldKey);
@@ -64,7 +64,20 @@ export function useMapSession({
   }, [framedWorldKey, openingCamera, selectedWorld, selectedWorldKey, setView]);
 
   return {
-    setView, toWorld, authoringSessionStore, engine, map, patch, replace, undo, redo, dirty, engineSaving,
-    unresolvedPlacements, reassignPlacement, mapRef, framedWorldKey,
+    setView,
+    toWorld,
+    authoringSessionStore,
+    engine,
+    map,
+    patch,
+    replace,
+    undo,
+    redo,
+    dirty,
+    engineSaving,
+    unresolvedPlacements,
+    reassignPlacement,
+    mapRef,
+    framedWorldKey,
   };
 }

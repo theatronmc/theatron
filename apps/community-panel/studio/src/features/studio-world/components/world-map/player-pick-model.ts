@@ -5,15 +5,9 @@ import { playerKey } from "./map-legend/legend-model";
 
 export const PLAYER_PICK_LIMIT = 5;
 
-/** Distance in blocks beyond which the captured position is considered stale. */
 export const PLAYER_PICK_DRIFT_WARNING = 2;
 
-export type PlayerPickReason =
-  | "offline"
-  | "other-world"
-  | "no-vertical-position"
-  | "spectator"
-  | "airborne";
+export type PlayerPickReason = "offline" | "other-world" | "no-vertical-position" | "spectator" | "airborne";
 
 export type PlayerPickT = ReturnType<typeof useTranslations<"MapPlayerPick">>;
 
@@ -45,7 +39,6 @@ function horizontalDistance(player: PlayerPosition, target: PickTarget): number 
   return Math.round(Math.hypot(player.x - target.x, player.z - target.z));
 }
 
-/** Rank once on open so polling cannot move a row under the pointer. */
 export function freezePickOrder(players: readonly PlayerPosition[], target: PickTarget): string[] {
   return [...players]
     .sort((a, b) => {
@@ -59,7 +52,6 @@ export function freezePickOrder(players: readonly PlayerPosition[], target: Pick
     .map(playerKey);
 }
 
-/** Append new arrivals without reordering listed players. */
 export function extendPickOrder(order: readonly string[], players: readonly PlayerPosition[]): string[] {
   const listed = new Set(order);
   const joined = players.map(playerKey).filter((key) => !listed.has(key));
@@ -82,9 +74,10 @@ export function trackStillness(prev: Stillness, players: readonly PlayerPosition
     const key = playerKey(p);
     const before = prev.get(key);
     const same = before && before.x === p.x && before.y === p.y && before.z === p.z;
-    next.set(key, same
-      ? { ...before, moving: false }
-      : { x: p.x, y: p.y, z: p.z, since: now, moving: before !== undefined });
+    next.set(
+      key,
+      same ? { ...before, moving: false } : { x: p.x, y: p.y, z: p.z, since: now, moving: before !== undefined },
+    );
   }
   return next;
 }
@@ -108,7 +101,6 @@ export interface PlayerPickRow {
 export function pickRows(input: {
   order: readonly string[];
   online: readonly PlayerPosition[];
-  /** Keep departed players visible as disabled rows. */
   known: ReadonlyMap<string, PlayerPosition>;
   target: PickTarget;
   query: string;

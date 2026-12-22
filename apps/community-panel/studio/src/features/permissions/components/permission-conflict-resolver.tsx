@@ -17,12 +17,12 @@ export function PermissionConflictResolver({
   roles,
   dirty,
   onResolve,
-}: {
+}: Readonly<{
   conflicts: Conflict[];
   roles: PermissionRole[];
   dirty: boolean;
   onResolve: (kind: string, id: string, choice: ConflictChoice) => void;
-}) {
+}>) {
   const t = useTranslations("PermissionConflicts");
   const roleNames = new Map(roles.map((role) => [role.id, role.displayName]));
 
@@ -32,9 +32,7 @@ export function PermissionConflictResolver({
         <AlertTriangle className="text-destructive-text size-5 shrink-0" />
         <div>
           <h2 className="font-semibold">{t("title")}</h2>
-          <p className="text-muted-foreground mt-1 text-sm">
-            {t("summary", { count: conflicts.length })}
-          </p>
+          <p className="text-muted-foreground mt-1 text-sm">{t("summary", { count: conflicts.length })}</p>
         </div>
       </div>
 
@@ -62,31 +60,26 @@ function PermissionConflictCard({
   roleNames,
   dirty,
   onResolve,
-}: {
+}: Readonly<{
   conflict: Conflict;
   roleNames: Map<string, string>;
   dirty: boolean;
   onResolve: (choice: ConflictChoice) => void;
-}) {
+}>) {
   const t = useTranslations("PermissionConflicts");
   const [choice, setChoice] = useState<ConflictChoice | null>(null);
   const kind = String(conflict.kind);
   const name = conflictName(kind, String(conflict.id), conflict.draft, conflict.provider, roleNames, t);
   const fields = conflictFields(kind, conflict.baseline, conflict.draft, conflict.provider, roleNames, t);
+  let heading = t("defaultChanged");
+  if (kind === "role") heading = t("roleChanged", { name });
+  else if (kind === "track") heading = t("trackChanged", { name });
 
   return (
     <article className="rounded-lg bg-surface-raised p-4 sm:p-5">
       <div>
-        <h3 className="text-base font-semibold">
-          {kind === "role"
-            ? t("roleChanged", { name })
-            : kind === "track"
-              ? t("trackChanged", { name })
-              : t("defaultChanged")}
-        </h3>
-        <p className="text-muted-foreground mt-1 text-sm">
-          {t("compare")}
-        </p>
+        <h3 className="text-base font-semibold">{heading}</h3>
+        <p className="text-muted-foreground mt-1 text-sm">{t("compare")}</p>
       </div>
 
       <div className="mt-5">
@@ -148,12 +141,17 @@ function PermissionConflictCard({
   );
 }
 
-function ChoiceCard({ selected, title, description, onClick }: {
+function ChoiceCard({
+  selected,
+  title,
+  description,
+  onClick,
+}: Readonly<{
   selected: boolean;
   title: string;
   description: string;
   onClick: () => void;
-}) {
+}>) {
   return (
     <button
       type="button"
@@ -165,10 +163,12 @@ function ChoiceCard({ selected, title, description, onClick }: {
       )}
       onClick={onClick}
     >
-      <span className={cn(
-        "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full",
-        selected ? "bg-primary text-primary-foreground" : "bg-surface-raised",
-      )}>
+      <span
+        className={cn(
+          "mt-0.5 flex size-5 shrink-0 items-center justify-center rounded-full",
+          selected ? "bg-primary text-primary-foreground" : "bg-surface-raised",
+        )}
+      >
         {selected && <Check className="size-3.5" />}
       </span>
       <span>
@@ -198,33 +198,36 @@ function conflictFields(
   t: ConflictT,
 ): ConflictField[] {
   if (kind === "default-role") {
-    return [{
-      key: "defaultRole",
-      label: t("fieldDefaultRole"),
-      baseline: roleName(baselineValue, roleNames, t),
-      draft: roleName(draftValue, roleNames, t),
-      provider: roleName(providerValue, roleNames, t),
-      format: "text",
-    }];
+    return [
+      {
+        key: "defaultRole",
+        label: t("fieldDefaultRole"),
+        baseline: roleName(baselineValue, roleNames, t),
+        draft: roleName(draftValue, roleNames, t),
+        provider: roleName(providerValue, roleNames, t),
+        format: "text",
+      },
+    ];
   }
 
   const baseline = record(baselineValue);
   const draft = record(draftValue);
   const provider = record(providerValue);
 
-  const definitions = kind === "track"
-    ? [
-        { key: "displayName", label: t("fieldName"), format: "text" as const },
-        { key: "roleIds", label: t("fieldRoles"), format: "roles" as const },
-      ]
-    : [
-        { key: "displayName", label: t("fieldName"), format: "text" as const },
-        { key: "weight", label: t("fieldWeight"), format: "weight" as const },
-        { key: "permissions", label: t("fieldPermissions"), format: "permissions" as const },
-        { key: "parents", label: t("fieldInherits"), format: "roles" as const },
-        { key: "prefixes", label: t("fieldPrefixes"), format: "meta" as const },
-        { key: "suffixes", label: t("fieldSuffixes"), format: "meta" as const },
-      ];
+  const definitions =
+    kind === "track"
+      ? [
+          { key: "displayName", label: t("fieldName"), format: "text" as const },
+          { key: "roleIds", label: t("fieldRoles"), format: "roles" as const },
+        ]
+      : [
+          { key: "displayName", label: t("fieldName"), format: "text" as const },
+          { key: "weight", label: t("fieldWeight"), format: "weight" as const },
+          { key: "permissions", label: t("fieldPermissions"), format: "permissions" as const },
+          { key: "parents", label: t("fieldInherits"), format: "roles" as const },
+          { key: "prefixes", label: t("fieldPrefixes"), format: "meta" as const },
+          { key: "suffixes", label: t("fieldSuffixes"), format: "meta" as const },
+        ];
 
   return definitions
     .map((definition) => ({
@@ -236,12 +239,17 @@ function conflictFields(
     .filter((field) => !same(field.draft, field.provider));
 }
 
-function ConflictValue({ mobileTitle, value, baseline, format }: {
+function ConflictValue({
+  mobileTitle,
+  value,
+  baseline,
+  format,
+}: Readonly<{
   mobileTitle: string;
   value: unknown;
   baseline: unknown;
   format: FieldFormat;
-}) {
+}>) {
   const list = Array.isArray(value) ? value.map(String) : null;
   const baselineList = Array.isArray(baseline) ? baseline.map(String) : [];
   const removed = list ? baselineList.filter((item) => !list.includes(item)) : [];
@@ -254,17 +262,23 @@ function ConflictValue({ mobileTitle, value, baseline, format }: {
           {list.map((item) => {
             const added = !baselineList.includes(item);
             return (
-              <span key={item} className={cn(
-                "inline-flex min-w-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs",
-                added ? "bg-primary/12 text-primary" : "bg-surface-raised text-foreground",
-              )}>
+              <span
+                key={item}
+                className={cn(
+                  "inline-flex min-w-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs",
+                  added ? "bg-primary/12 text-primary" : "bg-surface-raised text-foreground",
+                )}
+              >
                 {added && <Plus className="size-3" />}
                 <span className="break-all">{item}</span>
               </span>
             );
           })}
           {removed.map((item) => (
-            <span key={`removed:${item}`} className="text-destructive-text inline-flex min-w-0 items-center gap-1 rounded-full bg-destructive/10 px-2.5 py-1 text-xs line-through">
+            <span
+              key={`removed:${item}`}
+              className="text-destructive-text inline-flex min-w-0 items-center gap-1 rounded-full bg-destructive/10 px-2.5 py-1 text-xs line-through"
+            >
               <Minus className="size-3" />
               <span className="break-all">{item}</span>
             </span>
@@ -278,15 +292,25 @@ function ConflictValue({ mobileTitle, value, baseline, format }: {
   );
 }
 
-function ScalarValue({ value, baseline, format }: { value: unknown; baseline: unknown; format: FieldFormat }) {
+function ScalarValue({
+  value,
+  baseline,
+  format,
+}: Readonly<{ value: unknown; baseline: unknown; format: FieldFormat }>) {
   const t = useTranslations("PermissionConflicts");
   const current = displayScalar(value, format, t);
   const previous = displayScalar(baseline, format, t);
   const changed = !same(value, baseline);
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
-      {changed && baseline != null && <span className="text-muted-foreground line-through">{previous}</span>}
-      {changed && <span className={value == null ? "text-destructive-text" : "text-primary"}>{value == null ? t("removed") : current}</span>}
+      {changed && baseline !== null && baseline !== undefined && (
+        <span className="text-muted-foreground line-through">{previous}</span>
+      )}
+      {changed && (
+        <span className={value === null || value === undefined ? "text-destructive-text" : "text-primary"}>
+          {value === null || value === undefined ? t("removed") : current}
+        </span>
+      )}
       {!changed && <span>{current}</span>}
     </div>
   );
@@ -297,12 +321,21 @@ function EmptyValue() {
   return <span className="text-muted-foreground text-sm">{t("none")}</span>;
 }
 
-function fieldValue(value: ValueRecord | null, key: string, format: FieldFormat, roleNames: Map<string, string>, t: ConflictT): unknown {
+function fieldValue(
+  value: ValueRecord | null,
+  key: string,
+  format: FieldFormat,
+  roleNames: Map<string, string>,
+  t: ConflictT,
+): unknown {
   if (!value) return null;
   const field = value[key];
   if (!Array.isArray(field)) return field ?? null;
   if (format === "permissions") {
-    return field.map(record).filter(Boolean).map((item) => `${item!.value === false ? t("deny") : t("allow")} · ${String(item!.node ?? item!.key ?? t("permission"))}`);
+    return records(field).map(
+      (item) =>
+        `${item.value === false ? t("deny") : t("allow")} · ${String(item.node ?? item.key ?? t("permission"))}`,
+    );
   }
   if (format === "roles") {
     return field.map((item) => {
@@ -313,9 +346,9 @@ function fieldValue(value: ValueRecord | null, key: string, format: FieldFormat,
     });
   }
   if (format === "meta") {
-    return field.map(record).filter(Boolean).map((item) => {
-      const style = record(item!.style);
-      return String(style?.text ?? item!.value ?? t("value"));
+    return records(field).map((item) => {
+      const style = record(item.style);
+      return String(style?.text ?? item.value ?? t("value"));
     });
   }
   return field;
@@ -333,21 +366,32 @@ function conflictName(
   const draft = record(draftValue);
   const provider = record(providerValue);
   const value = [draft, provider].find((candidate) => typeof candidate?.displayName === "string");
-  return String(value?.displayName ?? (kind === "role" ? roleNames.get(id) : null) ?? (kind === "role" ? t("role") : t("track")));
+  return String(
+    value?.displayName ?? (kind === "role" ? roleNames.get(id) : null) ?? (kind === "role" ? t("role") : t("track")),
+  );
 }
 
 function roleName(value: unknown, roleNames: Map<string, string>, t: ConflictT): string {
-  if (value == null) return t("none");
+  if (value === null || value === undefined) return t("none");
   return roleNames.get(String(value)) ?? t("role");
 }
 
 function displayScalar(value: unknown, format: FieldFormat, t: ConflictT): string {
-  if (value == null || value === "") return format === "weight" ? t("notSet") : t("none");
+  if (value === null || value === undefined || value === "") return format === "weight" ? t("notSet") : t("none");
   return String(value);
 }
 
 function record(value: unknown): ValueRecord | null {
-  return value && typeof value === "object" && !Array.isArray(value) ? value as ValueRecord : null;
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as ValueRecord) : null;
+}
+
+function records(values: unknown[]): ValueRecord[] {
+  const found: ValueRecord[] = [];
+  for (const value of values) {
+    const item = record(value);
+    if (item) found.push(item);
+  }
+  return found;
 }
 
 function same(left: unknown, right: unknown): boolean {

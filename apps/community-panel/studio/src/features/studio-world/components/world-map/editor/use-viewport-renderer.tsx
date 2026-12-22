@@ -5,7 +5,10 @@ import { Button } from "@/components/ui/button";
 import { type WorldMapViewportFrameState } from "@/features/studio-world/components/world-map/world-map-viewport-frame";
 import { Presence } from "@apeyron-engineering/shared-components/motion";
 import { AuthoringSessionWorldMapCanvas } from "@/features/studio-world/components/world-map/world-map-canvas";
-import { renderActionLabel, EMPTY_LIVE_NPC_KEYS } from "@/features/studio-world/components/world-map/editor/editor-model";
+import {
+  renderActionLabel,
+  EMPTY_LIVE_NPC_KEYS,
+} from "@/features/studio-world/components/world-map/editor/editor-model";
 import { AuthoredNpcHead } from "@/features/studio-world/components/world-map/editor/markers/authored-npc-head";
 import { OperatorWorldMapCanvasConnector } from "@/features/studio-world/components/world-map/editor/layers/operator-canvas-connector";
 import type { useRenderControl } from "@/features/studio-world/components/world-map/editor/use-render-control";
@@ -17,46 +20,57 @@ import type { useMapCapabilities } from "@/features/studio-world/components/worl
 import type { useRegionDrawing } from "@/features/studio-world/components/world-map/editor/use-region-drawing";
 
 export function useViewportRenderer({
-  canControlRendering, selectedWorld, selectedWorldRenderIntent, t, setRenderConfirm,
-  dispatchRenderControl, renderControl, pendingRenderIntent, serverId, serverRegions, selection, svgRef,
-  onPointerDown, onPointerMove, endPointer, onPointerLeave, onWheel, readOnly, map, selectedWorldKey,
-  playerDrag, pendingTeleport, livePlayerLayerCapability, liveNpcLayerCapability, selectAuthoredRegion,
-  startMarkerDrag, authoringCanvasCapability,
-}: Pick<ReturnType<typeof useRenderControl>,
-    | "canControlRendering"
-    | "selectedWorld"
-    | "selectedWorldRenderIntent"
-    | "dispatchRenderControl"
-    | "renderControl"
-    | "serverRegions"
-  > & Pick<ReturnType<typeof useMapToolState>,
-    | "t"
-    | "setRenderConfirm"
-    | "pendingRenderIntent"
-    | "svgRef"
-    | "readOnly"
-    | "playerDrag"
-    | "pendingTeleport"
-  > & Pick<WorldMapWorkspaceProps,
-    | "serverId"
-    | "selection"
-    | "selectedWorldKey"
-  > & Pick<ReturnType<typeof useMapPointerInteraction>,
-    | "onPointerDown"
-    | "onPointerMove"
-    | "endPointer"
-    | "onPointerLeave"
-    | "onWheel"
-    | "startMarkerDrag"
-  > & Pick<ReturnType<typeof useMapSession>,
-    | "map"
-  > & Pick<ReturnType<typeof useMapCapabilities>,
-    | "livePlayerLayerCapability"
-    | "liveNpcLayerCapability"
-    | "authoringCanvasCapability"
-  > & Pick<ReturnType<typeof useRegionDrawing>,
-    | "selectAuthoredRegion"
-  >) {
+  canControlRendering,
+  selectedWorld,
+  selectedWorldRenderIntent,
+  t,
+  setRenderConfirm,
+  dispatchRenderControl,
+  renderControl,
+  pendingRenderIntent,
+  serverId,
+  serverRegions,
+  selection,
+  svgRef,
+  onPointerDown,
+  onPointerMove,
+  endPointer,
+  onPointerLeave,
+  onWheel,
+  readOnly,
+  map,
+  selectedWorldKey,
+  playerDrag,
+  pendingTeleport,
+  livePlayerLayerCapability,
+  liveNpcLayerCapability,
+  selectAuthoredRegion,
+  startMarkerDrag,
+  authoringCanvasCapability,
+}: Pick<
+  ReturnType<typeof useRenderControl>,
+  | "canControlRendering"
+  | "selectedWorld"
+  | "selectedWorldRenderIntent"
+  | "dispatchRenderControl"
+  | "renderControl"
+  | "serverRegions"
+> &
+  Pick<
+    ReturnType<typeof useMapToolState>,
+    "t" | "setRenderConfirm" | "pendingRenderIntent" | "svgRef" | "readOnly" | "playerDrag" | "pendingTeleport"
+  > &
+  Pick<WorldMapWorkspaceProps, "serverId" | "selection" | "selectedWorldKey"> &
+  Pick<
+    ReturnType<typeof useMapPointerInteraction>,
+    "onPointerDown" | "onPointerMove" | "endPointer" | "onPointerLeave" | "onWheel" | "startMarkerDrag"
+  > &
+  Pick<ReturnType<typeof useMapSession>, "map"> &
+  Pick<
+    ReturnType<typeof useMapCapabilities>,
+    "livePlayerLayerCapability" | "liveNpcLayerCapability" | "authoringCanvasCapability"
+  > &
+  Pick<ReturnType<typeof useRegionDrawing>, "selectAuthoredRegion">) {
   const renderControlButton =
     canControlRendering && selectedWorld && selectedWorldRenderIntent ? (
       <Button
@@ -86,15 +100,7 @@ export function useViewportRenderer({
     ) : null;
 
   const renderViewport = useCallback(
-    ({
-      view,
-      vb,
-      worldPerPx,
-      markerR,
-      manifest,
-      tiles,
-      mapStatus,
-    }: WorldMapViewportFrameState) => {
+    ({ view, vb, worldPerPx, markerR, manifest, tiles, mapStatus }: WorldMapViewportFrameState) => {
       const gridStep = mapGridStep(view.span / 12);
       const shared = {
         serverId,
@@ -150,8 +156,7 @@ export function useViewportRenderer({
       endPointer,
       liveNpcLayerCapability,
       livePlayerLayerCapability,
-      map.markers,
-      map.zones,
+      map,
       onPointerDown,
       onPointerLeave,
       onPointerMove,
@@ -171,6 +176,7 @@ export function useViewportRenderer({
   );
 
   return {
-    renderControlButton, renderViewport,
+    renderControlButton,
+    renderViewport,
   };
 }

@@ -4,10 +4,7 @@ import type { PendingStoryResource } from "@/features/studio-flow/components/sto
 export interface FlowBookWorkspaceProps {
   session: FlowBookAuthoringSession;
   serverId: string;
-  onSelectPage?: (
-    pageId: string,
-    options?: { staged?: boolean; nodeId?: string },
-  ) => unknown;
+  onSelectPage?: (pageId: string, options?: { staged?: boolean; nodeId?: string }) => unknown;
   onSave?: () => void | Promise<void>;
   onReload?: () => void | Promise<void>;
   focusNodeId?: string;

@@ -1,1 +1,14 @@
-{"model":{"type":"minecraft:select","cases":[{"model":{"type":"minecraft:model","model":"theatron:item/chest/furniture-storage-open"},"when":"theatron:furniture_storage_open"}],"fallback":{"type":"minecraft:model","model":"theatron:item/chest"},"index":0,"property":"minecraft:custom_model_data"}}
+{
+  "model": {
+    "type": "minecraft:select",
+    "cases": [
+      {
+        "model": { "type": "minecraft:model", "model": "theatron:item/chest/furniture-storage-open" },
+        "when": "theatron:furniture_storage_open"
+      }
+    ],
+    "fallback": { "type": "minecraft:model", "model": "theatron:item/chest" },
+    "index": 0,
+    "property": "minecraft:custom_model_data"
+  }
+}

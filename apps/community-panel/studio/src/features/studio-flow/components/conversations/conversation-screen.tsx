@@ -1,19 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Download, Pencil, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import {
-  type ConversationDefinition,
-  validateConversationDraft,
-} from "@apeyron-engineering/shared-types";
+import { type ConversationDefinition, validateConversationDraft } from "@apeyron-engineering/shared-types";
 import { useConversationAuthoring } from "@/features/studio-flow/session/use-conversation-authoring";
-import {
-  useServerActionBarPlacement,
-  useServerSave,
-} from "@/components/navigation/server-save-guard";
+import { useServerActionBarPlacement, useServerSave } from "@/components/navigation/server-save-guard";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -25,11 +19,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuthoringServer, DEFAULT_NPC_HEAD } from "@/features/authoring-kernel/public";
 import { cn } from "@/components/ui/utils";
 import { SectionErrorBoundary } from "@/components/errors/section-error-boundary";
@@ -42,14 +32,8 @@ import {
   importConversationExport,
   type ConversationImportIssue,
 } from "./conversation-import-export";
-import {
-  forgetConversationDraft,
-  readConversationDraft,
-} from "./conversation-local-draft";
-import {
-  canonicalStudioFlowPagePath,
-  canonicalStudioPath,
-} from "@/lib/studio-route-contract";
+import { forgetConversationDraft, readConversationDraft } from "./conversation-local-draft";
+import { canonicalStudioFlowPagePath, canonicalStudioPath } from "@/lib/studio-route-contract";
 import { useAuthoringNavigation } from "@/hooks/use-authoring-navigation";
 
 const ConversationEditor = dynamic(
@@ -57,11 +41,7 @@ const ConversationEditor = dynamic(
   { loading: FlowEditorLoading },
 );
 
-export function ConversationScreen({
-  conversationId,
-}: {
-  conversationId: string;
-}) {
+export function ConversationScreen({ conversationId }: Readonly<{ conversationId: string }>) {
   const t = useTranslations("ConversationScreen");
   const { serverId } = useAuthoringServer();
   const navigation = useAuthoringNavigation();
@@ -83,11 +63,8 @@ export function ConversationScreen({
     reload,
     recover,
   } = useConversationAuthoring(serverId, conversationId, worldKey);
-  const [pendingImport, setPendingImport] =
-    useState<ConversationDefinition | null>(null);
-  const [importErrors, setImportErrors] = useState<ConversationImportIssue[]>(
-    [],
-  );
+  const [pendingImport, setPendingImport] = useState<ConversationDefinition | null>(null);
+  const [importErrors, setImportErrors] = useState<ConversationImportIssue[]>([]);
   const localDraftSeeded = useRef(false);
 
   const backHref = canonicalStudioPath(serverId, "npcs");
@@ -161,16 +138,8 @@ export function ConversationScreen({
         return;
       }
       const result = importConversationExport(text, conversation.id, {
-        worldPointKeys: new Set(
-          destinations
-            .filter((item) => item.kind === "world-point")
-            .map((item) => item.key),
-        ),
-        spawnKeys: new Set(
-          destinations
-            .filter((item) => item.kind === "spawn")
-            .map((item) => item.key),
-        ),
+        worldPointKeys: new Set(destinations.filter((item) => item.kind === "world-point").map((item) => item.key)),
+        spawnKeys: new Set(destinations.filter((item) => item.kind === "spawn").map((item) => item.key)),
       });
       if (!result.ok) {
         setImportErrors(result.errors);
@@ -188,10 +157,63 @@ export function ConversationScreen({
     toast.success(t("imported"));
   }, [pendingImport, t, updateConversation]);
 
-  const goBack = useCallback(
-    () => navigation.back(backHref),
-    [backHref, navigation],
-  );
+  const goBack = useCallback(() => navigation.back(backHref), [backHref, navigation]);
+
+  let body: ReactNode;
+  if (loading) {
+    body = <p className="text-muted-foreground p-4 text-sm">{t("loading")}</p>;
+  } else if (loadError) {
+    body = (
+      <div className="flex min-h-0 flex-1 items-center justify-center bg-surface">
+        <div className="bg-surface-raised max-w-md rounded-[28px] p-6 text-center">
+          <h2 className="text-base font-semibold">{t("loadErrorTitle")}</h2>
+          <p className="text-muted-foreground mt-2 text-sm">{t("loadErrorBody")}</p>
+          <Button className="mt-5" onClick={() => void reload()}>
+            {t("tryAgain")}
+          </Button>
+        </div>
+      </div>
+    );
+  } else if (!conversation) {
+    body = (
+      <div className="flex min-h-0 flex-1 items-center justify-center bg-surface">
+        <div className="bg-surface-raised max-w-md rounded-[28px] p-6 text-center">
+          {onPage ? (
+            <>
+              <h2 className="text-base font-semibold">{t("onPageTitle")}</h2>
+              <p className="text-muted-foreground mt-2 text-sm">{t("onPageBody")}</p>
+              <Button asChild className="mt-5">
+                <a href={canonicalStudioFlowPagePath(serverId, onPage.pageId, onPage.nodeId)}>{t("openPage")}</a>
+              </Button>
+            </>
+          ) : (
+            <>
+              <h2 className="text-base font-semibold">{t("notFoundTitle")}</h2>
+              <p className="text-muted-foreground mt-2 text-sm">{t("notFoundBody")}</p>
+              <Button asChild className="mt-5">
+                <a href={backHref}>{t("backToStudio")}</a>
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+    );
+  } else {
+    body = (
+      <SectionErrorBoundary key={conversation.id} name={conversation.title}>
+        <ConversationEditor
+          serverId={serverId}
+          conversation={conversation}
+          npcName={conversationNpc.name}
+          npcHead={DEFAULT_NPC_HEAD}
+          destinations={destinations}
+          storyResources={storyResources}
+          onChange={updateConversation}
+          onImportFile={importConversationFile}
+        />
+      </SectionErrorBoundary>
+    );
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -203,58 +225,7 @@ export function ConversationScreen({
         onExport={exportConversation}
         onImportFile={importConversationFile}
       />
-      {loading ? (
-        <p className="text-muted-foreground p-4 text-sm">{t("loading")}</p>
-      ) : loadError ? (
-        <div className="flex min-h-0 flex-1 items-center justify-center bg-surface">
-          <div className="bg-surface-raised max-w-md rounded-[28px] p-6 text-center">
-            <h2 className="text-base font-semibold">{t("loadErrorTitle")}</h2>
-            <p className="text-muted-foreground mt-2 text-sm">
-              {t("loadErrorBody")}
-            </p>
-            <Button className="mt-5" onClick={() => void reload()}>{t("tryAgain")}</Button>
-          </div>
-        </div>
-      ) : !conversation ? (
-        <div className="flex min-h-0 flex-1 items-center justify-center bg-surface">
-          <div className="bg-surface-raised max-w-md rounded-[28px] p-6 text-center">
-            {onPage ? (
-              <>
-                <h2 className="text-base font-semibold">{t("onPageTitle")}</h2>
-                <p className="text-muted-foreground mt-2 text-sm">
-                  {t("onPageBody")}
-                </p>
-                <Button asChild className="mt-5">
-                  <a href={canonicalStudioFlowPagePath(serverId, onPage.pageId, onPage.nodeId)}>{t("openPage")}</a>
-                </Button>
-              </>
-            ) : (
-              <>
-                <h2 className="text-base font-semibold">{t("notFoundTitle")}</h2>
-                <p className="text-muted-foreground mt-2 text-sm">
-                  {t("notFoundBody")}
-                </p>
-                <Button asChild className="mt-5">
-                  <a href={backHref}>{t("backToStudio")}</a>
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
-      ) : (
-        <SectionErrorBoundary key={conversation.id} name={conversation.title}>
-          <ConversationEditor
-            serverId={serverId}
-            conversation={conversation}
-            npcName={conversationNpc.name}
-            npcHead={DEFAULT_NPC_HEAD}
-            destinations={destinations}
-            storyResources={storyResources}
-            onChange={updateConversation}
-            onImportFile={importConversationFile}
-          />
-        </SectionErrorBoundary>
-      )}
+      {body}
       <ConfirmDialog
         open={pendingImport !== null}
         onOpenChange={(open) => {
@@ -265,10 +236,7 @@ export function ConversationScreen({
         confirmLabel={t("replaceConfirm")}
         onConfirm={confirmImport}
       />
-      <ConversationImportErrorDialog
-        errors={importErrors}
-        onClose={() => setImportErrors([])}
-      />
+      <ConversationImportErrorDialog errors={importErrors} onClose={() => setImportErrors([])} />
     </div>
   );
 }
@@ -276,29 +244,36 @@ export function ConversationScreen({
 function ConversationImportErrorDialog({
   errors,
   onClose,
-}: {
+}: Readonly<{
   errors: ConversationImportIssue[];
   onClose: () => void;
-}) {
+}>) {
   const t = useTranslations("ConversationScreen");
   const groups = useMemo(() => {
     const grouped = new Map<string, ConversationImportIssue[]>();
+    const kindLabel = (elementKind: string | undefined): string | null => {
+      if (!elementKind) return null;
+      return t.has(`issueKinds.${elementKind}` as never) ? t(`issueKinds.${elementKind}` as never) : elementKind;
+    };
+    const groupLabel = (error: ConversationImportIssue): string => {
+      if (!error.elementId) return error.elementType === "wrapper" ? t("issueFile") : t("untitled");
+      const kind = kindLabel(error.elementKind);
+      return t(`${error.elementType === "node" ? "issueNode" : "issueLink"}${kind ? "Kind" : ""}` as "issueNode", {
+        id: error.elementId,
+        kind: kind ?? "",
+      });
+    };
     for (const error of errors) {
-      const kind = error.elementKind
-        ? (t.has(`issueKinds.${error.elementKind}` as never) ? t(`issueKinds.${error.elementKind}` as never) : error.elementKind)
-        : null;
-      const label = error.elementId
-        ? t(`${error.elementType === "node" ? "issueNode" : "issueLink"}${kind ? "Kind" : ""}` as "issueNode", { id: error.elementId, kind: kind ?? "" })
-        : error.elementType === "wrapper"
-          ? t("issueFile")
-          : t("untitled");
+      const label = groupLabel(error);
       grouped.set(label, [...(grouped.get(label) ?? []), error]);
     }
     return [...grouped.entries()];
   }, [errors, t]);
   const issueMessage = (issue: ConversationImportIssue) => {
     const key = `issues.${conversationImportIssueKey(issue)}`;
-    return t.has(key as never) ? (t as unknown as (key: string, values: Record<string, string>) => string)(key, issue.params ?? {}) : issue.message;
+    return t.has(key as never)
+      ? (t as unknown as (key: string, values: Record<string, string>) => string)(key, issue.params ?? {})
+      : issue.message;
   };
 
   return (
@@ -311,26 +286,16 @@ function ConversationImportErrorDialog({
       <DialogContent className="max-h-[85vh] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t("importErrorTitle")}</DialogTitle>
-          <DialogDescription>
-            {t("importErrorBody", { count: errors.length })}
-          </DialogDescription>
+          <DialogDescription>{t("importErrorBody", { count: errors.length })}</DialogDescription>
         </DialogHeader>
         <div className="max-h-[55vh] space-y-3 overflow-y-auto pr-1">
           {groups.map(([label, issues]) => (
-            <section
-              key={label}
-              className="rounded-md bg-surface-raised p-4"
-            >
+            <section key={label} className="rounded-md bg-surface-raised p-4">
               <h3 className="text-sm font-semibold text-foreground">{label}</h3>
               <ul className="mt-2 space-y-2">
                 {issues.map((issue, index) => (
-                  <li
-                    key={`${issue.code}:${issue.field}:${index}`}
-                    className="text-sm text-muted-foreground"
-                  >
-                    <span className="font-medium text-foreground">
-                      {issue.field}
-                    </span>
+                  <li key={`${issue.code}:${issue.field}:${index}`} className="text-sm text-muted-foreground">
+                    <span className="font-medium text-foreground">{issue.field}</span>
                     {" — "}
                     {issueMessage(issue)}
                   </li>
@@ -356,14 +321,14 @@ function ConversationHeader({
   onBack,
   onExport,
   onImportFile,
-}: {
+}: Readonly<{
   title: string;
   editable: boolean;
   onTitleChange: (title: string) => void;
   onBack: () => void;
   onExport: () => void;
   onImportFile: (file: File) => Promise<void>;
-}) {
+}>) {
   const t = useTranslations("ConversationScreen");
   const inputRef = useRef<HTMLInputElement>(null);
   return (

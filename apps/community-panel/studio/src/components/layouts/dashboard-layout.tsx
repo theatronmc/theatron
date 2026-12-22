@@ -11,13 +11,11 @@ export function DashboardLayout({
   menuKey,
   slots,
   children,
-}: {
-  /** The EFFECTIVE role (`PLATFORM` / `TENANT_ADMIN`), resolved by the layout above. */
+}: Readonly<{
   menuKey?: string | null;
-  /** App-specific content for the rail and bottom bar. */
   slots?: SidebarSlots;
   children: React.ReactNode;
-}) {
+}>) {
   const { user } = useAuth();
 
   return (

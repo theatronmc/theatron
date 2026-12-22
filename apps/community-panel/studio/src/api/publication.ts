@@ -14,8 +14,7 @@ export const publicationReviewQueryOptions = (api: Api, serverId: string | undef
     queryKey: queryKeys.publicationReview.detail(serverId ?? ""),
     queryFn: () => getPublicationReview(api, serverId),
     enabled: !!serverId,
-    refetchInterval: (query) =>
-      isDeliveryInProgress(query.state.data?.pending?.delivery?.status) ? 5000 : false,
+    refetchInterval: (query) => (isDeliveryInProgress(query.state.data?.pending?.delivery?.status) ? 5000 : false),
   });
 
 export function usePublicationReview(
@@ -30,14 +29,7 @@ export type RuntimePublishState = {
   publication: { status: "never_published" | "accepted" | "superseded" };
   runtime: { status: string; activeDeploymentId: string | null };
   delivery: {
-    status:
-      | "pending"
-      | "superseded"
-      | "delivering"
-      | "staged"
-      | "delivered"
-      | "applied"
-      | "failed";
+    status: "pending" | "superseded" | "delivering" | "staged" | "delivered" | "applied" | "failed";
     attemptCount: number;
     requestedAt: string;
     updatedAt: string;

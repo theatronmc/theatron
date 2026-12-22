@@ -28,9 +28,7 @@ export function projectGuidedQuestRewardActions(
     const node = page.body.nodes.find((candidate) => candidate.id === nodeId);
     const reward = chain.rewards[order];
     const key = reward?.key;
-    return node && reward && typeof key === "string"
-      ? [{ pageId: quest.pageId, nodeId, key, order, reward }]
-      : [];
+    return node && reward && typeof key === "string" ? [{ pageId: quest.pageId, nodeId, key, order, reward }] : [];
   });
 }
 
@@ -38,8 +36,11 @@ export function guidedRewardActionChainMatches(
   actions: readonly GuidedQuestRewardAction[],
   rewards: readonly QuestReward[],
 ): boolean {
-  return actions.length === rewards.length && actions.every((action, index) => {
-    const reward = rewards[index];
-    return reward !== undefined && action.key === reward.key && JSON.stringify(action.reward) === JSON.stringify(reward);
-  });
+  return (
+    actions.length === rewards.length &&
+    actions.every((action, index) => {
+      const reward = rewards[index];
+      return !!reward && action.key === reward.key && JSON.stringify(action.reward) === JSON.stringify(reward);
+    })
+  );
 }

@@ -1,5 +1,7 @@
-import { sha256 } from "@noble/hashes/sha256";
+import { sha256 } from "@noble/hashes/sha2";
 import { bytesToHex } from "@noble/hashes/utils";
+import { compareCodeUnits } from "../code-unit-order";
+import { required } from "../required";
 
 export const EXTENSION_LIMITS = Object.freeze({ bytes: 1048576, depth: 32, values: 50000, diagnostics: 64 });
 
@@ -22,35 +24,45 @@ export function canonicalExtensionJson(input: unknown): string {
     return charge(JSON.stringify(value));
   }
   function visit(value: unknown, depth: number): string {
-    if (++count > EXTENSION_LIMITS.values || depth > EXTENSION_LIMITS.depth) throw new Error("Extension JSON exceeds structural limits");
+    if (++count > EXTENSION_LIMITS.values || depth > EXTENSION_LIMITS.depth)
+      throw new Error("Extension JSON exceeds structural limits");
     if (value === null) return charge("null");
     if (typeof value === "string") return scalar(value);
     if (typeof value === "boolean") return charge(String(value));
     if (typeof value === "number" && Number.isSafeInteger(value)) return charge(String(value === 0 ? 0 : value));
     if (typeof value !== "object") throw new Error("Extension JSON only supports JSON values and safe integers");
     if (active.has(value)) throw new Error("Extension JSON contains a cycle");
-    if (!Array.isArray(value) && Object.getPrototypeOf(value) !== Object.prototype && Object.getPrototypeOf(value) !== null)
+    if (
+      !Array.isArray(value) &&
+      Object.getPrototypeOf(value) !== Object.prototype &&
+      Object.getPrototypeOf(value) !== null
+    )
       throw new Error("Extension JSON requires plain objects");
     if (Object.getOwnPropertySymbols(value).length) throw new Error("Extension JSON cannot contain symbols");
     active.add(value);
     let result: string;
     if (Array.isArray(value)) {
       if (value.length > EXTENSION_LIMITS.values) throw new Error("Extension JSON exceeds structural limits");
-      if (Object.getOwnPropertyNames(value).length !== value.length + 1) throw new Error("Extension JSON cannot contain sparse or decorated arrays");
+      if (Object.getOwnPropertyNames(value).length !== value.length + 1)
+        throw new Error("Extension JSON cannot contain sparse or decorated arrays");
       charge(",".repeat(Math.max(0, value.length - 1)));
       const items = Array.from({ length: value.length }, (_, index) => {
         const descriptor = Object.getOwnPropertyDescriptor(value, String(index));
-        if (!descriptor || !Object.hasOwn(descriptor, "value")) throw new Error("Extension JSON cannot contain array accessors or holes");
+        if (!descriptor || !Object.hasOwn(descriptor, "value"))
+          throw new Error("Extension JSON cannot contain array accessors or holes");
         return visit(descriptor.value, depth + 1);
       });
       result = charge("[") + items.join(",") + charge("]");
     } else {
-      if (Object.getOwnPropertyNames(value).length !== Object.keys(value).length) throw new Error("Extension JSON cannot contain hidden properties");
-      const fields = Object.keys(value).sort().map(k => {
-        const descriptor = Object.getOwnPropertyDescriptor(value, k)!;
-        if (!Object.hasOwn(descriptor, "value")) throw new Error("Extension JSON cannot contain accessors");
-        return scalar(k) + charge(":") + visit(descriptor.value, depth + 1);
-      });
+      if (Object.getOwnPropertyNames(value).length !== Object.keys(value).length)
+        throw new Error("Extension JSON cannot contain hidden properties");
+      const fields = Object.keys(value)
+        .sort(compareCodeUnits)
+        .map((k) => {
+          const descriptor = required(Object.getOwnPropertyDescriptor(value, k), `property ${k}`);
+          if (!Object.hasOwn(descriptor, "value")) throw new Error("Extension JSON cannot contain accessors");
+          return scalar(k) + charge(":") + visit(descriptor.value, depth + 1);
+        });
       charge(",".repeat(Math.max(0, fields.length - 1)));
       result = charge("{") + fields.join(",") + charge("}");
     }

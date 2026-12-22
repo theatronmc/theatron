@@ -7,31 +7,22 @@ import { Button } from "@/components/ui/button";
 import { MultiCombobox } from "@/components/ui/combobox";
 import { playerRoleOptions, playerRoleTrackControls } from "./player-permission-model";
 
-type PlayerRoleIntent =
-  | "player.permission.assign"
-  | "player.permission.promote"
-  | "player.permission.demote";
+type PlayerRoleIntent = "player.permission.assign" | "player.permission.promote" | "player.permission.demote";
 
 export function PlayerRoleManagement({
   value,
   disabled,
   dispatch,
-}: {
+}: Readonly<{
   value?: LivePlayerPermissionView;
   disabled: boolean;
-  dispatch: (
-    type: PlayerRoleIntent,
-    params: Record<string, unknown>,
-    awaitSettlement?: boolean,
-  ) => void;
-}) {
+  dispatch: (type: PlayerRoleIntent, params: Record<string, unknown>, awaitSettlement?: boolean) => void;
+}>) {
   const t = useTranslations("MapPlayerRoles");
   if (!value) return null;
 
   const assignedRoleIds = new Set(value.directRoleIds);
-  const availableRoleOptions = playerRoleOptions(value).filter(
-    (role) => !assignedRoleIds.has(role.value),
-  );
+  const availableRoleOptions = playerRoleOptions(value).filter((role) => !assignedRoleIds.has(role.value));
 
   return (
     <section className="space-y-3" aria-label={t("section")}>
@@ -67,19 +58,13 @@ export function PlayerRoleManagement({
                     size="icon-sm"
                     aria-label={t("demote", { role: role.displayName })}
                     disabled={disabled || !controls.canDemote}
-                    onClick={() => dispatch(
-                      "player.permission.demote",
-                      { trackId: controls.trackId },
-                      true,
-                    )}
+                    onClick={() => dispatch("player.permission.demote", { trackId: controls.trackId }, true)}
                   >
                     <Minus aria-hidden />
                   </Button>
                 ) : null}
 
-                <span className="min-w-0 flex-1 truncate px-3 text-sm font-medium">
-                  {role.displayName}
-                </span>
+                <span className="min-w-0 flex-1 truncate px-3 text-sm font-medium">{role.displayName}</span>
 
                 {controls ? (
                   <Button
@@ -88,11 +73,7 @@ export function PlayerRoleManagement({
                     size="icon-sm"
                     aria-label={t("promote", { role: role.displayName })}
                     disabled={disabled || !controls.canPromote}
-                    onClick={() => dispatch(
-                      "player.permission.promote",
-                      { trackId: controls.trackId },
-                      true,
-                    )}
+                    onClick={() => dispatch("player.permission.promote", { trackId: controls.trackId }, true)}
                   >
                     <Plus aria-hidden />
                   </Button>
@@ -102,16 +83,10 @@ export function PlayerRoleManagement({
           })}
         </div>
       ) : (
-        <p className="py-5 text-center text-sm text-muted-foreground">
-          {t("noDirectRoles")}
-        </p>
+        <p className="py-5 text-center text-sm text-muted-foreground">{t("noDirectRoles")}</p>
       )}
 
-      {value.readOnlyReason ? (
-        <p className="text-xs text-muted-foreground">
-          {t("readOnly")}
-        </p>
-      ) : null}
+      {value.readOnlyReason ? <p className="text-xs text-muted-foreground">{t("readOnly")}</p> : null}
     </section>
   );
 }

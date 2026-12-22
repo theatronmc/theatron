@@ -1,4 +1,3 @@
-// Motion primitives (ADR-0158). Screens import from "@apeyron-engineering/shared-components/motion".
 export * from "./motion-ms";
 export * from "./presence";
 export * from "./collapsible";

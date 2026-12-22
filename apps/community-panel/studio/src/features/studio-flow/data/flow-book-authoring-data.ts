@@ -8,17 +8,19 @@ import { flowQuestAuthoringQueryOptions } from "@/features/studio-flow/api/get-f
 
 export { useFlowBookAuthoringProjection } from "@/features/studio-flow/api/get-flow-book-authoring-projection";
 export { useFlowQuestAuthoringProjection } from "@/features/studio-flow/api/get-flow-quest-authoring-projection";
-export { useSaveCompositionUnit } from "@/features/authoring-kernel/api/save-composition-unit";
-export { useExecutePageNodeCommands, useExecutePageNodeCommandBatch } from "@/features/authoring-kernel/api/page-node-commands";
-export { useServerComposition } from "@/features/authoring-kernel/api/server-composition";
+export { useSaveCompositionUnit } from "@/features/authoring-kernel/public";
+export { useExecutePageNodeCommands, useExecutePageNodeCommandBatch } from "@/features/authoring-kernel/public";
+export { useServerComposition } from "@/features/authoring-kernel/public";
 
 export function useFlowBookRemoteReads() {
   const api = useApi();
   const queryClient = useQueryClient();
-  return useMemo(() => ({
-    book: (compositionId: string, pageId?: string) =>
-      queryClient.fetchQuery(flowBookAuthoringQueryOptions(api, compositionId, pageId)),
-    quests: (compositionId: string) =>
-      queryClient.fetchQuery(flowQuestAuthoringQueryOptions(api, compositionId)),
-  }), [api, queryClient]);
+  return useMemo(
+    () => ({
+      book: (compositionId: string, pageId?: string) =>
+        queryClient.fetchQuery(flowBookAuthoringQueryOptions(api, compositionId, pageId)),
+      quests: (compositionId: string) => queryClient.fetchQuery(flowQuestAuthoringQueryOptions(api, compositionId)),
+    }),
+    [api, queryClient],
+  );
 }

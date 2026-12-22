@@ -5,18 +5,6 @@ import {
   type ServerRulesProjection,
 } from "@apeyron-engineering/shared-types";
 
-/** Order-independent equality for the saved projection and its Postgres jsonb publish snapshot. */
-export function sameRulesProjection(
-  current: ServerRulesProjection,
-  published: ServerRulesProjection | null,
-): boolean {
-  if (!published) return false;
-  if (current.difficulty !== published.difficulty) return false;
-  if (current.defaultGameMode !== published.defaultGameMode) return false;
-  if (canonicalJson(current.gameRules) !== canonicalJson(published.gameRules)) return false;
-  return canonicalJson(current.operationalSettings) === canonicalJson(published.operationalSettings);
-}
-
 export type CuratedRuleKind = "boolean" | "integer";
 export type CuratedRuleGroup = "base" | "advanced";
 
@@ -168,20 +156,14 @@ export const CURATED_ADVANCED_RULES: CuratedRuleDefinition[] = ADVANCED_RULES.ma
   group: "advanced",
 }));
 
-export const CURATED_RULES: CuratedRuleDefinition[] = [
-  ...CURATED_BASE_RULES,
-  ...CURATED_ADVANCED_RULES,
-];
+export const CURATED_RULES: CuratedRuleDefinition[] = [...CURATED_BASE_RULES, ...CURATED_ADVANCED_RULES];
 
-export function resolveCuratedRules(
-  catalog: RuntimeRuleDefinition[],
-): ResolvedCuratedRule[] {
+export function resolveCuratedRules(catalog: RuntimeRuleDefinition[]): ResolvedCuratedRule[] {
   const byKey = new Map(catalog.map((rule) => [rule.key, rule]));
   return CURATED_RULES.flatMap((rule) => {
-    const match = rule.keys
-      .map((key) => byKey.get(key))
-      .find((candidate) => candidate && candidate.type === rule.type);
+    const match = rule.keys.map((key) => byKey.get(key)).find((candidate) => candidate && candidate.type === rule.type);
     const key = match?.key ?? rule.keys[0];
+    if (!key) return [];
     return [{ ...rule, key, defaultValue: match?.defaultValue ?? rule.defaultValue }];
   });
 }
@@ -190,10 +172,7 @@ export function curatedFallbackValues(rules: ResolvedCuratedRule[]): ServerGameR
   return Object.fromEntries(rules.map((rule) => [rule.key, rule.defaultValue])) as ServerGameRules;
 }
 
-export function normalizeCuratedGameRules(
-  values: ServerGameRules,
-  rules: ResolvedCuratedRule[],
-): ServerGameRules {
+export function normalizeCuratedGameRules(values: ServerGameRules, rules: ResolvedCuratedRule[]): ServerGameRules {
   return Object.fromEntries(
     rules.map((rule) => {
       const matchingValue = rule.keys
@@ -212,8 +191,7 @@ export function preserveHiddenOperationalSettings(
     ...visible,
     spawn: saved?.spawn ?? visible.spawn,
     worldBorder: saved?.worldBorder ?? visible.worldBorder,
-    entityBroadcastRangePercentage:
-      saved?.entityBroadcastRangePercentage ?? visible.entityBroadcastRangePercentage,
+    entityBroadcastRangePercentage: saved?.entityBroadcastRangePercentage ?? visible.entityBroadcastRangePercentage,
   };
 }
 
@@ -224,4 +202,13 @@ export function countDirtyFields(dirtyFields: unknown): number {
     return Object.values(dirtyFields).reduce<number>((sum, entry) => sum + countDirtyFields(entry), 0);
   }
   return 0;
+}
+
+/** @public */
+export function sameRulesProjection(current: ServerRulesProjection, published: ServerRulesProjection | null): boolean {
+  if (!published) return false;
+  if (current.difficulty !== published.difficulty) return false;
+  if (current.defaultGameMode !== published.defaultGameMode) return false;
+  if (canonicalJson(current.gameRules) !== canonicalJson(published.gameRules)) return false;
+  return canonicalJson(current.operationalSettings) === canonicalJson(published.operationalSettings);
 }

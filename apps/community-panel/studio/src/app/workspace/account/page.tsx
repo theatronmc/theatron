@@ -1,7 +1,7 @@
 "use client";
 
-import { SourceLink } from "@/app/source-link";
-import { ReportingSettings } from "./reporting-settings";
+import { SourceLink } from "@/components/brand/source-link";
+import { ReportingSettings } from "./_components/reporting-settings";
 import { useAuth } from "@/lib/auth";
 
 export default function Account() {

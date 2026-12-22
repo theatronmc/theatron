@@ -1,14 +1,9 @@
 import { Injectable } from "@nestjs/common";
 import { DataSource, type EntityManager } from "typeorm";
 import type { BedrockCoverage as ItemCoverage } from "@apeyron-engineering/shared-types";
-import { OfficialCopySource, type OfficialItemVersion } from "../../AUTHORING_MODULE/ports/official-copy-source.ts";
-import { TenantContextService } from "../../TENANCY_MODULE/context/tenant-context.service.ts";
+import { OfficialCopySource, type OfficialItemVersion } from "engine/modules/authoring";
+import { TenantContextService } from "engine/modules/tenancy";
 
-/**
- * The item versions a workspace's store copies are pinned to. This is the Community's
- * `OfficialCopySource`: an installed copy keeps its lock and badge offline. The workspace is the
- * request's, as for every reader of the port.
- */
 @Injectable()
 export class StoreItemVersionRepository extends OfficialCopySource {
   constructor(
@@ -18,13 +13,15 @@ export class StoreItemVersionRepository extends OfficialCopySource {
     super();
   }
 
-  /**
-   * Pins an item version for the workspace. True when the version is pinned with exactly this
-   * content, now or before; false when the same version was pinned with other content. With
-   * `manager`, inside its transaction: the pin goes if that transaction is rolled back.
-   */
   async pin({ info, body }: OfficialItemVersion, manager: EntityManager = this.db.manager): Promise<boolean> {
-    const params = [this.ctx.requireTenantId(), info.platformItemVersionId, info.platformItemSlug, info.version, body, info.bedrockCoverage];
+    const params = [
+      this.ctx.requireTenantId(),
+      info.platformItemVersionId,
+      info.platformItemSlug,
+      info.version,
+      body,
+      info.bedrockCoverage,
+    ];
     await manager.query(
       `INSERT INTO store_item_versions (tenant_id, version_id, slug, version, body, bedrock_coverage)
        VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING`,
@@ -38,14 +35,24 @@ export class StoreItemVersionRepository extends OfficialCopySource {
     return match.length === 1;
   }
 
-  async pinnedVersion(versionId: string, manager: EntityManager = this.db.manager): Promise<OfficialItemVersion | null> {
-    const [row] = await manager.query<{ slug: string; version: number; body: OfficialItemVersion["body"]; bedrock_coverage: ItemCoverage | null }[]>(
+  async pinnedVersion(
+    versionId: string,
+    manager: EntityManager = this.db.manager,
+  ): Promise<OfficialItemVersion | null> {
+    const [row] = await manager.query<
+      { slug: string; version: number; body: OfficialItemVersion["body"]; bedrock_coverage: ItemCoverage | null }[]
+    >(
       "SELECT slug, version, body, bedrock_coverage FROM store_item_versions WHERE tenant_id = $1 AND version_id = $2",
       [this.ctx.requireTenantId(), versionId],
     );
     if (!row) return null;
     return {
-      info: { platformItemVersionId: versionId, platformItemSlug: row.slug, version: row.version, bedrockCoverage: row.bedrock_coverage },
+      info: {
+        platformItemVersionId: versionId,
+        platformItemSlug: row.slug,
+        version: row.version,
+        bedrockCoverage: row.bedrock_coverage,
+      },
       body: row.body,
     };
   }
@@ -56,6 +63,6 @@ export class StoreItemVersionRepository extends OfficialCopySource {
       "SELECT version_id, bedrock_coverage FROM store_item_versions WHERE tenant_id = $1 AND version_id = ANY($2::uuid[])",
       [this.ctx.requireTenantId(), ids],
     );
-    return new Map(rows.map(row => [row.version_id, row.bedrock_coverage]));
+    return new Map(rows.map((row) => [row.version_id, row.bedrock_coverage]));
   }
 }

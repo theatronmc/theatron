@@ -1,7 +1,7 @@
 import { ImageOff } from "lucide-react";
 import { useTranslations } from "next-intl";
 
-export function NpcPreviewUnavailable({ typeName }: { typeName: string }) {
+export function NpcPreviewUnavailable({ typeName }: Readonly<{ typeName: string }>) {
   const t = useTranslations("NpcPreviewUnavailable");
   return (
     <div

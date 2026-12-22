@@ -2,19 +2,27 @@ import type { extensionStandardSchema } from "./standard-schema";
 
 type Definitions = typeof extensionStandardSchema.$defs;
 type RequiredKeys<S> = S extends { required: readonly (infer K)[] } ? K : never;
-/** Infer the public DTOs from the same grammar exported to JVM tooling. */
-type Infer<S> =
-  S extends { $ref: `#/$defs/${infer N extends keyof Definitions}` } ? Infer<Definitions[N]> :
-  S extends { const: infer V } ? V :
-  S extends { enum: readonly (infer V)[] } ? V :
-  S extends { anyOf: readonly (infer V)[] } ? Infer<V> :
-  S extends { type: "string" } ? string :
-  S extends { type: "integer" } ? number :
-  S extends { type: "boolean" } ? boolean :
-  S extends { type: "array"; items: infer V } ? Infer<V>[] :
-  S extends { type: "object"; properties: infer P } ?
-    { -readonly [K in keyof P as K extends RequiredKeys<S> ? K : never]: Infer<P[K]> } &
-    { -readonly [K in keyof P as K extends RequiredKeys<S> ? never : K]?: Infer<P[K]> } : unknown;
+type Infer<S> = S extends { $ref: `#/$defs/${infer N extends keyof Definitions}` }
+  ? Infer<Definitions[N]>
+  : S extends { const: infer V }
+    ? V
+    : S extends { enum: readonly (infer V)[] }
+      ? V
+      : S extends { anyOf: readonly (infer V)[] }
+        ? Infer<V>
+        : S extends { type: "string" }
+          ? string
+          : S extends { type: "integer" }
+            ? number
+            : S extends { type: "boolean" }
+              ? boolean
+              : S extends { type: "array"; items: infer V }
+                ? Infer<V>[]
+                : S extends { type: "object"; properties: infer P }
+                  ? { -readonly [K in keyof P as K extends RequiredKeys<S> ? K : never]: Infer<P[K]> } & {
+                      -readonly [K in keyof P as K extends RequiredKeys<S> ? never : K]?: Infer<P[K]>;
+                    }
+                  : unknown;
 
 export type ExtensionManifest = Infer<Definitions["manifest"]>;
 export type ExtensionEntry = Infer<Definitions["entry"]>;

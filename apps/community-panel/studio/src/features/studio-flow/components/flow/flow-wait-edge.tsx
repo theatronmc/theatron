@@ -2,17 +2,9 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import {
-  BaseEdge,
-  EdgeLabelRenderer,
-  getSmoothStepPath,
-  type EdgeProps,
-} from "@xyflow/react";
+import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, type EdgeProps } from "@xyflow/react";
 import { Minus, Plus } from "lucide-react";
-import {
-  FLOW_EDGE_WAIT_MAX_SECONDS,
-  type ScopedFlowEdge,
-} from "@apeyron-engineering/shared-types";
+import { FLOW_EDGE_WAIT_MAX_SECONDS, type ScopedFlowEdge } from "@apeyron-engineering/shared-types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -53,9 +45,7 @@ export function FlowWaitEdge(props: EdgeProps) {
       return closed.state;
     });
   };
-  const displayedSeconds = editor.open
-    ? editor.draftSeconds || "0"
-    : String(waitSeconds);
+  const displayedSeconds = editor.open ? editor.draftSeconds || "0" : String(waitSeconds);
 
   return (
     <>
@@ -84,7 +74,14 @@ export function FlowWaitEdge(props: EdgeProps) {
             >
               <p className="text-xs font-medium text-muted-foreground">{t("waitBeforeNext")}</p>
               <div className="mt-2 flex items-center gap-2">
-                <Button type="button" size="icon" variant="outline" className="size-9" aria-label={t("decrease")} onClick={() => adjustWait(-1)}>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  className="size-9"
+                  aria-label={t("decrease")}
+                  onClick={() => adjustWait(-1)}
+                >
                   <Minus className="size-4" />
                 </Button>
                 <Input
@@ -96,16 +93,23 @@ export function FlowWaitEdge(props: EdgeProps) {
                   aria-label={t("secondsField")}
                   className="text-center"
                   onChange={(event) => {
-                    setEditor((current) =>
-                      changeFlowWaitDraft(current, event.target.value),
-                    );
+                    setEditor((current) => changeFlowWaitDraft(current, event.target.value));
                   }}
                 />
-                <Button type="button" size="icon" variant="outline" className="size-9" aria-label={t("increase")} onClick={() => adjustWait(1)}>
+                <Button
+                  type="button"
+                  size="icon"
+                  variant="outline"
+                  className="size-9"
+                  aria-label={t("increase")}
+                  onClick={() => adjustWait(1)}
+                >
                   <Plus className="size-4" />
                 </Button>
               </div>
-              <p className="mt-2 text-[11px] text-muted-foreground">{t("range", { max: String(FLOW_EDGE_WAIT_MAX_SECONDS) })}</p>
+              <p className="mt-2 text-[11px] text-muted-foreground">
+                {t("range", { max: String(FLOW_EDGE_WAIT_MAX_SECONDS) })}
+              </p>
             </PopoverContent>
           </Popover>
         </div>

@@ -5,7 +5,11 @@ import { SectionErrorBoundary } from "@/components/errors/section-error-boundary
 import type { ItemEditorState } from "@/features/studio-items/components/editor/use-item-editor-state";
 
 export function GameplayStep({
-  material, mechanics, disabled, locked, canUndo,
+  material,
+  mechanics,
+  disabled,
+  locked,
+  canUndo,
 }: Pick<ItemEditorState, "material" | "mechanics" | "locked"> & {
   disabled: boolean;
   canUndo: () => boolean;

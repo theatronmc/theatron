@@ -5,79 +5,85 @@ import { tmpdir } from "node:os";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DataSource } from "typeorm";
 import { owner } from "./community.ts";
-import { hashPassword } from "../src/IDENTITY_MODULE/security/password.util.ts";
-import { StoreInstallRepository } from "../src/community/store/store-install.repository.ts";
-import { StoreInstallService } from "../src/community/store/store-install.service.ts";
+import { hashPassword } from "engine/modules/identity";
+import { StoreInstallRepository } from "engine/community/store/store-install.repository.ts";
+import { StoreInstallService } from "engine/community/store/store-install.service.ts";
 import { stubItem, texture } from "./store-stub.ts";
 import { linked, session, withStore } from "./store-engine.ts";
+import { present } from "engine/shared/present.ts";
 
 const member = { email: "member@example.test", password: crypto.randomUUID() };
 
 const db = (app: NestExpressApplication) => app.get(DataSource);
 const copies = (app: NestExpressApplication) =>
-  db(app).query("SELECT content_key AS key, origin_source_ref, platform_item_version_id, official_copy_lock FROM content_definitions WHERE origin_source_ref IS NOT NULL");
+  db(app).query(
+    "SELECT content_key AS key, origin_source_ref, platform_item_version_id, official_copy_lock FROM content_definitions WHERE origin_source_ref IS NOT NULL",
+  );
 const receipts = (app: NestExpressApplication) => db(app).query("SELECT * FROM store_installs ORDER BY product_id");
 
 test("a bought item installs once, verified, as an official copy with a receipt; installing again changes nothing", () =>
   withStore(async (app, store, objects) => {
     const admin = await linked(app, store);
     const sword = stubItem("sword");
-    // Bought twice: on its own and in a bundle. One copy.
     const alone = store.delivery.sell(sword);
     const bundleId = crypto.randomUUID();
     store.delivery.sell(sword, { bundleId });
 
     const first = await admin("POST", "/installs");
     expect(first.status).toBe(200);
-    expect(first.body!.outcomes).toEqual([{ productId: sword.productId, version: 1, state: "installed" }]);
-    const document = JSON.parse(new TextDecoder().decode(sword.files[0]!.bytes));
-    expect(await copies(app)).toEqual([{
-      key: "theatron:sword",
-      origin_source_ref: `store-item:${sword.productId}`,
-      platform_item_version_id: document.itemVersionId,
-      official_copy_lock: "locked",
-    }]);
+    expect(first.json.outcomes).toEqual([{ productId: sword.productId, version: 1, state: "installed" }]);
+    const document = JSON.parse(new TextDecoder().decode(present(sword.files[0], "item document").bytes));
+    expect(await copies(app)).toEqual([
+      {
+        key: "theatron:sword",
+        origin_source_ref: `store-item:${sword.productId}`,
+        platform_item_version_id: document.itemVersionId,
+        official_copy_lock: "locked",
+      },
+    ]);
     const [tenant] = await db(app).query("SELECT id FROM tenants");
-    const art = sword.files[1]!;
+    const art = present(sword.files[1], "art file");
     expect(objects.get(`tenants/${tenant.id}/assets/${art.sha256}`)).toEqual(art.bytes);
-    // Staging is cleared once the copy is made.
-    expect([...objects.keys()].filter(key => key.startsWith("store-installs/"))).toEqual([]);
+    expect([...objects.keys()].filter((key) => key.startsWith("store-installs/"))).toEqual([]);
     const [receipt] = await receipts(app);
-    const [manifest] = store.delivery.served;
+    const manifest = present(store.delivery.served[0], "served manifest");
     expect(receipt).toMatchObject({
       product_id: sword.productId,
       version: 1,
       state: "installed",
       order_id: alone.orderId,
-      manifest_digest: manifest!.digest,
+      manifest_digest: manifest.digest,
       reason: null,
       at: expect.any(Date),
     });
-    expect(await db(app).query("SELECT slug, version FROM store_item_versions")).toEqual([{ slug: "sword", version: 1 }]);
+    expect<unknown>(await db(app).query("SELECT slug, version FROM store_item_versions")).toEqual([
+      { slug: "sword", version: 1 },
+    ]);
 
     expect(store.delivery.served).toHaveLength(1);
     const downloaded = store.delivery.downloads.length;
     const again = await admin("POST", "/installs");
-    expect(again.body!.outcomes).toEqual([]);
-    expect(store.delivery.downloads.length).toBe(downloaded);
+    expect(again.json.outcomes).toEqual([]);
+    expect(store.delivery.downloads).toHaveLength(downloaded);
     expect(store.delivery.served).toHaveLength(1);
-    expect((await copies(app)).length).toBe(1);
-    expect(again.body!.library).toEqual({
+    expect(await copies(app)).toHaveLength(1);
+    expect<unknown>(again.json.library).toEqual({
       reachable: true,
       link: "linked",
-      products: [{
-        productId: sword.productId,
-        state: "installed",
-        installedVersion: 1,
-        latestVersion: 1,
-        refunded: false,
-        bundleIds: [bundleId],
-        at: expect.any(String),
-        updateAvailable: false,
-      }],
+      products: [
+        {
+          productId: sword.productId,
+          state: "installed",
+          installedVersion: 1,
+          latestVersion: 1,
+          refunded: false,
+          bundleIds: [bundleId],
+          at: expect.any(String),
+          updateAvailable: false,
+        },
+      ],
     });
-    // The credential went to the store only, never back to Studio.
-    expect(JSON.stringify(again.body)).not.toContain(store.latest().token!);
+    expect(JSON.stringify(again.body)).not.toContain(present(store.latest().token, "store credential"));
   }));
 
 test("a delivery that fails any check installs nothing and records why; a good delivery then installs", () =>
@@ -87,41 +93,60 @@ test("a delivery that fails any check installs nothing and records why; a good d
     const cases: Array<[string, typeof store.delivery.tamper]> = [
       ["signature-invalid", { signWith: forger }],
       ["key-unknown", { keyId: "someone-elses-key" }],
-      ["digest-mismatch", { afterSigning: manifest => ({ ...manifest, issuedAt: new Date(0).toISOString() }) }],
-      ["malformed", { afterSigning: manifest => ({ ...manifest, signature: "short" }) }],
+      ["digest-mismatch", { afterSigning: (manifest) => ({ ...manifest, issuedAt: new Date(0).toISOString() }) }],
+      ["malformed", { afterSigning: (manifest) => ({ ...manifest, signature: "short" }) }],
       ["product-mismatch", { productId: crypto.randomUUID() }],
-      ["sha256-mismatch", { file: (path, bytes) => (path.startsWith("assets/") ? texture("other").subarray(0, bytes.length) : bytes) }],
-      ["size-mismatch", { file: (path, bytes) => (path.startsWith("assets/") ? new Uint8Array([...bytes, 1]) : bytes) }],
-      ["too-large", { entry: file => (file.path.startsWith("assets/") ? { ...file, size: 3 * 1024 * 1024 } : file) }],
-      ["content-invalid", { entry: file => (file.path.startsWith("assets/") ? { ...file, path: "assets/extra.bin" } : file) }],
+      [
+        "sha256-mismatch",
+        { file: (path, bytes) => (path.startsWith("assets/") ? texture("other").subarray(0, bytes.length) : bytes) },
+      ],
+      [
+        "size-mismatch",
+        { file: (path, bytes) => (path.startsWith("assets/") ? new Uint8Array([...bytes, 1]) : bytes) },
+      ],
+      ["too-large", { entry: (file) => (file.path.startsWith("assets/") ? { ...file, size: 3 * 1024 * 1024 } : file) }],
+      [
+        "content-invalid",
+        { entry: (file) => (file.path.startsWith("assets/") ? { ...file, path: "assets/extra.bin" } : file) },
+      ],
     ];
     for (const [reason, tamper] of cases) {
       const item = stubItem("blade");
       store.delivery.entitlements.length = 0;
       store.delivery.sell(item);
       store.delivery.tamper = tamper;
-      const { body } = await admin("POST", "/installs");
-      expect([reason, body!.outcomes]).toEqual([reason, [{ productId: item.productId, version: 1, state: "failed", failure: reason }]]);
-      expect([reason, body!.library.products]).toEqual([reason, [expect.objectContaining({ productId: item.productId, state: "failed", failure: reason })]]);
+      const { json: body } = await admin("POST", "/installs");
+      expect([reason, body.outcomes]).toEqual([
+        reason,
+        [{ productId: item.productId, version: 1, state: "failed", failure: reason }],
+      ]);
+      expect([reason, body.library.products]).toEqual([
+        reason,
+        [expect.objectContaining({ productId: item.productId, state: "failed", failure: reason })],
+      ]);
       expect(await copies(app)).toEqual([]);
       expect([...objects.keys()]).toEqual([]);
     }
-    // An item whose document is not a valid definition is refused too.
     store.delivery.tamper = {};
     store.delivery.entitlements.length = 0;
-    const broken = stubItem("broken", { edit: document => void ((document.document as Record<string, unknown>).preset = "rocket") });
+    const broken = stubItem("broken", {
+      edit: (document) => {
+        (document.document as Record<string, unknown>).preset = "rocket";
+      },
+    });
     store.delivery.sell(broken);
-    expect((await admin("POST", "/installs")).body!.outcomes).toEqual([
+    expect((await admin("POST", "/installs")).json.outcomes).toEqual([
       { productId: broken.productId, version: 1, state: "failed", failure: "content-invalid" },
     ]);
-    expect((await receipts(app)).filter((row: { state: string }) => row.state === "failed").length).toBe(cases.length + 1);
+    expect((await receipts(app)).filter((row: { state: string }) => row.state === "failed")).toHaveLength(
+      cases.length + 1,
+    );
 
-    // The store fixed: the same version installs, and its receipt replaces the failure.
     store.delivery.entitlements.length = 0;
     const fixed = stubItem("blade");
     store.delivery.sell(fixed);
-    const { body } = await admin("POST", "/installs");
-    expect(body!.outcomes).toEqual([{ productId: fixed.productId, version: 1, state: "installed" }]);
+    const { json: body } = await admin("POST", "/installs");
+    expect(body.outcomes).toEqual([{ productId: fixed.productId, version: 1, state: "installed" }]);
     expect((await copies(app)).map((row: { key: string }) => row.key)).toEqual(["theatron:blade"]);
   }));
 
@@ -130,17 +155,21 @@ test("a download broken off half-way leaves nothing behind", () =>
     const admin = await linked(app, store);
     const item = stubItem("bow");
     store.delivery.sell(item);
-    store.delivery.tamper = { breakOff: item.files[1]!.path };
-    const before = (await readdir(tmpdir())).filter(name => name.startsWith("theatron-store-"));
-    const { body } = await admin("POST", "/installs");
-    expect(body!.outcomes).toEqual([{ productId: item.productId, version: 1, state: "failed", failure: "download-failed" }]);
+    store.delivery.tamper = { breakOff: present(item.files[1], "second file").path };
+    const before = (await readdir(tmpdir())).filter((name) => name.startsWith("theatron-store-"));
+    const { json: body } = await admin("POST", "/installs");
+    expect(body.outcomes).toEqual([
+      { productId: item.productId, version: 1, state: "failed", failure: "download-failed" },
+    ]);
     expect(await copies(app)).toEqual([]);
-    expect(await db(app).query("SELECT 1 FROM assets")).toEqual([]);
+    expect<unknown>(await db(app).query("SELECT 1 FROM assets")).toEqual([]);
     expect([...objects.keys()]).toEqual([]);
-    expect((await readdir(tmpdir())).filter(name => name.startsWith("theatron-store-"))).toEqual(before);
+    expect((await readdir(tmpdir())).filter((name) => name.startsWith("theatron-store-"))).toEqual(before);
 
     store.delivery.tamper = {};
-    expect((await admin("POST", "/installs")).body!.outcomes).toEqual([{ productId: item.productId, version: 1, state: "installed" }]);
+    expect((await admin("POST", "/installs")).json.outcomes).toEqual([
+      { productId: item.productId, version: 1, state: "installed" },
+    ]);
   }));
 
 test("a refunded purchase, or one the store does not serve this workspace, installs nothing", () =>
@@ -148,13 +177,15 @@ test("a refunded purchase, or one the store does not serve this workspace, insta
     const admin = await linked(app, store);
     const refunded = stubItem("shield");
     store.delivery.refund(store.delivery.sell(refunded).id);
-    // Listed, but the store answers it as another workspace's.
     const foreign = stubItem("helmet");
     store.delivery.foreign.add(store.delivery.sell(foreign).id);
-    const { body } = await admin("POST", "/installs");
-    expect(body!.outcomes).toEqual([{ productId: foreign.productId, version: 1, state: "failed", failure: "not-found" }]);
-    // The refunded one is not offered at all.
-    expect(body!.library.products.map((product: { productId: string }) => product.productId)).toEqual([foreign.productId]);
+    const { json: body } = await admin("POST", "/installs");
+    expect(body.outcomes).toEqual([
+      { productId: foreign.productId, version: 1, state: "failed", failure: "not-found" },
+    ]);
+    expect(body.library.products.map((product: { productId: string }) => product.productId)).toEqual([
+      foreign.productId,
+    ]);
     expect(await copies(app)).toEqual([]);
   }));
 
@@ -172,18 +203,26 @@ test("only an administrator of a linked workspace installs, into that workspace 
 
     const admin = await linked(app, store);
     store.delivery.sell(stubItem("axe"));
-    expect((await admin("POST", "/installs")).body!.outcomes).toMatchObject([{ state: "installed" }]);
+    expect((await admin("POST", "/installs")).json.outcomes).toMatchObject([{ state: "installed" }]);
     const [{ id: first }] = await data.query("SELECT id FROM tenants WHERE id <> $1", [other]);
-    expect(await data.query("SELECT DISTINCT tenant_id FROM content_definitions WHERE origin_source_ref IS NOT NULL")).toEqual([{ tenant_id: first }]);
-    expect(await data.query("SELECT DISTINCT tenant_id FROM store_installs")).toEqual([{ tenant_id: first }]);
-    // The other workspace is not linked: it owns nothing and sees nothing installed.
-    expect((await elsewhere("GET", "/installs")).body).toEqual({ reachable: false, link: "unlinked", products: [] });
+    expect<unknown>(
+      await data.query("SELECT DISTINCT tenant_id FROM content_definitions WHERE origin_source_ref IS NOT NULL"),
+    ).toEqual([{ tenant_id: first }]);
+    expect<unknown>(await data.query("SELECT DISTINCT tenant_id FROM store_installs")).toEqual([{ tenant_id: first }]);
+    expect<unknown>((await elsewhere("GET", "/installs")).body).toEqual({
+      reachable: false,
+      link: "unlinked",
+      products: [],
+    });
 
     const [{ id }] = await data.query(
       "INSERT INTO users (email, name, password_hash, verified) VALUES ($1, 'Member', $2, true) RETURNING id",
       [member.email, await hashPassword(member.password)],
     );
-    await data.query("INSERT INTO tenant_memberships (user_id, tenant_id, role) VALUES ($1, $2, 'MEMBER')", [id, first]);
+    await data.query("INSERT INTO tenant_memberships (user_id, tenant_id, role) VALUES ($1, $2, 'MEMBER')", [
+      id,
+      first,
+    ]);
     const someone = await session(app, member, first);
     expect((await someone("POST", "/installs")).status).toBe(403);
     expect((await someone("GET", "/installs")).body).toMatchObject({ products: [{ state: "installed" }] });
@@ -195,28 +234,28 @@ test("two installs of one product at once (another engine process) make one copy
     const admin = await linked(app, store);
     const sword = stubItem("sword");
     store.delivery.sell(sword);
-    // Past this process's own dedupe, as two engine processes would be: only the database lock stands.
     const service = app.get(StoreInstallService);
     const syncOnce = (service as unknown as { syncOnce(tenantId: string): Promise<unknown> }).syncOnce.bind(service);
-    const sync = spyOn(service, "sync").mockImplementation(tenantId => syncOnce(tenantId) as never);
+    const sync = spyOn(service, "sync").mockImplementation((tenantId) => syncOnce(tenantId) as never);
     const repository = app.get(StoreInstallRepository);
     const lock = repository.withInstallLock.bind(repository);
     let inside = 0;
     let overlapped = false;
     const locked = spyOn(repository, "withInstallLock").mockImplementation((productId, work) =>
-      lock(productId, async manager => {
+      lock(productId, async (manager) => {
         overlapped ||= ++inside > 1;
         try {
-          await new Promise(resolve => setTimeout(resolve, 50));
+          await new Promise((resolve) => setTimeout(resolve, 50));
           return await work(manager);
         } finally {
           inside--;
         }
-      }));
+      }),
+    );
     try {
       const both = await Promise.all([admin("POST", "/installs"), admin("POST", "/installs")]);
-      expect(both.map(answer => answer.status)).toEqual([200, 200]);
-      expect(both.map(answer => answer.body!.outcomes)).toEqual([
+      expect(both.map((answer) => answer.status)).toEqual([200, 200]);
+      expect(both.map((answer) => answer.json.outcomes)).toEqual([
         [{ productId: sword.productId, version: 1, state: "installed" }],
         [{ productId: sword.productId, version: 1, state: "installed" }],
       ]);
@@ -240,7 +279,6 @@ test("an install another process finished while this one downloaded keeps that r
     const [tenant] = await db(app).query("SELECT id FROM tenants ORDER BY created_at LIMIT 1");
     const theirs = { digest: "e".repeat(64), definition: crypto.randomUUID() };
     const locked = spyOn(repository, "withInstallLock").mockImplementation(async (productId, work) => {
-      // The other process commits its receipt just before this one takes the lock.
       await db(app).query(
         `INSERT INTO store_installs (tenant_id, product_id, version, state, entitlement_id, order_id, manifest_digest, content_definition_id)
          VALUES ($1, $2, 1, 'installed', 'other', $3, $4, $5)`,
@@ -250,12 +288,17 @@ test("an install another process finished while this one downloaded keeps that r
     });
     try {
       const answer = await admin("POST", "/installs");
-      expect(answer.body!.outcomes).toEqual([{ productId: sword.productId, version: 1, state: "installed" }]);
+      expect(answer.json.outcomes).toEqual([{ productId: sword.productId, version: 1, state: "installed" }]);
     } finally {
       locked.mockRestore();
     }
     expect(await copies(app)).toEqual([]);
     expect(await receipts(app)).toEqual([
-      expect.objectContaining({ state: "installed", entitlement_id: "other", manifest_digest: theirs.digest, content_definition_id: theirs.definition }),
+      expect.objectContaining({
+        state: "installed",
+        entitlement_id: "other",
+        manifest_digest: theirs.digest,
+        content_definition_id: theirs.definition,
+      }),
     ]);
   }));

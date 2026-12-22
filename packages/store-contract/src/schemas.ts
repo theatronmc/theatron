@@ -4,15 +4,8 @@ import type { ProductKind, StoreMoney, StoreProduct } from "./index.ts";
 import { hasUniquePaths, isManifestPath, isStoreUrlPath } from "./paths.ts";
 
 /**
- * What a self-hosted engine and a store exchange to link an instance, buy items and bundles and
- * fetch what was bought. Each schema is the runtime check for the type of the same name; a
- * reader parses every body it receives and a writer builds only what parses.
- *
  * Every request carries `Theatron-Store-Contract: <STORE_CONTRACT_VERSION>`. After linking, a
  * request is authenticated with the instance credential (`instanceToken`).
- *
- * Self-hosted purchases are items and bundles only: plans, top-ups and the other kinds are not
- * sold to a linked instance, and a checkout line cannot name them.
  *
  * Requests are strict: an unknown field is refused. Responses are read leniently: a reader ignores
  * fields it does not know, so a store can add fields without breaking an older engine. The one
@@ -21,60 +14,53 @@ import { hasUniquePaths, isManifestPath, isStoreUrlPath } from "./paths.ts";
 
 const id = z.string().min(1).max(128);
 const timestamp = z.iso.datetime();
-const base64url = (length: number) => z.string().regex(new RegExp(`^[A-Za-z0-9_-]{${length}}$`), "Expected unpadded base64url");
+const base64url = (length: number) =>
+  z.string().regex(new RegExp(`^[A-Za-z0-9_-]{${length}}$`), "Expected unpadded base64url");
 
-/** The kinds a linked instance may buy. */
 export const SELF_HOSTED_PRODUCT_KINDS = ["item", "bundle"] as const satisfies readonly ProductKind[];
 export type SelfHostedProductKind = (typeof SELF_HOSTED_PRODUCT_KINDS)[number];
 
-/** One amount: the shape of a shelf price's `currency` and `unitAmount`, and of an order total. */
 export const moneySchema = z.object({
   currency: z.enum(PRICE_CURRENCIES),
   unitAmount: z.int().min(0),
 }) satisfies z.ZodType<StoreMoney>;
 
-/** A product (or bundle) as a line names it. A plan is not a valid `type`. */
 const productRefShape = { type: z.enum(SELF_HOSTED_PRODUCT_KINDS), id };
 export const productRefSchema = z.strictObject(productRefShape);
 export type ProductRef = z.infer<typeof productRefSchema>;
-/** The same reference as a response carries it. */
 const productRefReply = z.object(productRefShape);
 
-/** One published version of one product. */
 export const productVersionRefSchema = z.looseObject({
   productId: id,
   version: z.int().min(1),
 });
 export type ProductVersionRef = z.infer<typeof productVersionRefSchema>;
 
-// Catalog
-
-/** The kinds on sale now, as a store answers `kinds`. */
 export const storeKindsSchema = z.array(z.enum(PRODUCT_KINDS)).max(PRODUCT_KINDS.length);
 
-/**
- * One page of the self-hosted shelf: the existing shelf's `StoreProductPage`, narrowed to items
- * and bundles. Only the fields a reader relies on are checked; the rest is the shelf's own shape.
- */
 export const catalogPageSchema = z.object({
-  items: z.array(
-    z.custom<StoreProduct>(value => {
-      if (typeof value !== "object" || value === null) return false;
-      const product = value as Partial<StoreProduct>;
-      return typeof product.id === "string" && typeof product.slug === "string"
-        && typeof product.title === "string" && typeof product.version === "number"
-        && (SELF_HOSTED_PRODUCT_KINDS as readonly string[]).includes(product.kind as string)
-        && Array.isArray(product.prices) && Array.isArray(product.components);
-    }, "Expected an item or bundle product"),
-  ).max(MAX_SHELF_PAGE),
+  items: z
+    .array(
+      z.custom<StoreProduct>((value) => {
+        if (typeof value !== "object" || value === null) return false;
+        const product = value as Partial<StoreProduct>;
+        return (
+          typeof product.id === "string" &&
+          typeof product.slug === "string" &&
+          typeof product.title === "string" &&
+          typeof product.version === "number" &&
+          (SELF_HOSTED_PRODUCT_KINDS as readonly string[]).includes(product.kind as string) &&
+          Array.isArray(product.prices) &&
+          Array.isArray(product.components)
+        );
+      }, "Expected an item or bundle product"),
+    )
+    .max(MAX_SHELF_PAGE),
   total: z.int().min(0),
-  /** Optional: a store that names itself is shown by that name. */
   store: z.object({ name: z.string().min(1).max(80) }).optional(),
 });
 export type CatalogPage = z.infer<typeof catalogPageSchema>;
 
-// Instance link
-//
 // The link is a one-time exchange, as in the OAuth authorization-code flow with PKCE:
 //  1. The engine keeps a random secret `verifier` and starts a link with its `verifierChallenge`.
 //     The challenge method is S256, the only one: `BASE64URL(SHA256(ASCII(verifier)))`, unpadded.
@@ -101,28 +87,23 @@ export const INSTANCE_LINK_EXCHANGE_PATH = "/v1/store/links/exchange";
 export const INSTANCE_LINK_REVOKE_PATH = "/v1/store/links/revoke";
 /** Where on `instanceOrigin` the browser comes back after approving or declining. */
 export const LINK_RETURN_PATH = "/store/link/return";
-/** The return address's query naming the link. */
 export const LINK_RETURN_QUERY = "link";
 /** The return address's query carrying the approval code, present only after an approval. */
 export const LINK_CODE_QUERY = "code";
 
-const origin = z.url().refine(value => {
+const origin = z.url().refine((value) => {
   const url = new URL(value);
   return ["http:", "https:"].includes(url.protocol) && value === url.origin;
 }, "Expected an origin without a path");
 
-/** A PKCE verifier (RFC 7636): 43 to 128 characters of `A-Z a-z 0-9 - . _ ~`. */
-const verifier = z.string().regex(/^[A-Za-z0-9\-._~]{43,128}$/, "Expected a verifier of 43 to 128 unreserved characters");
+const verifier = z
+  .string()
+  .regex(/^[A-Za-z0-9\-._~]{43,128}$/, "Expected a verifier of 43 to 128 unreserved characters");
 
-/** A link's id, as a store issues it. */
 export const instanceLinkIdSchema = id;
 /** A link's one-time approval code: 32 random bytes, unpadded base64url. */
 export const instanceLinkCodeSchema = base64url(43);
 
-/**
- * What Studio hands its engine when the store sends the browser back after an approval: the link's
- * id and its one-time code, both read from the return address. Nothing else.
- */
 export const storeLinkCompletionSchema = z.strictObject({ linkId: instanceLinkIdSchema, code: instanceLinkCodeSchema });
 export type StoreLinkCompletion = z.infer<typeof storeLinkCompletionSchema>;
 
@@ -179,8 +160,6 @@ export type InstanceLinkExchangeResponse = z.infer<typeof instanceLinkExchangeRe
 export const instanceLinkRevokeRequestSchema = z.strictObject({ linkId: id });
 export type InstanceLinkRevokeRequest = z.infer<typeof instanceLinkRevokeRequestSchema>;
 
-// Checkout
-
 export const MAX_CHECKOUT_LINES = 20;
 export const MAX_LINE_QUANTITY = 99;
 
@@ -189,7 +168,6 @@ export const MAX_LINE_QUANTITY = 99;
  * instance was linked) plus this path, with `?session=<sessionId>`. A request names no return address.
  */
 export const CHECKOUT_RETURN_PATH = "/store/checkout/return";
-/** The return address's query naming the checkout session. */
 export const CHECKOUT_RETURN_QUERY = "session";
 
 /**
@@ -198,10 +176,6 @@ export const CHECKOUT_RETURN_QUERY = "session";
  * link that opened it: any other credential reads it as `ORDER_NOT_FOUND`.
  */
 export const CHECKOUT_SESSION_PATH = "/v1/store/checkout/sessions";
-/**
- * A checkout session's id where it travels in an address (`<CHECKOUT_SESSION_PATH>/<id>`, the
- * return query): URL-safe characters only, so it can never step out of its path segment.
- */
 export const checkoutSessionIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 
 /**
@@ -235,8 +209,6 @@ export const checkoutSessionResponseSchema = z.object({
 });
 export type CheckoutSessionResponse = z.infer<typeof checkoutSessionResponseSchema>;
 
-// Orders and entitlements
-
 export const ORDER_STATES = ["pending", "paid", "failed", "refunded"] as const;
 export type OrderState = (typeof ORDER_STATES)[number];
 
@@ -253,23 +225,24 @@ export type OrderLine = z.infer<typeof orderLineSchema>;
  * after the payment provider's signed confirmation reaches the store: `paid` never comes from the
  * browser's return alone.
  */
-export const orderSchema = z.object({
-  id,
-  sessionId: id,
-  state: z.enum(ORDER_STATES),
-  lines: z.array(orderLineSchema).min(1).max(MAX_CHECKOUT_LINES),
-  /** Null until the order is priced. */
-  total: moneySchema.nullable(),
-  /** The withdrawal waiver the buyer accepted before paying; both are null until they accept it. */
-  waiverVersion: z.string().min(1).max(64).nullable(),
-  waiverAcceptedAt: timestamp.nullable(),
-  createdAt: timestamp,
-  updatedAt: timestamp,
-}).refine(
-  order => !["paid", "refunded"].includes(order.state)
-    || (order.waiverVersion !== null && order.waiverAcceptedAt !== null),
-  { message: "A paid or refunded order carries its waiver", path: ["waiverVersion"] },
-);
+export const orderSchema = z
+  .object({
+    id,
+    sessionId: id,
+    state: z.enum(ORDER_STATES),
+    lines: z.array(orderLineSchema).min(1).max(MAX_CHECKOUT_LINES),
+    total: moneySchema.nullable(),
+    /** The withdrawal waiver the buyer accepted before paying; both are null until they accept it. */
+    waiverVersion: z.string().min(1).max(64).nullable(),
+    waiverAcceptedAt: timestamp.nullable(),
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  })
+  .refine(
+    (order) =>
+      !["paid", "refunded"].includes(order.state) || (order.waiverVersion !== null && order.waiverAcceptedAt !== null),
+    { message: "A paid or refunded order carries its waiver", path: ["waiverVersion"] },
+  );
 export type Order = z.infer<typeof orderSchema>;
 
 export const ENTITLEMENT_STATES = ["active", "refunded"] as const;
@@ -283,10 +256,8 @@ export const entitlementSchema = z.object({
   /** The newest version the owner may pull. Which version is installed is the engine's own record. */
   latestVersion: z.int().min(1),
   state: z.enum(ENTITLEMENT_STATES),
-  /** The bundle line this came from; absent when bought on its own. */
   bundleRef: productRefReply.optional(),
   grantedAt: timestamp,
-  /** When the purchase was refunded (state `refunded`); null while it stands. */
   refundedAt: timestamp.nullable(),
   /**
    * The buyer asked to withdraw from the purchase and it is not refunded yet: it still stands
@@ -300,8 +271,6 @@ export type Entitlement = z.infer<typeof entitlementSchema>;
 export const entitlementListSchema = z.object({ entitlements: z.array(entitlementSchema) });
 export type EntitlementList = z.infer<typeof entitlementListSchema>;
 
-// Delivery
-//
 // Delivery is pulled: the store never calls the instance. A linked engine lists its workspace's
 // entitlements at `ENTITLEMENTS_PATH` and reads the signed manifest of a version it may pull at
 // `entitlementManifestPath`, both with `Authorization: Bearer <instanceToken>`; it fetches each
@@ -311,20 +280,16 @@ export type EntitlementList = z.infer<typeof entitlementListSchema>;
 
 export const ENTITLEMENTS_PATH = "/v1/store/entitlements";
 
-/** An entitlement's id where it travels in an address: URL-safe, so it never leaves its path segment. */
 export const entitlementIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
 
-/** Where the signed manifest of `version` of an entitlement's product is read. */
 export function entitlementManifestPath(entitlementId: string, version: number): string {
   return `${ENTITLEMENTS_PATH}/${encodeURIComponent(entitlementId)}/versions/${version}/manifest`;
 }
 
-/** Where a file of `version` of an entitlement's product is fetched, by its digest. */
 export function entitlementFilePath(entitlementId: string, version: number, sha256: string): string {
   return `${ENTITLEMENTS_PATH}/${encodeURIComponent(entitlementId)}/versions/${version}/files/${sha256}`;
 }
 
-/** A lowercase hex SHA-256, as a manifest names every digest. */
 export const SHA256_HEX = /^[0-9a-f]{64}$/;
 
 /**
@@ -333,7 +298,6 @@ export const SHA256_HEX = /^[0-9a-f]{64}$/;
  */
 export const ITEM_DOCUMENT_PATH = "item.json";
 
-/** Where an item's manifest holds the asset with this digest. */
 export function itemAssetPath(sha256: string, kind: "texture" | "model"): string {
   return `assets/${sha256}.${kind === "texture" ? "png" : "json"}`;
 }
@@ -345,30 +309,23 @@ export function itemAssetPath(sha256: string, kind: "texture" | "model"): string
  */
 export const storeItemDocumentSchema = z.looseObject({
   kind: z.literal("item"),
-  /** The product version this copy was sold as; provenance only. */
   productVersionId: z.uuid(),
-  /** The item version the copy is pinned to, and its number. */
   itemVersionId: z.uuid(),
   itemVersion: z.int().min(1),
   /** The key the engine allocates from, `_2`, `_3`… on a clash. */
   slug: z.string().regex(/^[a-z0-9][a-z0-9_]{0,95}$/),
   /** What a Bedrock player gets of the item, as the version was sold with; null when not known. */
-  bedrockCoverage: z.looseObject({ level: z.string().max(32), reasons: z.array(z.string().max(500)).max(50) }).nullable(),
+  bedrockCoverage: z
+    .looseObject({ level: z.string().max(32), reasons: z.array(z.string().max(500)).max(50) })
+    .nullable(),
   document: z.record(z.string(), z.unknown()),
 });
 export type StoreItemDocument = z.infer<typeof storeItemDocumentSchema>;
 
-// Signed manifest
-
 const sha256 = z.string().regex(SHA256_HEX, "Expected a lowercase hex SHA-256");
 
-/** The path rules are in `paths.ts`, shared with the verifier. */
 export const manifestPathSchema = z.string().refine(isManifestPath, "Expected a relative path inside the product");
 
-/**
- * A file's `url` is a path on the store API origin, fetched with the instance credential, so a
- * manifest cannot send the credential elsewhere.
- */
 const manifestUrl = z.string().refine(isStoreUrlPath, "Expected a path on the store API origin");
 
 export const manifestFileSchema = z.looseObject({
@@ -391,7 +348,6 @@ export const manifestDocumentSchema = z.looseObject({
   product: productVersionRefSchema,
   files: z.array(manifestFileSchema).min(1).max(10_000).refine(hasUniquePaths, "Paths must be unique, ignoring case"),
   issuedAt: timestamp,
-  /** Which published key signed it (see `storeKeysSchema`). */
   keyId: id,
 });
 export type ManifestDocument = z.infer<typeof manifestDocumentSchema>;
@@ -408,18 +364,18 @@ export type SignedManifest = z.infer<typeof signedManifestSchema>;
 export const STORE_KEYS_PATH = "/v1/store/keys";
 
 export const storeKeysSchema = z.object({
-  keys: z.array(z.object({
-    keyId: id,
-    algorithm: z.literal("Ed25519"),
-    /** The 32 raw public-key bytes, unpadded base64url. */
-    publicKey: base64url(43),
-    /** Null while the key still signs; a retired key still verifies what it signed. */
-    retiredAt: timestamp.nullable(),
-  })),
+  keys: z.array(
+    z.object({
+      keyId: id,
+      algorithm: z.literal("Ed25519"),
+      /** The 32 raw public-key bytes, unpadded base64url. */
+      publicKey: base64url(43),
+      /** Null while the key still signs; a retired key still verifies what it signed. */
+      retiredAt: timestamp.nullable(),
+    }),
+  ),
 });
 export type StoreKeys = z.infer<typeof storeKeysSchema>;
-
-// Errors
 
 export const STORE_ERROR_CODES = [
   "CONTRACT_VERSION_UNSUPPORTED",
@@ -461,7 +417,6 @@ export const storeErrorSchema = z.object({
   error: z.object({
     code: z.enum(STORE_ERROR_CODES),
     message: z.string().max(500),
-    /** For `RATE_LIMITED`: when to retry. */
     retryAfterSeconds: z.int().min(0).optional(),
   }),
 });

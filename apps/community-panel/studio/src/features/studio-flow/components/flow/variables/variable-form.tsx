@@ -1,13 +1,24 @@
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FlowSelect } from "@/features/studio-flow/components/flow/flow-select";
-import type { StoryVariableBody, StoryValueScope, StoryValueType } from "@/features/studio-flow/components/story/story-authoring-model";
+import type { StoryVariableBody, StoryValueType } from "@/features/studio-flow/components/story/story-authoring-model";
 import { defaultStoryVariableBody } from "@/features/studio-flow/components/story/story-authoring-model";
 import { ExternalVariableForm } from "@/features/studio-flow/components/flow/external-variable-form";
-import { type VariableDraft, variableConstraints, validateVariableDraft, hasVariableErrors } from "@/features/studio-flow/components/flow/variables/variable-draft";
-import { FieldError, ReadonlyField, VariableNumberField } from "@/features/studio-flow/components/flow/variables/fields";
+import { focusOnMount } from "@/lib/focus-on-mount";
+import {
+  type VariableDraft,
+  variableConstraints,
+  validateVariableDraft,
+  hasVariableErrors,
+} from "@/features/studio-flow/components/flow/variables/variable-draft";
+import {
+  FieldError,
+  ReadonlyField,
+  VariableNumberField,
+} from "@/features/studio-flow/components/flow/variables/fields";
 import { typeLabel } from "@/features/studio-flow/components/flow/variables/variable-model";
 
 export function VariableForm({
@@ -19,7 +30,7 @@ export function VariableForm({
   onChange,
   onSave,
   onCancel,
-}: {
+}: Readonly<{
   draft: VariableDraft;
   creating: boolean;
   generated: boolean;
@@ -28,34 +39,72 @@ export function VariableForm({
   onChange: (draft: VariableDraft) => void;
   onSave?: () => void | Promise<void>;
   onCancel?: () => void;
-}) {
+}>) {
   const t = useTranslations("FlowVariables");
-  if (draft.kind === "external-value") return <ExternalVariableForm
-    label={draft.label}
-    body={draft.body}
-    creating={creating}
-    busy={busy}
-    dirty={dirty}
-    onChange={(label, body) => onChange({ kind: "external-value", label, body })}
-    onSave={onSave}
-    onCancel={onCancel}
-  />;
-  const type = draft.body.type as StoryValueType;
-  const scope = draft.body.scope as StoryValueScope;
+  if (draft.kind === "external-value")
+    return (
+      <ExternalVariableForm
+        label={draft.label}
+        body={draft.body}
+        creating={creating}
+        busy={busy}
+        dirty={dirty}
+        onChange={(label, body) => onChange({ kind: "external-value", label, body })}
+        onSave={onSave}
+        onCancel={onCancel}
+      />
+    );
+  const type = draft.body.type;
+  const scope = draft.body.scope;
   const constraints = variableConstraints(draft.body);
   const errors = validateVariableDraft(draft, t);
   const updateBody = (key: string, value: unknown) =>
     onChange({
       ...draft,
-      body: { ...draft.body, [key]: value } as StoryVariableBody,
+      body: { ...draft.body, [key]: value },
     });
-  const updateConstraint = (key: string, value: unknown) =>
-    updateBody("constraints", { ...constraints, [key]: value });
+  const updateConstraint = (key: string, value: unknown) => updateBody("constraints", { ...constraints, [key]: value });
   const enumValues = Array.isArray(constraints.values)
-    ? constraints.values.filter(
-        (value): value is string => typeof value === "string",
-      )
+    ? constraints.values.filter((value): value is string => typeof value === "string")
     : [];
+  let initialValueField: ReactNode;
+  if (type === "boolean") {
+    initialValueField = (
+      <FlowSelect
+        ariaLabel={t("form.initialValue")}
+        value={String(draft.body.initialValue)}
+        options={[
+          { value: "false", label: t("no") },
+          { value: "true", label: t("yes") },
+        ]}
+        disabled={generated}
+        onValueChange={(value) => updateBody("initialValue", value === "true")}
+      />
+    );
+  } else if (type === "enum") {
+    initialValueField = (
+      <FlowSelect
+        ariaLabel={t("form.initialValue")}
+        value={String(draft.body.initialValue)}
+        placeholder={t("form.chooseInitial")}
+        options={enumValues.map((value) => ({ value, label: value }))}
+        disabled={generated}
+        onValueChange={(value) => updateBody("initialValue", value)}
+      />
+    );
+  } else {
+    initialValueField = (
+      <Input
+        aria-label={t("form.initialValue")}
+        type={type === "integer" ? "number" : "text"}
+        value={String(draft.body.initialValue ?? "")}
+        disabled={generated}
+        onInput={(event) =>
+          updateBody("initialValue", type === "integer" ? Number(event.currentTarget.value) : event.currentTarget.value)
+        }
+      />
+    );
+  }
   return (
     <form
       className="space-y-5"
@@ -70,10 +119,8 @@ export function VariableForm({
           <Input
             aria-label={t("form.name")}
             value={draft.label}
-            onInput={(event) =>
-              onChange({ ...draft, label: event.currentTarget.value })
-            }
-            autoFocus={creating}
+            onInput={(event) => onChange({ ...draft, label: event.currentTarget.value })}
+            ref={creating ? focusOnMount : undefined}
           />
           {errors.name ? <FieldError message={errors.name} /> : null}
         </label>
@@ -93,9 +140,7 @@ export function VariableForm({
                 const nextBody = defaultStoryVariableBody(
                   value as StoryValueType,
                   scope,
-                  typeof draft.body.publicAlias === "string"
-                    ? draft.body.publicAlias
-                    : undefined,
+                  typeof draft.body.publicAlias === "string" ? draft.body.publicAlias : undefined,
                 );
                 onChange({ ...draft, body: nextBody });
               }}
@@ -103,12 +148,7 @@ export function VariableForm({
             {errors.type ? <FieldError message={errors.type} /> : null}
           </label>
         ) : (
-          <ReadonlyField
-            label={t("form.valueType")}
-            value={typeLabel(String(type), t)}
-            locked
-            error={errors.type}
-          />
+          <ReadonlyField label={t("form.valueType")} value={typeLabel(String(type), t)} locked error={errors.type} />
         )}
         <label className="grid gap-2 text-xs font-medium">
           <span>{t("form.scope")}</span>
@@ -126,47 +166,8 @@ export function VariableForm({
         </label>
         <label className="grid gap-2 text-xs font-medium">
           <span>{t("form.initialValue")}</span>
-          {type === "boolean" ? (
-            <FlowSelect
-              ariaLabel={t("form.initialValue")}
-              value={String(draft.body.initialValue)}
-              options={[
-                { value: "false", label: t("no") },
-                { value: "true", label: t("yes") },
-              ]}
-              disabled={generated}
-              onValueChange={(value) =>
-                updateBody("initialValue", value === "true")
-              }
-            />
-          ) : type === "enum" ? (
-            <FlowSelect
-              ariaLabel={t("form.initialValue")}
-              value={String(draft.body.initialValue)}
-              placeholder={t("form.chooseInitial")}
-              options={enumValues.map((value) => ({ value, label: value }))}
-              disabled={generated}
-              onValueChange={(value) => updateBody("initialValue", value)}
-            />
-          ) : (
-            <Input
-              aria-label={t("form.initialValue")}
-              type={type === "integer" ? "number" : "text"}
-              value={String(draft.body.initialValue ?? "")}
-              disabled={generated}
-              onInput={(event) =>
-                updateBody(
-                  "initialValue",
-                  type === "integer"
-                    ? Number(event.currentTarget.value)
-                    : event.currentTarget.value,
-                )
-              }
-            />
-          )}
-          {errors.initialValue ? (
-            <FieldError message={errors.initialValue} />
-          ) : null}
+          {initialValueField}
+          {errors.initialValue ? <FieldError message={errors.initialValue} /> : null}
         </label>
         {type === "integer" ? (
           <div className="grid grid-cols-2 gap-2">
@@ -247,13 +248,7 @@ export function VariableForm({
             )}
           </Button>
           {creating && onCancel ? (
-            <Button
-              type="button"
-              variant="ghost"
-              className="w-full"
-              disabled={busy}
-              onClick={onCancel}
-            >
+            <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={onCancel}>
               {t("form.cancel")}
             </Button>
           ) : null}
@@ -268,12 +263,12 @@ function EnumFields({
   error,
   disabled = false,
   onChange,
-}: {
+}: Readonly<{
   values: string[];
   error?: string;
   onChange: (values: string[]) => void;
   disabled?: boolean;
-}) {
+}>) {
   const t = useTranslations("FlowVariables");
   return (
     <div className="bg-surface-raised/60 space-y-3 rounded-xs p-3">
@@ -297,11 +292,7 @@ function EnumFields({
             value={value}
             disabled={disabled}
             onInput={(event) =>
-              onChange(
-                values.map((current, position) =>
-                  position === index ? event.currentTarget.value : current,
-                ),
-              )
+              onChange(values.map((current, position) => (position === index ? event.currentTarget.value : current)))
             }
           />
           <Button
@@ -310,9 +301,7 @@ function EnumFields({
             size="icon-sm"
             aria-label={t("form.removeEnumValue", { number: index + 1 })}
             disabled={disabled}
-            onClick={() =>
-              onChange(values.filter((_, position) => position !== index))
-            }
+            onClick={() => onChange(values.filter((_, position) => position !== index))}
           >
             <X />
           </Button>

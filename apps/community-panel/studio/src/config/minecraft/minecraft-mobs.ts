@@ -97,9 +97,7 @@ export const MINECRAFT_MOBS: readonly MinecraftMob[] = [
   { key: "zombified_piglin", kind: "hostile" },
 ];
 
-const DISPLAY_NAME_EXCEPTIONS: Record<string, string> = {
-
-};
+const DISPLAY_NAME_EXCEPTIONS: Record<string, string> = {};
 
 export function minecraftMobName(key: string): string {
   return (
@@ -110,7 +108,3 @@ export function minecraftMobName(key: string): string {
       .join(" ")
   );
 }
-
-// Resolve these selectors on the server so they include mobs from newer versions.
-export const ANY_HOSTILE = "any-hostile";
-export const PLAYERS = "player";

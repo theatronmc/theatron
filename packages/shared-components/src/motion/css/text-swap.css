@@ -19,8 +19,8 @@
   opacity: 1;
   transition:
     transform var(--text-swap-dur) var(--text-swap-ease),
-    filter    var(--text-swap-dur) var(--text-swap-ease),
-    opacity   var(--text-swap-dur) var(--text-swap-ease);
+    filter var(--text-swap-dur) var(--text-swap-ease),
+    opacity var(--text-swap-dur) var(--text-swap-ease);
 }
 .t-text-swap.is-exit {
   will-change: transform, filter, opacity;
@@ -47,7 +47,7 @@
   grid-area: 1 / 1;
   white-space: pre;
   transition:
-    filter  var(--text-soft-dur) var(--text-soft-ease),
+    filter var(--text-soft-dur) var(--text-soft-ease),
     opacity var(--text-soft-dur) var(--text-soft-ease);
 }
 /* Text that wraps over more than one line cannot be pinned to one line's width: it cross-fades in
@@ -69,7 +69,11 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .t-text-swap { transition: none !important; }
+  .t-text-swap {
+    transition: none !important;
+  }
   .t-text-soft,
-  .t-text-soft > span { transition: none !important; }
+  .t-text-soft > span {
+    transition: none !important;
+  }
 }

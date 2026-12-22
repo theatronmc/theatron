@@ -1,15 +1,17 @@
 "use client";
 
-export { conversationAuthoringQueryOptions, useConversationAuthoringProjection, useConversationAuthoringContext } from "@/features/studio-flow/api/conversation-authoring";
-export { useSaveCompositionUnit } from "@/features/authoring-kernel/api/save-composition-unit";
-export { useServerComposition } from "@/features/authoring-kernel/api/server-composition";
+export {
+  useConversationAuthoringProjection,
+  useConversationAuthoringContext,
+} from "@/features/studio-flow/api/conversation-authoring";
+export { useSaveCompositionUnit } from "@/features/authoring-kernel/public";
+export { useServerComposition } from "@/features/authoring-kernel/public";
 import { ApiError } from "@/lib/api-client";
 
 export function isConversationNotFound(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404;
 }
 
-/** Read the NPC page ID from a redirected dialogue’s 404 response. */
 export function conversationPageOf(error: unknown): { pageId: string; nodeId: string } | null {
   if (!(error instanceof ApiError) || error.status !== 404) return null;
   const inner = (error.details as { error?: unknown } | undefined)?.error;

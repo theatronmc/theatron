@@ -1,16 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import {
-  asyncDataLoaderFeature,
-  hotkeysCoreFeature,
-} from "@headless-tree/core";
+import { asyncDataLoaderFeature, hotkeysCoreFeature } from "@headless-tree/core";
 import { useTree } from "@headless-tree/react";
-import {
-  ChevronRight,
-  File,
-  Folder,
-  FolderOpen,
-  LoaderCircle,
-} from "lucide-react";
+import { ChevronRight, File, Folder, FolderOpen, LoaderCircle } from "lucide-react";
 import { cn } from "./utils";
 import { Presence } from "./motion";
 
@@ -20,12 +11,10 @@ export interface FileTreeEntry {
   folder: boolean;
 }
 
-/** The tree's own words; the caller passes its language, English when it passes nothing. */
 export interface FileTreeLabels {
   loading: string;
   noFolders: string;
   folderNotAvailable: string;
-  /** Said after an error: how to try again. */
   tryAgain: string;
 }
 export const DEFAULT_FILE_TREE_LABELS: FileTreeLabels = {
@@ -35,7 +24,12 @@ export const DEFAULT_FILE_TREE_LABELS: FileTreeLabels = {
   tryAgain: "Press Refresh to try again.",
 };
 
-/** Presentation and keyboard navigation only; the caller owns storage and authorization. */
+function entryIcon(loading: boolean, folder: boolean, expanded: boolean) {
+  if (loading) return LoaderCircle;
+  if (!folder) return File;
+  return expanded ? FolderOpen : Folder;
+}
+
 export function FileTree({
   label,
   selectedId,
@@ -43,14 +37,14 @@ export function FileTree({
   onSelect,
   onOpen,
   labels = DEFAULT_FILE_TREE_LABELS,
-}: {
+}: Readonly<{
   label: string;
   selectedId: string;
   loadChildren: (id: string) => Promise<FileTreeEntry[]>;
   onSelect: (entry: FileTreeEntry) => void;
   onOpen: (entry: FileTreeEntry) => void;
   labels?: FileTreeLabels;
-}) {
+}>) {
   const [error, setError] = useState<string | null>(null);
   const [rootLoading, setRootLoading] = useState(true);
   const alive = useRef(true);
@@ -76,12 +70,7 @@ export function FileTree({
           const children = await loadChildren(id);
           return children.map((data) => ({ id: data.id, data }));
         } catch (cause) {
-          if (alive.current)
-            setError(
-              cause instanceof Error
-                ? cause.message
-                : labels.folderNotAvailable,
-            );
+          if (alive.current) setError(cause instanceof Error ? cause.message : labels.folderNotAvailable);
           return [];
         } finally {
           if (alive.current && id === "") setRootLoading(false);
@@ -96,20 +85,15 @@ export function FileTree({
   });
   useEffect(() => {
     const parts = selectedId.split("/");
-    const ancestors = parts
-      .slice(0, -1)
-      .map((_, index) => parts.slice(0, index + 1).join("/"));
+    const ancestors = parts.slice(0, -1).map((_, index) => parts.slice(0, index + 1).join("/"));
     if (ancestors.length)
       tree.setState((state) => ({
         ...state,
-        expandedItems: [
-          ...new Set([...(state.expandedItems ?? []), ...ancestors]),
-        ],
+        expandedItems: [...new Set([...(state.expandedItems ?? []), ...ancestors])],
       }));
   }, [selectedId, tree]);
   return (
     <div>
-      {/* One grid cell: the copy that is leaving overlaps the one arriving instead of pushing it. */}
       <div className="grid [&>*]:[grid-area:1/1]">
         <Presence show={!!error} enter="fade">
           <p role="alert" className="mb-3 text-sm text-status-warning">
@@ -122,26 +106,13 @@ export function FileTree({
           </p>
         </Presence>
         {!rootLoading && !error && tree.getItems().length === 0 && (
-          <p className="px-3 py-4 text-sm text-muted-foreground">
-            {labels.noFolders}
-          </p>
+          <p className="px-3 py-4 text-sm text-muted-foreground">{labels.noFolders}</p>
         )}
       </div>
-      <div
-        {...tree.getContainerProps()}
-        aria-label={label}
-        // Folders that open bring their children in one after the other (by place among siblings).
-        className="stagger-children max-h-[60vh] overflow-auto"
-      >
+      <div {...tree.getContainerProps()} aria-label={label} className="stagger-children max-h-[60vh] overflow-auto">
         {tree.getItems().map((item) => {
           const entry = item.getItemData();
-          const Icon = item.isLoading()
-            ? LoaderCircle
-            : entry.folder
-              ? item.isExpanded()
-                ? FolderOpen
-                : Folder
-              : File;
+          const Icon = entryIcon(item.isLoading(), entry.folder, item.isExpanded());
           return (
             <button
               {...item.getProps()}

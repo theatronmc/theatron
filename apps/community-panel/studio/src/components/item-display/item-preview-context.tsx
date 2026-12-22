@@ -3,8 +3,6 @@
 import { createContext, useCallback, useEffect, useRef, type ReactNode } from "react";
 import type * as THREE from "three";
 
-// One offscreen WebGL context per screen. Each visible preview receives a bitmap after a
-// synchronous render; cards need neither their own WebGL context nor an animation loop.
 type Draw = (
   createRenderer: () => THREE.WebGLRenderer,
   scene: THREE.Scene,
@@ -13,7 +11,7 @@ type Draw = (
 ) => boolean;
 export const PreviewContext = createContext<Draw | null>(null);
 
-export function ItemPreviewProvider({ children }: { children: ReactNode }) {
+export function ItemPreviewProvider({ children }: Readonly<{ children: ReactNode }>) {
   const renderer = useRef<THREE.WebGLRenderer | null>(null);
   const unavailable = useRef(false);
   const draw = useCallback<Draw>((createRenderer, scene, camera, canvas) => {
@@ -43,7 +41,5 @@ export function ItemPreviewProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
-  return (
-    <PreviewContext.Provider value={draw}>{children}</PreviewContext.Provider>
-  );
+  return <PreviewContext.Provider value={draw}>{children}</PreviewContext.Provider>;
 }

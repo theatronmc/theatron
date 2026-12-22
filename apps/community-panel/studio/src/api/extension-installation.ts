@@ -18,8 +18,10 @@ export const extensionInstallationQueryOptions = (api: Api, tenantId: string | n
     refetchInterval: 15000,
   });
 
-/** The server's extension installation: what it runs, and whether the selection waits for a restart. */
-export function useExtensionInstallation(serverId: string, config?: QueryConfig<typeof extensionInstallationQueryOptions>) {
+export function useExtensionInstallation(
+  serverId: string,
+  config?: QueryConfig<typeof extensionInstallationQueryOptions>,
+) {
   const api = useApi();
   const scope = useWorkspaceScope();
   return useQuery({ ...extensionInstallationQueryOptions(api, scope.tenantId, serverId), ...config });

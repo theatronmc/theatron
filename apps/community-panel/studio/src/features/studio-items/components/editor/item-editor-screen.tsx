@@ -19,17 +19,11 @@ import { GameplayStep } from "./steps/gameplay-step";
 import { useItemEditorState, type ItemEditorState } from "./use-item-editor-state";
 import { useItemSave } from "./use-item-save";
 
-export function ItemCreateScreen({ serverId }: { serverId: string }) {
+export function ItemCreateScreen({ serverId }: Readonly<{ serverId: string }>) {
   return <ItemEditorScreen serverId={serverId} />;
 }
 
-export function ItemEditorScreen({
-  serverId,
-  initial,
-}: {
-  serverId: string;
-  initial?: ItemEditorInitial;
-}) {
+export function ItemEditorScreen({ serverId, initial }: Readonly<{ serverId: string; initial?: ItemEditorInitial }>) {
   useServerActionBarPlacement("inline");
   const state = useItemEditorState(serverId, initial);
   const save = useItemSave(serverId, initial, state);
@@ -41,24 +35,53 @@ export function ItemEditorScreen({
   );
 }
 
-function ItemEditorView({ serverId, initial, state, save, files }: {
+function ItemEditorView({
+  serverId,
+  initial,
+  state,
+  save,
+  files,
+}: Readonly<{
   serverId: string;
   initial?: ItemEditorInitial;
   state: ItemEditorState;
   save: ReturnType<typeof useItemSave>;
   files: ItemFileImportActions;
-}) {
+}>) {
   const isEditing = !!initial;
   const {
-    dirty, creationStep, valid, setCreationStep, crafting, gameplayStep, t, base, name, busy, mechanics,
-    saved, craftingStep, saving, canCreate, error, stepDirection, locked,
+    dirty,
+    creationStep,
+    valid,
+    setCreationStep,
+    crafting,
+    gameplayStep,
+    t,
+    base,
+    name,
+    busy,
+    mechanics,
+    saved,
+    craftingStep,
+    saving,
+    canCreate,
+    error,
+    stepDirection,
+    locked,
   } = state;
 
+  let submitLabel = t("createItem");
+  if (isEditing) submitLabel = t("saveChanges");
+  else if (creationStep !== "gameplay") submitLabel = t("continue");
+  if (saving) submitLabel = isEditing ? t("saving") : t("creating");
+
+  const stepLocked = (step: string) => {
+    if (step === "crafting") return !valid;
+    return step === "gameplay" && (!valid || !crafting.ready);
+  };
+
   return (
-    <section
-      data-testid="item-create-screen"
-      className="flex min-h-0 flex-1 flex-col overflow-hidden"
-    >
+    <section data-testid="item-create-screen" className="flex min-h-0 flex-1 flex-col overflow-hidden">
       <form
         className="flex min-h-0 flex-1 flex-col"
         onSubmit={(event) => {
@@ -103,24 +126,15 @@ function ItemEditorView({ serverId, initial, state, save, files }: {
             </h1>
             {isEditing && initial && (
               <>
-                <code className="hidden max-w-52 truncate text-xs text-muted-foreground xl:inline">
-                  {initial.key}
-                </code>
-                <CopyCommand
-                  command={`/theatron give <player> ${initial.key} 1`}
-                  label={t("copyCommand")}
-                />
+                <code className="hidden max-w-52 truncate text-xs text-muted-foreground xl:inline">{initial.key}</code>
+                <CopyCommand command={`/theatron give <player> ${initial.key} 1`} label={t("copyCommand")} />
                 {initial.officialCopy && <OfficialCopyBadge copy={initial.officialCopy} />}
               </>
             )}
           </div>
           <div className="flex items-center gap-2">
             {isEditing && initial && (
-              <ItemServerAssociation
-                serverId={serverId}
-                itemId={initial.id}
-                archived={initial.archived ?? false}
-              />
+              <ItemServerAssociation serverId={serverId} itemId={initial.id} archived={initial.archived ?? false} />
             )}
             {isEditing ? <ServerSaveStatus serverId={serverId} /> : null}
             <Button asChild variant="secondary" disabled={busy}>
@@ -134,18 +148,14 @@ function ItemEditorView({ serverId, initial, state, save, files }: {
               disabled={
                 isEditing
                   ? !valid || !dirty || !mechanics.ready || !crafting.ready || busy || saved
-                  : !valid || (craftingStep && !crafting.ready) || (gameplayStep && (!mechanics.ready || !crafting.ready)) || busy || saved
+                  : !valid ||
+                    (craftingStep && !crafting.ready) ||
+                    (gameplayStep && (!mechanics.ready || !crafting.ready)) ||
+                    busy ||
+                    saved
               }
             >
-              {saving
-                ? isEditing
-                  ? t("saving")
-                  : t("creating")
-                : isEditing
-                  ? t("saveChanges")
-                  : creationStep !== "gameplay"
-                    ? t("continue")
-                    : t("createItem")}
+              {submitLabel}
             </Button>
           </div>
         </header>
@@ -154,13 +164,8 @@ function ItemEditorView({ serverId, initial, state, save, files }: {
           className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto p-4 lg:overflow-hidden lg:p-5"
         >
           {!canCreate && (
-            <p
-              role="status"
-              className="shrink-0 rounded-[28px] bg-surface px-5 py-3 text-sm text-muted-foreground"
-            >
-              {isEditing
-                ? t("adminEdit")
-                : t("adminCreate")}
+            <p role="status" className="shrink-0 rounded-[28px] bg-surface px-5 py-3 text-sm text-muted-foreground">
+              {isEditing ? t("adminEdit") : t("adminCreate")}
             </p>
           )}
           {error && (
@@ -178,39 +183,43 @@ function ItemEditorView({ serverId, initial, state, save, files }: {
             aria-label={isEditing ? t("editItem") : t("createItem")}
             className="grid shrink-0 grid-cols-1 items-center gap-3 rounded-[28px] bg-surface px-5 py-4 sm:grid-cols-3"
           >
-            {([
-              ["appearance", "1"],
-              ["crafting", "2"],
-              ["gameplay", "3"],
-            ] as const).map(([step, number]) => {
+            {(
+              [
+                ["appearance", "1"],
+                ["crafting", "2"],
+                ["gameplay", "3"],
+              ] as const
+            ).map(([step, number]) => {
               const active = creationStep === step;
-              const locked = step === "crafting"
-                ? !valid
-                : step === "gameplay"
-                  ? !valid || !crafting.ready
-                  : false;
-              return <button
-                key={step}
-                type="button"
-                aria-current={active ? "step" : undefined}
-                disabled={busy || locked}
-                className={cn(
-                  "flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45",
-                  active
-                    ? "bg-primary/10 text-foreground"
-                    : "bg-surface-raised text-foreground hover:bg-overlay",
-                )}
-                onClick={() => setCreationStep(step)}
-              >
-                <span className={cn(
-                  "grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold",
-                  active ? "bg-primary text-primary-foreground" : "bg-overlay text-muted-foreground",
-                )}>{number}</span>
-                <span>
-                  <span className="block text-sm font-semibold">{t(`steps.${step}.label`)}</span>
-                  <span className="hidden text-xs text-muted-foreground lg:block">{t(`steps.${step}.description`)}</span>
-                </span>
-              </button>;
+              const locked = stepLocked(step);
+              return (
+                <button
+                  key={step}
+                  type="button"
+                  aria-current={active ? "step" : undefined}
+                  disabled={busy || locked}
+                  className={cn(
+                    "flex items-center gap-3 rounded-md px-4 py-3 text-left transition-colors disabled:cursor-not-allowed disabled:opacity-45",
+                    active ? "bg-primary/10 text-foreground" : "bg-surface-raised text-foreground hover:bg-overlay",
+                  )}
+                  onClick={() => setCreationStep(step)}
+                >
+                  <span
+                    className={cn(
+                      "grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold",
+                      active ? "bg-primary text-primary-foreground" : "bg-overlay text-muted-foreground",
+                    )}
+                  >
+                    {number}
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold">{t(`steps.${step}.label`)}</span>
+                    <span className="hidden text-xs text-muted-foreground lg:block">
+                      {t(`steps.${step}.description`)}
+                    </span>
+                  </span>
+                </button>
+              );
             })}
           </nav>
           <PageSlide
@@ -218,9 +227,7 @@ function ItemEditorView({ serverId, initial, state, save, files }: {
             direction={stepDirection}
             className="min-h-0 flex-1 grid-rows-[minmax(0,1fr)] [&>.t-page]:flex [&>.t-page]:min-h-0 [&>.t-page]:flex-col"
           >
-            {creationStep === "appearance" && (
-              <AppearanceStep initial={initial} state={state} files={files} />
-            )}
+            {creationStep === "appearance" && <AppearanceStep initial={initial} state={state} files={files} />}
             {craftingStep && <CraftingStep initial={initial} state={state} />}
             {gameplayStep && (
               <GameplayStep

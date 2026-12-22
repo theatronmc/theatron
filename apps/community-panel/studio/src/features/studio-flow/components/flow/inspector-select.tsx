@@ -1,24 +1,17 @@
 import { useTranslations } from "next-intl";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
 export function InspectorSelect({
   label,
   value,
   options,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   value: string;
-  /** A `disabled` option is listed but cannot be picked (a locked clip, shown beside its pack). */
   options: ReadonlyArray<{ value: string; label: string; disabled?: boolean }>;
   onChange: (value: string) => void;
-}) {
+}>) {
   const t = useTranslations("FlowControls");
   return (
     <div className="flex flex-col gap-1.5">

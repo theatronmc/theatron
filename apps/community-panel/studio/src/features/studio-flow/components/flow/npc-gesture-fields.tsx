@@ -15,7 +15,9 @@ import { useFormatLocale } from "@/i18n/use-format-locale";
 import { InspectorSelect } from "./inspector-select";
 
 function packNames(packs: readonly { title: string }[], locale: FormatLocale): string {
-  return new Intl.ListFormat(locale, { type: "disjunction", style: "long" }).format(packs.map((pack) => `“${pack.title}”`));
+  return new Intl.ListFormat(locale, { type: "disjunction", style: "long" }).format(
+    packs.map((pack) => `“${pack.title}”`),
+  );
 }
 
 interface NpcGestureFieldsProps {
@@ -24,12 +26,11 @@ interface NpcGestureFieldsProps {
   conversation?: boolean;
 }
 
-export function NpcGestureFields(props: NpcGestureFieldsProps) {
+export function NpcGestureFields(props: Readonly<NpcGestureFieldsProps>) {
   const clips = useGestureClips();
   return <NpcGestureFieldsView {...props} clips={clips.data} checking={clips.isPending} failed={clips.isError} />;
 }
 
-/** A clip selection applies its playback defaults. Conversations fix the audience to the current player. */
 export function NpcGestureFieldsView({
   config,
   onChange,
@@ -45,6 +46,9 @@ export function NpcGestureFieldsView({
   const currentLocks = lockedBy.get(clipId) ?? [];
   const mode = config.mode === "loop" ? "loop" : "once";
   const audience = config.audience === "nearby" ? "nearby" : "private";
+  let lockNote: string | null = null;
+  if (currentLocks.length) lockNote = t("gestureKeptLocked", { packs: packNames(currentLocks, locale) });
+  else if (failed) lockNote = t("gesturePacksUnreadable");
   return (
     <div className="space-y-4">
       <InspectorSelect
@@ -54,25 +58,17 @@ export function NpcGestureFieldsView({
           const packs = entry.id === clipId ? [] : (lockedBy.get(entry.id) ?? []);
           return {
             value: entry.id,
-            label: packs.length ? t("gestureLocked", { gesture: entry.label, packs: packNames(packs, locale) }) : entry.label,
+            label: packs.length
+              ? t("gestureLocked", { gesture: entry.label, packs: packNames(packs, locale) })
+              : entry.label,
             disabled: entry.id !== clipId && (checking || packs.length > 0),
           };
         })}
         onChange={(next) => onChange({ ...config, ...gestureNodeConfigForClip(next) })}
       />
-      {currentLocks.length ? (
-        <p className="text-sm text-muted-foreground">
-          {t("gestureKeptLocked", { packs: packNames(currentLocks, locale) })}
-        </p>
-      ) : failed ? (
-        <p className="text-sm text-muted-foreground">
-          {t("gesturePacksUnreadable")}
-        </p>
-      ) : null}
+      {lockNote ? <p className="text-sm text-muted-foreground">{lockNote}</p> : null}
       {conversation ? (
-        <p className="text-sm text-muted-foreground">
-          {t("gesturePrivateInConversation")}
-        </p>
+        <p className="text-sm text-muted-foreground">{t("gesturePrivateInConversation")}</p>
       ) : (
         <InspectorSelect
           label={t("gestureAudience")}
@@ -104,9 +100,7 @@ export function NpcGestureFieldsView({
       />
       {mode === "loop" ? (
         <label className="block space-y-2">
-          <span className="text-xs font-medium text-muted-foreground">
-            {t("loopDuration")}
-          </span>
+          <span className="text-xs font-medium text-muted-foreground">{t("loopDuration")}</span>
           <Input
             type="number"
             min={GESTURE_LOOP_SECONDS_MIN}

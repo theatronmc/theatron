@@ -1,4 +1,4 @@
-import { instanceId, launcherInstance } from "../shared/launcher-instance.ts";
+import { instanceId, launcherInstance } from "engine/shared/launcher-instance.ts";
 import { Module, type DynamicModule } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { APP_FILTER, APP_GUARD } from "@nestjs/core";
@@ -6,26 +6,33 @@ import { EventEmitterModule } from "@nestjs/event-emitter";
 import { ScheduleModule } from "@nestjs/schedule";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { LoggerModule } from "nestjs-pino";
-import { CommunityPolicyModule } from "../COMMUNITY_POLICY_MODULE/community-policy.module.ts";
-import { AllExceptionsFilter } from "../shared/all-exceptions.filter.ts";
-import { workspaceModules } from "../shared/registered-modules.ts";
+import { CommunityPolicyModule } from "engine/modules/community-policy";
+import { AllExceptionsFilter } from "engine/shared/all-exceptions.filter.ts";
+import { workspaceModules } from "engine/registered-modules.ts";
 import { communityOrm } from "./orm.ts";
 import type { InstallationTrust } from "./trust.ts";
+import { applicationSettings } from "./environment.ts";
 import { reportingOff } from "./reporting/environment.ts";
 import { LocalServicesModule } from "./local-services.module.ts";
 import { StoreInstallModule } from "./store/store-install.module.ts";
-import type { StoreSource } from "../STORE_MODULE/ports/store-source.ts";
-import type { StoreClient } from "../STORE_MODULE/ports/store-client.ts";
+import type { StoreClient, StoreSource } from "engine/modules/store";
+import { logLevel } from "engine/shared/environment/runtime.ts";
 
 @Module({})
 export class CommunityApplication {
-  static forRoot({ url, panelOrigin, trust, apiOrigin, store, storeClient }: {
+  static forRoot({
+    url,
+    panelOrigin,
+    trust,
+    apiOrigin,
+    store,
+    storeClient,
+  }: {
     url: string;
     panelOrigin: string;
     trust: InstallationTrust;
     apiOrigin?: string;
     store?: StoreSource;
-    /** The remote store's link client; a workspace can link only when it is set. */
     storeClient?: StoreClient;
   }): DynamicModule {
     return {
@@ -34,26 +41,32 @@ export class CommunityApplication {
         ConfigModule.forRoot({
           isGlobal: true,
           ignoreEnvFile: true,
-          load: [() => ({
-            launcher: apiOrigin ? launcherInstance({ apiOrigin, panelOrigin, rootFingerprint: trust.rootFingerprint }) : null,
-            community: {
-              operatorId: process.env.COMMUNITY_OPERATOR_ID,
-              reportingOff: reportingOff(process.env),
+          load: [
+            () => {
+              const settings = applicationSettings();
+              return {
+                launcher: apiOrigin
+                  ? launcherInstance({ apiOrigin, panelOrigin, rootFingerprint: trust.rootFingerprint })
+                  : null,
+                community: {
+                  operatorId: settings.operatorId,
+                  reportingOff: reportingOff(),
+                },
+                packOrigin: settings.packOrigin,
+                cors: { allowedHosts: [panelOrigin] },
+                auth: {
+                  appUrl: panelOrigin,
+                  issuer: trust.issuer,
+                  audience: panelOrigin,
+                  requireEmailVerification: true,
+                },
+              };
             },
-            packOrigin: process.env.RESOURCE_PACK_S3_PUBLIC_URL_BASE
-              ? new URL(process.env.RESOURCE_PACK_S3_PUBLIC_URL_BASE).origin : null,
-            cors: { allowedHosts: [panelOrigin] },
-            auth: {
-              appUrl: panelOrigin,
-              issuer: trust.issuer,
-              audience: panelOrigin,
-              requireEmailVerification: true,
-            },
-          })],
+          ],
         }),
         LoggerModule.forRoot({
           pinoHttp: {
-            level: process.env.LOG_LEVEL || "info",
+            level: logLevel(),
             redact: ["req.headers.authorization", "req.headers.cookie", "res.headers.set-cookie"],
           },
         }),
@@ -66,7 +79,6 @@ export class CommunityApplication {
         EventEmitterModule.forRoot(),
         communityOrm(url),
         CommunityPolicyModule,
-        // Studio's origin is the only address a store returns a browser to.
         LocalServicesModule.withTrust(trust, store, {
           instance: { origin: panelOrigin, instanceId: instanceId(trust.rootFingerprint) },
           client: storeClient,

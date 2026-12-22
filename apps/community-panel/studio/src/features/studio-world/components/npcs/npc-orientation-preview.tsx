@@ -7,7 +7,6 @@ import {
   NPC_ORIENTATION_PITCH_MAX,
   NPC_ORIENTATION_PITCH_MIN,
   NPC_ADVANCED_ORIENTATION_KEYS,
-  DEFAULT_NPC_ORIENTATION,
   npcEntityAuthoringProfile,
   normalizeNpcYaw,
   type NpcOrientation,
@@ -19,8 +18,8 @@ import { SkinStage } from "@/components/minecraft/skin-stage";
 import { DEFAULT_DISPLAY } from "@/components/minecraft/skin-display";
 import { type StageStatus } from "@/components/minecraft/skin-stage-renderer";
 import { npcHeadSource, type NpcOrientationPreviewProps } from "@/features/authoring-kernel/public";
+import { useLatestCallback } from "@/hooks/use-latest-callback";
 
-export { DEFAULT_NPC_ORIENTATION };
 const DRAG_DEGREES_PER_PIXEL = 1;
 
 function wrapYaw(value: number): number {
@@ -31,15 +30,18 @@ function clampPitch(value: number): number {
   return Math.max(NPC_ORIENTATION_PITCH_MIN, Math.min(NPC_ORIENTATION_PITCH_MAX, value));
 }
 
-export function orientationFromDrag(
-  start: NpcOrientation,
-  deltaX: number,
-  deltaY: number,
-): NpcOrientation {
+export function orientationFromDrag(start: NpcOrientation, deltaX: number, deltaY: number): NpcOrientation {
   return {
     yaw: wrapYaw(start.yaw + deltaX * DRAG_DEGREES_PER_PIXEL),
     pitch: clampPitch(start.pitch - deltaY * DRAG_DEGREES_PER_PIXEL),
   };
+}
+
+function useOnOrientationChange(orientation: NpcOrientation, accept: () => void) {
+  const acceptOrientation = useLatestCallback(accept);
+  useEffect(() => {
+    acceptOrientation();
+  }, [orientation.yaw, orientation.pitch, acceptOrientation]);
 }
 
 export function NpcOrientationPreview({
@@ -47,7 +49,7 @@ export function NpcOrientationPreview({
   orientation,
   hasAuthoredOrientation,
   onChange,
-}: NpcOrientationPreviewProps) {
+}: Readonly<NpcOrientationPreviewProps>) {
   const t = useTranslations("NpcOrientation");
   const entityTypeProperty = npc.properties["theatron:npc.identity.entity-type"];
   const entityType =
@@ -57,8 +59,7 @@ export function NpcOrientationPreview({
   const source = npcHeadSource(npc);
   const preset = usePresetSkin(source?.type === "preset" ? source.key : null);
   const skin = source?.type === "mojang-account" ? source.username : "";
-  const skinUrlOverride =
-    source?.type === "preset" ? preset.data?.sourceUrl : undefined;
+  const skinUrlOverride = source?.type === "preset" ? preset.data?.sourceUrl : undefined;
   const [stageStatus, setStageStatus] = useState<StageStatus>("loading");
   const dragRef = useRef({
     active: false,
@@ -71,7 +72,7 @@ export function NpcOrientationPreview({
   });
   const advancedOrientation = NPC_ADVANCED_ORIENTATION_KEYS.filter((key) => key in npc.properties);
 
-  useEffect(() => {
+  useOnOrientationChange(orientation, () => {
     if (dragRef.current.selfUpdate) {
       dragRef.current.selfUpdate = false;
     } else if (dragRef.current.active) {
@@ -81,7 +82,7 @@ export function NpcOrientationPreview({
     } else {
       dragRef.current.start = orientation;
     }
-  }, [orientation.yaw, orientation.pitch]);
+  });
 
   if (!entityType || !npcEntityAuthoringProfile(entityType)?.families.includes("humanoid")) return null;
 
@@ -174,17 +175,12 @@ export function NpcOrientationPreview({
           </span>
         </div>
       </div>
-      {stageStatus === "fallback" ? (
-        <p className="text-muted-foreground text-[10px]">
-          {t("stevePreview")}
-        </p>
-      ) : null}
+      {stageStatus === "fallback" ? <p className="text-muted-foreground text-[10px]">{t("stevePreview")}</p> : null}
       {hasAuthoredOrientation && advancedOrientation.length > 0 ? (
         <p className="border-destructive/30 bg-destructive/10 text-destructive-text rounded-xs border px-2.5 py-2 text-[10px] leading-relaxed">
           {t("advancedPresent", { keys: advancedOrientation.join(", ") })}
         </p>
       ) : null}
-
     </div>
   );
 }

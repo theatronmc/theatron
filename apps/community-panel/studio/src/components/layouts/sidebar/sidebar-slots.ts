@@ -9,7 +9,7 @@ export interface SidebarSlots {
   operations?: ServerSection[];
   accountHref?: string;
   badgeTitle?: string;
-  badge?: ComponentProps<typeof RailAccount>["badge"];
+  badge?: NonNullable<ComponentProps<typeof RailAccount>["badge"]>;
   afterAccount?: ReactNode;
   beforeAccount?: ReactNode;
   accountBadge?: ReactNode;

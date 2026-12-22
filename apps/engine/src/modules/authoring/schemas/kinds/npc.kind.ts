@@ -1,0 +1,68 @@
+import { z } from "zod";
+import {
+  CONTENT_KIND,
+  NPC_CAPABILITIES,
+  NPC_SCHEMA_VERSION_V2,
+  validateNpcDefinitionV2,
+} from "@apeyron-engineering/shared-types";
+import type { ContentKindSpec } from "engine/modules/authoring/schemas/content-kind.ts";
+import { normalizeNpcScaleProperties } from "engine/modules/authoring/schemas/npc-scale.schema.ts";
+import { namespacedKey, propertyValue } from "engine/modules/authoring/schemas/property-value.schema.ts";
+
+const npcV2Schema = z
+  .object({
+    schemaVersion: z.literal(NPC_SCHEMA_VERSION_V2),
+    id: namespacedKey,
+    name: z.string().trim().min(1).max(64),
+    entityType: namespacedKey,
+    lifecycle: z
+      .object({
+        mode: z.enum(["persistent", "temporary", "unspawned", "per-viewer"]),
+        ttlSeconds: z.number().int().min(1).optional(),
+        respawn: z
+          .object({
+            enabled: z.boolean(),
+            delaySeconds: z.number().int().min(0).max(86_400),
+          })
+          .strict(),
+      })
+      .strict(),
+    properties: z.record(namespacedKey, propertyValue),
+    traits: z
+      .array(
+        z
+          .object({
+            id: namespacedKey,
+            version: z.number().int().min(1),
+            config: z.record(z.string(), z.unknown()),
+          })
+          .strict(),
+      )
+      .max(64),
+    tags: z.array(namespacedKey).max(64).optional(),
+    extensions: z.record(namespacedKey, z.unknown()).optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    for (const issue of validateNpcDefinitionV2(value).issues) {
+      ctx.addIssue({
+        code: "custom",
+        path: issue.path ? issue.path.split(".") : [],
+        message: issue.message,
+        params: { npcCode: issue.code },
+      });
+    }
+  });
+
+export const npcKind: ContentKindSpec = {
+  kind: CONTENT_KIND.NPC,
+  label: "NPC",
+  hint: "Complete character: identity, life, movement, appearance, physics, combat, events and traits",
+  schemaVersion: NPC_SCHEMA_VERSION_V2,
+  requiredCapabilities: [...NPC_CAPABILITIES],
+  schema: npcV2Schema,
+  normalize: (body) => ({
+    ...body,
+    properties: normalizeNpcScaleProperties(body.properties as Record<string, unknown>),
+  }),
+};

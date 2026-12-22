@@ -1,32 +1,17 @@
 import { CONVERSATION_SCHEMA_VERSION, type ConversationDefinition } from "@apeyron-engineering/shared-types";
+import { ignoreBrowserRefusal } from "@/lib/ignore-browser-refusal";
 
 function key(serverId: string, conversationId: string): string {
   return `theatron:conversation-draft:${serverId}:${conversationId}`;
 }
 
-export function rememberConversationDraft(
-  serverId: string,
-  conversation: ConversationDefinition,
-): void {
-  try {
-    sessionStorage.setItem(
-      key(serverId, conversation.id),
-      JSON.stringify(conversation),
-    );
-  } catch {
-    // The editor keeps its draft in memory if cross-route storage fails.
-  }
-}
-
-export function readConversationDraft(
-  serverId: string,
-  conversationId: string,
-): ConversationDefinition | null {
+export function readConversationDraft(serverId: string, conversationId: string): ConversationDefinition | null {
   try {
     const raw = sessionStorage.getItem(key(serverId, conversationId));
     if (!raw) return null;
     const value = JSON.parse(raw) as Partial<ConversationDefinition>;
-    const valid = value.schemaVersion === CONVERSATION_SCHEMA_VERSION &&
+    const valid =
+      value.schemaVersion === CONVERSATION_SCHEMA_VERSION &&
       value.id === conversationId &&
       typeof value.title === "string" &&
       Array.isArray(value.nodes) &&
@@ -41,13 +26,12 @@ export function readConversationDraft(
   }
 }
 
-export function forgetConversationDraft(
-  serverId: string,
-  conversationId: string,
-): void {
-  try {
-    sessionStorage.removeItem(key(serverId, conversationId));
-  } catch {
-    // A failed cleanup does not invalidate the saved dialogue.
-  }
+export function forgetConversationDraft(serverId: string, conversationId: string): void {
+  ignoreBrowserRefusal(() => sessionStorage.removeItem(key(serverId, conversationId)));
+}
+
+/** @public */
+export function rememberConversationDraft(serverId: string, conversation: ConversationDefinition): void {
+  const serialized = JSON.stringify(conversation);
+  ignoreBrowserRefusal(() => sessionStorage.setItem(key(serverId, conversation.id), serialized));
 }

@@ -11,7 +11,8 @@ import { formatReleaseDay } from "@/lib/format-release-day";
 import { formatSize } from "@/lib/format-size";
 import { MinecraftVersionPicker, useSelectedTarget } from "./minecraft-version-picker";
 
-export function LatestPluginRelease({ newest }: { newest: PluginVersionDownload }) {
+/** @public */
+export function LatestPluginRelease({ newest }: Readonly<{ newest: PluginVersionDownload }>) {
   const t = useTranslations("PluginLatest");
   const locale = useFormatLocale();
   return (
@@ -32,7 +33,9 @@ export function LatestPluginRelease({ newest }: { newest: PluginVersionDownload 
           </p>
         </div>
         {newest.changelog ? (
-          <p className="text-foreground/85 max-w-xl text-base leading-relaxed whitespace-pre-wrap">{newest.changelog}</p>
+          <p className="text-foreground/85 max-w-xl text-base leading-relaxed whitespace-pre-wrap">
+            {newest.changelog}
+          </p>
         ) : null}
       </div>
 
@@ -41,7 +44,7 @@ export function LatestPluginRelease({ newest }: { newest: PluginVersionDownload 
   );
 }
 
-function DownloadCard({ release }: { release: PluginVersionDownload }) {
+function DownloadCard({ release }: Readonly<{ release: PluginVersionDownload }>) {
   const t = useTranslations("PluginLatest");
   const locale = useFormatLocale();
   const { targets } = release;
@@ -70,7 +73,12 @@ function DownloadCard({ release }: { release: PluginVersionDownload }) {
 
       <div className="flex flex-col gap-2">
         <span className="text-muted-foreground text-sm">{t("serverVersion")}</span>
-        <MinecraftVersionPicker targets={targets} value={target.targetId} onChange={setSelectedId} className="h-11 w-full" />
+        <MinecraftVersionPicker
+          targets={targets}
+          value={target.targetId}
+          onChange={setSelectedId}
+          className="h-11 w-full"
+        />
       </div>
 
       <dl className="grid grid-cols-3 gap-2">

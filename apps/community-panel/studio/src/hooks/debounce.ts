@@ -13,6 +13,7 @@ export function useDebouncedValue<T>(value: T, delayMs: number): T {
   return debounced;
 }
 
+/** @public */
 export function useDebouncedSearch(search: string, onSearchChange: (value: string) => void) {
   const [typed, setTyped] = useState(search);
   const debounced = useDebouncedValue(typed, 300);

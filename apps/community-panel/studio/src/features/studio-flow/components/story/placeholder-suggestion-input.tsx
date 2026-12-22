@@ -26,7 +26,7 @@ export function PlaceholderSuggestionInput({
   error,
   onChange,
   onTemplatePendingChange,
-}: {
+}: Readonly<{
   value: string;
   placeholder: string;
   ariaLabel: string;
@@ -34,7 +34,7 @@ export function PlaceholderSuggestionInput({
   error?: string;
   onChange: (value: string) => void;
   onTemplatePendingChange?: (pending: boolean) => void;
-}) {
+}>) {
   const t = useTranslations("PlaceholderSuggestions");
   const [open, setOpen] = useState(false);
   const [templateMarkers, setTemplateMarkers] = useState<string[]>([]);
@@ -53,11 +53,12 @@ export function PlaceholderSuggestionInput({
     onTemplatePendingChange?.(markers.length > 0);
     onChange(suggestion.placeholder);
     setOpen(false);
-    if (markers[0]) {
-      const start = suggestion.placeholder.indexOf(markers[0]);
+    const [marker] = markers;
+    if (marker) {
+      const start = suggestion.placeholder.indexOf(marker);
       requestAnimationFrame(() => {
         inputRef.current?.focus();
-        inputRef.current?.setSelectionRange(start, start + markers[0]!.length);
+        inputRef.current?.setSelectionRange(start, start + marker.length);
       });
     }
   };
@@ -82,72 +83,126 @@ export function PlaceholderSuggestionInput({
         </PopoverContent>
       </Popover>
       {error ? <p className="text-destructive-text col-span-2 text-xs">{error}</p> : null}
-      {templateMarkers.length ? <p className="text-destructive-text col-span-2 text-xs">{t("replaceParameters")}</p> : null}
+      {templateMarkers.length ? (
+        <p className="text-destructive-text col-span-2 text-xs">{t("replaceParameters")}</p>
+      ) : null}
     </div>
   );
 }
 
-function PlaceholderSuggestionPicker({ onChoose }: {
-  onChoose: (suggestion: PlaceholderSuggestion) => void;
-}) {
+function PlaceholderSuggestionPicker({
+  onChoose,
+}: Readonly<{ onChoose: (suggestion: PlaceholderSuggestion) => void }>) {
   const t = useTranslations("PlaceholderSuggestions");
   const { serverId } = useAuthoringServer();
   const link = useServerLink(serverId);
   const liveConnectionToken = link.data?.liveConnectionToken ?? null;
-  if (link.isPending) return <p role="status" className="text-muted-foreground text-sm">{t("loading")}</p>;
+  if (link.isPending)
+    return (
+      <p role="status" className="text-muted-foreground text-sm">
+        {t("loading")}
+      </p>
+    );
   if (!liveConnectionToken) return <Unavailable />;
-  return <ConnectedPicker
-    serverId={serverId}
-    liveConnectionToken={liveConnectionToken}
-    onChoose={onChoose}
-  />;
+  return <ConnectedPicker serverId={serverId} liveConnectionToken={liveConnectionToken} onChoose={onChoose} />;
 }
 
-function ConnectedPicker({ serverId, liveConnectionToken, onChoose }: {
+function ConnectedPicker({
+  serverId,
+  liveConnectionToken,
+  onChoose,
+}: Readonly<{
   serverId: string;
   liveConnectionToken: string;
   onChoose: (suggestion: PlaceholderSuggestion) => void;
-}) {
+}>) {
   const t = useTranslations("PlaceholderSuggestions");
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [search, setSearch] = useState("");
   const normalizedSearch = useDebouncedValue(normalizePlaceholderSearch(search), 250);
   const query = usePlaceholderSuggestions({ serverId, liveConnectionToken, requestId, search: normalizedSearch });
   const pages = query.data?.pages ?? [];
-  const items = pages.flatMap((page) => page.status === "ready" ? page.items : []);
+  const items = pages.flatMap((page) => (page.status === "ready" ? page.items : []));
   const first = pages[0];
   const grouped = groupPlaceholderSuggestions(items);
-  return <div className="space-y-3">
-    <div className="relative">
-      <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
-      <Input aria-label={t("search")} className="pl-9" value={search}
-        onInput={(event) => setSearch(event.currentTarget.value)} />
+  return (
+    <div className="space-y-3">
+      <div className="relative">
+        <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" />
+        <Input
+          aria-label={t("search")}
+          className="pl-9"
+          value={search}
+          onInput={(event) => setSearch(event.currentTarget.value)}
+        />
+      </div>
+      {query.isPending ? (
+        <p role="status" className="text-muted-foreground text-sm">
+          {t("loading")}
+        </p>
+      ) : null}
+      {query.isError || first?.status === "unavailable" ? (
+        <Unavailable retry={() => setRequestId(crypto.randomUUID())} />
+      ) : null}
+      {first?.status === "ready" ? (
+        <div
+          className="max-h-72 overflow-y-auto"
+          onScroll={(event) => {
+            const target = event.currentTarget;
+            if (
+              target.scrollHeight - target.scrollTop - target.clientHeight < 80 &&
+              query.hasNextPage &&
+              !query.isFetchingNextPage
+            ) {
+              void query.fetchNextPage();
+            }
+          }}
+        >
+          {grouped.length === 0 ? (
+            <p className="text-muted-foreground py-3 text-sm">{t("noSuggestions")}</p>
+          ) : (
+            grouped.map(([identifier, suggestions]) => (
+              <section key={identifier} aria-label={identifier} className="mb-3">
+                <h4 className="text-muted-foreground px-2 py-1 text-xs font-semibold">{identifier}</h4>
+                {suggestions.map((suggestion) => (
+                  <button
+                    type="button"
+                    key={suggestion.placeholder}
+                    className="hover:bg-surface-raised focus-visible:bg-surface-raised block w-full rounded-xs px-2 py-2 text-left font-mono text-xs outline-none"
+                    onClick={() => onChoose(suggestion)}
+                  >
+                    {suggestion.placeholder}
+                  </button>
+                ))}
+              </section>
+            ))
+          )}
+          {query.isFetchingNextPage ? (
+            <p role="status" className="text-muted-foreground py-2 text-sm">
+              {t("loadingMore")}
+            </p>
+          ) : null}
+          {query.isFetchNextPageError ? (
+            <Button type="button" variant="ghost" className="w-full" onClick={() => void query.fetchNextPage()}>
+              {t("tryAgain")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
     </div>
-    {query.isPending ? <p role="status" className="text-muted-foreground text-sm">{t("loading")}</p> : null}
-    {query.isError || first?.status === "unavailable" ? <Unavailable retry={() => setRequestId(crypto.randomUUID())} /> : null}
-    {first?.status === "ready" ? <div className="max-h-72 overflow-y-auto" onScroll={(event) => {
-      const target = event.currentTarget;
-      if (target.scrollHeight - target.scrollTop - target.clientHeight < 80 && query.hasNextPage && !query.isFetchingNextPage) {
-        void query.fetchNextPage();
-      }
-    }}>
-      {grouped.length === 0 ? <p className="text-muted-foreground py-3 text-sm">{t("noSuggestions")}</p> : grouped.map(([identifier, suggestions]) =>
-        <section key={identifier} aria-label={identifier} className="mb-3">
-          <h4 className="text-muted-foreground px-2 py-1 text-xs font-semibold">{identifier}</h4>
-          {suggestions.map((suggestion) => <button type="button" key={suggestion.placeholder}
-            className="hover:bg-surface-raised focus-visible:bg-surface-raised block w-full rounded-xs px-2 py-2 text-left font-mono text-xs outline-none"
-            onClick={() => onChoose(suggestion)}>{suggestion.placeholder}</button>)}
-        </section>)}
-      {query.isFetchingNextPage ? <p role="status" className="text-muted-foreground py-2 text-sm">{t("loadingMore")}</p> : null}
-      {query.isFetchNextPageError ? <Button type="button" variant="ghost" className="w-full" onClick={() => void query.fetchNextPage()}>{t("tryAgain")}</Button> : null}
-    </div> : null}
-  </div>;
+  );
 }
 
-function Unavailable({ retry }: { retry?: () => void }) {
+function Unavailable({ retry }: Readonly<{ retry?: () => void }>) {
   const t = useTranslations("PlaceholderSuggestions");
-  return <div role="status" className="space-y-2 text-sm">
-    <p className="text-muted-foreground">{t("unavailable")}</p>
-    {retry ? <Button type="button" variant="ghost" size="sm" onClick={retry}>{t("tryAgain")}</Button> : null}
-  </div>;
+  return (
+    <div role="status" className="space-y-2 text-sm">
+      <p className="text-muted-foreground">{t("unavailable")}</p>
+      {retry ? (
+        <Button type="button" variant="ghost" size="sm" onClick={retry}>
+          {t("tryAgain")}
+        </Button>
+      ) : null}
+    </div>
+  );
 }

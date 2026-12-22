@@ -16,7 +16,6 @@ export const serverPluginStateQueryOptions = (api: Api, serverId: string | undef
     queryFn: () => getServerPluginState(api, serverId, tenantId),
   });
 
-/** Resolves the compatible build using the reported Minecraft version, falling back to the declared version before first link. */
 export function useServerPluginState(
   serverId: string | undefined,
   params?: { tenantId?: string },

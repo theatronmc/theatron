@@ -1,3 +1,4 @@
+import { RawImage } from "@/components/ui/raw-image";
 import type { CSSProperties } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/components/ui/utils";
@@ -11,7 +12,7 @@ export function NpcCatalogCard({
   testId,
   index,
   onClick,
-}: {
+}: Readonly<{
   image: string;
   imageFit: "contain" | "cover";
   eyebrow: string;
@@ -20,7 +21,7 @@ export function NpcCatalogCard({
   testId: string;
   index?: number;
   onClick: () => void;
-}) {
+}>) {
   return (
     <button
       type="button"
@@ -34,7 +35,7 @@ export function NpcCatalogCard({
         selected && "ring-primary/35 ring-2",
       )}
     >
-      <img
+      <RawImage
         src={image}
         alt=""
         loading="lazy"
@@ -43,7 +44,10 @@ export function NpcCatalogCard({
           imageFit === "contain" ? "object-contain p-2" : "object-cover",
         )}
       />
-      <span aria-hidden className="from-background via-background/85 absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t to-transparent" />
+      <span
+        aria-hidden
+        className="from-background via-background/85 absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t to-transparent"
+      />
       <span className="absolute inset-x-0 bottom-0 z-10 block min-w-0 p-2.5">
         <span className="text-primary block truncate text-[10px] font-semibold">{eyebrow}</span>
         <span className="mt-0.5 block truncate text-xs font-medium">{label}</span>

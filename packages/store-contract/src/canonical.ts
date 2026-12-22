@@ -2,6 +2,11 @@ import { createHash } from "node:crypto";
 
 const LONE_SURROGATE = /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/;
 
+function compareCodeUnits(a: string, b: string): number {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 function serialize(value: unknown, path: string): string {
   if (value === null) return "null";
   switch (typeof value) {
@@ -15,7 +20,11 @@ function serialize(value: unknown, path: string): string {
       return JSON.stringify(value);
     case "object": {
       if (Array.isArray(value)) {
-        return `[${value.map((item, index) => serialize(item, `${path}[${index}]`)).join(",")}]`;
+        const items = value.map((item, index) => {
+          const itemPath = `${path}[${index}]`;
+          return serialize(item, itemPath);
+        });
+        return `[${items.join(",")}]`;
       }
       const prototype = Object.getPrototypeOf(value);
       if (prototype !== Object.prototype && prototype !== null) {
@@ -23,9 +32,12 @@ function serialize(value: unknown, path: string): string {
       }
       const record = value as Record<string, unknown>;
       const members = Object.keys(record)
-        .filter(key => record[key] !== undefined)
-        .sort()
-        .map(key => `${serialize(key, `${path}.${key}`)}:${serialize(record[key], `${path}.${key}`)}`);
+        .filter((key) => record[key] !== undefined)
+        .sort(compareCodeUnits)
+        .map((key) => {
+          const memberPath = `${path}.${key}`;
+          return `${serialize(key, memberPath)}:${serialize(record[key], memberPath)}`;
+        });
       return `{${members.join(",")}}`;
     }
     default:

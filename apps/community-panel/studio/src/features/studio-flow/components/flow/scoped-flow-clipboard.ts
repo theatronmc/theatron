@@ -22,12 +22,15 @@ interface ClipboardOrigin {
   vocabulary: FlowVocabulary;
 }
 
-/** Exclude owner-bound starts and region behavior nodes from clipboard selections. */
 export function copyableScopedNode(node: Pick<ScopedFlowNode, "nodeType" | "start" | "deletable">): boolean {
   return node.start !== true && node.deletable !== false && !node.nodeType.startsWith("module:");
 }
 
-export function copyScopedFlowSelection(flow: ScopedFlow, ids: ReadonlySet<string>, origin: ClipboardOrigin): string | null {
+export function copyScopedFlowSelection(
+  flow: ScopedFlow,
+  ids: ReadonlySet<string>,
+  origin: ClipboardOrigin,
+): string | null {
   const nodes = flow.nodes.filter((node) => ids.has(node.id) && copyableScopedNode(node));
   if (!nodes.length) return null;
   const kept = new Set(nodes.map((node) => node.id));
@@ -35,7 +38,6 @@ export function copyScopedFlowSelection(flow: ScopedFlow, ids: ReadonlySet<strin
   return JSON.stringify({ format: FORMAT, ...origin, nodes, edges });
 }
 
-/** Return `null` for ordinary text and throw if the destination cannot accept a scoped selection. */
 export function pasteScopedFlowSelection(
   text: string,
   target: ClipboardOrigin,
@@ -52,45 +54,63 @@ export function pasteScopedFlowSelection(
   if (clipboard.vocabulary !== target.vocabulary) throw new ScopedFlowClipboardError("otherVocabulary");
   const allowed = new Set(flowVocabularySpecs(target.vocabulary).map((spec) => spec.type));
   const { nodes, edges } = clipboard;
-  if (!Array.isArray(nodes) || !nodes.length || !Array.isArray(edges) || !nodes.every((node) => isCopiedNode(node, allowed))) {
+  if (
+    !Array.isArray(nodes) ||
+    !nodes.length ||
+    !Array.isArray(edges) ||
+    !nodes.every((node) => isCopiedNode(node, allowed))
+  ) {
     throw new ScopedFlowClipboardError("invalid");
   }
 
   const ids = new Map(nodes.map((node) => [node.id, `node:${crypto.randomUUID()}`]));
   const originX = Math.min(...nodes.map((node) => node.x));
   const originY = Math.min(...nodes.map((node) => node.y));
-  const pastedNodes = nodes.map((original): ScopedFlowNode => {
+  const pastedNodes = nodes.flatMap((original): ScopedFlowNode[] => {
+    const id = ids.get(original.id);
+    if (id === undefined) return [];
     const config = structuredClone(original.config);
-    // A pasted action opens its own dialogue on first use.
     if (original.nodeType === "action.conversation") delete config.conversationId;
-    return {
-      id: ids.get(original.id)!,
-      nodeType: original.nodeType,
-      config,
-      x: original.x + position.x - originX,
-      y: original.y + position.y - originY,
-    };
+    return [
+      {
+        id,
+        nodeType: original.nodeType,
+        config,
+        x: original.x + position.x - originX,
+        y: original.y + position.y - originY,
+      },
+    ];
   });
-  const pastedEdges = edges
-    .filter((edge): edge is ScopedFlowEdge => isCopiedEdge(edge) && ids.has(edge.source) && ids.has(edge.target))
-    .map((edge): ScopedFlowEdge => ({
-      id: `edge:${crypto.randomUUID()}`,
-      source: ids.get(edge.source)!,
-      target: ids.get(edge.target)!,
-      ...(typeof edge.sourcePort === "string" ? { sourcePort: edge.sourcePort } : {}),
-      ...(typeof edge.targetPort === "string" ? { targetPort: edge.targetPort } : {}),
-      ...(typeof edge.waitSeconds === "number" ? { waitSeconds: edge.waitSeconds } : {}),
-    }));
+  const pastedEdges = edges.flatMap((edge): ScopedFlowEdge[] => {
+    if (!isCopiedEdge(edge)) return [];
+    const source = ids.get(edge.source);
+    const target = ids.get(edge.target);
+    if (source === undefined || target === undefined) return [];
+    return [
+      {
+        id: `edge:${crypto.randomUUID()}`,
+        source,
+        target,
+        ...(typeof edge.sourcePort === "string" ? { sourcePort: edge.sourcePort } : {}),
+        ...(typeof edge.targetPort === "string" ? { targetPort: edge.targetPort } : {}),
+        ...(typeof edge.waitSeconds === "number" ? { waitSeconds: edge.waitSeconds } : {}),
+      },
+    ];
+  });
   return { nodes: pastedNodes, edges: pastedEdges };
 }
 
 function isCopiedNode(value: unknown, allowed: ReadonlySet<string>): value is ScopedFlowNode {
-  return isRecord(value) &&
+  return (
+    isRecord(value) &&
     typeof value.id === "string" &&
-    typeof value.nodeType === "string" && allowed.has(value.nodeType) &&
-    Number.isFinite(value.x) && Number.isFinite(value.y) &&
+    typeof value.nodeType === "string" &&
+    allowed.has(value.nodeType) &&
+    Number.isFinite(value.x) &&
+    Number.isFinite(value.y) &&
     isRecord(value.config) &&
-    copyableScopedNode(value as unknown as ScopedFlowNode);
+    copyableScopedNode(value as unknown as ScopedFlowNode)
+  );
 }
 
 function isCopiedEdge(value: unknown): value is ScopedFlowEdge {

@@ -11,7 +11,7 @@ export function RegistryField({
   placeholder,
   onChange,
   showTechnicalId = false,
-}: {
+}: Readonly<{
   label: string;
   pickerTitle: string;
   value: string;
@@ -19,10 +19,14 @@ export function RegistryField({
   placeholder: string;
   onChange: (value: string) => void;
   showTechnicalId?: boolean;
-}) {
+}>) {
   const t = useTranslations("FlowScoped");
   const [open, setOpen] = useState(false);
   const selected = options.find((option) => option.value === value);
+  const technicalHint = (option: { value: string; label?: string }): string => {
+    if (!showTechnicalId) return "";
+    return option.label ? option.value : t("fields.registryEntry");
+  };
   return (
     <div className="space-y-3">
       <span className="text-xs font-medium text-muted-foreground">{label}</span>
@@ -33,13 +37,9 @@ export function RegistryField({
         onClick={() => setOpen(true)}
       >
         <span className="min-w-0">
-          <span className="block truncate text-sm">
-            {selected?.label ?? selected?.value ?? placeholder}
-          </span>
+          <span className="block truncate text-sm">{selected?.label ?? selected?.value ?? placeholder}</span>
           {showTechnicalId && selected?.label ? (
-            <span className="text-muted-foreground block truncate text-[11px]">
-              {selected.value}
-            </span>
+            <span className="text-muted-foreground block truncate text-[11px]">{selected.value}</span>
           ) : null}
         </span>
       </Button>
@@ -49,21 +49,13 @@ export function RegistryField({
         searchPlaceholder={placeholder}
         emptyLabel={t("fields.registryEmpty")}
         groupOrder={["Minecraft"]}
-        items={options.map(
-          (
-            option,
-          ): AuthoringPickerItem<{ value: string; label?: string }> => ({
-            id: option.value,
-            label: option.label ?? option.value,
-            hint: showTechnicalId
-              ? option.label
-                ? option.value
-                : t("fields.registryEntry")
-              : "",
-            group: "Minecraft",
-            value: option,
-          }),
-        )}
+        items={options.map((option): AuthoringPickerItem<{ value: string; label?: string }> => ({
+          id: option.value,
+          label: option.label ?? option.value,
+          hint: technicalHint(option),
+          group: "Minecraft",
+          value: option,
+        }))}
         onPick={(option) => {
           onChange(option.value);
           setOpen(false);

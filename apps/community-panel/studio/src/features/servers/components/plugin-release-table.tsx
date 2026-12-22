@@ -23,16 +23,33 @@ import { MinecraftVersionPicker, useSelectedTarget } from "./minecraft-version-p
 
 const ALL = "all";
 
-const isChannel = (value: string | null): value is ReleaseChannel => (RELEASE_CHANNELS as readonly string[]).includes(value ?? "");
+const isChannel = (value: string | null): value is ReleaseChannel =>
+  (RELEASE_CHANNELS as readonly string[]).includes(value ?? "");
 
+/** @public */
 export function PluginReleaseTable() {
   const t = useTranslations("PluginReleases");
-  const { search, currentPage, pageSize, offset, limit, filters, onSearchChange, onPageChange, onPageSizeChange, onFilterChange } =
-    useListParams({ filters: ["channel"] });
+  const {
+    search,
+    currentPage,
+    pageSize,
+    offset,
+    limit,
+    filters,
+    onSearchChange,
+    onPageChange,
+    onPageSizeChange,
+    onFilterChange,
+  } = useListParams({ filters: ["channel"] });
   const channel = isChannel(filters.channel) ? filters.channel : null;
   const [typed, setTyped] = useDebouncedSearch(search, onSearchChange);
   const [open, setOpen] = useState<string | null>(null);
-  const { data, isPending, isPlaceholderData } = usePluginReleasePage({ search: search || undefined, channel: channel ?? undefined, limit, offset });
+  const { data, isPending, isPlaceholderData } = usePluginReleasePage({
+    search: search || undefined,
+    channel: channel ?? undefined,
+    limit,
+    offset,
+  });
   const shown = data?.data ?? [];
 
   return (
@@ -44,7 +61,10 @@ export function PluginReleaseTable() {
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <div className="relative">
-            <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden />
+            <Search
+              className="text-muted-foreground pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2"
+              aria-hidden
+            />
             <Input
               value={typed}
               onChange={(event) => setTyped(event.target.value)}
@@ -53,7 +73,10 @@ export function PluginReleaseTable() {
               className="w-48 pl-9"
             />
           </div>
-          <Tabs value={channel ?? ALL} onValueChange={(value) => onFilterChange("channel", value === ALL ? null : value)}>
+          <Tabs
+            value={channel ?? ALL}
+            onValueChange={(value) => onFilterChange("channel", value === ALL ? null : value)}
+          >
             <TabsList aria-label={t("channel")}>
               <TabsTrigger value={ALL}>{t("all")}</TabsTrigger>
               {RELEASE_CHANNELS.map((candidate) => (
@@ -66,10 +89,16 @@ export function PluginReleaseTable() {
         </div>
       </div>
 
-      {isPending ? null : shown.length === 0 ? (
-        <EmptyState icon={Search} title={t("empty")} />
-      ) : (
-        <div className={cn("bg-surface overflow-hidden rounded-lg transition-opacity", isPlaceholderData && "pointer-events-none opacity-60")} aria-busy={isPlaceholderData || undefined} inert={isPlaceholderData || undefined}>
+      {!isPending && shown.length === 0 ? <EmptyState icon={Search} title={t("empty")} /> : null}
+      {!isPending && shown.length > 0 ? (
+        <div
+          className={cn(
+            "bg-surface overflow-hidden rounded-lg transition-opacity",
+            isPlaceholderData && "pointer-events-none opacity-60",
+          )}
+          aria-busy={isPlaceholderData || undefined}
+          inert={isPlaceholderData || undefined}
+        >
           <Table>
             <TableHeader>
               <TableRow className="hover:bg-transparent">
@@ -100,12 +129,20 @@ export function PluginReleaseTable() {
             onPageSizeChange={onPageSizeChange}
           />
         </div>
-      )}
+      ) : null}
     </section>
   );
 }
 
-function ReleaseRow({ release, expanded, onToggle }: { release: PluginVersionDownload; expanded: boolean; onToggle: () => void }) {
+function ReleaseRow({
+  release,
+  expanded,
+  onToggle,
+}: Readonly<{
+  release: PluginVersionDownload;
+  expanded: boolean;
+  onToggle: () => void;
+}>) {
   const t = useTranslations("PluginReleases");
   const locale = useFormatLocale();
   const [target, setSelectedId] = useSelectedTarget(release.targets);
@@ -140,7 +177,10 @@ function ReleaseRow({ release, expanded, onToggle }: { release: PluginVersionDow
                   href={target.jarUrl}
                   download
                   aria-label={t("downloadFor", { version: release.version, minecraft: target.minecraftVersion })}
-                  title={t("buildTitle", { minecraft: target.minecraftVersion, size: formatSize(target.jarSize, locale) })}
+                  title={t("buildTitle", {
+                    minecraft: target.minecraftVersion,
+                    size: formatSize(target.jarSize, locale),
+                  })}
                 >
                   <Download className="size-4" aria-hidden />
                 </a>
@@ -149,7 +189,13 @@ function ReleaseRow({ release, expanded, onToggle }: { release: PluginVersionDow
           ) : null}
         </TableCell>
         <TableCell className="px-2">
-          <Button variant="ghost" size="icon" aria-expanded={expanded} aria-label={t("detailsFor", { version: release.version })} onClick={onToggle}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-expanded={expanded}
+            aria-label={t("detailsFor", { version: release.version })}
+            onClick={onToggle}
+          >
             <CollapsibleChevron open={expanded} />
           </Button>
         </TableCell>
@@ -160,8 +206,15 @@ function ReleaseRow({ release, expanded, onToggle }: { release: PluginVersionDow
             <p className="text-muted-foreground text-sm whitespace-pre-wrap">{release.changelog || t("noNotes")}</p>
             <div className="flex flex-wrap gap-2">
               {release.targets.map((build) => (
-                <span key={build.targetId} className="bg-background/40 text-muted-foreground rounded-full px-3 py-1 text-xs tabular-nums">
-                  {t("build", { minecraft: build.minecraftVersion, java: build.requiredJavaVersion, size: formatSize(build.jarSize, locale) })}
+                <span
+                  key={build.targetId}
+                  className="bg-background/40 text-muted-foreground rounded-full px-3 py-1 text-xs tabular-nums"
+                >
+                  {t("build", {
+                    minecraft: build.minecraftVersion,
+                    java: build.requiredJavaVersion,
+                    size: formatSize(build.jarSize, locale),
+                  })}
                 </span>
               ))}
             </div>

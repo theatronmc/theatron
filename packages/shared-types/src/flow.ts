@@ -1,13 +1,25 @@
-import { EXTENSION_ENTRY_NODE_TYPE, extensionEntryNodeSpec, extensionEntryNodeConfig, extensionEntryNodeConfigIssues, extensionEntryNodeRole, extensionEventPlayerAttribution } from "./flow-extension-node";
+import {
+  EXTENSION_ENTRY_NODE_TYPE,
+  extensionEntryNodeSpec,
+  extensionEntryNodeConfig,
+  extensionEntryNodeConfigIssues,
+  extensionEntryNodeRole,
+  extensionEventPlayerAttribution,
+} from "./flow-extension-node";
 import type { ExtensionDataType } from "./extensions/types";
 import { validateTypedPageGraph } from "./composition/typed-page-graph";
-export { FLOW_BOOK_CANVAS_LIMITS, COMPOSITION_GRAPH_LIMITS, canConnectFlowPorts, FLOW_EDGE_WAIT_DEFAULT_SECONDS, FLOW_EDGE_WAIT_MAX_SECONDS, flowEdgeWaitSeconds, flowEdgeWaitIssue } from "./composition/graph-contract";
+export {
+  FLOW_BOOK_CANVAS_LIMITS,
+  COMPOSITION_GRAPH_LIMITS,
+  canConnectFlowPorts,
+  FLOW_EDGE_WAIT_DEFAULT_SECONDS,
+  FLOW_EDGE_WAIT_MAX_SECONDS,
+  flowEdgeWaitSeconds,
+  flowEdgeWaitIssue,
+} from "./composition/graph-contract";
 import { flowGateCondition } from "./quest-flow-conditions";
 import { smartObjectiveType } from "./quest-objectives";
-import {
-  VANILLA_FLOW_EFFECT_KEYS_SET,
-  VANILLA_FLOW_SOUND_KEYS_SET,
-} from "./minecraft-flow-registries";
+import { VANILLA_FLOW_EFFECT_KEYS_SET, VANILLA_FLOW_SOUND_KEYS_SET } from "./minecraft-flow-registries";
 import { QUEST_FLOW_NODE_SPECS, validQuestFlowConfig } from "./quest-flow";
 import {
   GESTURE_AUDIENCES,
@@ -19,7 +31,7 @@ import {
   gestureNodeConfigForClip,
   type GestureNodeConfig,
 } from "./gesture-catalog";
-import { sha256 } from "@noble/hashes/sha256";
+import { sha256 } from "@noble/hashes/sha2";
 import { analyzeStoryCondition, isStrictStoryCondition } from "./story";
 import { storyTextKeys } from "./story-text";
 import {
@@ -35,13 +47,13 @@ import {
   FLOW_VALUE_CONTEXT_KEYS,
   GLOBAL_FLOW_VALUE_CONTEXT_KEYS,
 } from "./flow-values";
+import { compareCodeUnits } from "./code-unit-order";
 export {
   FLOW_QUEST_COMPLETION_RUNTIME_CAPABILITY,
   QUEST_ONE_SHOT_COMPLETION_RUNTIME_CAPABILITY,
   RUNTIME_MODULE_PLAN_CAPABILITIES,
 } from "./flow-capabilities";
 
-/** Stable authored reference: runtime provider ids (for example Citizens ids) never enter a flow. */
 export type PopulationInhabitantRef = {
   kind: "population-inhabitant";
   regionKey: string;
@@ -68,11 +80,14 @@ export function populationInhabitantRuntimeKey(ref: PopulationInhabitantRef): st
   }
   const canonical = populationInhabitantAuthoringKey(ref);
   const digest = sha256(UTF8.encode(canonical));
-  return POPULATION_INHABITANT_RUNTIME_KEY_PREFIX
-    + Array.from(digest.subarray(0, POPULATION_INHABITANT_HASH_BYTES), byte => byte.toString(16).padStart(2, "0")).join("");
+  return (
+    POPULATION_INHABITANT_RUNTIME_KEY_PREFIX +
+    Array.from(digest.subarray(0, POPULATION_INHABITANT_HASH_BYTES), (byte) => byte.toString(16).padStart(2, "0")).join(
+      "",
+    )
+  );
 }
 
-/** Portable authoring key. Unlike the hashed runtime key, this may be stored in a draft. */
 export function populationInhabitantAuthoringKey(ref: PopulationInhabitantRef): string {
   if (!ref.regionKey) throw new TypeError("Population Inhabitant regionKey is required");
   if (!ref.moduleId) throw new TypeError("Population Inhabitant moduleId is required");
@@ -97,9 +112,6 @@ export type FlowActionRecoveryClass = "durable-idempotent" | "durable-at-most-on
 export type FlowValueType =
   | "flow"
   | "player"
-  // Composition graph values (ADR-0117/0118, Sprint 153): an NPC, a Region or a Point, handed along
-  // a port from the node that is it — never typed in or read from Story state. In the extension
-  // standard they are the references `theatron:npc`, `theatron:region` and `theatron:world-point`.
   | "npc"
   | "region"
   | "point"
@@ -118,13 +130,7 @@ export type FlowValueType =
   | "variable-key"
   | "story-value"
   | "any";
-/** The placement flows: a Region's, a point's and a spawn's, each holding its scope's start nodes. */
 export type FlowScope = "region" | "point" | "spawn";
-/**
- * What a flow may hold and read (Sprint 154e-3c-3): a placement flow's, by its scope, or an NPC
- * page's interaction. Node specs list the vocabularies that offer them; the compiler and the editor
- * read a flow's context keys and whether it may read External Values from it.
- */
 export type FlowVocabulary = FlowScope | "npc-page";
 export type FlowActionScope = FlowVocabulary | "global";
 export type ScopedFlowActionGroup = "player" | "npc" | "dialog";
@@ -142,9 +148,7 @@ export type RuntimeRewardPolicy =
   | { mode: "cooldown-per-player"; duration: number; unit: RewardCooldownUnit; durationSeconds: number };
 
 export type PlayerTeleportDestination =
-  | { kind: "event-player" }
-  | { kind: "world-point"; pointKey: string }
-  | { kind: "spawn"; spawnKey: string };
+  { kind: "event-player" } | { kind: "world-point"; pointKey: string } | { kind: "spawn"; spawnKey: string };
 
 export const SCOPED_PLAYER_ACTION_TYPES = [
   "action.variable-set",
@@ -155,7 +159,7 @@ export const SCOPED_PLAYER_ACTION_TYPES = [
   "action.player-sound",
 ] as const;
 
-export type ScopedPlayerActionType = typeof SCOPED_PLAYER_ACTION_TYPES[number];
+export type ScopedPlayerActionType = (typeof SCOPED_PLAYER_ACTION_TYPES)[number];
 export interface ScopedPlayerActionConfigByType {
   "action.variable-set": {
     variableKey: string;
@@ -169,12 +173,8 @@ export interface ScopedPlayerActionConfigByType {
   "action.player-sound": { soundKey: string; volume: number; pitch: number };
 }
 
-/**
- * Actions a Conversation may run: the Player Actions plus "NPC gesture", which plays on the
- * Conversation's speaker and is always private to its player (ADR-0111).
- */
 export const CONVERSATION_ACTION_TYPES = [...SCOPED_PLAYER_ACTION_TYPES, "action.npc-gesture"] as const;
-export type ConversationActionType = typeof CONVERSATION_ACTION_TYPES[number];
+export type ConversationActionType = (typeof CONVERSATION_ACTION_TYPES)[number];
 export interface ConversationActionConfigByType extends ScopedPlayerActionConfigByType {
   "action.npc-gesture": GestureNodeConfig;
 }
@@ -185,13 +185,10 @@ export interface FlowPortSpec {
   direction: "input" | "output";
   kind: FlowPortKind;
   valueType: FlowValueType;
-  /** The exact type of a reference or structure represented as any in the canvas. */
   extensionType?: ExtensionDataType;
   required?: boolean;
   multiple?: boolean;
-  /** If true, a condition output may share this execution input (If / Else). */
   acceptsCondition?: boolean;
-  /** Semantic context key when the port is supplied by a normalized Event. */
   contextKey?: string;
 }
 
@@ -201,20 +198,15 @@ export interface FlowNodeSpec {
   hint: string;
   category: FlowNodeCategory;
   ports: FlowPortSpec[];
-  /** Optional engine-owned catalog the dashboard resolves for a resource selector. */
   resourceInputs?: Array<{ configKey: string; resourceKind: "gui" | "conversation" | "command" }>;
   /** Which owner-scoped flow editors may offer this node. Omitted means legacy/global only. */
   scopes?: FlowActionScope[];
-  /** Advanced nodes stay searchable but are visually separated from common actions. */
   advanced?: boolean;
   /** Operations this node may expose in scoped Flow UI/runtime. Omitted means no operation switch. */
   supportedOperations?: readonly string[];
-  /** Author-facing subject grouping for scoped action pickers. */
   actionGroup?: ScopedFlowActionGroup;
   referenceInputs?: readonly FlowNodeReferenceInput[];
-  /** Capabilities needed when this node belongs to an executable runtime graph. */
   requiredCapabilities?: readonly string[];
-  /** Fixed engine-owned recovery semantics; never an author-configurable policy. */
   recoveryClass?: FlowActionRecoveryClass;
 }
 
@@ -228,7 +220,6 @@ export interface FlowNodeReferenceInput {
   local?: boolean;
 }
 
-/** Typed node vocabulary admitted by the Flow Book. */
 export interface FlowPageNodeSpec extends FlowNodeSpec {
   defaultConfig: Record<string, unknown>;
   variableAccess?: "condition" | "mutation";
@@ -238,39 +229,80 @@ export const FLOW_PAGE_NODE_SPECS: readonly FlowPageNodeSpec[] = [
   ...QUEST_FLOW_NODE_SPECS,
   ...GLOBAL_GAMEPLAY_FLOW_NODE_SPECS,
   {
-    type: "action.message", label: "Send message", hint: "Sends a message to the player who triggered the Flow.", category: "action",
-    defaultConfig: { label: "Send message", message: "" }, scopes: ["global", "npc-page", "region", "point", "spawn"], actionGroup: "player", requiredCapabilities: ["player"], recoveryClass: "ephemeral", variableAccess: undefined,
-    ports: [{ id: "in", label: "Run", direction: "input", kind: "execution", valueType: "flow", required: true, multiple: true }, { id: "out", label: "Then", direction: "output", kind: "execution", valueType: "flow", multiple: true }],
+    type: "action.message",
+    label: "Send message",
+    hint: "Sends a message to the player who triggered the Flow.",
+    category: "action",
+    defaultConfig: { label: "Send message", message: "" },
+    scopes: ["global", "npc-page", "region", "point", "spawn"],
+    actionGroup: "player",
+    requiredCapabilities: ["player"],
+    recoveryClass: "ephemeral",
+    variableAccess: undefined,
+    ports: [
+      {
+        id: "in",
+        label: "Run",
+        direction: "input",
+        kind: "execution",
+        valueType: "flow",
+        required: true,
+        multiple: true,
+      },
+      { id: "out", label: "Then", direction: "output", kind: "execution", valueType: "flow", multiple: true },
+    ],
   },
   ...playerActionSpecs().map((spec) => ({ ...spec, defaultConfig: defaultActionConfig(spec.type) })),
-  ...([
-    ["action.command", "Run command", "Runs a single local command as the Server or the Player."],
-    ["action.player-actionbar", "Show action bar", "Shows an action bar to the player."],
-    ["action.player-title", "Show title", "Shows a title to the player."],
-    ["action.particle", "Spawn particles", "Spawns particles at a semantic position."],
-    ["action.damage", "Deal damage", "Deals damage to the player or the target."],
-    ["action.heal", "Heal", "Heals the player."],
-    ["action.knockback", "Apply knockback", "Applies knockback to the player."],
-    ["action.velocity", "Apply velocity", "Applies velocity to the player."],
-    ["action.visual-lightning", "Visual lightning", "Strikes a visual lightning bolt."],
-    ["action.projectile", "Launch projectile", "Launches a configured projectile."],
-    ["action.player-take-item", "Remove item", "Removes items from the player's inventory."],
-    ["action.player-checkpoint", "Set checkpoint", "Sets the player's checkpoint."],
-    ["action.conversation", "Open dialogue", "Opens a dialogue created for this NPC."],
-    ["action.npc-presence", "NPC presence", "Shows, hides or renames the configured NPC."],
-    ["action.npc-movement", "NPC movement", "Moves or teleports the configured NPC."],
-    ["action.npc-animation", "NPC pose", "Makes the configured NPC strike a vanilla pose, visible to everyone."],
-    ["action.npc-gesture", "NPC gesture", "Makes the configured NPC perform a gesture from the catalog."],
-    ["action.npc-combat", "NPC combat", "Sets the configured NPC's combat."],
-  ] as const).map(([type, label, hint]) => ({
-    type, label, hint, category: "action" as const, defaultConfig: defaultActionConfig(type), scopes: type.startsWith("action.npc-") || type === "action.conversation" ? ["npc-page"] as FlowActionScope[] : type === "action.player-checkpoint" ? ["npc-page", "region", "point", "spawn"] as FlowActionScope[] : ["global", "npc-page", "region", "point", "spawn"] as FlowActionScope[], actionGroup: type.startsWith("action.npc-") ? "npc" as const : type === "action.conversation" ? "dialog" as const : "player" as const,
-    requiredCapabilities: type === "action.command" ? ["command"] : type === "action.npc-gesture" ? ["npc", "gesture"] : type.startsWith("action.npc-") || type === "action.conversation" ? ["npc"] : ["player"], recoveryClass: ["action.command", "action.player-give-item", "action.player-give-experience", "action.player-teleport"].includes(type) ? "durable-at-most-once" as FlowActionRecoveryClass : "ephemeral" as FlowActionRecoveryClass, ports: type === "action.command" ? commandPorts() : actionPorts(),
-    // The dialogue it opens is one of this server's components, so the node cannot leave the server.
-    ...(type === "action.conversation" ? { resourceInputs: [{ configKey: "conversationId", resourceKind: "conversation" as const }] } : {}),
+  ...(
+    [
+      ["action.command", "Run command", "Runs a single local command as the Server or the Player."],
+      ["action.player-actionbar", "Show action bar", "Shows an action bar to the player."],
+      ["action.player-title", "Show title", "Shows a title to the player."],
+      ["action.particle", "Spawn particles", "Spawns particles at a semantic position."],
+      ["action.damage", "Deal damage", "Deals damage to the player or the target."],
+      ["action.heal", "Heal", "Heals the player."],
+      ["action.knockback", "Apply knockback", "Applies knockback to the player."],
+      ["action.velocity", "Apply velocity", "Applies velocity to the player."],
+      ["action.visual-lightning", "Visual lightning", "Strikes a visual lightning bolt."],
+      ["action.projectile", "Launch projectile", "Launches a configured projectile."],
+      ["action.player-take-item", "Remove item", "Removes items from the player's inventory."],
+      ["action.player-checkpoint", "Set checkpoint", "Sets the player's checkpoint."],
+      ["action.conversation", "Open dialogue", "Opens a dialogue created for this NPC."],
+      ["action.npc-presence", "NPC presence", "Shows, hides or renames the configured NPC."],
+      ["action.npc-movement", "NPC movement", "Moves or teleports the configured NPC."],
+      ["action.npc-animation", "NPC pose", "Makes the configured NPC strike a vanilla pose, visible to everyone."],
+      ["action.npc-gesture", "NPC gesture", "Makes the configured NPC perform a gesture from the catalog."],
+      ["action.npc-combat", "NPC combat", "Sets the configured NPC's combat."],
+    ] as const
+  ).map(([type, label, hint]) => ({
+    type,
+    label,
+    hint,
+    category: "action" as const,
+    defaultConfig: defaultActionConfig(type),
+    scopes: actionScopes(type),
+    actionGroup: actionGroup(type),
+    requiredCapabilities: actionCapabilities(type),
+    recoveryClass: [
+      "action.command",
+      "action.player-give-item",
+      "action.player-give-experience",
+      "action.player-teleport",
+    ].includes(type)
+      ? ("durable-at-most-once" as const)
+      : ("ephemeral" as const),
+    ports: type === "action.command" ? commandPorts() : actionPorts(),
+    ...(type === "action.conversation"
+      ? { resourceInputs: [{ configKey: "conversationId", resourceKind: "conversation" as const }] }
+      : {}),
   })),
   {
-    type: "action.variable-set", label: "Change story state", hint: "Sets a value or adds an amount after an Event.", category: "action",
-    defaultConfig: { label: "Change story state", variableKey: null, operation: "set", value: false }, variableAccess: "mutation",
+    type: "action.variable-set",
+    label: "Change story state",
+    hint: "Sets a value or adds an amount after an Event.",
+    category: "action",
+    defaultConfig: { label: "Change story state", variableKey: null, operation: "set", value: false },
+    variableAccess: "mutation",
     requiredCapabilities: ["story-state"],
     recoveryClass: "durable-idempotent",
     ports: [
@@ -280,20 +312,47 @@ export const FLOW_PAGE_NODE_SPECS: readonly FlowPageNodeSpec[] = [
   },
 ] as const;
 
+function actionScopes(type: string): FlowActionScope[] {
+  if (type.startsWith("action.npc-") || type === "action.conversation") return ["npc-page"];
+  if (type === "action.player-checkpoint") return ["npc-page", "region", "point", "spawn"];
+  return ["global", "npc-page", "region", "point", "spawn"];
+}
+
+function actionGroup(type: string) {
+  if (type.startsWith("action.npc-")) return "npc" as const;
+  return type === "action.conversation" ? ("dialog" as const) : ("player" as const);
+}
+
+function actionCapabilities(type: string): string[] {
+  if (type === "action.command") return ["command"];
+  if (type === "action.npc-gesture") return ["npc", "gesture"];
+  return type.startsWith("action.npc-") || type === "action.conversation" ? ["npc"] : ["player"];
+}
+
 function defaultActionConfig(type: string): Record<string, unknown> {
   if (type === "action.command") return { label: "Run command", command: "", executeAs: "server" };
   if (type === "action.message") return { label: "Send message", message: "" };
-  if (type === "action.player-give-item") return { label: "Give item", itemKey: "minecraft:stone", amount: 1, rewardPolicy: { mode: "always" } };
-  if (type === "action.player-give-experience") return { label: "Give experience", mode: "points", amount: 1, rewardPolicy: { mode: "always" } };
+  if (type === "action.player-give-item")
+    return { label: "Give item", itemKey: "minecraft:stone", amount: 1, rewardPolicy: { mode: "always" } };
+  if (type === "action.player-give-experience")
+    return { label: "Give experience", mode: "points", amount: 1, rewardPolicy: { mode: "always" } };
   if (type === "action.player-teleport") return { label: "Teleport player", destination: { kind: "event-player" } };
-  if (type === "action.player-effect") return { label: "Apply effect", effectKey: "minecraft:speed", durationSeconds: 10, amplifier: 0, particles: true };
-  if (type === "action.player-sound") return { label: "Play sound", soundKey: "minecraft:block.note_block.harp", volume: 1, pitch: 1 };
+  if (type === "action.player-effect")
+    return { label: "Apply effect", effectKey: "minecraft:speed", durationSeconds: 10, amplifier: 0, particles: true };
+  if (type === "action.player-sound")
+    return { label: "Play sound", soundKey: "minecraft:block.note_block.harp", volume: 1, pitch: 1 };
   if (type === "action.player-actionbar") return { label: "Show action bar", message: "" };
   if (type === "action.player-title") return { label: "Show title", title: "", subtitle: "" };
   if (type === "action.particle") return { label: "Spawn particles", particle: "FLAME", count: 1 };
   if (type === "action.damage") return { label: "Deal damage", amount: 1 };
   if (type === "action.heal") return { label: "Heal", amount: 1 };
-  if (type === "action.knockback" || type === "action.velocity") return { label: type === "action.knockback" ? "Apply knockback" : "Apply velocity", x: 0, y: type === "action.knockback" ? 0.4 : 0, z: 0 };
+  if (type === "action.knockback" || type === "action.velocity")
+    return {
+      label: type === "action.knockback" ? "Apply knockback" : "Apply velocity",
+      x: 0,
+      y: type === "action.knockback" ? 0.4 : 0,
+      z: 0,
+    };
   if (type === "action.projectile") return { label: "Launch projectile", projectile: "arrow" };
   if (type === "action.visual-lightning") return { label: "Visual lightning" };
   if (type === "action.player-checkpoint") return { label: "Set checkpoint", pointKey: "point:checkpoint" };
@@ -306,14 +365,11 @@ function defaultActionConfig(type: string): Record<string, unknown> {
   return { label: type.replace(/^action\./, "") };
 }
 
-const FLOW_PAGE_NODE_SPEC_BY_TYPE = new Map(
-  FLOW_PAGE_NODE_SPECS.map((spec) => [spec.type, spec]),
-);
+const FLOW_PAGE_NODE_SPEC_BY_TYPE = new Map(FLOW_PAGE_NODE_SPECS.map((spec) => [spec.type, spec]));
 
 export function flowPageNodeSpec(nodeType: string): FlowPageNodeSpec | undefined {
   return FLOW_PAGE_NODE_SPEC_BY_TYPE.get(nodeType);
 }
-
 
 export function flowPageNodeSpecFor(node: Pick<FlowPageNode, "nodeType" | "config">): FlowPageNodeSpec | undefined {
   return node.nodeType === EXTENSION_ENTRY_NODE_TYPE
@@ -322,7 +378,8 @@ export function flowPageNodeSpecFor(node: Pick<FlowPageNode, "nodeType" | "confi
 }
 
 export function triggerPlayerAttribution(node: Pick<FlowPageNode, "nodeType" | "config">) {
-  if (node.nodeType !== EXTENSION_ENTRY_NODE_TYPE) return globalGameplayEventDescriptor(node.nodeType)?.playerAttribution;
+  if (node.nodeType !== EXTENSION_ENTRY_NODE_TYPE)
+    return globalGameplayEventDescriptor(node.nodeType)?.playerAttribution;
   const snapshot = extensionEntryNodeConfig(node.config);
   return snapshot && extensionEntryNodeRole(snapshot.ports) === "event"
     ? extensionEventPlayerAttribution(snapshot.scopes)
@@ -363,7 +420,6 @@ export interface FlowPageBody extends Record<string, unknown> {
   viewport: FlowPageViewport;
 }
 
-/** Data and condition dependencies do not carry the execution that started the page. */
 export function isFlowPageExecutionEdge(edge: FlowPageEdge, source?: FlowPageNode, target?: FlowPageNode): boolean {
   if (!source || !target) return false;
   const sourcePort = edge.sourcePort ?? "out";
@@ -371,10 +427,12 @@ export function isFlowPageExecutionEdge(edge: FlowPageEdge, source?: FlowPageNod
   const sourceSpec = flowPageNodeSpecFor(source);
   const targetSpec = flowPageNodeSpecFor(target);
   const sourceExecution = sourceSpec
-    ? sourceSpec.ports.some(port => port.id === sourcePort && port.direction === "output" && port.kind === "execution")
+    ? sourceSpec.ports.some(
+        (port) => port.id === sourcePort && port.direction === "output" && port.kind === "execution",
+      )
     : sourcePort === "out";
   const targetExecution = targetSpec
-    ? targetSpec.ports.some(port => port.id === targetPort && port.direction === "input" && port.kind === "execution")
+    ? targetSpec.ports.some((port) => port.id === targetPort && port.direction === "input" && port.kind === "execution")
     : targetPort === "in";
   return sourceExecution && targetExecution;
 }
@@ -398,22 +456,33 @@ export interface FlowPageGraphIssue {
   message: string;
 }
 
-/** Incomplete text is allowed only for local keystroke updates, never persisted validation. */
-export function validateFlowPageGraph(page: FlowPageBody, options: { allowIncompleteText?: boolean } = {}): FlowPageGraphIssue[] {
+export function validateFlowPageGraph(
+  page: FlowPageBody,
+  options: { allowIncompleteText?: boolean } = {},
+): FlowPageGraphIssue[] {
   return validateTypedPageGraph(page, {
     node: (type) => {
       if (type === EXTENSION_ENTRY_NODE_TYPE) return { configIssues: extensionEntryNodeConfigIssues };
       const spec = flowPageNodeSpec(type);
-      return spec && {
-        configIssues: (config) => validFlowPageNodeConfig(type, config, options.allowIncompleteText)
-          ? [] : [{ path: "", message: "The node configuration is not valid." }],
-      };
+      return (
+        spec && {
+          configIssues: (config) =>
+            validFlowPageNodeConfig(type, config, options.allowIncompleteText)
+              ? []
+              : [{ path: "", message: "The node configuration is not valid." }],
+        }
+      );
     },
     port: (type, id, direction, node) => {
-      const port = flowPageNodeSpecFor(node)?.ports.find((candidate) => candidate.id === id && candidate.direction === direction);
+      const port = flowPageNodeSpecFor(node)?.ports.find(
+        (candidate) => candidate.id === id && candidate.direction === direction,
+      );
       if (port) return port;
-      // Removed with the saved condition-port conversion; the generic validator has no aliases.
-      if (id === "condition" && (direction === "output" && type.startsWith("condition.") || direction === "input" && type === "condition.gate"))
+      if (
+        id === "condition" &&
+        ((direction === "output" && type.startsWith("condition.")) ||
+          (direction === "input" && type === "condition.gate"))
+      )
         return { id, label: "Condition", direction, kind: "condition", valueType: "boolean" };
       return undefined;
     },
@@ -432,17 +501,19 @@ export function validatePageValueReferences(
   const incoming = new Map<string, string[]>();
   for (const [source, edges] of outgoing) {
     for (const edge of edges) {
-      if (isFlowPageExecutionEdge(page.edges[edge.index]!, nodes.get(source), nodes.get(edge.target)))
+      const pageEdge = page.edges[edge.index];
+      if (pageEdge && isFlowPageExecutionEdge(pageEdge, nodes.get(source), nodes.get(edge.target)))
         incoming.set(edge.target, [...(incoming.get(edge.target) ?? []), source]);
     }
   }
-  const upstreamEventPaths = (nodeId: string): Array<{ keys: Map<string, FlowValueType>; playerGuaranteed: boolean }> => {
+  const upstreamEventPaths = (
+    nodeId: string,
+  ): Array<{ keys: Map<string, FlowValueType>; playerGuaranteed: boolean }> => {
     const paths: Array<{ keys: Map<string, FlowValueType>; playerGuaranteed: boolean }> = [];
     const visit = (id: string, keys: Map<string, FlowValueType>, guaranteed: boolean, seen: Set<string>): void => {
       if (seen.has(id)) return;
       const nextSeen = new Set(seen).add(id);
       if (nodes.get(id)?.nodeType === "quest") {
-        // Completion belongs to a persisted player occurrence, even when dispatched after restart.
         paths.push({ keys: new Map([...keys, ["questKey", "string"]]), playerGuaranteed: guaranteed });
         return;
       }
@@ -465,8 +536,9 @@ export function validatePageValueReferences(
   };
   const eventKeysFor = (nodeId: string): Map<string, FlowValueType> => {
     const paths = upstreamEventPaths(nodeId);
-    if (paths.length === 0) return new Map();
-    const keys = new Map(paths[0]!.keys);
+    const [first] = paths;
+    if (!first) return new Map();
+    const keys = new Map(first.keys);
     for (const [key, type] of keys) {
       if (paths.some((path) => path.keys.get(key) !== type)) keys.delete(key);
     }
@@ -476,32 +548,64 @@ export function validatePageValueReferences(
     const paths = upstreamEventPaths(nodeId);
     return paths.length > 0 && paths.every((path) => path.playerGuaranteed);
   };
- const inspect = (node: FlowPageNode, value: unknown, path: string, eventKeys: Map<string, FlowValueType>): void => {
-   if (typeof value === "string" && path !== "label") {
-     if (allowIncompleteText && flowActionTextFields(node.nodeType).includes(path)) return;
-      if (!playerGuaranteedFor(node.id) && flowTextReferences(value).some(ref => ["player", "player.name", "player_uuid", "player.uuid"].includes(ref))) {
-        issues.push({ code: "node-config-invalid", path: `nodes.${node.id}.config.${path}`, message: "The player reference needs an event that guarantees a player." });
+  const inspect = (node: FlowPageNode, value: unknown, path: string, eventKeys: Map<string, FlowValueType>): void => {
+    if (typeof value === "string" && path !== "label") {
+      if (allowIncompleteText && flowActionTextFields(node.nodeType).includes(path)) return;
+      if (
+        !playerGuaranteedFor(node.id) &&
+        flowTextReferences(value).some((ref) => ["player", "player.name", "player_uuid", "player.uuid"].includes(ref))
+      ) {
+        issues.push({
+          code: "node-config-invalid",
+          path: `nodes.${node.id}.config.${path}`,
+          message: "The player reference needs an event that guarantees a player.",
+        });
         return;
       }
-     const textIssues = flowTextReferenceIssues(value, GLOBAL_FLOW_VALUE_CONTEXT_KEYS, [...eventKeys.keys()]);
-     if (textIssues.length > 0 && value.includes("{")) {
-       issues.push({ code: "node-config-invalid", path: `nodes.${node.id}.config.${path}`, message: "The dynamic reference is not available in the upstream event." });
-     }
-     return;
-   }
-   if (isFlowValueRef(value)) {
-     const expected = flowActionConfigValueType(path, node.nodeType);
-      if (value.kind === "context" && ["player", "player.name", "player_uuid", "player.uuid"].includes(value.key) && !playerGuaranteedFor(node.id)) {
-        issues.push({ code: "node-config-invalid", path: `nodes.${node.id}.config.${path}`, message: "The player reference needs an event that guarantees a player." });
+      const textIssues = flowTextReferenceIssues(value, GLOBAL_FLOW_VALUE_CONTEXT_KEYS, [...eventKeys.keys()]);
+      if (textIssues.length > 0 && value.includes("{")) {
+        issues.push({
+          code: "node-config-invalid",
+          path: `nodes.${node.id}.config.${path}`,
+          message: "The dynamic reference is not available in the upstream event.",
+        });
+      }
+      return;
+    }
+    if (isFlowValueRef(value)) {
+      const expected = flowActionConfigValueType(path, node.nodeType);
+      if (
+        value.kind === "context" &&
+        ["player", "player.name", "player_uuid", "player.uuid"].includes(value.key) &&
+        !playerGuaranteedFor(node.id)
+      ) {
+        issues.push({
+          code: "node-config-invalid",
+          path: `nodes.${node.id}.config.${path}`,
+          message: "The player reference needs an event that guarantees a player.",
+        });
         return;
       }
-     if (flowValueRefIssues(value, expected, GLOBAL_FLOW_VALUE_CONTEXT_KEYS, [...eventKeys.keys()], Object.fromEntries(eventKeys)).length > 0) {
-       issues.push({ code: "node-config-invalid", path: `nodes.${node.id}.config.${path}`, message: "The dynamic reference is not available in the upstream event." });
-     }
-     return;
-   }
+      if (
+        flowValueRefIssues(
+          value,
+          expected,
+          GLOBAL_FLOW_VALUE_CONTEXT_KEYS,
+          [...eventKeys.keys()],
+          Object.fromEntries(eventKeys),
+        ).length > 0
+      ) {
+        issues.push({
+          code: "node-config-invalid",
+          path: `nodes.${node.id}.config.${path}`,
+          message: "The dynamic reference is not available in the upstream event.",
+        });
+      }
+      return;
+    }
     if (!value || typeof value !== "object" || Array.isArray(value)) return;
-    for (const [key, child] of Object.entries(value as Record<string, unknown>)) inspect(node, child, path ? `${path}.${key}` : key, eventKeys);
+    for (const [key, child] of Object.entries(value as Record<string, unknown>))
+      inspect(node, child, path ? `${path}.${key}` : key, eventKeys);
   };
   for (const node of page.nodes) {
     if (!node.nodeType.startsWith("action.")) continue;
@@ -511,9 +615,14 @@ export function validatePageValueReferences(
 }
 
 export function flowActionConfigValueType(path: string, nodeType?: string): FlowValueType {
-  const key = path.split(".", 1)[0]!;
+  const [key = ""] = path.split(".", 1);
   if (["volume", "pitch", "x", "y", "z"].includes(key)) return "number";
-  if (key === "amount") return ["action.player-give-item", "action.player-give-experience", "action.player-take-item"].includes(nodeType ?? "") ? "integer" : "number";
+  if (key === "amount")
+    return ["action.player-give-item", "action.player-give-experience", "action.player-take-item"].includes(
+      nodeType ?? "",
+    )
+      ? "integer"
+      : "number";
   if (["count", "amplifier", "durationSeconds"].includes(key)) return "integer";
   if (["itemKey"].includes(key)) return "item-key";
   if (["effectKey", "soundKey", "particle"].includes(key)) return "string";
@@ -522,10 +631,12 @@ export function flowActionConfigValueType(path: string, nodeType?: string): Flow
   return "any";
 }
 
-/** Empty text is an editable draft. Executable actions still require text at publication. */
-function validDraftActionText(value: unknown, allowIncompleteText = false): boolean {
-  return allowIncompleteText ? typeof value === "string" && value.length <= 4096
-    : value === "" || flowTextReferenceIssues(value).length === 0;
+function actionTextIsValid(value: unknown): boolean {
+  return value === "" || flowTextReferenceIssues(value).length === 0;
+}
+
+function draftActionTextIsBounded(value: unknown): boolean {
+  return typeof value === "string" && value.length <= 4096;
 }
 
 export function flowActionTextFields(nodeType: string): string[] {
@@ -535,117 +646,253 @@ export function flowActionTextFields(nodeType: string): string[] {
   return [];
 }
 
-/** One node's config against its type: the Flow Page validation, and a Flow node family's schema (Sprint 153). */
-export function validFlowPageNodeConfig(nodeType: string, config: Record<string, unknown>, allowIncompleteText = false): boolean {
-  const inputs = flowPageNodeSpec(nodeType)?.referenceInputs ?? [];
-  const keys = Object.keys(config).filter((key) => !inputs.some((input) => input.configKey === key)).sort();
-  for (const input of inputs) {
+type ValidActionText = (value: unknown) => boolean;
+type ActionConfigValidator = (config: Record<string, unknown>, keys: string[], validText: ValidActionText) => boolean;
+
+function boundedNumberOrRef(
+  value: unknown,
+  min: number,
+  max: number,
+  integer: boolean,
+  refType: FlowValueType,
+  refIssues: (value: unknown, expected: FlowValueType) => string[] = flowValueRefIssues,
+): boolean {
+  return boundedNumber(value, min, max, integer) || (isFlowValueRef(value) && refIssues(value, refType).length === 0);
+}
+
+function validItemKey(value: unknown): boolean {
+  return (
+    (typeof value === "string" && isNamespacedFlowKey(value)) ||
+    (isFlowValueRef(value) && flowValueRefIssues(value, "item-key").length === 0)
+  );
+}
+
+function validPlayerTextConfig(textKey: "title" | "message", allowed: readonly string[]): ActionConfigValidator {
+  return (config, keys, validText) =>
+    keys.every((key) => allowed.includes(key)) &&
+    typeof config[textKey] === "string" &&
+    validText(config[textKey]) &&
+    (config.subtitle === undefined || validText(config.subtitle));
+}
+
+function validAllowedKeysConfig(allowed: readonly string[], valid: (config: Record<string, unknown>) => boolean) {
+  return (config: Record<string, unknown>, keys: string[]) =>
+    keys.every((key) => allowed.includes(key)) && valid(config);
+}
+
+const ACTION_CONFIG_VALIDATORS = new Map<string, ActionConfigValidator>([
+  ["action.message", (config, keys, validText) => keys.join(",") === "label,message" && validText(config.message)],
+  [
+    "action.command",
+    (config, keys, validText) =>
+      keys.join(",") === "command,executeAs,label" &&
+      (config.executeAs === "server" || config.executeAs === "player") &&
+      validText(config.command),
+  ],
+  ["action.player-actionbar", validPlayerTextConfig("message", ["label", "message"])],
+  ["action.player-title", validPlayerTextConfig("title", ["label", "title", "subtitle"])],
+  [
+    "action.player-give-item",
+    (config, keys) =>
+      keys.join(",") === "amount,itemKey,label,rewardPolicy" &&
+      validItemKey(config.itemKey) &&
+      boundedNumberOrRef(config.amount, 1, 64, true, "integer") &&
+      rewardPolicyIsPlain(config.rewardPolicy),
+  ],
+  [
+    "action.player-give-experience",
+    (config, keys) =>
+      keys.join(",") === "amount,label,mode,rewardPolicy" &&
+      (config.mode === "points" || config.mode === "levels") &&
+      boundedNumberOrRef(config.amount, 1, config.mode === "levels" ? 100 : 10_000, true, "integer") &&
+      rewardPolicyIsPlain(config.rewardPolicy),
+  ],
+  [
+    "action.player-effect",
+    (config, keys) =>
+      keys.includes("label") &&
+      keys.includes("effectKey") &&
+      keys.includes("durationSeconds") &&
+      keys.includes("amplifier") &&
+      keys.includes("particles") &&
+      boundedNumberOrRef(config.amplifier, 0, 4, true, "integer") &&
+      boundedNumberOrRef(config.durationSeconds, 1, 86_400, true, "integer"),
+  ],
+  [
+    "action.player-sound",
+    (config, keys) =>
+      keys.includes("label") &&
+      keys.includes("soundKey") &&
+      keys.includes("volume") &&
+      keys.includes("pitch") &&
+      boundedNumberOrRef(config.volume, 0, 16, false, "number") &&
+      boundedNumberOrRef(config.pitch, 0.5, 2, false, "number"),
+  ],
+  [
+    "action.player-teleport",
+    (config, keys) =>
+      keys.join(",") === "destination,label" && !!config.destination && typeof config.destination === "object",
+  ],
+  [
+    "action.conversation",
+    (config, keys) => keys.join(",") === "conversationId,label" && typeof config.conversationId === "string",
+  ],
+  [
+    "action.particle",
+    validAllowedKeysConfig(
+      ["label", "particle", "count"],
+      (config) =>
+        (config.particle === undefined || (typeof config.particle === "string" && config.particle.length <= 96)) &&
+        (config.count === undefined || boundedNumberOrRef(config.count, 1, 4096, true, "integer")),
+    ),
+  ],
+  [
+    "action.visual-lightning",
+    validAllowedKeysConfig(
+      ["label", "pointKey"],
+      (config) =>
+        config.pointKey === undefined || (typeof config.pointKey === "string" && isNamespacedFlowKey(config.pointKey)),
+    ),
+  ],
+  [
+    "action.player-checkpoint",
+    validAllowedKeysConfig(
+      ["label", "pointKey"],
+      (config) => typeof config.pointKey === "string" && isNamespacedFlowKey(config.pointKey),
+    ),
+  ],
+  [
+    "action.projectile",
+    validAllowedKeysConfig(
+      ["label", "projectile"],
+      (config) =>
+        config.projectile === undefined ||
+        (typeof config.projectile === "string" && config.projectile.length <= 96) ||
+        (isFlowValueRef(config.projectile) && flowValueRefIssues(config.projectile, "string").length === 0),
+    ),
+  ],
+  [
+    "action.player-take-item",
+    validAllowedKeysConfig(
+      ["label", "itemKey", "amount"],
+      (config) =>
+        validItemKey(config.itemKey) &&
+        (config.amount === undefined || boundedNumberOrRef(config.amount, 1, 64, true, "integer")),
+    ),
+  ],
+]);
+
+const validAmountConfig = validAllowedKeysConfig(
+  ["label", "amount"],
+  (config) => config.amount === undefined || boundedNumberOrRef(config.amount, 0.001, 100_000, false, "number"),
+);
+ACTION_CONFIG_VALIDATORS.set("action.damage", validAmountConfig);
+ACTION_CONFIG_VALIDATORS.set("action.heal", validAmountConfig);
+
+const validVelocityConfig = validAllowedKeysConfig(["label", "x", "y", "z"], (config) =>
+  ["x", "y", "z"].every(
+    (key) => config[key] === undefined || boundedNumberOrRef(config[key], -100, 100, false, "number"),
+  ),
+);
+ACTION_CONFIG_VALIDATORS.set("action.knockback", validVelocityConfig);
+ACTION_CONFIG_VALIDATORS.set("action.velocity", validVelocityConfig);
+
+function validMutationConfig(config: Record<string, unknown>, keys: string[]): boolean {
+  return (
+    keys.join(",") === "label,operation,value,variableKey" &&
+    (config.variableKey === null ||
+      (typeof config.variableKey === "string" && isNamespacedFlowKey(config.variableKey))) &&
+    (config.operation === "set" || config.operation === "add") &&
+    (typeof config.value === "boolean" ||
+      (typeof config.value === "number" && Number.isFinite(config.value)) ||
+      (typeof config.value === "string" && config.value.length <= 1000) ||
+      isFlowValueRef(config.value))
+  );
+}
+
+function validReferenceInputs(nodeType: string, config: Record<string, unknown>): boolean {
+  const validId = (id: unknown) => typeof id === "string" && id.length > 0 && id.length <= 128 && id.trim() === id;
+  for (const input of flowPageNodeSpec(nodeType)?.referenceInputs ?? []) {
     const value = config[input.configKey];
-    const validId = (id: unknown) => typeof id === "string" && id.length > 0 && id.length <= 128 && id.trim() === id;
     if (value !== undefined && value !== null && !validId(value)) return false;
   }
+  return true;
+}
+
+export function validFlowPageNodeConfig(
+  nodeType: string,
+  config: Record<string, unknown>,
+  allowIncompleteText = false,
+): boolean {
+  if (!validReferenceInputs(nodeType, config)) return false;
   const label = config.label;
   if (typeof label !== "string" || label.trim().length === 0 || label.length > 160) return false;
-  if (nodeType.startsWith("action.npc-")) return npcActionConfigIssues(nodeType, config, allowIncompleteText).length === 0;
+  if (nodeType.startsWith("action.npc-"))
+    return npcActionConfigIssues(nodeType, config, allowIncompleteText).length === 0;
   const questConfig = validQuestFlowConfig(nodeType, config);
   if (questConfig !== undefined) return questConfig;
   const globalConfig = validGlobalGameplayEventNodeConfig(nodeType, config);
   if (globalConfig !== undefined) return globalConfig;
+  const inputs = flowPageNodeSpec(nodeType)?.referenceInputs ?? [];
+  const keys = Object.keys(config)
+    .filter((key) => !inputs.some((input) => input.configKey === key))
+    .sort(compareCodeUnits);
   const access = flowPageNodeSpec(nodeType)?.variableAccess;
   if (access === "condition") {
     if (keys.join(",") !== "condition,label") return false;
     if (config.condition === null) return true;
     return isStrictStoryCondition(config.condition);
   }
-  if (access === "mutation") return keys.join(",") === "label,operation,value,variableKey"
-    && (config.variableKey === null || typeof config.variableKey === "string" && /^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/.test(config.variableKey))
-    && (config.operation === "set" || config.operation === "add")
-    && (typeof config.value === "boolean" || typeof config.value === "number" && Number.isFinite(config.value) || typeof config.value === "string" && config.value.length <= 1000 || isFlowValueRef(config.value));
-  if (nodeType === "action.message") {
-    return keys.join(",") === "label,message" && validDraftActionText(config.message, allowIncompleteText);
-  }
-  if (nodeType === "action.command") {
-    return keys.join(",") === "command,executeAs,label"
-      && (config.executeAs === "server" || config.executeAs === "player")
-      && validDraftActionText(config.command, allowIncompleteText);
-  }
-  if (["action.player-actionbar", "action.player-title"].includes(nodeType)) {
-    const textKey = nodeType === "action.player-title" ? "title" : "message";
-    const allowed = nodeType === "action.player-title" ? ["label", "title", "subtitle"] : ["label", "message"];
-    return keys.every((key) => allowed.includes(key)) && typeof config[textKey] === "string"
-      && validDraftActionText(config[textKey], allowIncompleteText)
-      && (config.subtitle === undefined || validDraftActionText(config.subtitle, allowIncompleteText));
-  }
-  if (nodeType === "action.player-give-item") {
-    return keys.join(",") === "amount,itemKey,label,rewardPolicy"
-      && (typeof config.itemKey === "string" && isNamespacedFlowKey(config.itemKey) || isFlowValueRef(config.itemKey) && flowValueRefIssues(config.itemKey, "item-key").length === 0)
-      && (boundedNumber(config.amount, 1, 64, true) || isFlowValueRef(config.amount) && flowValueRefIssues(config.amount, "integer").length === 0)
-      && rewardPolicyIsPlain(config.rewardPolicy);
-  }
-  if (nodeType === "action.player-give-experience") {
-    return keys.join(",") === "amount,label,mode,rewardPolicy"
-      && (config.mode === "points" || config.mode === "levels")
-      && (boundedNumber(config.amount, 1, config.mode === "levels" ? 100 : 10_000, true) || isFlowValueRef(config.amount) && flowValueRefIssues(config.amount, "integer").length === 0)
-      && rewardPolicyIsPlain(config.rewardPolicy);
-  }
-  if (nodeType === "action.player-effect") return keys.includes("label") && keys.includes("effectKey") && keys.includes("durationSeconds") && keys.includes("amplifier") && keys.includes("particles")
-    && (boundedNumber(config.amplifier, 0, 4, true) || isFlowValueRef(config.amplifier) && flowValueRefIssues(config.amplifier, "integer").length === 0)
-    && (boundedNumber(config.durationSeconds, 1, 86_400, true) || isFlowValueRef(config.durationSeconds) && flowValueRefIssues(config.durationSeconds, "integer").length === 0);
-  if (nodeType === "action.player-sound") return keys.includes("label") && keys.includes("soundKey") && keys.includes("volume") && keys.includes("pitch")
-    && (boundedNumber(config.volume, 0, 16, false) || isFlowValueRef(config.volume) && flowValueRefIssues(config.volume, "number").length === 0)
-    && (boundedNumber(config.pitch, 0.5, 2, false) || isFlowValueRef(config.pitch) && flowValueRefIssues(config.pitch, "number").length === 0);
-  if (nodeType === "action.player-teleport") return keys.join(",") === "destination,label" && !!config.destination && typeof config.destination === "object";
-  if (nodeType === "action.conversation") return keys.join(",") === "conversationId,label" && typeof config.conversationId === "string";
-  if (nodeType === "action.particle") return keys.every((key) => ["label", "particle", "count"].includes(key))
-    && (config.particle === undefined || typeof config.particle === "string" && config.particle.length <= 96)
-    && (config.count === undefined || boundedNumber(config.count, 1, 4096, true) || isFlowValueRef(config.count) && flowValueRefIssues(config.count, "integer").length === 0);
-  if (["action.damage", "action.heal"].includes(nodeType)) return keys.every((key) => ["label", "amount"].includes(key))
-    && (config.amount === undefined || boundedNumber(config.amount, 0.001, 100_000, false) || isFlowValueRef(config.amount) && flowValueRefIssues(config.amount, "number").length === 0);
-  if (["action.knockback", "action.velocity"].includes(nodeType)) return keys.every((key) => ["label", "x", "y", "z"].includes(key))
-    && ["x", "y", "z"].every((key) => config[key] === undefined || boundedNumber(config[key], -100, 100, false) || isFlowValueRef(config[key]) && flowValueRefIssues(config[key], "number").length === 0);
-  if (nodeType === "action.visual-lightning") return keys.every((key) => ["label", "pointKey"].includes(key))
-    && (config.pointKey === undefined || typeof config.pointKey === "string" && /^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/.test(config.pointKey));
-  if (nodeType === "action.player-checkpoint") return keys.every((key) => ["label", "pointKey"].includes(key))
-    && typeof config.pointKey === "string"
-    && /^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/.test(config.pointKey);
-  if (nodeType === "action.projectile") return keys.every((key) => ["label", "projectile"].includes(key))
-    && (config.projectile === undefined || typeof config.projectile === "string" && config.projectile.length <= 96
-      || isFlowValueRef(config.projectile) && flowValueRefIssues(config.projectile, "string").length === 0);
-  if (nodeType === "action.player-take-item") return keys.every((key) => ["label", "itemKey", "amount"].includes(key))
-    && (typeof config.itemKey === "string" && isNamespacedFlowKey(config.itemKey) || isFlowValueRef(config.itemKey) && flowValueRefIssues(config.itemKey, "item-key").length === 0)
-    && (config.amount === undefined || boundedNumber(config.amount, 1, 64, true) || isFlowValueRef(config.amount) && flowValueRefIssues(config.amount, "integer").length === 0);
-  if (["action.damage", "action.heal", "action.knockback", "action.velocity", "action.particle", "action.visual-lightning", "action.projectile", "action.player-take-item", "action.player-checkpoint"].includes(nodeType)) {
-    return keys.length >= 1 && keys.includes("label") && keys.every((key) => key === "label" || /^[a-zA-Z][a-zA-Z0-9_.-]{0,63}$/.test(key));
-  }
+  if (access === "mutation") return validMutationConfig(config, keys);
+  const validator = ACTION_CONFIG_VALIDATORS.get(nodeType);
+  if (validator) return validator(config, keys, allowIncompleteText ? draftActionTextIsBounded : actionTextIsValid);
   return keys.join(",") === "label";
 }
 
-/** Registry-owned extraction shared by the catalog, deletion guard and Capture. */
-export function extractFlowNodeVariableUsages(node: FlowPageNode): Array<{ variableKey: string; access: "read" | "write" }> {
+export function extractFlowNodeVariableUsages(
+  node: FlowPageNode,
+): Array<{ variableKey: string; access: "read" | "write" }> {
   if (smartObjectiveType(node.nodeType)) {
     const variableKey = node.config.progressVariableKey ?? node.config.completionVariableKey;
     const display = storyTextKeys(node.config.display);
     return [
-      ...(typeof variableKey === "string" ? [{ variableKey, access: "read" as const }, { variableKey, access: "write" as const }] : []),
-      ...[...display.variableKeys, ...display.externalKeys].filter((key) => key !== variableKey).map((key) => ({ variableKey: key, access: "read" as const })),
+      ...(typeof variableKey === "string"
+        ? [
+            { variableKey, access: "read" as const },
+            { variableKey, access: "write" as const },
+          ]
+        : []),
+      ...[...display.variableKeys, ...display.externalKeys]
+        .filter((key) => key !== variableKey)
+        .map((key) => ({ variableKey: key, access: "read" as const })),
     ];
   }
   const access = flowPageNodeSpec(node.nodeType)?.variableAccess;
-  if (access === "condition" && node.config.condition != null) {
+  if (access === "condition" && node.config.condition !== null && node.config.condition !== undefined) {
     try {
       const analysis = analyzeStoryCondition(node.config.condition);
-      return [...new Set([...analysis.references, ...analysis.externalReferences])].map((variableKey) => ({ variableKey, access: "read" }));
-    } catch { return []; }
+      return [...new Set([...analysis.references, ...analysis.externalReferences])].map((variableKey) => ({
+        variableKey,
+        access: "read",
+      }));
+    } catch {
+      return [];
+    }
   }
-  const writes = access === "mutation" && typeof node.config.variableKey === "string"
-    ? [{ variableKey: node.config.variableKey, access: "write" as const }] : [];
+  const writes =
+    access === "mutation" && typeof node.config.variableKey === "string"
+      ? [{ variableKey: node.config.variableKey, access: "write" as const }]
+      : [];
   const found = new Set<string>();
   const visit = (value: unknown): void => {
     if (isFlowValueRef(value) && value.kind === "story-variable") found.add(value.variableKey);
     if (typeof value === "string") {
       for (const token of flowTextReferences(value)) {
         const key = token.slice(token.indexOf(":") + 1);
-        if ((token.startsWith("variable:") || token.startsWith("external:")) && /^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/.test(key)) {
+        if (
+          (token.startsWith("variable:") || token.startsWith("external:")) &&
+          /^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/.test(key)
+        ) {
           found.add(key);
         }
       }
@@ -679,7 +926,6 @@ export interface ScopedFlowEdge {
   waitSeconds?: number;
 }
 
-
 export interface ScopedFlow {
   schemaVersion: 1;
   nodes: ScopedFlowNode[];
@@ -687,10 +933,7 @@ export interface ScopedFlow {
 }
 
 export type ScopedFlowDraftIssueCode =
-  | "start-node-missing"
-  | "start-node-deletable"
-  | "reachable-node-incomplete"
-  | "reachable-node-invalid";
+  "start-node-missing" | "start-node-deletable" | "reachable-node-incomplete" | "reachable-node-invalid";
 
 export interface ScopedFlowDraftIssue {
   code: ScopedFlowDraftIssueCode;
@@ -698,12 +941,10 @@ export interface ScopedFlowDraftIssue {
   message: string;
 }
 
-/** An event's one output: the execution it starts. Scoped starts and an NPC page's triggers share it. */
 export const EVENT_OUTPUT_PORTS: FlowPortSpec[] = [
   { id: "out", label: "Event", direction: "output", kind: "execution", valueType: "flow", multiple: true },
 ];
 
-/** The operations each NPC action offers: the ones the runtime implements. */
 export const NPC_ACTION_OPERATIONS = {
   "action.npc-presence": ["show", "hide", "rename"],
   "action.npc-movement": ["reach-player", "follow-player", "teleport", "stop"],
@@ -713,16 +954,64 @@ export const NPC_ACTION_OPERATIONS = {
 
 export const SCOPED_FLOW_START_NODES: Record<FlowScope, ScopedFlowNode[]> = {
   region: [
-    { id: "start:region:enter", nodeType: "event.region-enter", config: { subject: "player" }, x: 0, y: -140, start: true, deletable: false },
-    { id: "start:region:exit", nodeType: "event.region-exit", config: { subject: "player" }, x: 0, y: 0, start: true, deletable: false },
-    { id: "start:region:inside", nodeType: "event.region-inside", config: { subject: "player", cooldownSeconds: 30 }, x: 0, y: 140, start: true, deletable: false },
+    {
+      id: "start:region:enter",
+      nodeType: "event.region-enter",
+      config: { subject: "player" },
+      x: 0,
+      y: -140,
+      start: true,
+      deletable: false,
+    },
+    {
+      id: "start:region:exit",
+      nodeType: "event.region-exit",
+      config: { subject: "player" },
+      x: 0,
+      y: 0,
+      start: true,
+      deletable: false,
+    },
+    {
+      id: "start:region:inside",
+      nodeType: "event.region-inside",
+      config: { subject: "player", cooldownSeconds: 30 },
+      x: 0,
+      y: 140,
+      start: true,
+      deletable: false,
+    },
   ],
   point: [
-    { id: "start:point:proximity", nodeType: "event.point-proximity", config: { trigger: "proximity" }, x: 0, y: 0, start: true, deletable: false },
+    {
+      id: "start:point:proximity",
+      nodeType: "event.point-proximity",
+      config: { trigger: "proximity" },
+      x: 0,
+      y: 0,
+      start: true,
+      deletable: false,
+    },
   ],
   spawn: [
-    { id: "start:spawn:first-entry", nodeType: "event.spawn-first-entry", config: {}, x: 0, y: -80, start: true, deletable: false },
-    { id: "start:spawn:respawn", nodeType: "event.spawn-respawn", config: {}, x: 0, y: 80, start: true, deletable: false },
+    {
+      id: "start:spawn:first-entry",
+      nodeType: "event.spawn-first-entry",
+      config: {},
+      x: 0,
+      y: -80,
+      start: true,
+      deletable: false,
+    },
+    {
+      id: "start:spawn:respawn",
+      nodeType: "event.spawn-respawn",
+      config: {},
+      x: 0,
+      y: 80,
+      start: true,
+      deletable: false,
+    },
   ],
 };
 
@@ -798,7 +1087,15 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     requiredCapabilities: ["player"],
     recoveryClass: "ephemeral",
     ports: [
-      { id: "in", label: "Input", direction: "input", kind: "execution", valueType: "flow", required: true, multiple: true },
+      {
+        id: "in",
+        label: "Input",
+        direction: "input",
+        kind: "execution",
+        valueType: "flow",
+        required: true,
+        multiple: true,
+      },
       { id: "out", label: "Output", direction: "output", kind: "execution", valueType: "flow", multiple: true },
     ],
   },
@@ -809,7 +1106,9 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     category: "condition",
     scopes: ["npc-page", "region", "point", "spawn"],
     requiredCapabilities: ["story-state"],
-    ports: [{ id: "out", label: "Condition", direction: "output", kind: "condition", valueType: "boolean", multiple: true }],
+    ports: [
+      { id: "out", label: "Condition", direction: "output", kind: "condition", valueType: "boolean", multiple: true },
+    ],
   },
   {
     type: "condition.gate",
@@ -819,7 +1118,16 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     scopes: ["npc-page", "region", "point", "spawn"],
     requiredCapabilities: ["story-state", "flow:branching-v1"],
     ports: [
-      { id: "in", label: "Input", direction: "input", kind: "execution", valueType: "flow", required: true, multiple: true, acceptsCondition: true },
+      {
+        id: "in",
+        label: "Input",
+        direction: "input",
+        kind: "execution",
+        valueType: "flow",
+        required: true,
+        multiple: true,
+        acceptsCondition: true,
+      },
       { id: "out", label: "True", direction: "output", kind: "execution", valueType: "flow", multiple: true },
       { id: "else", label: "False", direction: "output", kind: "execution", valueType: "flow", multiple: true },
     ],
@@ -842,7 +1150,15 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     category: "action",
     resourceInputs: [{ configKey: "guiRef", resourceKind: "gui" }],
     ports: [
-      { id: "in", label: "Input", direction: "input", kind: "execution", valueType: "flow", required: true, multiple: true },
+      {
+        id: "in",
+        label: "Input",
+        direction: "input",
+        kind: "execution",
+        valueType: "flow",
+        required: true,
+        multiple: true,
+      },
       { id: "out", label: "Output", direction: "output", kind: "execution", valueType: "flow", multiple: true },
     ],
   },
@@ -855,7 +1171,15 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     actionGroup: "dialog",
     resourceInputs: [{ configKey: "conversationId", resourceKind: "conversation" }],
     ports: [
-      { id: "in", label: "Input", direction: "input", kind: "execution", valueType: "flow", required: true, multiple: true },
+      {
+        id: "in",
+        label: "Input",
+        direction: "input",
+        kind: "execution",
+        valueType: "flow",
+        required: true,
+        multiple: true,
+      },
       { id: "out", label: "Output", direction: "output", kind: "execution", valueType: "flow", multiple: true },
     ],
   },
@@ -880,7 +1204,15 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     actionGroup: "npc",
     supportedOperations: NPC_ACTION_OPERATIONS["action.npc-presence"],
     ports: [
-      { id: "in", label: "Input", direction: "input", kind: "execution", valueType: "flow", required: true, multiple: true },
+      {
+        id: "in",
+        label: "Input",
+        direction: "input",
+        kind: "execution",
+        valueType: "flow",
+        required: true,
+        multiple: true,
+      },
       { id: "out", label: "Output", direction: "output", kind: "execution", valueType: "flow", multiple: true },
     ],
   },
@@ -893,7 +1225,15 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     actionGroup: "npc",
     supportedOperations: NPC_ACTION_OPERATIONS["action.npc-movement"],
     ports: [
-      { id: "in", label: "Input", direction: "input", kind: "execution", valueType: "flow", required: true, multiple: true },
+      {
+        id: "in",
+        label: "Input",
+        direction: "input",
+        kind: "execution",
+        valueType: "flow",
+        required: true,
+        multiple: true,
+      },
       { id: "out", label: "Output", direction: "output", kind: "execution", valueType: "flow", multiple: true },
     ],
   },
@@ -906,12 +1246,19 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     actionGroup: "npc",
     supportedOperations: NPC_ACTION_OPERATIONS["action.npc-animation"],
     ports: [
-      { id: "in", label: "Input", direction: "input", kind: "execution", valueType: "flow", required: true, multiple: true },
+      {
+        id: "in",
+        label: "Input",
+        direction: "input",
+        kind: "execution",
+        valueType: "flow",
+        required: true,
+        multiple: true,
+      },
       { id: "out", label: "Output", direction: "output", kind: "execution", valueType: "flow", multiple: true },
     ],
   },
   {
-    // A Presentation Action (ADR-0111): it continues at once and never fails the branch.
     type: "action.npc-gesture",
     label: "NPC gesture",
     hint: "Makes the Flow's NPC perform an animated gesture from the catalog, visible with the resource pack.",
@@ -920,7 +1267,15 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     actionGroup: "npc",
     requiredCapabilities: ["npc", "gesture"],
     ports: [
-      { id: "in", label: "Input", direction: "input", kind: "execution", valueType: "flow", required: true, multiple: true },
+      {
+        id: "in",
+        label: "Input",
+        direction: "input",
+        kind: "execution",
+        valueType: "flow",
+        required: true,
+        multiple: true,
+      },
       { id: "out", label: "Output", direction: "output", kind: "execution", valueType: "flow", multiple: true },
     ],
   },
@@ -933,7 +1288,15 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     actionGroup: "npc",
     supportedOperations: NPC_ACTION_OPERATIONS["action.npc-combat"],
     ports: [
-      { id: "in", label: "Input", direction: "input", kind: "execution", valueType: "flow", required: true, multiple: true },
+      {
+        id: "in",
+        label: "Input",
+        direction: "input",
+        kind: "execution",
+        valueType: "flow",
+        required: true,
+        multiple: true,
+      },
       { id: "out", label: "Output", direction: "output", kind: "execution", valueType: "flow", multiple: true },
     ],
   },
@@ -943,7 +1306,15 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     hint: "Makes the NPC perform a world action the server allows.",
     category: "action",
     ports: [
-      { id: "in", label: "Input", direction: "input", kind: "execution", valueType: "flow", required: true, multiple: true },
+      {
+        id: "in",
+        label: "Input",
+        direction: "input",
+        kind: "execution",
+        valueType: "flow",
+        required: true,
+        multiple: true,
+      },
       { id: "out", label: "Output", direction: "output", kind: "execution", valueType: "flow", multiple: true },
     ],
   },
@@ -951,7 +1322,15 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
 
 function actionPorts(): FlowPortSpec[] {
   return [
-    { id: "in", label: "Input", direction: "input", kind: "execution", valueType: "flow", required: true, multiple: true },
+    {
+      id: "in",
+      label: "Input",
+      direction: "input",
+      kind: "execution",
+      valueType: "flow",
+      required: true,
+      multiple: true,
+    },
     { id: "out", label: "Output", direction: "output", kind: "execution", valueType: "flow", multiple: true },
   ];
 }
@@ -966,39 +1345,83 @@ function commandPorts(): FlowPortSpec[] {
 function playerActionSpecs(): FlowNodeSpec[] {
   const scopes: FlowActionScope[] = ["global", "npc-page", "region", "point", "spawn"];
   return [
-    { type: "action.player-give-item", label: "Give item", hint: "Gives a Minecraft or Theatron item to the player who triggered the Flow.", category: "action", scopes, actionGroup: "player", requiredCapabilities: ["player"], recoveryClass: "durable-at-most-once", ports: actionPorts() },
-    { type: "action.player-give-experience", label: "Give experience", hint: "Gives experience points or levels to the player who triggered the Flow.", category: "action", scopes, actionGroup: "player", requiredCapabilities: ["player"], recoveryClass: "durable-at-most-once", ports: actionPorts() },
-    { type: "action.player-teleport", label: "Teleport player", hint: "Teleports the event's player to a configured destination.", category: "action", scopes, actionGroup: "player", requiredCapabilities: ["player", "world"], recoveryClass: "durable-at-most-once", ports: actionPorts() },
-    { type: "action.player-effect", label: "Apply effect", hint: "Applies a Minecraft effect to the player who triggered the Flow only.", category: "action", scopes, actionGroup: "player", requiredCapabilities: ["effects", "player"], recoveryClass: "ephemeral", ports: actionPorts() },
-    { type: "action.player-sound", label: "Play sound", hint: "Plays a sound for the player who triggered the Flow only.", category: "action", scopes, actionGroup: "player", requiredCapabilities: ["player", "sound"], recoveryClass: "ephemeral", ports: actionPorts() },
+    {
+      type: "action.player-give-item",
+      label: "Give item",
+      hint: "Gives a Minecraft or Theatron item to the player who triggered the Flow.",
+      category: "action",
+      scopes,
+      actionGroup: "player",
+      requiredCapabilities: ["player"],
+      recoveryClass: "durable-at-most-once",
+      ports: actionPorts(),
+    },
+    {
+      type: "action.player-give-experience",
+      label: "Give experience",
+      hint: "Gives experience points or levels to the player who triggered the Flow.",
+      category: "action",
+      scopes,
+      actionGroup: "player",
+      requiredCapabilities: ["player"],
+      recoveryClass: "durable-at-most-once",
+      ports: actionPorts(),
+    },
+    {
+      type: "action.player-teleport",
+      label: "Teleport player",
+      hint: "Teleports the event's player to a configured destination.",
+      category: "action",
+      scopes,
+      actionGroup: "player",
+      requiredCapabilities: ["player", "world"],
+      recoveryClass: "durable-at-most-once",
+      ports: actionPorts(),
+    },
+    {
+      type: "action.player-effect",
+      label: "Apply effect",
+      hint: "Applies a Minecraft effect to the player who triggered the Flow only.",
+      category: "action",
+      scopes,
+      actionGroup: "player",
+      requiredCapabilities: ["effects", "player"],
+      recoveryClass: "ephemeral",
+      ports: actionPorts(),
+    },
+    {
+      type: "action.player-sound",
+      label: "Play sound",
+      hint: "Plays a sound for the player who triggered the Flow only.",
+      category: "action",
+      scopes,
+      actionGroup: "player",
+      requiredCapabilities: ["player", "sound"],
+      recoveryClass: "ephemeral",
+      ports: actionPorts(),
+    },
   ];
 }
 
-/**
- * The built-in nodes that list a vocabulary: a placement flow's starts and actions, or an NPC page's
- * actions without its triggers, which are the trigger table's. A flow's whole palette is
- * `flowVocabularySpecs`; this only builds it and `NPC_INTERACTION_SPECS`.
- */
 export function flowNodeSpecsFor(vocabulary: FlowVocabulary): FlowNodeSpec[] {
-  return [...SCOPED_FLOW_EVENT_NODES, ...BUILTIN_FLOW_NODES].filter((node) => node.scopes?.includes(vocabulary) ?? false);
+  return [...SCOPED_FLOW_EVENT_NODES, ...BUILTIN_FLOW_NODES].filter(
+    (node) => node.scopes?.includes(vocabulary) ?? false,
+  );
 }
 
-/**
- * Whether a flow's conditions may read External Values: an NPC's interaction may, while placement
- * flows run on the hot paths of movement — in a Region, near a point, at a spawn.
- */
 export function flowAllowsExternalValues(vocabulary: FlowVocabulary): boolean {
   return vocabulary === "npc-page";
 }
 
-/**
- * The context a flow's text and values may name (Sprint 154e-3c-3): the player's and the world's, then
- * its owner — the NPC, the Region, or the point a point's or a spawn's flow runs at. The compiler
- * holds a flow to them, and the editor offers them as placeholders.
- */
+const CONTEXT_OWNER_KEY: Record<FlowVocabulary, string> = {
+  "npc-page": "npc",
+  region: "region",
+  point: "point",
+  spawn: "point",
+};
+
 export function flowContextKeys(vocabulary: FlowVocabulary): readonly string[] {
-  const owner = vocabulary === "npc-page" ? "npc" : vocabulary === "region" ? "region" : "point";
-  return [...GLOBAL_FLOW_VALUE_CONTEXT_KEYS, owner];
+  return [...GLOBAL_FLOW_VALUE_CONTEXT_KEYS, CONTEXT_OWNER_KEY[vocabulary]];
 }
 
 export function ensureScopedFlowStartNodes(scope: FlowScope, flow: ScopedFlow | null | undefined): ScopedFlow {
@@ -1021,25 +1444,33 @@ export function ensureScopedFlowStartNodes(scope: FlowScope, flow: ScopedFlow | 
   };
 }
 
-/**
- * Normalize a flow while preserving authored command actions. Region behaviours (`module:*` nodes)
- * stay first-class in a Region's flow; every other flow, an NPC's interaction included, drops them
- * with their edges.
- */
 export function normalizeScopedFlow(vocabulary: FlowVocabulary, flow: ScopedFlow | null | undefined): ScopedFlow {
   const source = flow ?? { schemaVersion: 1, nodes: [], edges: [] };
-  const removed = new Set(source.nodes
-    .filter((node) => vocabulary !== "region" && node.nodeType.startsWith("module:"))
-    .map((node) => node.id));
-  const nodes = source.nodes.filter(node => !removed.has(node.id));
-  const edges = source.edges.filter(edge => !removed.has(edge.source) && !removed.has(edge.target));
+  const removed = new Set(
+    source.nodes
+      .filter((node) => vocabulary !== "region" && node.nodeType.startsWith("module:"))
+      .map((node) => node.id),
+  );
+  const nodes = source.nodes.filter((node) => !removed.has(node.id));
+  const edges = source.edges.filter((edge) => !removed.has(edge.source) && !removed.has(edge.target));
   for (const [index, node] of nodes.entries()) {
-    if (node.nodeType !== "condition.gate" || node.config.condition === undefined || edges.some(edge => edge.target === node.id && edge.targetPort === "condition")) continue;
+    if (
+      node.nodeType !== "condition.gate" ||
+      node.config.condition === undefined ||
+      edges.some((edge) => edge.target === node.id && edge.targetPort === "condition")
+    )
+      continue;
     let id = `${node.id}_predicate`;
-    while (nodes.some(item => item.id === id)) id += "_";
+    while (nodes.some((item) => item.id === id)) id += "_";
     let edgeId = `${id}_input`;
-    while (edges.some(edge => edge.id === edgeId)) edgeId += "_";
-    nodes.push({ id, nodeType: "condition.comparison", config: { condition: node.config.condition }, x: node.x - 420, y: node.y - 180 });
+    while (edges.some((edge) => edge.id === edgeId)) edgeId += "_";
+    nodes.push({
+      id,
+      nodeType: "condition.comparison",
+      config: { condition: node.config.condition },
+      x: node.x - 420,
+      y: node.y - 180,
+    });
     const config = { ...node.config };
     delete config.condition;
     nodes[index] = { ...node, config };
@@ -1056,8 +1487,7 @@ export function reachableScopedFlowNodeIds(flow: ScopedFlow): Set<string> {
   const starts = flow.nodes.filter((node) => node.start || node.deletable === false).map((node) => node.id);
   const reachable = new Set<string>();
   const queue = [...starts];
-  while (queue.length > 0) {
-    const id = queue.shift()!;
+  for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
     if (reachable.has(id)) continue;
     reachable.add(id);
     for (const target of outgoing.get(id) ?? []) queue.push(target);
@@ -1072,7 +1502,11 @@ export function scopedFlowDraftIssues(flow: ScopedFlow): ScopedFlowDraftIssue[] 
     if (!hasScopedStart) continue;
     for (const start of starts) {
       if (!flow.nodes.some((node) => node.id === start.id)) {
-        issues.push({ code: "start-node-missing", nodeId: start.id, message: `The ${scope} Flow is missing a Start Node.` });
+        issues.push({
+          code: "start-node-missing",
+          nodeId: start.id,
+          message: `The ${scope} Flow is missing a Start Node.`,
+        });
       }
     }
   }
@@ -1100,132 +1534,327 @@ export interface ScopedFlowNodeConfigIssue {
   message: string;
 }
 
-export function scopedFlowNodeConfigIssues(node: ScopedFlowNode, availableContext: readonly string[] = FLOW_VALUE_CONTEXT_KEYS): ScopedFlowNodeConfigIssue[] {
-  const issue = (code: ScopedFlowNodeConfigIssue["code"], path: string, message: string): ScopedFlowNodeConfigIssue[] => [{ code, path, message }];
+interface ScopedConfigScope {
+  textIssues: (value: unknown) => string[];
+  refIssues: (value: unknown, expected: FlowValueType) => string[];
+}
+
+type ScopedConfigHandler = (
+  config: Record<string, unknown>,
+  scope: ScopedConfigScope,
+  nodeType: string,
+) => ScopedFlowNodeConfigIssue[];
+
+function scopedIssue(
+  code: ScopedFlowNodeConfigIssue["code"],
+  path: string,
+  message: string,
+): ScopedFlowNodeConfigIssue[] {
+  return [{ code, path, message }];
+}
+
+function scopedMessageIssues(config: Record<string, unknown>, scope: ScopedConfigScope): ScopedFlowNodeConfigIssue[] {
+  if (typeof config.message !== "string" || config.message.trim().length === 0)
+    return scopedIssue("required", "message", "The message is required.");
+  return scope.textIssues(config.message).length === 0
+    ? []
+    : scopedIssue("invalid", "message", "The message contains an invalid reference.");
+}
+
+function scopedCommandIssues(config: Record<string, unknown>, scope: ScopedConfigScope): ScopedFlowNodeConfigIssue[] {
+  if (typeof config.command !== "string" || config.command.trim().length === 0)
+    return scopedIssue("required", "command", "The command is required.");
+  if (scope.textIssues(config.command).length > 0) {
+    return scopedIssue("invalid", "command", "The command contains invalid references or characters.");
+  }
+  if (config.executeAs !== "server" && config.executeAs !== "player")
+    return scopedIssue("invalid", "executeAs", "Choose Server or Player.");
+  return [];
+}
+
+function scopedPlayerTextIssues(
+  config: Record<string, unknown>,
+  scope: ScopedConfigScope,
+  nodeType: string,
+): ScopedFlowNodeConfigIssue[] {
+  const key = nodeType === "action.player-title" ? "title" : "message";
+  if (typeof config[key] !== "string" || scope.textIssues(config[key]).length > 0)
+    return scopedIssue("required", key, "The action bar text is required and must be valid.");
+  if (
+    nodeType === "action.player-title" &&
+    config.subtitle !== undefined &&
+    (typeof config.subtitle !== "string" || (config.subtitle !== "" && scope.textIssues(config.subtitle).length > 0))
+  )
+    return scopedIssue("invalid", "subtitle", "The subtitle is not valid.");
+  return [];
+}
+
+function scopedParticleIssues(config: Record<string, unknown>, scope: ScopedConfigScope): ScopedFlowNodeConfigIssue[] {
+  if (config.particle !== undefined && (typeof config.particle !== "string" || config.particle.length > 96))
+    return scopedIssue("invalid", "particle", "The particle is not valid.");
+  if (config.count !== undefined && !boundedNumberOrRef(config.count, 1, 4096, true, "integer", scope.refIssues))
+    return scopedIssue("out-of-range", "count", "The particle count must be between 1 and 4096.");
+  return [];
+}
+
+function scopedAmountIssues(config: Record<string, unknown>, scope: ScopedConfigScope): ScopedFlowNodeConfigIssue[] {
+  if (
+    config.amount !== undefined &&
+    !boundedNumberOrRef(config.amount, 0.001, 100_000, false, "number", scope.refIssues)
+  )
+    return scopedIssue("out-of-range", "amount", "The amount must be positive and finite.");
+  return [];
+}
+
+function scopedVelocityIssues(config: Record<string, unknown>, scope: ScopedConfigScope): ScopedFlowNodeConfigIssue[] {
+  const valid = ["x", "y", "z"].every(
+    (key) => config[key] === undefined || boundedNumberOrRef(config[key], -100, 100, false, "number", scope.refIssues),
+  );
+  return valid
+    ? []
+    : scopedIssue("out-of-range", "velocity", "The velocity components must be finite and between -100 and 100.");
+}
+
+function scopedTakeItemIssues(config: Record<string, unknown>, scope: ScopedConfigScope): ScopedFlowNodeConfigIssue[] {
+  if (!(
+    (typeof config.itemKey === "string" && isNamespacedFlowKey(config.itemKey)) ||
+    (isFlowValueRef(config.itemKey) && scope.refIssues(config.itemKey, "item-key").length === 0)
+  ))
+    return scopedIssue("required", "itemKey", "Select a valid item.");
+  if (config.amount !== undefined && !boundedNumberOrRef(config.amount, 1, 64, true, "integer", scope.refIssues))
+    return scopedIssue("out-of-range", "amount", "The amount must be an integer between 1 and 64.");
+  return [];
+}
+
+function scopedConversationIssues(config: Record<string, unknown>): ScopedFlowNodeConfigIssue[] {
+  return nonBlank(config.conversationId)
+    ? []
+    : scopedIssue("required", "conversationId", 'An "Open dialogue" Flow node does not reference any dialogue.');
+}
+
+function scopedConditionIssues(config: Record<string, unknown>): ScopedFlowNodeConfigIssue[] {
+  if (config.condition === undefined) return scopedIssue("required", "condition", "The Story condition is required.");
+  try {
+    analyzeStoryCondition(config.condition);
+    return [];
+  } catch {
+    return scopedIssue("invalid", "condition", "The Story condition is not valid or exceeds the limits.");
+  }
+}
+
+function scopedVariableSetIssues(config: Record<string, unknown>): ScopedFlowNodeConfigIssue[] {
+  if (!nonBlank(config.variableKey) || !isNamespacedFlowKey(config.variableKey)) {
+    return scopedIssue("invalid", "variableKey", "Select a valid Variable.");
+  }
+  const operation = config.operation ?? "set";
+  if (!["set", "add"].includes(String(operation))) {
+    return scopedIssue("invalid", "operation", "The Variable operation is not supported.");
+  }
+  return ["boolean", "number", "string"].includes(typeof config.value) || isFlowValueRef(config.value)
+    ? []
+    : scopedIssue("required", "value", "The Variable value is required.");
+}
+
+function scopedGiveItemIssues(config: Record<string, unknown>, scope: ScopedConfigScope): ScopedFlowNodeConfigIssue[] {
+  if (!((typeof config.itemKey === "string" && config.itemKey.length <= 160) || isFlowValueRef(config.itemKey)))
+    return scopedIssue("invalid", "itemKey", "Select a valid Minecraft or Theatron item.");
+  if (
+    isFlowValueRef(config.itemKey)
+      ? scope.refIssues(config.itemKey, "item-key").length > 0
+      : typeof config.itemKey !== "string" || !isNamespacedFlowKey(config.itemKey)
+  )
+    return scopedIssue("invalid", "itemKey", "The item key is not valid.");
+  if (!boundedNumberOrRef(config.amount, 1, 64, true, "integer", scope.refIssues))
+    return scopedIssue("out-of-range", "amount", "The amount must be an integer between 1 and 64.");
+  return rewardPolicyIssues(config.rewardPolicy);
+}
+
+function scopedGiveExperienceIssues(
+  config: Record<string, unknown>,
+  scope: ScopedConfigScope,
+): ScopedFlowNodeConfigIssue[] {
+  if (config.mode !== "points" && config.mode !== "levels")
+    return scopedIssue("invalid", "mode", "Choose points or levels.");
+  const max = config.mode === "points" ? 10_000 : 100;
+  if (!boundedNumberOrRef(config.amount, 1, max, true, "integer", scope.refIssues))
+    return scopedIssue("out-of-range", "amount", `The amount must be an integer between 1 and ${max}.`);
+  return rewardPolicyIssues(config.rewardPolicy);
+}
+
+function scopedEffectIssues(config: Record<string, unknown>, scope: ScopedConfigScope): ScopedFlowNodeConfigIssue[] {
+  if (typeof config.effectKey !== "string" || !VANILLA_FLOW_EFFECT_KEYS_SET.has(config.effectKey))
+    return scopedIssue("invalid", "effectKey", "Select a valid Minecraft effect.");
+  if (!boundedNumberOrRef(config.amplifier, 0, 4, true, "integer", scope.refIssues))
+    return scopedIssue("out-of-range", "amplifier", "The effect level must be between I and V.");
+  if (!boundedNumberOrRef(config.durationSeconds, 1, 86_400, true, "integer", scope.refIssues))
+    return scopedIssue(
+      "out-of-range",
+      "durationSeconds",
+      "The duration must be an integer between 1 and 86400 seconds.",
+    );
+  return typeof config.particles === "boolean"
+    ? []
+    : scopedIssue("required", "particles", "Particle visibility is required.");
+}
+
+function scopedSoundIssues(config: Record<string, unknown>, scope: ScopedConfigScope): ScopedFlowNodeConfigIssue[] {
+  if (typeof config.soundKey !== "string" || !VANILLA_FLOW_SOUND_KEYS_SET.has(config.soundKey))
+    return scopedIssue("invalid", "soundKey", "Select a valid Minecraft sound.");
+  if (!boundedNumberOrRef(config.volume, 0, 16, false, "number", scope.refIssues))
+    return scopedIssue("out-of-range", "volume", "The volume must be between 0 and 16.");
+  return boundedNumberOrRef(config.pitch, 0.5, 2, false, "number", scope.refIssues)
+    ? []
+    : scopedIssue("out-of-range", "pitch", "The pitch must be between 0.5 and 2.");
+}
+
+const SCOPED_CONFIG_HANDLERS = new Map<string, ScopedConfigHandler>([
+  ["action.message", scopedMessageIssues],
+  ["action.command", scopedCommandIssues],
+  ["action.player-actionbar", scopedPlayerTextIssues],
+  ["action.player-title", scopedPlayerTextIssues],
+  ["action.particle", scopedParticleIssues],
+  ["action.damage", scopedAmountIssues],
+  ["action.heal", scopedAmountIssues],
+  ["action.knockback", scopedVelocityIssues],
+  ["action.velocity", scopedVelocityIssues],
+  ["action.player-take-item", scopedTakeItemIssues],
+  ["action.conversation", scopedConversationIssues],
+  ["condition.gate", scopedConditionIssues],
+  ["condition.comparison", scopedConditionIssues],
+  ["action.variable-set", scopedVariableSetIssues],
+  ["action.player-give-item", scopedGiveItemIssues],
+  ["action.player-give-experience", scopedGiveExperienceIssues],
+  ["action.player-teleport", (config) => teleportDestinationIssues(config.destination)],
+  ["action.player-effect", scopedEffectIssues],
+  ["action.player-sound", scopedSoundIssues],
+]);
+
+export function scopedFlowNodeConfigIssues(
+  node: ScopedFlowNode,
+  availableContext: readonly string[] = FLOW_VALUE_CONTEXT_KEYS,
+): ScopedFlowNodeConfigIssue[] {
   const config = node.config ?? {};
-  const scopedTextIssues = (value: unknown) => flowTextReferenceIssues(value, availableContext, []);
-  const scopedRefIssues = (value: unknown, expected: FlowValueType) => flowValueRefIssues(value, expected, availableContext, []);
-  if (node.nodeType === "action.message") {
-    if (typeof config.message !== "string" || config.message.trim().length === 0) return issue("required", "message", "The message is required.");
-    return scopedTextIssues(config.message).length === 0 ? [] : issue("invalid", "message", "The message contains an invalid reference.");
-  }
-  if (node.nodeType === "action.command") {
-    if (typeof config.command !== "string" || config.command.trim().length === 0) return issue("required", "command", "The command is required.");
-    if (scopedTextIssues(config.command).length > 0) {
-      return issue("invalid", "command", "The command contains invalid references or characters.");
-    }
-    if (config.executeAs !== "server" && config.executeAs !== "player") return issue("invalid", "executeAs", "Choose Server or Player.");
-    return [];
-  }
-  if (node.nodeType === "action.player-actionbar" || node.nodeType === "action.player-title") {
-    const key = node.nodeType === "action.player-title" ? "title" : "message";
-    if (typeof config[key] !== "string" || scopedTextIssues(config[key]).length > 0) return issue("required", key, "The action bar text is required and must be valid.");
-    if (node.nodeType === "action.player-title" && config.subtitle !== undefined && (typeof config.subtitle !== "string" || config.subtitle !== "" && scopedTextIssues(config.subtitle).length > 0)) return issue("invalid", "subtitle", "The subtitle is not valid.");
-    return [];
-  }
-  if (node.nodeType === "action.particle") {
-    if (config.particle !== undefined && (typeof config.particle !== "string" || config.particle.length > 96)) return issue("invalid", "particle", "The particle is not valid.");
-    if (config.count !== undefined && !(boundedNumber(config.count, 1, 4096, true) || isFlowValueRef(config.count) && scopedRefIssues(config.count, "integer").length === 0)) return issue("out-of-range", "count", "The particle count must be between 1 and 4096.");
-    return [];
-  }
-  if (["action.damage", "action.heal"].includes(node.nodeType)) {
-    if (config.amount !== undefined && !(boundedNumber(config.amount, 0.001, 100_000, false) || isFlowValueRef(config.amount) && scopedRefIssues(config.amount, "number").length === 0)) return issue("out-of-range", "amount", "The amount must be positive and finite.");
-    return [];
-  }
-  if (["action.knockback", "action.velocity"].includes(node.nodeType)) {
-    if (!["x", "y", "z"].every((key) => config[key] === undefined || boundedNumber(config[key], -100, 100, false) || isFlowValueRef(config[key]) && scopedRefIssues(config[key], "number").length === 0)) return issue("out-of-range", "velocity", "The velocity components must be finite and between -100 and 100.");
-    return [];
-  }
-  if (node.nodeType === "action.player-take-item") {
-    if (!(typeof config.itemKey === "string" && isNamespacedFlowKey(config.itemKey) || isFlowValueRef(config.itemKey) && scopedRefIssues(config.itemKey, "item-key").length === 0)) return issue("required", "itemKey", "Select a valid item.");
-    if (config.amount !== undefined && !(boundedNumber(config.amount, 1, 64, true) || isFlowValueRef(config.amount) && scopedRefIssues(config.amount, "integer").length === 0)) return issue("out-of-range", "amount", "The amount must be an integer between 1 and 64.");
-    return [];
-  }
-  if (node.nodeType === "action.conversation") return nonBlank(config.conversationId) ? [] : issue("required", "conversationId", "An \"Open dialogue\" Flow node does not reference any dialogue.");
-  if (node.nodeType === "condition.gate" || node.nodeType === "condition.comparison") {
-    if (config.condition === undefined) return issue("required", "condition", "The Story condition is required.");
-    try { analyzeStoryCondition(config.condition); return []; }
-    catch { return issue("invalid", "condition", "The Story condition is not valid or exceeds the limits."); }
-  }
-  if (node.nodeType === "action.variable-set") {
-    if (!nonBlank(config.variableKey) || !/^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/.test(config.variableKey)) {
-      return issue("invalid", "variableKey", "Select a valid Variable.");
-    }
-    const operation = config.operation ?? "set";
-    if (!["set", "add"].includes(String(operation))) {
-      return issue("invalid", "operation", "The Variable operation is not supported.");
-    }
-    return ["boolean", "number", "string"].includes(typeof config.value) || isFlowValueRef(config.value)
-      ? [] : issue("required", "value", "The Variable value is required.");
-  }
-  if (node.nodeType === "action.player-give-item") {
-    if (!(typeof config.itemKey === "string" && config.itemKey.length <= 160 || isFlowValueRef(config.itemKey))) return issue("invalid", "itemKey", "Select a valid Minecraft or Theatron item.");
-    if (isFlowValueRef(config.itemKey) ? scopedRefIssues(config.itemKey, "item-key").length > 0 : typeof config.itemKey !== "string" || !/^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/.test(config.itemKey)) return issue("invalid", "itemKey", "The item key is not valid.");
-    if (!(boundedNumber(config.amount, 1, 64, true) || isFlowValueRef(config.amount) && scopedRefIssues(config.amount, "integer").length === 0)) return issue("out-of-range", "amount", "The amount must be an integer between 1 and 64.");
-    return rewardPolicyIssues(config.rewardPolicy);
-  }
-  if (node.nodeType === "action.player-give-experience") {
-    if (config.mode !== "points" && config.mode !== "levels") return issue("invalid", "mode", "Choose points or levels.");
-    const max = config.mode === "points" ? 10_000 : 100;
-    if (!(boundedNumber(config.amount, 1, max, true) || isFlowValueRef(config.amount) && scopedRefIssues(config.amount, "integer").length === 0)) return issue("out-of-range", "amount", `The amount must be an integer between 1 and ${max}.`);
-    return rewardPolicyIssues(config.rewardPolicy);
-  }
-  if (node.nodeType === "action.player-teleport") return teleportDestinationIssues(config.destination);
-  if (node.nodeType === "action.player-effect") {
-    if (typeof config.effectKey !== "string" || !VANILLA_FLOW_EFFECT_KEYS_SET.has(config.effectKey)) return issue("invalid", "effectKey", "Select a valid Minecraft effect.");
-    if (!(boundedNumber(config.amplifier, 0, 4, true) || isFlowValueRef(config.amplifier) && scopedRefIssues(config.amplifier, "integer").length === 0)) return issue("out-of-range", "amplifier", "The effect level must be between I and V.");
-    if (!(boundedNumber(config.durationSeconds, 1, 86_400, true) || isFlowValueRef(config.durationSeconds) && scopedRefIssues(config.durationSeconds, "integer").length === 0)) return issue("out-of-range", "durationSeconds", "The duration must be an integer between 1 and 86400 seconds.");
-    return typeof config.particles === "boolean" ? [] : issue("required", "particles", "Particle visibility is required.");
-  }
-  if (node.nodeType === "action.player-sound") {
-    if (typeof config.soundKey !== "string" || !VANILLA_FLOW_SOUND_KEYS_SET.has(config.soundKey)) return issue("invalid", "soundKey", "Select a valid Minecraft sound.");
-    if (!(boundedNumber(config.volume, 0, 16, false) || isFlowValueRef(config.volume) && scopedRefIssues(config.volume, "number").length === 0)) return issue("out-of-range", "volume", "The volume must be between 0 and 16.");
-    return boundedNumber(config.pitch, 0.5, 2, false) || isFlowValueRef(config.pitch) && scopedRefIssues(config.pitch, "number").length === 0 ? [] : issue("out-of-range", "pitch", "The pitch must be between 0.5 and 2.");
-  }
+  const scope: ScopedConfigScope = {
+    textIssues: (value) => flowTextReferenceIssues(value, availableContext, []),
+    refIssues: (value, expected) => flowValueRefIssues(value, expected, availableContext, []),
+  };
+  const handler = SCOPED_CONFIG_HANDLERS.get(node.nodeType);
+  if (handler) return handler(config, scope, node.nodeType);
   return node.nodeType.startsWith("action.npc-") ? npcActionConfigIssues(node.nodeType, config) : [];
 }
 
-/** One bounded NPC action grammar for page admission and runtime compilation. */
-export function npcActionConfigIssues(nodeType: string, config: Record<string, unknown>, allowIncomplete = false): ScopedFlowNodeConfigIssue[] {
-  const issue = (code: ScopedFlowNodeConfigIssue["code"], path: string, message: string): ScopedFlowNodeConfigIssue[] => [{ code, path, message }];
-  const fields: Record<string, readonly string[]> = {
-    "action.npc-presence": ["operation", "name"],
-    "action.npc-movement": ["operation", "destination", "stopDistance"],
-    "action.npc-animation": ["operation"],
-    "action.npc-combat": ["operation", "chaseDistance"],
-    "action.npc-gesture": ["clipId", "audience", "mode", "durationSeconds"],
-  };
-  const allowed = fields[nodeType];
-  if (!allowed) return issue("invalid", "nodeType", "Unknown NPC action.");
-  const unknown = Object.keys(config).find((key) => key !== "label" && !allowed.includes(key));
-  if (unknown) return issue("invalid", unknown, "Field not supported for this NPC action.");
-  if (config.name !== undefined && (typeof config.name !== "string" || config.name.length > 64)) return issue("invalid", "name", "The name can be at most 64 characters.");
-  if (config.stopDistance !== undefined && !(boundedNumber(config.stopDistance, 0, 128, false) || isFlowValueRef(config.stopDistance) && flowValueRefIssues(config.stopDistance, "number").length === 0)) return issue("out-of-range", "stopDistance", "The stop distance must be between 0 and 128 blocks.");
-  if (config.chaseDistance !== undefined && !boundedNumber(config.chaseDistance, 4, 64, true)) return issue("out-of-range", "chaseDistance", "The distance must be an integer between 4 and 64 blocks.");
-  if (config.destination !== undefined) {
-    const destination = config.destination;
-    if (!destination || typeof destination !== "object" || Array.isArray(destination)) return issue("invalid", "destination", "Invalid destination.");
-    const value = destination as Record<string, unknown>;
-    const keys = value.kind === "event-player" ? ["kind"] : value.kind === "world-point" ? ["kind", "pointKey"] : value.kind === "spawn" ? ["kind", "spawnKey"] : [];
-    if (!keys.length || Object.keys(value).some((key) => !keys.includes(key)) || keys.slice(1).some((key) => typeof value[key] !== "string" || !isNamespacedFlowKey(value[key] as string))) return issue("invalid", "destination", "Invalid destination.");
-  }
-  if (nodeType === "action.npc-gesture") {
-    if (!gestureCatalogEntry(config.clipId)) return issue(nonBlank(config.clipId) ? "invalid" : "required", "clipId", "Choose a gesture from the catalog.");
-    if (!(GESTURE_AUDIENCES as readonly unknown[]).includes(config.audience)) return issue(nonBlank(config.audience) ? "invalid" : "required", "audience", "Choose who sees the gesture.");
-    if (!(GESTURE_PLAYBACK_MODES as readonly unknown[]).includes(config.mode)) return issue(nonBlank(config.mode) ? "invalid" : "required", "mode", "Choose whether the gesture loops or plays once.");
-    return config.mode === "loop" && !boundedNumber(config.durationSeconds, GESTURE_LOOP_SECONDS_MIN, GESTURE_LOOP_SECONDS_MAX, true)
-      ? issue("out-of-range", "durationSeconds", `The loop duration must be an integer between ${GESTURE_LOOP_SECONDS_MIN} and ${GESTURE_LOOP_SECONDS_MAX} seconds.`)
-      : [];
-  }
-  if (allowIncomplete && config.operation === undefined) return [];
-  const operations = NPC_ACTION_OPERATIONS[nodeType as keyof typeof NPC_ACTION_OPERATIONS] as readonly string[] | undefined;
-  if (operations && (typeof config.operation !== "string" || !operations.includes(config.operation))) {
-    return issue(nonBlank(config.operation) ? "invalid" : "required", "operation", "Select a supported NPC operation.");
-  }
-  if (nodeType === "action.npc-presence" && config.operation === "rename" && !(typeof config.name === "string" && config.name.length <= 64 && (allowIncomplete || nonBlank(config.name)))) return issue("required", "name", "The NPC's new name is required.");
-  if (nodeType === "action.npc-combat" && config.operation === "attack-player" && !boundedNumber(config.chaseDistance, 4, 64, true)) return issue("out-of-range", "chaseDistance", "The chase distance must be an integer between 4 and 64 blocks.");
-  if (nodeType === "action.npc-movement" && config.operation === "teleport") return teleportDestinationIssues(config.destination);
+const NPC_ACTION_FIELDS: Readonly<Record<string, readonly string[]>> = {
+  "action.npc-presence": ["operation", "name"],
+  "action.npc-movement": ["operation", "destination", "stopDistance"],
+  "action.npc-animation": ["operation"],
+  "action.npc-combat": ["operation", "chaseDistance"],
+  "action.npc-gesture": ["clipId", "audience", "mode", "durationSeconds"],
+};
+
+const DESTINATION_KEYS = new Map<string, string[]>([
+  ["event-player", ["kind"]],
+  ["world-point", ["kind", "pointKey"]],
+  ["spawn", ["kind", "spawnKey"]],
+]);
+
+function npcDestinationIssues(destination: unknown): ScopedFlowNodeConfigIssue[] {
+  if (!destination || typeof destination !== "object" || Array.isArray(destination))
+    return scopedIssue("invalid", "destination", "Invalid destination.");
+  const value = destination as Record<string, unknown>;
+  const keys = (typeof value.kind === "string" ? DESTINATION_KEYS.get(value.kind) : undefined) ?? [];
+  if (
+    !keys.length ||
+    Object.keys(value).some((key) => !keys.includes(key)) ||
+    keys.slice(1).some((key) => typeof value[key] !== "string" || !isNamespacedFlowKey(value[key]))
+  )
+    return scopedIssue("invalid", "destination", "Invalid destination.");
   return [];
+}
+
+function npcFieldIssues(config: Record<string, unknown>): ScopedFlowNodeConfigIssue[] {
+  if (config.name !== undefined && (typeof config.name !== "string" || config.name.length > 64))
+    return scopedIssue("invalid", "name", "The name can be at most 64 characters.");
+  if (config.stopDistance !== undefined && !boundedNumberOrRef(config.stopDistance, 0, 128, false, "number"))
+    return scopedIssue("out-of-range", "stopDistance", "The stop distance must be between 0 and 128 blocks.");
+  if (config.chaseDistance !== undefined && !boundedNumber(config.chaseDistance, 4, 64, true))
+    return scopedIssue("out-of-range", "chaseDistance", "The distance must be an integer between 4 and 64 blocks.");
+  return config.destination === undefined ? [] : npcDestinationIssues(config.destination);
+}
+
+function npcGestureIssues(config: Record<string, unknown>): ScopedFlowNodeConfigIssue[] {
+  if (!gestureCatalogEntry(config.clipId))
+    return scopedIssue(
+      nonBlank(config.clipId) ? "invalid" : "required",
+      "clipId",
+      "Choose a gesture from the catalog.",
+    );
+  if (!(GESTURE_AUDIENCES as readonly unknown[]).includes(config.audience))
+    return scopedIssue(nonBlank(config.audience) ? "invalid" : "required", "audience", "Choose who sees the gesture.");
+  if (!(GESTURE_PLAYBACK_MODES as readonly unknown[]).includes(config.mode))
+    return scopedIssue(
+      nonBlank(config.mode) ? "invalid" : "required",
+      "mode",
+      "Choose whether the gesture loops or plays once.",
+    );
+  return config.mode === "loop" &&
+    !boundedNumber(config.durationSeconds, GESTURE_LOOP_SECONDS_MIN, GESTURE_LOOP_SECONDS_MAX, true)
+    ? scopedIssue(
+        "out-of-range",
+        "durationSeconds",
+        `The loop duration must be an integer between ${GESTURE_LOOP_SECONDS_MIN} and ${GESTURE_LOOP_SECONDS_MAX} seconds.`,
+      )
+    : [];
+}
+
+function npcOperationIssues(
+  nodeType: string,
+  config: Record<string, unknown>,
+  allowIncomplete: boolean,
+): ScopedFlowNodeConfigIssue[] {
+  const operations = NPC_ACTION_OPERATIONS[nodeType as keyof typeof NPC_ACTION_OPERATIONS] as
+    readonly string[] | undefined;
+  if (operations && (typeof config.operation !== "string" || !operations.includes(config.operation))) {
+    return scopedIssue(
+      nonBlank(config.operation) ? "invalid" : "required",
+      "operation",
+      "Select a supported NPC operation.",
+    );
+  }
+  if (
+    nodeType === "action.npc-presence" &&
+    config.operation === "rename" &&
+    !(typeof config.name === "string" && config.name.length <= 64 && (allowIncomplete || nonBlank(config.name)))
+  )
+    return scopedIssue("required", "name", "The NPC's new name is required.");
+  if (
+    nodeType === "action.npc-combat" &&
+    config.operation === "attack-player" &&
+    !boundedNumber(config.chaseDistance, 4, 64, true)
+  )
+    return scopedIssue(
+      "out-of-range",
+      "chaseDistance",
+      "The chase distance must be an integer between 4 and 64 blocks.",
+    );
+  if (nodeType === "action.npc-movement" && config.operation === "teleport")
+    return teleportDestinationIssues(config.destination);
+  return [];
+}
+
+export function npcActionConfigIssues(
+  nodeType: string,
+  config: Record<string, unknown>,
+  allowIncomplete = false,
+): ScopedFlowNodeConfigIssue[] {
+  const allowed = NPC_ACTION_FIELDS[nodeType];
+  if (!allowed) return scopedIssue("invalid", "nodeType", "Unknown NPC action.");
+  const unknown = Object.keys(config).find((key) => key !== "label" && !allowed.includes(key));
+  if (unknown) return scopedIssue("invalid", unknown, "Field not supported for this NPC action.");
+  const fieldIssues = npcFieldIssues(config);
+  if (fieldIssues.length > 0) return fieldIssues;
+  if (nodeType === "action.npc-gesture") return npcGestureIssues(config);
+  if (allowIncomplete && config.operation === undefined) return [];
+  return npcOperationIssues(nodeType, config, allowIncomplete);
 }
 
 function rewardPolicyIssues(value: unknown): ScopedFlowNodeConfigIssue[] {
@@ -1242,12 +1871,24 @@ function rewardPolicyIssues(value: unknown): ScopedFlowNodeConfigIssue[] {
     return [{ code: "invalid", path: "rewardPolicy.mode", message: "The reward policy is not supported." }];
   }
   if ("durationSeconds" in policy) {
-    return [{ code: "invalid", path: "rewardPolicy.durationSeconds", message: "The canonical seconds are computed at publication." }];
+    return [
+      {
+        code: "invalid",
+        path: "rewardPolicy.durationSeconds",
+        message: "The canonical seconds are computed at publication.",
+      },
+    ];
   }
   const seconds = rewardCooldownSeconds(policy);
   return seconds !== null && seconds >= 1 && seconds <= 2_592_000
     ? []
-    : [{ code: "out-of-range", path: "rewardPolicy.duration", message: "The reward cooldown must be an integer between 1 second and 30 days." }];
+    : [
+        {
+          code: "out-of-range",
+          path: "rewardPolicy.duration",
+          message: "The reward cooldown must be an integer between 1 second and 30 days.",
+        },
+      ];
 }
 
 function rewardPolicyIsPlain(value: unknown): boolean {
@@ -1267,7 +1908,8 @@ function isNamespacedFlowKey(value: string): boolean {
 export function rewardCooldownSeconds(value: unknown): number | null {
   if (!value || typeof value !== "object") return null;
   const policy = value as Record<string, unknown>;
-  if (policy.mode !== "cooldown-per-player" || !Number.isInteger(policy.duration) || (policy.duration as number) <= 0) return null;
+  if (policy.mode !== "cooldown-per-player" || !Number.isInteger(policy.duration) || (policy.duration as number) <= 0)
+    return null;
   const multipliers: Record<RewardCooldownUnit, number> = { seconds: 1, minutes: 60, hours: 3_600, days: 86_400 };
   if (typeof policy.unit !== "string" || !(policy.unit in multipliers)) return null;
   return (policy.duration as number) * multipliers[policy.unit as RewardCooldownUnit];
@@ -1288,11 +1930,18 @@ export function canonicalRewardPolicy(value: unknown): RuntimeRewardPolicy | nul
 }
 
 function teleportDestinationIssues(value: unknown): ScopedFlowNodeConfigIssue[] {
-  if (!value || typeof value !== "object") return [{ code: "required", path: "destination", message: "The destination is required." }];
+  if (!value || typeof value !== "object")
+    return [{ code: "required", path: "destination", message: "The destination is required." }];
   const destination = value as Record<string, unknown>;
   if (destination.kind === "event-player") return [];
-  if (destination.kind === "world-point") return nonBlank(destination.pointKey) ? [] : [{ code: "required", path: "destination.pointKey", message: "Select a World Point." }];
-  if (destination.kind === "spawn") return nonBlank(destination.spawnKey) ? [] : [{ code: "required", path: "destination.spawnKey", message: "Select a Spawn." }];
+  if (destination.kind === "world-point")
+    return nonBlank(destination.pointKey)
+      ? []
+      : [{ code: "required", path: "destination.pointKey", message: "Select a World Point." }];
+  if (destination.kind === "spawn")
+    return nonBlank(destination.spawnKey)
+      ? []
+      : [{ code: "required", path: "destination.spawnKey", message: "Select a Spawn." }];
   return [{ code: "invalid", path: "destination.kind", message: "The destination is not supported." }];
 }
 
@@ -1301,14 +1950,26 @@ function nonBlank(value: unknown): value is string {
 }
 
 function boundedNumber(value: unknown, min: number, max: number, integer: boolean): value is number {
-  return typeof value === "number" && Number.isFinite(value) && (!integer || Number.isInteger(value)) && value >= min && value <= max;
+  return (
+    typeof value === "number" &&
+    Number.isFinite(value) &&
+    (!integer || Number.isInteger(value)) &&
+    value >= min &&
+    value <= max
+  );
 }
 
-
-/** Same predicate compiler as Global Flow. Runtime keeps the existing Story AST contract. */
 export function resolveScopedFlowGate(flow: ScopedFlow, node: ScopedFlowNode): ScopedFlowNode {
   if (node.nodeType !== "condition.gate") return node;
-  const page = { pageId: "scoped", nodes: flow.nodes, edges: flow.edges.map(edge => ({ ...edge, sourcePort: edge.sourcePort ?? "out", targetPort: edge.targetPort ?? "in" })) };
+  const page = {
+    pageId: "scoped",
+    nodes: flow.nodes,
+    edges: flow.edges.map((edge) => ({
+      ...edge,
+      sourcePort: edge.sourcePort ?? "out",
+      targetPort: edge.targetPort ?? "in",
+    })),
+  };
   const condition = flowGateCondition([page], page.pageId, node, []);
   return { ...node, config: { ...node.config, condition } };
 }

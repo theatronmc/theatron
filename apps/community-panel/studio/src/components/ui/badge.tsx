@@ -1,8 +1,8 @@
-import * as React from "react"
-import { Slot } from "@radix-ui/react-slot"
-import { cva, type VariantProps } from "class-variance-authority"
+import * as React from "react";
+import { Slot } from "@radix-ui/react-slot";
+import { cva, type VariantProps } from "class-variance-authority";
 
-import { cn } from "@/components/ui/utils"
+import { cn } from "@/components/ui/utils";
 
 const badgeVariants = cva(
   "text-caption inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full px-2 py-0.5 whitespace-nowrap transition-colors [&>svg]:pointer-events-none [&>svg]:size-3",
@@ -17,8 +17,7 @@ const badgeVariants = cva(
           "[--badge-fill:var(--status-warning)] [--badge-text:var(--status-warning)] [--badge-solid-fg:var(--background)]",
         danger:
           "[--badge-fill:var(--destructive)] [--badge-text:color-mix(in_oklch,var(--destructive-text),white_12%)] [--badge-solid-fg:var(--destructive-foreground)]",
-        info:
-          "[--badge-fill:var(--status-info)] [--badge-text:var(--status-info)] [--badge-solid-fg:var(--background)]",
+        info: "[--badge-fill:var(--status-info)] [--badge-text:var(--status-info)] [--badge-solid-fg:var(--background)]",
       },
       appearance: {
         solid: "bg-[var(--badge-fill)] text-[var(--badge-solid-fg)]",
@@ -29,10 +28,10 @@ const badgeVariants = cva(
       tone: "neutral",
       appearance: "soft",
     },
-  }
-)
+  },
+);
 
-type BadgeTone = NonNullable<VariantProps<typeof badgeVariants>["tone"]>
+type BadgeTone = NonNullable<VariantProps<typeof badgeVariants>["tone"]>;
 
 function Badge({
   className,
@@ -40,17 +39,10 @@ function Badge({
   appearance,
   asChild = false,
   ...props
-}: React.ComponentProps<"span"> &
-  VariantProps<typeof badgeVariants> & { asChild?: boolean }) {
-  const Comp = asChild ? Slot : "span"
+}: React.ComponentProps<"span"> & VariantProps<typeof badgeVariants> & { asChild?: boolean }) {
+  const Comp = asChild ? Slot : "span";
 
-  return (
-    <Comp
-      data-slot="badge"
-      className={cn(badgeVariants({ tone, appearance }), className)}
-      {...props}
-    />
-  )
+  return <Comp data-slot="badge" className={cn(badgeVariants({ tone, appearance }), className)} {...props} />;
 }
 
-export { Badge, badgeVariants, type BadgeTone }
+export { Badge, badgeVariants, type BadgeTone };

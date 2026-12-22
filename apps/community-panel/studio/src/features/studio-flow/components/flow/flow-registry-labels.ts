@@ -173,8 +173,5 @@ const SOUND_LABELS_IT: Record<string, string> = {
 
 export function soundLabelIt(value: string): string {
   const key = value.replace(/^minecraft:/, "");
-  return (
-    SOUND_LABELS_IT[key] ??
-    key.replace(/[._]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase())
-  );
+  return SOUND_LABELS_IT[key] ?? key.replace(/[._]/g, " ").replace(/\b\w/g, (letter) => letter.toUpperCase());
 }

@@ -1,20 +1,11 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { RawImage } from "@/components/ui/raw-image";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { Box } from "lucide-react";
 import { cn } from "@/components/ui/utils";
 
-// three.js (and deepslate, via the model service) load only when the first thumbnail is queued.
 const ThumbnailRendererHost = dynamic(() => import("./item-thumbnail-renderer"), {
   ssr: false,
 });
@@ -32,6 +23,7 @@ export interface ThumbnailJob extends ThumbnailInput {
 interface ThumbnailCache {
   ensure: (input: ThumbnailInput) => void;
   lookup: (key: string) => string | null | undefined;
+  revision: number;
 }
 
 const ThumbnailContext = createContext<ThumbnailCache | null>(null);
@@ -41,12 +33,7 @@ function thumbnailKey(input: ThumbnailInput): string {
   return `framed-v2:${(input.textureHashes ?? [input.textureHash]).join(",")}:${input.modelHash ?? "generated"}`;
 }
 
-/**
- * One compact-item render queue for the server workspace (mounted by its layout, not the root, so
- * public routes never carry it). A single hidden ItemPreview/WebGL context paints
- * one unique presentation at a time; visible rows receive cached PNG object URLs afterwards.
- */
-export function ItemThumbnailProvider({ children }: { children: ReactNode }) {
+export function ItemThumbnailProvider({ children }: Readonly<{ children: ReactNode }>) {
   const cache = useRef(new Map<string, string | null>());
   const queued = useRef(new Set<string>());
   const queue = useRef<ThumbnailJob[]>([]);
@@ -86,7 +73,7 @@ export function ItemThumbnailProvider({ children }: { children: ReactNode }) {
         cache.current.set(key, null);
       }
       while (cache.current.size > MAX_CACHED_THUMBNAILS) {
-        const oldest = cache.current.keys().next().value as string | undefined;
+        const oldest = cache.current.keys().next().value;
         if (!oldest) break;
         const evicted = cache.current.get(oldest);
         cache.current.delete(oldest);
@@ -116,6 +103,7 @@ export function ItemThumbnailProvider({ children }: { children: ReactNode }) {
     () => ({
       ensure,
       lookup: (key) => cache.current.get(key),
+      revision,
     }),
     [ensure, revision],
   );
@@ -128,7 +116,6 @@ export function ItemThumbnailProvider({ children }: { children: ReactNode }) {
   );
 }
 
-/** Lazy compact preview. Repeated slots with same hashes reuse one cached rendered image. */
 export function ItemThumbnail({
   textureHash,
   textureHashes,
@@ -147,10 +134,7 @@ export function ItemThumbnail({
       setVisible(true);
       return;
     }
-    const observer = new IntersectionObserver(
-      ([entry]) => setVisible(!!entry?.isIntersecting),
-      { rootMargin: "96px" },
-    );
+    const observer = new IntersectionObserver(([entry]) => setVisible(!!entry?.isIntersecting), { rootMargin: "96px" });
     observer.observe(target);
     return () => observer.disconnect();
   }, []);
@@ -162,12 +146,7 @@ export function ItemThumbnail({
   return (
     <span ref={element} className={cn("grid place-items-center", className)}>
       {url ? (
-        <img
-          src={url}
-          alt=""
-          className="size-full object-contain"
-          style={{ imageRendering: "pixelated" }}
-        />
+        <RawImage src={url} alt="" className="size-full object-contain" style={{ imageRendering: "pixelated" }} />
       ) : (
         <Box className="size-full text-muted-foreground/60" aria-hidden />
       )}

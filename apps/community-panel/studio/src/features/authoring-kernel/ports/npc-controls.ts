@@ -1,7 +1,7 @@
 "use client";
 
 import type { NpcOrientation } from "@apeyron-engineering/shared-types";
-import type { NpcPointSettings } from "@/features/authoring-kernel/world-model/domain/marker";
+import type { NpcPointSettings } from "@/features/authoring-kernel/domain/marker";
 import { createPort } from "./create-port";
 
 export type NpcPointMovementValue = Pick<
@@ -14,7 +14,6 @@ export interface NpcPointMovementControlsProps {
   onChange: (next: NpcPointMovementValue) => void;
   patrolAnchorAvailable: boolean;
   onOpenPatrol: () => void;
-  /** Shows the patrol points and a link to the map. */
   showPatrolRoute?: boolean;
 }
 

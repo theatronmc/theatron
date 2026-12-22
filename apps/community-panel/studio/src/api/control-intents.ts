@@ -24,14 +24,11 @@ export type ControlIntentType =
 export interface DispatchIntentInput {
   serverId: string;
   type: ControlIntentType;
-  /** The live player's stable uuid — the intent's target. */
   targetUuid?: string;
   params: Record<string, unknown>;
-  /** Wait for the plugin acknowledgement when runtime failure must be shown to the operator. */
   awaitSettlement?: boolean;
 }
 
-/** A rejected intent is a successful HTTP response when the server is offline. */
 export interface ModerateIntentResult {
   id: string;
   status: "dispatched" | "rejected" | "acked" | "failed";

@@ -10,7 +10,6 @@ export interface DesiredExtensionInstallation {
   requestedAt: string;
 }
 
-/** A blocked lock remains inspectable so the runtime can report its generation accurately. */
 export interface RuntimeDesiredExtensions {
   desired: DesiredExtensionInstallation | null;
   blockedReason: "target_mismatch" | "release_unavailable" | null;
@@ -23,11 +22,7 @@ export interface ExtensionInstallationView {
     reportedAt: string | null;
   };
   runtime: {
-    state:
-      | ExtensionRuntimeObservation["state"]
-      | "unobserved"
-      | "stale"
-      | "outdated";
+    state: ExtensionRuntimeObservation["state"] | "unobserved" | "stale" | "outdated";
     report: ExtensionRuntimeObservation | null;
     observedAt: string | null;
   };

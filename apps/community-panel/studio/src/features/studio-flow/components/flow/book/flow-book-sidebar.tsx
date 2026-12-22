@@ -8,7 +8,13 @@ import { Input } from "@/components/ui/input";
 import type { FlowBookAuthoringSession } from "@/features/studio-flow/session/flow-book-authoring-session";
 import { DEFAULT_CHAPTER_ICON, NPC_CHAPTER, chapterColors, type ChapterStyle } from "@apeyron-engineering/shared-types";
 import { cn } from "@/components/ui/utils";
-import { CHAPTER_ICON_COMPONENTS, RESERVED_ICONS, type BookState, chapterStyle } from "@/features/studio-flow/components/flow/book/flow-book-view-model";
+import { focusOnMount } from "@/lib/focus-on-mount";
+import {
+  CHAPTER_ICON_COMPONENTS,
+  RESERVED_ICONS,
+  type BookState,
+  chapterStyle,
+} from "@/features/studio-flow/components/flow/book/flow-book-view-model";
 import { PageGroup } from "@/features/studio-flow/components/flow/book/page-group";
 import { ChapterMenu } from "@/features/studio-flow/components/flow/book/chapter-menu";
 
@@ -24,12 +30,10 @@ export function FlowBookSidebar({
   onCreate,
   onCreateChapter,
   onDeleteChapter,
-  onExportChapter,
-  exportBlockedReason = null,
   onMovePage,
   onPrepareEdit,
   onCommitEdit,
-}: {
+}: Readonly<{
   book: BookState | null;
   serverId: string;
   selectedPageId: string | null;
@@ -41,22 +45,13 @@ export function FlowBookSidebar({
   onCreate?: (chapterId: string | null) => void | Promise<void>;
   onCreateChapter?: () => void | Promise<void>;
   onDeleteChapter?: (chapterId: string) => void;
-  onExportChapter?: (chapter: { id: string; label: string }) => void;
-  /** A disabled reason to show on the export button, or `null` when export is available. */
-  exportBlockedReason?: string | null;
-  onMovePage?: (
-    pageId: string,
-    chapterId: string | null,
-    index: number,
-  ) => void | Promise<void>;
+  onMovePage?: (pageId: string, chapterId: string | null, index: number) => void | Promise<void>;
   onPrepareEdit?: () => Promise<boolean>;
   onCommitEdit?: () => Promise<void>;
-}) {
+}>) {
   const t = useTranslations("FlowBook");
   const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
-  const [collapsedChapterIds, setCollapsedChapterIds] = useState<Set<string>>(
-    () => new Set(),
-  );
+  const [collapsedChapterIds, setCollapsedChapterIds] = useState<Set<string>>(() => new Set());
   const [draggedPageId, setDraggedPageId] = useState<string | null>(null);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const colors = chapterColors(book?.chapters ?? []);
@@ -75,10 +70,8 @@ export function FlowBookSidebar({
       return next;
     });
   };
-  const ungroupedPages =
-    book?.pages.filter((entry) => entry.chapterId === null) ?? [];
-  const dropKey = (chapterId: string | null, index: number) =>
-    `${chapterId ?? "ungrouped"}:${index}`;
+  const ungroupedPages = book?.pages.filter((entry) => entry.chapterId === null) ?? [];
+  const dropKey = (chapterId: string | null, index: number) => `${chapterId ?? "ungrouped"}:${index}`;
   const startPageDrag = (event: DragEvent<HTMLElement>, pageId: string) => {
     setDraggedPageId(pageId);
     event.dataTransfer.effectAllowed = "move";
@@ -90,11 +83,7 @@ export function FlowBookSidebar({
   };
   const draggedInto = (chapterId: string | null) =>
     draggedPageId !== null && (session?.canMovePage(draggedPageId, chapterId) ?? true) ? draggedPageId : null;
-  const moveDraggedPage = (
-    event: DragEvent<HTMLElement>,
-    chapterId: string | null,
-    index: number,
-  ) => {
+  const moveDraggedPage = (event: DragEvent<HTMLElement>, chapterId: string | null, index: number) => {
     event.preventDefault();
     event.stopPropagation();
     if (!draggedPageId) return;
@@ -124,12 +113,9 @@ export function FlowBookSidebar({
             variant="ghost"
             className={cn(
               "bg-background/35 mb-4 w-full justify-start gap-2 rounded-[28px] border border-transparent px-3 hover:bg-overlay",
-              activeDestination === "variables" &&
-                "border-primary/70 bg-overlay",
+              activeDestination === "variables" && "border-primary/70 bg-overlay",
             )}
-            aria-current={
-              activeDestination === "variables" ? "page" : undefined
-            }
+            aria-current={activeDestination === "variables" ? "page" : undefined}
             data-tour="flow-story-state"
           >
             <Link href={`/workspace/servers/${serverId}/studio/flow/variables`}>
@@ -175,9 +161,7 @@ export function FlowBookSidebar({
                 onSelect={onSelect}
               />
               {book.chapters.map((chapter) => {
-                const pages = book.pages.filter(
-                  (entry) => entry.chapterId === chapter.id,
-                );
+                const pages = book.pages.filter((entry) => entry.chapterId === chapter.id);
                 const collapsed = collapsedChapterIds.has(chapter.id);
                 const color = chapter.reserved ? "chapter-reserved" : `chapter-${colors.get(chapter.id)}`;
                 const ChapterIconComponent = chapter.reserved
@@ -199,43 +183,34 @@ export function FlowBookSidebar({
                         event.dataTransfer.dropEffect = "move";
                         setDropTarget(dropKey(chapter.id, pages.length));
                       }}
-                      onDrop={(event) =>
-                        moveDraggedPage(event, chapter.id, pages.length)
-                      }
+                      onDrop={(event) => moveDraggedPage(event, chapter.id, pages.length)}
                     >
                       <span
                         className="grid size-6 shrink-0 place-items-center rounded-sm bg-[color-mix(in_oklch,var(--chapter)_18%,transparent)] text-[var(--chapter)]"
                         data-chapter-tile={color}
                         aria-hidden
                       >
-                        <ChapterIconComponent className="size-3.5" data-npc-chapter-icon={chapter.reserved === NPC_CHAPTER ? "" : undefined} />
+                        <ChapterIconComponent
+                          className="size-3.5"
+                          data-npc-chapter-icon={chapter.reserved === NPC_CHAPTER ? "" : undefined}
+                        />
                       </span>
                       {editingChapterId === chapter.id ? (
                         <Input
-                          autoFocus
+                          ref={focusOnMount}
                           aria-label={t("sidebar.chapterNameLabel", { name: chapter.label })}
                           value={chapter.label}
                           disabled={editingDisabled}
                           maxLength={160}
-                          onInput={(event) =>
-                            session?.renameChapter(
-                              chapter.id,
-                              event.currentTarget.value,
-                            )
-                          }
+                          onInput={(event) => session?.renameChapter(chapter.id, event.currentTarget.value)}
                           onBlur={(event) => {
-                            session?.renameChapter(
-                              chapter.id,
-                              event.currentTarget.value.trim(),
-                            );
+                            session?.renameChapter(chapter.id, event.currentTarget.value.trim());
                             setEditingChapterId(null);
                             void onCommitEdit?.();
                           }}
                           onKeyDown={(event) => {
-                            if (event.key === "Enter")
-                              event.currentTarget.blur();
-                            if (event.key === "Escape")
-                              event.currentTarget.blur();
+                            if (event.key === "Enter") event.currentTarget.blur();
+                            if (event.key === "Escape") event.currentTarget.blur();
                           }}
                           className="h-8 min-w-0 rounded-none border-x-0 border-t-0 bg-transparent px-1 font-semibold shadow-none focus-visible:border-primary focus-visible:ring-0"
                         />
@@ -254,18 +229,18 @@ export function FlowBookSidebar({
                         chapter={chapter}
                         color={colors.get(chapter.id)}
                         editingDisabled={editingDisabled}
-                        exportBlockedReason={exportBlockedReason}
                         onRename={() => void startRename(chapter.id)}
                         onCreate={onCreate && (() => void onCreate(chapter.id))}
                         onStyle={(style) => void styleChapter(chapter.id, style)}
-                        onExport={onExportChapter && (() => onExportChapter({ id: chapter.id, label: chapter.label }))}
                         onDelete={onDeleteChapter && (() => onDeleteChapter(chapter.id))}
                       />
                       <Button
                         size="icon-sm"
                         variant="ghost"
                         className="text-muted-foreground hover:text-foreground hover:bg-transparent"
-                        aria-label={t(collapsed ? "sidebar.expandChapter" : "sidebar.collapseChapter", { name: chapter.label })}
+                        aria-label={t(collapsed ? "sidebar.expandChapter" : "sidebar.collapseChapter", {
+                          name: chapter.label,
+                        })}
                         aria-expanded={!collapsed}
                         onClick={() => toggleChapter(chapter.id)}
                       >
@@ -296,9 +271,7 @@ export function FlowBookSidebar({
               })}
             </>
           ) : (
-            <p className="text-muted-foreground px-1 py-4 text-xs">
-              {t("sidebar.noPagesYet")}
-            </p>
+            <p className="text-muted-foreground px-1 py-4 text-xs">{t("sidebar.noPagesYet")}</p>
           )}
         </div>
       </div>

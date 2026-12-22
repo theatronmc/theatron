@@ -23,11 +23,7 @@ function semanticsOf(recoveryClass: FlowActionRecoveryClass, t: FlowControlsT): 
   return { class: recoveryClass, label: t(`recovery.${key}.label`), detail: t(`recovery.${key}.detail`) };
 }
 
-/** Unknown action types default to at-most-once recovery. */
-export function actionRecoverySemantics(
-  nodeType: string,
-  t: FlowControlsT,
-): FixedActionRecoverySemantics | null {
+export function actionRecoverySemantics(nodeType: string, t: FlowControlsT): FixedActionRecoverySemantics | null {
   const declaredClass = flowPageNodeSpec(nodeType)?.recoveryClass;
   if (declaredClass) return semanticsOf(declaredClass, t);
   if (!nodeType.startsWith("action.")) return null;
@@ -40,13 +36,7 @@ export function actionRecoverySemantics(
   return semanticsOf("durable-at-most-once", t);
 }
 
-export function FixedActionRecoveryNotice({
-  nodeType,
-  className,
-}: {
-  nodeType: string;
-  className?: string;
-}) {
+export function FixedActionRecoveryNotice({ nodeType, className }: Readonly<{ nodeType: string; className?: string }>) {
   const t = useTranslations("FlowControls");
   const semantics = actionRecoverySemantics(nodeType, t);
   if (!semantics) return null;

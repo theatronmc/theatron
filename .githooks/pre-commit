@@ -1,0 +1,118 @@
+#!/bin/sh
+# Pre-commit checks on the staged files only. `bun install` turns the hook on.
+# Skip it once with `git commit --no-verify`; CI and `bun run gate` still run every check.
+set -u
+
+cd "$(git rev-parse --show-toplevel)" || exit 1
+
+started=$(date +%s)
+say() { printf 'pre-commit: %s\n' "$1"; }
+fail() {
+  printf '\npre-commit: %s\n' "$1" >&2
+  exit 1
+}
+
+# Anything staged at all, a deletion included, runs the secret and repository checks.
+[ -z "$(git diff --cached --name-only -z | head -c 1)" ] && exit 0
+
+# Staged files that still exist (added, copied, modified, renamed), one path per line. The
+# NUL-separated form is never quoted, so a path with spaces or non-ASCII characters stays exact.
+staged=$(git diff --cached --name-only -z --diff-filter=ACMR | tr '\0' '\n')
+newlines=$(git diff --cached --name-only -z --diff-filter=ACMR | tr -cd '\n' | wc -c)
+if [ "$newlines" -ne 0 ]; then
+  fail "a staged path contains a newline. Rename the file, then stage it again."
+fi
+
+# The tools below read the working tree, not the index. A file with staged and unstaged changes
+# could pass on content that is not what gets committed, so such a file is refused.
+unstaged=$(git diff --name-only -z | tr '\0' '\n')
+partial=""
+if [ -n "$staged" ] && [ -n "$unstaged" ]; then
+  partial=$(printf '%s\n' "$staged" | while IFS= read -r file; do
+    if printf '%s\n' "$unstaged" | grep -Fxq -- "$file"; then printf '%s\n' "$file"; fi
+  done)
+fi
+if [ -n "$partial" ]; then
+  printf '%s\n' "$partial" >&2
+  fail "a file is only partly staged, and the checks read the whole file. Stage or stash the rest of it: git add <file>, or git stash push --keep-index."
+fi
+
+# pick <extended regex>: the staged paths that match.
+pick() { printf '%s\n' "$staged" | grep -E "$1" || true; }
+
+# run_on <paths> <command...>: run the command with the paths as its last arguments.
+run_on() {
+  paths=$1
+  shift
+  # The "./" prefix keeps a path that starts with "-" from being read as an option.
+  printf '%s\n' "$paths" | sed 's|^|./|' | tr '\n' '\0' | xargs -0 "$@"
+}
+
+bin=node_modules/.bin
+if [ ! -x "$bin/prettier" ] || [ ! -x "$bin/eslint" ]; then
+  fail "dependencies are missing. Run: bun install"
+fi
+
+# 1. Environment files hold real settings and never belong in a commit.
+say "env files"
+envfiles=$(pick '(^|/)\.env(\.[^/]+)?$' | grep -vE '(^|/)\.env\.example$' || true)
+if [ -n "$envfiles" ]; then
+  printf '%s\n' "$envfiles" >&2
+  fail "an env file is staged. Unstage it: git restore --staged <file>. Only .env.example is tracked."
+fi
+
+# 2. Secrets in the staged changes.
+say "secrets (gitleaks)"
+if ! command -v gitleaks >/dev/null 2>&1; then
+  fail "gitleaks is not installed. Install it (macOS: brew install gitleaks; other systems: https://github.com/gitleaks/gitleaks#installing), then commit again."
+fi
+gitleaks git --pre-commit --staged --redact --no-banner --log-level warn --config .gitleaks.toml ||
+  fail "gitleaks found a secret in the staged changes. Remove it and rotate it if it was ever real. If it is a false positive, allow it in .gitleaks.toml with a reason."
+
+# 3. Formatting.
+formattable=$(pick '\.(ts|tsx|js|mjs|cjs|json|jsonc|md|yml|yaml|css)$')
+if [ -n "$formattable" ]; then
+  say "prettier"
+  run_on "$formattable" "$bin/prettier" --check --ignore-unknown --no-error-on-unmatched-pattern ||
+    fail "files are not formatted. Run: bun run format, then stage the files again."
+fi
+
+# 4. Lint, with no warnings allowed.
+lintable=$(pick '\.(ts|tsx)$')
+if [ -n "$lintable" ]; then
+  say "eslint"
+  run_on "$lintable" "$bin/eslint" --max-warnings 0 --no-warn-ignored ||
+    fail "lint failed. Fix what each message reports (CODING_STANDARDS.md explains the rules) and stage the files again. Do not silence a rule."
+fi
+
+# 5. Fast repository checks (`bun run check`). Each check must finish in a couple of seconds,
+# print what to fix, and exit non-zero on failure.
+say "repository checks"
+bun run --silent check ||
+  fail "a repository check failed. Each message names the fix."
+
+# 6. Unit tests next to the staged files: a staged test file runs itself, and a staged source
+# file runs the test with the same name beside it. Engine tests need PostgreSQL, so they run
+# in `bun run gate` and in CI instead.
+# test_files: the test file for each staged TypeScript path, one per line.
+test_files() {
+  printf '%s\n' "$staged" | grep -E '\.(ts|tsx)$' | grep -vE '^apps/engine/' | while IFS= read -r file; do
+    case "$file" in
+    *.test.ts | *.test.tsx) printf '%s\n' "$file" ;;
+    *)
+      base=${file%.*}
+      for candidate in "$base.test.ts" "$base.test.tsx"; do
+        if [ -f "$candidate" ]; then printf '%s\n' "$candidate"; fi
+      done
+      ;;
+    esac
+  done
+}
+tests=$(test_files | sort -u)
+if [ -n "$tests" ]; then
+  say "unit tests"
+  run_on "$tests" bun test --isolate ||
+    fail "a unit test failed. Run the failing file with: bun test <file>"
+fi
+
+say "ok ($(($(date +%s) - started))s)"

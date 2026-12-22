@@ -10,14 +10,11 @@ import {
 export default async function StudioItemsPage({
   params,
   searchParams,
-}: {
+}: Readonly<{
   params: Promise<{ serverId: string }>;
   searchParams: Promise<StudioPageSearchParams>;
-}) {
-  const [{ serverId: rawServerId }, query] = await Promise.all([
-    params,
-    searchParams,
-  ]);
+}>) {
+  const [{ serverId: rawServerId }, query] = await Promise.all([params, searchParams]);
   const serverId = parseStudioServerId(rawServerId);
   if (!serverId) notFound();
   recognizedStudioSearchParams(studioPageSearchParams(query));

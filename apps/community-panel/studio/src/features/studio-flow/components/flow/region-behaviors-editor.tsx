@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  memo,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-} from "react";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Background,
   BackgroundVariant,
@@ -59,20 +52,11 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import type { ComboboxItem } from "@/components/ui/combobox";
 import { cn } from "@/components/ui/utils";
 import { FlowNodeRemoveButton } from "@/features/studio-flow/components/flow/flow-node-remove-button";
-import type {
-  RegionBehaviorIssue,
-  RegionBehaviorItem,
-} from "./region-behavior-authoring/region-behavior-session";
+import type { RegionBehaviorIssue, RegionBehaviorItem } from "./region-behavior-authoring/region-behavior-session";
 import { InspectorReveal } from "@/features/studio-flow/components/flow/inspector-reveal";
 import type { RegionBehaviorT } from "./region-behavior-authoring/region-behavior-adapter";
 
-/** Fall back to the engine’s label and hint for an unknown behavior. */
-function behaviorKindText(
-  t: RegionBehaviorT,
-  type: string,
-  part: "label" | "hint",
-  fallback: string,
-): string {
+function behaviorKindText(t: RegionBehaviorT, type: string, part: "label" | "hint", fallback: string): string {
   const key = `kinds.${type}.${part}`;
   return t.has(key as never) ? t(key as never) : fallback;
 }
@@ -108,10 +92,7 @@ export interface RegionBehaviorAddAnchor {
 export function commitRegionBehaviorPickerSelection(input: {
   type: string;
   anchor: RegionBehaviorAddAnchor | null;
-  onAdd: (
-    type: string,
-    position?: { x: number; y: number },
-  ) => string;
+  onAdd: (type: string, position?: { x: number; y: number }) => string;
   onSelect: (id: string) => void;
 }): string {
   const requestedPosition = input.anchor
@@ -137,7 +118,7 @@ export function RegionBehaviorsEditor({
   onMove,
   disabled = false,
   roleOptions = [],
-}: {
+}: Readonly<{
   regionLabel: string;
   regionKey?: string;
   behaviors: RegionBehaviorItem[];
@@ -149,16 +130,14 @@ export function RegionBehaviorsEditor({
   onMove: (id: string, position: { x: number; y: number }) => void;
   disabled?: boolean;
   roleOptions?: ComboboxItem[];
-}) {
+}>) {
   const t = useTranslations("FlowRegionBehaviors");
   const tModules = useTranslations("FlowRegionModules");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
   const [removing, setRemoving] = useState<RegionBehaviorItem | null>(null);
   const canvasRef = useRef<HTMLElement>(null);
-  const reactFlowRef = useRef<ReactFlowInstance<BehaviorCanvasNode, Edge> | null>(
-    null,
-  );
+  const reactFlowRef = useRef<ReactFlowInstance<BehaviorCanvasNode, Edge> | null>(null);
   const pickerAnchorRef = useRef<RegionBehaviorAddAnchor | null>(null);
 
   useEffect(() => {
@@ -190,12 +169,8 @@ export function RegionBehaviorsEditor({
         draggable: !readOnly && !disabled,
         selected: module.id === selectedId,
         data: {
-          label: descriptor
-            ? behaviorKindText(t, module.type, "label", descriptor.label)
-            : module.type,
-          hint: descriptor
-            ? behaviorKindText(t, module.type, "hint", descriptor.hint)
-            : t("card.keptHint"),
+          label: descriptor ? behaviorKindText(t, module.type, "label", descriptor.label) : module.type,
+          hint: descriptor ? behaviorKindText(t, module.type, "hint", descriptor.hint) : t("card.keptHint"),
           facts: summarizeRegionModule(module.type, module.config, tModules),
           readOnly,
           removable,
@@ -205,8 +180,7 @@ export function RegionBehaviorsEditor({
       })),
     [behaviors, disabled, requestRemove, selectedId, t, tModules],
   );
-  const [nodes, setNodes, onNodesChange] =
-    useNodesState<BehaviorCanvasNode>(projectedNodes);
+  const [nodes, setNodes, onNodesChange] = useNodesState<BehaviorCanvasNode>(projectedNodes);
 
   useEffect(() => {
     setNodes(projectedNodes);
@@ -273,10 +247,7 @@ export function RegionBehaviorsEditor({
     },
     [disabled, onRemove],
   );
-  const selectNode = useCallback<NodeMouseHandler<BehaviorCanvasNode>>(
-    (_event, node) => setSelectedId(node.id),
-    [],
-  );
+  const selectNode = useCallback<NodeMouseHandler<BehaviorCanvasNode>>((_event, node) => setSelectedId(node.id), []);
   const saveNodePosition = useCallback<OnNodeDrag<BehaviorCanvasNode>>(
     (_event, node) => {
       if (disabled) return;
@@ -288,26 +259,26 @@ export function RegionBehaviorsEditor({
     [disabled, onMove],
   );
 
+  let removingName = t("remove.fallbackName");
+  if (removing)
+    removingName = removing.descriptor
+      ? behaviorKindText(t, removing.module.type, "label", removing.descriptor.label)
+      : removing.module.type;
+
   return (
-    <div
-      className="relative flex min-h-0 flex-1 overflow-hidden"
-      data-testid="region-behaviors-surface"
-    >
+    <div className="relative flex min-h-0 flex-1 overflow-hidden" data-testid="region-behaviors-surface">
       <main
         ref={canvasRef}
         className="bg-surface relative min-w-0 flex-1 overflow-hidden"
         data-testid="region-behavior-canvas"
         aria-label={t("canvasLabel")}
       >
-
         <header className="pointer-events-none absolute top-5 left-6 z-10 max-w-md">
           <div>
             <div className="flex items-center gap-2">
               <h2 className="text-xl font-semibold">{t("heading")}</h2>
             </div>
-            <p className="text-muted-foreground mt-1 text-sm">
-              {t("subtitle", { region: regionLabel })}
-            </p>
+            <p className="text-muted-foreground mt-1 text-sm">{t("subtitle", { region: regionLabel })}</p>
           </div>
         </header>
 
@@ -326,9 +297,7 @@ export function RegionBehaviorsEditor({
               x: event.clientX,
               y: event.clientY,
             });
-            openPickerAt(point
-              ? { source: "context-menu", point }
-              : null);
+            openPickerAt(point ? { source: "context-menu", point } : null);
           }}
           nodesDraggable={!disabled}
           nodesConnectable={false}
@@ -350,9 +319,7 @@ export function RegionBehaviorsEditor({
             disabled={disabled}
             onAdd={() => {
               const point = visibleCanvasCenter();
-              openPickerAt(point
-                ? { source: "canvas-center", point }
-                : null);
+              openPickerAt(point ? { source: "canvas-center", point } : null);
             }}
           />
         </ReactFlow>
@@ -364,9 +331,7 @@ export function RegionBehaviorsEditor({
                 <Puzzle className="text-primary size-5" aria-hidden />
               </span>
               <p className="mt-3 font-medium">{t("emptyTitle")}</p>
-              <p className="text-muted-foreground mt-1 text-sm">
-                {t("emptyHint")}
-              </p>
+              <p className="text-muted-foreground mt-1 text-sm">{t("emptyHint")}</p>
             </div>
           </div>
         ) : null}
@@ -374,11 +339,15 @@ export function RegionBehaviorsEditor({
 
       <BehaviorInspector
         selected={selected}
-        region={regionKey ? {
-          key: regionKey,
-          label: regionLabel,
-          populations: behaviors.filter((item) => item.module.type === MODULE_TYPE.POPULATION).length,
-        } : undefined}
+        region={
+          regionKey
+            ? {
+                key: regionKey,
+                label: regionLabel,
+                populations: behaviors.filter((item) => item.module.type === MODULE_TYPE.POPULATION).length,
+              }
+            : undefined
+        }
         issues={issues}
         onUpdate={onUpdate}
         disabled={disabled}
@@ -398,13 +367,7 @@ export function RegionBehaviorsEditor({
       <ConfirmDialog
         open={removing !== null && !disabled}
         onOpenChange={(open) => !open && setRemoving(null)}
-        title={t("remove.title", {
-          name: removing
-            ? removing.descriptor
-              ? behaviorKindText(t, removing.module.type, "label", removing.descriptor.label)
-              : removing.module.type
-            : t("remove.fallbackName"),
-        })}
+        title={t("remove.title", { name: removingName })}
         description={t("remove.description")}
         confirmLabel={t("remove.confirm")}
         onConfirm={() => {
@@ -421,9 +384,7 @@ function BehaviorNode({ id, data, selected }: NodeProps<BehaviorCanvasNode>) {
     <article
       className={cn(
         "group bg-surface-raised/96 relative h-28 w-96 rounded-[24px] shadow-lg transition-[background-color,box-shadow]",
-        selected
-          ? "bg-surface-raised shadow-xl"
-          : "hover:bg-surface-raised",
+        selected ? "bg-surface-raised shadow-xl" : "hover:bg-surface-raised",
       )}
       data-testid="region-behavior-node"
     >
@@ -441,14 +402,8 @@ function BehaviorNode({ id, data, selected }: NodeProps<BehaviorCanvasNode>) {
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex items-center gap-2">
-            <h3 className="min-w-0 flex-1 truncate text-base font-semibold">
-              {data.label}
-            </h3>
-            {data.readOnly ? (
-              <Badge className="shrink-0">
-                {t("card.compatibility")}
-              </Badge>
-            ) : null}
+            <h3 className="min-w-0 flex-1 truncate text-base font-semibold">{data.label}</h3>
+            {data.readOnly ? <Badge className="shrink-0">{t("card.compatibility")}</Badge> : null}
           </div>
           <div className="text-muted-foreground mt-2 flex min-w-0 items-center gap-3 overflow-hidden">
             {data.facts.map((fact, index) => {
@@ -472,19 +427,11 @@ function BehaviorCanvasToolbar({
   canAdd,
   disabled,
   onAdd,
-}: {
-  canAdd: boolean;
-  disabled: boolean;
-  onAdd: () => void;
-}) {
+}: Readonly<{ canAdd: boolean; disabled: boolean; onAdd: () => void }>) {
   const t = useTranslations("FlowRegionBehaviors");
   return (
     <Panel position="top-right" className="!m-4">
-      <FlowCanvasAddButton
-        label={t("addBehavior")}
-        onClick={onAdd}
-        disabled={disabled || !canAdd}
-      />
+      <FlowCanvasAddButton label={t("addBehavior")} onClick={onAdd} disabled={disabled || !canAdd} />
     </Panel>
   );
 }
@@ -496,14 +443,14 @@ export function BehaviorInspector({
   onUpdate,
   disabled,
   roleOptions,
-}: {
+}: Readonly<{
   selected: RegionBehaviorItem | null;
   region?: PopulationRegion;
   issues: RegionBehaviorIssue[];
   onUpdate: (id: string, configuration: Record<string, unknown>) => void;
   disabled: boolean;
   roleOptions: ComboboxItem[];
-}) {
+}>) {
   return (
     <InspectorReveal
       open={selected !== null}
@@ -512,7 +459,16 @@ export function BehaviorInspector({
       maxWidth="100vw"
       className="absolute inset-y-0 right-0 z-20 shadow-2xl lg:static"
     >
-      {selected ? <BehaviorInspectorBody selected={selected} region={region} issues={issues} onUpdate={onUpdate} disabled={disabled} roleOptions={roleOptions} /> : null}
+      {selected ? (
+        <BehaviorInspectorBody
+          selected={selected}
+          region={region}
+          issues={issues}
+          onUpdate={onUpdate}
+          disabled={disabled}
+          roleOptions={roleOptions}
+        />
+      ) : null}
     </InspectorReveal>
   );
 }
@@ -524,23 +480,20 @@ function BehaviorInspectorBody({
   onUpdate,
   disabled,
   roleOptions,
-}: {
+}: Readonly<{
   selected: RegionBehaviorItem;
   region?: PopulationRegion;
   issues: RegionBehaviorIssue[];
   onUpdate: (id: string, configuration: Record<string, unknown>) => void;
   disabled: boolean;
   roleOptions: ComboboxItem[];
-}) {
+}>) {
   const t = useTranslations("FlowRegionBehaviors");
   const RegionModuleConfig = useRegionModuleConfig();
   const { module, descriptor, readOnly, reason } = selected;
   const advisories = issues.filter((issue) => issue.behaviorId === module.id);
   return (
-    <aside
-      className="bg-surface h-full w-full overflow-y-auto"
-      data-testid="region-behavior-inspector"
-    >
+    <aside className="bg-surface h-full w-full overflow-y-auto" data-testid="region-behavior-inspector">
       <div className="bg-surface-raised/55 flex items-start gap-3 p-6">
         <div className="flex min-w-0 gap-3">
           <span className="bg-primary/14 text-primary grid size-12 shrink-0 place-items-center rounded-[16px]">
@@ -548,14 +501,10 @@ function BehaviorInspectorBody({
           </span>
           <div className="min-w-0">
             <h3 className="text-lg font-semibold">
-              {descriptor
-                ? behaviorKindText(t, module.type, "label", descriptor.label)
-                : module.type}
+              {descriptor ? behaviorKindText(t, module.type, "label", descriptor.label) : module.type}
             </h3>
             <p className="text-muted-foreground mt-1 text-sm">
-              {descriptor
-                ? behaviorKindText(t, module.type, "hint", descriptor.hint)
-                : t("card.keptHint")}
+              {descriptor ? behaviorKindText(t, module.type, "hint", descriptor.hint) : t("card.keptHint")}
             </p>
           </div>
         </div>
@@ -575,10 +524,7 @@ function BehaviorInspectorBody({
             </div>
           ))}
           {!readOnly && descriptor ? (
-            <fieldset
-              data-testid="region-behavior-config"
-              disabled={disabled}
-            >
+            <fieldset data-testid="region-behavior-config" disabled={disabled}>
               <RegionModuleConfig
                 descriptor={descriptor}
                 moduleId={module.id}

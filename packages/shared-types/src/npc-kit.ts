@@ -1,31 +1,10 @@
-/**
- * THE NPC-KIT CONTRACT — the equipment / objective / inventory shape an authored NPC carries.
- *
- * Single source for the two TypeScript consumers:
- *  - the web authoring editor (`apps/web/.../world-map/inhabitant-model.ts` re-exports this), and
- *  - the engine's population zod schema (`AUTHORING_MODULE/.../population.module.ts` builds its
- *    enums from these consts and type-checks its inferred output against these types).
- *
- * The plugin (`apps/plugin`, Java, outside the Bun workspace) CANNOT import this. Its hand-written
- * copy in the Regions module's `RegionRuntime`/`NpcSpec` is guarded against drift by the golden fixture
- * `__fixtures__/npc-kit.fixture.json` plus a text-mirror test — not by codegen. When you change a
- * name or an enumerable list here, that test tells you the Java side needs the same edit.
- *
- * Types + pure helpers only, zero zod: this package stays framework-agnostic.
- */
-
-/* ------------------------------------------------------------------ *
- * Equipment — what a character WEARS (six visible slots)
- * ------------------------------------------------------------------ */
-
-/** The six equipment slots, in the order the character sheet lays them out. */
 export const EQUIP_SLOTS = ["hand", "offhand", "head", "chest", "legs", "feet"] as const;
 export type EquipSlot = (typeof EQUIP_SLOTS)[number];
 
 /**
  * What one inhabitant wears. Each slot holds an item's **key** — `minecraft:oak_log` from the
  * vanilla registry, or a tenant item's own key — and never an item id: a UUID is this database's
- * fact and does not survive the package leaving it (ADR-0014).
+ * fact and does not survive the package leaving it.
  */
 export type Equipment = Record<EquipSlot, string | null>;
 
@@ -38,13 +17,6 @@ export const EMPTY_EQUIPMENT: Equipment = {
   feet: null,
 };
 
-/**
- * Item keys that make a character fight from a DISTANCE instead of walking into melee.
- *
- * The weapon decides, not a separate setting — "se dotato di arco" is the whole rule. The plugin
- * reads the hand slot and makes the same decision from the same list, so the sheet can say what
- * will happen before anyone publishes. **Mirrored by hand in Java — keep the two in step.**
- */
 export const RANGED_WEAPONS = [
   "minecraft:bow",
   "minecraft:crossbow",
@@ -53,33 +25,25 @@ export const RANGED_WEAPONS = [
   "minecraft:egg",
 ] as const;
 
-/** Whether what a character is holding makes it a shooter. Accepts bare or namespaced keys. */
 export function isRangedWeapon(itemKey: string | null | undefined): boolean {
   if (!itemKey) return false;
   const key = itemKey.includes(":") ? itemKey : `minecraft:${itemKey}`;
   return (RANGED_WEAPONS as readonly string[]).includes(key);
 }
 
-/** Read one equipment object defensively — external, possibly hand-edited data. */
 export function readEquipment(raw: unknown): Equipment {
   const src = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const out = { ...EMPTY_EQUIPMENT };
   for (const slot of EQUIP_SLOTS) {
-    out[slot] = typeof src[slot] === "string" && src[slot] ? (src[slot] as string) : null;
+    out[slot] = typeof src[slot] === "string" && src[slot] ? src[slot] : null;
   }
   return out;
 }
 
-/** Whether any slot is filled. An all-empty equipment is not a customisation. */
 export function hasEquipment(equipment: Equipment | null | undefined): boolean {
-  return !!equipment && EQUIP_SLOTS.some((s) => equipment[s] != null);
+  return !!equipment && EQUIP_SLOTS.some((s) => equipment[s] !== null && equipment[s] !== undefined);
 }
 
-/* ------------------------------------------------------------------ *
- * Inventory — what a character CARRIES (the bag)
- * ------------------------------------------------------------------ */
-
-/** A player's layout: nine hotbar slots, then three rows of nine. */
 export const INVENTORY_SIZE = 36;
 export const HOTBAR_SIZE = 9;
 
@@ -94,7 +58,6 @@ export interface InventoryEntry {
   amount: number;
 }
 
-/** The stored/wire form: only the filled slots. */
 export type Inventory = InventoryEntry[];
 
 /** Read a bag defensively — external, possibly hand-edited data. Out-of-range slots are dropped. */
@@ -108,8 +71,6 @@ export function readInventory(raw: unknown): Inventory {
     const slot = typeof e.slot === "number" ? Math.floor(e.slot) : -1;
     const key = typeof e.key === "string" ? e.key : "";
     if (slot < 0 || slot >= INVENTORY_SIZE || !key) continue;
-    // A duplicate slot is a corrupt bag, not a merge: the first one wins rather than the last,
-    // so a re-read of the same data always produces the same bag.
     if (seen.has(slot)) continue;
     seen.add(slot);
     const amount = typeof e.amount === "number" ? Math.max(1, Math.min(64, Math.floor(e.amount))) : 1;
@@ -118,7 +79,6 @@ export function readInventory(raw: unknown): Inventory {
   return out.sort((a, b) => a.slot - b.slot);
 }
 
-/** What is in one slot, or null. */
 export function inventoryAt(inventory: Inventory, slot: number): InventoryEntry | null {
   return inventory.find((e) => e.slot === slot) ?? null;
 }
@@ -134,16 +94,10 @@ export function setInventorySlot(
   return [...rest, { slot, key: entry.key, amount: entry.amount }].sort((a, b) => a.slot - b.slot);
 }
 
-/* ------------------------------------------------------------------ *
- * Goal — what a character DOES about the things around it
- * ------------------------------------------------------------------ */
-
 export const STANCES = ["ignore", "defend", "hunt"] as const;
 export type Stance = (typeof STANCES)[number];
 
-/** The selector meaning "anything hostile", stored unexpanded — see the engine schema for why. */
 export const ANY_HOSTILE = "any-hostile";
-/** The selector meaning "players". */
 export const PLAYERS = "player";
 
 /**
@@ -156,9 +110,7 @@ export interface Goal {
   stance: Stance;
   targets: string[];
   rangeBlocks: number;
-  /** Whether it can be hurt and killed by what it fights. Off by default, deliberately. */
   vulnerable: boolean;
-  /** Whether Citizens should spawn it again after an actual death. */
   respawnEnabled: boolean;
   /** Delay before respawn; ignored when respawnEnabled is false. */
   respawnSeconds: number;
@@ -185,24 +137,13 @@ export function readGoal(raw: unknown): Goal | null {
     vulnerable: g.vulnerable === true,
     respawnEnabled: g.respawnEnabled === true,
     respawnSeconds:
-      typeof g.respawnSeconds === "number"
-        ? Math.max(1, Math.min(3600, Math.floor(g.respawnSeconds)))
-        : 30,
+      typeof g.respawnSeconds === "number" ? Math.max(1, Math.min(3600, Math.floor(g.respawnSeconds))) : 30,
   };
 }
 
-/**
- * Whether an objective can ever make the character fight. A stance with no targets is inert, and
- * that is the engine's rule too: the two have to agree before anything happens, so turning a
- * stance on cannot arm a town by itself.
- */
 export function isArmed(goal: Goal | null | undefined): boolean {
   return !!goal && goal.stance !== "ignore" && goal.targets.length > 0;
 }
-
-/* ------------------------------------------------------------------ *
- * Patrol — an explicit A/B/n loop, separate from random wandering
- * ------------------------------------------------------------------ */
 
 export interface PatrolPoint {
   x: number;
@@ -235,27 +176,23 @@ export function readPatrolRoute(raw: unknown): PatrolRoute | null {
         .map((point) => {
           const x = finiteNumber(point.x);
           const z = finiteNumber(point.z);
-          if (x == null || z == null) return null;
+          if (x === null || z === null) return null;
           return { x, y: finiteNumber(point.y), z } satisfies PatrolPoint;
         })
-        .filter((point): point is PatrolPoint => point != null)
+        .filter((point): point is PatrolPoint => point !== null)
         .slice(0, 24)
     : [];
   const pause = finiteNumber(route.pauseSeconds);
   return {
     enabled: route.enabled === true,
     points,
-    pauseSeconds: pause == null ? 2 : Math.max(0, Math.min(120, Math.floor(pause))),
+    pauseSeconds: pause === null ? 2 : Math.max(0, Math.min(120, Math.floor(pause))),
   };
 }
 
 export function isPatrolling(route: PatrolRoute | null | undefined): boolean {
   return !!route && route.enabled && route.points.length >= 2;
 }
-
-/* ------------------------------------------------------------------ *
- * Appearance — cosmetic / stance fields (Report B batch 1)
- * ------------------------------------------------------------------ */
 
 /**
  * Body stance. `stand` is the default; the others make the NPC static. No "sit": a Citizens
@@ -264,17 +201,28 @@ export function isPatrolling(route: PatrolRoute | null | undefined): boolean {
 export const POSES = ["stand", "sleep", "sneak"] as const;
 export type Pose = (typeof POSES)[number];
 
-/** Read a pose defensively. Unknown/absent -> null (inherit the default "stand"). */
 export function readPose(raw: unknown): Pose | null {
-  return typeof raw === "string" && (POSES as readonly string[]).includes(raw)
-    ? (raw as Pose)
-    : null;
+  return typeof raw === "string" && (POSES as readonly string[]).includes(raw) ? (raw as Pose) : null;
 }
 
 /** The 16 Minecraft named colours, in vanilla code order (index 0-15 -> §0-§f). */
 export const NAMEPLATE_COLORS = [
-  "black", "dark_blue", "dark_green", "dark_aqua", "dark_red", "dark_purple", "gold", "gray",
-  "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow", "white",
+  "black",
+  "dark_blue",
+  "dark_green",
+  "dark_aqua",
+  "dark_red",
+  "dark_purple",
+  "gold",
+  "gray",
+  "dark_gray",
+  "blue",
+  "green",
+  "aqua",
+  "red",
+  "light_purple",
+  "yellow",
+  "white",
 ] as const;
 export type NameplateColor = (typeof NAMEPLATE_COLORS)[number];
 
@@ -293,7 +241,6 @@ export const NAMEPLATE_MAX_LINES = 3;
 
 export const DEFAULT_NAMEPLATE: Nameplate = { visible: true, lines: [] };
 
-/** Read a nameplate defensively — external, possibly hand-edited data. `null` = inherit default. */
 export function readNameplate(raw: unknown): Nameplate | null {
   if (!raw || typeof raw !== "object") return null;
   const n = raw as Record<string, unknown>;
@@ -303,9 +250,6 @@ export function readNameplate(raw: unknown): Nameplate | null {
     if (lines.length >= NAMEPLATE_MAX_LINES) break;
     if (!item || typeof item !== "object") continue;
     const l = item as Record<string, unknown>;
-    // Keep empty-text lines: the editor adds a blank line for the author to fill, so dropping it on
-    // the next read would make "Aggiungi riga" appear to do nothing. A blank line is harmless — the
-    // plugin skips blanks when rendering the hologram in-game.
     const text = typeof l.text === "string" ? l.text.slice(0, 64) : "";
     const color = (NAMEPLATE_COLORS as readonly string[]).includes(l.color as string)
       ? (l.color as NameplateColor)
@@ -315,7 +259,6 @@ export function readNameplate(raw: unknown): Nameplate | null {
   return { visible: n.visible !== false, lines };
 }
 
-/** Read a nullable boolean flag — `true`/`false` pass through, anything else is null (inherit). */
 export function readBoolOrNull(raw: unknown): boolean | null {
   return typeof raw === "boolean" ? raw : null;
 }

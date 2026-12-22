@@ -13,9 +13,9 @@ import type { QueryConfig } from "@/lib/react-query";
 
 const pluginReleasesPath = "/api/tenants/plugin-releases";
 
-export const getLatestPluginRelease = (api: Api) =>
-  api.get<LatestPluginRelease>(`${pluginReleasesPath}/latest`);
+export const getLatestPluginRelease = (api: Api) => api.get<LatestPluginRelease>(`${pluginReleasesPath}/latest`);
 
+/** @public */
 export const latestPluginReleaseQueryOptions = (api: Api) =>
   queryOptions({
     queryKey: queryKeys.pluginReleases.latest(),
@@ -23,6 +23,7 @@ export const latestPluginReleaseQueryOptions = (api: Api) =>
     staleTime: 5 * 60_000,
   });
 
+/** @public */
 export function useLatestPluginRelease(config?: QueryConfig<typeof latestPluginReleaseQueryOptions>) {
   const api = useApi();
   return useQuery({ ...latestPluginReleaseQueryOptions(api), ...config });
@@ -37,6 +38,7 @@ export const getPluginReleasePage = (api: Api, query: PluginReleaseQuery) => {
   return api.get<PagedResult<PluginVersionDownload>>(`${pluginReleasesPath}/versions?${params}`);
 };
 
+/** @public */
 export const pluginReleasePageQueryOptions = (api: Api, query: PluginReleaseQuery) =>
   queryOptions({
     queryKey: queryKeys.pluginReleases.versions(query),
@@ -52,8 +54,7 @@ export function usePluginReleasePage(
   return useQuery({ ...pluginReleasePageQueryOptions(api, query), ...config });
 }
 
-export const getReleaseMinecraftVersions = (api: Api) =>
-  api.get<string[]>(`${pluginReleasesPath}/minecraft-versions`);
+export const getReleaseMinecraftVersions = (api: Api) => api.get<string[]>(`${pluginReleasesPath}/minecraft-versions`);
 
 export const releaseMinecraftVersionsQueryOptions = (api: Api) =>
   queryOptions({
@@ -62,7 +63,6 @@ export const releaseMinecraftVersionsQueryOptions = (api: Api) =>
     staleTime: 5 * 60_000,
   });
 
-/** Minecraft versions offered by stable plugin builds across all tenants. An empty catalog still allows server creation. */
 export function useReleaseMinecraftVersions(config?: QueryConfig<typeof releaseMinecraftVersionsQueryOptions>) {
   const api = useApi();
   return useQuery({ ...releaseMinecraftVersionsQueryOptions(api), ...config });

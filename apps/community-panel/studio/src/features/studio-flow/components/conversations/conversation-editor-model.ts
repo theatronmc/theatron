@@ -1,5 +1,6 @@
 import {
   CONVERSATION_MAX_REPLIES_PER_MESSAGE,
+  RETIRED_REPLY_CONDITION_FIELD,
   analyzeStoryCondition,
   type StoryCondition,
   normalizeConversationText,
@@ -49,7 +50,13 @@ function newActionNode(actionType: ConversationActionType): ConversationActionNo
   } as ConversationActionNode;
 }
 
-function linked(conversation: ConversationDefinition, source: string, target: ConversationNode, edgeIndex?: number, branch?: ConversationBranch): ConversationDefinition {
+function linked(
+  conversation: ConversationDefinition,
+  source: string,
+  target: ConversationNode,
+  edgeIndex?: number,
+  branch?: ConversationBranch,
+): ConversationDefinition {
   const edge = { id: `edge_${idSuffix()}`, source, target: target.id, ...(branch ? { branch } : {}) };
   const edges = [...conversation.edges];
   if (edgeIndex === undefined) edges.push(edge);
@@ -106,11 +113,11 @@ export function insertReplyForMessage(
   return linked(conversation, messageId, newTextNode("reply"), allEdgeIndex === -1 ? undefined : allEdgeIndex);
 }
 
-export function addMessageForReply(conversation: ConversationDefinition, replyId: string): ConversationDefinition {
-  return addMessageForNode(conversation, replyId);
-}
-
-export function addMessageForNode(conversation: ConversationDefinition, sourceId: string, branch?: ConversationBranch): ConversationDefinition {
+export function addMessageForNode(
+  conversation: ConversationDefinition,
+  sourceId: string,
+  branch?: ConversationBranch,
+): ConversationDefinition {
   const source = node(conversation, sourceId);
   if (!source || source.kind === "message" || !canAddContinuation(conversation, source, branch)) return conversation;
   return linked(conversation, sourceId, newTextNode("message"), undefined, branch);
@@ -127,14 +134,22 @@ export function addActionForNode(
   return linked(conversation, sourceId, newActionNode(actionType), undefined, branch);
 }
 
-function canAddContinuation(conversation: ConversationDefinition, source: ConversationNode, branch?: ConversationBranch): boolean {
+function canAddContinuation(
+  conversation: ConversationDefinition,
+  source: ConversationNode,
+  branch?: ConversationBranch,
+): boolean {
   const edges = childEdges(conversation, source.id);
   return source.kind === "condition"
-    ? branch !== undefined && !edges.some(edge => edge.branch === branch)
+    ? branch !== undefined && !edges.some((edge) => edge.branch === branch)
     : branch === undefined && edges.length === 0;
 }
 
-export function addConditionForNode(conversation: ConversationDefinition, sourceId: string, branch?: ConversationBranch): ConversationDefinition {
+export function addConditionForNode(
+  conversation: ConversationDefinition,
+  sourceId: string,
+  branch?: ConversationBranch,
+): ConversationDefinition {
   const source = node(conversation, sourceId);
   if (!source || !canAddContinuation(conversation, source, branch)) return conversation;
   return linked(conversation, sourceId, { id: `condition_${idSuffix()}`, kind: "condition" }, undefined, branch);
@@ -144,24 +159,20 @@ export function conversationBranchSlot(nodeId: string, branch: ConversationBranc
   return `branch-slot:${nodeId}:${branch}`;
 }
 
-export function removeConversationNode(
-  conversation: ConversationDefinition,
-  nodeId: string,
-): ConversationDefinition {
+export function removeConversationNode(conversation: ConversationDefinition, nodeId: string): ConversationDefinition {
   if (nodeId === conversation.rootMessageId) return conversation;
   const removed = new Set<string>();
   const queue = [nodeId];
   while (queue.length > 0) {
-    const current = queue.shift()!;
-    if (removed.has(current)) continue;
+    const current = queue.shift();
+    if (current === undefined || removed.has(current)) continue;
     removed.add(current);
     for (const edge of childEdges(conversation, current)) queue.push(edge.target);
   }
-  // Remove predicates owned only by the deleted subtree; never follow predicate links into dialogue.
   for (const item of conversation.nodes) {
     if (item.kind !== "predicate") continue;
-    const outputs = conversation.edges.filter(edge => edge.source === item.id && edge.targetPort === "condition");
-    if (outputs.length && outputs.every(edge => removed.has(edge.target))) removed.add(item.id);
+    const outputs = conversation.edges.filter((edge) => edge.source === item.id && edge.targetPort === "condition");
+    if (outputs.length && outputs.every((edge) => removed.has(edge.target))) removed.add(item.id);
   }
   return {
     ...conversation,
@@ -177,7 +188,7 @@ export function updateConversationNodeText(
 ): ConversationDefinition {
   return {
     ...conversation,
-    nodes: conversation.nodes.map((item) => item.id === nodeId && item.kind === "reply" ? { ...item, text } : item),
+    nodes: conversation.nodes.map((item) => (item.id === nodeId && item.kind === "reply" ? { ...item, text } : item)),
   };
 }
 
@@ -188,9 +199,9 @@ export function updateConversationMessageText(
 ): ConversationDefinition {
   return {
     ...conversation,
-    nodes: conversation.nodes.map((item) => item.id === nodeId && item.kind === "message"
-      ? { ...item, text: normalizeConversationText(text) }
-      : item),
+    nodes: conversation.nodes.map((item) =>
+      item.id === nodeId && item.kind === "message" ? { ...item, text: normalizeConversationText(text) } : item,
+    ),
   };
 }
 
@@ -201,9 +212,9 @@ export function updateConversationAction(
 ): ConversationDefinition {
   return {
     ...conversation,
-    nodes: conversation.nodes.map((item) => item.id === nodeId && item.kind === "action"
-      ? { ...item, config } as ConversationActionNode
-      : item),
+    nodes: conversation.nodes.map((item) =>
+      item.id === nodeId && item.kind === "action" ? ({ ...item, config } as ConversationActionNode) : item,
+    ),
   };
 }
 
@@ -215,9 +226,12 @@ export function guidedConversationLayout(conversation: ConversationDefinition): 
     if (visited.has(nodeId)) return center;
     visited.add(nodeId);
     const edges = childEdges(conversation, nodeId);
-    const children = node(conversation, nodeId)?.kind === "condition"
-      ? (["true", "false"] as const).map(branch => edges.find(edge => edge.branch === branch)?.target ?? conversationBranchSlot(nodeId, branch))
-      : edges.map((edge) => edge.target);
+    const children =
+      node(conversation, nodeId)?.kind === "condition"
+        ? (["true", "false"] as const).map(
+            (branch) => edges.find((edge) => edge.branch === branch)?.target ?? conversationBranchSlot(nodeId, branch),
+          )
+        : edges.map((edge) => edge.target);
     if (children.length === 0) {
       positions.set(nodeId, { x: center * NODE_X_GAP, y: depth * NODE_Y_GAP });
       return center + 1;
@@ -230,9 +244,9 @@ export function guidedConversationLayout(conversation: ConversationDefinition): 
       cursor = place(child, depth + 1, cursor);
       childCenters.push((before + cursor - 1) / 2);
     }
-    const ownCenter = childCenters.length === 1
-      ? childCenters[0]
-      : (childCenters[0] + childCenters[childCenters.length - 1]) / 2;
+    const firstCenter = childCenters[0] ?? center;
+    const lastCenter = childCenters.at(-1) ?? firstCenter;
+    const ownCenter = (firstCenter + lastCenter) / 2;
     positions.set(nodeId, { x: ownCenter * NODE_X_GAP, y: depth * NODE_Y_GAP });
     return cursor;
   }
@@ -240,41 +254,60 @@ export function guidedConversationLayout(conversation: ConversationDefinition): 
   place(conversation.rootMessageId, 0, 0);
   for (const item of conversation.nodes) {
     if (item.kind !== "predicate") continue;
-    const target = conversation.edges.find(edge => edge.source === item.id && edge.targetPort === "condition")?.target;
+    const target = conversation.edges.find(
+      (edge) => edge.source === item.id && edge.targetPort === "condition",
+    )?.target;
     const gate = target && positions.get(target);
     positions.set(item.id, item.pos ?? (gate ? { x: gate.x - NODE_X_GAP, y: gate.y - 60 } : { x: -NODE_X_GAP, y: 0 }));
   }
   return positions;
 }
 
-/** Keep previously saved connected predicates readable in the single-node conversation editor. */
 export function inlineConversationConditions(conversation: ConversationDefinition): ConversationDefinition {
   const folded = new Set<string>();
   let retiredVisibility = false;
-  const nodes = conversation.nodes.map(node => {
-    if (node.kind === "reply" && "visibleWhen" in node) {
+  const nodes = conversation.nodes.map((node) => {
+    if (node.kind === "reply" && RETIRED_REPLY_CONDITION_FIELD in node) {
       retiredVisibility = true;
       return { id: node.id, kind: node.kind, text: node.text, ...(node.pos ? { pos: node.pos } : {}) };
     }
     if (node.kind !== "condition") return node;
-    const inputs = conversation.edges.filter(edge => edge.target === node.id && edge.targetPort === "condition");
-    if (inputs.length !== 1) return node;
-    const source = conversation.nodes.find(item => item.id === inputs[0].source);
+    const inputs = conversation.edges.filter((edge) => edge.target === node.id && edge.targetPort === "condition");
+    const [input] = inputs;
+    if (inputs.length !== 1 || !input) return node;
+    const source = conversation.nodes.find((item) => item.id === input.source);
     if (source?.kind !== "predicate") return node;
-    folded.add(inputs[0].id);
+    folded.add(input.id);
     return { ...node, condition: source.condition };
   });
   if (!folded.size && !retiredVisibility) return conversation;
-  const edges = conversation.edges.filter(edge => !folded.has(edge.id));
-  const consumed = new Set(conversation.edges.filter(edge => folded.has(edge.id)).map(edge => edge.source));
-  return { ...conversation, nodes: nodes.filter(node => !consumed.has(node.id) || edges.some(edge => edge.source === node.id || edge.target === node.id)), edges };
+  const edges = conversation.edges.filter((edge) => !folded.has(edge.id));
+  const consumed = new Set(conversation.edges.filter((edge) => folded.has(edge.id)).map((edge) => edge.source));
+  return {
+    ...conversation,
+    nodes: nodes.filter(
+      (node) => !consumed.has(node.id) || edges.some((edge) => edge.source === node.id || edge.target === node.id),
+    ),
+    edges,
+  };
 }
 
-export function conversationConditionName(condition: StoryCondition | undefined, resources: readonly { key: string; label: string }[], fallback: string): string {
+export function conversationConditionName(
+  condition: StoryCondition | undefined,
+  resources: readonly { key: string; label: string }[],
+  fallback: string,
+): string {
   if (!condition) return fallback;
   try {
     const analysis = analyzeStoryCondition(condition);
     const keys = [...new Set([...analysis.references, ...analysis.externalReferences])];
-    return keys.map(key => resources.find(resource => resource.key === key)?.label ?? key).join(" · ") || fallback;
-  } catch { return fallback; }
+    return keys.map((key) => resources.find((resource) => resource.key === key)?.label ?? key).join(" · ") || fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** @public */
+export function addMessageForReply(conversation: ConversationDefinition, replyId: string): ConversationDefinition {
+  return addMessageForNode(conversation, replyId);
 }

@@ -1,7 +1,5 @@
 export type InstallationLinkView =
-  | { state: "loading" }
-  | { state: "error"; message: string }
-  | { state: "ready"; token: string };
+  { state: "loading" } | { state: "error"; message: string } | { state: "ready"; token: string };
 
 export function installationLinkView(input: {
   loading: boolean;

@@ -5,14 +5,30 @@ import { Settings2, Shield, Square, Swords, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { DEFAULT_FLAGS, regionPresetFlags, regionPresetKind, regionPresetSelection, type MapZone, type ZoneKind, parentRegionOptions } from "@/features/authoring-kernel/public";
+import {
+  DEFAULT_FLAGS,
+  regionPresetFlags,
+  regionPresetKind,
+  regionPresetSelection,
+  type MapZone,
+  type ZoneKind,
+  parentRegionOptions,
+} from "@/features/authoring-kernel/public";
 import { InspectorSection, InspectorField } from "@/features/studio-world/components/world-map/inspector-parts";
 import { DestructiveConfirmButton } from "@/components/ui/destructive-confirm-button";
 import { IconButton } from "@/components/ui/icon-button";
 import { flowActionForZone } from "@/features/studio-world/components/world-map/flow-action-state";
-import { RegionAuthoringActions, type RegionAuthoringSection } from "@/features/studio-world/components/world-map/region-authoring-actions";
+import {
+  RegionAuthoringActions,
+  type RegionAuthoringSection,
+} from "@/features/studio-world/components/world-map/region-authoring-actions";
 import { RegionPolicySettings } from "@/features/studio-world/components/world-map/region-policy/settings";
 import { REGION_PRESET_COLOR } from "@/features/studio-world/components/world-map/world-map-layers";
+
+function zoneIconFor(kind: ZoneKind) {
+  if (kind === "pvp") return Swords;
+  return kind === "safe" || kind === "protected" ? Shield : Square;
+}
 
 export function ZoneInspector({
   serverId,
@@ -24,7 +40,7 @@ export function ZoneInspector({
   onOpenAuthoring,
   openingSection,
   flowPending,
-}: {
+}: Readonly<{
   serverId: string;
   zone: MapZone;
   zones: MapZone[];
@@ -34,25 +50,21 @@ export function ZoneInspector({
   onOpenAuthoring: (id: string, section: RegionAuthoringSection) => void;
   openingSection: RegionAuthoringSection | null;
   flowPending: boolean;
-}) {
+}>) {
   const closeLabel = useTranslations("UiSheet")("close");
   const t = useTranslations("MapEditor");
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const ZoneIcon =
-    zone.kind === "pvp"
-      ? Swords
-      : zone.kind === "safe" || zone.kind === "protected"
-        ? Shield
-        : Square;
+  const ZoneIcon = zoneIconFor(zone.kind);
   const flowAction = flowActionForZone(zone.kind, {
     persisted: Boolean(zone.placementId),
     dirty: flowPending,
   });
   const flags = zone.flags ?? DEFAULT_FLAGS;
-  const setPreset = (kind: ZoneKind) => onZone(zone.id, {
-    kind,
-    flags: regionPresetFlags(kind, flags),
-  });
+  const setPreset = (kind: ZoneKind) =>
+    onZone(zone.id, {
+      kind,
+      flags: regionPresetFlags(kind, flags),
+    });
   const byKey = new Map(zones.map((candidate) => [candidate.key, candidate]));
   const parentOptions = parentRegionOptions(zone, zones);
   return (

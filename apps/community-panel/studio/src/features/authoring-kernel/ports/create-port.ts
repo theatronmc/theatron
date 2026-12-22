@@ -4,7 +4,6 @@ import { createContext, useContext, type ComponentType } from "react";
 
 const STUDIO_WORLD_PROVIDER = { owner: "studio-world", provider: "StudioWorldPortsProvider" };
 
-/** Declares a renderer supplied by another feature at the Studio layout. */
 export function createPort<Props extends object>(
   hook: string,
   { owner, provider }: { owner: string; provider: string } = STUDIO_WORLD_PROVIDER,

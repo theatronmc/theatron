@@ -19,7 +19,6 @@ import {
 } from "lexical";
 import type { PlaceholderChip } from "@/features/studio-flow/components/flow/placeholder-chips";
 
-/** Insert at the caret or supplied drop position, preserving that run’s formatting. Default to the end of the editor. */
 export function $insertConversationPlaceholder(token: string, at?: { node: LexicalNode | null; offset: number }): void {
   if (at && $isTextNode(at.node)) {
     const offset = Math.min(at.offset, at.node.getTextContentSize());
@@ -51,7 +50,9 @@ export function $insertConversationPlaceholder(token: string, at?: { node: Lexic
   end.insertText(token);
 }
 
-export function conversationPlaceholderChips(label: (name: ConversationPlaceholder) => string): readonly PlaceholderChip[] {
+export function conversationPlaceholderChips(
+  label: (name: ConversationPlaceholder) => string,
+): readonly PlaceholderChip[] {
   return CONVERSATION_PLACEHOLDERS.map((name) => ({ token: `{${name}}`, label: label(name) }));
 }
 
@@ -78,10 +79,10 @@ export function conversationPlaceholderRuns(text: string): Array<{ text: string;
   const runs: Array<{ text: string; placeholder: boolean }> = [];
   let offset = 0;
   for (const match of text.matchAll(/\{([^{}]+)\}/g)) {
-    if (!isConversationPlaceholder(match[1]!)) continue;
-    if (match.index! > offset) runs.push({ text: text.slice(offset, match.index), placeholder: false });
+    if (!isConversationPlaceholder(match[1] ?? "")) continue;
+    if (match.index > offset) runs.push({ text: text.slice(offset, match.index), placeholder: false });
     runs.push({ text: match[0], placeholder: true });
-    offset = match.index! + match[0].length;
+    offset = match.index + match[0].length;
   }
   if (offset < text.length) runs.push({ text: text.slice(offset), placeholder: false });
   return runs;

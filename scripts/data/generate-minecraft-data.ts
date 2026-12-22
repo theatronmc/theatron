@@ -33,13 +33,16 @@ export function minecraft${type}Name(key: string): string {
 `;
 }
 
-function keys(entries: Entry[], type: "Item" | "Block") {
+function namesOf(entries: Entry[], type: "Item" | "Block") {
   if (!entries.length) throw new Error("Missing " + type + " list");
-  return `export const MINECRAFT_${type.toUpperCase()}_KEYS: readonly string[] = [
-${entries.map((row) => `  "${row.name}",`).join("\n")}
-];
+  return displayNames(entries, type);
+}
 
-${displayNames(entries, type)}`;
+function keyList(name: string, keys: string[], shape: "array" | "set") {
+  const body = keys.map((key) => `  "${key}",`).join("\n");
+  return shape === "array"
+    ? `export const ${name}: readonly string[] = [\n${body}\n];\n`
+    : `export const ${name}: ReadonlySet<string> = new Set([\n${body}\n]);\n`;
 }
 
 function mobRegistry(entries: Entry[]) {
@@ -64,11 +67,7 @@ export const MINECRAFT_MOBS: readonly MinecraftMob[] = [
 ${mobs.map((row) => `  { key: "${row.name}", kind: "${row.kind}" },`).join("\n")}
 ];
 
-${displayNames(mobs, "Mob")}
-// Resolve these selectors on the server so they include mobs from newer versions.
-export const ANY_HOSTILE = "any-hostile";
-export const PLAYERS = "player";
-`;
+${displayNames(mobs, "Mob")}`;
 }
 
 const [items, blocks, entities] = await Promise.all([
@@ -76,23 +75,50 @@ const [items, blocks, entities] = await Promise.all([
   registry(version, "blocks"),
   registry(version, "entities"),
 ]);
-const itemKeys = keys(items.filter((row) => row.name !== "air").sort(byName), "Item");
 const air = new Set(["air", "cave_air", "void_air"]);
-const blockKeys = keys(blocks.filter((row) => !air.has(row.name)).sort(byName), "Block");
+const itemEntries = items.filter((row) => row.name !== "air").sort(byName);
+const blockEntries = blocks.filter((row) => !air.has(row.name)).sort(byName);
+const itemNames = namesOf(itemEntries, "Item");
+const blockNames = namesOf(blockEntries, "Block");
+const itemSet = new Set(itemEntries.map((row) => row.name));
+const blockSet = new Set(blockEntries.map((row) => row.name));
+const everyKey = [...new Set([...itemSet, ...blockSet])].sort((a, b) => a.localeCompare(b, "en"));
 const mobs = mobRegistry(entities);
 
+await output(
+  directory + "/minecraft-keys.ts",
+  `${header}
+
+${keyList("MINECRAFT_KEYS", everyKey, "array")}
+${keyList(
+  "MINECRAFT_ITEM_ONLY_KEYS",
+  everyKey.filter((key) => !blockSet.has(key)),
+  "set",
+)}
+${keyList(
+  "MINECRAFT_BLOCK_ONLY_KEYS",
+  everyKey.filter((key) => !itemSet.has(key)),
+  "set",
+)}`,
+);
 await output(
   directory + "/minecraft-items.ts",
   `${header}
 
-export const MINECRAFT_REGISTRY_VERSION = "${version}";
+import { MINECRAFT_BLOCK_ONLY_KEYS, MINECRAFT_KEYS } from "./minecraft-keys";
 
-${itemKeys}`,
+export const MINECRAFT_ITEM_KEYS: readonly string[] = MINECRAFT_KEYS.filter((key) => !MINECRAFT_BLOCK_ONLY_KEYS.has(key));
+
+${itemNames}`,
 );
 await output(
   directory + "/minecraft-blocks.ts",
   `${header}
 
-${blockKeys}`,
+import { MINECRAFT_ITEM_ONLY_KEYS, MINECRAFT_KEYS } from "./minecraft-keys";
+
+export const MINECRAFT_BLOCK_KEYS: readonly string[] = MINECRAFT_KEYS.filter((key) => !MINECRAFT_ITEM_ONLY_KEYS.has(key));
+
+${blockNames}`,
 );
 await output(directory + "/minecraft-mobs.ts", mobs);

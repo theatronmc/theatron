@@ -28,12 +28,10 @@ export type ItemRarity = (typeof ITEM_RARITIES)[number];
 
 export type RefundPolicy = "withdrawal" | "none";
 
-/** The most products one shelf page holds. */
 export const MAX_SHELF_PAGE = 50;
 
 /** The shelf's filters and order. The store applies every one; the browser never does. */
 export interface StoreShelfQuery {
-  /** None means every kind. */
   kinds?: ProductKind[];
   search?: string;
   /** In `currency`'s units: cents for EUR, whole coins for COIN. */
@@ -41,9 +39,7 @@ export interface StoreShelfQuery {
   maxPrice?: number;
   currencies?: PriceCurrency[];
   availability?: ShelfAvailability;
-  /** Leave out what the workspace already holds. */
   hideOwned?: boolean;
-  /** Exactly these prices' products, whatever the order or page. */
   priceIds?: string[];
   sort?: StoreSort;
   /** The currency the price bracket and a price sort read; currencies never convert. */
@@ -67,14 +63,12 @@ export interface StoreMoney {
 
 export interface StorePrice extends StoreMoney {
   id: string;
-  /** `unitAmount` is what the workspace pays now. */
   listAmount: number;
   promotion: StoreOfferPromotion | null;
   kind: "one_time" | "recurring";
   interval: "year" | null;
 }
 
-/** What a product needs to run on a server. */
 export type ProductRequirement =
   | { kind: "extension"; id: string; range: string }
   | { kind: "feature"; key: string; value: boolean | number | string }
@@ -88,17 +82,13 @@ export type ProductRequirement =
  * with the Studio session; original files are linked only while the workspace holds them.
  */
 export interface StoreItemPreview {
-  /** Texture slot (`layer0`, ...) to its address. */
   textureUrls: Record<string, string>;
   modelUrl: string | null;
-  /** A flat render anyone may see; null until one is drawn. */
   imageUrl: string | null;
   rarity: ItemRarity | null;
-  /** Which Bedrock features the item covers; null when it was never measured. */
   bedrockCoverage: unknown;
 }
 
-/** A preset skin: its flat render anyone may see, and the key Studio previews it by. */
 export interface StoreSkinPreview {
   key: string;
   imageUrl: string | null;
@@ -111,23 +101,16 @@ export interface StoreBundleSkins {
 
 export interface StoreBundleItems {
   count: number;
-  /** The rarest item's preview; null when none has one. */
   cover: StoreItemPreview | null;
 }
 
-/** What a product's artwork is drawn from. */
 export interface StoreDrawing {
-  /** A skin sold on its own. */
   skin: StoreSkinPreview | null;
-  /** A bundle of skins and nothing else. */
   skins: StoreBundleSkins | null;
-  /** An official item. */
   item: StoreItemPreview | null;
-  /** A bundle of items and nothing else. */
   items: StoreBundleItems | null;
 }
 
-/** One product in a bundle, without an offer of its own. */
 export interface StoreBundleComponent extends StoreDrawing {
   productId: string;
   quantity: number;
@@ -154,12 +137,10 @@ export interface StoreProduct extends StoreDrawing {
   payload: unknown;
   requirements: ProductRequirement[];
   prices: StorePrice[];
-  /** The workspace already holds it, bought or in a bundle. */
   owned: boolean;
   components: StoreBundleComponent[];
 }
 
-/** Who answers: the name Studio shows for the store. */
 export interface StoreInfo {
   name: string;
 }
@@ -167,14 +148,11 @@ export interface StoreInfo {
 export interface StoreProductPage {
   items: StoreProduct[];
   total: number;
-  /** A remote store names itself; without it Studio shows the store's address. */
   store?: StoreInfo;
 }
 
-/** Whether this engine has a store, and whose. */
 export type StoreStatus = { enabled: false } | { enabled: true; name: string };
 
-/** How a link attempt ended without linking: it ran out of time, the person declined, or the store refused it. */
 export const STORE_LINK_ENDINGS = ["expired", "declined", "refused"] as const;
 export type StoreLinkEnding = (typeof STORE_LINK_ENDINGS)[number];
 
@@ -187,15 +165,15 @@ export type StoreLinkView =
   | { state: "unavailable" }
   | { state: "unlinked"; ended?: StoreLinkEnding }
   | {
-    state: "pending";
-    approveUrl: string;
-    expiresAt: string;
-    /**
-     * Set by a check when the store reports the link approved: it now waits only for the one-time
-     * code the browser carried back. A browser that lost that code can only start again.
-     */
-    approved?: true;
-  }
+      state: "pending";
+      approveUrl: string;
+      expiresAt: string;
+      /**
+       * Set by a check when the store reports the link approved: it now waits only for the one-time
+       * code the browser carried back. A browser that lost that code can only start again.
+       */
+      approved?: true;
+    }
   | { state: "linked"; workspace: { id: string; name: string }; linkedAt: string };
 
 /** What disconnecting did: the local credential is always gone; `revokedAtStore` is false when the store could not be told. */
@@ -255,14 +233,10 @@ export interface StoreOwnedProduct {
    * one), but nothing is installed or updated until it is settled, and it is not bought again.
    */
   withdrawalPending?: boolean;
-  /** The bundles it was bought in, when it came in one. */
   bundleIds?: string[];
   failure?: StoreInstallFailure;
-  /** When it was installed, or when the last attempt failed. */
   at?: string;
-  /** Installed, not refunded, and the store offers a newer version (`latestVersion`). */
   updateAvailable?: boolean;
-  /** Why the last update to `latestVersion` installed nothing; the installed version stays. */
   updateFailure?: StoreInstallFailure;
 }
 
@@ -280,12 +254,10 @@ export type StoreLibraryLink = "linked" | "unlinked" | "refused";
  */
 export interface StoreLibrary {
   reachable: boolean;
-  /** Absent from an older engine: read it as `linked`. */
   link?: StoreLibraryLink;
   products: StoreOwnedProduct[];
 }
 
-/** What one install run did for a product it found owned and not installed, or for the one it updated. */
 export interface StoreInstallOutcome {
   productId: string;
   version: number;
@@ -293,7 +265,6 @@ export interface StoreInstallOutcome {
   failure?: StoreInstallFailure;
 }
 
-/** An engine's answer to Studio's request to install what the workspace owns. */
 export interface StoreInstallResult {
   outcomes: StoreInstallOutcome[];
   library: StoreLibrary;
@@ -312,13 +283,14 @@ export const STORE_CONTRACT_HEADER = "Theatron-Store-Contract";
  * Why an engine could not read its store, as it tells Studio (`{ error: { code } }`): the store
  * is down, answers off-contract, is rate limiting this engine, or refused the request itself.
  */
-export const STORE_FAILURES = ["STORE_UNAVAILABLE", "STORE_INCOMPATIBLE", "RATE_LIMITED", "STORE_REQUEST_INVALID"] as const;
+export const STORE_FAILURES = [
+  "STORE_UNAVAILABLE",
+  "STORE_INCOMPATIBLE",
+  "RATE_LIMITED",
+  "STORE_REQUEST_INVALID",
+] as const;
 export type StoreFailure = (typeof STORE_FAILURES)[number];
 
 export { storeShelfSearch } from "./shelf-search.ts";
 
-/**
- * The runtime schemas are in `@apeyron-engineering/store-contract/schemas`. Their types are
- * re-exported here, so a consumer of the root type-checks against zod's types but never loads zod.
- */
 export type * from "./schemas.ts";

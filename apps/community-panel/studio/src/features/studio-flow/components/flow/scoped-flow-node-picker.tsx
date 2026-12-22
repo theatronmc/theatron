@@ -2,12 +2,18 @@
 
 import { useTranslations } from "next-intl";
 import type { FlowNodeSpec } from "@apeyron-engineering/shared-types";
+import { AuthoringPickerDialog, type AuthoringPickerItem } from "@/features/authoring-kernel/public";
 import {
-  AuthoringPickerDialog,
-  type AuthoringPickerItem,
-} from "@/features/authoring-kernel/public";
-import { lockedPickerFields, useFlowNodeLock, type FlowNodeLock } from "@/features/studio-flow/hooks/use-flow-node-lock";
-import { STUDIO_FLOW_GROUPS, studioFlowGroup, visibleStudioFlowSpecs, type StudioFlowGroup } from "./studio-flow-contract";
+  lockedPickerFields,
+  useFlowNodeLock,
+  type FlowNodeLock,
+} from "@/features/studio-flow/hooks/use-flow-node-lock";
+import {
+  STUDIO_FLOW_GROUPS,
+  studioFlowGroup,
+  visibleStudioFlowSpecs,
+  type StudioFlowGroup,
+} from "./studio-flow-contract";
 import { flowNodePresentation } from "./flow-editor-presentation";
 import { useFlowNodeText } from "./flow-node-text";
 
@@ -16,16 +22,17 @@ export function ScopedFlowNodePicker({
   specs,
   onPick,
   onClose,
-}: {
+}: Readonly<{
   open: boolean;
   specs: readonly FlowNodeSpec[];
   onPick: (spec: FlowNodeSpec) => void;
   onClose: () => void;
-}) {
+}>) {
   const lockOf = useFlowNodeLock();
   const t = useTranslations("FlowScoped");
   const nodeText = useFlowNodeText();
-  const groupLabel = (group: StudioFlowGroup) => t(`picker.groups.${group.toLowerCase() as Lowercase<StudioFlowGroup>}`);
+  const groupLabel = (group: StudioFlowGroup) =>
+    t(`picker.groups.${group.toLowerCase() as Lowercase<StudioFlowGroup>}`);
   return (
     <AuthoringPickerDialog
       open={open}

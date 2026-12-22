@@ -15,9 +15,19 @@
   display: inline-flex;
   align-items: baseline;
 }
-.t-subtle-slot { position: relative; display: inline-block; }
-.t-subtle-new { display: inline-block; }
-.t-subtle-old { position: absolute; inset: 0; text-align: center; pointer-events: none; }
+.t-subtle-slot {
+  position: relative;
+  display: inline-block;
+}
+.t-subtle-new {
+  display: inline-block;
+}
+.t-subtle-old {
+  position: absolute;
+  inset: 0;
+  text-align: center;
+  pointer-events: none;
+}
 .t-subtle-number.is-animating .t-subtle-new {
   animation: t-subtle-in var(--subtle-dur) var(--subtle-ease) both;
 }
@@ -40,6 +50,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .t-subtle-number .t-subtle-new { animation: none !important; }
-  .t-subtle-number .t-subtle-old { display: none; }
+  .t-subtle-number .t-subtle-new {
+    animation: none !important;
+  }
+  .t-subtle-number .t-subtle-old {
+    display: none;
+  }
 }

@@ -13,60 +13,72 @@ import { StoreShelf, type StoreHolding } from "./store-shelf";
 import type { StoreProductStateProps } from "./store-state";
 
 export interface StoreScreenProps {
-  /** A control for one product, e.g. a buy button, on its card and in its details (unless `details` says more). */
   action?: (product: StoreProduct) => ReactNode;
-  /**
-   * A product's state in its details, instead of `action` there: its tags, one sentence of status and
-   * its buttons, derived together (`StoreProductState`). Mounted once per open dialog.
-   */
   details?: ComponentType<StoreProductStateProps>;
-  /** What the workspace holds of a product, when the store's shelf does not say it (a linked engine's library). */
   holding?: (product: StoreProduct) => StoreHolding | null;
-  /** Beside the title, e.g. a cart button; a function gets the store's name as Studio shows it. */
   aside?: ReactNode | ((store: { name: string }) => ReactNode);
-  /** One line between the header and the shelf, e.g. how the link stands; a function gets the store's name. */
   notice?: ReactNode | ((store: { name: string }) => ReactNode);
-  /** The currencies this store sells in; the filter offers a choice only when there are two or more. */
   currencies?: readonly PriceCurrency[];
 }
 
-/**
- * The workspace's store, read from this engine. Without a store bound it says so calmly; without
- * `action` it shows prices and what the workspace holds, and nothing writes.
- */
-export function StoreScreen({ action, details, holding, aside, notice, currencies = PRICE_CURRENCIES }: StoreScreenProps) {
+export function StoreScreen({
+  action,
+  details,
+  holding,
+  aside,
+  notice,
+  currencies = PRICE_CURRENCIES,
+}: Readonly<StoreScreenProps>) {
   const t = useTranslations("Store");
   const { tenantId } = useWorkspaceScope();
   const status = useStoreStatus();
   const store = status.data;
-  // A store that names itself is shown by that name; otherwise by its address (the status's name).
   const [givenName, setGivenName] = useState<string | null>(null);
   const shownName = givenName ?? (store?.enabled ? store.name : "");
+  let actions: ReactNode;
+  let line: ReactNode;
+  if (store?.enabled) {
+    actions = typeof aside === "function" ? aside({ name: shownName }) : aside;
+    line = typeof notice === "function" ? notice({ name: shownName }) : notice;
+  }
+
+  let body: ReactNode;
+  if (!tenantId) {
+    body = <EmptyState fill tone="info" icon={Store} title={t("noWorkspace")} />;
+  } else if (status.isPending) {
+    body = <Skeleton className="h-64 w-full rounded-lg" />;
+  } else if (status.isError) {
+    body = (
+      <EmptyState
+        fill
+        tone="error"
+        title={t("loadFailed")}
+        onRetry={() => void status.refetch()}
+        retryLabel={t("tryAgain")}
+      />
+    );
+  } else if (status.data.enabled) {
+    body = (
+      <StoreShelf
+        action={action}
+        details={details}
+        currencies={currencies}
+        holding={holding}
+        onStoreName={setGivenName}
+      />
+    );
+  } else {
+    body = <EmptyState fill tone="info" icon={Store} title={t("off.title")} description={t("off.description")} />;
+  }
   return (
     <div className="flex flex-1 flex-col gap-6">
       <PageHeader
         title={t("title")}
         description={store?.enabled ? t("description", { name: givenName ?? store.name }) : undefined}
-        actions={store?.enabled ? (typeof aside === "function" ? aside({ name: givenName ?? store.name }) : aside) : undefined}
+        actions={actions}
       />
-      {store?.enabled ? (typeof notice === "function" ? notice({ name: shownName }) : notice) : null}
-      {!tenantId ? (
-        <EmptyState fill tone="info" icon={Store} title={t("noWorkspace")} />
-      ) : status.isPending ? (
-        <Skeleton className="h-64 w-full rounded-lg" />
-      ) : status.isError ? (
-        <EmptyState fill tone="error" title={t("loadFailed")} onRetry={() => void status.refetch()} retryLabel={t("tryAgain")} />
-      ) : status.data.enabled ? (
-        <StoreShelf
-          action={action}
-          details={details}
-          holding={holding}
-          currencies={currencies}
-          onStoreName={setGivenName}
-        />
-      ) : (
-        <EmptyState fill tone="info" icon={Store} title={t("off.title")} description={t("off.description")} />
-      )}
+      {line}
+      {body}
     </div>
   );
 }

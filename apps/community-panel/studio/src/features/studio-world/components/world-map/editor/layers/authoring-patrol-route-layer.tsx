@@ -18,13 +18,9 @@ export const AuthoringPatrolRouteLayer = memo(function AuthoringPatrolRouteLayer
   onPatchMarker: (id: string, patch: Partial<MapMarker>) => void;
   onClose: () => void;
 }) {
-  const map = useWorldMapAuthoringSession((state) =>
-    markerId ? state.draft : null,
-  );
+  const map = useWorldMapAuthoringSession((state) => (markerId ? state.draft : null));
   const marker = markerId
-    ? map?.markers.find(
-        (candidate) => candidate.kind === "npc" && candidate.id === markerId,
-      ) ?? null
+    ? (map?.markers.find((candidate) => candidate.kind === "npc" && candidate.id === markerId) ?? null)
     : null;
   return (
     <Presence show={Boolean(map && marker)} enter="fade">

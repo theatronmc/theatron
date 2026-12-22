@@ -125,23 +125,16 @@ function toPaper26Rule(rule: ServerRuleDefinition): ServerRuleDefinition {
   return {
     ...rule,
     key: `minecraft:${rename?.key ?? snakeCase(rule.key)}`,
-    defaultValue:
-      rename?.invert && typeof rule.defaultValue === "boolean"
-        ? !rule.defaultValue
-        : rule.defaultValue,
+    defaultValue: rename?.invert && typeof rule.defaultValue === "boolean" ? !rule.defaultValue : rule.defaultValue,
   };
 }
 
-export function fallbackCatalog(
-  minecraftVersion: string | null | undefined,
-): ServerRuleDefinition[] {
+export function fallbackCatalog(minecraftVersion: string | null | undefined): ServerRuleDefinition[] {
   if (!minecraftVersion || !/^26(?:\.|$)/.test(minecraftVersion)) {
     return LEGACY_GAME_RULES;
   }
   return [
-    ...LEGACY_GAME_RULES.filter((rule) => rule.key !== "spawnChunkRadius").map(
-      toPaper26Rule,
-    ),
+    ...LEGACY_GAME_RULES.filter((rule) => rule.key !== "spawnChunkRadius").map(toPaper26Rule),
     ...PAPER_26_NEW_RULES,
   ];
 }

@@ -1,3 +1,5 @@
+import { compareCodeUnits } from "../../packages/shared-types/src/code-unit-order";
+import { VANILLA_FLOW_ITEM_KEYS } from "../../packages/shared-types/src/minecraft-flow-registries";
 import { PLUGIN_EXACT_TARGET_NAMES } from "../../packages/shared-types/src/plugin-targets";
 import { registry, output, revision } from "./registry.ts";
 
@@ -27,22 +29,35 @@ for (const target of PLUGIN_EXACT_TARGET_NAMES) {
   const keys = items
     .filter((item) => item.name !== "air")
     .map((item) => "minecraft:" + item.name)
-    .sort();
+    .sort(compareCodeUnits);
   if (!keys.length) throw new Error("Missing inventory items for " + target);
   inventories.set(version, keys);
   lists.set(target, keys);
 }
 
+const laneItems = (target: string): string[] => {
+  const keys = lists.get(target);
+  if (!keys?.length) throw new Error("Missing inventory items for " + target);
+  return keys;
+};
+
 const [first, ...rest] = PLUGIN_EXACT_TARGET_NAMES;
 const deltas = rest.map((target, index) => {
-  const previous = new Set(lists.get(index === 0 ? first : rest[index - 1]!)!);
-  const current = new Set(lists.get(target)!);
+  const previous = new Set(laneItems(PLUGIN_EXACT_TARGET_NAMES[index] ?? first));
+  const current = new Set(laneItems(target));
   return {
     target,
     added: [...current].filter((key) => !previous.has(key)),
     removed: [...previous].filter((key) => !current.has(key)),
   };
 });
+const lastTarget = PLUGIN_EXACT_TARGET_NAMES[PLUGIN_EXACT_TARGET_NAMES.length - 1] ?? first;
+const lastLane = laneItems(lastTarget);
+if (lastLane.join() !== [...VANILLA_FLOW_ITEM_KEYS].sort(compareCodeUnits).join()) {
+  throw new Error(
+    "The items of " + lastTarget + " differ from VANILLA_FLOW_ITEM_KEYS. Regenerate the flow registries first.",
+  );
+}
 const quoted = (keys: string[]) => keys.map((key) => `"${key}"`).join(", ");
 
 await output(
@@ -53,40 +68,32 @@ await output(
  * No runtime network dependency.
  */
 import type { PluginExactTargetName } from "./plugin-targets";
+import { compareCodeUnits } from "./code-unit-order";
+import { VANILLA_FLOW_ITEM_KEYS } from "./minecraft-flow-registries";
 
 export const DEFAULT_ITEM_MATERIAL = "minecraft:paper";
 
-const FIRST_LANE: readonly string[] = [
-${lists
-  .get(first)!
-  .map((key) => `  "${key}",`)
-  .join("\n")}
-];
-/** Each later lane against the one before it, in lane order. */
 const LANE_CHANGES: ReadonlyArray<{ target: PluginExactTargetName; added: readonly string[]; removed: readonly string[] }> = [
 ${deltas.map((delta) => `  { target: "${delta.target}", added: [${quoted(delta.added)}], removed: [${quoted(delta.removed)}] },`).join("\n")}
 ];
 
-const byLane = new Map<PluginExactTargetName, ReadonlySet<string>>([["${first}", new Set(FIRST_LANE)]]);
-let previous: ReadonlySet<string> = byLane.get("${first}")!;
-for (const change of LANE_CHANGES) {
-  const current = new Set(previous);
-  for (const key of change.removed) current.delete(key);
-  for (const key of change.added) current.add(key);
-  byLane.set(change.target, current);
-  previous = current;
+const lanes: ReadonlySet<string>[] = [new Set(VANILLA_FLOW_ITEM_KEYS)];
+for (const change of [...LANE_CHANGES].reverse()) {
+  const earlier = new Set(lanes[0]);
+  for (const key of change.added) earlier.delete(key);
+  for (const key of change.removed) earlier.add(key);
+  lanes.unshift(earlier);
 }
+const byLane = new Map<PluginExactTargetName, ReadonlySet<string>>([["${first}", lanes[0] ?? new Set()]]);
+LANE_CHANGES.forEach((change, index) => byLane.set(change.target, lanes[index + 1] ?? new Set()));
 const known = new Set([...byLane.values()].flatMap((lane) => [...lane]));
 
-/** Every inventory item of at least one supported lane, sorted: what a picker offers and a save accepts. */
-export const ITEM_MATERIAL_KEYS: readonly string[] = [...known].sort();
+export const ITEM_MATERIAL_KEYS: readonly string[] = [...known].sort(compareCodeUnits);
 
-/** An inventory item on at least one supported lane; each lane is then checked on its own ({@link isItemMaterialOn}). */
 export function isItemMaterial(value: unknown): value is \`minecraft:\${string}\` {
   return typeof value === "string" && known.has(value);
 }
 
-/** An inventory item on this exact lane. */
 export function isItemMaterialOn(target: PluginExactTargetName, value: unknown): value is \`minecraft:\${string}\` {
   return typeof value === "string" && (byLane.get(target)?.has(value) ?? false);
 }

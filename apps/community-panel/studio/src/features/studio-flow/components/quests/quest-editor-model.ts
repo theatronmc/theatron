@@ -5,15 +5,9 @@ import type {
   StoryCondition,
 } from "@apeyron-engineering/shared-types";
 
-export type ObjectiveType =
-  | "condition"
-  | "kill-entity"
-  | "interact-npc"
-  | "reach-location";
+export type ObjectiveType = "condition" | "kill-entity" | "interact-npc" | "reach-location";
 
-export type ReachLocationTarget =
-  | { kind: "region"; key: string }
-  | { kind: "poi"; key: string };
+export type ReachLocationTarget = { kind: "region"; key: string } | { kind: "poi"; key: string };
 
 export type QuestObjective = Record<string, unknown> & {
   key: string;
@@ -36,7 +30,6 @@ export type QuestDraft = {
   activation?: StoryCondition;
   completion?: StoryCondition;
   objectives: QuestObjective[];
-  /** The editor accepts an omitted reward list and normalizes it to an empty list. */
   rewards?: QuestReward[];
 };
 
@@ -49,28 +42,27 @@ export function normalizeQuestDraft(draft: QuestDraft): QuestDraft {
   return { ...draft, rewards: Array.isArray(draft.rewards) ? draft.rewards : [] };
 }
 
-/** A temporary inspector edit that is isolated from the Quest-wide browser draft. */
 export type QuestInspectorSession =
   | {
-    kind: "condition";
-    field: "activation" | "completion";
-    mode: "edit" | "append";
-    index?: number;
-    initial?: StoryCondition;
-    draft?: StoryCondition;
-  }
+      kind: "condition";
+      field: "activation" | "completion";
+      mode: "edit" | "append";
+      index?: number;
+      initial?: StoryCondition;
+      draft?: StoryCondition;
+    }
   | {
-    kind: "objective";
-    index: number | null;
-    initial: QuestObjective | null;
-    draft: QuestObjective;
-  }
+      kind: "objective";
+      index: number | null;
+      initial: QuestObjective | null;
+      draft: QuestObjective;
+    }
   | {
-    kind: "reward";
-    index: number | null;
-    initial: QuestReward | null;
-    draft: QuestReward;
-  };
+      kind: "reward";
+      index: number | null;
+      initial: QuestReward | null;
+      draft: QuestReward;
+    };
 
 export function blankObjective(type: ObjectiveType): QuestObjective {
   return {
@@ -85,9 +77,7 @@ export function blankReward(type: "item"): QuestItemReward;
 export function blankReward(type: "experience"): QuestExperienceReward;
 export function blankReward(type: QuestReward["type"]): QuestReward {
   const key = `reward:${crypto.randomUUID()}`;
-  return type === "item"
-    ? { key, type, itemKey: "", amount: 1 }
-    : { key, type, mode: "points", amount: 1 };
+  return type === "item" ? { key, type, itemKey: "", amount: 1 } : { key, type, mode: "points", amount: 1 };
 }
 
 export function openRewardSession(
@@ -105,10 +95,9 @@ export function openRewardSession(
 export function moveReward(quest: QuestDraft, index: number, offset: number): QuestDraft {
   const rewards = [...(quest.rewards ?? [])];
   const destination = index + offset;
-  if (index < 0 || index >= rewards.length || destination < 0 || destination >= rewards.length)
-    return quest;
-  const [reward] = rewards.splice(index, 1);
-  rewards.splice(destination, 0, reward!);
+  if (index < 0 || index >= rewards.length || destination < 0 || destination >= rewards.length) return quest;
+  const removed = rewards.splice(index, 1);
+  rewards.splice(destination, 0, ...removed);
   return { ...quest, rewards };
 }
 
@@ -124,9 +113,7 @@ export function openConditionSession(
   options: { mode?: "edit" | "append"; index?: number } = {},
 ): Extract<QuestInspectorSession, { kind: "condition" }> {
   const mode = options.mode ?? "edit";
-  const selected = options.index === undefined
-    ? quest[field]
-    : questConditionItems(quest[field])[options.index];
+  const selected = options.index === undefined ? quest[field] : questConditionItems(quest[field])[options.index];
   return {
     kind: "condition",
     field,
@@ -154,34 +141,26 @@ export function openObjectiveSession(
   };
 }
 
-export function inspectorSessionDirty(session: QuestInspectorSession): boolean {
-  return JSON.stringify(session.initial) !== JSON.stringify(session.draft);
+function appendedCondition(current: StoryCondition | undefined, draft: StoryCondition): StoryCondition {
+  if (current?.op === "and") return { ...current, conditions: [...current.conditions, structuredClone(draft)] };
+  if (current) return { op: "and", conditions: [structuredClone(current), structuredClone(draft)] };
+  return structuredClone(draft);
 }
 
-/** Applies only an explicitly confirmed inspector draft and always returns fresh object graphs. */
-export function applyInspectorSession(
-  quest: QuestDraft,
-  session: QuestInspectorSession,
-): QuestDraft {
+export function applyInspectorSession(quest: QuestDraft, session: QuestInspectorSession): QuestDraft {
   if (session.kind === "condition") {
     if (session.mode === "append") {
       if (!session.draft) return quest;
       const current = quest[session.field];
-      const next = current?.op === "and"
-        ? { ...current, conditions: [...current.conditions, structuredClone(session.draft)] }
-        : current
-          ? { op: "and" as const, conditions: [structuredClone(current), structuredClone(session.draft)] }
-          : structuredClone(session.draft);
+      const next = appendedCondition(current, session.draft);
       return { ...quest, [session.field]: next };
     }
     if (session.index !== undefined) {
       const items = questConditionItems(quest[session.field]);
       const nextItems = session.draft
-        ? items.map((item, index) => index === session.index ? structuredClone(session.draft) : item)
+        ? items.map((item, index) => (index === session.index ? structuredClone(session.draft) : item))
         : items.filter((_, index) => index !== session.index);
-      const next = nextItems.length > 1
-        ? { op: "and" as const, conditions: nextItems }
-        : nextItems[0];
+      const next = nextItems.length > 1 ? { op: "and" as const, conditions: nextItems } : nextItems[0];
       return { ...quest, [session.field]: next };
     }
     return {
@@ -197,20 +176,18 @@ export function applyInspectorSession(
     };
   }
 
-  if (session.kind === "objective") return {
-    ...quest,
-    objectives: quest.objectives.map((item, index) =>
-      index === session.index ? structuredClone(session.draft) : item,
-    ),
-  };
+  if (session.kind === "objective")
+    return {
+      ...quest,
+      objectives: quest.objectives.map((item, index) =>
+        index === session.index ? structuredClone(session.draft) : item,
+      ),
+    };
 
   const rewards = quest.rewards ?? [];
-  if (session.index === null)
-    return { ...quest, rewards: [...rewards, structuredClone(session.draft)] };
+  if (session.index === null) return { ...quest, rewards: [...rewards, structuredClone(session.draft)] };
   return {
     ...quest,
-    rewards: rewards.map((reward, index) =>
-      index === session.index ? structuredClone(session.draft) : reward,
-    ),
+    rewards: rewards.map((reward, index) => (index === session.index ? structuredClone(session.draft) : reward)),
   };
 }

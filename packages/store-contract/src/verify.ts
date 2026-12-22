@@ -4,15 +4,9 @@ import { STORE_CONTRACT_VERSION } from "./index.ts";
 import { hasUniquePaths, isManifestPath, isStoreUrlPath } from "./paths.ts";
 import type { StoreKeys } from "./schemas.ts";
 
-/**
- * What decides whether a delivered item is exactly what was sold. A store signs a manifest and an
- * engine checks it here. Every check returns a result and never throws on bad input.
- */
-
 export { canonicalDigest, canonicalJson } from "./canonical.ts";
 export { hasUniquePaths, isManifestPath, isStoreUrlPath } from "./paths.ts";
 
-/** The fields of a manifest file the checks read. */
 export interface VerifiableFile {
   path: string;
   size: number;
@@ -20,11 +14,7 @@ export interface VerifiableFile {
   url: string;
 }
 
-/**
- * A signed manifest as received. The caller parses it with `signedManifestSchema` first, which
- * checks every field's shape (including `size` and the `sha256` format); `verifyManifest` checks
- * what the schema cannot: the digest and the signature.
- */
+/** A signed manifest as received; the caller parses it with `signedManifestSchema` first, so `verifyManifest` checks only the digest and the signature. */
 export interface VerifiableManifest {
   files: readonly VerifiableFile[];
   keyId: string;
@@ -36,11 +26,8 @@ export interface VerifiableManifest {
 export type ManifestFailure =
   /** A path breaks the path rules, two paths differ only by case, a url is not a store path, or the document has no canonical form. */
   | "malformed"
-  /** `contract` is not `STORE_CONTRACT_VERSION`. */
   | "contract-unsupported"
-  /** `keyId` is not among the published keys. */
   | "key-unknown"
-  /** The received `digest` is not the digest of the document. */
   | "digest-mismatch"
   /** The published key is not 32 raw Ed25519 bytes. */
   | "key-invalid"
@@ -51,7 +38,9 @@ export type ManifestVerification = { ok: true; digest: string } | { ok: false; r
 
 /** Lowercase hex SHA-256 of the manifest's canonical document, which leaves out `digest` and `signature`. */
 export function manifestDigest(manifest: Record<string, unknown>): string {
-  const { digest: _digest, signature: _signature, ...document } = manifest;
+  const document = Object.fromEntries(
+    Object.entries(manifest).filter(([name]) => name !== "digest" && name !== "signature"),
+  );
   return canonicalDigest(document);
 }
 
@@ -73,18 +62,12 @@ function publicKeyObject(publicKey: string) {
 function filesAreWellFormed(files: unknown): files is readonly VerifiableFile[] {
   return (
     Array.isArray(files) &&
-    files.every(file => file && isManifestPath(file.path) && isStoreUrlPath(file.url)) &&
+    files.every((file) => file && isManifestPath(file.path) && isStoreUrlPath(file.url)) &&
     hasUniquePaths(files)
   );
 }
 
-/**
- * Verifies a signed manifest against the keys its store publishes (`STORE_KEYS_PATH`). It selects
- * the key by `keyId` (a retired key still verifies what it signed), recomputes the digest from the
- * canonical document without `digest` and `signature`, rejects a received `digest` that differs,
- * then verifies the Ed25519 signature over the 32 raw digest bytes. On success it returns the
- * recomputed digest. It never throws.
- */
+/** Verifies a signed manifest against the keys its store publishes (`STORE_KEYS_PATH`), returning the recomputed digest. Never throws. */
 export function verifyManifest(manifest: VerifiableManifest, published: StoreKeys): ManifestVerification {
   try {
     if (!manifest || typeof manifest !== "object" || !filesAreWellFormed(manifest.files)) {
@@ -92,16 +75,19 @@ export function verifyManifest(manifest: VerifiableManifest, published: StoreKey
     }
     if (manifest.contract !== STORE_CONTRACT_VERSION) return { ok: false, reason: "contract-unsupported" };
     const listed: unknown[] = Array.isArray(published?.keys) ? published.keys : [];
-    const entry = listed.find(key => (key as { keyId?: unknown } | null)?.keyId === manifest.keyId) as
-      | StoreKeys["keys"][number]
-      | undefined;
-    // A list with an entry that is not an object cannot be trusted to hold the key it should.
-    if (!entry) return { ok: false, reason: listed.some(key => !key || typeof key !== "object") ? "key-invalid" : "key-unknown" };
+    const entry = listed.find((key) => (key as { keyId?: unknown } | null)?.keyId === manifest.keyId) as
+      StoreKeys["keys"][number] | undefined;
+    if (!entry)
+      return {
+        ok: false,
+        reason: listed.some((key) => !key || typeof key !== "object") ? "key-invalid" : "key-unknown",
+      };
 
     const digest = manifestDigest(manifest);
     if (manifest.digest !== digest) return { ok: false, reason: "digest-mismatch" };
 
-    const key = entry.algorithm === "Ed25519" && typeof entry.publicKey === "string" ? publicKeyObject(entry.publicKey) : null;
+    const key =
+      entry.algorithm === "Ed25519" && typeof entry.publicKey === "string" ? publicKeyObject(entry.publicKey) : null;
     if (!key) return { ok: false, reason: "key-invalid" };
     if (typeof manifest.signature !== "string" || !SIGNATURE_TEXT.test(manifest.signature)) {
       return { ok: false, reason: "signature-invalid" };
@@ -118,7 +104,6 @@ export type FileFailure = "size-mismatch" | "sha256-mismatch";
 
 export type FileVerification = { ok: true } | { ok: false; reason: FileFailure };
 
-/** Checks downloaded bytes against what the manifest (or any signed record) says: size, then SHA-256. */
 export function verifyFile(bytes: Uint8Array, expected: { size: number; sha256: string }): FileVerification {
   if (bytes.byteLength !== expected.size) return { ok: false, reason: "size-mismatch" };
   if (createHash("sha256").update(bytes).digest("hex") !== expected.sha256) {

@@ -1,8 +1,3 @@
-/**
- * The Interface Language (ADR-0155): the language Theatron's own screens and transactional emails
- * speak for one person. Authored content is never translated and has no part in this.
- */
-
 /** Every language the engine stores and the catalogs carry. English is the source. */
 export const INTERFACE_LANGUAGES = ["en", "it"] as const;
 export type InterfaceLanguage = (typeof INTERFACE_LANGUAGES)[number];
@@ -11,7 +6,7 @@ export const DEFAULT_INTERFACE_LANGUAGE: InterfaceLanguage = "en";
 
 /**
  * The languages a client may resolve to and offer in its picker, and an email or an order may be
- * written in. Italian joined in Sprint 201.7, once every surface was translated; a language added
+ * written in. A language added
  * to `INTERFACE_LANGUAGES` stays out of this list until its catalogs are complete.
  */
 export const OFFERED_INTERFACE_LANGUAGES: readonly InterfaceLanguage[] = ["en", "it"];
@@ -27,7 +22,6 @@ export function isInterfaceLanguage(value: unknown): value is InterfaceLanguage 
 }
 
 export interface InterfaceLanguageInputs {
-  /** The signed-in account's language, when one is known. */
   account?: string | null;
   /** The locale cookie (web only): the last account language this device saw. */
   cookie?: string | null;
@@ -75,33 +69,26 @@ export function parseAcceptLanguage(header: string | null | undefined): string[]
     .map((entry) => entry.tag);
 }
 
-/** `it-CH` → `it`, `EN_us` → `en`. */
 function primarySubtag(tag: string): string {
-  return tag.trim().split(/[-_]/)[0]!.toLowerCase();
+  const [primary = ""] = tag.trim().split(/[-_]/);
+  return primary.toLowerCase();
 }
 
-/**
- * The language an email to a stored account or order is written in: its own, while that language
- * is offered — an account set to Italian through the raw API reads English until Italian ships on
- * every screen (Sprint 201.7).
- */
 export function recipientLanguage(stored: string | null | undefined): InterfaceLanguage {
   return resolveInterfaceLanguage({ account: stored });
 }
 
 const FORMAT_LOCALES = { en: "en-US", it: "it-IT" } as const satisfies Record<InterfaceLanguage, string>;
 
-/** An `Intl` locale the interface formats dates and numbers with: one per Interface Language. */
 export type FormatLocale = (typeof FORMAT_LOCALES)[InterfaceLanguage];
 
-/** The `Intl` locale a language formats dates and numbers with. */
 export function interfaceLanguageFormatLocale(language: InterfaceLanguage): FormatLocale {
   return FORMAT_LOCALES[language];
 }
 
 /**
  * A translated catalog with the source's shape: every key the translation lacks takes the source's
- * string, so a missing translation renders in English, never as its key (ADR-0155 §1).
+ * string, so a missing translation renders in English, never as its key.
  */
 export function withCatalogFallback<T>(translation: unknown, source: T): T {
   if (!isCatalog(source)) return (typeof translation === "string" ? translation : source) as T;

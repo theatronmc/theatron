@@ -16,10 +16,17 @@ import { LinkStatus } from "@/components/ui/link-status";
 import { useLinkStatusLabel } from "@/i18n/shared-component-labels";
 import { Button } from "@/components/ui/button";
 
-function NextRow({ icon, title, body, action }: { icon: ReactNode; title: string; body: string; action: ReactNode }) {
+function NextRow({
+  icon,
+  title,
+  body,
+  action,
+}: Readonly<{ icon: ReactNode; title: string; body: string; action: ReactNode }>) {
   return (
     <div className="flex items-center gap-4 py-5">
-      <div className="bg-surface-raised text-foreground grid size-10 shrink-0 place-items-center rounded-full">{icon}</div>
+      <div className="bg-surface-raised text-foreground grid size-10 shrink-0 place-items-center rounded-full">
+        {icon}
+      </div>
       <div className="min-w-0 flex-1 space-y-1">
         <h3 className="text-base font-medium">{title}</h3>
         <p className="text-muted-foreground text-sm">{body}</p>
@@ -33,11 +40,11 @@ export function ServerConnectSuccess({
   server,
   link,
   onContinue,
-}: {
+}: Readonly<{
   server: ServerSummary;
   link: ServerLinkDetail;
   onContinue: () => void;
-}) {
+}>) {
   const t = useTranslations("ServerConnectGate");
   const statusLabel = useLinkStatusLabel();
   const { isWorkspaceAdmin: isAdmin } = useAuthorization();
@@ -45,7 +52,6 @@ export function ServerConnectSuccess({
   const { values } = useWorkspacePolicy();
   const { data: members } = useTenantMembers({ limit: 100 }, { enabled: isAdmin && !!invite });
   const seats = values?.["collaborators.max"];
-  // Match the engine’s seat count: only active non-owner memberships count.
   const used = members?.items.filter((member) => occupiesCollaboratorSeat(member)).length;
   const canInvite = isAdmin && seats !== undefined && used !== undefined && (seats === null || seats > used);
   const modules = link.firstLink?.modules;

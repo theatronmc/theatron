@@ -1,4 +1,9 @@
-export function SelectionRing({ cx, cz, r, worldPerPx }: { cx: number; cz: number; r: number; worldPerPx: number }) {
+export function SelectionRing({
+  cx,
+  cz,
+  r,
+  worldPerPx,
+}: Readonly<{ cx: number; cz: number; r: number; worldPerPx: number }>) {
   return (
     <circle
       data-testid="live-selection-ring"

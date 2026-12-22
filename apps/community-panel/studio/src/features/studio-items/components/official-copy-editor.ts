@@ -1,6 +1,5 @@
 import type { UpdateCustomItemInput } from "@apeyron-engineering/shared-types";
 
-/** Restricts an Official Copy update to its editable fields and lock version. */
 export function officialCopyUpdateInput(input: UpdateCustomItemInput): UpdateCustomItemInput {
   const kept: UpdateCustomItemInput = { expectedLockVersion: input.expectedLockVersion };
   if (input.name !== undefined) kept.name = input.name;

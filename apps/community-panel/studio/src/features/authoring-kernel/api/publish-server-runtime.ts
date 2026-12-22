@@ -46,9 +46,9 @@ export function usePublishServerRuntime(config?: MutationConfig<typeof publishSe
   const { onSuccess, ...rest } = config ?? {};
   return useMutation({
     onSuccess: andThen((_res, vars) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.serverLinks.link(vars.serverId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.runtimePublish.detail(vars.serverId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.publicationReview.detail(vars.serverId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.serverLinks.link(vars.serverId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.runtimePublish.detail(vars.serverId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.publicationReview.detail(vars.serverId) });
     }, onSuccess),
     ...rest,
     mutationFn: (variables: PublishServerRuntimeVariables) => publishServerRuntime(api, variables),

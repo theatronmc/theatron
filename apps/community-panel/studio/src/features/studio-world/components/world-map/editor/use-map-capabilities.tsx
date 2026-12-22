@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { toast } from "sonner";
 import { deletePolygonVertex } from "@/features/authoring-kernel/public";
-import { type LiveNpcLayerCapability, type LivePlayerLayerCapability } from "@/features/studio-world/components/world-map/world-map-layers";
+import {
+  type LiveNpcLayerCapability,
+  type LivePlayerLayerCapability,
+} from "@/features/studio-world/components/world-map/world-map-layers";
 import { type AuthoringWorldMapCanvasCapability } from "@/features/studio-world/components/world-map/world-map-canvas";
 import { PlayerMarker } from "@/features/studio-world/components/world-map/editor/markers/player-marker";
 import { NpcLiveMarker } from "@/features/studio-world/components/world-map/editor/markers/npc-live-marker";
@@ -14,17 +17,36 @@ import type { useMapPointerInteraction } from "@/features/studio-world/component
 import type { WorldMapWorkspaceProps } from "@/features/studio-world/components/world-map/editor/editor-model";
 
 export function useMapCapabilities({
-  toWorld, openPlayerDetails, startPlayerDrag, movePlayerDrag, dropPlayerDrag, cancelPlayerDrag,
-  moderateKey, openNpcDetails, npcModerateKey, tool, selectedVertex, drawing, selectAuthoredRegion,
-  insertAuthoredRegionMidpoint, warnRegionVertexLimit, setSelectedVertex, startAuthoredRegionVertexDrag,
-  completePolygon, startMarkerDrag, redo, undo, selection, mapRef, t, patchZoneVertices, deleteSelected,
+  toWorld,
+  openPlayerDetails,
+  startPlayerDrag,
+  movePlayerDrag,
+  dropPlayerDrag,
+  cancelPlayerDrag,
+  moderateKey,
+  openNpcDetails,
+  npcModerateKey,
+  tool,
+  selectedVertex,
+  drawing,
+  selectAuthoredRegion,
+  insertAuthoredRegionMidpoint,
+  warnRegionVertexLimit,
+  setSelectedVertex,
+  startAuthoredRegionVertexDrag,
+  completePolygon,
+  startMarkerDrag,
+  redo,
+  undo,
+  selection,
+  mapRef,
+  t,
+  patchZoneVertices,
+  deleteSelected,
   composition,
-}: Pick<ReturnType<typeof useMapSession>,
-    | "toWorld"
-    | "redo"
-    | "undo"
-    | "mapRef"
-  > & Pick<ReturnType<typeof useMapToolState>,
+}: Pick<ReturnType<typeof useMapSession>, "toWorld" | "redo" | "undo" | "mapRef"> &
+  Pick<
+    ReturnType<typeof useMapToolState>,
     | "openPlayerDetails"
     | "moderateKey"
     | "openNpcDetails"
@@ -34,26 +56,23 @@ export function useMapCapabilities({
     | "drawing"
     | "setSelectedVertex"
     | "t"
-  > & Pick<ReturnType<typeof usePlayerTeleportDrag>,
-    | "startPlayerDrag"
-    | "movePlayerDrag"
-    | "dropPlayerDrag"
-    | "cancelPlayerDrag"
-  > & Pick<ReturnType<typeof useRegionDrawing>,
+  > &
+  Pick<
+    ReturnType<typeof usePlayerTeleportDrag>,
+    "startPlayerDrag" | "movePlayerDrag" | "dropPlayerDrag" | "cancelPlayerDrag"
+  > &
+  Pick<
+    ReturnType<typeof useRegionDrawing>,
     | "selectAuthoredRegion"
     | "insertAuthoredRegionMidpoint"
     | "warnRegionVertexLimit"
     | "startAuthoredRegionVertexDrag"
     | "patchZoneVertices"
     | "deleteSelected"
-  > & Pick<ReturnType<typeof useRegionCompletion>,
-    | "completePolygon"
-  > & Pick<ReturnType<typeof useMapPointerInteraction>,
-    | "startMarkerDrag"
-  > & Pick<WorldMapWorkspaceProps,
-    | "selection"
-    | "composition"
-  >) {
+  > &
+  Pick<ReturnType<typeof useRegionCompletion>, "completePolygon"> &
+  Pick<ReturnType<typeof useMapPointerInteraction>, "startMarkerDrag"> &
+  Pick<WorldMapWorkspaceProps, "selection" | "composition">) {
   const livePlayerLayerCapability = useMemo<LivePlayerLayerCapability>(
     () => ({
       MarkerComponent: PlayerMarker,
@@ -65,15 +84,7 @@ export function useMapCapabilities({
       onDragCancel: cancelPlayerDrag,
       highlightedKey: moderateKey,
     }),
-    [
-      moderateKey,
-      openPlayerDetails,
-      cancelPlayerDrag,
-      dropPlayerDrag,
-      movePlayerDrag,
-      startPlayerDrag,
-      toWorld,
-    ],
+    [moderateKey, openPlayerDetails, cancelPlayerDrag, dropPlayerDrag, movePlayerDrag, startPlayerDrag, toWorld],
   );
   const liveNpcLayerCapability = useMemo<LiveNpcLayerCapability>(
     () => ({ MarkerComponent: NpcLiveMarker, onOpen: openNpcDetails, highlightedKey: npcModerateKey }),
@@ -113,12 +124,13 @@ export function useMapCapabilities({
       const editingText = target.tagName === "INPUT" || target.tagName === "TEXTAREA";
       if (!editingText && (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "z") {
         e.preventDefault();
-        if (e.shiftKey) redo(); else undo();
+        if (e.shiftKey) redo();
+        else undo();
         return;
       }
       if ((e.key === "Delete" || e.key === "Backspace") && selection) {
         if (editingText) return;
-        if (selection.type === "zone" && selectedVertex != null) {
+        if (selection.type === "zone" && selectedVertex !== null) {
           const zone = mapRef.current.zones.find((item) => item.id === selection.id);
           const next = zone && deletePolygonVertex(zone.vertices, selectedVertex);
           if (!next) toast.error(t("toast.minVertices"));
@@ -136,15 +148,24 @@ export function useMapCapabilities({
   }, [selection, selectedVertex, deleteSelected, patchZoneVertices, redo, undo, t, mapRef, setSelectedVertex]);
 
   const dirtyNpcProfilesRef = composition.kind === "authoring" ? composition.dirtyNpcProfilesRef : undefined;
-  const markNpcProfileDirty = useCallback((markerId: string) => {
-    dirtyNpcProfilesRef?.current.add(markerId);
-  }, [dirtyNpcProfilesRef]);
-  const clearNpcProfileDirty = useCallback((markerId: string) => {
-    dirtyNpcProfilesRef?.current.delete(markerId);
-  }, [dirtyNpcProfilesRef]);
+  const markNpcProfileDirty = useCallback(
+    (markerId: string) => {
+      dirtyNpcProfilesRef?.current.add(markerId);
+    },
+    [dirtyNpcProfilesRef],
+  );
+  const clearNpcProfileDirty = useCallback(
+    (markerId: string) => {
+      dirtyNpcProfilesRef?.current.delete(markerId);
+    },
+    [dirtyNpcProfilesRef],
+  );
 
   return {
-    livePlayerLayerCapability, liveNpcLayerCapability, authoringCanvasCapability, markNpcProfileDirty,
+    livePlayerLayerCapability,
+    liveNpcLayerCapability,
+    authoringCanvasCapability,
+    markNpcProfileDirty,
     clearNpcProfileDirty,
   };
 }

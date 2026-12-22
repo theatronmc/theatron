@@ -1,6 +1,15 @@
 import { useTranslations } from "next-intl";
 import { Presence } from "@apeyron-engineering/shared-components/motion";
-import { AlertTriangle, Clock3, HardDrive, PackageOpen, RefreshCw, Repeat, Server, type LucideIcon } from "lucide-react";
+import {
+  AlertTriangle,
+  Clock3,
+  HardDrive,
+  PackageOpen,
+  RefreshCw,
+  Repeat,
+  Server,
+  type LucideIcon,
+} from "lucide-react";
 import { PLUGIN_EXACT_TARGETS } from "@apeyron-engineering/shared-types";
 import type { ResourcePackBuildView } from "@/features/authoring-kernel/public";
 import { Button } from "@/components/ui/button";
@@ -32,12 +41,12 @@ export function ResourcePackBuildPanel({
   isLoading,
   isRetrying,
   onRetry,
-}: {
+}: Readonly<{
   builds: ResourcePackBuildView[];
   isLoading: boolean;
   isRetrying: boolean;
   onRetry: (buildId: string) => void;
-}) {
+}>) {
   const build = builds[0];
   return (
     <Presence show={!isLoading && Boolean(build)}>
@@ -50,11 +59,11 @@ function ResourcePackBuildSection({
   build,
   isRetrying,
   onRetry,
-}: {
+}: Readonly<{
   build: ResourcePackBuildView;
   isRetrying: boolean;
   onRetry: (buildId: string) => void;
-}) {
+}>) {
   const t = useTranslations("ResourcePackBuild");
   const locale = useFormatLocale();
   const statusTone = BUILD_STATUS[build.status];
@@ -72,20 +81,36 @@ function ResourcePackBuildSection({
               <PackageOpen aria-hidden className="size-3.5" />
             </span>
             <span className="font-semibold">{t("title")}</span>
-            <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium", statusTone)}>{t(`status.${build.status}`)}</span>
+            <span className={cn("rounded-full px-2.5 py-1 text-xs font-medium", statusTone)}>
+              {t(`status.${build.status}`)}
+            </span>
           </span>
         }
       >
         <div className="space-y-2 px-4 pt-1 pb-4 sm:px-5 sm:pb-5">
           <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <BuildFact icon={Server} tone="sky" label={t("server")} value={targetLabel(build.exactTarget)} />
-            <BuildFact icon={Repeat} tone={attemptTone(build)} label={t("attempt")} value={t("attemptOf", { count: build.attemptCount, max: build.maxAttempts })} />
-            {build.artifact ? <BuildFact icon={HardDrive} tone="violet" label={t("size")} value={formatSize(build.artifact.sizeBytes, locale)} /> : null}
+            <BuildFact
+              icon={Repeat}
+              tone={attemptTone(build)}
+              label={t("attempt")}
+              value={t("attemptOf", { count: build.attemptCount, max: build.maxAttempts })}
+            />
+            {build.artifact ? (
+              <BuildFact
+                icon={HardDrive}
+                tone="violet"
+                label={t("size")}
+                value={formatSize(build.artifact.sizeBytes, locale)}
+              />
+            ) : null}
             <BuildFact
               icon={Clock3}
               tone={build.status === "succeeded" ? "online" : "muted"}
               label={build.status === "succeeded" ? t("built") : t("updated")}
-              value={new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(build.updatedAt))}
+              value={new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(
+                new Date(build.updatedAt),
+              )}
             />
           </dl>
           {failed && (
@@ -94,9 +119,8 @@ function ResourcePackBuildSection({
                 <AlertTriangle aria-hidden className="size-4 shrink-0" />
                 {build.diagnostics[0]?.message ?? build.failureCode ?? t("buildFailed")}
               </p>
-              {/* A pack over the plan's limit fails the same way every time: it needs a smaller pack or a plan. */}
               {build.attemptCount < build.maxAttempts && build.failureCode !== "resource-pack.plan-size" && (
-                <Button variant="secondary" size="sm" disabled={isRetrying} onClick={() => void onRetry(build.id)}>
+                <Button variant="secondary" size="sm" disabled={isRetrying} onClick={() => onRetry(build.id)}>
                   <RefreshCw className={cn("size-4", isRetrying && "animate-spin")} />
                   {t("retry")}
                 </Button>
@@ -109,7 +133,17 @@ function ResourcePackBuildSection({
   );
 }
 
-function BuildFact({ icon: Icon, tone, label, value }: { icon: LucideIcon; tone: FactTone; label: string; value: string }) {
+function BuildFact({
+  icon: Icon,
+  tone,
+  label,
+  value,
+}: Readonly<{
+  icon: LucideIcon;
+  tone: FactTone;
+  label: string;
+  value: string;
+}>) {
   return (
     <div className={cn("flex min-w-0 items-center gap-3 rounded-2xl px-4 py-3", FACT_TONES[tone].tile)}>
       <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full", FACT_TONES[tone].chip)}>

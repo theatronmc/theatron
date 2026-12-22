@@ -27,9 +27,7 @@ export interface FlowVariablesWorkspaceProps {
     input: UpdateCompositionComponentInput,
   ) => Promise<CompositionComponentDetail | void>;
   onDelete: (variable: CompositionComponentDetail) => Promise<void>;
-  onCreate: (
-    variable: PendingStoryResource,
-  ) => Promise<CompositionComponentDetail | void>;
+  onCreate: (variable: PendingStoryResource) => Promise<CompositionComponentDetail | void>;
   selectedVariableId?: string | null;
   detail?: FlowVariableDetail | null;
   detailLoading?: boolean;
@@ -40,16 +38,13 @@ export interface FlowVariablesWorkspaceProps {
   onCloseInspector?: () => void;
   onReloadDetail?: () => void;
   onOpenPage?: (pageId: string) => void;
-  /** Omit when resetting is forbidden. An `unavailableReason` disables the controls. */
   stateReset?: {
     unavailableReason: string | null;
-    onReset: (
-      target: VariableStateResetTarget,
-    ) => Promise<VariableStateResetOutcome>;
+    onReset: (target: VariableStateResetTarget) => Promise<VariableStateResetOutcome>;
   };
 }
 
-export function FlowVariablesWorkspace(props: FlowVariablesWorkspaceProps) {
+export function FlowVariablesWorkspace(props: Readonly<FlowVariablesWorkspaceProps>) {
   const state = useFlowVariablesState(props);
   if (!state.historyGuardSupported) return <UnsupportedHistoryGuardNotice />;
 

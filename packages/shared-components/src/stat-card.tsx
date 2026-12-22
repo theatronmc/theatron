@@ -3,7 +3,6 @@ import type { ComponentType, ReactNode } from "react";
 import { NumberSubtle, SkeletonReveal } from "./motion";
 import { cn } from "./utils";
 
-/** Value colour. The default is lime; explicit tones distinguish status and attention. */
 export type StatTone = "default" | "accent" | "online" | "warning" | "danger" | "muted";
 
 const VALUE_TONE: Record<StatTone, string> = {
@@ -15,7 +14,6 @@ const VALUE_TONE: Record<StatTone, string> = {
   muted: "text-muted-foreground",
 };
 
-/** One metric's worth of data — what a {@link StatCard} needs, minus how it is laid out. */
 export interface StatItem {
   icon: LucideIcon;
   label: string;
@@ -24,48 +22,28 @@ export interface StatItem {
   /** How a numeric `value` is written. Defaults to `String`; mind the locale if you group digits. */
   format?: (n: number) => string;
   sub?: string;
-  /** A live pulse dot beside the label — for a "right now" number like players online. */
   pulse?: boolean;
   tone?: StatTone;
   /** The value is on its way: a skeleton takes its place and the card is `aria-busy`. */
   loading?: boolean;
-  /** Makes the whole card a link (an attention tile that opens the filtered list). */
   href?: string;
   className?: string;
 }
 
-/**
- * THE CRUSCOTTO — a faint panel holding a grid of {@link StatCard}s, driven by data.
- *
- * Reused as-is by both the fleet home and the single-server page: each passes its own `stats`
- * array and the block renders the same way. The panel fill matches the "Your servers" container
- * so the two read as one system. Grid, min-height and column span are left to the caller via
- * `className` — the fleet wants `lg:col-span-2 min-h-[420px]`, the server page may want
- * something else.
- *
- * `linkAs` is the link element used by cards that carry an `href` (default `<a>`): the web app
- * passes its router's `Link` so a KPI tile navigates client-side.
- */
+/** `linkAs` is the link element used by cards that carry an `href` (default `<a>`). */
 export function StatDashboard({
   stats,
   className,
   linkAs,
   children,
-}: {
+}: Readonly<{
   stats: StatItem[];
   className?: string;
   linkAs?: StatLinkComponent;
-  /** Extra grid cells after the cards — e.g. a full-width `sm:col-span-2` row. */
   children?: ReactNode;
-}) {
+}>) {
   return (
-    <div
-      className={cn(
-        // One column on a phone, two from `sm` up — the cards stack rather than squash.
-        "bg-background/40 grid grid-cols-1 gap-4 rounded-[28px] p-4 sm:grid-cols-2 sm:p-5",
-        className,
-      )}
-    >
+    <div className={cn("bg-background/40 grid grid-cols-1 gap-4 rounded-[28px] p-4 sm:grid-cols-2 sm:p-5", className)}>
       {stats.map((stat) => (
         <StatCard key={stat.label} linkAs={linkAs} {...stat} />
       ))}
@@ -81,16 +59,6 @@ export type StatLinkComponent = ComponentType<{
   children?: ReactNode;
 }>;
 
-/**
- * ONE metric — an overline label with its icon, a big tabular value, and an optional sub-line.
- *
- * Atomic and context-free ON PURPOSE: the fleet home composes four of these into its dashboard,
- * and the single-server page reuses the very same card with its own numbers. Only the grid
- * around it and the data change between the two — the card does not know which page it is on.
- *
- * The fill is `glass` so it reads as a raised tile over whatever container holds it. Shape is a
- * stat tile: 16 radius, 20 inset. The value and optional detail sit at the bottom of the tile.
- */
 export function StatCard({
   icon: Icon,
   label,
@@ -106,8 +74,7 @@ export function StatCard({
 }: StatItem & { linkAs?: StatLinkComponent }) {
   const classes = cn(
     "glass flex flex-col justify-between gap-4 rounded-md p-5",
-    href &&
-      "hover:[background:color-mix(in_oklch,var(--glass-bg),white_8%)] transition-colors",
+    href && "hover:[background:color-mix(in_oklch,var(--glass-bg),white_8%)] transition-colors",
     className,
   );
   const body = (
@@ -124,8 +91,6 @@ export function StatCard({
         </span>
         <Icon className="text-muted-foreground size-4 shrink-0" aria-hidden />
       </div>
-      {/* The skeleton gives way to the value and its caption in one cross-fade; the card is
-          `aria-busy` meanwhile. Children are not rendered while loading. */}
       <SkeletonReveal
         loading={loading}
         className="min-w-0"
@@ -143,11 +108,7 @@ export function StatCard({
             VALUE_TONE[tone],
           )}
         >
-          {typeof value === "number" ? (
-            <NumberSubtle value={value} format={format} />
-          ) : (
-            value
-          )}
+          {typeof value === "number" ? <NumberSubtle value={value} format={format} /> : value}
         </div>
         {sub && (
           <div className="text-muted-foreground mt-1 min-h-5 truncate text-sm" title={sub}>
@@ -161,11 +122,7 @@ export function StatCard({
   if (href) {
     const Link = linkAs ?? "a";
     return (
-      <Link
-        href={href}
-        className={classes}
-        aria-busy={loading || undefined}
-      >
+      <Link href={href} className={classes} aria-busy={loading || undefined}>
         {body}
       </Link>
     );

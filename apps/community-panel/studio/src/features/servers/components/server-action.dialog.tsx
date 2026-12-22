@@ -10,23 +10,9 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { z } from "zod";
-import {
-  useZodForm,
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormLabel,
-  FormMessage,
-} from "@/components/ui/form";
+import { useZodForm, Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { useEffect } from "react";
 import { Presence } from "@apeyron-engineering/shared-components/motion";
 import { useRouter } from "next/navigation";
@@ -34,16 +20,19 @@ import { ArrowRight, ServerIcon, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { ServerType, type ServerSummary } from "@apeyron-engineering/shared-types";
-import { useServerDialogs } from "@/features/servers/context/servers-context";
+import { useServerDialogs } from "@/features/servers/stores/servers-context";
 import { useCreateServer } from "@/features/servers/api/server-lifecycle";
 import { useReleaseMinecraftVersions } from "@/features/servers/api/plugin-releases";
 import { useUpdateServer } from "@/api/servers";
 
-const serverFormSchema = (nameTooShort: string, nameTooLong: string) => z.object({
-  name: z.string().min(3, nameTooShort).max(100, nameTooLong),
-  aiEngineUrl: z.string().refine((value) => value === "" || /^https?:\/\/\S+$/.test(value), "The AI Engine URL isn't valid"),
-  declaredMinecraftVersion: z.string(),
-});
+const serverFormSchema = (nameTooShort: string, nameTooLong: string) =>
+  z.object({
+    name: z.string().min(3, nameTooShort).max(100, nameTooLong),
+    aiEngineUrl: z
+      .string()
+      .refine((value) => value === "" || /^https?:\/\/\S+$/.test(value), "The AI Engine URL isn't valid"),
+    declaredMinecraftVersion: z.string(),
+  });
 
 type FormValues = z.infer<ReturnType<typeof serverFormSchema>>;
 
@@ -53,7 +42,7 @@ interface Props {
   server?: ServerSummary | null;
 }
 
-export function ServerActionDialog({ open, onOpenChange, server }: Props) {
+export function ServerActionDialog({ open, onOpenChange, server }: Readonly<Props>) {
   const t = useTranslations("ServerActionDialog");
   const router = useRouter();
   const isEdit = !!server;
@@ -77,7 +66,6 @@ export function ServerActionDialog({ open, onOpenChange, server }: Props) {
       if (server) {
         form.reset({
           name: server.name,
-          // Preserve the saved value while the form has no URL input.
           aiEngineUrl: server.aiEngineUrl ?? "",
           declaredMinecraftVersion: server.declaredMinecraftVersion ?? "",
         });
@@ -96,7 +84,6 @@ export function ServerActionDialog({ open, onOpenChange, server }: Props) {
       const input = {
         name: data.name,
         type: isEdit && server ? server.type : ServerType.PRIVATE,
-        // The engine’s URL validator rejects an empty string.
         aiEngineUrl: data.aiEngineUrl ? data.aiEngineUrl : undefined,
         declaredMinecraftVersion: data.declaredMinecraftVersion || undefined,
       };
@@ -106,7 +93,6 @@ export function ServerActionDialog({ open, onOpenChange, server }: Props) {
       } else {
         const created = await createServer.mutateAsync({ ...input, tenantId });
         toast.success(t("created"));
-        // The connect route resolves only inside the caller’s own tenant.
         if (!tenantId) router.push(`/workspace/servers/${created.id}/overview`);
       }
       onOpenChange(false);
@@ -116,6 +102,11 @@ export function ServerActionDialog({ open, onOpenChange, server }: Props) {
     }
   }
 
+  let submitLabel = t("createServer");
+  if (tenantId) submitLabel = t("createServerPlain");
+  if (isEdit) submitLabel = t("saveChanges");
+  if (form.formState.isSubmitting) submitLabel = t("saving");
+
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
@@ -123,16 +114,10 @@ export function ServerActionDialog({ open, onOpenChange, server }: Props) {
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
             <DialogHeader>
               <DialogTitle className="flex items-center gap-2">
-                {isEdit ? (
-                  <ServerIcon className="h-5 w-5" />
-                ) : (
-                  <Plus className="h-5 w-5" />
-                )}
+                {isEdit ? <ServerIcon className="h-5 w-5" /> : <Plus className="h-5 w-5" />}
                 {isEdit ? t("editTitle") : t("newTitle")}
               </DialogTitle>
-              <DialogDescription>
-                {isEdit ? t("editDescription") : t("newDescription")}
-              </DialogDescription>
+              <DialogDescription>{isEdit ? t("editDescription") : t("newDescription")}</DialogDescription>
             </DialogHeader>
 
             <div className="space-y-4">
@@ -143,10 +128,7 @@ export function ServerActionDialog({ open, onOpenChange, server }: Props) {
                   <FormItem>
                     <FormLabel>{t("nameLabel")}</FormLabel>
                     <FormControl>
-                      <Input
-                        {...field}
-                        placeholder={t("namePlaceholder")}
-                      />
+                      <Input {...field} placeholder={t("namePlaceholder")} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -187,28 +169,16 @@ export function ServerActionDialog({ open, onOpenChange, server }: Props) {
             </div>
 
             {form.formState.errors.root && (
-              <p role="alert" className="text-sm text-destructive">{form.formState.errors.root.message}</p>
+              <p role="alert" className="text-sm text-destructive">
+                {form.formState.errors.root.message}
+              </p>
             )}
             <DialogFooter className="gap-2">
-              <Button
-                type="button"
-                variant="secondary"
-                onClick={() => onOpenChange(false)}
-              >
+              <Button type="button" variant="secondary" onClick={() => onOpenChange(false)}>
                 {t("cancel")}
               </Button>
-              <Button
-                type="submit"
-                disabled={form.formState.isSubmitting}
-                className="min-w-[140px]"
-              >
-                {form.formState.isSubmitting
-                  ? t("saving")
-                  : isEdit
-                    ? t("saveChanges")
-                    : tenantId
-                      ? t("createServerPlain")
-                      : t("createServer")}
+              <Button type="submit" disabled={form.formState.isSubmitting} className="min-w-[140px]">
+                {submitLabel}
               </Button>
             </DialogFooter>
           </form>

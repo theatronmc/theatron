@@ -3,14 +3,8 @@ import { extname, resolve } from "node:path";
 import { DEFAULT_GESTURE_PREFLIGHT_LIMITS } from "./preflight.ts";
 import { compileGestureBundle } from "./clip-v1.ts";
 
-const [bundleArgument, outputFlag, outputArgument, ...extra] =
-  process.argv.slice(2);
-if (
-  !bundleArgument ||
-  outputFlag !== "--out" ||
-  !outputArgument ||
-  extra.length > 0
-) {
+const [bundleArgument, outputFlag, outputArgument, ...extra] = process.argv.slice(2);
+if (!bundleArgument || outputFlag !== "--out" || !outputArgument || extra.length > 0) {
   process.stderr.write(
     `${JSON.stringify({ ok: false, code: "usage", message: "Usage: bun run gesture:compile <bundle.zip> --out <artifact-directory>" })}\n`,
   );
@@ -30,35 +24,17 @@ if (
     const outputPath = resolve(outputArgument);
     await mkdir(outputPath, { recursive: true });
     await Promise.all([
-      writeFile(
-        resolve(outputPath, "inventory.json"),
-        result.preflight.artifacts.inventory.bytes,
-      ),
-      writeFile(
-        resolve(outputPath, "provenance.json"),
-        result.preflight.artifacts.provenance.bytes,
-      ),
+      writeFile(resolve(outputPath, "inventory.json"), result.preflight.artifacts.inventory.bytes),
+      writeFile(resolve(outputPath, "provenance.json"), result.preflight.artifacts.provenance.bytes),
       writeFile(
         resolve(outputPath, "diagnostics.json"),
-        new TextEncoder().encode(
-          `${JSON.stringify({ schemaVersion: 1, diagnostics: result.diagnostics })}\n`,
-        ),
+        new TextEncoder().encode(`${JSON.stringify({ schemaVersion: 1, diagnostics: result.diagnostics })}\n`),
       ),
       ...(result.ok && result.rigArtifact
-        ? [
-            writeFile(
-              resolve(outputPath, "rig-v1.json"),
-              result.rigArtifact.bytes,
-            ),
-          ]
+        ? [writeFile(resolve(outputPath, "rig-v1.json"), result.rigArtifact.bytes)]
         : []),
       ...(result.ok && result.clipArtifact
-        ? [
-            writeFile(
-              resolve(outputPath, "clip-v1.json"),
-              result.clipArtifact.bytes,
-            ),
-          ]
+        ? [writeFile(resolve(outputPath, "clip-v1.json"), result.clipArtifact.bytes)]
         : []),
     ]);
     process.stdout.write(

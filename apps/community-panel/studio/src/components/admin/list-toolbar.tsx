@@ -5,28 +5,12 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/components/ui/utils";
 
-/** One filter that is currently narrowing the list, shown as a removable chip. */
 export interface ActiveFilter {
   id: string;
-  /** "Status: Active" — the chip's text. */
   label: string;
   onRemove: () => void;
 }
 
-/**
- * The row above every admin list, laid out the same on every page:
- *
- *   [search 320]  [filter] [filter]  [chip ×] [chip ×]  Clear        … [actions]
- *
- * SEARCH is always on the left and always `w-80`. FILTERS are Selects in a fixed order, after
- * it. ACTIVE-FILTER CHIPS repeat what is narrowing the list (so an "empty" result never hides a
- * filter the reader forgot) and `Clear` drops them all; both appear only while a filter is set.
- * `actions` is for secondary tools of the list; the page's PRIMARY action ("Add user") belongs
- * in the `PageHeader`, so it is in the same place on every screen.
- *
- * Controls are the `sm` step (36), chips the `xs` step (28). Filters live in the URL wherever
- * the page already reads params (`useListParams`), so a filtered list is a link.
- */
 export function ListToolbar({
   search,
   filters,
@@ -34,22 +18,19 @@ export function ListToolbar({
   onClearFilters,
   actions,
   className,
-}: {
+}: Readonly<{
   search?: {
     value: string;
     onChange: (value: string) => void;
     placeholder?: string;
-    /** The accessible name; defaults to the placeholder. */
     label?: string;
   };
-  /** Select / menu controls, in the order they should appear. */
   filters?: React.ReactNode;
   activeFilters?: ActiveFilter[];
-  /** Shown as `Clear` beside the chips. Omit and only the chips' own × remove filters. */
   onClearFilters?: () => void;
   actions?: React.ReactNode;
   className?: string;
-}) {
+}>) {
   const hasChips = activeFilters.length > 0;
   return (
     <div

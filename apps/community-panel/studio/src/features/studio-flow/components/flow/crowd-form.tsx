@@ -1,7 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { DEFAULT_GOAL, POPULATION_GENERIC_NAME_DEFAULT, POPULATION_GENERIC_NAME_MAX } from "@apeyron-engineering/shared-types";
+import {
+  DEFAULT_GOAL,
+  POPULATION_GENERIC_NAME_DEFAULT,
+  POPULATION_GENERIC_NAME_MAX,
+} from "@apeyron-engineering/shared-types";
 import { Input } from "@/components/ui/input";
 import { NpcGoalPanel, readGoal } from "@/features/authoring-kernel/public";
 
@@ -9,11 +13,11 @@ export function CrowdForm({
   config,
   population,
   onChange,
-}: {
+}: Readonly<{
   config: Record<string, unknown>;
   population: { region: string; module: string } | null;
   onChange: (patch: Partial<Record<"genericName" | "goal" | "inhabitants", unknown>>) => void;
-}) {
+}>) {
   const t = useTranslations("FlowCanvasNpc");
   const profiles = Array.isArray(config.inhabitants) ? config.inhabitants.length : 0;
   return (
@@ -40,11 +44,11 @@ export function CrowdForm({
       />
       <div>
         <p className="text-muted-foreground text-xs">{t("crowdWhere")}</p>
-        <p className="mt-1 text-sm">{population ? `${population.region} · ${population.module}` : t("crowdNoPopulation")}</p>
+        <p className="mt-1 text-sm">
+          {population ? `${population.region} · ${population.module}` : t("crowdNoPopulation")}
+        </p>
       </div>
-      <p className="text-muted-foreground text-sm">
-        {t("crowdProfiles", { count: profiles })}
-      </p>
+      <p className="text-muted-foreground text-sm">{t("crowdProfiles", { count: profiles })}</p>
     </div>
   );
 }

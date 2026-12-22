@@ -1,10 +1,25 @@
 import { useTranslations } from "next-intl";
 import { useRef } from "react";
-import { BookUp, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
+import { MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { CHAPTER_COLORS, CHAPTER_ICONS, DEFAULT_CHAPTER_ICON, type ChapterColor, type ChapterIcon, type ChapterStyle } from "@apeyron-engineering/shared-types";
-import { cn } from "@/components/ui/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  CHAPTER_COLORS,
+  CHAPTER_ICONS,
+  DEFAULT_CHAPTER_ICON,
+  type ChapterColor,
+  type ChapterIcon,
+  type ChapterStyle,
+} from "@apeyron-engineering/shared-types";
 import type { BookState } from "@/features/studio-flow/components/flow/book/flow-book-view-model";
 import { CHAPTER_ICON_COMPONENTS } from "@/features/studio-flow/components/flow/book/flow-book-view-model";
 
@@ -12,23 +27,19 @@ export function ChapterMenu({
   chapter,
   color,
   editingDisabled,
-  exportBlockedReason,
   onRename,
   onCreate,
   onStyle,
-  onExport,
   onDelete,
-}: {
+}: Readonly<{
   chapter: BookState["chapters"][number];
   color: string | undefined;
   editingDisabled: boolean;
-  exportBlockedReason: string | null;
   onRename: () => void;
   onCreate?: () => void;
   onStyle: (style: ChapterStyle) => void;
-  onExport?: () => void;
   onDelete?: () => void;
-}) {
+}>) {
   const t = useTranslations("FlowBook");
   // Keep focus on the rename input as the menu closes.
   const renaming = useRef(false);
@@ -112,20 +123,6 @@ export function ChapterMenu({
           </>
         )}
         <DropdownMenuSeparator />
-        {onExport ? (
-          // Keep the disabled export item hoverable so it can show the reason.
-          <DropdownMenuItem
-            aria-disabled={exportBlockedReason ? true : undefined}
-            title={exportBlockedReason ?? undefined}
-            className={cn(exportBlockedReason && "text-muted-foreground/60 cursor-not-allowed")}
-            onSelect={(event) => {
-              if (exportBlockedReason) event.preventDefault();
-              else onExport();
-            }}
-          >
-            <BookUp /> {t("sidebar.exportToLibrary")}
-          </DropdownMenuItem>
-        ) : null}
         <DropdownMenuItem variant="destructive" disabled={editingDisabled || !onDelete} onSelect={onDelete}>
           <Trash2 /> {t("sidebar.deleteChapterLabel", { name: chapter.label })}
         </DropdownMenuItem>

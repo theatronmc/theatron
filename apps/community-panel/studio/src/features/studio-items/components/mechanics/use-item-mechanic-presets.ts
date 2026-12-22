@@ -20,7 +20,6 @@ export function useItemMechanicPresets(
   itemId: string | undefined,
   initial: ItemMechanicPreset[],
   initialAttack?: { value?: ItemBaseAttack; conflict: boolean; hasOtherAttributes: boolean },
-  /** A locked copy skips the mechanics catalog and preflight. */
   options: { locked?: boolean } = {},
 ) {
   const locked = options.locked === true;
@@ -37,7 +36,10 @@ export function useItemMechanicPresets(
   const [loading, setLoading] = useState(true);
   const sequence = useRef(0);
   const signature = JSON.stringify({ presets, ...(baseAttackDirty ? { baseAttack } : {}) });
-  const localDiagnostics = [...validateItemMechanicPresets(presets), ...(baseAttack ? validateItemBaseAttack(baseAttack) : [])];
+  const localDiagnostics = [
+    ...validateItemMechanicPresets(presets),
+    ...(baseAttack ? validateItemBaseAttack(baseAttack) : []),
+  ];
   const refresh = useCallback(async () => {
     setLoading(true);
     try {
@@ -46,11 +48,7 @@ export function useItemMechanicPresets(
       setError(null);
       return next;
     } catch (cause) {
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : t("catalogUnavailable"),
-      );
+      setError(cause instanceof Error ? cause.message : t("catalogUnavailable"));
       return null;
     } finally {
       setLoading(false);
@@ -58,19 +56,27 @@ export function useItemMechanicPresets(
   }, [api, serverId, t]);
 
   useEffect(() => {
-    if (locked) { setLoading(false); return; }
+    if (locked) {
+      setLoading(false);
+      return;
+    }
     void refresh();
   }, [locked, refresh]);
 
+  const invalidateChecks = useCallback(() => {
+    sequence.current++;
+  }, []);
+
   const markConflict = useCallback(
     async (cause: unknown) => {
-      if (!(cause instanceof MechanicsCatalogChangedError) && !(cause instanceof ApiError && cause.status === 409)) return;
-      sequence.current++;
+      if (!(cause instanceof MechanicsCatalogChangedError) && !(cause instanceof ApiError && cause.status === 409))
+        return;
+      invalidateChecks();
       setVerified(null);
       setStale(true);
       await refresh();
     },
-    [refresh],
+    [invalidateChecks, refresh],
   );
 
   const preflight = useCallback(async () => {
@@ -84,8 +90,7 @@ export function useItemMechanicPresets(
       expectedExtensionLockDigest: catalog.lockDigest,
       ...(itemId ? { itemId } : {}),
     });
-    if (result.lockDigest !== catalog.lockDigest)
-      throw new MechanicsCatalogChangedError(t("catalogChanged"));
+    if (result.lockDigest !== catalog.lockDigest) throw new MechanicsCatalogChangedError(t("catalogChanged"));
     if (!result.valid) {
       setVerified(null);
       setDiagnostics(
@@ -94,9 +99,7 @@ export function useItemMechanicPresets(
           path: issue.path.replace(/^mechanicPresets/, "presets"),
         })),
       );
-      throw new Error(
-        result.diagnostics.map(({ message }) => message).join(" · "),
-      );
+      throw new Error(result.diagnostics.map(({ message }) => message).join(" · "));
     }
     return {
       mechanicPresets: presets,
@@ -125,26 +128,22 @@ export function useItemMechanicPresets(
             })),
           );
           setError(null);
-          if (result.valid && result.lockDigest === catalog.lockDigest)
-            setVerified(signature);
+          if (result.valid && result.lockDigest === catalog.lockDigest) setVerified(signature);
         })
         .catch((cause: unknown) => {
           if (current !== sequence.current) return;
-          setError(
-            cause instanceof Error
-              ? cause.message
-              : t("checkFailed"),
-          );
+          setError(cause instanceof Error ? cause.message : t("checkFailed"));
           void markConflict(cause);
         });
     }, 250);
     return () => {
       clearTimeout(timer);
-      sequence.current++;
+      invalidateChecks();
     };
   }, [
     api,
     catalog,
+    invalidateChecks,
     itemId,
     localDiagnostics.length,
     locked,
@@ -152,6 +151,7 @@ export function useItemMechanicPresets(
     serverId,
     signature,
     stale,
+    t,
   ]);
 
   return {
@@ -166,8 +166,7 @@ export function useItemMechanicPresets(
     stale,
     error,
     diagnostics: [...localDiagnostics, ...diagnostics],
-    ready:
-      locked || (!!catalog && !stale && !localDiagnostics.length && verified === signature),
+    ready: locked || (!!catalog && !stale && !localDiagnostics.length && verified === signature),
     dirty: baseAttackDirty || JSON.stringify(presets) !== JSON.stringify(initial),
     preflight,
     markConflict,

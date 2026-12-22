@@ -6,13 +6,9 @@ import { Input } from "@/components/ui/input";
 
 type NumericStoryType = "integer" | "decimal";
 
-/** Keep unfinished/invalid drafts intact so validation cannot silently change their value. */
-export function storyNumberDraft(
-  type: NumericStoryType,
-  text: string,
-): number | string {
-  if (type === "decimal" || !/^-?(?:0|[1-9]\d*)$/.test(text)) return text;
-  const value = Number(text);
+export function storyNumberDraft(type: NumericStoryType, text: string): number | string {
+  const isFinishedInteger = type === "integer" && /^-?(?:0|[1-9]\d*)$/.test(text);
+  const value = isFinishedInteger ? Number(text) : Number.NaN;
   return Number.isSafeInteger(value) ? value : text;
 }
 
@@ -20,14 +16,13 @@ export function StoryNumberInput({
   type,
   value,
   onChange,
-}: {
+}: Readonly<{
   type: NumericStoryType;
   value: unknown;
   onChange: (value: number | string) => void;
-}) {
+}>) {
   const t = useTranslations("StoryNumberInput");
-  const text =
-    typeof value === "number" || typeof value === "string" ? String(value) : "";
+  const text = typeof value === "number" || typeof value === "string" ? String(value) : "";
   const valid =
     type === "decimal"
       ? typeof value === "string" && STORY_DECIMAL_PATTERN.test(value)

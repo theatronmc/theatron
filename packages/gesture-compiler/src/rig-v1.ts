@@ -4,6 +4,7 @@ import {
   type GestureBundleDiagnostic,
   type GestureBundlePreflightResult,
 } from "./preflight.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 type Vec3 = [number, number, number];
 
@@ -113,9 +114,7 @@ const BONES: readonly BoneContract[] = [
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
-export function compileRigV1Bundle(
-  archive: Uint8Array,
-): RigV1CompilationResult {
+export function compileRigV1Bundle(archive: Uint8Array): RigV1CompilationResult {
   const preflight = preflightGestureBundle(archive);
   if (!preflight.ok || preflight.acceptedSource === null) {
     return {
@@ -126,17 +125,9 @@ export function compileRigV1Bundle(
       preflight,
     };
   }
-  const compiled = compileModel(
-    preflight.acceptedSource.model,
-    preflight.acceptedSource.modelPath,
-  );
-  const diagnostics = [...preflight.diagnostics, ...compiled.diagnostics].sort(
-    compareDiagnostics,
-  );
-  if (
-    diagnostics.some((item) => item.severity === "error") ||
-    compiled.rig === null
-  ) {
+  const compiled = compileModel(preflight.acceptedSource.model, preflight.acceptedSource.modelPath);
+  const diagnostics = [...preflight.diagnostics, ...compiled.diagnostics].sort(compareDiagnostics);
+  if (diagnostics.some((item) => item.severity === "error") || compiled.rig === null) {
     return { ok: false, rig: null, artifact: null, diagnostics, preflight };
   }
   return {
@@ -148,119 +139,100 @@ export function compileRigV1Bundle(
   };
 }
 
-function compileModel(
-  model: unknown,
-  sourcePath: string,
-): { rig: RigV1 | null; diagnostics: GestureBundleDiagnostic[] } {
-  const diagnostics: GestureBundleDiagnostic[] = [];
-  if (!isRecord(model))
-    return {
-      rig: null,
-      diagnostics: [
-        diagnostic(
-          "rig_source_invalid",
-          "Model root must be an object",
-          sourcePath,
-        ),
-      ],
-    };
-  const metadata =
-    isRecord(model.meta) && isRecord(model.meta.theatron)
-      ? model.meta.theatron
-      : null;
-  if (metadata === null)
-    return {
-      rig: null,
-      diagnostics: [
-        diagnostic(
-          "profile_missing",
-          "Theatron profile metadata is required",
-          `${sourcePath}#/meta/theatron`,
-        ),
-      ],
-    };
-  validateMetadata(metadata, sourcePath, diagnostics);
+interface OutlinerGroup {
+  value: Record<string, unknown>;
+  parent: string | null;
+}
 
-  const groups = new Map<
-    string,
-    { value: Record<string, unknown>; parent: string | null }
-  >();
-  const referencedCubeIds = new Set<string>();
+interface OutlinerScan {
+  sourcePath: string;
+  diagnostics: GestureBundleDiagnostic[];
+  groups: Map<string, OutlinerGroup>;
+  referencedCubeIds: Set<string>;
+}
+
+function visitOutlinerGroup(
+  scan: OutlinerScan,
+  candidate: unknown,
+  parent: string | null,
+  ancestors: readonly string[],
+): void {
+  const { sourcePath, diagnostics, groups } = scan;
+  if (!isRecord(candidate)) return;
+  const owned = isRecord(candidate.theatron) ? candidate.theatron : null;
+  const id = owned && typeof owned.boneId === "string" ? owned.boneId : null;
+  if (owned === null || id === null) {
+    diagnostics.push(
+      diagnostic(
+        "bone_id_missing",
+        "Group requires theatron.boneId",
+        `${sourcePath}#/outliner`,
+        undefined,
+        "theatron-humanoid-v1.bone-id",
+      ),
+    );
+    return;
+  }
+  if (ancestors.includes(id))
+    diagnostics.push(
+      diagnostic(
+        "hierarchy_cycle",
+        `Bone ${id} occurs beneath itself`,
+        `${sourcePath}#/outliner`,
+        id,
+        "theatron-humanoid-v1.acyclic-hierarchy",
+      ),
+    );
+  for (const key of Object.keys(owned))
+    if (key !== "boneId")
+      diagnostics.push(
+        diagnostic(
+          "unknown_theatron_field",
+          `Unknown required bone field ${key}`,
+          `${sourcePath}#/outliner`,
+          id,
+          "rig-v1.owned-fields",
+        ),
+      );
+  if (groups.has(id))
+    diagnostics.push(
+      diagnostic(
+        "bone_id_duplicate",
+        `Duplicate bone id ${id}`,
+        `${sourcePath}#/outliner`,
+        id,
+        "theatron-humanoid-v1.unique-bone-id",
+      ),
+    );
+  else groups.set(id, { value: candidate, parent });
+  for (const child of Array.isArray(candidate.children) ? candidate.children : [])
+    visitOutlinerChild(scan, child, id, ancestors);
+}
+
+function visitOutlinerChild(scan: OutlinerScan, child: unknown, id: string, ancestors: readonly string[]): void {
+  if (typeof child !== "string") {
+    visitOutlinerGroup(scan, child, id, [...ancestors, id]);
+    return;
+  }
+  const { sourcePath, diagnostics, referencedCubeIds } = scan;
+  if (referencedCubeIds.has(child))
+    diagnostics.push(
+      diagnostic(
+        "cube_reference_duplicate",
+        `Cube ${child} is assigned to more than one bone`,
+        `${sourcePath}#/outliner`,
+        id,
+        "rig-v1.single-bone-geometry",
+      ),
+    );
+  referencedCubeIds.add(child);
+}
+
+function scanOutliner(model: Record<string, unknown>, sourcePath: string, diagnostics: GestureBundleDiagnostic[]) {
+  const scan: OutlinerScan = { sourcePath, diagnostics, groups: new Map(), referencedCubeIds: new Set() };
   const outliner = Array.isArray(model.outliner) ? model.outliner : [];
-  const visit = (
-    candidate: unknown,
-    parent: string | null,
-    ancestors: readonly string[],
-  ): void => {
-    if (!isRecord(candidate)) return;
-    const owned = isRecord(candidate.theatron) ? candidate.theatron : null;
-    const id = owned && typeof owned.boneId === "string" ? owned.boneId : null;
-    if (id === null) {
-      diagnostics.push(
-        diagnostic(
-          "bone_id_missing",
-          "Group requires theatron.boneId",
-          `${sourcePath}#/outliner`,
-          undefined,
-          "theatron-humanoid-v1.bone-id",
-        ),
-      );
-      return;
-    }
-    if (ancestors.includes(id))
-      diagnostics.push(
-        diagnostic(
-          "hierarchy_cycle",
-          `Bone ${id} occurs beneath itself`,
-          `${sourcePath}#/outliner`,
-          id,
-          "theatron-humanoid-v1.acyclic-hierarchy",
-        ),
-      );
-    for (const key of Object.keys(owned!))
-      if (key !== "boneId")
-        diagnostics.push(
-          diagnostic(
-            "unknown_theatron_field",
-            `Unknown required bone field ${key}`,
-            `${sourcePath}#/outliner`,
-            id,
-            "rig-v1.owned-fields",
-          ),
-        );
-    if (groups.has(id))
-      diagnostics.push(
-        diagnostic(
-          "bone_id_duplicate",
-          `Duplicate bone id ${id}`,
-          `${sourcePath}#/outliner`,
-          id,
-          "theatron-humanoid-v1.unique-bone-id",
-        ),
-      );
-    else groups.set(id, { value: candidate, parent });
-    for (const child of Array.isArray(candidate.children)
-      ? candidate.children
-      : []) {
-      if (typeof child === "string") {
-        if (referencedCubeIds.has(child))
-          diagnostics.push(
-            diagnostic(
-              "cube_reference_duplicate",
-              `Cube ${child} is assigned to more than one bone`,
-              `${sourcePath}#/outliner`,
-              id,
-              "rig-v1.single-bone-geometry",
-            ),
-          );
-        referencedCubeIds.add(child);
-      } else {
-        visit(child, id, [...ancestors, id]);
-      }
-    }
-  };
-  for (const root of outliner) visit(root, null, []);
-  if (groups.size > 32)
+  for (const root of outliner) visitOutlinerGroup(scan, root, null, []);
+  if (scan.groups.size > 32)
     diagnostics.push(
       diagnostic(
         "bone_limit",
@@ -270,10 +242,16 @@ function compileModel(
         "rig-v1.max-bones",
       ),
     );
+  return scan;
+}
 
-  const elements = Array.isArray(model.elements)
-    ? model.elements.filter(isRecord)
-    : [];
+function collectCubes(
+  model: Record<string, unknown>,
+  referencedCubeIds: ReadonlySet<string>,
+  sourcePath: string,
+  diagnostics: GestureBundleDiagnostic[],
+): Map<string, Record<string, unknown>> {
+  const elements = Array.isArray(model.elements) ? model.elements.filter(isRecord) : [];
   if (elements.length > 64)
     diagnostics.push(
       diagnostic(
@@ -332,11 +310,126 @@ function compileModel(
           "rig-v1.geometry-closure",
         ),
       );
+  return cubes;
+}
+
+function bindPoseChecks(
+  contract: (typeof BONES)[number],
+  group: OutlinerGroup,
+  sourcePath: string,
+  diagnostics: GestureBundleDiagnostic[],
+): void {
+  if (group.parent !== contract.parent)
+    diagnostics.push(
+      diagnostic(
+        "hierarchy_unsupported",
+        `Bone ${contract.id} must be parented to ${contract.parent ?? "the root"}`,
+        `${sourcePath}#/outliner`,
+        contract.id,
+        "theatron-humanoid-v1.hierarchy",
+      ),
+    );
+  const pivot = vec3(group.value.origin);
+  if (pivot === null || !sameVec(pivot, contract.pivot))
+    diagnostics.push(
+      diagnostic(
+        "pivot_modified",
+        `Bone ${contract.id} must retain pivot [${contract.pivot.join(", ")}]`,
+        `${sourcePath}#/outliner`,
+        contract.id,
+        "theatron-humanoid-v1.pivot",
+      ),
+    );
+  const rotation = vec3(group.value.rotation);
+  if (rotation === null || !sameVec(rotation, [0, 0, 0]))
+    diagnostics.push(
+      diagnostic(
+        "bind_rotation_unsupported",
+        `Bone ${contract.id} bind rotation must be zero`,
+        `${sourcePath}#/outliner`,
+        contract.id,
+        "rig-v1.bind-transform",
+      ),
+    );
+}
+
+function boneIndex(indexById: ReadonlyMap<string, number>, id: string): number {
+  const index = indexById.get(id);
+  if (index === undefined) throw new Error(`Unknown RigV1 bone ${id}`);
+  return index;
+}
+
+function compileBone(
+  contract: (typeof BONES)[number],
+  index: number,
+  group: OutlinerGroup,
+  cubes: ReadonlyMap<string, Record<string, unknown>>,
+  indexById: ReadonlyMap<string, number>,
+  sourcePath: string,
+  diagnostics: GestureBundleDiagnostic[],
+): RigV1Bone {
+  bindPoseChecks(contract, group, sourcePath, diagnostics);
+  const childIds = (Array.isArray(group.value.children) ? group.value.children : []).filter(
+    (child): child is string => typeof child === "string",
+  );
+  const boneCubes = childIds
+    .map((id) => cubes.get(id))
+    .filter((cube): cube is Record<string, unknown> => cube !== undefined);
+  if (boneCubes.length === 0)
+    diagnostics.push(
+      diagnostic(
+        "geometry_missing",
+        `Bone ${contract.id} requires geometry`,
+        `${sourcePath}#/elements`,
+        contract.id,
+        "theatron-humanoid-v1.geometry",
+      ),
+    );
+  const bounds = boundsFor(contract, boneCubes, sourcePath, diagnostics);
+  const parentIndex = contract.parent === null ? -1 : boneIndex(indexById, contract.parent);
+  const parent = contract.parent === null ? null : BONES[parentIndex];
+  return {
+    index,
+    id: contract.id,
+    parentIndex,
+    subtreeEndIndex: contract.subtreeEndIndex,
+    bind: {
+      translation: scaleVec(subtract(contract.pivot, parent?.pivot ?? [0, 0, 0]), 1 / 16),
+      rotation: [0, 0, 0, 1],
+      scale: [1, 1, 1],
+    },
+    bounds,
+    geometrySlot: contract.id,
+    materialSlot: "skin",
+  };
+}
+
+function compileModel(
+  model: unknown,
+  sourcePath: string,
+): { rig: RigV1 | null; diagnostics: GestureBundleDiagnostic[] } {
+  const diagnostics: GestureBundleDiagnostic[] = [];
+  if (!isRecord(model))
+    return {
+      rig: null,
+      diagnostics: [diagnostic("rig_source_invalid", "Model root must be an object", sourcePath)],
+    };
+  const metadata = isRecord(model.meta) && isRecord(model.meta.theatron) ? model.meta.theatron : null;
+  if (metadata === null)
+    return {
+      rig: null,
+      diagnostics: [
+        diagnostic("profile_missing", "Theatron profile metadata is required", `${sourcePath}#/meta/theatron`),
+      ],
+    };
+  validateMetadata(metadata, sourcePath, diagnostics);
+
+  const { groups, referencedCubeIds } = scanOutliner(model, sourcePath, diagnostics);
+  const cubes = collectCubes(model, referencedCubeIds, sourcePath, diagnostics);
   const indexById = new Map(BONES.map((bone, index) => [bone.id, index]));
   const compiledBones: RigV1Bone[] = [];
 
-  for (let index = 0; index < BONES.length; index += 1) {
-    const contract = BONES[index]!;
+  for (const [index, contract] of BONES.entries()) {
     const group = groups.get(contract.id);
     if (!group) {
       diagnostics.push(
@@ -350,75 +443,7 @@ function compileModel(
       );
       continue;
     }
-    if (group.parent !== contract.parent)
-      diagnostics.push(
-        diagnostic(
-          "hierarchy_unsupported",
-          `Bone ${contract.id} must be parented to ${contract.parent ?? "the root"}`,
-          `${sourcePath}#/outliner`,
-          contract.id,
-          "theatron-humanoid-v1.hierarchy",
-        ),
-      );
-    const pivot = vec3(group.value.origin);
-    if (pivot === null || !sameVec(pivot, contract.pivot))
-      diagnostics.push(
-        diagnostic(
-          "pivot_modified",
-          `Bone ${contract.id} must retain pivot [${contract.pivot.join(", ")}]`,
-          `${sourcePath}#/outliner`,
-          contract.id,
-          "theatron-humanoid-v1.pivot",
-        ),
-      );
-    const rotation = vec3(group.value.rotation);
-    if (rotation === null || !sameVec(rotation, [0, 0, 0]))
-      diagnostics.push(
-        diagnostic(
-          "bind_rotation_unsupported",
-          `Bone ${contract.id} bind rotation must be zero`,
-          `${sourcePath}#/outliner`,
-          contract.id,
-          "rig-v1.bind-transform",
-        ),
-      );
-    const childIds = (
-      Array.isArray(group.value.children) ? group.value.children : []
-    ).filter((child): child is string => typeof child === "string");
-    const boneCubes = childIds
-      .map((id) => cubes.get(id))
-      .filter((cube): cube is Record<string, unknown> => cube !== undefined);
-    if (boneCubes.length === 0)
-      diagnostics.push(
-        diagnostic(
-          "geometry_missing",
-          `Bone ${contract.id} requires geometry`,
-          `${sourcePath}#/elements`,
-          contract.id,
-          "theatron-humanoid-v1.geometry",
-        ),
-      );
-    const bounds = boundsFor(contract, boneCubes, sourcePath, diagnostics);
-    const parent =
-      contract.parent === null ? null : BONES[indexById.get(contract.parent)!]!;
-    compiledBones.push({
-      index,
-      id: contract.id,
-      parentIndex:
-        contract.parent === null ? -1 : indexById.get(contract.parent)!,
-      subtreeEndIndex: contract.subtreeEndIndex,
-      bind: {
-        translation: scaleVec(
-          subtract(contract.pivot, parent?.pivot ?? [0, 0, 0]),
-          1 / 16,
-        ),
-        rotation: [0, 0, 0, 1],
-        scale: [1, 1, 1],
-      },
-      bounds,
-      geometrySlot: contract.id,
-      materialSlot: "skin",
-    });
+    compiledBones.push(compileBone(contract, index, group, cubes, indexById, sourcePath, diagnostics));
   }
   for (const id of groups.keys())
     if (!indexById.has(id))
@@ -432,10 +457,7 @@ function compileModel(
         ),
       );
   if (compiledBones.length !== BONES.length) return { rig: null, diagnostics };
-  const semanticSource: Omit<
-    RigV1,
-    "schemaVersion" | "compilerVersion" | "sourceSha256"
-  > = {
+  const semanticSource: Omit<RigV1, "schemaVersion" | "compilerVersion" | "sourceSha256"> = {
     profile: "theatron-humanoid-v1",
     coordinateSystem: { handedness: "right", up: "+y", forward: "+z" },
     bones: compiledBones,
@@ -520,14 +542,8 @@ function validateMetadata(
         "theatron-humanoid-v1.material-slots",
       ),
     );
-  const requiredGeometry = [
-    ...BONES.map((bone) => bone.id),
-    "cloak",
-    "accessory_head",
-  ];
-  if (
-    JSON.stringify(metadata.geometrySlots) !== JSON.stringify(requiredGeometry)
-  )
+  const requiredGeometry = [...BONES.map((bone) => bone.id), "cloak", "accessory_head"];
+  if (JSON.stringify(metadata.geometrySlots) !== JSON.stringify(requiredGeometry))
     diagnostics.push(
       diagnostic(
         "geometry_slots_unsupported",
@@ -537,10 +553,7 @@ function validateMetadata(
         "theatron-humanoid-v1.geometry-slots",
       ),
     );
-  if (
-    JSON.stringify(metadata.allowedInterpolations) !==
-    JSON.stringify(["linear"])
-  )
+  if (JSON.stringify(metadata.allowedInterpolations) !== JSON.stringify(["linear"]))
     diagnostics.push(
       diagnostic(
         "interpolations_unsupported",
@@ -550,10 +563,7 @@ function validateMetadata(
         "clip-v1.interpolation",
       ),
     );
-  if (
-    JSON.stringify(metadata.markerTypes) !==
-    JSON.stringify(["sound", "particle"])
-  )
+  if (JSON.stringify(metadata.markerTypes) !== JSON.stringify(["sound", "particle"]))
     diagnostics.push(
       diagnostic(
         "marker_types_unsupported",
@@ -563,9 +573,7 @@ function validateMetadata(
         "clip-v1.marker-types",
       ),
     );
-  const required = Array.isArray(metadata.requiredFeatures)
-    ? metadata.requiredFeatures
-    : [];
+  const required = Array.isArray(metadata.requiredFeatures) ? metadata.requiredFeatures : [];
   if (!required.includes("rig-v1"))
     diagnostics.push(
       diagnostic(
@@ -587,9 +595,7 @@ function validateMetadata(
           "rig-v1.required-features",
         ),
       );
-  const optional = Array.isArray(metadata.optionalFeatures)
-    ? metadata.optionalFeatures
-    : [];
+  const optional = Array.isArray(metadata.optionalFeatures) ? metadata.optionalFeatures : [];
   for (const feature of optional)
     diagnostics.push(
       diagnostic(
@@ -661,11 +667,7 @@ function boundsFor(
       );
     const from = vec3(cube.from);
     const to = vec3(cube.to);
-    if (
-      from === null ||
-      to === null ||
-      from.some((value, axis) => value > to[axis]!)
-    ) {
+    if (from === null || to === null || from.some((value, axis) => value > (to[axis] ?? Number.NaN))) {
       diagnostics.push(
         diagnostic(
           "geometry_bounds_invalid",
@@ -677,8 +679,8 @@ function boundsFor(
       );
       continue;
     }
-    min = min.map((value, axis) => Math.min(value, from[axis]!)) as Vec3;
-    max = max.map((value, axis) => Math.max(value, to[axis]!)) as Vec3;
+    min = min.map((value, axis) => Math.min(value, from[axis] ?? Number.NaN)) as Vec3;
+    max = max.map((value, axis) => Math.max(value, to[axis] ?? Number.NaN)) as Vec3;
   }
   if (!Number.isFinite(min[0])) return { min: [0, 0, 0], max: [0, 0, 0] };
   return {
@@ -708,7 +710,7 @@ export function decodeRigV1(bytes: Uint8Array): RigV1 {
     if (
       !isRecord(bone) ||
       bone.index !== index ||
-      bone.id !== BONES[index]!.id ||
+      bone.id !== BONES[index]?.id ||
       !Number.isInteger(bone.parentIndex) ||
       !isRecord(bone.bind) ||
       vec3(bone.bind.translation) === null ||
@@ -739,19 +741,13 @@ function diagnostic(
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
-function recordEquals(
-  value: unknown,
-  expected: Record<string, unknown>,
-): boolean {
+function recordEquals(value: unknown, expected: Record<string, unknown>): boolean {
   if (!isRecord(value)) return false;
-  const keys = Object.keys(value).sort();
-  const expectedKeys = Object.keys(expected).sort();
+  const keys = Object.keys(value).sort(compareCodeUnits);
+  const expectedKeys = Object.keys(expected).sort(compareCodeUnits);
   return (
     keys.length === expectedKeys.length &&
-    keys.every(
-      (key, index) =>
-        key === expectedKeys[index] && value[key] === expected[key],
-    )
+    keys.every((key, index) => key === expectedKeys[index] && value[key] === expected[key])
   );
 }
 function vec3(value: unknown): Vec3 | null {
@@ -770,21 +766,17 @@ function subtract(left: Vec3, right: Vec3): Vec3 {
 function scaleVec(value: Vec3, scale: number): Vec3 {
   return [value[0] * scale, value[1] * scale, value[2] * scale];
 }
-/** Sorts object keys recursively, so equal artifacts always encode to the same bytes. */
 export function canonicalize(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonicalize);
   if (isRecord(value))
     return Object.fromEntries(
       Object.entries(value)
-        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .sort(([a], [b]) => compareText(a, b))
         .map(([key, child]) => [key, canonicalize(child)]),
     );
   return value;
 }
-function compareDiagnostics(
-  left: GestureBundleDiagnostic,
-  right: GestureBundleDiagnostic,
-): number {
+function compareDiagnostics(left: GestureBundleDiagnostic, right: GestureBundleDiagnostic): number {
   return (
     compareText(left.path ?? "", right.path ?? "") ||
     compareText(left.code, right.code) ||
@@ -792,5 +784,6 @@ function compareDiagnostics(
   );
 }
 function compareText(left: string, right: string): number {
-  return left < right ? -1 : left > right ? 1 : 0;
+  if (left < right) return -1;
+  return left > right ? 1 : 0;
 }

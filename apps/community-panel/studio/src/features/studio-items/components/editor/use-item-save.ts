@@ -3,18 +3,64 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { officialCopyUpdateInput } from "@/features/studio-items/components/official-copy-editor";
 import { useServerSave } from "@/components/navigation/server-save-guard";
-import { useCreateCustomItem, useImportCustomItems, useUpdateCustomItem } from "@/features/studio-items/api/custom-items";
+import {
+  useCreateCustomItem,
+  useImportCustomItems,
+  useUpdateCustomItem,
+} from "@/features/studio-items/api/custom-items";
 import { useUploadAuthoringAsset } from "@/features/authoring-kernel/public";
 import type { ItemEditorInitial } from "./item-editor-initial";
+import {
+  buildCreateInput,
+  buildUpdateInput,
+  uploadItemAssets,
+  type SavePreflight,
+  type UploadedAssets,
+  type UploadOnce,
+} from "./item-save-input";
 import type { ItemEditorState } from "./use-item-editor-state";
 
+type ImportItems = ReturnType<typeof useImportCustomItems>["mutateAsync"];
+
+async function importZipItem(
+  state: ItemEditorState,
+  serverId: string,
+  preflight: SavePreflight,
+  assets: UploadedAssets,
+  uploadOnce: UploadOnce,
+  importItems: ImportItems,
+) {
+  const { zipImport, zipModelId, zipOperationId, uploads, t } = state;
+  await mapWithConcurrency(
+    zipImport.files.map(({ file }) => file),
+    4,
+    uploadOnce,
+  );
+  const importedModelId = zipModelId ?? zipImport.models[0]?.id;
+  if (!importedModelId) throw new Error(t("errors.noZipModel"));
+  const { modelHash } = assets;
+  if (!modelHash) throw new Error(t("errors.zipFailed"));
+  const response = await importItems({
+    operationId: zipOperationId,
+    sourceFiles: zipImport.files.map(({ path, file }) => {
+      const assetHash = uploads.current.get(file);
+      if (!assetHash) throw new Error(t("errors.zipFailed"));
+      return { path, assetHash };
+    }),
+    models: [
+      {
+        modelId: importedModelId,
+        item: { ...buildCreateInput(state, serverId, preflight, assets), modelHash },
+      },
+    ],
+  });
+  const result = response.results[0];
+  if (!result || result.status === "failed") throw new Error(result?.error ?? t("errors.zipFailed"));
+}
+
 export function useItemSave(serverId: string, initial: ItemEditorInitial | undefined, state: ItemEditorState) {
-  const {
-    uploads, saved, inFlight, valid, mechanics, crafting, t, setSaving, setError,
-    textureAssignments, existingTextureHash, model, modelRemoved, existingModelHash, maxStackSize, name,
-    nameStyle, description, material, locked, zipMode, zipImport, zipModelId, zipOperationId, setSaved, base,
-    dirty, busy, gameplayStep,
-  } = state;
+  const { uploads, saved, inFlight, valid, mechanics, crafting, t, setSaving, setError, setSaved } = state;
+  const { base, dirty, busy, gameplayStep, locked, zipMode, model } = state;
   const isEditing = !!initial;
   const router = useRouter();
   const create = useCreateCustomItem();
@@ -30,6 +76,20 @@ export function useItemSave(serverId: string, initial: ItemEditorInitial | undef
     return asset.hash;
   }
 
+  async function submit(preflight: SavePreflight, assets: UploadedAssets) {
+    if (initial) {
+      const full = buildUpdateInput(state, initial, serverId, preflight, assets);
+      await update.mutateAsync({ id: initial.id, input: locked ? officialCopyUpdateInput(full) : full });
+    } else if (zipMode && model) {
+      await importZipItem(state, serverId, preflight, assets, uploadOnce, importItems.mutateAsync);
+    } else {
+      await create.mutateAsync({
+        ...buildCreateInput(state, serverId, preflight, assets),
+        ...(assets.modelHash ? { modelHash: assets.modelHash } : {}),
+      });
+    }
+  }
+
   async function save(returnToCatalog = false) {
     if (saved) return;
     if (inFlight.current || !valid || !mechanics.ready || !crafting.ready) {
@@ -41,104 +101,15 @@ export function useItemSave(serverId: string, initial: ItemEditorInitial | undef
     try {
       const presetInput = await mechanics.preflight();
       const recipeInput = await crafting.preflight();
-      const resolvedAssignments = await Promise.all(textureAssignments.map(async ({ reference, hash, file }) => ({
-        reference,
-        textureHash: file ? await uploadOnce(file) : hash!,
-      })));
-      const textureHashes = resolvedAssignments.map(({ textureHash }) => textureHash);
-      const textureHash = textureHashes[0] ?? existingTextureHash;
-      if (!textureHash) throw new Error(t("errors.uploadPng"));
-      const modelHash = model
-        ? await uploadOnce(model.file)
-        : modelRemoved
-          ? null
-          : existingModelHash;
-      if (isEditing && initial) {
-        const full = {
-            ...presetInput,
-            ...recipeInput,
-            presetServerId: serverId,
-            recipeServerId: serverId,
-            expectedLockVersion: initial.lockVersion,
-            ...(maxStackSize !== initial.maxStackSize ? { maxStackSize } : {}),
-            name: name.trim(),
-            nameStyle: nameStyle ?? null,
-            description: description.trim(),
-            material,
-            textureHash,
-            textureHashes,
-            textureAssignments: resolvedAssignments,
-            ...(modelHash === null ? { modelHash: null } : {}),
-            ...(modelHash ? { modelHash } : {}),
-        };
-        await update.mutateAsync({ id: initial.id, input: locked ? officialCopyUpdateInput(full) : full });
-      } else if (zipMode && model) {
-        await mapWithConcurrency(
-          zipImport.files.map(({ file }) => file),
-          4,
-          uploadOnce,
-        );
-        const importedModelId = zipModelId ?? zipImport.models[0]?.id;
-        if (!importedModelId) throw new Error(t("errors.noZipModel"));
-        const response = await importItems.mutateAsync({
-          operationId: zipOperationId,
-          sourceFiles: zipImport.files.map(({ path, file }) => ({
-            path,
-            assetHash: uploads.current.get(file)!,
-          })),
-          models: [{
-            modelId: importedModelId,
-            item: {
-              ...presetInput,
-              ...recipeInput,
-              serverId,
-              maxStackSize,
-              name: name.trim(),
-              nameStyle,
-              description: description.trim(),
-              material,
-              textureHash,
-              textureHashes,
-              textureAssignments: resolvedAssignments,
-              modelHash: modelHash!,
-            },
-          }],
-        });
-        const result = response.results[0];
-        if (!result || result.status === "failed")
-          throw new Error(result?.error ?? t("errors.zipFailed"));
-      } else {
-        await create.mutateAsync({
-          ...presetInput,
-          ...recipeInput,
-          serverId,
-          maxStackSize,
-          name: name.trim(),
-          nameStyle,
-          description: description.trim(),
-          material,
-          textureHash,
-          textureHashes,
-          textureAssignments: resolvedAssignments,
-          ...(modelHash ? { modelHash } : {}),
-        });
-      }
+      const assets = await uploadItemAssets(state, uploadOnce);
+      await submit({ presetInput, recipeInput }, assets);
       setSaved(true);
-      toast.success(
-        isEditing
-          ? t("toastSaved")
-          : t("toastCreated"),
-      );
+      toast.success(isEditing ? t("toastSaved") : t("toastCreated"));
       if (returnToCatalog && !isEditing) router.push(base);
     } catch (cause) {
       await Promise.all([mechanics.markConflict(cause), crafting.markConflict()]);
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : isEditing
-            ? t("errors.saveFailed")
-            : t("errors.createFailed"),
-      );
+      const fallback = isEditing ? t("errors.saveFailed") : t("errors.createFailed");
+      setError(cause instanceof Error ? cause.message : fallback);
       if (!returnToCatalog) throw cause;
     } finally {
       inFlight.current = false;

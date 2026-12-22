@@ -4,7 +4,6 @@ const STORE_URL_PATH = /^\/(?!\/)[^\\\0\s]*$/;
 
 /** The longest path, in UTF-16 code units, a manifest may name. */
 export const MANIFEST_PATH_MAX = 512;
-/** The longest file address a manifest may carry. */
 export const MANIFEST_URL_MAX = 2048;
 
 /**
@@ -18,7 +17,7 @@ export function isManifestPath(path: unknown): path is string {
     path.length <= MANIFEST_PATH_MAX &&
     !FORBIDDEN_CHARACTERS.test(path) &&
     !path.startsWith("/") &&
-    path.split("/").every(part => part !== "" && part !== "." && part !== ".." && !WINDOWS_RESERVED.test(part))
+    path.split("/").every((part) => part !== "" && part !== "." && part !== ".." && !WINDOWS_RESERVED.test(part))
   );
 }
 
@@ -32,5 +31,5 @@ export function isStoreUrlPath(url: unknown): url is string {
 
 /** No two paths may differ only by case, so a manifest installs the same on every filesystem. */
 export function hasUniquePaths(files: readonly { path: string }[]): boolean {
-  return new Set(files.map(file => file.path.toLowerCase())).size === files.length;
+  return new Set(files.map((file) => file.path.toLowerCase())).size === files.length;
 }

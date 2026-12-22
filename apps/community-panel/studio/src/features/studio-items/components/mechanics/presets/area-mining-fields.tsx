@@ -1,13 +1,21 @@
-import { ITEM_MECHANIC_FAMILIES, itemMechanicMaximumAdditionalBlocks, type ItemMechanicPreset } from "@apeyron-engineering/shared-types";
+import {
+  ITEM_MECHANIC_FAMILIES,
+  itemMechanicMaximumAdditionalBlocks,
+  type ItemMechanicPreset,
+} from "@apeyron-engineering/shared-types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { type MechanicSelection } from "@/features/studio-items/components/mechanics/use-mechanic-selection";
 import { Numeric } from "@/features/studio-items/components/mechanics/mechanic-fields";
 
-export function AreaMiningFields({ active, disabled, selection }: {
+export function AreaMiningFields({
+  active,
+  disabled,
+  selection,
+}: Readonly<{
   active: Extract<ItemMechanicPreset, { type: "area-mining" }>;
   disabled: boolean;
   selection: Pick<MechanicSelection, "t" | "update" | "number">;
-}) {
+}>) {
   const { t, update, number } = selection;
 
   return (
@@ -30,21 +38,14 @@ export function AreaMiningFields({ active, disabled, selection }: {
           onChange={(depth) => update({ ...active, depth })}
         />
         <div className="sm:col-span-2 xl:col-span-1">
-          <p
-            id="mechanic-family-label"
-            className="mb-2 text-xs font-medium"
-          >
+          <p id="mechanic-family-label" className="mb-2 text-xs font-medium">
             {t("form.blockType")}
           </p>
           <Select
             disabled={disabled}
             value={active.family}
             onValueChange={(family) => {
-              if (
-                ITEM_MECHANIC_FAMILIES.includes(
-                  family as typeof active.family,
-                )
-              )
+              if (ITEM_MECHANIC_FAMILIES.includes(family as typeof active.family))
                 update({
                   ...active,
                   family: family as typeof active.family,
@@ -70,12 +71,7 @@ export function AreaMiningFields({ active, disabled, selection }: {
 
       <p className="text-xs text-muted-foreground">
         {t("form.miningNote", {
-          count: number(
-            itemMechanicMaximumAdditionalBlocks(
-              active.radius,
-              active.depth,
-            ),
-          ),
+          count: number(itemMechanicMaximumAdditionalBlocks(active.radius, active.depth)),
         })}
       </p>
     </>

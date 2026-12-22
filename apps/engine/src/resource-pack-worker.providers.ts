@@ -1,15 +1,5 @@
-import { AcquiredDeploymentRepository } from "./AUTHORING_MODULE/database/repositories/acquired-deployment.repository.ts";
-import { ResourcePackArtifactRepository } from "./AUTHORING_MODULE/database/repositories/resource-pack-artifact.repository.ts";
-import { BedrockPackArtifactRepository } from "./AUTHORING_MODULE/database/repositories/bedrock-pack-artifact.repository.ts";
-import { ResourcePackBuildRepository } from "./AUTHORING_MODULE/database/repositories/resource-pack-build.repository.ts";
-import { TenantContextService } from "./TENANCY_MODULE/context/tenant-context.service.ts";
-import { workerProviders } from "./RESOURCE_PACK_MODULE/worker.providers.ts";
+import { resourcePackLedgerProviders } from "engine/modules/authoring/resource-pack-ledger.providers.ts";
+import { TenantContextService } from "engine/modules/tenancy/context/tenant-context.service.ts";
+import { workerProviders } from "engine/modules/resource-pack/worker.providers.ts";
 
-export const resourcePackWorkerProviders = [
-  TenantContextService,
-  ResourcePackBuildRepository,
-  ResourcePackArtifactRepository,
-  BedrockPackArtifactRepository,
-  AcquiredDeploymentRepository,
-  ...workerProviders,
-];
+export const resourcePackWorkerProviders = [TenantContextService, ...resourcePackLedgerProviders, ...workerProviders];

@@ -8,26 +8,27 @@ import { useSound } from "@/components/ui/sound";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useProfile } from "@/api/profile";
 import type { SidebarSlots } from "./sidebar-slots";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useAuthorization } from "@/components/auth/authorization";
 import { useAuthoringNavigation } from "@/hooks/use-authoring-navigation";
 
-/**
- * The avatar is the account menu's trigger: account settings, the sound toggle and sign out live
- * here, so the rail keeps only navigation and the workspace's own controls. Support mode keeps the
- * avatar without the person-bound "Account settings" row, but still offers sound and sign out.
- */
 export function RailAccountMenu({
   user,
   accountHref = "/workspace/account",
   badgeTitle,
   badge,
-}: {
-  badge?: SidebarSlots["badge"];
+}: Readonly<{
+  badge?: NonNullable<SidebarSlots["badge"]>;
   user: AuthUser | null;
   accountHref?: string;
   badgeTitle?: string;
-}) {
+}>) {
   const t = useTranslations("DashboardSidebar");
   const navigation = useAuthoringNavigation();
   const { logout } = useAuth();
@@ -97,7 +98,6 @@ export function RailAccountMenu({
 
         {supported && (
           <DropdownMenuItem
-            // Keep the menu open so the toggled state is visible before it closes.
             onSelect={(event) => {
               event.preventDefault();
               setEnabled(!enabled);

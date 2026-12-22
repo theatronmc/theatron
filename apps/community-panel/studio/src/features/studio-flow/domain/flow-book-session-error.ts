@@ -8,7 +8,6 @@ export type FlowBookErrorCode =
   | "destinationHasChanges"
   | "invalidMove";
 
-/** Carries a translation code and an English message for logs. */
 export class FlowBookSessionError extends Error {
   constructor(
     readonly code: FlowBookErrorCode,
@@ -23,5 +22,7 @@ export class FlowBookSessionError extends Error {
 export function describeBlockingReferences(
   references: readonly { sourcePageLabel: string; sourceNodeLabel: string; configKey: string }[],
 ): string {
-  return references.map((reference) => `${reference.sourcePageLabel} / ${reference.sourceNodeLabel} (${reference.configKey})`).join("; ");
+  return references
+    .map((reference) => `${reference.sourcePageLabel} / ${reference.sourceNodeLabel} (${reference.configKey})`)
+    .join("; ");
 }

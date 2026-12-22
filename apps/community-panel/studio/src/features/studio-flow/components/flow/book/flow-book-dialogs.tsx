@@ -1,12 +1,24 @@
 import { useTranslations } from "next-intl";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import type { FlowBookWorkspaceProps, FlowBookState } from "@/features/studio-flow/components/flow/book/flow-book-workspace-props";
+import type {
+  FlowBookWorkspaceProps,
+  FlowBookState,
+} from "@/features/studio-flow/components/flow/book/flow-book-workspace-props";
 import type { useFlowBookNavigation } from "@/features/studio-flow/components/flow/book/use-flow-book-navigation";
 import type { useFlowBookOrganization } from "@/features/studio-flow/components/flow/book/use-flow-book-organization";
 
 export function FlowBookDialogs({
-  session, onSelectPage, onDiscardCurrentPage, state, reloadLatest, discardLocalOpen, setDiscardLocalOpen,
-  chapterDelete, setChapterDelete, navigation, organization,
+  session,
+  onSelectPage,
+  onDiscardCurrentPage,
+  state,
+  reloadLatest,
+  discardLocalOpen,
+  setDiscardLocalOpen,
+  chapterDelete,
+  setChapterDelete,
+  navigation,
+  organization,
 }: Pick<FlowBookWorkspaceProps, "session" | "onSelectPage" | "onDiscardCurrentPage"> & {
   state: FlowBookState;
   reloadLatest: () => void | Promise<void>;
@@ -49,8 +61,7 @@ export function FlowBookDialogs({
                 label: t("discard.keepDraft"),
                 onClick: async () => {
                   if (!pendingPageId) return;
-                  if (onSelectPage)
-                    await navigate(pendingPageId, pendingNodeId);
+                  if (onSelectPage) await navigate(pendingPageId, pendingNodeId);
                   else await session.openPage(pendingPageId);
                 },
               }
@@ -68,17 +79,24 @@ export function FlowBookDialogs({
       />
       <ConfirmDialog
         open={chapterDelete !== null}
-        onOpenChange={(open) => { if (!open) setChapterDelete(null); }}
+        onOpenChange={(open) => {
+          if (!open) setChapterDelete(null);
+        }}
         title={t("deleteChapter.title")}
-        description={chapterDelete ? t("deleteChapter.description", {
-          name: state.book?.chapters.find((entry) => entry.id === chapterDelete)?.label ?? "",
-          count: state.book?.pages.filter((entry) => entry.chapterId === chapterDelete).length ?? 0,
-        }) : undefined}
+        description={
+          chapterDelete
+            ? t("deleteChapter.description", {
+                name: state.book?.chapters.find((entry) => entry.id === chapterDelete)?.label ?? "",
+                count: state.book?.pages.filter((entry) => entry.chapterId === chapterDelete).length ?? 0,
+              })
+            : undefined
+        }
         confirmLabel={t("deleteChapter.confirm")}
         onConfirm={async () => {
-          if (chapterDelete) await runOrganizationMutation(() => {
-            session.confirmDeleteChapter(chapterDelete);
-          });
+          if (chapterDelete)
+            await runOrganizationMutation(() => {
+              session.confirmDeleteChapter(chapterDelete);
+            });
         }}
       />
       <ConfirmDialog
@@ -87,11 +105,7 @@ export function FlowBookDialogs({
           if (!open) setPageDelete(null);
         }}
         title={t("deletePage.title")}
-        description={
-          pageDelete
-            ? t("deletePage.description", { count: pageDelete.nodeCount })
-            : undefined
-        }
+        description={pageDelete ? t("deletePage.description", { count: pageDelete.nodeCount }) : undefined}
         confirmLabel={t("deletePage.confirm")}
         onConfirm={() => {
           if (pageDelete)

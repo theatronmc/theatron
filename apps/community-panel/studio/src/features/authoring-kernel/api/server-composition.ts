@@ -29,8 +29,8 @@ export function useEnsureServerComposition(config?: MutationConfig<typeof ensure
     meta: { silentError: true },
     onSuccess: andThen((composition, serverId) => {
       queryClient.setQueryData(queryKeys.composition.server(serverId), composition);
-      queryClient.invalidateQueries({ queryKey: queryKeys.composition.components(composition.id) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.composition.placements(composition.id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.composition.components(composition.id) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.composition.placements(composition.id) });
     }, onSuccess),
     ...rest,
     mutationFn: (serverId: string) => ensureServerComposition(api, serverId),

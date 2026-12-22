@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import * as THREE from "minecraft-renderer/node_modules/three";
-import { OrbitControls } from "minecraft-renderer/node_modules/three/examples/jsm/controls/OrbitControls.js";
+import * as THREE from "minecraft-renderer-three";
+import { OrbitControls } from "minecraft-renderer-three/examples/jsm/controls/OrbitControls.js";
 import { EntityMesh } from "minecraft-renderer/src/three/entity/EntityMesh";
 import entities from "minecraft-renderer/src/three/entity/entities.json";
 import externalTextures from "minecraft-renderer/src/three/entity/externalTextures.json";
@@ -12,12 +12,18 @@ import { npcEntityTextureOverrides } from "./npc-entity-textures";
 
 export type EntityStageStatus = "loading" | "ready" | "failed" | "unsupported";
 
+const STATUS_MESSAGE_KEY = {
+  loading: "loading",
+  unsupported: "noWebgl",
+  failed: "noModel",
+} as const satisfies Record<Exclude<EntityStageStatus, "ready">, string>;
+
 function entityName(modelKey: NamespacedKey): string {
   return modelKey.replace(/^minecraft:/, "");
 }
 
 export function npcEntityUsesBedrockGeometry(modelKey: NamespacedKey): boolean {
-  return Object.hasOwn(entities as Record<string, unknown>, entityName(modelKey));
+  return Object.hasOwn(entities, entityName(modelKey));
 }
 
 export function npcEntityTextureSource(modelKey: NamespacedKey): string | null {
@@ -58,10 +64,13 @@ function materialsFor(object: RenderableMesh): RenderableMaterial[] {
   return Array.isArray(object.material) ? object.material : [object.material];
 }
 
-export function applyPreviewTexture(root: { traverse: (visit: (object: unknown) => void) => void }, texture: unknown | null) {
+export function applyPreviewTexture(
+  root: { traverse: (visit: (object: unknown) => void) => void },
+  texture: unknown | null,
+) {
   if (!texture) return;
 
-  root.traverse(object => {
+  root.traverse((object) => {
     for (const material of materialsFor(object as RenderableMesh)) {
       material.map = texture;
       material.color?.set(0xffffff);
@@ -93,11 +102,7 @@ export function entityCameraFrameForBounds({
   const width = Math.max(max[0] - min[0], 0.001);
   const height = Math.max(max[1] - min[1], 0.001);
   const depth = Math.max(max[2] - min[2], 0.001);
-  const center: [number, number, number] = [
-    (min[0] + max[0]) / 2,
-    (min[1] + max[1]) / 2,
-    (min[2] + max[2]) / 2,
-  ];
+  const center: [number, number, number] = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2];
   const safeAspect = Math.max(aspect, 0.2);
   const fov = (fovDegrees * Math.PI) / 180;
   const verticalDistance = height / (2 * Math.tan(fov / 2));
@@ -118,8 +123,8 @@ function frameEntity(camera: THREE.PerspectiveCamera, object: THREE.Object3D, co
   const box = new THREE.Box3().setFromObject(object);
   if (box.isEmpty()) return;
   const frame = entityCameraFrameForBounds({
-    min: box.min.toArray() as [number, number, number],
-    max: box.max.toArray() as [number, number, number],
+    min: box.min.toArray(),
+    max: box.max.toArray(),
     fovDegrees: camera.fov,
     aspect: camera.aspect,
   });
@@ -136,11 +141,11 @@ export function NpcEntityStage({
   modelKey,
   rotate = true,
   onStatusChange,
-}: {
+}: Readonly<{
   modelKey: NamespacedKey;
   rotate?: boolean;
   onStatusChange?: (status: EntityStageStatus) => void;
-}) {
+}>) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const entityRef = useRef<THREE.Object3D | null>(null);
@@ -203,8 +208,7 @@ export function NpcEntityStage({
       frameEntity(camera, entity.mesh, controls);
       setStatus("ready");
       statusCb.current?.("ready");
-    } catch (error) {
-      console.error(error);
+    } catch {
       setStatus("failed");
       statusCb.current?.("failed");
     }
@@ -231,7 +235,7 @@ export function NpcEntityStage({
       window.cancelAnimationFrame(frame);
       ro.disconnect();
       controls.dispose();
-      scene.traverse(object => {
+      scene.traverse((object) => {
         const mesh = object as RenderableMesh;
         if (!mesh.isMesh) return;
         mesh.geometry?.dispose?.();
@@ -247,13 +251,7 @@ export function NpcEntityStage({
       <canvas ref={canvasRef} className="block size-full" />
       {status !== "ready" ? (
         <div className="pointer-events-none absolute inset-0 flex items-end justify-center px-4 pb-6">
-          <p className="text-muted-foreground text-center text-[11px]">
-            {status === "loading"
-              ? t("loading")
-              : status === "unsupported"
-                ? t("noWebgl")
-                : t("noModel")}
-          </p>
+          <p className="text-muted-foreground text-center text-[11px]">{t(STATUS_MESSAGE_KEY[status])}</p>
         </div>
       ) : null}
     </div>

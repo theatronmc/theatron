@@ -1,10 +1,12 @@
+import { env } from "@/config/env";
+
 export const dynamic = "force-dynamic";
 
 const forwarded = "x-theatron-discovery-forwarded";
 
 export async function GET(request: Request) {
   if (request.headers.has(forwarded)) return new Response(null, { status: 502 });
-  const origin = process.env.NEXT_PUBLIC_API_URL;
+  const origin = env.API_URL;
   if (!origin) return new Response(null, { status: 404 });
   try {
     const result = await fetch(new URL("/.well-known/theatron-instance", origin), {

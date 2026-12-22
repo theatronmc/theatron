@@ -16,8 +16,10 @@ export const serverPositionsQueryOptions = (api: Api, serverId: string | undefin
     refetchInterval: 2000,
   });
 
-/** Live player presence. An offline server returns an empty list. */
-export function useServerPositions(serverId: string | undefined, config?: QueryConfig<typeof serverPositionsQueryOptions>) {
+export function useServerPositions(
+  serverId: string | undefined,
+  config?: QueryConfig<typeof serverPositionsQueryOptions>,
+) {
   const api = useApi();
   return useQuery({
     ...serverPositionsQueryOptions(api, serverId),
@@ -36,8 +38,10 @@ export const serverNpcPositionsQueryOptions = (api: Api, serverId: string | unde
     refetchInterval: 2000,
   });
 
-/** Live presence for spawned NPCs. An offline server returns an empty list. */
-export function useServerNpcPositions(serverId: string | undefined, config?: QueryConfig<typeof serverNpcPositionsQueryOptions>) {
+export function useServerNpcPositions(
+  serverId: string | undefined,
+  config?: QueryConfig<typeof serverNpcPositionsQueryOptions>,
+) {
   const api = useApi();
   return useQuery({
     ...serverNpcPositionsQueryOptions(api, serverId),

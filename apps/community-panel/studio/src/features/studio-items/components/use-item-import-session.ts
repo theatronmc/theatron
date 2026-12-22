@@ -49,10 +49,13 @@ export function useItemImportSession(serverId: string) {
   const phase = useRef<"idle" | "source" | "import">("idle");
   const sourceGeneration = useRef(0);
   const activeSource = useRef<ImportWork | null>(null);
-  useEffect(() => () => {
-    sourceGeneration.current += 1;
-    activeSource.current?.cancel();
-  }, []);
+  useEffect(
+    () => () => {
+      sourceGeneration.current += 1;
+      activeSource.current?.cancel();
+    },
+    [],
+  );
 
   async function loadSource(mode: "files" | "zip", sourceFiles: File[]) {
     if (phase.current === "import") return;
@@ -68,7 +71,11 @@ export function useItemImportSession(serverId: string) {
       if (generation !== sourceGeneration.current) return;
       setFiles(nextFiles);
       setModels(discovery.models);
-      setSourceFailures(discovery.failures.map((failure) => failure.code ? { ...failure, error: t(`errors.${failure.code}`, failure.params) } : failure));
+      setSourceFailures(
+        discovery.failures.map((failure) =>
+          failure.code ? { ...failure, error: t(`errors.${failure.code}`, failure.params) } : failure,
+        ),
+      );
       if (!discovery.models.length && !discovery.failures.length) setError(t("errors.noModel"));
       setResults([]);
       setOperationId(crypto.randomUUID());
@@ -108,6 +115,12 @@ export function useItemImportSession(serverId: string) {
     }
   }
 
+  function uploadedHash(file: File): string {
+    const hash = uploaded.current.get(file);
+    if (!hash) throw new Error(t("importFailed"));
+    return hash;
+  }
+
   async function runImport(retryOnly = false) {
     if (phase.current !== "idle") return;
     const failed = new Set(results.filter((result) => result.status === "failed").map((result) => result.modelId));
@@ -117,7 +130,13 @@ export function useItemImportSession(serverId: string) {
       setError(t("maxModels", { max: ITEM_IMPORT_LIMITS.selectedModels }));
       return;
     }
-    const ready = chosen.filter((model) => model.textures.every((texture) => texture.selectedPath));
+    const textureFilesByModel = new Map<string, ImportFile[]>();
+    for (const model of chosen) {
+      if (model.textures.length === 0 || !model.textures.every((texture) => texture.selectedPath)) continue;
+      const resolved = resolveTextureFiles(model, files);
+      if (resolved) textureFilesByModel.set(model.id, resolved);
+    }
+    const ready = chosen.filter((model) => textureFilesByModel.has(model.id));
     const unresolved: CustomItemImportModelResult[] = chosen
       .filter((model) => !ready.includes(model))
       .map((model) => ({ modelId: model.id, status: "failed", error: t("assignTextures") }));
@@ -125,32 +144,42 @@ export function useItemImportSession(serverId: string) {
     setBusy(true);
     setError(null);
     try {
-      const filesByModel = new Map(ready.map((model) => [model.id, model.textures.map(({ reference }) => selectedTextureFile(model, reference, files)!)]));
-      await mapWithConcurrency(files.map(({ file }) => file), ITEM_IMPORT_LIMITS.concurrentUploads, uploadOnce);
-      const sourceFiles = files.map(({ path, file }) => ({ path, assetHash: uploaded.current.get(file)! }));
-      const inputs = ready.map((model) => {
-        const textureFiles = filesByModel.get(model.id)!;
-        const textureHashes = textureFiles.map(({ file }) => uploaded.current.get(file)!);
-        return {
-          modelId: model.id,
-          item: {
-            serverId,
-            name: model.name.trim(),
-            material: model.material,
-            textureHash: textureHashes[0]!,
-            textureHashes,
-            textureAssignments: model.textures.map(({ reference }, index) => ({ reference, textureHash: textureHashes[index]! })),
-            modelHash: uploaded.current.get(model.file)!,
+      await mapWithConcurrency(
+        files.map(({ file }) => file),
+        ITEM_IMPORT_LIMITS.concurrentUploads,
+        uploadOnce,
+      );
+      const sourceFiles = files.map(({ path, file }) => ({ path, assetHash: uploadedHash(file) }));
+      const inputs = ready.flatMap((model) => {
+        const textureFiles = textureFilesByModel.get(model.id) ?? [];
+        const textureHashes = textureFiles.map(({ file }) => uploadedHash(file));
+        const [textureHash] = textureHashes;
+        if (!textureHash) return [];
+        return [
+          {
+            modelId: model.id,
+            item: {
+              serverId,
+              name: model.name.trim(),
+              material: model.material,
+              textureHash,
+              textureHashes,
+              textureAssignments: model.textures.flatMap(({ reference }, index) => {
+                const assignedHash = textureHashes[index];
+                return assignedHash ? [{ reference, textureHash: assignedHash }] : [];
+              }),
+              modelHash: uploadedHash(model.file),
+            },
           },
-        };
+        ];
       });
       const response = inputs.length
         ? await mutation.mutateAsync({ operationId, sourceFiles, models: inputs })
         : { operationId, results: [] };
       const next = [...response.results, ...unresolved];
-      setResults((previous) => retryOnly
-        ? [...previous.filter((result) => !failed.has(result.modelId)), ...next]
-        : next);
+      setResults((previous) =>
+        retryOnly ? [...previous.filter((result) => !failed.has(result.modelId)), ...next] : next,
+      );
       const successes = next.filter((result) => result.status !== "failed").length;
       if (successes) toast.success(t("imported", { count: successes }));
     } catch (cause) {
@@ -168,7 +197,7 @@ export function useItemImportSession(serverId: string) {
       return;
     }
     setError(null);
-    setModels((current) => current.map((model) => model.id === modelId ? { ...model, selected: next } : model));
+    setModels((current) => current.map((model) => (model.id === modelId ? { ...model, selected: next } : model)));
   }
 
   return {
@@ -184,40 +213,59 @@ export function useItemImportSession(serverId: string) {
     loadSource,
     runImport,
     toggleModelSelection,
-    resetOperation: () => { setOperationId(crypto.randomUUID()); setResults([]); },
+    resetOperation: () => {
+      setOperationId(crypto.randomUUID());
+      setResults([]);
+    },
   };
 }
 
+function resolveTextureFiles(model: ItemImportModel, files: ImportFile[]): ImportFile[] | null {
+  const resolved: ImportFile[] = [];
+  for (const { reference } of model.textures) {
+    const match = selectedTextureFile(model, reference, files);
+    if (!match) return null;
+    resolved.push(match);
+  }
+  return resolved;
+}
+
 function processImportSource(mode: "files" | "zip", files: File[]): ImportWork {
-  let worker: Worker | null = null;
   let cancel = () => {};
   const promise = new Promise<ImportWorkerResult>((resolve, reject) => {
     let settled = false;
-    worker = new Worker(new URL("./item-import.worker.ts", import.meta.url), { type: "module" });
+    const instance = new Worker(new URL("./item-import.worker.ts", import.meta.url), { type: "module" });
     const id = crypto.randomUUID();
-    worker.onmessage = (event: MessageEvent<
-      | ({ id: string; ok: true } & ImportWorkerResult)
-      | { id: string; ok: false; error: string; issue?: { code: ItemImportCode; params: ItemImportParams } }
-    >) => {
+    instance.onmessage = (
+      event: MessageEvent<
+        | ({ id: string; ok: true } & ImportWorkerResult)
+        | { id: string; ok: false; error: string; issue?: { code: ItemImportCode; params: ItemImportParams } }
+      >,
+    ) => {
       if (event.data.id !== id || settled) return;
       settled = true;
-      worker!.terminate();
+      instance.terminate();
       if (event.data.ok) resolve({ files: event.data.files, discovery: event.data.discovery });
-      else reject(event.data.issue ? new ItemImportError(event.data.issue.code, event.data.issue.params, event.data.error) : new Error(event.data.error));
+      else
+        reject(
+          event.data.issue
+            ? new ItemImportError(event.data.issue.code, event.data.issue.params, event.data.error)
+            : new Error(event.data.error),
+        );
     };
-    worker.onerror = (event) => {
+    instance.onerror = (event) => {
       if (settled) return;
       settled = true;
-      worker!.terminate();
+      instance.terminate();
       reject(new ItemImportError("workerUnavailable", {}, event.message || "Import worker not available."));
     };
     cancel = () => {
       if (settled) return;
       settled = true;
-      worker!.terminate();
+      instance.terminate();
       reject(new ItemImportError("sourceReplaced", {}, "Import replaced by a new source."));
     };
-    worker.postMessage({ id, mode, files });
+    instance.postMessage({ id, mode, files });
   });
   return { promise, cancel: () => cancel() };
 }

@@ -21,14 +21,14 @@ export function Collapsible({
   innerClassName,
   id,
   lazy = false,
-}: {
+}: Readonly<{
   open: boolean;
   children: ReactNode;
   className?: string;
   innerClassName?: string;
   id?: string;
   lazy?: boolean;
-}) {
+}>) {
   const [mounted, setMounted] = useState(open);
   if (open && !mounted) setMounted(true);
   useEffect(() => {
@@ -37,13 +37,7 @@ export function Collapsible({
     return () => clearTimeout(id);
   }, [open, lazy]);
   return (
-    <div
-      id={id}
-      className={cn("t-acc-panel", className)}
-      data-open={open}
-      inert={!open}
-      aria-hidden={!open}
-    >
+    <div id={id} className={cn("t-acc-panel", className)} data-open={open} inert={!open} aria-hidden={!open}>
       <div className="t-acc-panel-inner">
         <div className={innerClassName}>{!lazy || mounted ? children : null}</div>
       </div>
@@ -51,8 +45,7 @@ export function Collapsible({
   );
 }
 
-/** The header chevron for a `Collapsible`: flips vertically from "v" to "^" when `open`. */
-export function CollapsibleChevron({ open, className }: { open: boolean; className?: string }) {
+export function CollapsibleChevron({ open, className }: Readonly<{ open: boolean; className?: string }>) {
   return (
     <span className={cn("t-acc-chevron", className)} data-open={open} aria-hidden>
       <svg
