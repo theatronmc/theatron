@@ -5,20 +5,20 @@ import { useTranslations } from "next-intl";
 import type { StoreProduct } from "@apeyron-engineering/store-contract";
 import { BedrockCoverageBadge } from "@/components/item-display/bedrock-coverage";
 import { rarityCardStyle } from "@/components/item-display/item-rarity";
-import { Badge } from "@/components/ui/badge";
 import { productBedrockCoverage } from "../product-artwork";
 import { useStoreLabels } from "../use-store-labels";
-import { StorePriceTag, useOfferLabel } from "./price-amount";
+import { HoldingBadge, StorePriceTag, useOfferLabel } from "./price-amount";
 import { StoreProductMedia } from "./store-product-media";
 
 /**
- * One product on the shelf: its stage, what it is, its offer and whether the workspace holds it.
- * The whole card opens the details; `action` sits above that and acts on its own. Every card has
- * the same anatomy, so a row of mixed kinds stands at one height.
+ * One product on the shelf: its stage, what it is, its offer and whether the workspace holds it
+ * (owned, or refunded while its copy stays, which may be bought again). The whole card opens the details; `action` sits above that and acts on its own. Every
+ * card has the same anatomy, so a row of mixed kinds stands at one height.
  */
-export function StoreProductCard({ product, owned, action, onDetails }: {
+export function StoreProductCard({ product, owned, refunded = false, action, onDetails }: {
   product: StoreProduct;
   owned: boolean;
+  refunded?: boolean;
   action?: ReactNode;
   onDetails: () => void;
 }) {
@@ -53,7 +53,7 @@ export function StoreProductCard({ product, owned, action, onDetails }: {
         <p className="text-body text-muted-foreground line-clamp-2 min-h-10">{product.description}</p>
       </div>
       <div className="flex min-h-6 flex-wrap items-center gap-2">
-        {owned ? <Badge tone="success">{t("owned")}</Badge> : offer ? <Badge tone="info">{offer}</Badge> : null}
+        <HoldingBadge owned={owned} refunded={refunded} offer={offer} />
         {coverage ? <BedrockCoverageBadge coverage={coverage} /> : null}
       </div>
       <div className="mt-auto flex min-h-control-sm items-center justify-between gap-3">

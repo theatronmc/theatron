@@ -4,6 +4,7 @@ import { existsSync, mkdtempSync, renameSync, rmSync, writeFileSync } from "node
 import { resolve } from "node:path";
 
 import { localServices } from "./dev-services.ts";
+import { storeAddress } from "./dev-store.ts";
 import { buildCompiler, configurePacks, flowStorage } from "./dev-packs.ts";
 
 const state = resolve(".local");
@@ -40,7 +41,8 @@ function apiEnvironment(services: ReturnType<typeof localServices>) {
   return {
     ...host, NODE_ENV: "development", LOG_LEVEL: "warn", PORT: "3390",
     COMMUNITY_DATABASE_URI: services.database,
-    COMMUNITY_ENGINE_ORIGIN: api, COMMUNITY_PANEL_ORIGIN: studio, COMMUNITY_TRUST_DIR: resolve(state, "trust/runtime"),
+    COMMUNITY_ENGINE_ORIGIN: api, COMMUNITY_PANEL_ORIGIN: studio,
+    COMMUNITY_STORE_URL: storeAddress(), COMMUNITY_TRUST_DIR: resolve(state, "trust/runtime"),
     JWT_PRIVATE_KEY_FILE: resolve(state, "jwt.key"), JWT_PUBLIC_KEY_FILE: resolve(state, "jwt.pub"),
   };
 }

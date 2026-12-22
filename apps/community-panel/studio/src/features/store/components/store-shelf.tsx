@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Search, SlidersHorizontal, Store, X } from "lucide-react";
-import { STORE_SORTS, type StoreProduct, type StoreSort } from "@apeyron-engineering/store-contract";
-import { useStoreKinds, useStoreShelf } from "@/api/store";
+import { STORE_SORTS, type PriceCurrency, type StoreProduct, type StoreSort } from "@apeyron-engineering/store-contract";
+import { storeFailure, useStoreKinds, useStoreShelf, useStoreStatus } from "@/api/store";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
@@ -12,12 +12,28 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/components/ui/utils";
 import { useDebouncedValue } from "@/hooks/debounce";
+import { STORE_CURRENCY } from "../currency";
 import { useStoreLabels } from "../use-store-labels";
 import { EMPTY_FILTERS, StoreFilterPanel, countFilters, type ShelfFilters } from "./store-filter-panel";
+import { storeFailureState } from "./store-failure";
 import { StoreProductCard } from "./store-product-card";
 import { StoreProductDialog } from "./store-product-dialog";
+import type { StoreProductStateProps } from "./store-state";
 
 const SEARCH_DEBOUNCE_MS = 300;
+
+/** The details: with `Details`, the dialog's tags, note and buttons come from its one derivation of the product's state. */
+function ProductDialog({ Details, storeName, action, ...details }: ComponentProps<typeof StoreProductDialog> & {
+  Details?: ComponentType<StoreProductStateProps>;
+  storeName: string;
+}) {
+  if (!Details) return <StoreProductDialog {...details} action={action} />;
+  return (
+    <Details product={details.product} storeName={storeName}>
+      {(slots) => <StoreProductDialog {...details} {...slots} />}
+    </Details>
+  );
+}
 
 /** Euros as typed (`4,20`, `15`) as the cents the shelf filters on; nothing when blank or not a number. */
 function euroCents(value: string): number | undefined {
@@ -34,13 +50,27 @@ function shelfGrid(panelOpen: boolean): string {
   );
 }
 
+/** What a workspace holds of a product: owned, or refunded while its installed copy stays. */
+export type StoreHolding = "owned" | "refunded";
+
 /**
  * The shelf: search, order and filters, every one applied by the store, never here. A filter change
  * dims the products already shown until the store answers; more load on request.
  */
-export function StoreShelf({ action }: { action?: (product: StoreProduct) => ReactNode }) {
+export function StoreShelf({ action, details: Details, holding, currencies, onStoreName }: {
+  action?: (product: StoreProduct) => ReactNode;
+  /** What the workspace holds of a product, when the shelf's own `owned` does not say it all. */
+  holding?: (product: StoreProduct) => StoreHolding | null;
+  /** The details' state (tags, status sentence and buttons) instead of `action`, when given. */
+  details?: ComponentType<StoreProductStateProps>;
+  /** The currencies the store sells in: the filter offers them only when there is a choice. */
+  currencies: readonly PriceCurrency[];
+  /** The name the store gave itself in the page shown, or null; the screen words its header with it. */
+  onStoreName?: (name: string | null) => void;
+}) {
   const t = useTranslations("Store");
   const labels = useStoreLabels();
+  const holdingOf = (product: StoreProduct): StoreHolding | null => holding?.(product) ?? (product.owned ? "owned" : null);
   const [filters, setFilters] = useState<ShelfFilters>(EMPTY_FILTERS);
   const [text, setText] = useState("");
   const search = useDebouncedValue(text.trim(), SEARCH_DEBOUNCE_MS);
@@ -51,13 +81,15 @@ export function StoreShelf({ action }: { action?: (product: StoreProduct) => Rea
   const [opened, setOpened] = useState<{ id: string; open: boolean } | null>(null);
 
   const kinds = useStoreKinds();
+  const status = useStoreStatus();
+  const addressName = status.data?.enabled ? status.data.name : "";
   const priced = minPrice !== undefined || maxPrice !== undefined || sort === "price_asc" || sort === "price_desc";
   const products = useStoreShelf({
     kinds: filters.kinds,
     search,
     sort,
     // The bracket and price sorts read euros, as their labels say; currencies never convert.
-    currency: priced ? "EUR" : undefined,
+    currency: priced ? STORE_CURRENCY : undefined,
     minPrice,
     maxPrice,
     currencies: filters.currencies,
@@ -82,12 +114,17 @@ export function StoreShelf({ action }: { action?: (product: StoreProduct) => Rea
     setText("");
   };
 
+  const failure = storeFailure(products.error);
+  const givenName = products.data?.pages[0]?.store?.name ?? null;
+  const storeName = givenName ?? addressName;
+  useEffect(() => onStoreName?.(givenName), [givenName, onStoreName]);
+
   if (kinds.isSuccess && kinds.data.length === 0) {
-    return <EmptyState icon={Store} title={t("emptyTitle")} description={t("comingSoon")} />;
+    return <EmptyState fill tone="info" icon={Store} title={t("emptyTitle")} description={t("comingSoon")} />;
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="flex items-center gap-3 lg:contents">
           <Button
@@ -153,26 +190,35 @@ export function StoreShelf({ action }: { action?: (product: StoreProduct) => Rea
             <FilterChip label={t(`filters.availabilities.${filters.availability}`)} onRemove={() => change({ availability: null })} />
           ) : null}
           {filters.hideOwned ? <FilterChip label={t("hideOwnedChip")} onRemove={() => change({ hideOwned: false })} /> : null}
-          <Button variant="ghost" size="sm" onClick={() => setFilters(EMPTY_FILTERS)}>
+          <Button variant="secondary" size="sm" onClick={() => setFilters(EMPTY_FILTERS)}>
             {t("clearAll")}
           </Button>
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+      <div className="flex flex-1 flex-col gap-4 lg:flex-row lg:items-start">
         {panelOpen ? (
           <div className="shrink-0 lg:sticky lg:top-2 lg:w-80">
-            <StoreFilterPanel kinds={kinds.data ?? []} filters={filters} onChange={change} />
+            <StoreFilterPanel kinds={kinds.data ?? []} currencies={currencies} filters={filters} onChange={change} />
           </div>
         ) : null}
 
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-4 lg:self-stretch">
           {products.isError ? (
-            <EmptyState tone="error" title={t("loadFailed")} onRetry={() => void products.refetch()} retryLabel={t("tryAgain")} />
+            <EmptyState
+              fill
+              {...storeFailureState(products.error)}
+              title={t("loadFailed")}
+              description={failure ? t(`failures.${failure}`, { name: storeName }) : undefined}
+              onRetry={() => void products.refetch()}
+              retryLabel={t("tryAgain")}
+            />
           ) : products.isPending ? (
             <ShelfSkeleton count={10} panelOpen={panelOpen} />
           ) : loaded.length === 0 ? (
             <EmptyState
+              fill
+              tone="info"
               icon={Search}
               title={t("noResultsTitle")}
               description={filtered ? t("noResultsFiltered") : t("comingSoon")}
@@ -192,7 +238,8 @@ export function StoreShelf({ action }: { action?: (product: StoreProduct) => Rea
                   <StoreProductCard
                     key={product.id}
                     product={product}
-                    owned={product.owned}
+                    owned={holdingOf(product) === "owned"}
+                    refunded={holdingOf(product) === "refunded"}
                     action={action?.(product)}
                     onDetails={() => setOpened({ id: product.id, open: true })}
                   />
@@ -216,12 +263,15 @@ export function StoreShelf({ action }: { action?: (product: StoreProduct) => Rea
       </div>
 
       {openedProduct ? (
-        <StoreProductDialog
+        <ProductDialog
           product={openedProduct}
-          owned={openedProduct.owned}
-          action={action?.(openedProduct)}
+          owned={holdingOf(openedProduct) === "owned"}
+          refunded={holdingOf(openedProduct) === "refunded"}
           open={opened!.open}
           onOpenChange={(open) => setOpened((current) => current && { ...current, open })}
+          action={action?.(openedProduct)}
+          Details={Details}
+          storeName={storeName}
         />
       ) : null}
     </div>

@@ -1,8 +1,9 @@
 "use client";
 
-import { Coins } from "lucide-react";
+import { CircleCheck, Coins, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { StorePrice } from "@apeyron-engineering/store-contract";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/components/ui/utils";
 import { useFormatLocale } from "@/i18n/use-format-locale";
 
@@ -48,6 +49,33 @@ export function StorePriceTag({ price, className, listClassName, iconClassName }
       ) : null}
     </span>
   );
+}
+
+/** The promotion behind an offer, as a tag. Nothing without one. */
+export function OfferBadge({ offer }: { offer: string | null }) {
+  return offer ? <Badge tone="info">{offer}</Badge> : null;
+}
+
+/** Whether the workspace holds the product (owned, or refunded while its copy stays), else the offer's promotion. */
+export function HoldingBadge({ owned, refunded, offer }: { owned: boolean; refunded: boolean; offer: string | null }) {
+  const t = useTranslations("Store.product");
+  if (refunded) {
+    return (
+      <Badge tone="warning">
+        <Undo2 aria-hidden />
+        {t("refunded")}
+      </Badge>
+    );
+  }
+  if (owned) {
+    return (
+      <Badge tone="success">
+        <CircleCheck aria-hidden />
+        {t("owned")}
+      </Badge>
+    );
+  }
+  return <OfferBadge offer={offer} />;
 }
 
 /** The promotion behind the offer, as a badge's words: what the plan includes, or a sale. */

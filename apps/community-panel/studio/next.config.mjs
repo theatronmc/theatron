@@ -9,6 +9,17 @@ if (source.protocol !== "https:" || source.username || source.password || source
 
 export default intl("./src/request.ts")({
   devIndicators: false,
+  // The store link's return carries a one-time code in the address, and a checkout's return its
+  // session: never send either on as a referrer.
+  async headers() {
+    const noReferrer = [{ key: "Referrer-Policy", value: "no-referrer" }];
+    return [
+      { source: "/store/link/return", headers: noReferrer },
+      { source: "/workspace/store", headers: noReferrer },
+      { source: "/store/checkout/return", headers: noReferrer },
+      { source: "/workspace/store/checkout", headers: noReferrer },
+    ];
+  },
   env: { NEXT_PUBLIC_COMMUNITY_SOURCE_URL: source.href },
   output: process.env.COMMUNITY_STANDALONE === "1" ? "standalone" : undefined,
   outputFileTracingRoot: new URL("../../../", import.meta.url).pathname,

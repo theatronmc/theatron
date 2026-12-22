@@ -8,6 +8,9 @@ const httpOrigin = z.string().url().refine(value => {
   return ["http:", "https:"].includes(url.protocol) && value === url.origin;
 }, "Expected the panel origin without a path");
 
+/** Unset and empty both mean "not set": an operator clears a default with `COMMUNITY_STORE_URL=`. */
+const optionalOrigin = z.preprocess(value => (typeof value === "string" && value.trim() === "" ? undefined : value), httpOrigin.optional());
+
 const keyPath = z.string().min(1).refine(path => path === path.trim());
 
 const schema = z.object({
@@ -16,6 +19,8 @@ const schema = z.object({
   COMMUNITY_DATABASE_URI: z.string().url().regex(/^postgres(ql)?:\/\//),
   COMMUNITY_PANEL_ORIGIN: httpOrigin,
   COMMUNITY_ENGINE_ORIGIN: httpOrigin.optional(),
+  /** The store this engine buys from. Unset or empty: no store (`NO_STORE`). */
+  COMMUNITY_STORE_URL: optionalOrigin,
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   COMMUNITY_TRUST_DIR: keyPath,
   JWT_PRIVATE_KEY_FILE: keyPath,
@@ -24,9 +29,9 @@ const schema = z.object({
 
 export function communityEnvironment(env: NodeJS.ProcessEnv) {
   const settings = schema.parse(env);
-  const origins = [settings.COMMUNITY_PANEL_ORIGIN, settings.COMMUNITY_ENGINE_ORIGIN];
+  const origins = [settings.COMMUNITY_PANEL_ORIGIN, settings.COMMUNITY_ENGINE_ORIGIN, settings.COMMUNITY_STORE_URL];
   if (settings.NODE_ENV === "production" && origins.some(origin => origin && !origin.startsWith("https://"))) {
-    throw new Error("Community origins must use HTTPS in production.");
+    throw new Error("Community origins and the store address must use HTTPS in production.");
   }
   if (Object.keys(env).some(name => name.startsWith("S3_") || name.startsWith("RESOURCE_PACK_"))) checkSourceStorage(env);
   const key = createPrivateKey(readFileSync(settings.JWT_PRIVATE_KEY_FILE));

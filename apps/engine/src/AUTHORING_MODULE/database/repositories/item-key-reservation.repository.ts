@@ -8,7 +8,7 @@ import {
   type ContentRecipe,
 } from "@apeyron-engineering/shared-types";
 import { BadRequestException, Injectable } from "@nestjs/common";
-import { DataSource } from "typeorm";
+import { DataSource, type EntityManager } from "typeorm";
 import type { QueryDeepPartialEntity } from "typeorm/query-builder/QueryPartialEntity.js";
 import { randomUUID } from "node:crypto";
 import { TenantContextService } from "../../../TENANCY_MODULE/context/tenant-context.service.ts";
@@ -34,6 +34,8 @@ export interface AllocationOptions {
   presetSelection?: ItemPresetSelection;
   /** An Official Copy (Sprint 183): pinned to this Platform Item Version and locked, set together. */
   officialCopy?: { versionId: string };
+  /** Run inside this transaction (the caller's), instead of one of its own. */
+  manager?: EntityManager;
 }
 
 type DefinitionInput = Pick<ContentDefinition, "label" | "body" | "schemaVersion" | "authoringMetadata">;
@@ -73,7 +75,7 @@ export class ItemKeyReservationRepository {
   ): Promise<{ row: ContentDefinition; reused: boolean }> {
     const tenantId = this.tenantCtx.requireTenantId();
     const { serverId, origin, importIdentity, presetSelection, officialCopy } = options;
-    return this.dataSource.transaction(async (manager) => {
+    const allocate = async (manager: EntityManager): Promise<{ row: ContentDefinition; reused: boolean }> => {
       if (presetSelection) await this.extensionSelection.lockSelection(presetSelection, manager);
       const composition = serverId ? await this.itemRefs.ensureAndLock(manager, serverId) : null;
       const id = randomUUID();
@@ -135,6 +137,7 @@ export class ItemKeyReservationRepository {
         const copied = origin ? await manager.findOneBy(ContentDefinition, { tenantId, originSourceRef: origin.sourceRef }) : null;
         if (copied) return { row: copied, reused: true };
       }
-    });
+    };
+    return options.manager ? allocate(options.manager) : this.dataSource.transaction(allocate);
   }
 }

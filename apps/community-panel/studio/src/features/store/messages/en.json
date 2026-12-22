@@ -9,6 +9,12 @@
     },
     "noWorkspace": "Choose a workspace to see its store.",
     "loadFailed": "Couldn't load the store",
+    "failures": {
+      "STORE_UNAVAILABLE": "Couldn't reach {name}.",
+      "STORE_INCOMPATIBLE": "{name} sent a reply this Studio can't read. Update Studio.",
+      "RATE_LIMITED": "Too many requests to {name}. Try again in a moment.",
+      "STORE_REQUEST_INVALID": "{name} didn't accept this request. Try different filters, or update Studio."
+    },
     "tryAgain": "Try again",
     "emptyTitle": "The store is empty",
     "comingSoon": "New content is coming soon.",
@@ -62,7 +68,6 @@
         "year": " / year"
       },
       "detailsFor": "Details for {title}",
-      "noDescription": "No description.",
       "itemImage": "Item render",
       "bundleContents": "Bundle contents",
       "slideLabel": "{position} of {total}: {title}",
@@ -72,7 +77,8 @@
       "productCount": "{count, plural, one {# product} other {# products}}",
       "showSlide": "Show {title}",
       "itemCount": "{count, plural, one {# item} other {# items}}",
-      "skinCount": "{count, plural, one {# skin} other {# skins}}"
+      "skinCount": "{count, plural, one {# skin} other {# skins}}",
+      "refunded": "Refunded"
     },
     "currency": {
       "EUR": "Euro",
@@ -106,6 +112,101 @@
     },
     "skinPack": "Skin pack",
     "itemPack": "Item pack",
-    "withSubkind": "{kind} · {subkind}"
+    "withSubkind": "{kind} · {subkind}",
+    "link": {
+      "connect": "Connect to {name}",
+      "pending": "Waiting for approval",
+      "continue": "Continue in {name}",
+      "cancel": "Cancel request",
+      "connected": "Connected to {workspace}",
+      "refusedBadge": "Connection refused",
+      "disconnect": "Disconnect",
+      "disconnectTitle": "Disconnect from {name}?",
+      "disconnectDescription": "You can't buy until you connect again. Installed items stay.",
+      "disconnectedLocally": "Disconnected here only: {name} couldn't be reached. Connect again to replace the old connection.",
+      "failed": "Couldn't reach {name}. Try again in a moment.",
+      "rateLimited": "Too many requests to {name}. Try again in a moment.",
+      "lostCode": "The approval didn't reach this tab. Start again to connect.",
+      "restart": "Start again",
+      "ended": {
+        "expired": "The request expired. Connect again.",
+        "declined": "Connection declined in {name}.",
+        "refused": "{name} refused the connection. Connect again."
+      },
+      "libraryUnlinked": "Installed items keep working. Connect to update them.",
+      "libraryUnreachable": "Couldn't reach {name}. Installed items keep working.",
+      "libraryRefused": "{name} refused this connection. Disconnect, then connect again.",
+      "updatesAvailable": "{count, plural, one {# update available} other {# updates available}}."
+    },
+    "buy": {
+      "buy": "Buy",
+      "askAdminToConnect": "Ask an administrator to connect this workspace.",
+      "finishConnecting": "Finish connecting to buy.",
+      "connect": "Connect to {name}",
+      "adminsOnly": "Only administrators can buy.",
+      "noLongerOnSale": "No longer on sale.",
+      "alreadyOwned": "This workspace already owns this product.",
+      "connectAgain": "{name} refused this connection. Disconnect, then connect again.",
+      "rateLimited": "Too many requests to {name}. Try again in a moment.",
+      "failed": "Couldn't reach {name}. Try again in a moment."
+    },
+    "checkout": {
+      "title": "Purchase",
+      "theStore": "the store",
+      "backToStore": "Back to the store",
+      "pendingTitle": "Confirming the payment…",
+      "pendingBody": "{products}. This page updates by itself.",
+      "paidTitle": "Purchase complete",
+      "paidBody": "{products}.",
+      "installing": "{products}. Installing…",
+      "installed": "{count, plural, one {{products} installed. Find it in your items.} other {{products} installed. Find them in your items.}}",
+      "adminInstalls": "{count, plural, one {{products}. An administrator installs it.} other {{products}. An administrator installs them.}}",
+      "notReady": "{name} is still preparing it. Try again in a moment.",
+      "installFailedTitle": "Paid, not installed",
+      "failedTitle": "Payment failed",
+      "failedBody": "Nothing was bought.",
+      "refundedTitle": "Purchase refunded",
+      "refundedBody": "{products}.",
+      "expiredTitle": "Checkout expired",
+      "expiredBody": "Nothing was bought.",
+      "unknownTitle": "Purchase not found",
+      "unknownBody": "Start again from the store.",
+      "loadFailed": "Couldn't reach {name} to check this purchase.",
+      "tryAgain": "Try again"
+    },
+    "install": {
+      "install": "Install",
+      "tryAgain": "Try again",
+      "installed": "Installed",
+      "installFailed": "Install failed",
+      "adminsInstall": "An administrator installs it.",
+      "requestFailed": "Couldn't install. Try again in a moment.",
+      "refunded": "Refunded",
+      "refundedNote": "No more updates. Buy it again to get them.",
+      "refundedRequest": "Refunded: it can't be installed or updated.",
+      "withdrawalPending": "Withdrawal pending",
+      "withdrawalPendingNote": "Nothing installs until {name} settles the withdrawal.",
+      "withdrawalPendingInstalledNote": "No updates until {name} settles the withdrawal.",
+      "withdrawalPendingRequest": "Withdrawal pending: it can't be installed or updated yet.",
+      "updateAvailable": "Update available",
+      "updateFailed": "Update failed",
+      "update": "Update to version {version}",
+      "adminsUpdate": "An administrator can update it to version {latest}.",
+      "updateFailures": "{reason} Version {version} is still installed.",
+      "installedUnreachable": "Couldn't reach {name} to check for updates.",
+      "connectToInstall": "Connect to {name} to install it.",
+      "connectToUpdate": "Connect to {name} to update or reinstall.",
+      "connectAgain": "{name} refused this connection. Disconnect, then connect again.",
+      "failures": {
+        "unverified": "The download didn't pass verification. If it keeps failing, contact {name}.",
+        "invalid": "This content needs a newer Studio. Update Studio, then try again.",
+        "tooLarge": "The download is larger than this engine accepts.",
+        "refunded": "This purchase was refunded.",
+        "notFound": "{name} doesn't list this purchase for this workspace.",
+        "unreachable": "The download didn't finish. Try again in a moment.",
+        "edited": "Someone edited this item during the update. Try again.",
+        "failed": "Something went wrong while installing. Try again."
+      }
+    }
   }
 }

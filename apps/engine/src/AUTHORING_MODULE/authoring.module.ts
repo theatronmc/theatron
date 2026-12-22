@@ -24,6 +24,7 @@ import { ItemModelPreflightService } from "./services/item-model-preflight.servi
 import { GesturePackInputService } from "./services/gesture-pack-input.service.ts";
 import { CatalogUnlockService } from "./services/catalog-unlock.service.ts";
 import { ItemProductCopyService } from "./services/item-product-copy.service.ts";
+import { OfficialCopyInstaller } from "./services/official-copy-installer.ts";
 import { OfficialCopyLock } from "./services/official-copy-lock.ts";
 import { ChapterLibraryController, ServerChapterController } from "./controllers/chapter-library.controller.ts";
 import { LibraryChapter } from "./database/entities/library-chapter.entity.ts";
@@ -243,6 +244,7 @@ import { isProductFeatureAvailable } from "@apeyron-engineering/product-features
     ResourcePackBuildRepository,
     CatalogUnlockService,
     ItemProductCopyService,
+    OfficialCopyInstaller,
     OfficialCopyLock,
     LibraryChapterRepository,
     ChapterInstallRepository,
@@ -252,6 +254,7 @@ import { isProductFeatureAvailable } from "@apeyron-engineering/product-features
   ],
   exports: [
     ItemProductCopyService,
+    OfficialCopyInstaller,
     NodeInspectionService,
     GraphPublicationRepository,
     CharacterPageRepository,

@@ -61,7 +61,7 @@ export function FeatureCard({
     return (
       <div aria-disabled="true" style={style} className={cn(base, "cursor-not-allowed", className)}>
         {inner}
-        <ComingSoonBadge className="bg-secondary text-secondary-foreground border-border/60 absolute top-4 right-4 z-10 px-1.5 py-0 text-[10px]/[15px] font-medium tracking-wide uppercase" />
+        <ComingSoonBadge className="bg-secondary text-secondary-foreground absolute top-4 right-4 z-10 px-1.5 py-0 text-[10px]/[15px] font-medium tracking-wide uppercase" />
       </div>
     );
   }

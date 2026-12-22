@@ -5,7 +5,7 @@ import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/components/ui/utils"
 
 const badgeVariants = cva(
-  "text-caption inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full border px-2 py-0.5 whitespace-nowrap transition-colors [&>svg]:pointer-events-none [&>svg]:size-3 aria-invalid:border-destructive",
+  "text-caption inline-flex w-fit shrink-0 items-center justify-center gap-1 overflow-hidden rounded-full px-2 py-0.5 whitespace-nowrap transition-colors [&>svg]:pointer-events-none [&>svg]:size-3",
   {
     variants: {
       tone: {
@@ -21,11 +21,8 @@ const badgeVariants = cva(
           "[--badge-fill:var(--status-info)] [--badge-text:var(--status-info)] [--badge-solid-fg:var(--background)]",
       },
       appearance: {
-        solid:
-          "border-transparent bg-[var(--badge-fill)] text-[var(--badge-solid-fg)]",
-        soft: "border-transparent bg-[color-mix(in_oklch,var(--badge-fill)_12%,transparent)] text-[var(--badge-text)]",
-        outline:
-          "border-[color-mix(in_oklch,var(--badge-fill)_45%,transparent)] bg-transparent text-[var(--badge-text)]",
+        solid: "bg-[var(--badge-fill)] text-[var(--badge-solid-fg)]",
+        soft: "bg-[color-mix(in_oklch,var(--badge-fill)_12%,transparent)] text-[var(--badge-text)]",
       },
     },
     defaultVariants: {

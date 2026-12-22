@@ -213,6 +213,68 @@ The instance ID follows the installation root across signing key rotations.
 A new root creates a new identity. Only compatible, verified release builds
 appear in discovery. An empty catalog is suitable for loopback development.
 
+### Store address
+
+`COMMUNITY_STORE_URL` is the address of the store this installation will buy
+from. The engine reads it at startup and rejects a value that is not an origin
+without a path, or that is not HTTPS in production. Unset or empty means no
+store. When it is set, Studio's Store page reads the shelf from that address,
+without an account: the engine asks only when someone opens the store, gives
+each call eight seconds and does not retry. If the store cannot be reached,
+Studio's Store page says so and the rest of Studio keeps working.
+
+The Theatron store, `https://engine.theatronmc.com`, is the default,
+listed in [`apps/engine/community.env.example`](apps/engine/community.env.example).
+`bun run dev` applies it unless `COMMUNITY_STORE_URL` is defined in your shell:
+a different address replaces it, and an empty value (`COMMUNITY_STORE_URL=`)
+turns the store off. This repository builds no Community release image, so for
+any other deployment set it in the engine's environment. What the store and an
+installation exchange is defined by [the store contract](packages/store-contract).
+
+To buy, a workspace administrator links the workspace from the Store page.
+The engine starts the link with Studio's origin, the browser approves it on
+the store's own page and returns to `/store/link/return` with a one-time
+code, and the engine exchanges its verifier and that code, for the link it
+started itself, for the store's credential. The credential is
+sealed in the database with a key derived from the JWT private key, and
+Studio never receives it. Replacing that key makes a saved link unreadable:
+disconnect and link again. Disconnect revokes the credential at the store and
+forgets it here, even when the store cannot be reached. The store never calls
+the installation. A signed-out administrator returning from the approval
+signs in first; the code waits in the tab's session storage meanwhile, so
+the approval is lost only if the return is finished in another tab or the tab
+is closed.
+
+Once linked, an administrator buys from a product's details. The engine opens
+a checkout session at the store with the credential, sending only product
+references, the shelf's price and quantities, and Studio sends the browser to
+the store's own checkout page, where the person signs in to the store, accepts
+the withdrawal waiver and pays. No payment detail is ever entered in Studio.
+The store returns the browser to `/store/checkout/return?session=<id>`, which
+goes on to the workspace's purchase page; it reads the order from the store
+through the engine, asking again while it is pending, and shows it paid only
+once the store has the payment provider's confirmation. Members see prices but
+cannot buy, and an unlinked workspace is offered Connect instead.
+
+An administrator installs what the workspace bought. The engine reads the
+signed manifest from the store, checks it and every file against the store's
+published keys, and only then adds the item to the workspace's items. Installed
+items keep working when the store is unreachable or the workspace is
+disconnected; installing or updating needs the link. When the store publishes a
+newer version of an installed item, Studio offers Update. Nothing updates by
+itself: the administrator chooses each one, the new version passes the same
+checks, and the installed version stays if they fail. An update is written
+whole or not at all. A name the workspace gave the item is kept, and so is an
+edit saved while the update runs. An item the workspace owns cannot be bought
+again; the store refuses the second purchase too. When the store reports a
+purchase refunded, the engine remembers it: the item gets no updates and is
+never installed again, and a copy already installed stays. Studio offers Buy
+again for it; buying it again brings its updates back. While a withdrawal from
+a purchase is pending at the store, it is not a refund: the purchase still
+stands and cannot be bought again, but nothing of it is installed or updated
+until the store settles it, and Studio says the withdrawal is pending. Linking the workspace to another store
+workspace keeps what the first one installed, without updates.
+
 ### Desktop sign-in
 
 Launcher opens Studio in the system browser. Approve access only when you

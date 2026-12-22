@@ -70,18 +70,52 @@ export function splitCopyRecipes(recipes: ContentRecipe[]): { kept: ContentRecip
  */
 export function findLockedChange(pinned: ContentDefinitionDocument, next: ContentDefinitionDocument): string | null {
   const strip = (document: ContentDefinitionDocument): Record<string, unknown> => {
-    const rest: Record<string, unknown> = { ...(document as unknown as Record<string, unknown>) };
+    let rest: Record<string, unknown> = { ...(document as unknown as Record<string, unknown>) };
     delete rest.id;
-    for (const path of EDITABLE_PATHS) {
-      const [head, tail] = path.split(".") as [string, string | undefined];
-      if (!tail) delete rest[head];
-      else { rest[head] = { ...(rest[head] as Record<string, unknown>) }; delete (rest[head] as Record<string, unknown>)[tail]; }
-    }
+    for (const path of EDITABLE_PATHS) rest = withValueAt(rest, path, undefined);
     // Bindings are a set keyed by id: the editor writes them in its own order; each must still match by sha256, slot, sourceRef, forModel.
     if (Array.isArray(rest.assets)) rest.assets = Object.fromEntries((rest.assets as Array<{ id: string }>).map((asset) => [asset.id, asset]));
     return rest;
   };
   return firstDifference(strip(pinned), strip(next), "");
+}
+
+/** The value at a dotted path of a body (`presentation.name`), or undefined. */
+export function valueAt(body: Record<string, unknown>, path: string): unknown {
+  return path.split(".").reduce<unknown>((value, key) => (value && typeof value === "object" ? (value as Record<string, unknown>)[key] : undefined), body);
+}
+
+/** A copy of `body` with `value` at a dotted path, or that path removed when `value` is undefined. */
+export function withValueAt(body: Record<string, unknown>, path: string, value: unknown): Record<string, unknown> {
+  const dot = path.indexOf(".");
+  const next = { ...body };
+  if (dot < 0) {
+    if (value === undefined) delete next[path];
+    else next[path] = value;
+    return next;
+  }
+  const head = path.slice(0, dot);
+  next[head] = withValueAt({ ...(body[head] as Record<string, unknown> | undefined) }, path.slice(dot + 1), value);
+  return next;
+}
+
+/**
+ * `next` (the version a copy moves to), with each editable path the workspace changed taken from
+ * `current` (the copy as it is): changed means it differs from `before`, the version the copy was
+ * pinned to. Without `before`, every editable path is the workspace's.
+ */
+export function keepWorkspaceEdits(
+  current: Record<string, unknown>,
+  before: Record<string, unknown> | null,
+  next: Record<string, unknown>,
+): Record<string, unknown> {
+  let merged = next;
+  for (const path of EDITABLE_PATHS) {
+    const mine = valueAt(current, path);
+    if (before && canonicalDocumentJson(mine) === canonicalDocumentJson(valueAt(before, path))) continue;
+    merged = withValueAt(merged, path, mine);
+  }
+  return merged;
 }
 
 /**

@@ -27,6 +27,11 @@ export class TenantRepository extends Repository<Tenant> {
     return this.findOne({ where: { slug } });
   }
 
+  /** The workspace's display name, or null when there is no such workspace. */
+  async nameOf(id: string): Promise<string | null> {
+    return (await this.findOne({ where: { id }, select: { id: true, name: true } }))?.name ?? null;
+  }
+
   /**
    * Active tenant ids after `afterId`, in id order — a keyset page for fleet-wide background work
    * (the rewards reconciler, Sprint 190) that walks every tenant without an offset drifting under

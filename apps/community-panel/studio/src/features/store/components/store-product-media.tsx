@@ -12,10 +12,12 @@ import { SkinThumb, StoreSkinHero } from "./store-skin-hero";
  * A product's stage, on its card and in its details, from `productArtwork`: a skin, an item's
  * render, the Cover filling the stage, or the kind's icon, all at one height.
  */
-export function StoreProductMedia({ product, live, className }: {
+export function StoreProductMedia({ product, live, cornerSide, className }: {
   product: ArtworkSource;
   /** The details' stage: a skin stands in 3D there. */
   live?: boolean;
+  /** Which top corner an item's tier sits in: the right on a card, the left in the details. */
+  cornerSide?: "left" | "right";
   className?: string;
 }) {
   const artwork = productArtwork(product);
@@ -24,7 +26,7 @@ export function StoreProductMedia({ product, live, className }: {
     case "skin":
       return <StoreSkinHero skin={artwork.skin} count={artwork.count} live={live} className={className} />;
     case "item":
-      return <StoreItemHero preview={artwork.preview} count={artwork.count} className={className} />;
+      return <StoreItemHero preview={artwork.preview} count={artwork.count} cornerSide={cornerSide} className={className} />;
     case "cover":
       return (
         <StoreCardStage className={className}>

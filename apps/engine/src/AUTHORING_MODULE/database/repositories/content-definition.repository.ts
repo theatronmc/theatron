@@ -1,6 +1,6 @@
 import { ItemMechanicCatalogRegistry, type ItemPresetSelection } from "../../../CORE_MODULE/services/item-mechanic-catalog.registry.ts";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import { DataSource } from "typeorm";
+import { DataSource, type EntityManager } from "typeorm";
 import type { QueryDeepPartialEntity } from "typeorm/query-builder/QueryPartialEntity.js";
 import { TenantContextService } from "../../../TENANCY_MODULE/context/tenant-context.service.ts";
 import { TenantScopedRepository } from "../../../TENANCY_MODULE/database/repositories/tenant-scoped.repository.ts";
@@ -100,18 +100,32 @@ export class ContentDefinitionRepository extends TenantScopedRepository<ContentD
             throw new BadRequestException({ message: "Check the recipe.", diagnostics: result.diagnostics });
         }
       }
-      const result = await manager.update(ContentDefinition,
-        { id, tenantId: this.tenantCtx.requireTenantId(), lockVersion: expectedLockVersion },
-        { ...patch, lockVersion: () => '"lock_version" + 1' } as QueryDeepPartialEntity<ContentDefinition>);
-      return (result.affected ?? 0) > 0;
+      return this.updateAtLockVersion(id, expectedLockVersion, patch, manager);
     });
-    const affected = await this.update(
-      { id, lockVersion: expectedLockVersion },
-      {
-        ...patch,
-        lockVersion: () => `"lock_version" + 1`,
-      } as QueryDeepPartialEntity<ContentDefinition>,
-    );
-    return affected > 0;
+    return this.updateAtLockVersion(id, expectedLockVersion, patch);
+  }
+
+  /**
+   * The write every lock-checked change makes: `patch` lands only while the row is still at
+   * `expectedLockVersion`, and raises it, so whoever read the row before must reload before they
+   * save. False when the row moved meanwhile, or is not in scope. With `manager`, inside its
+   * transaction, for the request's workspace.
+   */
+  async updateAtLockVersion(
+    id: string,
+    expectedLockVersion: number,
+    patch: Partial<ContentDefinition>,
+    manager?: EntityManager,
+  ): Promise<boolean> {
+    const raised = { ...patch, lockVersion: () => '"lock_version" + 1' } as QueryDeepPartialEntity<ContentDefinition>;
+    if (!manager) return (await this.update({ id, lockVersion: expectedLockVersion }, raised)) > 0;
+    const result = await manager.update(ContentDefinition, { id, tenantId: this.tenantCtx.requireTenantId(), lockVersion: expectedLockVersion }, raised);
+    return (result.affected ?? 0) > 0;
+  }
+
+  /** The workspace's copy made from `sourceRef` (`origin_source_ref`), read on `manager` when given. */
+  findBySourceRef(sourceRef: string, manager?: EntityManager): Promise<ContentDefinition | null> {
+    if (!manager) return this.findOneBy({ originSourceRef: sourceRef });
+    return manager.findOneBy(ContentDefinition, { originSourceRef: sourceRef, tenantId: this.tenantCtx.requireTenantId() });
   }
 }

@@ -4,6 +4,8 @@ import type { CSSProperties } from "react";
 import { Gem } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { ItemRarity } from "@apeyron-engineering/shared-types";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/components/ui/utils";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MINECRAFT_COLOR_HEX } from "@/lib/minecraft-colors";
 
@@ -62,19 +64,17 @@ export function rarityTintColor(value: string | null | undefined): string {
   return rarityTier(value)?.color ?? "var(--primary)";
 }
 
-/** The tier pill: gem and label in the tier's colour, on a wash of it. Nothing when the item has no tier. */
+/** The tier tag: gem and label in the tier's colour, on a wash of it. Nothing when the item has no tier. */
 export function RarityBadge({ rarity, className }: { rarity: string | null | undefined; className?: string }) {
   const tierText = useRarityTierText();
   const tier = rarityTier(rarity);
   if (!tier) return null;
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold backdrop-blur-md ${className ?? ""}`}
-      style={{ color: tier.color, backgroundColor: `color-mix(in oklab, ${tier.color} 16%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${tier.color} 45%, transparent)` }}
-    >
-      <Gem className="size-3.5" aria-hidden />
+    // A tier's colour is its own: the badge's tone variables, set to it.
+    <Badge className={cn("backdrop-blur-md", className)} style={{ "--badge-fill": tier.color, "--badge-text": tier.color } as CSSProperties}>
+      <Gem aria-hidden />
       {tierText(tier.value).label}
-    </span>
+    </Badge>
   );
 }
 

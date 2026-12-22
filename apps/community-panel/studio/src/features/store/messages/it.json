@@ -9,6 +9,12 @@
     },
     "noWorkspace": "Scegli un workspace per vederne il negozio.",
     "loadFailed": "Impossibile caricare il negozio",
+    "failures": {
+      "STORE_UNAVAILABLE": "Impossibile raggiungere {name}.",
+      "STORE_INCOMPATIBLE": "{name} ha inviato una risposta che questo Studio non legge. Aggiorna Studio.",
+      "RATE_LIMITED": "Troppe richieste a {name}. Riprova tra poco.",
+      "STORE_REQUEST_INVALID": "{name} non ha accettato questa richiesta. Prova con altri filtri o aggiorna Studio."
+    },
     "tryAgain": "Riprova",
     "emptyTitle": "Il negozio è vuoto",
     "comingSoon": "Presto arriveranno nuovi contenuti.",
@@ -62,7 +68,6 @@
         "year": " / anno"
       },
       "detailsFor": "Dettagli di {title}",
-      "noDescription": "Nessuna descrizione.",
       "itemImage": "Immagine dell’oggetto",
       "bundleContents": "Contenuto del pacchetto",
       "slideLabel": "{position} di {total}: {title}",
@@ -72,7 +77,8 @@
       "productCount": "{count, plural, one {# prodotto} other {# prodotti}}",
       "showSlide": "Mostra {title}",
       "itemCount": "{count, plural, one {# oggetto} other {# oggetti}}",
-      "skinCount": "{count, plural, one {# skin} other {# skin}}"
+      "skinCount": "{count, plural, one {# skin} other {# skin}}",
+      "refunded": "Rimborsato"
     },
     "currency": {
       "EUR": "Euro",
@@ -106,6 +112,101 @@
     },
     "skinPack": "Pacchetto di skin",
     "itemPack": "Pacchetto di oggetti",
-    "withSubkind": "{kind} · {subkind}"
+    "withSubkind": "{kind} · {subkind}",
+    "link": {
+      "connect": "Collega a {name}",
+      "pending": "In attesa di approvazione",
+      "continue": "Continua su {name}",
+      "cancel": "Annulla richiesta",
+      "connected": "Collegato a {workspace}",
+      "refusedBadge": "Collegamento rifiutato",
+      "disconnect": "Scollega",
+      "disconnectTitle": "Scollegare da {name}?",
+      "disconnectDescription": "Non potrai acquistare finché non ricolleghi. Gli oggetti installati restano.",
+      "disconnectedLocally": "Scollegato solo qui: {name} non era raggiungibile. Ricollega per sostituire il vecchio collegamento.",
+      "failed": "Impossibile raggiungere {name}. Riprova tra poco.",
+      "rateLimited": "Troppe richieste a {name}. Riprova tra poco.",
+      "lostCode": "L’approvazione non è arrivata a questa scheda. Ricomincia per collegare.",
+      "restart": "Ricomincia",
+      "ended": {
+        "expired": "La richiesta è scaduta. Collega di nuovo.",
+        "declined": "Collegamento rifiutato su {name}.",
+        "refused": "{name} ha rifiutato il collegamento. Collega di nuovo."
+      },
+      "libraryUnlinked": "Gli oggetti installati continuano a funzionare. Collega per aggiornarli.",
+      "libraryUnreachable": "Non è stato possibile raggiungere {name}. Gli oggetti installati continuano a funzionare.",
+      "libraryRefused": "{name} ha rifiutato questo collegamento. Scollega e collega di nuovo.",
+      "updatesAvailable": "{count, plural, one {# aggiornamento disponibile} other {# aggiornamenti disponibili}}."
+    },
+    "buy": {
+      "buy": "Acquista",
+      "askAdminToConnect": "Chiedi a un amministratore di collegare questo workspace.",
+      "finishConnecting": "Completa il collegamento per acquistare.",
+      "connect": "Collega a {name}",
+      "adminsOnly": "Solo gli amministratori possono acquistare.",
+      "noLongerOnSale": "Non più in vendita.",
+      "alreadyOwned": "Questo workspace possiede già questo prodotto.",
+      "connectAgain": "{name} ha rifiutato questo collegamento. Scollega e collega di nuovo.",
+      "rateLimited": "Troppe richieste a {name}. Riprova tra poco.",
+      "failed": "Impossibile raggiungere {name}. Riprova tra poco."
+    },
+    "checkout": {
+      "title": "Acquisto",
+      "theStore": "il negozio",
+      "backToStore": "Torna al negozio",
+      "pendingTitle": "Conferma del pagamento…",
+      "pendingBody": "{products}. Questa pagina si aggiorna da sola.",
+      "paidTitle": "Acquisto completato",
+      "paidBody": "{products}.",
+      "installing": "{products}. Installazione…",
+      "installed": "{count, plural, one {{products} installato. Lo trovi tra i tuoi oggetti.} other {{products} installati. Li trovi tra i tuoi oggetti.}}",
+      "adminInstalls": "{count, plural, one {{products}. Lo installa un amministratore.} other {{products}. Li installa un amministratore.}}",
+      "notReady": "{name} lo sta ancora preparando. Riprova tra poco.",
+      "installFailedTitle": "Pagato, non installato",
+      "failedTitle": "Pagamento non riuscito",
+      "failedBody": "Non è stato acquistato nulla.",
+      "refundedTitle": "Acquisto rimborsato",
+      "refundedBody": "{products}.",
+      "expiredTitle": "Checkout scaduto",
+      "expiredBody": "Non è stato acquistato nulla.",
+      "unknownTitle": "Acquisto non trovato",
+      "unknownBody": "Ricomincia dal negozio.",
+      "loadFailed": "Impossibile raggiungere {name} per controllare questo acquisto.",
+      "tryAgain": "Riprova"
+    },
+    "install": {
+      "install": "Installa",
+      "tryAgain": "Riprova",
+      "installed": "Installato",
+      "installFailed": "Installazione non riuscita",
+      "adminsInstall": "Lo installa un amministratore.",
+      "requestFailed": "Impossibile installare. Riprova tra poco.",
+      "refunded": "Rimborsato",
+      "refundedNote": "Niente più aggiornamenti. Acquistalo di nuovo per riceverli.",
+      "refundedRequest": "Rimborsato: non si può installare né aggiornare.",
+      "withdrawalPending": "Recesso in corso",
+      "withdrawalPendingNote": "Non si installa nulla finché {name} non conclude il recesso.",
+      "withdrawalPendingInstalledNote": "Nessun aggiornamento finché {name} non conclude il recesso.",
+      "withdrawalPendingRequest": "Recesso in corso: per ora non si può installare né aggiornare.",
+      "updateAvailable": "Aggiornamento disponibile",
+      "updateFailed": "Aggiornamento non riuscito",
+      "update": "Aggiorna alla versione {version}",
+      "adminsUpdate": "Un amministratore può aggiornarlo alla versione {latest}.",
+      "updateFailures": "{reason} Resta installata la versione {version}.",
+      "installedUnreachable": "Impossibile raggiungere {name} per cercare aggiornamenti.",
+      "connectToInstall": "Collega a {name} per installarlo.",
+      "connectToUpdate": "Collega a {name} per aggiornare o reinstallare.",
+      "connectAgain": "{name} ha rifiutato questo collegamento. Scollega e collega di nuovo.",
+      "failures": {
+        "unverified": "Il download non ha superato la verifica. Se il problema continua, contatta {name}.",
+        "invalid": "Questo contenuto richiede uno Studio più recente. Aggiorna Studio e riprova.",
+        "tooLarge": "Il download supera la dimensione accettata da questo engine.",
+        "refunded": "Questo acquisto è stato rimborsato.",
+        "notFound": "{name} non elenca questo acquisto per questo workspace.",
+        "unreachable": "Il download non è stato completato. Riprova tra poco.",
+        "edited": "Qualcuno ha modificato questo oggetto durante l’aggiornamento. Riprova.",
+        "failed": "Qualcosa è andato storto durante l’installazione. Riprova."
+      }
+    }
   }
 }

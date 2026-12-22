@@ -26,6 +26,9 @@ Open [Studio](http://127.0.0.1:3391/login). Sign in as `owner@example.test`
 using the password in `.local/owner`. Keep that directory private. Press
 Ctrl+C and run `bun run dev:stop` to stop the workspace.
 
+Studio's Store page uses the Theatron store by default. Start with
+`COMMUNITY_STORE_URL=` (empty) to turn it off.
+
 - [Publish your first Flow](CONTRIBUTING.md#publish-to-a-local-paper-server) on Paper 1.21.4 with JDK 21.
 - [Explore the architecture](ARCHITECTURE.md) and [check a change](CONTRIBUTING.md#build-the-engine-and-studio).
 - [Report a security issue privately](SECURITY.md).

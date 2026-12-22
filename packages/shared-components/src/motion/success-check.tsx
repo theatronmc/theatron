@@ -33,7 +33,9 @@ export function SuccessCheck({ play = true, size = 48, className }: SuccessCheck
       return;
     }
     const path = el.querySelector("path");
-    if (path) el.style.setProperty("--check-path-len", String(Math.ceil(path.getTotalLength()) + 1));
+    // A DOM without SVG geometry (a test's) keeps the CSS fallback length.
+    if (path && typeof path.getTotalLength === "function")
+      el.style.setProperty("--check-path-len", String(Math.ceil(path.getTotalLength()) + 1));
     // Reset, reflow, then play, so a replay restarts the keyframes from offset 0.
     el.setAttribute("data-state", "out");
     void el.offsetWidth;
