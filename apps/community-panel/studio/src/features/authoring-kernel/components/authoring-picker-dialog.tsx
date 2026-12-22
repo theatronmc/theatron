@@ -13,6 +13,7 @@ import { ElectricBorder } from "@/components/ui/electric-border";
 import { Input } from "@/components/ui/input";
 import { useServerNavigationGuard } from "@/components/navigation/server-save-guard";
 import { cn } from "@/components/ui/utils";
+import { focusOnMount } from "@/lib/focus-on-mount";
 
 export interface AuthoringPickerItem<T> {
   id: string;
@@ -101,7 +102,7 @@ export function AuthoringPickerDialog<T>({
               >
                 <Search className="text-muted-foreground size-5" aria-hidden />
                 <Input
-                  autoFocus
+                  ref={focusOnMount}
                   value={query}
                   onChange={(event) => setQuery(event.target.value)}
                   placeholder={searchPlaceholder}

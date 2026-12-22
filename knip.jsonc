@@ -42,7 +42,7 @@
       // The ui folder wraps whole primitives and re-exports their complete API on purpose.
       "ignoreIssues": {
         "studio/src/components/ui/**": ["exports", "types"],
-        // The multi-select alias is part of the public contract; the downstream test reads it by name.
+        // Part of the public API; kept for external consumers.
         "studio/src/components/ui/combobox.tsx": ["duplicates"],
       },
     },

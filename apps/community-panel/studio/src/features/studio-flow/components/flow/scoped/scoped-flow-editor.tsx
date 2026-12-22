@@ -162,72 +162,77 @@ function ScopedFlowCanvas({
 
   return (
     <div className="flex min-h-0 flex-1 overflow-hidden bg-background">
-      <main
-        ref={canvasRef}
-        tabIndex={-1}
-        aria-label={t("editor.canvas")}
-        className="relative min-w-0 flex-1 bg-surface outline-none"
-        onCopy={copySelection}
-        onPaste={pasteSelection}
-        onPointerMove={(event) => {
-          cursor.current = { x: event.clientX, y: event.clientY };
-        }}
-        onPointerLeave={() => {
-          cursor.current = null;
-        }}
-      >
-        <ReactFlow
-          {...flowCanvasToolProps(tool)}
-          zoomOnDoubleClick={false}
-          nodes={nodes}
-          edges={edges}
-          nodeTypes={nodeTypes}
-          edgeTypes={edgeTypes}
-          onNodesChange={onNodesChange}
-          onEdgesChange={onEdgesChange}
-          onNodesDelete={handleNodesDelete}
-          onConnect={onConnect}
-          isValidConnection={isValidConnection}
-          onNodeClick={(_, node) => {
-            setStoryResourceCreation(null);
-            setSelectedId(node.id);
+      <main className="relative min-w-0 flex-1 bg-surface">
+        <div
+          ref={canvasRef}
+          role="application"
+          tabIndex={0}
+          aria-label={t("editor.canvas")}
+          className="absolute inset-0 outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
+          onCopy={copySelection}
+          onPaste={pasteSelection}
+          onPointerMove={(event) => {
+            cursor.current = { x: event.clientX, y: event.clientY };
           }}
-          onSelectionChange={({ nodes: selectedNodes }) => {
-            const only = selectedNodes.length === 1 ? selectedNodes[0] : null;
-            setSelectedId(only?.id ?? "");
-            if (!only) setStoryResourceCreation(null);
-            else revealBesideInspector(only);
+          onPointerLeave={() => {
+            cursor.current = null;
           }}
-          onNodeDragStop={onDragStop}
-          onPaneContextMenu={(event) => {
-            event.preventDefault();
-            const pane = event.currentTarget as HTMLElement | null;
-            if (!pane) return;
-            const bounds = pane.getBoundingClientRect();
-            const viewport = getViewport();
-            setPickerPosition({
-              x: (event.clientX - bounds.left - viewport.x) / viewport.zoom,
-              y: (event.clientY - bounds.top - viewport.y) / viewport.zoom,
-            });
-            setPickerOpen(true);
-          }}
-          defaultEdgeOptions={scopedEdgeOptions}
-          connectionLineStyle={{ stroke: "var(--primary)", strokeWidth: 2.5 }}
-          fitView
-          proOptions={{ hideAttribution: true }}
         >
-          <Background variant={BackgroundVariant.Dots} gap={24} size={1.2} color="var(--border)" />
-          <FlowCanvasMiniMap nodeColor={(node) => flowCategoryColor((node.data as unknown as FlowNodeData).category)} />
-        </ReactFlow>
-        <FlowCanvasToolDock tool={tool} onToolChange={setTool} />
-        <FlowCanvasAddButton
-          label={t("editor.addNode")}
-          className="absolute top-4 right-4 z-10"
-          onClick={() => {
-            setPickerPosition(null);
-            setPickerOpen(true);
-          }}
-        />
+          <ReactFlow
+            {...flowCanvasToolProps(tool)}
+            zoomOnDoubleClick={false}
+            nodes={nodes}
+            edges={edges}
+            nodeTypes={nodeTypes}
+            edgeTypes={edgeTypes}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            onNodesDelete={handleNodesDelete}
+            onConnect={onConnect}
+            isValidConnection={isValidConnection}
+            onNodeClick={(_, node) => {
+              setStoryResourceCreation(null);
+              setSelectedId(node.id);
+            }}
+            onSelectionChange={({ nodes: selectedNodes }) => {
+              const only = selectedNodes.length === 1 ? selectedNodes[0] : null;
+              setSelectedId(only?.id ?? "");
+              if (!only) setStoryResourceCreation(null);
+              else revealBesideInspector(only);
+            }}
+            onNodeDragStop={onDragStop}
+            onPaneContextMenu={(event) => {
+              event.preventDefault();
+              const pane = event.currentTarget as HTMLElement | null;
+              if (!pane) return;
+              const bounds = pane.getBoundingClientRect();
+              const viewport = getViewport();
+              setPickerPosition({
+                x: (event.clientX - bounds.left - viewport.x) / viewport.zoom,
+                y: (event.clientY - bounds.top - viewport.y) / viewport.zoom,
+              });
+              setPickerOpen(true);
+            }}
+            defaultEdgeOptions={scopedEdgeOptions}
+            connectionLineStyle={{ stroke: "var(--primary)", strokeWidth: 2.5 }}
+            fitView
+            proOptions={{ hideAttribution: true }}
+          >
+            <Background variant={BackgroundVariant.Dots} gap={24} size={1.2} color="var(--border)" />
+            <FlowCanvasMiniMap
+              nodeColor={(node) => flowCategoryColor((node.data as unknown as FlowNodeData).category)}
+            />
+          </ReactFlow>
+          <FlowCanvasToolDock tool={tool} onToolChange={setTool} />
+          <FlowCanvasAddButton
+            label={t("editor.addNode")}
+            className="absolute top-4 right-4 z-10"
+            onClick={() => {
+              setPickerPosition(null);
+              setPickerOpen(true);
+            }}
+          />
+        </div>
       </main>
 
       <InspectorReveal

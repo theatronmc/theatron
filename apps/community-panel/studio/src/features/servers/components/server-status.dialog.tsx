@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import type { ServerSummary } from "@apeyron-engineering/shared-types";
 import { useServerDialogs } from "@/features/servers/stores/servers-context";
 import { useTenantName } from "@/api/tenants";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ConfirmDialog, HANDLED_FAILURE } from "@/components/ui/confirm-dialog";
 import { useUpdateServer } from "@/api/servers";
 
 interface Props {
@@ -35,8 +35,7 @@ export function ServerStatusDialog({ open, onOpenChange, server }: Props) {
       });
       toast.success(server.active ? t("deactivated") : t("activated"));
     } catch {
-      // The global mutation handler already toasted the failure.
-      return false;
+      return HANDLED_FAILURE;
     }
   }
 

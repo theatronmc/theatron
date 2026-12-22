@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { focusOnMount } from "@/lib/focus-on-mount";
 import { PermissionWeightField } from "./permission-number-field";
 
 export interface NewRoleFormValue {
@@ -43,7 +44,7 @@ export function NewPermissionRoleForm({
           id="new-role-name"
           value={value.displayName}
           onChange={(event) => onChange({ ...value, displayName: event.target.value })}
-          autoFocus
+          ref={focusOnMount}
         />
       </div>
       <PermissionWeightField
@@ -161,7 +162,7 @@ export function NewPermissionTrackForm({
           id="new-track-name"
           value={value.displayName}
           onChange={(event) => onChange({ ...value, displayName: event.target.value })}
-          autoFocus
+          ref={focusOnMount}
         />
       </div>
       <div>

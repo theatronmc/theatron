@@ -66,7 +66,7 @@ export function useScopedFlowCanvas({
     y: number;
   } | null>(null);
   const { getViewport, setViewport, screenToFlowPosition } = useReactFlow();
-  const canvasRef = useRef<HTMLElement>(null);
+  const canvasRef = useRef<HTMLDivElement>(null);
   const cursor = useRef<{ x: number; y: number } | null>(null);
   const nodesRef = useRef(nodes);
   const onChangeRef = useRef(onChange);

@@ -14,6 +14,7 @@ import type { MapMarker } from "@/features/authoring-kernel/public";
 import { useServerPositions } from "@/features/studio-world/api/live-positions";
 import { useServerLink } from "@/api/server-runtime";
 import { useServerPlayerHead } from "@/api/server-runtime";
+import { focusOnMount } from "@/lib/focus-on-mount";
 import { EntityIdentityHeader } from "./entity-stats";
 import { playerKey } from "./map-legend/legend-model";
 import {
@@ -142,7 +143,12 @@ export function NpcPlayerPick({
         >
           {/* cmdk uses its label as the input’s accessible name. */}
           <Command shouldFilter={false} label={t("searchLabel")} className="rounded-md bg-transparent">
-            <CommandInput autoFocus value={query} onValueChange={setQuery} placeholder={t("searchPlaceholder")} />
+            <CommandInput
+              ref={focusOnMount}
+              value={query}
+              onValueChange={setQuery}
+              placeholder={t("searchPlaceholder")}
+            />
             <CommandList data-testid="npc-player-pick-list" className="overscroll-contain">
               {rows.length === 0 ? <CommandEmpty>{emptyMessage}</CommandEmpty> : null}
               {rows.map((row) => (

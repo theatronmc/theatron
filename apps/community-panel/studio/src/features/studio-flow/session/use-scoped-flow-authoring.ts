@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useSyncExternalStore } from "react";
 import {
   isScopedFlowNotFound,
   useSaveCompositionUnit,
@@ -12,7 +12,8 @@ import {
   scopedFlowProjectionToSnapshot,
   scopedFlowSaveInput,
 } from "@/features/studio-flow/codec/scoped-flow-projection";
-import { createScopedFlowAuthoringSession } from "./scoped-flow-authoring-session";
+import { useLatest } from "@/hooks/use-latest";
+import { createScopedFlowAuthoringSession, scopedFlowScopeKey } from "./scoped-flow-authoring-session";
 
 export function useScopedFlowAuthoring(input: {
   serverId: string;
@@ -33,11 +34,8 @@ export function useScopedFlowAuthoring(input: {
     { enabled: !!compositionId && input.enabled !== false },
   );
   const saveUnit = useSaveCompositionUnit();
-  const scopeKey = `${input.serverId}:${input.worldKey}:${input.requestedScope}:${input.ownerHandle}`;
-  // The session outlives a render. Its calls go through the latest query and mutation and not the
-  // ones of the render that created it.
-  const operations = useRef({ projection, saveUnit });
-  operations.current = { projection, saveUnit };
+  const scopeKey = scopedFlowScopeKey({ ...input, compositionId });
+  const operations = useLatest({ projection, saveUnit });
   const session = useMemo(
     () =>
       createScopedFlowAuthoringSession({
@@ -60,7 +58,7 @@ export function useScopedFlowAuthoring(input: {
           },
         },
       }),
-    [scopeKey],
+    [scopeKey, operations],
   );
   const state = useSyncExternalStore(session.subscribe, session.getState, session.getState);
 

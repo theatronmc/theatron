@@ -3248,6 +3248,7 @@
     "insertReply": "Insert reply",
     "chooseRule": "Choose the rule that splits the dialogue",
     "keyboardHint": "Use the ↑ ↓ ← → arrow keys to move between dialogue nodes.",
+    "canvas": "Dialogue canvas",
     "draftIssues": "{count, plural, one {# issue} other {# issues}} in the draft graph. You can save, but fix them before you publish.",
     "dropTitle": "Drop the dialogue JSON",
     "dropBody": "You’ll import this file into the current canvas after confirming.",

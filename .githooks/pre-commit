@@ -12,9 +12,30 @@ fail() {
   exit 1
 }
 
-# Staged files that still exist (added, copied, modified, renamed), one path per line.
-staged=$(git diff --cached --name-only --diff-filter=ACMR)
-[ -z "$staged" ] && exit 0
+# Anything staged at all, a deletion included, runs the secret and repository checks.
+[ -z "$(git diff --cached --name-only -z | head -c 1)" ] && exit 0
+
+# Staged files that still exist (added, copied, modified, renamed), one path per line. The
+# NUL-separated form is never quoted, so a path with spaces or non-ASCII characters stays exact.
+staged=$(git diff --cached --name-only -z --diff-filter=ACMR | tr '\0' '\n')
+newlines=$(git diff --cached --name-only -z --diff-filter=ACMR | tr -cd '\n' | wc -c)
+if [ "$newlines" -ne 0 ]; then
+  fail "a staged path contains a newline. Rename the file, then stage it again."
+fi
+
+# The tools below read the working tree, not the index. A file with staged and unstaged changes
+# could pass on content that is not what gets committed, so such a file is refused.
+unstaged=$(git diff --name-only -z | tr '\0' '\n')
+partial=""
+if [ -n "$staged" ] && [ -n "$unstaged" ]; then
+  partial=$(printf '%s\n' "$staged" | while IFS= read -r file; do
+    if printf '%s\n' "$unstaged" | grep -Fxq -- "$file"; then printf '%s\n' "$file"; fi
+  done)
+fi
+if [ -n "$partial" ]; then
+  printf '%s\n' "$partial" >&2
+  fail "a file is only partly staged, and the checks read the whole file. Stage or stash the rest of it: git add <file>, or git stash push --keep-index."
+fi
 
 # pick <extended regex>: the staged paths that match.
 pick() { printf '%s\n' "$staged" | grep -E "$1" || true; }
@@ -23,7 +44,8 @@ pick() { printf '%s\n' "$staged" | grep -E "$1" || true; }
 run_on() {
   paths=$1
   shift
-  printf '%s\n' "$paths" | tr '\n' '\0' | xargs -0 "$@"
+  # The "./" prefix keeps a path that starts with "-" from being read as an option.
+  printf '%s\n' "$paths" | sed 's|^|./|' | tr '\n' '\0' | xargs -0 "$@"
 }
 
 bin=node_modules/.bin
@@ -60,7 +82,7 @@ lintable=$(pick '\.(ts|tsx)$')
 if [ -n "$lintable" ]; then
   say "eslint"
   run_on "$lintable" "$bin/eslint" --max-warnings 0 --no-warn-ignored ||
-    fail "lint failed. Each message names its fix. Apply it and stage the files again. Do not silence a rule."
+    fail "lint failed. Fix what each message reports (CODING_STANDARDS.md explains the rules) and stage the files again. Do not silence a rule."
 fi
 
 # 5. Fast repository checks: raw colors, test wiring and message parity (`bun run check`). Each

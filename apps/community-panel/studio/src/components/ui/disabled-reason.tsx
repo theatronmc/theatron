@@ -9,9 +9,10 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "./tooltip";
  * Says WHY a control is disabled. A dimmed primary button with no explanation is a dead end: the
  * user cannot tell a rule they have not met from a bug.
  *
- * - `tooltip` (default): hover or keyboard focus. A disabled `<button>` receives neither, so the
- *   wrapper is the focusable, hoverable thing and the tooltip hangs off it. Pointer-only
- *   disclosure fails on touch, so use `text` for anything a phone user must read.
+ * - `tooltip` (default): hover. A disabled `<button>` receives no pointer events, so a plain
+ *   wrapper around it is the hoverable thing and the tooltip hangs off it. Assistive technology
+ *   reads the reason as the button's description. Pointer-only disclosure fails on touch, so use
+ *   `text` for anything a phone user must read.
  * - `text`: the reason is printed under the control and linked with `aria-describedby`.
  *
  * With no `reason` it renders its child untouched, so call sites pass the reason conditionally:
@@ -48,13 +49,13 @@ function DisabledReason({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span
-          role="button"
-          aria-disabled="true"
-          tabIndex={0}
-          className={cn("inline-flex cursor-not-allowed rounded-full", className)}
-        >
-          {children}
+        <span className={cn("inline-flex cursor-not-allowed rounded-full", className)}>
+          {cloneElement(children, {
+            "aria-describedby": [children.props["aria-describedby"], id].filter(Boolean).join(" "),
+          })}
+          <span id={id} hidden>
+            {reason}
+          </span>
         </span>
       </TooltipTrigger>
       <TooltipContent>{reason}</TooltipContent>

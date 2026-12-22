@@ -1,5 +1,6 @@
-// One flat config for every TypeScript file in Core. One block per area, so later rule sets
-// (import graph, Studio structure, framework rules) add a block here without touching the rest.
+// One flat config for every TypeScript file in Core: the base rules, the import graph, one block
+// per area, and the Studio rules from `eslint/studio.mjs`. `plannedQuality` is exported for the
+// baseline report and is not applied yet.
 import tseslint from "typescript-eslint";
 import globals from "globals";
 import { importX } from "eslint-plugin-import-x";
@@ -12,7 +13,7 @@ const STUDIO_ROOT = "apps/community-panel/studio/src";
 const STUDIO = [`${STUDIO_ROOT}/**/*.{ts,tsx}`];
 const PACKAGES = ["packages/*/src/**/*.{ts,tsx}"];
 const SCRIPTS = ["scripts/**/*.ts"];
-// Areas whose import graph must be acyclic. Studio joins when its feature structure lands.
+// Areas whose import graph must be acyclic. The Studio block enables the rule for itself.
 const ACYCLIC = [...ENGINE, ...PACKAGES, ...SCRIPTS];
 const LINTED = [...ENGINE, ...STUDIO, ...PACKAGES, ...SCRIPTS, "eslint/**/*.ts"];
 
@@ -108,13 +109,7 @@ export default tseslint.config(
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
   },
 
-  // Studio import graph: no `../`, features through their public entry, layer direction.
-  {
-    files: STUDIO,
-    settings: {
-      "import/resolver": { typescript: { project: "./tsconfig.lint.json" } },
-    },
-  },
+  // Studio rules: import graph, structure, framework rule sets.
   ...studioGraph(STUDIO_ROOT),
 
   // Area: packages
@@ -136,3 +131,6 @@ export default tseslint.config(
     rules: { "no-console": "off" },
   },
 );
+
+// Rules planned but not applied. The baseline report counts what they would flag.
+export { plannedQuality } from "./eslint/quality.mjs";

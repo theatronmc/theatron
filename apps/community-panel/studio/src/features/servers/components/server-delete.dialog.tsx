@@ -2,7 +2,7 @@
 
 import { useServerDialogs } from "@/features/servers/stores/servers-context";
 import { useTenantName } from "@/api/tenants";
-import { ConfirmDialog } from "@/components/ui/confirm-dialog";
+import { ConfirmDialog, HANDLED_FAILURE } from "@/components/ui/confirm-dialog";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import type { ServerSummary } from "@apeyron-engineering/shared-types";
@@ -30,8 +30,7 @@ export function ServerDeleteDialog({ open, onOpenChange, server }: Props) {
       await deleteServer.mutateAsync({ id: server.id, tenantId });
       toast.success(t("removed"));
     } catch {
-      // The global mutation handler already toasted the failure.
-      return false;
+      return HANDLED_FAILURE;
     }
   }
 
@@ -41,8 +40,7 @@ export function ServerDeleteDialog({ open, onOpenChange, server }: Props) {
       await updateServer.mutateAsync({ id: server.id, input: { active: false }, tenantId });
       toast.success(t("deactivated"));
     } catch {
-      // The global mutation handler already toasted the failure.
-      return false;
+      return HANDLED_FAILURE;
     }
   }
 

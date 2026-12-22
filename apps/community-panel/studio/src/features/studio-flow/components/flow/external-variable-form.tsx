@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Plus, Save } from "lucide-react";
 import { Input } from "@/components/ui/input";
+import { focusOnMount } from "@/lib/focus-on-mount";
 import { useState } from "react";
 import { PlaceholderSuggestionInput } from "@/features/studio-flow/components/story/placeholder-suggestion-input";
 import { FlowSelect } from "./flow-select";
@@ -74,7 +75,7 @@ export function ExternalVariableForm({
           <Input
             aria-label={t("form.name")}
             value={label}
-            autoFocus={creating}
+            ref={creating ? focusOnMount : undefined}
             onInput={(event) => onChange(event.currentTarget.value, body)}
           />
           {errors.name ? <p className="text-destructive-text text-xs">{errors.name}</p> : null}

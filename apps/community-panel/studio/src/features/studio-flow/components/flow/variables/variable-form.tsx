@@ -6,6 +6,7 @@ import { FlowSelect } from "@/features/studio-flow/components/flow/flow-select";
 import type { StoryVariableBody, StoryValueType } from "@/features/studio-flow/components/story/story-authoring-model";
 import { defaultStoryVariableBody } from "@/features/studio-flow/components/story/story-authoring-model";
 import { ExternalVariableForm } from "@/features/studio-flow/components/flow/external-variable-form";
+import { focusOnMount } from "@/lib/focus-on-mount";
 import {
   type VariableDraft,
   variableConstraints,
@@ -80,7 +81,7 @@ export function VariableForm({
             aria-label={t("form.name")}
             value={draft.label}
             onInput={(event) => onChange({ ...draft, label: event.currentTarget.value })}
-            autoFocus={creating}
+            ref={creating ? focusOnMount : undefined}
           />
           {errors.name ? <FieldError message={errors.name} /> : null}
         </label>

@@ -1036,10 +1036,10 @@ function PageCanvas({
       </InspectorReveal>
       <div
         ref={canvasRef}
-        role="group"
-        tabIndex={-1}
+        role="application"
+        tabIndex={0}
         data-tour="flow-canvas"
-        className="relative min-w-0 flex-1 bg-surface"
+        className="relative min-w-0 flex-1 bg-surface outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
         aria-label={t("pageCanvas")}
         onCopy={(event) => {
           if (disabled || editingFlowText(event.target) || !compositionId) return;

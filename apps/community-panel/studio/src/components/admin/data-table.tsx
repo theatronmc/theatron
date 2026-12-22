@@ -21,15 +21,13 @@ import { ListToolbar, type ActiveFilter } from "./list-toolbar";
 import { ArrowDown, ArrowUp, ArrowUpDown, Inbox, Search, type LucideIcon } from "lucide-react";
 import React from "react";
 
-declare module "@tanstack/react-table" {
-  // eslint-disable-next-line @typescript-eslint/no-unused-vars
-  interface ColumnMeta<TData, TValue> {
-    /**
-     * `right` for a number (a price, a count, a total): header and cells right-aligned, cells in
-     * tabular figures, so magnitudes line up down the column. Text columns stay left.
-     */
-    align?: "right";
-  }
+/**
+ * `meta: { align: "right" }` on a column for a number (a price, a count, a total): header and
+ * cells right-aligned, cells in tabular figures, so magnitudes line up down the column. Text
+ * columns stay left.
+ */
+function alignsRight(meta: object | undefined) {
+  return (meta as { align?: string } | undefined)?.align === "right";
 }
 
 /**
@@ -333,7 +331,7 @@ export function DataTable<TData, TValue>({
                     const sortable = Boolean(onSortChange) && columnDef.enableSorting === true;
                     const direction = sort?.id === header.column.id ? sort.order : null;
                     const isActions = header.column.id === "actions";
-                    const right = columnDef.meta?.align === "right" || isActions;
+                    const right = alignsRight(columnDef.meta) || isActions;
                     const rawLabel = header.isPlaceholder ? null : flexRender(columnDef.header, header.getContext());
                     // The actions column has no visible title: its buttons name themselves.
                     const label =
@@ -418,7 +416,7 @@ export function DataTable<TData, TValue>({
                     className={cn("hover:bg-surface-raised/40 border-0", density === "compact" ? "h-10" : "h-14")}
                   >
                     {row.getVisibleCells().map((cell) => {
-                      const right = cell.column.columnDef.meta?.align === "right";
+                      const right = alignsRight(cell.column.columnDef.meta);
                       return (
                         <TableCell
                           key={cell.id}

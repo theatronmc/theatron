@@ -2,12 +2,15 @@
 // between layers) and the structure (route-only `app/`, the feature layout, no barrels, file
 // names, `process.env`, UI primitives, queries in views). The block depends only on the Studio
 // source root, so another assembly of the Studio reuses it as is. Parts of the Studio are found
-// by folder pattern, never by a list of features. The block also holds the framework rule sets:
-// the React hooks rules, `@next/next`, `jsx-a11y` and `@tanstack/query`.
+// by folder pattern, never by a list of features. The block also holds the import cycle rule, with
+// the resolver it and the layer rules need for the `@/` alias, and the framework rule sets: the
+// React hooks rules, `@next/next`, `jsx-a11y` and `@tanstack/query`.
 import path from "node:path";
 import nextPlugin from "@next/eslint-plugin-next";
 import pluginQuery from "@tanstack/eslint-plugin-query";
+import { createTypeScriptImportResolver } from "eslint-import-resolver-typescript";
 import boundaries from "eslint-plugin-boundaries";
+import { importX } from "eslint-plugin-import-x";
 import jsxA11y from "eslint-plugin-jsx-a11y";
 import reactHooks from "eslint-plugin-react-hooks";
 
@@ -274,10 +277,11 @@ function structureRules(root) {
  * The framework rule sets. `react-hooks` is the two hook rules only: the React Compiler rules of
  * its recommended preset are not used. `@next/next` is the recommended and core-web-vitals presets
  * (`no-html-link-for-pages` reads a `pages/` folder, which an App Router Studio does not have).
- * `jsx-a11y/no-autofocus` is off: a dialog, an inline editor or a picker moves focus to its field
- * when the user opens it, which is what the user asked for. The query key rule accepts the engine
- * client, `api` and its raw-response form `request`, as a dependency the key does not carry: the
- * client is bound to the workspace and the key already holds the tenant.
+ * `jsx-a11y` is the recommended preset, with the Studio's own input components as label controls
+ * and a focusable `application` surface that takes `onKeyDown`.
+ * The query key rule accepts the engine client, `api` and its raw-response form `request`, as a
+ * dependency the key does not carry: the client is bound to the workspace and the key already
+ * holds the tenant.
  */
 function frameworkRules(files) {
   return [
@@ -300,9 +304,9 @@ function frameworkRules(files) {
       plugins: { "jsx-a11y": jsxA11y },
       rules: {
         ...asErrors(jsxA11y.flatConfigs.recommended.rules),
-        "jsx-a11y/no-autofocus": "off",
-        // A surface that takes the keyboard itself (the world map) is an `application`: it may be
-        // focusable, and a `div` that has a role may take `onKeyDown`.
+        // jsx-a11y counts `application` as a non-interactive role. The allowance is for a surface
+        // that takes the keyboard itself, which CODING_STANDARDS gives that role: it may be
+        // focusable, and a `div` may take `onKeyDown`.
         "jsx-a11y/no-noninteractive-tabindex": [
           "error",
           { tags: [], roles: ["tabpanel", "application"], allowExpressionValues: true },
@@ -334,8 +338,9 @@ function frameworkRules(files) {
 /**
  * @param {string} root Studio source root, relative to the repository root, for example
  *   `apps/community-panel/studio/src`.
+ * @param {string} [project] The tsconfig that maps the `@/` alias, relative to where ESLint runs.
  */
-export function studioGraph(root) {
+export function studioGraph(root, project = "./tsconfig.lint.json") {
   const files = [`${root}/**/*.{ts,tsx}`];
 
   const elements = [
@@ -397,6 +402,17 @@ export function studioGraph(root) {
   const uiFolder = `${root}/components/ui/**`;
 
   return [
+    {
+      files,
+      plugins: { "import-x": importX },
+      settings: {
+        "import/resolver": { typescript: { project } },
+        "import-x/extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"],
+        "import-x/parsers": { "@typescript-eslint/parser": [".ts", ".tsx", ".mts"] },
+        "import-x/resolver-next": [createTypeScriptImportResolver({ project })],
+      },
+      rules: { "import-x/no-cycle": "error" },
+    },
     ...frameworkRules(files),
     {
       files,

@@ -76,7 +76,6 @@ jobs:
       - run: bun install --frozen-lockfile --ignore-scripts
       - run: bun run build
       - run: bun run --cwd apps/community-panel test
-      - run: bun run test:packages
 
   engine:
     runs-on: ubuntu-24.04

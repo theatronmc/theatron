@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Binary, ChevronLeft, Hash, ListTree, Percent } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { focusOnMount } from "@/lib/focus-on-mount";
 import {
   contextualResourceIdentity,
   defaultStoryVariableBody,
@@ -95,7 +96,7 @@ export function StoryNodeStateCreator({
             <span className="text-sm font-medium">{t("stateName")}</span>
             <Input
               aria-label={t("stateName")}
-              autoFocus
+              ref={focusOnMount}
               placeholder={t(`placeholders.${type}`)}
               value={name}
               onInput={(event) => setName(event.currentTarget.value)}

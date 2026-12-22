@@ -32,6 +32,18 @@ export function memoryStorage(app: NestExpressApplication) {
   return objects;
 }
 
+/** The JSON a store route answered: the fields the tests read, and whatever else it carries. */
+interface StoreBody {
+  error?: { code?: string };
+  sessionId: string;
+  outcomes: unknown[];
+  library: { products: Array<{ productId: string }> };
+  reachable: boolean;
+  link: string;
+  products: Array<Record<string, unknown>>;
+  [field: string]: unknown;
+}
+
 export async function session(app: NestExpressApplication, who: { email: string; password: string }, tenant?: string) {
   const url = await app.getUrl();
   const login = await fetch(url + "/auth/login", {
@@ -57,7 +69,8 @@ export async function session(app: NestExpressApplication, who: { email: string;
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    return { status: response.status, body: await response.json().catch(() => null) };
+    const answer = (await response.json().catch(() => null)) as StoreBody | null;
+    return { status: response.status, body: answer };
   };
 }
 

@@ -9,7 +9,9 @@ text below only explains the rules that need judgment and names the ones a tool 
 - **[planned]** means no tool enforces the rule yet. Follow it anyway.
 - Every rule is an error. Lint runs with `--max-warnings 0`. There are no baselines and no list
   of known violations. A new violation fails the commit.
-- Every lint message names the fix. Repair the cause. Do not silence the rule.
+- Messages from Theatron's own rules name the fix. The messages of stock rules (`no-console`,
+  `no-unused-vars`, `import-x/no-cycle`) are ESLint's own, and the rule's section below gives the reason.
+  Repair the cause. Do not silence the rule.
 
 Scope: every TypeScript file in the engine (`apps/engine`), the Studio
 (`apps/community-panel/studio`), `packages` and `scripts`. Java and Kotlin are out of scope.
@@ -29,8 +31,7 @@ Scope: every TypeScript file in the engine (`apps/engine`), the Studio
 
 - **[lint]** In the Studio, cross-folder imports use the `@/` alias. A `../` import is refused. A
   `./` import of a file in the same folder is allowed. **[planned]** The same for the engine.
-- **[lint]** Import cycles are refused in the engine, `packages` and `scripts`. **[planned]** The
-  Studio.
+- **[lint]** Import cycles are refused in the engine, the Studio, `packages` and `scripts`.
 - **[lint]** The Studio declares an ordered layer list (the table below). An import from a lower
   layer to a higher one is refused. **[planned]** The engine layer list. Fix an upward import with a
   port owned by the lower layer, or with an event. Never add an exception.
@@ -116,10 +117,11 @@ features/<name>/    api/ components/ hooks/ stores/ types/ utils/ public.ts
   - `react-hooks` is those two rules only; the React Compiler rules are not used.
   - `@next/next` is the recommended and core-web-vitals presets, without `no-html-link-for-pages`,
     which reads a `pages/` folder.
-  - `jsx-a11y` is the recommended preset without `no-autofocus`: a dialog or an inline editor puts
-    the cursor in its field when the user opens it. A `label` may wrap `Input`, `Textarea` or
-    `StoryTextField`. A focusable surface that takes the keyboard itself has `role="application"`,
-    and a `div` with a role may take `onKeyDown`.
+  - `jsx-a11y` is the recommended preset, `no-autofocus` included. A dialog or an inline editor that
+    puts the cursor in its field when the user opens it uses `focusOnMount` (`lib/focus-on-mount.ts`)
+    as the field's `ref`. A `label` may wrap `Input`, `Textarea` or `StoryTextField`. A focusable
+    surface that takes the keyboard itself has `role="application"` and an accessible name, and may
+    take `onKeyDown`.
   - `@tanstack/query` is the recommended preset. A query key may leave out the engine client
     (`api`, `request`); it holds every other value the query function uses.
   - `<img>` is refused by `@next/next/no-img-element`. Images the optimizer must not touch (a

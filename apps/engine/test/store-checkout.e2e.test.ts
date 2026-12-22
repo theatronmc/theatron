@@ -1,70 +1,14 @@
 import { expect, test } from "bun:test";
-import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DataSource } from "typeorm";
-import { owner, withCommunity } from "./community.ts";
-import { HttpStoreClient } from "../src/STORE_MODULE/http-store-client.ts";
-import { HttpStoreSource } from "../src/STORE_MODULE/http-store-source.ts";
+import { owner } from "./community.ts";
 import { hashPassword } from "../src/IDENTITY_MODULE/security/password.util.ts";
-import { ALREADY_OWNED, OFF_SALE, stubLinkStore, sword } from "./store-stub.ts";
+import { linked, session, withStore, type Store } from "./store-engine.ts";
+import { ALREADY_OWNED, OFF_SALE, sword } from "./store-stub.ts";
 
-const panel = "https://panel.example.test";
 const member = { email: "member@example.test", password: crypto.randomUUID() };
-const STORE = "/api/tenants/store";
 const buy = { lines: [{ ref: { type: "item", id: sword.id }, quantity: 1 }] };
 
-async function session(app: NestExpressApplication, who: { email: string; password: string }) {
-  const url = await app.getUrl();
-  const login = await fetch(url + "/auth/login", {
-    method: "POST",
-    headers: { origin: panel, "content-type": "application/json" },
-    body: JSON.stringify(who),
-  });
-  expect(login.status).toBeLessThan(300);
-  const cookie = login.headers
-    .getSetCookie()
-    .map((value) => value.split(";")[0])
-    .join("; ");
-  const [{ id: tenant }] = await app.get(DataSource).query("SELECT id FROM tenants");
-  return async (method: string, path: string, body?: unknown) => {
-    const response = await fetch(url + STORE + path, {
-      method,
-      headers: {
-        origin: panel,
-        cookie,
-        "x-tenant-id": tenant,
-        ...(body !== undefined && { "content-type": "application/json" }),
-      },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    return { status: response.status, body: await response.json().catch(() => null) };
-  };
-}
-
-async function withStore(
-  check: (app: NestExpressApplication, store: ReturnType<typeof stubLinkStore>) => Promise<void>,
-) {
-  const store = stubLinkStore();
-  try {
-    await withCommunity(
-      (app) => check(app, store),
-      undefined,
-      new HttpStoreSource(store.origin),
-      new HttpStoreClient(store.origin),
-    );
-  } finally {
-    await store.stop();
-  }
-}
-
-async function linked(app: NestExpressApplication, store: ReturnType<typeof stubLinkStore>) {
-  const admin = await session(app, owner);
-  expect((await admin("POST", "/link")).status).toBe(201);
-  expect((await admin("POST", "/link/complete", store.approve())).body).toMatchObject({ state: "linked" });
-  return admin;
-}
-
-const checkoutCalls = (store: ReturnType<typeof stubLinkStore>) =>
-  store.seen.filter((call) => call.path.startsWith("/v1/store/checkout"));
+const checkoutCalls = (store: Store) => store.seen.filter((call) => call.path.startsWith("/v1/store/checkout"));
 
 test("an administrator's Buy opens a session with the credential and gets only the store's checkout page", () =>
   withStore(async (app, store) => {
@@ -133,7 +77,7 @@ test("the session's order passes through as the store reports it, and paid only 
   withStore(async (app, store) => {
     const admin = await linked(app, store);
     const { body } = await admin("POST", "/checkout", buy);
-    const sessionId = body!.sessionId as string;
+    const sessionId = body!.sessionId;
 
     const pending = await admin("GET", `/checkout/${sessionId}`);
     expect(pending.status).toBe(200);

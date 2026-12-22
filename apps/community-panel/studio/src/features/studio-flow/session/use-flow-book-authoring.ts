@@ -24,6 +24,7 @@ import {
   type BookPageBody,
 } from "@apeyron-engineering/shared-types";
 import { bookEditCommands } from "@/features/studio-flow/codec/book-edit-commands";
+import { useLatest } from "@/hooks/use-latest";
 import { createFlowBookAuthoringSession } from "./flow-book-authoring-session";
 import { FlowBookSessionError } from "@/features/studio-flow/domain/flow-book-session-error";
 
@@ -33,8 +34,7 @@ export function useFlowBookAuthoring(serverId: string, pageId?: string, stagedPa
   const projection = useFlowBookAuthoringProjection(compositionId, pageId, stagedPageId);
   const questProjection = useFlowQuestAuthoringProjection(compositionId);
   const remote = useFlowBookRemoteReads();
-  const requestedPageId = useRef(pageId);
-  requestedPageId.current = pageId;
+  const requestedPageId = useLatest(pageId);
   const mutation = useSaveCompositionUnit();
   const nodeMutation = useExecutePageNodeCommands();
   const batchMutation = useExecutePageNodeCommandBatch();
@@ -46,10 +46,7 @@ export function useFlowBookAuthoring(serverId: string, pageId?: string, stagedPa
     return batchMutation.mutateAsync({ compositionId, input: pendingBatch.current.input });
   };
   const pendingCommands = useRef<{ key: string; input: PageNodeCommandRequest } | null>(null);
-  // The session outlives a render. Its save calls go through the latest mutations and not the ones
-  // of the render that created it.
-  const operations = useRef({ executeBatch, mutation, nodeMutation });
-  operations.current = { executeBatch, mutation, nodeMutation };
+  const operations = useLatest({ executeBatch, mutation, nodeMutation });
   const session = useMemo(
     () =>
       createFlowBookAuthoringSession({
@@ -180,7 +177,7 @@ export function useFlowBookAuthoring(serverId: string, pageId?: string, stagedPa
           },
         },
       }),
-    [compositionId, remote],
+    [compositionId, remote, operations, requestedPageId],
   );
   const state = useSyncExternalStore(session.subscribe, session.getState, session.getState);
 

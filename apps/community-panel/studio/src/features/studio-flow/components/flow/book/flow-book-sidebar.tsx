@@ -8,6 +8,7 @@ import { Input } from "@/components/ui/input";
 import type { FlowBookAuthoringSession } from "@/features/studio-flow/session/flow-book-authoring-session";
 import { DEFAULT_CHAPTER_ICON, NPC_CHAPTER, chapterColors, type ChapterStyle } from "@apeyron-engineering/shared-types";
 import { cn } from "@/components/ui/utils";
+import { focusOnMount } from "@/lib/focus-on-mount";
 import {
   CHAPTER_ICON_COMPONENTS,
   RESERVED_ICONS,
@@ -201,7 +202,7 @@ export function FlowBookSidebar({
                       </span>
                       {editingChapterId === chapter.id ? (
                         <Input
-                          autoFocus
+                          ref={focusOnMount}
                           aria-label={t("sidebar.chapterNameLabel", { name: chapter.label })}
                           value={chapter.label}
                           disabled={editingDisabled}

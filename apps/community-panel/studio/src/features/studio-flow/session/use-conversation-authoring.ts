@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import type { ConversationDefinition } from "@apeyron-engineering/shared-types";
 import {
   conversationPageOf,
@@ -14,7 +14,8 @@ import {
   conversationProjectionToSnapshot,
   conversationSaveInput,
 } from "@/features/studio-flow/codec/conversation-projection";
-import { createConversationAuthoringSession } from "./conversation-authoring-session";
+import { useLatest } from "@/hooks/use-latest";
+import { conversationScopeKey, createConversationAuthoringSession } from "./conversation-authoring-session";
 
 export function useConversationAuthoring(serverId: string, conversationId: string, worldKey = "world") {
   const composition = useServerComposition(serverId);
@@ -25,11 +26,8 @@ export function useConversationAuthoring(serverId: string, conversationId: strin
     enabled: !!compositionId && projectionNotFound,
   });
   const saveUnit = useSaveCompositionUnit();
-  const scopeKey = `${serverId}:${conversationId}`;
-  // The session outlives a render. Its calls go through the latest query and mutation and not the
-  // ones of the render that created it.
-  const operations = useRef({ projection, saveUnit });
-  operations.current = { projection, saveUnit };
+  const scopeKey = conversationScopeKey(serverId, compositionId, conversationId);
+  const operations = useLatest({ projection, saveUnit });
   const session = useMemo(
     () =>
       createConversationAuthoringSession({
@@ -62,7 +60,7 @@ export function useConversationAuthoring(serverId: string, conversationId: strin
           },
         },
       }),
-    [scopeKey],
+    [scopeKey, operations],
   );
   const state = useSyncExternalStore(session.subscribe, session.getState, session.getState);
 

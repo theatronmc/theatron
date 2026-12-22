@@ -1,4 +1,4 @@
-import type { RefObject } from "react";
+import { useEffect, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { AnimatePresence, MotionConfig, motion } from "framer-motion";
 import { GitBranch, CornerDownLeft, X } from "lucide-react";
@@ -76,6 +76,10 @@ export function ConversationNodeInspector({
       field?.setSelectionRange(start + token.length, start + token.length);
     });
   };
+  const editingReplyId = editingNode?.kind === "reply" ? editingNode.id : null;
+  useEffect(() => {
+    if (editingReplyId !== null) replyFieldRef.current?.focus();
+  }, [editingReplyId, replyFieldRef]);
   const EditingActionIcon =
     editingNode?.kind === "action"
       ? PLAYER_ACTION_ICON[editingNode.actionType]
@@ -205,7 +209,6 @@ export function ConversationNodeInspector({
                           validate={false}
                           ref={replyFieldRef}
                           value={editingNode.text}
-                          autoFocus
                           rows={9}
                           maxLength={CONVERSATION_MAX_REPLY_TEXT_LENGTH}
                           className="min-h-60 pr-16"

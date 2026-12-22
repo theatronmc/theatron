@@ -3365,6 +3365,7 @@
     "insertReply": "Inserisci risposta",
     "chooseRule": "Scegli la regola che divide il dialogo",
     "keyboardHint": "Usa le frecce ↑ ↓ ← → per spostarti tra i nodi del dialogo.",
+    "canvas": "Canvas del dialogo",
     "draftIssues": "{count, plural, one {# problema} other {# problemi}} nel grafo della bozza. Puoi salvare, ma risolvili prima di pubblicare.",
     "dropTitle": "Rilascia il JSON del dialogo",
     "dropBody": "Dopo la conferma importerai questo file nella tela attuale.",

@@ -15,6 +15,9 @@ import {
 import { Input } from "./input";
 import { cn } from "@/components/ui/utils";
 
+/** What `onConfirm` returns after a failure that was already reported, to keep the dialog open. */
+export const HANDLED_FAILURE = false;
+
 /**
  * "Are you sure?" — as a dialog, because two screens were asking with `window.confirm()`.
  *
@@ -83,7 +86,7 @@ export function ConfirmDialog({
   destructive?: boolean;
   /** Holds the confirm button while what it would act on is still being read, or was refused. */
   confirmDisabled?: boolean;
-  /** Awaited. Return `false` to keep the dialog open after a handled failure. */
+  /** Awaited. Return `HANDLED_FAILURE` to keep the dialog open after a handled failure. */
   onConfirm: () => void | boolean | Promise<void | boolean>;
   alternateAction?: {
     label: string;

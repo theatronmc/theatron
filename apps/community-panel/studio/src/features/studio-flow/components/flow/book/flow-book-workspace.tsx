@@ -29,6 +29,7 @@ import type { FlowBookWorkspaceProps } from "@/features/studio-flow/components/f
 import { FlowBookDialogs } from "@/features/studio-flow/components/flow/book/flow-book-dialogs";
 import { useFlowBookNavigation } from "@/features/studio-flow/components/flow/book/use-flow-book-navigation";
 import { useFlowBookOrganization } from "@/features/studio-flow/components/flow/book/use-flow-book-organization";
+import { focusOnMount } from "@/lib/focus-on-mount";
 
 const FlowPageCanvas = dynamic(
   () =>
@@ -189,7 +190,7 @@ export function FlowBookWorkspace({
               </p>
               {editingPageTitle ? (
                 <Input
-                  autoFocus
+                  ref={focusOnMount}
                   aria-label={t("header.pageNameLabel")}
                   value={selectedEntry?.label ?? t("header.untitledPage")}
                   maxLength={160}

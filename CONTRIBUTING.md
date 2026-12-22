@@ -197,7 +197,7 @@ you stage, the hook runs these in order and stops at the first failure:
 5. the fast repository checks;
 6. the database-free unit tests next to the staged files.
 
-A typical commit takes a few seconds. Every message says how to fix the problem. Skip the hook
+A typical commit takes a few seconds. Messages from Theatron's own rules say how to fix the problem; CODING_STANDARDS.md explains the rest. Skip the hook
 only when you must, with `git commit --no-verify`; CI runs the same checks.
 
 The hook needs [gitleaks](https://github.com/gitleaks/gitleaks#installing) on your path. Install it
@@ -211,8 +211,8 @@ COMMUNITY_TEST_SERVER=postgres://postgres:postgres@127.0.0.1:5432/postgres bun r
 ```
 
 `bun run gate` runs the format check, lint, typecheck, `knip` (unused files, exports and
-dependencies), the script tests, the Studio unit tests, the engine tests and the Studio build, in
-that order. It stops at the first failure and prints how long each step took. The engine tests
+dependencies), the repository checks, the script tests, the package tests, the Studio unit tests,
+the engine tests and the Studio build, in that order. It stops at the first failure and prints how long each step took. The engine tests
 need a PostgreSQL server: set `COMMUNITY_TEST_SERVER` to a loopback URL whose user can create a
 temporary database. The gate refuses to run without it.
 

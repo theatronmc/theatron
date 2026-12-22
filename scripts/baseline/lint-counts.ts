@@ -1,12 +1,6 @@
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
 import { ESLint, type Linter } from "eslint";
-import sonarjs from "eslint-plugin-sonarjs";
-
-// Rules that are not on in the repository's config yet. The planned pass turns them on so
-// their counts can be followed down over time. Recommended SonarJS rules, minus the ones
-// that are noise or need more than a source file, plus the three limits below.
-const LEFT_OUT = ["todo-tag", "fixme-tag", "null-dereference", "argument-type"].map((name) => `sonarjs/${name}`);
-const COGNITIVE_COMPLEXITY_LIMIT = 30;
-const MAX_FUNCTION_LINES = 300;
 
 const HEADLINE_RULES = ["sonarjs/cognitive-complexity", "max-lines-per-function", "sonarjs/no-commented-code"];
 
@@ -25,17 +19,14 @@ export interface LintCounts {
 /** Messages without a rule id (a file that failed to parse) are counted under this key. */
 export const FATAL_KEY = "(fatal)";
 
-function plannedRules(): Linter.RulesRecord {
-  const rules: Linter.RulesRecord = { ...(sonarjs.configs.recommended.rules as Linter.RulesRecord) };
-  for (const name of LEFT_OUT) delete rules[name];
-  rules["sonarjs/cognitive-complexity"] = ["error", COGNITIVE_COMPLEXITY_LIMIT];
-  rules["sonarjs/no-commented-code"] = "error";
-  rules["max-lines-per-function"] = ["error", { max: MAX_FUNCTION_LINES }];
-  return rules;
-}
+/** The export of the repository's ESLint config module that holds the rules planned but not applied yet. */
+const PLANNED_EXPORT = "plannedQuality";
 
-function overrideFor(rules: Linter.RulesRecord): Linter.Config[] {
-  return [{ files: ["**/*.ts", "**/*.tsx"], plugins: { sonarjs }, rules }];
+/** Flat config blocks the repository's config exports as `plannedQuality`; none when it exports nothing. */
+async function loadPlannedBlocks(root: string): Promise<Linter.Config[]> {
+  const module = (await import(pathToFileURL(join(root, "eslint.config.mjs")).href)) as Record<string, unknown>;
+  const blocks = module[PLANNED_EXPORT];
+  return Array.isArray(blocks) ? (blocks as Linter.Config[]) : [];
 }
 
 async function lintGroups(
@@ -62,14 +53,16 @@ async function lintGroups(
 
 /**
  * Counts violations per rule for each group of files, with the repository's own ESLint
- * config, then again with the planned rules switched on (only the planned rules are kept).
+ * config, then again with the planned rules switched on (only the planned rules are kept). The
+ * planned rules come from the config module's `plannedQuality` export.
  */
 export async function countLintViolations(root: string, groups: LintGroup[]): Promise<Map<string, LintCounts>> {
-  const planned = plannedRules();
+  const blocks = await loadPlannedBlocks(root);
+  const planned = new Set(blocks.flatMap((block) => Object.keys(block.rules ?? {})));
   const current = await lintGroups(root, groups, undefined, null);
-  const upcoming = await lintGroups(root, groups, overrideFor(planned), (ruleId) => ruleId in planned);
+  const upcoming = await lintGroups(root, groups, blocks, (ruleId) => planned.has(ruleId));
   // The headline planned rules always show up, even at zero, so the goal is visible.
-  const zeros = Object.fromEntries(HEADLINE_RULES.map((rule) => [rule, 0]));
+  const zeros = Object.fromEntries(HEADLINE_RULES.filter((rule) => planned.has(rule)).map((rule) => [rule, 0]));
   return new Map(
     groups.map((group) => [
       group.name,

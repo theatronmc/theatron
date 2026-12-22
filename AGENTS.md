@@ -37,7 +37,8 @@ yet. Follow them anyway.
 2. Gate: run `bun run gate` before every push.
 3. CI: repeats the quick checks over the whole repository, so `--no-verify` gains nothing.
 
-Do not silence a rule. Every lint message names the fix. A correction made twice becomes a check:
+Do not silence a rule. Messages from Theatron's own rules name the fix; for the stock ESLint rules,
+the rule's section in CODING_STANDARDS.md gives the reason. A correction made twice becomes a check:
 add a lint rule or a check script, not another paragraph.
 
 ## Public repository

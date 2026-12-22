@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 import type { AreaReport, BaselineReport } from "./baseline/types.ts";
 
 const SCRIPT = resolve(import.meta.dirname, "baseline.ts");
@@ -113,6 +114,7 @@ const FIXTURE: Record<string, string> = {
     "export default [",
     '  { files: ["**/*.ts"], languageOptions: { parser: espree }, rules: { eqeqeq: "error", "no-var": "error" } },',
     "];",
+    `export { plannedQuality } from ${JSON.stringify(pathToFileURL(join(import.meta.dirname, "../eslint/quality.mjs")).href)};`,
     "",
   ].join("\n"),
   "scripts/ugly.ts": "export const   ugly=1\n",

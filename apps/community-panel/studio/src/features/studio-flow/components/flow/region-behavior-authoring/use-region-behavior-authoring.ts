@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
 import { useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import type { ModuleDescriptor, PlacementDetail, ServerCompositionSummary } from "@apeyron-engineering/shared-types";
@@ -11,6 +11,7 @@ import {
   useServerComposition,
 } from "@/features/authoring-kernel/public";
 import { ApiError } from "@/lib/api-transport";
+import { useLatest } from "@/hooks/use-latest";
 import { queryKeys } from "@/lib/query-keys";
 import {
   RegionBehaviorConflictError,
@@ -334,28 +335,21 @@ export function useRegionBehaviorAuthoring(input: {
   const queryClient = useQueryClient();
   const translator = useTranslations("FlowRegionBehaviors");
   // Read translations via a ref so language changes keep the current session draft.
-  const translatorRef = useRef(translator);
-  translatorRef.current = translator;
+  const translatorRef = useLatest(translator);
   const t = useMemo(
     () => ((...args: Parameters<RegionBehaviorT>) => translatorRef.current(...args)) as RegionBehaviorT,
-    [],
+    [translatorRef],
   );
 
-  const operations = useRef({
+  const operations = useLatest({
     ensureComposition: ensureComposition.mutateAsync,
     saveUnit: saveCompositionUnit.mutateAsync,
     queryClient,
   });
-  operations.current = {
-    ensureComposition: ensureComposition.mutateAsync,
-    saveUnit: saveCompositionUnit.mutateAsync,
-    queryClient,
-  };
 
   // A new coordinator starts from the descriptors of the render that creates it. A later change to
   // the descriptors reaches the one in use through `reconcile`, and does not replace it.
-  const latestDescriptors = useRef(input.descriptors);
-  latestDescriptors.current = input.descriptors;
+  const latestDescriptors = useLatest(input.descriptors);
 
   const coordinator = useMemo(
     () =>
@@ -372,7 +366,7 @@ export function useRegionBehaviorAuthoring(input: {
         fetchPlacements: (capturedCompositionId) =>
           refetchRegionBehaviorPlacements(operations.current.queryClient, capturedCompositionId, t),
       }),
-    [input.regionHandle, input.serverId, input.worldKey, t],
+    [input.regionHandle, input.serverId, input.worldKey, t, operations, latestDescriptors],
   );
   const session = coordinator.session;
 

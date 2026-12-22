@@ -1,6 +1,5 @@
 // The lint config is code, so its rules are tested like code: one refused and one allowed case
-// per rule, linted through the same config `bun run lint` uses. Later rule sets add their cases
-// here.
+// per rule, linted through the same config `bun run lint` uses.
 import { describe, expect, test } from "bun:test";
 import { Glob } from "bun";
 import path from "node:path";
@@ -192,6 +191,26 @@ describe("no-cycle", () => {
   });
 });
 
+describe("Studio: no-cycle", () => {
+  // `population-page-hooks.ts` imports `get-npc-page-summaries.ts` through the `@/` alias, so a
+  // runtime import back from it closes a cycle. The text under test stands in for the api file.
+  const api = AREAS.studioWorld;
+  test("refuses a value import through the alias that closes a cycle", async () => {
+    const code =
+      'import { usePopulationPage } from "@/features/studio-world/components/world-map/population-page-hooks";\nexport const page = usePopulationPage;\n';
+    expect(await ruleIds(code, api)).toContain("import-x/no-cycle");
+  });
+  test("allows the same import written as import type", async () => {
+    const code =
+      'import type { usePopulationPage } from "@/features/studio-world/components/world-map/population-page-hooks";\nexport type Page = typeof usePopulationPage;\n';
+    expect(await ruleIds(code, api)).toEqual([]);
+  });
+  test("allows a value import that closes no cycle", async () => {
+    const code = 'import { queryKeys } from "@/lib/query-keys";\nexport const keys = queryKeys;\n';
+    expect(await ruleIds(code, api)).toEqual([]);
+  });
+});
+
 describe("Studio: no parent-relative imports", () => {
   test("refuses ../ and names the alias", async () => {
     const [message] = await lint(
@@ -233,8 +252,8 @@ describe("Studio: public entry", () => {
 describe("Studio: direction table", () => {
   const importing = (target: string) => `import { value } from "${target}";\nexport const copy = value;\n`;
   const refused = async (target: string, file: string) => {
-    const [message] = await lint(importing(target), file);
-    expect(message?.ruleId).toBe("boundaries/dependencies");
+    const messages = await lint(importing(target), file);
+    const message = messages.find((found) => found.ruleId === "boundaries/dependencies");
     expect(message?.message).toContain("direction table");
   };
   test("refuses shared code importing a feature", async () => {
@@ -493,9 +512,11 @@ describe("Studio: jsx-a11y", () => {
       'export const A = ({ key }: { key: (code: string) => void }) => (\n  <div role="application" aria-label="Map" tabIndex={0} onKeyDown={(event) => key(event.key)} />\n);\n';
     expect(await ruleIds(surface, VIEW)).toEqual([]);
   });
-  test("does not refuse autoFocus, which a dialog uses to put the cursor in its field", async () => {
-    const code = 'export const A = () => <input aria-label="Name" autoFocus />;\n';
-    expect(await ruleIds(code, VIEW)).toEqual([]);
+  test("refuses autoFocus and a focusable surface that is not an application", async () => {
+    const focus = 'export const A = () => <input aria-label="Name" autoFocus />;\n';
+    expect(await ruleIds(focus, VIEW)).toContain("jsx-a11y/no-autofocus");
+    const surface = 'export const A = () => <div role="group" tabIndex={0} />;\n';
+    expect(await ruleIds(surface, VIEW)).toContain("jsx-a11y/no-noninteractive-tabindex");
   });
 });
 
@@ -504,5 +525,17 @@ describe("areas", () => {
     for (const file of Object.values(AREAS)) {
       expect(await ruleIds("export const a: any = 1;\n", file)).toContain("@typescript-eslint/no-explicit-any");
     }
+  });
+});
+
+describe("planned quality rules", () => {
+  test("are exported but not applied by the config", async () => {
+    const module = (await import("../eslint.config.mjs")) as { plannedQuality: { rules: Record<string, unknown> }[] };
+    const rules = Object.assign({}, ...module.plannedQuality.map((block) => block.rules));
+    expect(rules["sonarjs/cognitive-complexity"]).toEqual(["error", 30]);
+    expect(rules["max-lines-per-function"]).toEqual(["error", { max: 300 }]);
+    expect(rules["sonarjs/no-commented-code"]).toBe("error");
+    expect(rules).not.toHaveProperty("sonarjs/todo-tag");
+    expect(await ruleIds("// const a = 1;\n// const b = 2;\nexport const c = 1;\n", AREAS.engine)).toEqual([]);
   });
 });

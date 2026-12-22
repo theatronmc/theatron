@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { StoreBundleComponent, StoreProduct } from "@apeyron-engineering/store-contract";
@@ -45,6 +45,12 @@ export function StoreProductDialog({
   );
 }
 
+const ARROW_KEY_TARGETS = 'input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="slider"]';
+
+function takesArrowKeys(target: EventTarget | null) {
+  return target instanceof Element && target.closest(ARROW_KEY_TARGETS) !== null;
+}
+
 function ProductDetails({ product, owned, refunded, action }: Details) {
   const t = useTranslations("Store.product");
   const labels = useStoreLabels();
@@ -55,19 +61,22 @@ function ProductDetails({ product, owned, refunded, action }: Details) {
   const count = slides.length;
   const step = useCallback((by: number) => setIndex((value) => (value + by + count) % count), [count]);
 
-  // The dialog is modal, so the arrow keys step the carousel wherever the focus is inside it.
+  const sectionRef = useRef<HTMLElement>(null);
   useEffect(() => {
-    if (count < 2) return;
+    const dialog = sectionRef.current?.closest<HTMLElement>('[role="dialog"]');
+    if (!dialog || count < 2) return;
     const onKeyDown = (event: KeyboardEvent) => {
+      if (event.defaultPrevented || takesArrowKeys(event.target)) return;
       if (event.key === "ArrowLeft") step(-1);
       if (event.key === "ArrowRight") step(1);
     };
-    window.addEventListener("keydown", onKeyDown);
-    return () => window.removeEventListener("keydown", onKeyDown);
+    dialog.addEventListener("keydown", onKeyDown);
+    return () => dialog.removeEventListener("keydown", onKeyDown);
   }, [count, step]);
 
   return (
     <section
+      ref={sectionRef}
       aria-roledescription={bundle ? "carousel" : undefined}
       aria-label={bundle ? t("bundleContents") : undefined}
       className="grid max-h-[90vh] md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"
