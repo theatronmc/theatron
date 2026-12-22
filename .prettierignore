@@ -1,0 +1,22 @@
+node_modules/
+dist/
+build/
+.next/
+.gradle/
+.kotlin/
+.local/
+.local-*/
+.baseline/
+*.tsbuildinfo
+next-env.d.ts
+bun.lock
+package-lock.json
+
+# Gradle/Java/Kotlin plugin tree
+apps/plugin/
+
+# Byte-exact fixtures and schemas compared by hash or content
+specs/fixtures/
+scripts/fixtures/
+**/specs/fixtures/
+**/*.schema.json
