@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { CircleCheck, CircleX, Clock, TimerOff, Undo2, type LucideIcon } from "lucide-react";
+import { CircleAlert, CircleCheck, CircleX, Clock, TimerOff, Undo2, type LucideIcon } from "lucide-react";
 import type { OrderLine, OrderState, StoreErrorCode, StoreInstallResult, StoreLibrary } from "@apeyron-engineering/store-contract";
 import { CHECKOUT_RETURN_QUERY, checkoutSessionIdSchema } from "@apeyron-engineering/store-contract/schemas";
 import { storeRefusal, useStoreInstall, useStoreOrder, useStoreStatus } from "@/api/store";
@@ -13,21 +13,19 @@ import { PageHeader } from "@/components/admin/page-header";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { installFailureCopy } from "./store-install";
-import { StoreActionColumn, StoreNote } from "./store-note";
+import { installFailureCopy } from "./store-state";
 
-type Copy = "pending" | "paid" | "failed" | "refunded" | "expired" | "unknown";
+type Copy = "pending" | "failed" | "refunded" | "expired" | "unknown";
 
 /** Each way a purchase can stand, said once: by the order's state, or by the store's refusal. */
 const SHOWN: Record<Copy, { icon: LucideIcon; testId?: string }> = {
   pending: { icon: Clock, testId: "checkout-pending" },
-  paid: { icon: CircleCheck, testId: "checkout-paid" },
   failed: { icon: CircleX, testId: "checkout-failed" },
   refunded: { icon: Undo2 },
   expired: { icon: TimerOff, testId: "checkout-expired" },
   unknown: { icon: CircleX, testId: "checkout-unknown" },
 };
-const BY_STATE: Record<OrderState, Copy> = { pending: "pending", paid: "paid", failed: "failed", refunded: "refunded" };
+const BY_STATE: Record<OrderState, Copy | "paid"> = { pending: "pending", paid: "paid", failed: "failed", refunded: "refunded" };
 const BY_REFUSAL: Partial<Record<StoreErrorCode, Copy>> = { CHECKOUT_EXPIRED: "expired", ORDER_NOT_FOUND: "unknown" };
 
 /**
@@ -60,11 +58,7 @@ function PurchaseState() {
         icon={icon}
         title={t(`${copy}Title`, { name })}
         description={t(`${copy}Body`, { name, products })}
-        action={
-          <Button variant="secondary" asChild>
-            <Link href="/workspace/store">{t("backToStore")}</Link>
-          </Button>
-        }
+        action={<BackToStore />}
         data-testid={testId}
       />
     );
@@ -82,12 +76,17 @@ function PurchaseState() {
   if (!order.data) return <Skeleton className="h-64 w-full rounded-lg" />;
   const products = order.data.lines.map((line) => (line.quantity > 1 ? `${line.title} × ${line.quantity}` : line.title)).join(", ");
   const state = BY_STATE[order.data.state];
-  if (state !== "paid") return shown(state, products);
+  if (state === "paid") return <PaidPurchase lines={order.data.lines} products={products} name={name} />;
+  return shown(state, products);
+}
+
+/** Back, the way out of every state of this page: after what the page says, never before it. */
+function BackToStore() {
+  const t = useTranslations("Store.checkout");
   return (
-    <div className="flex flex-col gap-4">
-      {shown(state, products)}
-      <PurchaseInstall lines={order.data.lines} name={name} />
-    </div>
+    <Button variant="secondary" asChild>
+      <Link href="/workspace/store">{t("backToStore")}</Link>
+    </Button>
   );
 }
 
@@ -112,13 +111,15 @@ export function purchaseInstalled(lines: readonly OrderLine[], library: StoreLib
 const installable = (lines: readonly OrderLine[]) => lines.some((line) => line.ref.type === "item" || line.ref.type === "bundle");
 
 /**
- * Once a purchase is paid, an administrator's return installs it at once: the engine fetches the
- * delivery, verifies it and installs it, and this says how that went. Other members are told an
- * administrator installs. The store may still be preparing a fresh purchase; then it says so and
- * offers to try again.
+ * A paid purchase, in one state with how its install went. Once it is paid, an administrator's
+ * return installs it at once: the engine fetches the delivery, verifies it and installs it, and
+ * this says how that went, with Try again when it did not. Other members are told an administrator
+ * installs. The store may still be preparing a fresh purchase; then it says so and offers to try
+ * again. An install that failed is never shown as a plain success.
  */
-function PurchaseInstall({ lines, name }: { lines: readonly OrderLine[]; name: string }) {
-  const t = useTranslations("Store.install");
+function PaidPurchase({ lines, products, name }: { lines: readonly OrderLine[]; products: string; name: string }) {
+  const t = useTranslations("Store.checkout");
+  const tInstall = useTranslations("Store.install");
   const { isWorkspaceAdmin } = useAuthorization();
   const { mutateAsync } = useStoreInstall();
   // Kept here, not read off the mutation: the request starts from an effect, and the answer must
@@ -138,30 +139,37 @@ function PurchaseInstall({ lines, name }: { lines: readonly OrderLine[]; name: s
     started.current = true;
     start();
   }, [wanted, start]);
-  if (!installable(lines)) return null;
 
-  const line = (text: string, role: "status" | "alert" = "status", testId?: string, retry = false) => (
-    <StoreActionColumn align="center" data-testid={testId}>
-      <StoreNote alert={role === "alert"} size="body">
-        {text}
-      </StoreNote>
-      {retry ? (
-        <Button size="sm" variant="secondary" loading={run.pending} onClick={start}>
-          {t("tryAgain")}
-        </Button>
-      ) : null}
-    </StoreActionColumn>
+  const paid = (description: string, testId: string) => (
+    <EmptyState icon={CircleCheck} title={t("paidTitle")} description={description} action={<BackToStore />} data-testid={testId} />
+  );
+  const retry = (
+    <div className="flex flex-wrap justify-center gap-2">
+      <Button loading={run.pending} onClick={start}>
+        {t("tryAgain")}
+      </Button>
+      <BackToStore />
+    </div>
+  );
+  const notInstalled = (description: string, testId: string) => (
+    <EmptyState tone="error" icon={CircleAlert} title={t("installFailedTitle")} description={description} action={retry} data-testid={testId} />
   );
 
-  if (!isWorkspaceAdmin) return line(t("adminsInstall"));
-  if (run.failed) return line(t("requestFailed"), "alert", "purchase-install-error", true);
+  if (!installable(lines)) return paid(t("paidBody", { products }), "checkout-paid");
+  if (!isWorkspaceAdmin) return paid(t("adminInstalls", { products, count: lines.length }), "checkout-paid");
+  if (run.failed) return notInstalled(tInstall("requestFailed"), "purchase-install-error");
   const result = run.data;
-  if (!result) return line(t("installing"), "status", "purchase-installing");
+  if (!result) return paid(t("installing", { products }), "purchase-installing");
   const failed = result.outcomes.find((outcome) => outcome.state === "failed");
-  if (failed) {
-    return line(t(`failures.${installFailureCopy(failed.failure)}`, { name }), "alert", "purchase-install-failed", true);
-  }
-  return purchaseInstalled(lines, result.library)
-    ? line(t("installedAfterPurchase"), "status", "purchase-installed")
-    : line(t("notReady", { name }), "status", "purchase-install-not-ready", true);
+  if (failed) return notInstalled(tInstall(`failures.${installFailureCopy(failed.failure)}`, { name }), "purchase-install-failed");
+  if (purchaseInstalled(lines, result.library)) return paid(t("installed", { products, count: lines.length }), "purchase-installed");
+  return (
+    <EmptyState
+      icon={Clock}
+      title={t("paidTitle")}
+      description={t("notReady", { name })}
+      action={retry}
+      data-testid="purchase-install-not-ready"
+    />
+  );
 }

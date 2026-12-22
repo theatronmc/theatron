@@ -50,7 +50,7 @@ export function heldVariantModelHashes(body: Pick<ItemDraftBody, "presentation" 
  */
 export function BedrockCoverageBadge({ coverage, className: sizing }: {
   coverage: BedrockCoverage;
-  /** Its size beside other pills, e.g. a catalogue card's rarity. */
+  /** Its size beside other tags, e.g. a catalogue card's rarity. */
   className?: string;
 }) {
   const t = useTranslations("BedrockCoverage");

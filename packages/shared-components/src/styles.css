@@ -320,7 +320,7 @@
  *   sm   8   menu items, tiles nested inside a panel, images inside a card
  *   md   16  cards, stat tiles, popovers, menus, toasts
  *   lg   28  top-level panels, dialogs, sheets
- *   full     buttons, inputs, selects, segmented controls, badges, avatars
+ *   full     buttons, inputs, selects, segmented controls, avatars, badges
  *
  * NESTING: inner radius = outer radius − the padding between them. A 28 panel with a 20 inset
  * takes 8; a 16 card with a 12 inset takes 4. A value off this list (20, 22, 24, 26, 27) is a bug.

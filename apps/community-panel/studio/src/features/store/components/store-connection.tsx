@@ -4,7 +4,8 @@ import { useEffect, useRef, useState } from "react";
 import type { StoreLinkCompletion } from "@apeyron-engineering/store-contract";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ExternalLink, Link2, RotateCcw, Unplug } from "lucide-react";
+import { CircleAlert, ExternalLink, Info, Link2, RotateCcw, Unplug } from "lucide-react";
+import { toast } from "sonner";
 import type { StoreLibrary, StoreLinkView } from "@apeyron-engineering/store-contract";
 import { LINK_CODE_QUERY, LINK_RETURN_QUERY } from "@apeyron-engineering/store-contract/schemas";
 import { storeFailure, useStoreLibrary, useStoreLink, useStoreLinkActions } from "@/api/store";
@@ -25,14 +26,14 @@ type Shown = Exclude<StoreLinkView, { state: "unavailable" }>;
  * looking; for an administrator with a pending link, the link is then finished (with the store's
  * code) or checked (after a decline, which carries no code) once. The code comes from the address
  * or, after a sign-in on the way, from the tab's session storage (`link-code.ts`). A link the store
- * approved whose code was lost can only start again, which the header offers. Under the controls
- * it also says how what the workspace installed from the store stands: kept without a link (connect
- * to update or reinstall), kept while the store is unreachable, and updates on offer.
+ * approved whose code was lost can only start again, which the header offers. The header is its
+ * controls only: what a request answers (a failure, a disconnect the store did not hear) is a
+ * notification, and how the link stands is `StoreConnectionNotice`'s line under the header.
  */
 export function StoreConnection({ storeName }: { storeName: string }) {
   const t = useTranslations("Store.link");
   const { isWorkspaceAdmin } = useAuthorization();
-  const link = useStoreLink();
+  const { link, library } = useLinkedLibrary();
   const actions = useStoreLinkActions();
   const { start, complete, check, disconnect } = actions;
   const params = useSearchParams();
@@ -70,64 +71,81 @@ export function StoreConnection({ storeName }: { storeName: string }) {
     else check.mutate();
   }, [returned, isWorkspaceAdmin, link.data?.state, complete, check]);
 
-  const failed = start.error ?? complete.error ?? check.error ?? disconnect.error;
-  const library = useStoreLibrary(Boolean(link.data) && link.data?.state !== "unavailable");
-  const notice = noticeOf(t, storeName, link.data, failed, actions) ?? libraryNotice(t, storeName, link.data, library.data);
+  // What a request answered is a notification: a failure, or a disconnect the store did not hear.
+  const unheard = disconnect.data && !disconnect.data.revokedAtStore ? disconnect.data : null;
+  useAnnounce([start.error, complete.error, check.error, disconnect.error, unheard], (item) =>
+    item instanceof Error
+      ? toast.error(t(storeFailure(item) === "RATE_LIMITED" ? "rateLimited" : "failed", { name: storeName }))
+      : toast(t("disconnectedLocally", { name: storeName })),
+  );
   if (!link.data || link.data.state === "unavailable") return null;
   return (
-    <div className="flex flex-col items-end gap-1.5">
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <LinkState
-          state={link.data}
-          refused={library.data?.link === "refused"}
-          storeName={storeName}
-          admin={isWorkspaceAdmin}
-          actions={actions}
-        />
-      </div>
-      {notice ? (
-        <p role={notice.role} className={notice.role === "alert" ? "text-destructive-text text-caption" : "text-muted-foreground text-caption"}>
-          {notice.text}
-        </p>
-      ) : null}
+    <div className="flex flex-wrap items-center justify-end gap-2">
+      <LinkState
+        state={link.data}
+        refused={library.data?.link === "refused"}
+        storeName={storeName}
+        admin={isWorkspaceAdmin}
+        actions={actions}
+      />
     </div>
   );
 }
 
-/** The line under the controls: the last failure, how an attempt ended, or a local-only disconnect. */
+/** Runs `announce` once for each item that appears, never again for one already announced. */
+function useAnnounce<T extends object>(items: ReadonlyArray<T | null>, announce: (item: T) => void) {
+  const announced = useRef(new WeakSet<object>());
+  useEffect(() => {
+    for (const item of items) {
+      if (!item || announced.current.has(item)) continue;
+      announced.current.add(item);
+      announce(item);
+    }
+  });
+}
+
+/** The link, and the library of what it installed (read once a link can exist at all). */
+function useLinkedLibrary() {
+  const link = useStoreLink();
+  const library = useStoreLibrary(Boolean(link.data) && link.data?.state !== "unavailable");
+  return { link, library };
+}
+
+/**
+ * The one line under the store's header about the link, when it says something the controls do
+ * not: how an attempt ended, an approval that never arrived, installed items kept without a link,
+ * a store that cannot be reached or no longer accepts the link, or updates on offer. It sits on
+ * its own line, so the header's controls never move.
+ */
+export function StoreConnectionNotice({ storeName }: { storeName: string }) {
+  const t = useTranslations("Store.link");
+  const { link, library } = useLinkedLibrary();
+  const notice = noticeOf(t, storeName, link.data, library.data);
+  if (!notice) return null;
+  const Icon = notice.warning ? CircleAlert : Info;
+  return (
+    <p role="status" className="text-body text-muted-foreground flex items-center gap-2">
+      <Icon aria-hidden className={notice.warning ? "text-status-warning size-4 shrink-0" : "size-4 shrink-0"} />
+      {notice.text}
+    </p>
+  );
+}
+
 function noticeOf(
   t: ReturnType<typeof useTranslations<"Store.link">>,
   name: string,
   link: StoreLinkView | undefined,
-  failed: Error | null,
-  { disconnect }: Actions,
-): { text: string; role: "alert" | "status" } | null {
-  if (failed) return { role: "alert", text: t(storeFailure(failed) === "RATE_LIMITED" ? "rateLimited" : "failed", { name }) };
-  if (link?.state === "unlinked" && link.ended) return { role: "status", text: t(`ended.${link.ended}`, { name }) };
-  if (link?.state === "pending" && link.approved) return { role: "status", text: t("lostCode", { name }) };
-  if (disconnect.data && !disconnect.data.revokedAtStore) return { role: "status", text: t("disconnectedLocally", { name }) };
-  return null;
-}
-
-/**
- * How the installed library stands, when it says something the controls do not: installed items
- * kept without a link, a store that cannot be reached or no longer accepts the link, or updates.
- */
-function libraryNotice(
-  t: ReturnType<typeof useTranslations<"Store.link">>,
-  name: string,
-  link: StoreLinkView | undefined,
   library: StoreLibrary | undefined,
-): { text: string; role: "status" } | null {
+): { text: string; warning: boolean } | null {
+  if (link?.state === "unlinked" && link.ended) return { warning: true, text: t(`ended.${link.ended}`, { name }) };
+  if (link?.state === "pending" && link.approved) return { warning: true, text: t("lostCode") };
   if (!library || !link || link.state === "unavailable" || link.state === "pending") return null;
   const installed = library.products.filter((product) => product.state === "installed");
-  if (link.state === "unlinked") {
-    return installed.length ? { role: "status", text: t("libraryUnlinked", { count: installed.length, name }) } : null;
-  }
-  if (library.link === "refused") return { role: "status", text: t("libraryRefused", { name }) };
-  if (!library.reachable) return { role: "status", text: t("libraryUnreachable", { name }) };
+  if (link.state === "unlinked") return installed.length ? { warning: false, text: t("libraryUnlinked") } : null;
+  if (library.link === "refused") return { warning: true, text: t("libraryRefused", { name }) };
+  if (!library.reachable) return { warning: false, text: t("libraryUnreachable", { name }) };
   const updates = installed.filter((product) => product.updateAvailable && !product.refunded).length;
-  return updates ? { role: "status", text: t("updatesAvailable", { count: updates }) } : null;
+  return updates ? { warning: false, text: t("updatesAvailable", { count: updates }) } : null;
 }
 
 function LinkState({
@@ -175,7 +193,7 @@ function LinkState({
       if (state.approved) {
         return (
           <>
-            <Badge tone="warning">{t("pending", { name: storeName })}</Badge>
+            <Badge tone="warning">{t("pending")}</Badge>
             {admin ? (
               <>
                 <Button variant="ghost" size="sm" disabled={busy} onClick={() => disconnect.mutate()}>
@@ -192,7 +210,7 @@ function LinkState({
       }
       return (
         <>
-          <Badge tone="warning">{t("pending", { name: storeName })}</Badge>
+          <Badge tone="warning">{t("pending")}</Badge>
           {admin ? (
             <>
               <Button variant="ghost" size="sm" disabled={busy} onClick={() => disconnect.mutate()}>
@@ -224,7 +242,7 @@ function LinkState({
 
 /**
  * Starts over a link the store approved but whose code never came back: the pending attempt is
- * dropped here, then a new one starts. A failure shows in the header's notice.
+ * dropped here, then a new one starts. A failure shows as a notification.
  */
 async function restart(actions: Actions) {
   try {

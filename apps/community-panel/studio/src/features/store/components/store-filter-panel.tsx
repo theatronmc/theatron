@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Check, ChevronDown, Clock, Coins, Euro, Infinity as InfinityIcon, Library, Tag, Wallet, type LucideIcon } from "lucide-react";
 import {
-  PRICE_CURRENCIES,
   SHELF_AVAILABILITIES,
   type PriceCurrency,
   type ProductKind,
@@ -54,9 +53,11 @@ function toggle<T>(list: T[], value: T, on: boolean): T[] {
 }
 
 /** The shelf's filter column. Each criterion folds (`<details>`); the two a buyer reaches for start open. */
-export function StoreFilterPanel({ kinds, filters, onChange }: {
-  /** The kinds on sale now: a criterion nothing matches is never offered. */
+export function StoreFilterPanel({ kinds, currencies, filters, onChange }: {
+  /** The kinds on sale now: a criterion nothing matches is never offered, nor a choice of one. */
   kinds: readonly ProductKind[];
+  /** The currencies the store sells in: offered only when there are two or more. */
+  currencies: readonly PriceCurrency[];
   filters: ShelfFilters;
   onChange: (next: Partial<ShelfFilters>) => void;
 }) {
@@ -73,7 +74,7 @@ export function StoreFilterPanel({ kinds, filters, onChange }: {
         ) : null}
       </div>
 
-      {kinds.length ? (
+      {kinds.length > 1 ? (
         <FilterSection title={t("type")} icon={Tag} defaultOpen>
           {kinds.map((kind) => (
             <OptionRow
@@ -111,17 +112,19 @@ export function StoreFilterPanel({ kinds, filters, onChange }: {
         </div>
       </FilterSection>
 
-      <FilterSection title={t("currency")} icon={Wallet}>
-        {PRICE_CURRENCIES.map((currency) => (
-          <OptionRow
-            key={currency}
-            label={labels.currency(currency)}
-            icon={CURRENCY_ICONS[currency]}
-            checked={filters.currencies.includes(currency)}
-            onChange={(on) => onChange({ currencies: toggle(filters.currencies, currency, on) })}
-          />
-        ))}
-      </FilterSection>
+      {currencies.length > 1 ? (
+        <FilterSection title={t("currency")} icon={Wallet}>
+          {currencies.map((currency) => (
+            <OptionRow
+              key={currency}
+              label={labels.currency(currency)}
+              icon={CURRENCY_ICONS[currency]}
+              checked={filters.currencies.includes(currency)}
+              onChange={(on) => onChange({ currencies: toggle(filters.currencies, currency, on) })}
+            />
+          ))}
+        </FilterSection>
+      ) : null}
 
       <FilterSection title={t("availability")} icon={Clock}>
         {SHELF_AVAILABILITIES.map((value) => (

@@ -1,32 +1,40 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState, type ComponentType, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Store } from "lucide-react";
-import type { StoreProduct } from "@apeyron-engineering/store-contract";
+import { PRICE_CURRENCIES, type PriceCurrency, type StoreProduct } from "@apeyron-engineering/store-contract";
 import { useStoreStatus } from "@/api/store";
 import { useWorkspaceScope } from "@/lib/workspace-scope";
 import { PageHeader } from "@/components/admin/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { StoreShelf, type StoreHolding } from "./store-shelf";
+import type { StoreProductStateProps } from "./store-state";
 
 export interface StoreScreenProps {
-  /** A control for one product, e.g. a buy button, on its card and in its details. */
+  /** A control for one product, e.g. a buy button, on its card and in its details (unless `details` says more). */
   action?: (product: StoreProduct) => ReactNode;
-  /** A control in a product's details only (instead of `action` there), e.g. Buy; gets the store's name too. */
-  detailsAction?: (product: StoreProduct, store: { name: string }) => ReactNode;
+  /**
+   * A product's state in its details, instead of `action` there: its tags, one sentence of status and
+   * its buttons, derived together (`StoreProductState`). Mounted once per open dialog.
+   */
+  details?: ComponentType<StoreProductStateProps>;
   /** What the workspace holds of a product, when the store's shelf does not say it (a linked engine's library). */
   holding?: (product: StoreProduct) => StoreHolding | null;
   /** Beside the title, e.g. a cart button; a function gets the store's name as Studio shows it. */
   aside?: ReactNode | ((store: { name: string }) => ReactNode);
+  /** One line between the header and the shelf, e.g. how the link stands; a function gets the store's name. */
+  notice?: ReactNode | ((store: { name: string }) => ReactNode);
+  /** The currencies this store sells in; the filter offers a choice only when there are two or more. */
+  currencies?: readonly PriceCurrency[];
 }
 
 /**
  * The workspace's store, read from this engine. Without a store bound it says so calmly; without
  * `action` it shows prices and what the workspace holds, and nothing writes.
  */
-export function StoreScreen({ action, detailsAction, holding, aside }: StoreScreenProps) {
+export function StoreScreen({ action, details, holding, aside, notice, currencies = PRICE_CURRENCIES }: StoreScreenProps) {
   const t = useTranslations("Store");
   const { tenantId } = useWorkspaceScope();
   const status = useStoreStatus();
@@ -41,6 +49,7 @@ export function StoreScreen({ action, detailsAction, holding, aside }: StoreScre
         description={store?.enabled ? t("description", { name: givenName ?? store.name }) : undefined}
         actions={store?.enabled ? (typeof aside === "function" ? aside({ name: givenName ?? store.name }) : aside) : undefined}
       />
+      {store?.enabled ? (typeof notice === "function" ? notice({ name: shownName }) : notice) : null}
       {!tenantId ? (
         <EmptyState icon={Store} title={t("noWorkspace")} />
       ) : status.isPending ? (
@@ -50,8 +59,9 @@ export function StoreScreen({ action, detailsAction, holding, aside }: StoreScre
       ) : status.data.enabled ? (
         <StoreShelf
           action={action}
-          detailsAction={detailsAction && ((product) => detailsAction(product, { name: shownName }))}
+          details={details}
           holding={holding}
+          currencies={currencies}
           onStoreName={setGivenName}
         />
       ) : (
