@@ -1,10 +1,10 @@
 "use client";
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Search, SlidersHorizontal, Store, X } from "lucide-react";
 import { STORE_SORTS, type StoreProduct, type StoreSort } from "@apeyron-engineering/store-contract";
-import { useStoreKinds, useStoreShelf } from "@/api/store";
+import { storeFailure, useStoreKinds, useStoreShelf, useStoreStatus } from "@/api/store";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Input } from "@/components/ui/input";
@@ -38,7 +38,11 @@ function shelfGrid(panelOpen: boolean): string {
  * The shelf: search, order and filters, every one applied by the store, never here. A filter change
  * dims the products already shown until the store answers; more load on request.
  */
-export function StoreShelf({ action }: { action?: (product: StoreProduct) => ReactNode }) {
+export function StoreShelf({ action, onStoreName }: {
+  action?: (product: StoreProduct) => ReactNode;
+  /** The name the store gave itself in the page shown, or null; the screen words its header with it. */
+  onStoreName?: (name: string | null) => void;
+}) {
   const t = useTranslations("Store");
   const labels = useStoreLabels();
   const [filters, setFilters] = useState<ShelfFilters>(EMPTY_FILTERS);
@@ -51,6 +55,8 @@ export function StoreShelf({ action }: { action?: (product: StoreProduct) => Rea
   const [opened, setOpened] = useState<{ id: string; open: boolean } | null>(null);
 
   const kinds = useStoreKinds();
+  const status = useStoreStatus();
+  const addressName = status.data?.enabled ? status.data.name : "";
   const priced = minPrice !== undefined || maxPrice !== undefined || sort === "price_asc" || sort === "price_desc";
   const products = useStoreShelf({
     kinds: filters.kinds,
@@ -81,6 +87,11 @@ export function StoreShelf({ action }: { action?: (product: StoreProduct) => Rea
     setFilters(EMPTY_FILTERS);
     setText("");
   };
+
+  const failure = storeFailure(products.error);
+  const givenName = products.data?.pages[0]?.store?.name ?? null;
+  const storeName = givenName ?? addressName;
+  useEffect(() => onStoreName?.(givenName), [givenName, onStoreName]);
 
   if (kinds.isSuccess && kinds.data.length === 0) {
     return <EmptyState icon={Store} title={t("emptyTitle")} description={t("comingSoon")} />;
@@ -168,7 +179,14 @@ export function StoreShelf({ action }: { action?: (product: StoreProduct) => Rea
 
         <div className="flex min-w-0 flex-1 flex-col gap-4">
           {products.isError ? (
-            <EmptyState tone="error" title={t("loadFailed")} onRetry={() => void products.refetch()} retryLabel={t("tryAgain")} />
+            <EmptyState
+              tone="error"
+              icon={Store}
+              title={t("loadFailed")}
+              description={failure ? t(`failures.${failure}`, { name: storeName }) : undefined}
+              onRetry={() => void products.refetch()}
+              retryLabel={t("tryAgain")}
+            />
           ) : products.isPending ? (
             <ShelfSkeleton count={10} panelOpen={panelOpen} />
           ) : loaded.length === 0 ? (

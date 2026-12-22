@@ -159,9 +159,16 @@ export interface StoreProduct extends StoreDrawing {
   components: StoreBundleComponent[];
 }
 
+/** Who answers: the name Studio shows for the store. */
+export interface StoreInfo {
+  name: string;
+}
+
 export interface StoreProductPage {
   items: StoreProduct[];
   total: number;
+  /** A remote store names itself; without it Studio shows the store's address. */
+  store?: StoreInfo;
 }
 
 /** Whether this engine has a store, and whose. */
@@ -175,6 +182,15 @@ export type StoreStatus = { enabled: false } | { enabled: true; name: string };
  */
 export const STORE_CONTRACT_VERSION = 1;
 export const STORE_CONTRACT_HEADER = "Theatron-Store-Contract";
+
+/**
+ * Why an engine could not read its store, as it tells Studio (`{ error: { code } }`): the store
+ * is down, answers off-contract, is rate limiting this engine, or refused the request itself.
+ */
+export const STORE_FAILURES = ["STORE_UNAVAILABLE", "STORE_INCOMPATIBLE", "RATE_LIMITED", "STORE_REQUEST_INVALID"] as const;
+export type StoreFailure = (typeof STORE_FAILURES)[number];
+
+export { storeShelfSearch } from "./shelf-search.ts";
 
 /**
  * The runtime schemas are in `@apeyron-engineering/store-contract/schemas`. Their types are

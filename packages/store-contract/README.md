@@ -12,6 +12,9 @@ Amounts are data: the store decides prices, offers and what can be bought; Core 
 request as `Theatron-Store-Contract: 1`. The types are exported from the package root, which needs
 zod's types but loads no zod; the runtime schemas are in `@apeyron-engineering/store-contract/schemas`.
 
+- **Reading and writing.** A request is strict: a store refuses an unknown field. A response is read
+  leniently: additive fields are ignored by older engines, so a store can add them without bumping
+  the version. A signed manifest is the exception and keeps unknown fields, because its digest covers them.
 - **Link.** A one-time exchange, as in the OAuth device flow with PKCE. The engine starts a link with its
   `instanceOrigin` and a `verifierChallenge` (S256: `BASE64URL(SHA256(ASCII(verifier)))`, unpadded, 43 characters), a person approves
   it, and the status read returns only a state. The engine then exchanges `{linkId, verifier}` once for
@@ -28,5 +31,31 @@ zod's types but loads no zod; the runtime schemas are in `@apeyron-engineering/s
   `files`). The `signature` is Ed25519 over the 32 raw digest bytes, unpadded base64url. Public keys
   are published by `keyId` at `STORE_KEYS_PATH`. A verifier recomputes the digest from the canonical
   document and checks the signature over that value; it never trusts the `digest` field, only compares it.
+- **Catalog.** A page of items and bundles, with an optional `store: { name }` that Studio shows instead of the store's address.
 - **Errors.** `{error: {code, message}}` with a code from `STORE_ERROR_CODES`; `RATE_LIMITED` may add
-  `retryAfterSeconds`.
+  `retryAfterSeconds`. An engine reports its own read failures to Studio with `STORE_FAILURES`
+  (`STORE_UNAVAILABLE`, `STORE_INCOMPATIBLE`, `RATE_LIMITED`, `STORE_REQUEST_INVALID`).
+
+## Verifying a delivery
+
+`@apeyron-engineering/store-contract/verify` holds the checks that decide whether a delivered item
+is exactly what was sold. Every engine runs these same checks. It depends on nothing but `node:crypto`, and is separate from the root so
+a browser bundle of the types never loads it.
+
+- `canonicalJson` and `canonicalDigest`: RFC 8785 and its SHA-256 (lowercase hex).
+- `verifyManifest(manifest, keys)`: it does not parse. The caller parses the manifest with
+  `signedManifestSchema` first, which checks every field's shape, including `size` and the `sha256`
+  format. It takes the store's
+  published `StoreKeys` and selects the key by `manifest.keyId` (a retired key still verifies what
+  it signed). It recomputes the digest from the document without `digest` and `signature`, rejects
+  a received `digest` that differs, and verifies the Ed25519 signature over the 32 raw digest bytes.
+  It never throws; it returns `{ok: true, digest}` or `{ok: false, reason}`, with one reason per cause:
+  `malformed` (an unsafe path, paths that differ only by case, a file address that is not a path
+  on the store origin, or a document with no canonical form), `contract-unsupported`
+  (`contract` is not `STORE_CONTRACT_VERSION`), `key-unknown` (`keyId` is not published),
+  `digest-mismatch`, `key-invalid` (the published key is not 32 raw Ed25519 bytes, or the list holds an entry that is not an object when no key matches) and
+  `signature-invalid`.
+- `manifestDigest(manifest)`: the digest an issuer signs, the canonical digest of the manifest
+  without `digest` and `signature`.
+- `verifyFile(bytes, {size, sha256})`: the exact size, then the SHA-256.
+- `isManifestPath`, `hasUniquePaths` and `isStoreUrlPath`: the path rules, shared with `signedManifestSchema`.

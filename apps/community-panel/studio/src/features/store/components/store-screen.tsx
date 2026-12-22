@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Store } from "lucide-react";
 import type { StoreProduct } from "@apeyron-engineering/store-contract";
@@ -27,11 +27,13 @@ export function StoreScreen({ action, aside }: StoreScreenProps) {
   const { tenantId } = useWorkspaceScope();
   const status = useStoreStatus();
   const store = status.data;
+  // A store that names itself is shown by that name; otherwise by its address (the status's name).
+  const [givenName, setGivenName] = useState<string | null>(null);
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title={t("title")}
-        description={store?.enabled ? t("description", { name: store.name }) : undefined}
+        description={store?.enabled ? t("description", { name: givenName ?? store.name }) : undefined}
         actions={store?.enabled ? aside : undefined}
       />
       {!tenantId ? (
@@ -41,7 +43,7 @@ export function StoreScreen({ action, aside }: StoreScreenProps) {
       ) : status.isError ? (
         <EmptyState tone="error" title={t("loadFailed")} onRetry={() => void status.refetch()} retryLabel={t("tryAgain")} />
       ) : status.data.enabled ? (
-        <StoreShelf action={action} />
+        <StoreShelf action={action} onStoreName={setGivenName} />
       ) : (
         <EmptyState icon={Store} title={t("off.title")} description={t("off.description")} />
       )}

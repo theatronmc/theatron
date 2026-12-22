@@ -3,9 +3,9 @@ import {
   catalogPageSchema, checkoutSessionRequestSchema, checkoutSessionResponseSchema, entitlementListSchema,
   entitlementSchema, instanceLinkExchangeRequestSchema, instanceLinkExchangeResponseSchema,
   instanceLinkRevokeRequestSchema, instanceLinkStartRequestSchema, instanceLinkStatusSchema, orderSchema,
-  signedManifestSchema, storeErrorSchema, storeKeysSchema, STORE_ERROR_CODES,
+  signedManifestSchema, storeErrorSchema, storeKeysSchema, storeKindsSchema, STORE_ERROR_CODES,
 } from "./schemas.ts";
-import { STORE_CONTRACT_HEADER, STORE_CONTRACT_VERSION } from "./index.ts";
+import { STORE_CONTRACT_HEADER, STORE_CONTRACT_VERSION, STORE_FAILURES } from "./index.ts";
 
 const sha = "a".repeat(64);
 const at = "2026-01-02T03:04:05.000Z";
@@ -42,6 +42,24 @@ test("a checkout of items and bundles parses and takes no return address", () =>
   }).success).toBe(true);
 });
 
+test("a response with fields this version does not know still parses, with them left out", () => {
+  const product = { id: "p1", kind: "item", slug: "sword", title: "Sword", version: 1, prices: [], components: [] };
+  const page = catalogPageSchema.parse({ items: [product], total: 1, store: { name: "Theatron", logo: "x" }, nextCursor: "abc" });
+  expect(page).toEqual({ items: [product], total: 1, store: { name: "Theatron" } });
+  expect(storeKindsSchema.parse(["item", "bundle"])).toEqual(["item", "bundle"]);
+  expect(storeErrorSchema.safeParse({ error: { code: "RATE_LIMITED", message: "x", docs: "y" }, trace: "z" }).success).toBe(true);
+  expect(instanceLinkStatusSchema.safeParse({ linkId: "l", state: "pending", at, extra: 1 }).success).toBe(true);
+});
+
+test("a request with an unknown field is still refused", () => {
+  expect(instanceLinkStartRequestSchema.safeParse({ ...{ instanceOrigin: "https://a.example.test", instanceId: "i", instanceName: "n", verifierChallenge: challenge }, extra: 1 }).success).toBe(false);
+});
+
+test("a signed manifest keeps the fields it does not know, since its digest covers them", () => {
+  const parsed = signedManifestSchema.parse({ ...manifest, note: "x", product: { ...manifest.product, tag: "y" } });
+  expect(parsed).toMatchObject({ note: "x", product: { tag: "y" } });
+});
+
 test("a checkout rejects a plan line, a zero quantity, no lines and extra fields", () => {
   const ok = { ref: { type: "item", id: "sword" }, quantity: 1 };
   for (const lines of [
@@ -70,7 +88,8 @@ test("a link status carries a state and never a token", () => {
     expect(instanceLinkStatusSchema.safeParse({ linkId: "l", state, at }).success).toBe(true);
   }
   expect(instanceLinkStatusSchema.safeParse({ linkId: "l", state: "linked", at }).success).toBe(false);
-  expect(instanceLinkStatusSchema.safeParse({ linkId: "l", state: "approved", at, instanceToken: "t" }).success).toBe(false);
+  // A reader never keeps a credential a status should not carry.
+  expect(instanceLinkStatusSchema.parse({ linkId: "l", state: "approved", at, instanceToken: "t" })).toEqual({ linkId: "l", state: "approved", at });
 });
 
 test("the exchange takes a linkId and verifier and returns the credential and workspace", () => {
@@ -166,8 +185,14 @@ test("a catalog page holds items and bundles only", () => {
     id: "p1", kind: "item", slug: "sword", title: "Sword", version: 1, prices: [], components: [],
   };
   expect(catalogPageSchema.safeParse({ items: [product], total: 1 }).success).toBe(true);
+  expect(catalogPageSchema.safeParse({ items: [product], total: 1, store: { name: "Theatron" } }).success).toBe(true);
+  expect(catalogPageSchema.safeParse({ items: [product], total: 1, store: { name: "" } }).success).toBe(false);
   expect(catalogPageSchema.safeParse({ items: [{ ...product, kind: "plan" }], total: 1 }).success).toBe(false);
   expect(catalogPageSchema.safeParse({ items: [{ id: "p1" }], total: 1 }).success).toBe(false);
+});
+
+test("every failure an engine reports to Studio is a known error code", () => {
+  for (const code of STORE_FAILURES) expect(STORE_ERROR_CODES).toContain(code);
 });
 
 test("an error body names a known code; a rate limit may say when to retry", () => {

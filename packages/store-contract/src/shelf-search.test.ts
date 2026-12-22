@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { storeShelfSearch } from "./store";
+import { storeShelfSearch } from "./shelf-search.ts";
 
 test("the shelf query sends arrays as CSV and leaves empty values out", () => {
   expect(

@@ -9,6 +9,12 @@
     },
     "noWorkspace": "Scegli un workspace per vederne il negozio.",
     "loadFailed": "Impossibile caricare il negozio",
+    "failures": {
+      "STORE_UNAVAILABLE": "Impossibile raggiungere {name}. Il resto di Studio continua a funzionare.",
+      "STORE_INCOMPATIBLE": "{name} ha risposto in un modo che questa versione di Studio non riesce a leggere. Il resto di Studio continua a funzionare.",
+      "RATE_LIMITED": "{name} riceve troppe richieste da questo engine. Riprova tra un momento.",
+      "STORE_REQUEST_INVALID": "{name} non ha accettato questa richiesta. Prova con altri filtri o aggiorna Studio."
+    },
     "tryAgain": "Riprova",
     "emptyTitle": "Il negozio è vuoto",
     "comingSoon": "Presto arriveranno nuovi contenuti.",

@@ -37,10 +37,11 @@ for (const [key, value] of Object.entries(globals)) {
 }
 
 /** What the stubbed engine answers, per test. */
-let engine: { status: StoreStatus; products: StoreProduct[]; kinds: ProductKind[] };
+let engine: { status: StoreStatus; products: StoreProduct[]; kinds: ProductKind[]; failure?: { status: number; code: string }; storeName?: string };
 const requested: string[] = [];
 
 const realClient = { ...(await import("@/lib/api-client")) };
+const { ApiError } = await import("@/lib/api-transport");
 let stubbing = true;
 mock.module("@/lib/api-client", () => ({
   ...realClient,
@@ -50,9 +51,13 @@ const stubApi = realClient.withVerbs(async <T,>(path: string) => {
   requested.push(path);
   const route = path.split("?")[0];
   if (route === "/api/tenants/store/status") return engine.status as T;
+  if (engine.failure && route !== "/api/tenants/store/status") {
+    const { status, code } = engine.failure;
+    throw new ApiError(status, "The store failed", { statusCode: status, error: { code, message: "The store failed" } });
+  }
   if (route === "/api/tenants/store/kinds") return engine.kinds as T;
   if (route === "/api/tenants/store/products") {
-    return { items: engine.products, total: engine.products.length } satisfies StoreProductPage as T;
+    return { items: engine.products, total: engine.products.length, ...(engine.storeName && { store: { name: engine.storeName } }) } satisfies StoreProductPage as T;
   }
   throw new Error(`Unexpected request ${path}`);
 });
@@ -209,6 +214,66 @@ test("a store with nothing on sale says it is empty", async () => {
   const host = await mount(<StoreScreen />);
 
   await until(() => expect(host.textContent).toContain("The store is empty"));
+});
+
+test("a store that names itself is shown by that name, not its address", async () => {
+  engine = {
+    status: { enabled: true, name: "127.0.0.1:3495" },
+    kinds: ["extension"],
+    products: [product({ id: "one", title: "Weather" })],
+    storeName: "Theatron",
+  };
+  const host = await mount(<StoreScreen />);
+
+  await until(() => expect(host.textContent).toContain("Content for your servers from Theatron."));
+  expect(host.textContent).not.toContain("127.0.0.1:3495");
+});
+
+test("a store the engine cannot reach is named, the shelf offers a retry, and nothing else is blocked", async () => {
+  engine = {
+    status: { enabled: true, name: "store.example.test" },
+    kinds: [],
+    products: [],
+    failure: { status: 503, code: "STORE_UNAVAILABLE" },
+  };
+  const host = await mount(<StoreScreen aside={<span>Cart</span>} />);
+
+  await until(() => expect(host.textContent).toContain("Couldn't load the store"));
+  expect(host.textContent).toContain("Couldn't reach store.example.test. The rest of Studio keeps working.");
+  expect(host.textContent).toContain("Try again");
+  expect(host.querySelector("article")).toBeNull();
+
+  engine = { ...engine, failure: undefined, products: [product({ id: "one", title: "Weather" })], kinds: ["extension"] };
+  const retry = [...host.querySelectorAll("button")].find((button) => button.textContent === "Try again")!;
+  await act(async () => retry.dispatchEvent(new window.Event("click", { bubbles: true })));
+  await until(() => expect(card(host, "Weather")).not.toBeNull());
+});
+
+test("a store that answers in a way Studio cannot read says so, and an unrelated failure adds no store sentence", async () => {
+  engine = {
+    status: { enabled: true, name: "store.example.test" },
+    kinds: [],
+    products: [],
+    failure: { status: 502, code: "STORE_INCOMPATIBLE" },
+  };
+  const host = await mount(<StoreScreen />);
+  await until(() => expect(host.textContent).toContain("store.example.test answered in a way this version of Studio can't read."));
+  await unmount?.();
+
+  engine = { ...engine, failure: { status: 429, code: "RATE_LIMITED" } };
+  const limited = await mount(<StoreScreen />);
+  await until(() => expect(limited.textContent).toContain("store.example.test is getting too many requests from this engine."));
+  await unmount?.();
+
+  engine = { ...engine, failure: { status: 502, code: "STORE_REQUEST_INVALID" } };
+  const invalid = await mount(<StoreScreen />);
+  await until(() => expect(invalid.textContent).toContain("store.example.test didn't accept this request."));
+  await unmount?.();
+
+  engine = { ...engine, failure: { status: 500, code: "OTHER" } };
+  const other = await mount(<StoreScreen />);
+  await until(() => expect(other.textContent).toContain("Couldn't load the store"));
+  expect(other.textContent).not.toContain("keeps working");
 });
 
 test("an engine without a store says so and asks for no shelf", async () => {

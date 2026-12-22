@@ -9,6 +9,12 @@
     },
     "noWorkspace": "Choose a workspace to see its store.",
     "loadFailed": "Couldn't load the store",
+    "failures": {
+      "STORE_UNAVAILABLE": "Couldn't reach {name}. The rest of Studio keeps working.",
+      "STORE_INCOMPATIBLE": "{name} answered in a way this version of Studio can't read. The rest of Studio keeps working.",
+      "RATE_LIMITED": "{name} is getting too many requests from this engine. Try again in a moment.",
+      "STORE_REQUEST_INVALID": "{name} didn't accept this request. Try different filters, or update Studio."
+    },
     "tryAgain": "Try again",
     "emptyTitle": "The store is empty",
     "comingSoon": "New content is coming soon.",

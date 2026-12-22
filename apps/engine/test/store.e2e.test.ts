@@ -1,34 +1,13 @@
 import { expect, test } from "bun:test";
 import type { NestExpressApplication } from "@nestjs/platform-express";
-import type { StoreProduct, StoreShelfQuery } from "@apeyron-engineering/store-contract";
+import type { StoreShelfQuery } from "@apeyron-engineering/store-contract";
 import { DataSource } from "typeorm";
 import { owner, withCommunity } from "./community.ts";
 import type { StoreSource } from "../src/STORE_MODULE/ports/store-source.ts";
+import { HttpStoreSource } from "../src/STORE_MODULE/http-store-source.ts";
+import { stubStoreServer, sword } from "./store-stub.ts";
 
 const panel = "https://panel.example.test";
-
-const sword: StoreProduct = {
-  id: "8f9b4e8e-36a4-4d0e-9a51-6f0c3b8e2a11",
-  kind: "item",
-  subkind: null,
-  slug: "sword",
-  title: "Sword",
-  description: null,
-  media: {},
-  coverUrl: null,
-  rank: 1,
-  refundPolicy: "withdrawal",
-  version: 1,
-  payload: {},
-  requirements: [],
-  prices: [],
-  owned: false,
-  components: [],
-  skin: null,
-  skins: null,
-  item: null,
-  items: null,
-};
 
 /** A store that records what it was asked. */
 function stubStore() {
@@ -99,4 +78,44 @@ test("a store is asked nothing for a bad query, an unknown workspace or no sessi
     expect((await fetch(url + "/api/tenants/store/products")).status).toBe(401);
     expect(asked).toEqual([]);
   }, undefined, source);
+});
+
+test("an engine bound to a remote store serves its shelf to Studio, and asks it only when the store is read", async () => {
+  const store = stubStoreServer(request => {
+    const { pathname } = new URL(request.url);
+    return pathname === "/v1/store/kinds" ? Response.json(["item"]) : Response.json({ items: [sword], total: 1 });
+  });
+  try {
+    await withCommunity(async app => {
+      const { get } = await signedIn(app);
+      expect(store.seen).toEqual([]);
+      const status = await (await get("status")).json();
+      expect(status).toEqual({ enabled: true, name: `127.0.0.1:${new URL(store.origin).port}` });
+      expect(store.seen).toEqual([]);
+      expect(await (await get("products?kinds=item&hideOwned=true&limit=24")).json()).toEqual({ items: [sword], total: 1 });
+      expect(await (await get("kinds")).json()).toEqual(["item"]);
+      expect(store.seen.map(call => call.path)).toEqual(["/v1/store/products?kinds=item&limit=24", "/v1/store/kinds"]);
+      for (const call of store.seen) expect(call).toMatchObject({ contract: "1", cookie: null, tenant: null });
+    }, undefined, new HttpStoreSource(store.origin));
+  } finally {
+    await store.stop();
+  }
+});
+
+test("when the remote store is unreachable the shelf says so and the rest of the engine keeps working", async () => {
+  const store = stubStoreServer(() => Response.json({}));
+  const origin = store.origin;
+  await store.stop();
+  await withCommunity(async app => {
+    const { get } = await signedIn(app);
+    expect((await get("status")).status).toBe(200);
+    for (const path of ["products", "kinds"]) {
+      const response = await get(path);
+      expect([path, response.status]).toEqual([path, 503]);
+      expect(await response.json()).toMatchObject({ error: { code: "STORE_UNAVAILABLE" } });
+    }
+    const url = await app.getUrl();
+    expect((await fetch(url + "/.well-known/theatron-instance")).status).not.toBe(503);
+    expect((await get("status")).status).toBe(200);
+  }, undefined, new HttpStoreSource(origin));
 });

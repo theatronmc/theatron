@@ -1,47 +1,37 @@
 "use client";
 
 import { infiniteQueryOptions, keepPreviousData, queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import type {
-  ProductKind,
+import {
+  STORE_FAILURES,
+  storeShelfSearch,
+  type ProductKind,
+  type StoreFailure,
   StoreProductPage,
   StoreShelfQuery,
   StoreStatus,
 } from "@apeyron-engineering/store-contract";
 import { useApi, type Api } from "@/lib/api-client";
+import { ApiError } from "@/lib/api-transport";
 import { queryKeys } from "@/lib/query-keys";
 import { useWorkspaceScope } from "@/lib/workspace-scope";
 
 /** How many products a page of the shelf holds. */
 export const STORE_PAGE_SIZE = 24;
 
-/** The query string the engine reads: arrays travel as CSV, empty values stay out. */
-export function storeShelfSearch(query: StoreShelfQuery): string {
-  const values: Record<string, string | number | boolean | undefined> = {
-    kinds: query.kinds?.join(","),
-    search: query.search?.trim(),
-    minPrice: query.minPrice,
-    maxPrice: query.maxPrice,
-    currencies: query.currencies?.join(","),
-    availability: query.availability,
-    hideOwned: query.hideOwned || undefined,
-    priceIds: query.priceIds?.join(","),
-    sort: query.sort,
-    currency: query.currency,
-    limit: query.limit,
-    offset: query.offset,
-  };
-  const search = new URLSearchParams();
-  for (const [key, value] of Object.entries(values)) {
-    if (value !== undefined && value !== "") search.set(key, String(value));
-  }
-  const text = search.toString();
-  return text ? `?${text}` : "";
-}
-
 export const getStoreStatus = (api: Api) => api.get<StoreStatus>("/api/tenants/store/status");
 export const getStoreProducts = (api: Api, query: StoreShelfQuery) =>
   api.get<StoreProductPage>(`/api/tenants/store/products${storeShelfSearch(query)}`);
 export const getStoreKinds = (api: Api) => api.get<ProductKind[]>("/api/tenants/store/kinds");
+
+/**
+ * Why the engine could not read its store, by the code it reports. Anything else (a bad query, a
+ * lost session) is not the store's.
+ */
+export function storeFailure(error: unknown): StoreFailure | null {
+  if (!(error instanceof ApiError)) return null;
+  const code = (error.details as { error?: { code?: string } } | null)?.error?.code;
+  return STORE_FAILURES.find((failure) => failure === code) ?? null;
+}
 
 /** Whether this engine has a store. A distribution binds it at boot, so one answer lasts the session. */
 export function useStoreStatus() {

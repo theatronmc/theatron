@@ -8,6 +8,7 @@ import { CommunityApplication } from "./application.ts";
 import { communityEnvironment } from "./environment.ts";
 import { installationTrust } from "./trust.ts";
 import { migrateCommunity } from "./database.ts";
+import { HttpStoreSource } from "../STORE_MODULE/http-store-source.ts";
 
 const env = communityEnvironment(process.env);
 process.env.NODE_ENV = env.NODE_ENV;
@@ -19,6 +20,8 @@ const app = await NestFactory.create<NestExpressApplication>(
     panelOrigin: env.COMMUNITY_PANEL_ORIGIN,
     trust,
     apiOrigin: env.COMMUNITY_ENGINE_ORIGIN,
+    // Unset: no store. Set: the engine calls it only when someone opens the store.
+    store: env.COMMUNITY_STORE_URL ? new HttpStoreSource(env.COMMUNITY_STORE_URL) : undefined,
   }),
   { rawBody: true, bufferLogs: true },
 );

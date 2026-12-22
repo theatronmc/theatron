@@ -218,8 +218,10 @@ appear in discovery. An empty catalog is suitable for loopback development.
 `COMMUNITY_STORE_URL` is the address of the store this installation will buy
 from. The engine reads it at startup and rejects a value that is not an origin
 without a path, or that is not HTTPS in production. Unset or empty means no
-store. Nothing uses the address yet: the engine's store source that reads it
-is a later change, so today the store stays off whatever the value.
+store. When it is set, Studio's Store page reads the shelf from that address,
+without an account: the engine asks only when someone opens the store, gives
+each call eight seconds and does not retry. If the store cannot be reached,
+Studio's Store page says so and the rest of Studio keeps working.
 
 The Theatron store, `https://engine.theatronmc.com`, is the default a
 Community release should ship, listed in
