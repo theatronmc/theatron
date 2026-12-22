@@ -1,4 +1,9 @@
 {
+  "SourceCode": {
+    "title": "Open source license",
+    "description": "Theatron is open source under the AGPL-3.0. The source code is available to everyone who uses this installation.",
+    "action": "View source code"
+  },
   "Common": {
     "email": "Email",
     "password": "Password",
@@ -181,12 +186,6 @@
     "build": "Minecraft {minecraft} · Java {java}+ · {size}"
   },
   "LibraryCopy": {
-    "exporting": "Exporting…",
-    "saveBeforeExport": "Save your changes before exporting: the library receives the saved chapter",
-    "libraryFull": "The library is full: remove a chapter and try again",
-    "cannotExport": "This chapter cannot be exported",
-    "chapterGone": "The chapter no longer exists: reload the page",
-    "exportFailed": "Could not export the chapter",
     "bookFull": "The server's Flow Book is full: free up chapters or pages and try again",
     "bindingUnsupported": "This chapter needs elements linked on the map, which cannot be installed yet",
     "installConflict": "The server changed in the meantime: try again",
@@ -194,9 +193,7 @@
     "installInvalid": "The chapter is not valid on this server",
     "installFailed": "Could not install the chapter",
     "variablesRenamed": "Story states renamed: {list}",
-    "aliasesNotPublished": "Aliases not published, already in use: {list}",
-    "alreadyInLibrary": "“{label}” is already in the library",
-    "exported": "“{label}” is in the library"
+    "aliasesNotPublished": "Aliases not published, already in use: {list}"
   },
   "ServerOfflineGate": {
     "connectionLost": "Connection lost",
@@ -904,7 +901,6 @@
       "expandChapter": "Expand chapter {name}",
       "chapterNameLabel": "Chapter name {name}",
       "clickToRename": "Click to rename",
-      "exportToLibrary": "Export to the library",
       "deleteChapterLabel": "Delete chapter {name}",
       "noPagesYet": "No pages yet.",
       "openPage": "Open {name}",

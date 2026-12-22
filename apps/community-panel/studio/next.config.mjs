@@ -23,6 +23,10 @@ export default intl("./src/request.ts")({
   outputFileTracingRoot: new URL("../../../", import.meta.url).pathname,
   webpack(config) {
     config.module.rules.push({ test: /\.obj$/i, type: "asset/source" });
+    config.module.parser = {
+      ...config.module.parser,
+      javascript: { ...config.module.parser?.javascript, exportsPresence: "error" },
+    };
     return config;
   },
   transpilePackages: [

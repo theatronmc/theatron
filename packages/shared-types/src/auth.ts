@@ -26,12 +26,13 @@ export interface RegisterInput {
   locale?: InterfaceLanguage;
 }
 
+/** @public Items of `GET /api/tenants`; external clients read the `role` field, so its name is part of the wire contract. */
 export interface TenantSummary {
   id: string;
   name: string;
   slug: string;
-  /** `null` when the caller holds no membership in this tenant, as a platform operator listing every tenant. */
-  callerRole: string | null;
+  /** The caller's role in this tenant, or `null` when they hold no membership in it, as a platform operator listing every tenant. */
+  role: string | null;
   active: boolean;
   /** ISO-8601 on the wire; the engine serializes a `Date`. */
   createdAt: string;

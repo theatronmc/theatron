@@ -35,6 +35,8 @@
         "studio/next.config.mjs",
         "studio/postcss.config.mjs",
         "studio/src/**/*.test.{ts,tsx}",
+        // Part of the public API; kept for external consumers.
+        "studio/src/lib/library-{copy,path}.ts",
       ],
       "project": ["studio/src/**/*.{ts,tsx,css}", "studio/*.mjs"],
       // The Studio postcss config names this plugin; the config sits below the package root.

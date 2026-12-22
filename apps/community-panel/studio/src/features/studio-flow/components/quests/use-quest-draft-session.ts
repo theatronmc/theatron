@@ -1,12 +1,13 @@
 "use client";
 
-import { useEffect, useEffectEvent, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import type { ProjectedFlowQuest, QuestFlowAuthoringProjection } from "@apeyron-engineering/shared-types";
 import type { QuestFlowSelection } from "@/features/studio-flow/components/flow/quest-flow-save";
 import type { PendingStoryResource } from "@/features/studio-flow/components/story/story-context-resource-creator";
 import { normalizeQuestDraft, type QuestDraft } from "./quest-editor-model";
 import { selectionForSave, type QuestIdentity } from "./quest-studio-model";
+import { useLatestCallback } from "@/hooks/use-latest-callback";
 
 export type PendingNavigation = { kind: "new" } | { kind: "select"; id: string };
 
@@ -21,7 +22,7 @@ function useQuestDeepLink({
 }) {
   const searchParams = useSearchParams();
   const deepLinkRef = useRef<string | null>(null);
-  const select = useEffectEvent(onTarget);
+  const select = useLatestCallback(onTarget);
   useEffect(() => {
     if (!projection || !idle) return;
     const requestedKey = searchParams.get("questKey");
@@ -36,7 +37,7 @@ function useQuestDeepLink({
     if (!target) return;
     deepLinkRef.current = request;
     select(projection, target);
-  }, [idle, projection, searchParams]);
+  }, [idle, projection, searchParams, select]);
 }
 
 function useReloadWhenStoredQuestChanges(
@@ -44,10 +45,10 @@ function useReloadWhenStoredQuestChanges(
   selected: ProjectedFlowQuest | null,
   reload: () => void,
 ) {
-  const reloadFromStored = useEffectEvent(reload);
+  const reloadFromStored = useLatestCallback(reload);
   useEffect(() => {
     reloadFromStored();
-  }, [projection, selected?.nodeId, selected?.body]);
+  }, [projection, selected?.nodeId, selected?.body, reloadFromStored]);
 }
 
 export function useQuestDraftSession(projection: QuestFlowAuthoringProjection | undefined) {

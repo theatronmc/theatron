@@ -18,9 +18,6 @@ import { inspectFlowBookGraph, type FlowPageBody } from "@apeyron-engineering/sh
 import { gameplayPageDetail } from "@/features/studio-flow/codec/flow-book-projection";
 import { cn } from "@/components/ui/utils";
 import { useAuthorization } from "@/components/auth/authorization";
-import { useExportChapter } from "@/features/studio-flow/hooks/use-export-chapter";
-import { exportBlockedReason } from "@/lib/library-copy";
-import { isProductFeatureAvailable } from "@apeyron-engineering/product-features";
 import { SectionErrorBoundary } from "@/components/errors/section-error-boundary";
 import { flowBookSaveError } from "@/features/studio-flow/components/flow/book/flow-book-save-error";
 import { FlowBookSidebar } from "@/features/studio-flow/components/flow/book/flow-book-sidebar";
@@ -54,11 +51,8 @@ export function FlowBookWorkspace({
   onDiscardCurrentPage,
 }: Readonly<FlowBookWorkspaceProps>) {
   const t = useTranslations("FlowBook");
-  const libraryT = useTranslations("LibraryCopy");
   const state = useSyncExternalStore(session.subscribe, session.getState, session.getState);
-  const { isWorkspaceAdmin, isSupportMode } = useAuthorization();
-  const canExport = isProductFeatureAvailable("chapterLibrary") && isWorkspaceAdmin;
-  const exportChapter = useExportChapter();
+  const { isSupportMode } = useAuthorization();
   const referencePages = session.getReferencePages();
   const referencePageIds = new Set(referencePages.map((page) => page.pageId));
   const referenceNodeIndex = [
@@ -168,12 +162,6 @@ export function FlowBookWorkspace({
           })
         }
         onDeleteChapter={setChapterDelete}
-        onExportChapter={
-          canExport
-            ? (chapter) => exportChapter.mutate({ serverId, chapterId: chapter.id, label: chapter.label })
-            : undefined
-        }
-        exportBlockedReason={exportBlockedReason({ dirty: state.dirty, pending: exportChapter.isPending }, libraryT)}
         onMovePage={(pageId, chapterId, index) =>
           runOrganizationMutation(() => {
             session.movePage(pageId, chapterId, index);

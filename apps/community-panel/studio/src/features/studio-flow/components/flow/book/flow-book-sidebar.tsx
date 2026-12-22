@@ -30,8 +30,6 @@ export function FlowBookSidebar({
   onCreate,
   onCreateChapter,
   onDeleteChapter,
-  onExportChapter,
-  exportBlockedReason = null,
   onMovePage,
   onPrepareEdit,
   onCommitEdit,
@@ -47,8 +45,6 @@ export function FlowBookSidebar({
   onCreate?: (chapterId: string | null) => void | Promise<void>;
   onCreateChapter?: () => void | Promise<void>;
   onDeleteChapter?: (chapterId: string) => void;
-  onExportChapter?: (chapter: { id: string; label: string }) => void;
-  exportBlockedReason?: string | null;
   onMovePage?: (pageId: string, chapterId: string | null, index: number) => void | Promise<void>;
   onPrepareEdit?: () => Promise<boolean>;
   onCommitEdit?: () => Promise<void>;
@@ -233,11 +229,9 @@ export function FlowBookSidebar({
                         chapter={chapter}
                         color={colors.get(chapter.id)}
                         editingDisabled={editingDisabled}
-                        exportBlockedReason={exportBlockedReason}
                         onRename={() => void startRename(chapter.id)}
                         onCreate={onCreate && (() => void onCreate(chapter.id))}
                         onStyle={(style) => void styleChapter(chapter.id, style)}
-                        onExport={onExportChapter && (() => onExportChapter({ id: chapter.id, label: chapter.label }))}
                         onDelete={onDeleteChapter && (() => onDeleteChapter(chapter.id))}
                       />
                       <Button

@@ -2,7 +2,6 @@
 
 import { useEffect, useState, type SyntheticEvent } from "react";
 import { useTranslations } from "next-intl";
-import { SourceLink } from "@/components/brand/source-link";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -36,7 +35,6 @@ export default function Login() {
           ) : (
             <p role="status">{desktop(query.get("launcher") === "signed-in" ? "sent" : "failed")}</p>
           )}
-          <SourceLink />
         </div>
       </main>
     );
@@ -69,7 +67,6 @@ export default function Login() {
         <Button type="submit" disabled={state === "pending"}>
           {t("signIn")}
         </Button>
-        <SourceLink />
       </form>
     </main>
   );

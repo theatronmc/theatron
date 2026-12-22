@@ -80,6 +80,9 @@ const UI_MESSAGE = `Import UI primitives through \`@/components/ui\`: add or ext
 
 const VIEW_QUERY_MESSAGE = `A view component does not call \`useQuery\` or \`useMutation\` (or their infinite, suspense and \`useQueries\` variants). Put the query in the feature's \`api/\`, wrap it in a hook in \`hooks/\`, and call that hook (${CODING_STANDARDS}).`;
 
+const EFFECT_EVENT_MESSAGE =
+  "Next's bundled React has no `useEffectEvent`, so it is `undefined` in the browser and the component crashes. Use `useLatestCallback` from `@/hooks/use-latest-callback`.";
+
 const PROCESS_ENV_MESSAGE = `Read the variable in \`config/env.ts\` and import \`env\` from \`@/config/env\`; \`process.env\` is read nowhere else (${CODING_STANDARDS}).`;
 
 const asErrors = (rules) =>
@@ -385,6 +388,11 @@ export function studioGraph(root, project = "./tsconfig.lint.json") {
           {
             selector: "ImportExpression > Literal[value=/^\\.\\.(\\/|$)/]",
             message: PARENT_IMPORT_MESSAGE,
+          },
+          {
+            selector:
+              "ImportSpecifier[imported.name='useEffectEvent'], MemberExpression[property.name='useEffectEvent']",
+            message: EFFECT_EVENT_MESSAGE,
           },
         ],
       },

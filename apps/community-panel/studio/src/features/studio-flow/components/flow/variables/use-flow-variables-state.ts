@@ -1,5 +1,5 @@
 import type { CompositionComponentDetail, FlowVariableSummary } from "@apeyron-engineering/shared-types";
-import { useEffect, useEffectEvent, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useServerNavigationGuard, useServerSave } from "@/components/navigation/server-save-guard";
 import { ApiError } from "@/lib/api-transport";
@@ -16,15 +16,16 @@ import {
 } from "@/features/studio-flow/components/flow/variables/variable-draft";
 import { variableToStoryResource } from "@/features/studio-flow/components/flow/variables/variable-model";
 import { errorMessage } from "@/lib/error-message";
+import { useLatestCallback } from "@/hooks/use-latest-callback";
 
 function useReloadDraftWhenStoredVariableChanges(
   { selectedVariableId, detail }: { selectedVariableId: string | null; detail: CompositionComponentDetail | null },
   reload: () => void,
 ) {
-  const reloadFromStored = useEffectEvent(reload);
+  const reloadFromStored = useLatestCallback(reload);
   useEffect(() => {
     reloadFromStored();
-  }, [detail?.id, detail?.lockVersion, selectedVariableId]);
+  }, [detail?.id, detail?.lockVersion, selectedVariableId, reloadFromStored]);
 }
 
 export function useFlowVariablesState({

@@ -1,4 +1,9 @@
 {
+  "SourceCode": {
+    "title": "Licenza open source",
+    "description": "Theatron è open source con licenza AGPL-3.0. Il codice sorgente è disponibile per chiunque usi questa installazione.",
+    "action": "Vedi il codice sorgente"
+  },
   "Common": {
     "email": "Email",
     "password": "Password",
@@ -183,12 +188,6 @@
     "build": "Minecraft {minecraft} · Java {java}+ · {size}"
   },
   "LibraryCopy": {
-    "exporting": "Esportazione…",
-    "saveBeforeExport": "Salva le modifiche prima di esportare: la libreria riceve il capitolo salvato",
-    "libraryFull": "La libreria è piena: rimuovi un capitolo e riprova",
-    "cannotExport": "Questo capitolo non può essere esportato",
-    "chapterGone": "Il capitolo non esiste più: ricarica la pagina",
-    "exportFailed": "Impossibile esportare il capitolo",
     "bookFull": "Il Flow Book del server è pieno: libera capitoli o pagine e riprova",
     "bindingUnsupported": "Questo capitolo richiede elementi collegati sulla mappa, che non si possono ancora installare",
     "installConflict": "Nel frattempo il server è cambiato: riprova",
@@ -196,9 +195,7 @@
     "installInvalid": "Il capitolo non è valido su questo server",
     "installFailed": "Impossibile installare il capitolo",
     "variablesRenamed": "Stati della storia rinominati: {list}",
-    "aliasesNotPublished": "Alias non pubblicati, già in uso: {list}",
-    "alreadyInLibrary": "“{label}” è già nella libreria",
-    "exported": "“{label}” è nella libreria"
+    "aliasesNotPublished": "Alias non pubblicati, già in uso: {list}"
   },
   "ServerOfflineGate": {
     "connectionLost": "Connessione persa",
@@ -978,7 +975,6 @@
       "expandChapter": "Espandi il capitolo {name}",
       "chapterNameLabel": "Nome del capitolo {name}",
       "clickToRename": "Clicca per rinominare",
-      "exportToLibrary": "Esporta nella libreria",
       "deleteChapterLabel": "Elimina il capitolo {name}",
       "noPagesYet": "Ancora nessuna pagina.",
       "openPage": "Apri {name}",

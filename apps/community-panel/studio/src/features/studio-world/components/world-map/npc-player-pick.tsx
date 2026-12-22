@@ -1,7 +1,7 @@
 "use client";
 
 import { RawImage } from "@/components/ui/raw-image";
-import { useEffect, useEffectEvent, useId, useMemo, useState } from "react";
+import { useEffect, useId, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronsUpDown, MapPin, RefreshCw, TriangleAlert, UserRound } from "lucide-react";
 import type { PlayerPosition } from "@apeyron-engineering/shared-types";
@@ -32,6 +32,7 @@ import {
   type PlayerPickRow,
   type Stillness,
 } from "./player-pick-model";
+import { useLatestCallback } from "@/hooks/use-latest-callback";
 
 const EMPTY: PlayerPosition[] = [];
 
@@ -39,10 +40,10 @@ function useOnPlayersPolled(
   poll: { active: boolean; openedAt: number; data: unknown; polledAt: number },
   sync: () => void,
 ) {
-  const syncPlayers = useEffectEvent(sync);
+  const syncPlayers = useLatestCallback(sync);
   useEffect(() => {
     syncPlayers();
-  }, [poll.active, poll.openedAt, poll.data, poll.polledAt]);
+  }, [poll.active, poll.openedAt, poll.data, poll.polledAt, syncPlayers]);
 }
 
 export function NpcPlayerPick({

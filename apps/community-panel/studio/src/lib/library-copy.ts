@@ -4,23 +4,6 @@ import { ApiError } from "@/lib/api-transport";
 
 export type LibraryCopyT = ReturnType<typeof useTranslations<"LibraryCopy">>;
 
-export function exportBlockedReason(
-  { dirty, pending }: { dirty: boolean; pending: boolean },
-  t: LibraryCopyT,
-): string | null {
-  if (pending) return t("exporting");
-  if (!dirty) return null;
-  return t("saveBeforeExport");
-}
-
-export function exportFailure(error: unknown, t: LibraryCopyT): string {
-  if (engineCode(error) === "library.full") return t("libraryFull");
-  const status = error instanceof ApiError ? error.status : 0;
-  if (status === 422) return engineMessage(error) ?? t("cannotExport");
-  if (status === 404) return t("chapterGone");
-  return t("exportFailed");
-}
-
 function engineError(error: unknown): Record<string, unknown> | undefined {
   const details = error instanceof ApiError ? error.details : undefined;
   const inner = isRecord(details) && isRecord(details.error) ? details.error : details;

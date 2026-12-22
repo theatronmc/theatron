@@ -1,7 +1,7 @@
 "use client";
 
 import { MoveHorizontal, MoveVertical, RotateCcw } from "lucide-react";
-import { useEffect, useEffectEvent, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useRef, useState, type PointerEvent } from "react";
 import { useTranslations } from "next-intl";
 import {
   NPC_ORIENTATION_PITCH_MAX,
@@ -18,6 +18,7 @@ import { SkinStage } from "@/components/minecraft/skin-stage";
 import { DEFAULT_DISPLAY } from "@/components/minecraft/skin-display";
 import { type StageStatus } from "@/components/minecraft/skin-stage-renderer";
 import { npcHeadSource, type NpcOrientationPreviewProps } from "@/features/authoring-kernel/public";
+import { useLatestCallback } from "@/hooks/use-latest-callback";
 
 const DRAG_DEGREES_PER_PIXEL = 1;
 
@@ -37,10 +38,10 @@ export function orientationFromDrag(start: NpcOrientation, deltaX: number, delta
 }
 
 function useOnOrientationChange(orientation: NpcOrientation, accept: () => void) {
-  const acceptOrientation = useEffectEvent(accept);
+  const acceptOrientation = useLatestCallback(accept);
   useEffect(() => {
     acceptOrientation();
-  }, [orientation.yaw, orientation.pitch]);
+  }, [orientation.yaw, orientation.pitch, acceptOrientation]);
 }
 
 export function NpcOrientationPreview({

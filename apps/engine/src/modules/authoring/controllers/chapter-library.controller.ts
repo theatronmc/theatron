@@ -1,28 +1,12 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  HttpCode,
-  HttpStatus,
-  Param,
-  ParseUUIDPipe,
-  Post,
-  Res,
-  UseGuards,
-} from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Param, ParseUUIDPipe, Post, UseGuards } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
-import type { Response } from "express";
 import type {
   ChapterInstallResult,
   LibraryChapterDetail,
   LibraryChapterSummary,
 } from "@apeyron-engineering/shared-types";
 import { TenantAdminGuard, TenantGuard } from "engine/modules/tenancy";
-import {
-  ExportLibraryChapterDto,
-  InstallLibraryChapterDto,
-} from "engine/modules/authoring/dtos/library-chapter.dto.ts";
+import { InstallLibraryChapterDto } from "engine/modules/authoring/dtos/library-chapter.dto.ts";
 import { ChapterInstallService } from "engine/modules/authoring/services/chapter-install.service.ts";
 import { ChapterLibraryService } from "engine/modules/authoring/services/chapter-library.service.ts";
 
@@ -42,18 +26,6 @@ export class ChapterLibraryController {
   @ApiOperation({ summary: "Read a library chapter and its portable document" })
   get(@Param("id", new ParseUUIDPipe()) id: string): Promise<LibraryChapterDetail> {
     return this.library.get(id);
-  }
-
-  @Post()
-  @UseGuards(TenantAdminGuard)
-  @ApiOperation({ summary: "Export one of a server's Flow chapters into the library" })
-  async exportChapter(
-    @Body() dto: ExportLibraryChapterDto,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<LibraryChapterSummary> {
-    const { entry, created } = await this.library.exportChapter(dto.serverId, dto.chapterId);
-    res.status(created ? HttpStatus.CREATED : HttpStatus.OK);
-    return entry;
   }
 
   @Delete(":id")

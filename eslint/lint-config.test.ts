@@ -27,6 +27,8 @@ const AREAS = {
   tenancyEntry: path.join(ROOT, "apps/engine/src/modules/tenancy/index.ts"),
   compositionRoot: path.join(ROOT, "apps/engine/src/registered-modules.ts"),
   studio: areaFile("apps/community-panel/studio/src/lib/*.ts"),
+  studioUi: areaFile("apps/community-panel/studio/src/components/ui/*.tsx"),
+  studioView: areaFile("apps/community-panel/studio/src/features/*/components/**/*.tsx"),
   studioApp: areaFile("apps/community-panel/studio/src/app/**/*.ts"),
   studioKernel: areaFile("apps/community-panel/studio/src/features/authoring-kernel/api/*.ts"),
   studioFlow: areaFile("apps/community-panel/studio/src/features/studio-flow/codec/*.ts"),
@@ -661,6 +663,31 @@ describe("Studio: no parent-relative imports", () => {
     const code =
       'import { queryKeys } from "@/lib/query-keys";\nimport { studioKeys } from "./sibling";\nimport { below } from "./below/file";\nexport const keys = [queryKeys, studioKeys, below];\n';
     expect(await ruleIds(code, AREAS.studioWorld)).not.toContain("no-restricted-imports");
+  });
+});
+
+describe("Studio: no useEffectEvent", () => {
+  const code =
+    'import { useEffect, useEffectEvent } from "react";\nexport const hooks = [useEffect, useEffectEvent];\n';
+  for (const [name, file] of [
+    ["a data file", AREAS.studioWorld],
+    ["a view component", AREAS.studioView],
+    ["a UI wrapper", AREAS.studioUi],
+  ] as const) {
+    test(`refuses the import in ${name} and names the replacement`, async () => {
+      const message = (await lint(code, file)).find((found) => found.ruleId === "no-restricted-syntax");
+      expect(message?.message).toContain("Next's bundled React has no `useEffectEvent`");
+      expect(message?.message).toContain("useLatestCallback");
+    });
+  }
+  test("refuses the hook read from a namespace import", async () => {
+    const code = 'import * as React from "react";\nexport const hook = React.useEffectEvent;\n';
+    const message = (await lint(code, AREAS.studioWorld)).find((found) => found.ruleId === "no-restricted-syntax");
+    expect(message?.message).toContain("useLatestCallback");
+  });
+  test("allows the other React hooks", async () => {
+    const code = 'import { useEffect } from "react";\nexport const hook = useEffect;\n';
+    expect(await ruleIds(code, AREAS.studioWorld)).toEqual([]);
   });
 });
 
