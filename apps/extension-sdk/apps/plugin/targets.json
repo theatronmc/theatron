@@ -44,7 +44,16 @@
     {
       "name": "paper-1.21.6",
       "minecraftVersion": "1.21.6",
-      "publishableFor": ["0.3.5", "0.3.6", "0.3.7", "0.4.0", "0.4.1", "0.4.2", "0.4.3", "0.4.4"],
+      "publishableFor": [
+        "0.3.5",
+        "0.3.6",
+        "0.3.7",
+        "0.4.0",
+        "0.4.1",
+        "0.4.2",
+        "0.4.3",
+        "0.4.4"
+      ],
       "jdk": 21,
       "javaRelease": 21,
       "protocol": 771,
@@ -60,14 +69,26 @@
       "worldGuardApi": "7.0.14",
       "worldEditApi": "7.3.9",
       "mockBukkit": "org.mockbukkit.mockbukkit:mockbukkit-v1.21:4.59.0",
-      "mockBukkitGaps": ["item-serialization", "door-half-names"],
+      "mockBukkitGaps": [
+        "item-serialization",
+        "door-half-names"
+      ],
       "paperBuild": "48",
       "paperServerSha256": "35e2dfa66b3491b9d2f0bb033679fa5aca1e1fdf097e7a06a80ce8afeda5c214"
     },
     {
       "name": "paper-1.21.7",
       "minecraftVersion": "1.21.7",
-      "publishableFor": ["0.3.5", "0.3.6", "0.3.7", "0.4.0", "0.4.1", "0.4.2", "0.4.3", "0.4.4"],
+      "publishableFor": [
+        "0.3.5",
+        "0.3.6",
+        "0.3.7",
+        "0.4.0",
+        "0.4.1",
+        "0.4.2",
+        "0.4.3",
+        "0.4.4"
+      ],
       "jdk": 21,
       "javaRelease": 21,
       "protocol": 772,
@@ -83,14 +104,26 @@
       "worldGuardApi": "7.0.14",
       "worldEditApi": "7.3.9",
       "mockBukkit": "org.mockbukkit.mockbukkit:mockbukkit-v1.21:4.71.0",
-      "mockBukkitGaps": ["item-serialization", "door-half-names"],
+      "mockBukkitGaps": [
+        "item-serialization",
+        "door-half-names"
+      ],
       "paperBuild": "32",
       "paperServerSha256": "83838188699cb2837e55b890fb1a1d39ad0710285ed633fbf9fc14e9f47ce078"
     },
     {
       "name": "paper-1.21.8",
       "minecraftVersion": "1.21.8",
-      "publishableFor": ["0.3.5", "0.3.6", "0.3.7", "0.4.0", "0.4.1", "0.4.2", "0.4.3", "0.4.4"],
+      "publishableFor": [
+        "0.3.5",
+        "0.3.6",
+        "0.3.7",
+        "0.4.0",
+        "0.4.1",
+        "0.4.2",
+        "0.4.3",
+        "0.4.4"
+      ],
       "jdk": 21,
       "javaRelease": 21,
       "protocol": 772,
@@ -106,14 +139,26 @@
       "worldGuardApi": "7.0.14",
       "worldEditApi": "7.3.9",
       "mockBukkit": "org.mockbukkit.mockbukkit:mockbukkit-v1.21:4.72.8",
-      "mockBukkitGaps": ["item-serialization", "door-half-names"],
+      "mockBukkitGaps": [
+        "item-serialization",
+        "door-half-names"
+      ],
       "paperBuild": "60",
       "paperServerSha256": "8de7c52c3b02403503d16fac58003f1efef7dd7a0256786843927fa92ee57f1e"
     },
     {
       "name": "paper-1.21.10",
       "minecraftVersion": "1.21.10",
-      "publishableFor": ["0.3.5", "0.3.6", "0.3.7", "0.4.0", "0.4.1", "0.4.2", "0.4.3", "0.4.4"],
+      "publishableFor": [
+        "0.3.5",
+        "0.3.6",
+        "0.3.7",
+        "0.4.0",
+        "0.4.1",
+        "0.4.2",
+        "0.4.3",
+        "0.4.4"
+      ],
       "jdk": 21,
       "javaRelease": 21,
       "protocol": 773,
@@ -136,7 +181,16 @@
     {
       "name": "paper-1.21.11",
       "minecraftVersion": "1.21.11",
-      "publishableFor": ["0.3.5", "0.3.6", "0.3.7", "0.4.0", "0.4.1", "0.4.2", "0.4.3", "0.4.4"],
+      "publishableFor": [
+        "0.3.5",
+        "0.3.6",
+        "0.3.7",
+        "0.4.0",
+        "0.4.1",
+        "0.4.2",
+        "0.4.3",
+        "0.4.4"
+      ],
       "jdk": 21,
       "javaRelease": 21,
       "protocol": 774,
@@ -159,7 +213,16 @@
     {
       "name": "paper-26.1.2",
       "minecraftVersion": "26.1.2",
-      "publishableFor": ["0.3.5", "0.3.6", "0.3.7", "0.4.0", "0.4.1", "0.4.2", "0.4.3", "0.4.4"],
+      "publishableFor": [
+        "0.3.5",
+        "0.3.6",
+        "0.3.7",
+        "0.4.0",
+        "0.4.1",
+        "0.4.2",
+        "0.4.3",
+        "0.4.4"
+      ],
       "jdk": 25,
       "javaRelease": 25,
       "protocol": 775,
@@ -222,7 +285,10 @@
     {
       "name": "paper-26.3",
       "minecraftVersion": "26.3",
-      "publishableFor": ["0.4.3", "0.4.4"],
+      "publishableFor": [
+        "0.4.3",
+        "0.4.4"
+      ],
       "jdk": 25,
       "javaRelease": 25,
       "protocol": 777,
@@ -243,5 +309,9 @@
       "paperServerSha256": "0e104a19ad818f05266a4571c0a9b0cada241c2016ee64883e5d38435332fa8d"
     }
   ],
-  "upstreamNotStable": ["1.21.5", "1.21.9", "26.1.1"]
+  "upstreamNotStable": [
+    "1.21.5",
+    "1.21.9",
+    "26.1.1"
+  ]
 }

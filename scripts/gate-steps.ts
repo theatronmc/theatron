@@ -16,6 +16,7 @@ export const STEPS: Step[] = [
   },
   { name: "knip", commands: [["bun", "run", "knip"]] },
   { name: "repository checks", commands: [["bun", "run", "check"]] },
+  { name: "extension SDK snapshot", commands: [["bash", "scripts/verify-sdk.sh"]] },
   { name: "scripts tests", commands: [["bun", "run", "test:scripts"]] },
   { name: "package tests", commands: [["bun", "run", "test:packages"]] },
   { name: "studio tests", commands: [["bun", "run", "--cwd", "apps/community-panel", "test"]] },

@@ -15,6 +15,9 @@ package-lock.json
 # Gradle/Java/Kotlin plugin tree
 apps/plugin/
 
+# Byte-exact snapshot of the extension SDK release, checked by scripts/verify-sdk.sh
+apps/extension-sdk/
+
 # Byte-exact fixtures and schemas compared by hash or content
 specs/fixtures/
 scripts/fixtures/
