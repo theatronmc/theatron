@@ -20,7 +20,7 @@ import {
   type RuntimeRecipeIngredient,
   type RuntimeContentRecipe,
 } from "./resource-pack-contract";
-import { canonicalJson } from "./runtime-snapshot";
+import { canonicalJson, sha256OfText } from "./runtime-snapshot";
 import { validateVanillaPolicyConfig } from "./vanilla-policy";
 import { TOOL_CLASS_CAPABILITY, validateToolClassConfig } from "./tool-class";
 import { retiredCapabilityIssue } from "./retired-capabilities";
@@ -43,7 +43,11 @@ import {
  * preflight refuses a bed item on a server that cannot show it. Furniture without beds is untouched. */
 export const FURNITURE_BEDS_RUNTIME_CAPABILITY = "content:furniture-beds-v1";
 import { itemBindingPlacedRoot, type ItemInteractionBinding } from "./item-interactions";
-import { validateRuntimeContentItemResource, type ResourcePackContractIssue } from "./resource-pack-validation";
+import {
+  contractIssue as issue,
+  validateRuntimeContentItemResource,
+  type ResourcePackContractIssue,
+} from "./resource-pack-validation";
 import { validateRecipeTargetReferences } from "./item-recipe-target";
 import { canonicalShapedRecipeSignature } from "./guided-item-recipe";
 import { compareCodeUnits } from "./code-unit-order";
@@ -190,7 +194,7 @@ export async function normalizeContentPublication(
       (left, right) => left.ownerKey.localeCompare(right.ownerKey) || left.bindingId.localeCompare(right.bindingId),
     );
   const presentationKeys = prepared.map((item) => item.body.presentation.key).sort(compareCodeUnits);
-  const presentationInputHash = await sha256(
+  const presentationInputHash = await sha256OfText(
     canonicalJson({
       contractVersion: 1,
       exactTarget,
@@ -694,8 +698,8 @@ function prepareItem(
 
   const assets = presentationAssets(normalized, path, issues);
   validateDataComponentKeys(normalized, resource.key, path, issues);
-  validateToolCarrier(normalized, path, targetRegistries, issues);
-  validateRepairableCarrier(normalized, path, targetRegistries, issues);
+  validateDamageableCarrier(normalized, "minecraft:tool", "Tool", path, targetRegistries, issues);
+  validateDamageableCarrier(normalized, "minecraft:repairable", "Repairable", path, targetRegistries, issues);
   validateCapabilities(normalized, path, targetRegistries, issues);
   issues.push(
     ...validateBlockProfileCoexistence(
@@ -973,14 +977,15 @@ function validateTargetRegistryReferences(
   validateNamespacedKeyReferences(components, scan);
 }
 
-function validateToolCarrier(
+function validateDamageableCarrier(
   definition: ContentDefinitionV2,
+  component: "minecraft:tool" | "minecraft:repairable",
+  requirement: string,
   path: string,
   registries: ContentTargetRegistries | undefined,
   issues: ResourcePackContractIssue[],
 ): void {
-  const tool = definition.dataComponents["minecraft:tool"];
-  if (tool?.type !== "object") return;
+  if (definition.dataComponents[component]?.type !== "object") return;
   const carrierPath = `${path}.carrier.material`;
   const materials = registries?.registries["minecraft:material"];
   if (!materials) {
@@ -1027,71 +1032,9 @@ function validateToolCarrier(
   } else if (material.maxDurability <= 0) {
     issues.push(
       issue(
-        `${path}.dataComponents.minecraft:tool`,
+        `${path}.dataComponents.${component}`,
         "combination",
-        "Tool requires a damageable carrier material or explicit max damage.",
-      ),
-    );
-  }
-}
-
-function validateRepairableCarrier(
-  definition: ContentDefinitionV2,
-  path: string,
-  registries: ContentTargetRegistries | undefined,
-  issues: ResourcePackContractIssue[],
-): void {
-  const repairable = definition.dataComponents["minecraft:repairable"];
-  if (repairable?.type !== "object") return;
-  const carrierPath = `${path}.carrier.material`;
-  const materials = registries?.registries["minecraft:material"];
-  if (!materials) {
-    issues.push(
-      issue(
-        carrierPath,
-        "target-registry-unavailable",
-        "Selected target did not report minecraft:material registry values.",
-      ),
-    );
-    return;
-  }
-  if (!materials.includes(definition.carrier.material)) {
-    issues.push(
-      issue(
-        carrierPath,
-        "target-registry-reference",
-        `Carrier material "${definition.carrier.material}" is absent from the selected target registry.`,
-      ),
-    );
-    return;
-  }
-  const material = registries?.registryConstraints?.["minecraft:material"]?.[definition.carrier.material];
-  if (!material) {
-    issues.push(
-      issue(
-        carrierPath,
-        "target-registry-constraint-unavailable",
-        `Selected target did not prove that carrier "${definition.carrier.material}" is an item material.`,
-      ),
-    );
-    return;
-  }
-  const maxDamage = definition.dataComponents["minecraft:max_damage"];
-  if (maxDamage?.type === "integer") return;
-  if (material?.maxDurability === undefined) {
-    issues.push(
-      issue(
-        carrierPath,
-        "target-registry-constraint-unavailable",
-        `Selected target did not report max durability for carrier "${definition.carrier.material}".`,
-      ),
-    );
-  } else if (material.maxDurability <= 0) {
-    issues.push(
-      issue(
-        `${path}.dataComponents.minecraft:repairable`,
-        "combination",
-        "Repairable requires a damageable carrier material or explicit max damage.",
+        `${requirement} requires a damageable carrier material or explicit max damage.`,
       ),
     );
   }
@@ -1751,13 +1694,4 @@ function normalizeEquipmentSlot(value: string): string {
 
 function asRecord(value: unknown): Record<string, unknown> | null {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
-}
-
-function issue(path: string, code: string, message: string): ResourcePackContractIssue {
-  return { path, code, message };
-}
-
-async function sha256(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }

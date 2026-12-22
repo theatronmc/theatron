@@ -1,4 +1,5 @@
 import { compareCodeUnits } from "../../packages/shared-types/src/code-unit-order";
+import { VANILLA_FLOW_ITEM_KEYS } from "../../packages/shared-types/src/minecraft-flow-registries";
 import { PLUGIN_EXACT_TARGET_NAMES } from "../../packages/shared-types/src/plugin-targets";
 import { registry, output, revision } from "./registry.ts";
 
@@ -45,8 +46,13 @@ const deltas = rest.map((target, index) => {
     removed: [...previous].filter((key) => !current.has(key)),
   };
 });
-const firstLane = lists.get(first);
-if (!firstLane) throw new Error("Missing inventory items for " + first);
+const lastTarget = PLUGIN_EXACT_TARGET_NAMES[PLUGIN_EXACT_TARGET_NAMES.length - 1] ?? first;
+const lastLane = lists.get(lastTarget) ?? [];
+if (lastLane.join() !== [...VANILLA_FLOW_ITEM_KEYS].sort(compareCodeUnits).join()) {
+  throw new Error(
+    "The items of " + lastTarget + " differ from VANILLA_FLOW_ITEM_KEYS. Regenerate the flow registries first.",
+  );
+}
 const quoted = (keys: string[]) => keys.map((key) => `"${key}"`).join(", ");
 
 await output(
@@ -58,25 +64,23 @@ await output(
  */
 import type { PluginExactTargetName } from "./plugin-targets";
 import { compareCodeUnits } from "./code-unit-order";
+import { VANILLA_FLOW_ITEM_KEYS } from "./minecraft-flow-registries";
 
 export const DEFAULT_ITEM_MATERIAL = "minecraft:paper";
 
-const FIRST_LANE: readonly string[] = [
-${firstLane.map((key) => `  "${key}",`).join("\n")}
-];
 const LANE_CHANGES: ReadonlyArray<{ target: PluginExactTargetName; added: readonly string[]; removed: readonly string[] }> = [
 ${deltas.map((delta) => `  { target: "${delta.target}", added: [${quoted(delta.added)}], removed: [${quoted(delta.removed)}] },`).join("\n")}
 ];
 
-let previous: ReadonlySet<string> = new Set(FIRST_LANE);
-const byLane = new Map<PluginExactTargetName, ReadonlySet<string>>([["${first}", previous]]);
-for (const change of LANE_CHANGES) {
-  const current = new Set(previous);
-  for (const key of change.removed) current.delete(key);
-  for (const key of change.added) current.add(key);
-  byLane.set(change.target, current);
-  previous = current;
+const lanes: ReadonlySet<string>[] = [new Set(VANILLA_FLOW_ITEM_KEYS)];
+for (const change of [...LANE_CHANGES].reverse()) {
+  const earlier = new Set(lanes[0]);
+  for (const key of change.added) earlier.delete(key);
+  for (const key of change.removed) earlier.add(key);
+  lanes.unshift(earlier);
 }
+const byLane = new Map<PluginExactTargetName, ReadonlySet<string>>([["${first}", lanes[0] ?? new Set()]]);
+LANE_CHANGES.forEach((change, index) => byLane.set(change.target, lanes[index + 1] ?? new Set()));
 const known = new Set([...byLane.values()].flatMap((lane) => [...lane]));
 
 export const ITEM_MATERIAL_KEYS: readonly string[] = [...known].sort(compareCodeUnits);

@@ -24,7 +24,7 @@ yet. Follow them anyway.
   `bun run dev:stop`.
 - Format: `bun run format`, check with `bun run format:check`.
 - Lint: `bun run lint`. Types: `bun run typecheck`. Dead code: `bun run knip`.
-- Repository checks: `bun run check` (design tokens, test wiring, message parity).
+- Repository checks: `bun run check` (design tokens, test wiring, message parity, duplicate code).
 - Tests: `bun run test:scripts`, `bun run test:packages`, `bun run --cwd apps/community-panel test`,
   and for the engine `cd apps/engine && bun --no-env-file test --timeout 60000 ./test`.
   Engine tests need PostgreSQL.

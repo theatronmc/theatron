@@ -28,6 +28,10 @@ export interface ResourcePackContractIssue {
   message: string;
 }
 
+export function contractIssue(path: string, code: string, message: string): ResourcePackContractIssue {
+  return { path, code, message };
+}
+
 export type ResourcePackContractResult<T> =
   { valid: true; value: T; issues: [] } | { valid: false; issues: ResourcePackContractIssue[] };
 

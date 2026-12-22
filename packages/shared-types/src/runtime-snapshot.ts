@@ -100,11 +100,12 @@ export function canonicalJson(value: unknown, options: CanonicalJsonOptions = {}
 export async function runtimeSnapshotContentHash(
   draft: RuntimeSnapshotDraft | RuntimeSnapshotManifest | Omit<RuntimeSnapshotManifest, "contentHash">,
 ): Promise<string> {
-  const bytes = new TextEncoder().encode(canonicalRuntimeSnapshotJson(draft));
-  const digest = await crypto.subtle.digest("SHA-256", bytes);
-  return Array.from(new Uint8Array(digest))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
+  return sha256OfText(canonicalRuntimeSnapshotJson(draft));
+}
+
+export async function sha256OfText(value: string): Promise<string> {
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function normalizeResource(resource: RuntimeResource): RuntimeResource {

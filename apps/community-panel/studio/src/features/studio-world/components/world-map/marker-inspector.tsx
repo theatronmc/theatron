@@ -21,12 +21,13 @@ import {
   readNpcPoint,
   readPoi,
   readSpawn,
+  Segmented,
   type PoiSettings,
   type SpawnSettings,
   type MapMarker,
 } from "@/features/authoring-kernel/public";
 import { NpcPointMovementControls } from "@/features/studio-world/components/npcs/npc-point-movement-controls";
-import { InspectorSection, InspectorField, InspectorSegmented } from "./inspector-parts";
+import { InspectorSection, InspectorField } from "./inspector-parts";
 import { NpcPlayerPick } from "./npc-player-pick";
 
 const NpcOrientationPreview = dynamic(
@@ -151,7 +152,7 @@ function SpawnFields({ value, onChange }: Readonly<{ value: SpawnSettings; onCha
   const t = useTranslations("MapMarkerInspector");
   return (
     <InspectorField label={t("facing")}>
-      <InspectorSegmented
+      <Segmented
         value={String(value.yaw)}
         columns={4}
         onChange={(v) => onChange({ ...value, yaw: Number(v) })}
@@ -187,7 +188,7 @@ function PoiFields({ value, onChange }: Readonly<{ value: PoiSettings; onChange:
       </InspectorField>
 
       <InspectorField label={t("display.label")}>
-        <InspectorSegmented
+        <Segmented
           value={value.display}
           columns={3}
           onChange={(v) => set("display", v)}
@@ -196,7 +197,7 @@ function PoiFields({ value, onChange }: Readonly<{ value: PoiSettings; onChange:
       </InspectorField>
 
       <InspectorField label={t("sound.label")}>
-        <InspectorSegmented
+        <Segmented
           value={value.sound}
           columns={3}
           onChange={(v) => set("sound", v)}

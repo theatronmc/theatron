@@ -116,3 +116,4 @@ export * from "./composition/page-authoring-issues";
 export * from "./composition/node-identity";
 
 export * from "./public-address";
+export { isRecord, recordOrNull, nonEmptyStringOrNull, finiteNumberOrNull } from "./is-record";

@@ -1,0 +1,21 @@
+{
+  "path": ["."],
+  "format": ["typescript", "tsx"],
+  "minTokens": 100,
+  "minLines": 10,
+  "mode": "weak",
+  "ignore": [
+    "**/node_modules/**",
+    "**/dist/**",
+    "**/build/**",
+    "**/.next/**",
+    "**/.local/**",
+    "**/.local-*/**",
+    "**/.baseline/**",
+    "**/next-env.d.ts",
+    "**/fixtures/**"
+  ],
+  "reporters": ["console"],
+  "exitCode": 1,
+  "noTips": true
+}

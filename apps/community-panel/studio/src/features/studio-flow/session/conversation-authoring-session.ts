@@ -1,11 +1,17 @@
 import type { ConversationDefinition } from "@apeyron-engineering/shared-types";
+import {
+  createAuthoringSessionStore,
+  failedSavePatch,
+  loadAuthoringSession,
+  remoteReplacesDraft,
+  type AuthoringLifecycle,
+} from "@/lib/authoring-session";
 import type { ConversationAuthoringSnapshot } from "@/features/studio-flow/codec/conversation-projection";
 
 export const conversationScopeKey = (serverId: string, compositionId: string | undefined, conversationId: string) =>
   `${serverId}:${compositionId ?? ""}:${conversationId}`;
 
-export type ConversationLifecycle =
-  "initial" | "clean" | "dirty" | "saving" | "conflicted" | "load-error" | "save-error";
+export type ConversationLifecycle = AuthoringLifecycle;
 
 export interface ConversationSessionState {
   scopeKey: string;
@@ -40,8 +46,7 @@ export function createConversationAuthoringSession(input: {
   scopeKey: string;
   adapter: ConversationSessionAdapter;
 }): ConversationAuthoringSession {
-  const listeners = new Set<() => void>();
-  let state: ConversationSessionState = {
+  const store = createAuthoringSessionStore<ConversationSessionState>({
     scopeKey: input.scopeKey,
     snapshot: null,
     conversation: null,
@@ -51,13 +56,9 @@ export function createConversationAuthoringSession(input: {
     lifecycle: "initial",
     dirty: false,
     saving: false,
-  };
-  const emit = () => listeners.forEach((listener) => listener());
-  const set = (patch: Partial<ConversationSessionState>) => {
-    state = { ...state, ...patch };
-    emit();
-  };
-  const replace = (snapshot: ConversationAuthoringSnapshot, scopeKey = state.scopeKey) =>
+  });
+  const { getState, set, subscribe } = store;
+  const replace = (snapshot: ConversationAuthoringSnapshot, scopeKey = getState().scopeKey) =>
     set({
       scopeKey,
       snapshot,
@@ -71,26 +72,11 @@ export function createConversationAuthoringSession(input: {
     });
 
   return {
-    getState: () => state,
-    subscribe(listener) {
-      listeners.add(listener);
-      return () => listeners.delete(listener);
-    },
-    async load() {
-      try {
-        replace(await input.adapter.load());
-      } catch (error) {
-        set({ lifecycle: "load-error" });
-        throw error;
-      }
-    },
-    acceptRemote(snapshot, scopeKey = state.scopeKey) {
-      if (
-        scopeKey !== state.scopeKey ||
-        state.lifecycle === "initial" ||
-        state.lifecycle === "clean" ||
-        state.lifecycle === "load-error"
-      ) {
+    getState,
+    subscribe,
+    load: () => loadAuthoringSession(store, async () => replace(await input.adapter.load())),
+    acceptRemote(snapshot, scopeKey = getState().scopeKey) {
+      if (remoteReplacesDraft(getState(), scopeKey)) {
         replace(snapshot, scopeKey);
       } else {
         set({
@@ -107,23 +93,21 @@ export function createConversationAuthoringSession(input: {
       });
     },
     update(update) {
+      const state = getState();
       if (!state.conversation || state.saving || state.lifecycle === "conflicted") return;
       const conversation = typeof update === "function" ? update(state.conversation) : update;
       const dirty = JSON.stringify(conversation) !== JSON.stringify(state.snapshot?.conversation);
       set({ conversation, dirty, lifecycle: dirty ? "dirty" : "clean" });
     },
     async save() {
+      const state = getState();
       if (!state.conversation || !state.snapshot || state.saving) return;
       const draft = structuredClone(state.conversation);
       set({ saving: true, lifecycle: "saving" });
       try {
         replace(await input.adapter.save(draft, state.snapshot));
       } catch (error) {
-        const status =
-          typeof error === "object" && error !== null && "status" in error
-            ? (error as { status?: unknown }).status
-            : null;
-        set({ saving: false, dirty: true, lifecycle: status === 409 ? "conflicted" : "save-error" });
+        set(failedSavePatch(error));
         throw error;
       }
     },
@@ -131,7 +115,8 @@ export function createConversationAuthoringSession(input: {
       replace(await input.adapter.load());
     },
     recover(draft, compositionId) {
-      if (state.lifecycle !== "initial" && state.lifecycle !== "load-error") return;
+      const { lifecycle } = getState();
+      if (lifecycle !== "initial" && lifecycle !== "load-error") return;
       set({
         snapshot: {
           conversation: structuredClone(draft),

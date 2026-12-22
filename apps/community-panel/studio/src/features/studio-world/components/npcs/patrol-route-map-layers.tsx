@@ -8,6 +8,7 @@ import {
   readNpcPoint,
   useNpcHead,
 } from "@/features/authoring-kernel/public";
+import { gridLines } from "@/features/studio-world/components/world-map/grid-lines";
 
 type Viewbox = { x: number; z: number; w: number; h: number };
 type PatrolAnchor = { x: number; z: number; label: string };
@@ -274,39 +275,5 @@ export function TerrainTile({ tile, imageFormat }: Readonly<{ tile: MapTile; ima
 }
 
 export function Grid({ vb, step }: Readonly<{ vb: { x: number; z: number; w: number; h: number }; step: number }>) {
-  const lines: React.ReactNode[] = [];
-  const startX = Math.floor(vb.x / step) * step;
-  const startZ = Math.floor(vb.z / step) * step;
-  const sw = (vb.w / 800) * 1;
-  for (let x = startX; x <= vb.x + vb.w; x += step) {
-    const axis = x === 0;
-    lines.push(
-      <line
-        key={`x${x}`}
-        x1={x}
-        y1={vb.z}
-        x2={x}
-        y2={vb.z + vb.h}
-        stroke={axis ? "var(--border-strong)" : "var(--border)"}
-        strokeWidth={axis ? sw * 2 : sw}
-        strokeOpacity={axis ? 0.9 : 0.5}
-      />,
-    );
-  }
-  for (let z = startZ; z <= vb.z + vb.h; z += step) {
-    const axis = z === 0;
-    lines.push(
-      <line
-        key={`z${z}`}
-        x1={vb.x}
-        y1={z}
-        x2={vb.x + vb.w}
-        y2={z}
-        stroke={axis ? "var(--border-strong)" : "var(--border)"}
-        strokeWidth={axis ? sw * 2 : sw}
-        strokeOpacity={axis ? 0.9 : 0.5}
-      />,
-    );
-  }
-  return <g style={{ pointerEvents: "none" }}>{lines}</g>;
+  return <g style={{ pointerEvents: "none" }}>{gridLines(vb, step)}</g>;
 }

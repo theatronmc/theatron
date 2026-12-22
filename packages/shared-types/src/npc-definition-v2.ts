@@ -1,3 +1,4 @@
+import { validPropertyValue } from "./content-definition-v2";
 import type { ContentPropertyValue, NamespacedKey, PropertyValueKind } from "./content-definition-v2";
 import { NPC_ENTITY_TYPE_CATALOG, npcEntityTypeDescriptor } from "./npc-entity-types";
 import type { NpcEntityTypeDescriptor } from "./npc-entity-types";
@@ -1096,25 +1097,6 @@ function numberOr(value: unknown, fallback: number): number {
 
 function namespaced(value: unknown): value is NamespacedKey {
   return typeof value === "string" && /^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(value);
-}
-
-export function validPropertyValue(value: unknown): value is ContentPropertyValue {
-  if (!record(value) || typeof value.type !== "string") return false;
-  if (value.type === "flag") return true;
-  if (value.type === "boolean") return typeof value.value === "boolean";
-  if (value.type === "integer") return Number.isInteger(value.value);
-  if (value.type === "decimal") return typeof value.value === "number" && Number.isFinite(value.value);
-  if (value.type === "text") return typeof value.value === "string";
-  if (value.type === "rich-text")
-    return (
-      typeof value.value === "string" ||
-      (Array.isArray(value.value) && value.value.every((entry) => typeof entry === "string"))
-    );
-  if (value.type === "namespaced-key") return namespaced(value.value);
-  if (value.type === "color")
-    return Number.isInteger(value.value) && Number(value.value) >= 0 && Number(value.value) <= 0xffffff;
-  if (value.type === "list") return Array.isArray(value.value);
-  return value.type === "object" && record(value.value);
 }
 
 function record(value: unknown): value is Record<string, unknown> {

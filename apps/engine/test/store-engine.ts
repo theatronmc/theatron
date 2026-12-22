@@ -7,7 +7,6 @@ import { S3Service } from "engine/modules/s3";
 import { stubLinkStore } from "./store-stub.ts";
 import { present } from "engine/shared/present.ts";
 
-const panel = "https://panel.example.test";
 export type Store = ReturnType<typeof stubLinkStore>;
 
 export function memoryStorage(app: NestExpressApplication) {
@@ -40,18 +39,25 @@ interface StoreBody {
   [field: string]: unknown;
 }
 
-export async function session(app: NestExpressApplication, who: { email: string; password: string }, tenant?: string) {
+export const panel = "https://panel.example.test";
+
+export async function login(app: NestExpressApplication, who: { email: string; password: string }) {
   const url = await app.getUrl();
-  const login = await fetch(url + "/auth/login", {
+  const response = await fetch(url + "/auth/login", {
     method: "POST",
     headers: { origin: panel, "content-type": "application/json" },
     body: JSON.stringify(who),
   });
-  expect(login.status).toBeLessThan(300);
-  const cookie = login.headers
+  expect(response.status).toBeLessThan(300);
+  const cookie = response.headers
     .getSetCookie()
     .map((value) => value.split(";")[0])
     .join("; ");
+  return { url, cookie };
+}
+
+export async function session(app: NestExpressApplication, who: { email: string; password: string }, tenant?: string) {
+  const { url, cookie } = await login(app, who);
   const [{ id: first }] = await app.get(DataSource).query("SELECT id FROM tenants ORDER BY created_at LIMIT 1");
   return async (method: string, path: string, body?: unknown) => {
     const response = await fetch(url + (path.startsWith("/api/") ? path : "/api/tenants/store" + path), {

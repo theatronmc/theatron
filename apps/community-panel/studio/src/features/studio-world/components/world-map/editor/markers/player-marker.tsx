@@ -15,6 +15,21 @@ function markerCursor(interactive: boolean, canDrag: boolean): "grab" | "pointer
   return canDrag ? "grab" : "pointer";
 }
 
+export type PlayerMarkerProps = {
+  serverId: string;
+  player: PlayerPosition;
+  r: number;
+  worldPerPx: number;
+  onTap?: (key: string) => void;
+  draggable?: boolean;
+  toWorld?: (clientX: number, clientY: number) => { x: number; z: number };
+  onDragStart?: (key: string, world: { x: number; z: number }) => void;
+  onDragMove?: (world: { x: number; z: number }) => void;
+  onDrop?: () => void;
+  onDragCancel?: () => void;
+  highlighted?: boolean;
+};
+
 export function PlayerMarker({
   serverId,
   player,
@@ -28,20 +43,7 @@ export function PlayerMarker({
   onDrop,
   onDragCancel,
   highlighted,
-}: Readonly<{
-  serverId: string;
-  player: PlayerPosition;
-  r: number;
-  worldPerPx: number;
-  onTap?: (key: string) => void;
-  draggable?: boolean;
-  toWorld?: (clientX: number, clientY: number) => { x: number; z: number };
-  onDragStart?: (key: string, world: { x: number; z: number }) => void;
-  onDragMove?: (world: { x: number; z: number }) => void;
-  onDrop?: () => void;
-  onDragCancel?: () => void;
-  highlighted?: boolean;
-}>) {
+}: Readonly<PlayerMarkerProps>) {
   const head = useServerPlayerHead(serverId, player.uuid ?? player.name, player.name);
   const dataUrl = head.data ? `data:${head.data.contentType};base64,${head.data.bytes}` : null;
 

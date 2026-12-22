@@ -28,6 +28,10 @@ import {
   npcDefinitionNode,
   npcPlacementSubject,
   populationKey,
+  isRecord,
+  recordOrNull,
+  nonEmptyStringOrNull,
+  finiteNumberOrNull,
   regionRuntimeKey,
   type ConversationAuthoringProjection,
   type ConversationAuthoringContextProjection,
@@ -172,7 +176,7 @@ export class FocusedAuthoringService {
       composition: compositionSummary(rows.composition),
       focus: placementDetail(rows.focus),
       owner,
-      flow: recordValue(rows.focus.body.flow),
+      flow: recordOrNull(rows.focus.body.flow),
       conversations: conversationSummaries(rows.conversations),
       destinations: destinationSummaries(rows.destinations),
       storyResources: storyAuthoringResources(rows.storyResources),
@@ -302,7 +306,7 @@ export class FocusedAuthoringService {
     const writers = usages.filter((usage) => usage.access === "write");
     const incompatibleUsages = graph.diagnostics.filter((issue) => issue.details?.variableKey === rows.variable.key);
     const generatedByObjective = isRecord(rows.variable.authoringMetadata.generatedByObjective)
-      ? stringValue(rows.variable.authoringMetadata.generatedByObjective.objectiveNodeId)
+      ? nonEmptyStringOrNull(rows.variable.authoringMetadata.generatedByObjective.objectiveNodeId)
       : null;
     const origin = generatedByObjective
       ? usages.find((usage) => usage.nodeId === generatedByObjective && !usage.authoredResource)
@@ -438,25 +442,25 @@ function destinationSummaries(places: readonly PlaceEntry[]): FlowDestinationSum
     return [
       {
         kind: kind === "spawn" ? ("spawn" as const) : ("world-point" as const),
-        key: stringValue(row.body.key) ?? row.key,
-        label: stringValue(row.body.label) ?? row.label,
+        key: nonEmptyStringOrNull(row.body.key) ?? row.key,
+        label: nonEmptyStringOrNull(row.body.label) ?? row.label,
       },
     ];
   });
 }
 
 function propertyText(value: unknown): string | null {
-  const property = recordValue(value);
-  return property?.type === "text" ? stringValue(property.value) : null;
+  const property = recordOrNull(value);
+  return property?.type === "text" ? nonEmptyStringOrNull(property.value) : null;
 }
 
 function patrolPointSummary(row: PlaceEntry): NpcProfileAuthoringProjection["patrol"]["points"][number] {
   return {
-    key: stringValue(row.body.key) ?? row.key,
-    label: stringValue(row.body.label) ?? row.label,
+    key: nonEmptyStringOrNull(row.body.key) ?? row.key,
+    label: nonEmptyStringOrNull(row.body.label) ?? row.label,
     kind: row.body.kind === "spawn" ? "spawn" : "world-point",
-    x: numberValue(row.body.x) ?? 0,
-    z: numberValue(row.body.z) ?? 0,
+    x: finiteNumberOrNull(row.body.x) ?? 0,
+    z: finiteNumberOrNull(row.body.z) ?? 0,
   };
 }
 
@@ -468,11 +472,11 @@ function conversationSummaries(rows: CompositionComponent[]): ConversationRefere
 
 function storyAuthoringResources(rows: CompositionComponent[]): StoryAuthoringResourceSummary[] {
   return rows.flatMap((row) => {
-    const type = stringValue(row.body.type);
-    const scope = stringValue(row.body.scope);
+    const type = nonEmptyStringOrNull(row.body.type);
+    const scope = nonEmptyStringOrNull(row.body.scope);
     if (!["boolean", "integer", "decimal", "enum"].includes(type ?? "") || (scope !== "player" && scope !== "server"))
       return [];
-    const constraints = recordValue(row.body.constraints);
+    const constraints = recordOrNull(row.body.constraints);
     const enumValues = Array.isArray(constraints?.values)
       ? constraints.values.filter((value): value is string => typeof value === "string")
       : undefined;
@@ -586,11 +590,11 @@ function npcPageInWorld(page: NpcPageBody, worldKey: string, subjectNodeId?: str
 
 function npcPageLabel(page: NpcPageBody, subjectNodeId?: string): string {
   const character = npcDefinitionNode(page, subjectNodeId);
-  const definition = recordValue(character?.config.definition);
+  const definition = recordOrNull(character?.config.definition);
   return (
-    stringValue(definition?.name) ??
-    propertyText(recordValue(definition?.properties)?.["theatron:npc.identity.name"]) ??
-    stringValue(character?.config.label) ??
+    nonEmptyStringOrNull(definition?.name) ??
+    propertyText(recordOrNull(definition?.properties)?.["theatron:npc.identity.name"]) ??
+    nonEmptyStringOrNull(character?.config.label) ??
     "NPC"
   );
 }
@@ -599,13 +603,13 @@ function npcPagePatrolPoints(page: NpcPageBody, worldKey: string): NpcProfileAut
   return npcPagePlacements(page)
     .filter((node) => node.config.world === worldKey)
     .map((node) => {
-      const position = recordValue(node.config.position);
+      const position = recordOrNull(node.config.position);
       return {
-        key: stringValue(node.config.key) ?? String(node.config.resourceKey),
+        key: nonEmptyStringOrNull(node.config.key) ?? String(node.config.resourceKey),
         label: npcPageLabel(page, npcPlacementSubject(page, node.id)?.id),
         kind: "npc" as const,
-        x: numberValue(position?.x) ?? 0,
-        z: numberValue(position?.z) ?? 0,
+        x: finiteNumberOrNull(position?.x) ?? 0,
+        z: finiteNumberOrNull(position?.z) ?? 0,
       };
     });
 }
@@ -627,7 +631,7 @@ function populationInhabitants(
   label: string;
 }> {
   return populationModules(region).flatMap((module) => {
-    const count = Math.max(0, Math.floor(numberValue(module.config.count) ?? 0));
+    const count = Math.max(0, Math.floor(finiteNumberOrNull(module.config.count) ?? 0));
     const profiles =
       crowds.get(populationKey({ region: regionRuntimeKey(region), module: module.id }))?.inhabitants ??
       module.config.inhabitants;
@@ -650,7 +654,7 @@ function populationModules(region: Placement): Array<{ id: string; config: Recor
 }
 
 function regionVertices(region: { body: Record<string, unknown> }): Array<{ x: number; z: number }> {
-  const shape = recordValue(region.body.shape);
+  const shape = recordOrNull(region.body.shape);
   return Array.isArray(shape?.vertices)
     ? shape.vertices.flatMap((value) =>
         isRecord(value) && typeof value.x === "number" && typeof value.z === "number"
@@ -661,23 +665,7 @@ function regionVertices(region: { body: Record<string, unknown> }): Array<{ x: n
 }
 
 function inWorld(row: Placement, worldKey: string): boolean {
-  return (stringValue(row.body.worldKey) ?? stringValue(row.body.world) ?? "world") === worldKey;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-
-function recordValue(value: unknown): Record<string, unknown> | null {
-  return isRecord(value) ? value : null;
-}
-
-function stringValue(value: unknown): string | null {
-  return typeof value === "string" && value.length > 0 ? value : null;
-}
-
-function numberValue(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
+  return (nonEmptyStringOrNull(row.body.worldKey) ?? nonEmptyStringOrNull(row.body.world) ?? "world") === worldKey;
 }
 
 function revisionFor(rows: Array<CompositionComponent | Placement>): string {

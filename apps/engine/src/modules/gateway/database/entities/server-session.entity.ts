@@ -1,5 +1,5 @@
-import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, type Relation } from "typeorm";
-import { Server } from "engine/modules/core";
+import { Column, Entity, Index, JoinColumn, ManyToOne, type Relation } from "typeorm";
+import { ServerScoped } from "./server-scoped.base.ts";
 import { ServerInstallation } from "./server-installation.entity.ts";
 
 @Entity("server_sessions")
@@ -7,23 +7,7 @@ import { ServerInstallation } from "./server-installation.entity.ts";
 @Index("UQ_server_sessions_tenant_identity", ["tenantId", "id"], { unique: true })
 @Index("IDX_server_sessions_tenant", ["tenantId"])
 @Index("IDX_server_sessions_server_connected", ["serverId", "connectedAt"])
-export class ServerSession {
-  @PrimaryGeneratedColumn("uuid")
-  id: string;
-
-  @Column({ name: "tenant_id", type: "uuid" })
-  tenantId: string;
-
-  @Column({ name: "server_id", type: "uuid" })
-  serverId: string;
-
-  @ManyToOne(() => Server, { onDelete: "CASCADE" })
-  @JoinColumn([
-    { name: "tenant_id", referencedColumnName: "tenantId" },
-    { name: "server_id", referencedColumnName: "id" },
-  ])
-  server: Relation<Server>;
-
+export class ServerSession extends ServerScoped {
   @Column({ name: "installation_id", type: "uuid", nullable: true })
   installationId?: string | null;
 

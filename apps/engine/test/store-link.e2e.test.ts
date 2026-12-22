@@ -6,23 +6,13 @@ import { owner, withCommunity } from "./community.ts";
 import { HttpStoreClient, HttpStoreSource } from "engine/modules/store";
 import { hashPassword } from "engine/modules/identity";
 import { stubLinkStore } from "./store-stub.ts";
+import { login, panel } from "./store-engine.ts";
 import { present } from "engine/shared/present.ts";
 
-const panel = "https://panel.example.test";
 const member = { email: "member@example.test", password: crypto.randomUUID() };
 
 async function session(app: NestExpressApplication, who: { email: string; password: string }) {
-  const url = await app.getUrl();
-  const login = await fetch(url + "/auth/login", {
-    method: "POST",
-    headers: { origin: panel, "content-type": "application/json" },
-    body: JSON.stringify(who),
-  });
-  expect(login.status).toBeLessThan(300);
-  const cookie = login.headers
-    .getSetCookie()
-    .map((value) => value.split(";")[0])
-    .join("; ");
+  const { url, cookie } = await login(app, who);
   const [{ id: tenant }] = await app.get(DataSource).query("SELECT id FROM tenants");
   const call = (method: string, path = "", body?: unknown) =>
     fetch(url + "/api/tenants/store/link" + path, {

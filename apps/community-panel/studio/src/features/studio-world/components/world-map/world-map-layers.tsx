@@ -15,6 +15,8 @@ import {
   type ZoneKind,
 } from "@/features/authoring-kernel/public";
 import { WorldMapRenderBoundary } from "./world-map-render-boundary";
+import { gridLines } from "./grid-lines";
+import type { PlayerMarkerProps } from "./editor/markers/player-marker";
 
 export const REGION_PRESET_COLOR: Record<ZoneKind, string> = {
   pvp: "var(--destructive)",
@@ -59,21 +61,6 @@ type AuthoredNpcMarkerProps = {
   sel: boolean;
 };
 
-type LivePlayerMarkerProps = {
-  serverId: string;
-  player: PlayerPosition;
-  r: number;
-  worldPerPx: number;
-  onTap?: (key: string) => void;
-  draggable?: boolean;
-  toWorld?: (clientX: number, clientY: number) => { x: number; z: number };
-  onDragStart?: (key: string, world: { x: number; z: number }) => void;
-  onDragMove?: (world: { x: number; z: number }) => void;
-  onDrop?: () => void;
-  onDragCancel?: () => void;
-  highlighted?: boolean;
-};
-
 type LiveNpcMarkerProps = {
   serverId: string;
   npc: NpcPosition;
@@ -85,7 +72,7 @@ type LiveNpcMarkerProps = {
 };
 
 export type LivePlayerLayerCapability = {
-  MarkerComponent: ComponentType<LivePlayerMarkerProps>;
+  MarkerComponent: ComponentType<PlayerMarkerProps>;
   toWorld: (clientX: number, clientY: number) => { x: number; z: number };
   onTap: (key: string) => void;
   onDragStart: (key: string, world: { x: number; z: number }) => void;
@@ -408,43 +395,9 @@ export const GridLayer = memo(function GridLayer({
   vb: { x: number; z: number; w: number; h: number };
   step: number;
 }) {
-  const lines: React.ReactNode[] = [];
-  const startX = Math.floor(vb.x / step) * step;
-  const startZ = Math.floor(vb.z / step) * step;
-  const strokeWidth = vb.w / 800;
-  for (let x = startX; x <= vb.x + vb.w; x += step) {
-    const axis = x === 0;
-    lines.push(
-      <line
-        key={`x${x}`}
-        x1={x}
-        y1={vb.z}
-        x2={x}
-        y2={vb.z + vb.h}
-        stroke={axis ? "var(--border-strong)" : "var(--border)"}
-        strokeWidth={axis ? strokeWidth * 2 : strokeWidth}
-        strokeOpacity={axis ? 0.9 : 0.5}
-      />,
-    );
-  }
-  for (let z = startZ; z <= vb.z + vb.h; z += step) {
-    const axis = z === 0;
-    lines.push(
-      <line
-        key={`z${z}`}
-        x1={vb.x}
-        y1={z}
-        x2={vb.x + vb.w}
-        y2={z}
-        stroke={axis ? "var(--border-strong)" : "var(--border)"}
-        strokeWidth={axis ? strokeWidth * 2 : strokeWidth}
-        strokeOpacity={axis ? 0.9 : 0.5}
-      />,
-    );
-  }
   return (
     <WorldMapRenderBoundary name="grid">
-      <g data-world-map-layer="grid">{lines}</g>
+      <g data-world-map-layer="grid">{gridLines(vb, step)}</g>
     </WorldMapRenderBoundary>
   );
 });

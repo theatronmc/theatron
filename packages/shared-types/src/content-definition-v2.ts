@@ -587,7 +587,7 @@ function namespaced(value: unknown): value is NamespacedKey {
   return typeof value === "string" && /^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(value);
 }
 
-function validPropertyValue(value: unknown): value is ContentPropertyValue {
+export function validPropertyValue(value: unknown): value is ContentPropertyValue {
   if (!record(value) || typeof value.type !== "string") return false;
   if (value.type === "flag") return true;
   if (value.type === "boolean") return typeof value.value === "boolean";

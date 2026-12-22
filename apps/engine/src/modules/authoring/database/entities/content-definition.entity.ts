@@ -1,9 +1,10 @@
 import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
+import { AuthoredBody } from "./authored-body.base.ts";
 
 @Entity("content_definitions")
 @Index("IDX_content_definitions_tenant", ["tenantId"])
 @Index("UQ_content_definitions_tenant_id_pair", ["tenantId", "id"], { unique: true })
-export class ContentDefinition {
+export class ContentDefinition extends AuthoredBody {
   @PrimaryGeneratedColumn("uuid")
   id: string;
 
@@ -18,18 +19,6 @@ export class ContentDefinition {
 
   @Column({ name: "name", type: "varchar", length: 160 })
   label: string;
-
-  @Column({ name: "schema_version", type: "int", default: 1 })
-  schemaVersion: number;
-
-  @Column({ type: "jsonb", default: () => "'{}'::jsonb" })
-  body: Record<string, unknown>;
-
-  @Column({ name: "authoring_metadata", type: "jsonb", default: () => "'{}'::jsonb" })
-  authoringMetadata: Record<string, unknown>;
-
-  @Column({ name: "lock_version", type: "int", default: 1 })
-  lockVersion: number;
 
   @Column({ name: "archived_at", type: "timestamptz", nullable: true })
   archivedAt: Date | null;

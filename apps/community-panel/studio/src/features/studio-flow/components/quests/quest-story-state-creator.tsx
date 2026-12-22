@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
-import { Binary, ChevronLeft, Hash } from "lucide-react";
+import { Binary, Hash } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import {
   contextualResourceIdentity,
@@ -11,6 +11,7 @@ import {
   type StoryValueScope,
 } from "@/features/studio-flow/components/story/story-authoring-model";
 import type { PendingStoryResource } from "@/features/studio-flow/components/story/story-context-resource-creator";
+import { ChangeTypeButton, StateTypeCard } from "@/features/studio-flow/components/story/state-creator-parts";
 
 type QuestStoryValueType = "boolean" | "integer";
 
@@ -77,43 +78,32 @@ export function QuestStoryStateCreator({
             <p className="text-muted-foreground mt-1 text-sm leading-6">{t("chooseFormat")}</p>
           </div>
           <div className="grid gap-2 sm:grid-cols-2">
-            {options.map(({ type: optionType, icon: Icon }) => (
-              <button
+            {options.map(({ type: optionType, icon }) => (
+              <StateTypeCard
                 key={optionType}
-                type="button"
-                aria-label={t(`types.${optionType}.label`)}
-                className="bg-surface-raised/60 hover:bg-surface-raised focus-visible:ring-primary/60 flex min-h-28 items-center gap-3 rounded-md p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
-                onClick={() => {
+                icon={icon}
+                layout="grid"
+                ariaLabel={t(`types.${optionType}.label`)}
+                label={t(`types.${optionType}.label`)}
+                description={t(`types.${optionType}.description`)}
+                onSelect={() => {
                   setType(optionType);
                   updateDraft(optionType, name, scope);
                 }}
-              >
-                <span className="bg-primary/10 text-primary grid size-9 shrink-0 place-items-center rounded-xs">
-                  <Icon className="size-4" />
-                </span>
-                <span>
-                  <strong className="block text-sm">{t(`types.${optionType}.label`)}</strong>
-                  <span className="text-muted-foreground mt-1 block text-xs leading-5">
-                    {t(`types.${optionType}.description`)}
-                  </span>
-                </span>
-              </button>
+              />
             ))}
           </div>
         </>
       ) : (
         <>
           {options.length > 1 ? (
-            <button
-              type="button"
-              className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-sm transition-colors"
+            <ChangeTypeButton
+              label={t("changeType")}
               onClick={() => {
                 setType(null);
                 updateDraft(null, name, scope);
               }}
-            >
-              <ChevronLeft className="size-4" /> {t("changeType")}
-            </button>
+            />
           ) : null}
           <StateCreationIntro title={title} description={description} />
           <label className="block space-y-2">

@@ -5,11 +5,10 @@ import {
   Index,
   JoinColumn,
   ManyToOne,
-  PrimaryGeneratedColumn,
   UpdateDateColumn,
   type Relation,
 } from "typeorm";
-import { Server } from "engine/modules/core";
+import { ServerScoped } from "./server-scoped.base.ts";
 import { AcquiredDeployment, DeploymentDelivery } from "engine/modules/authoring";
 import { ServerInstallation } from "./server-installation.entity.ts";
 import type { SealedDeploymentEnvelope } from "@apeyron-engineering/shared-types";
@@ -39,23 +38,7 @@ export type SealedDeploymentDeliveryStatus =
   where: `"installation_id" IS NULL`,
 })
 @Index("IDX_sealed_deployment_deliveries_installation", ["installationId"])
-export class SealedDeploymentDelivery {
-  @PrimaryGeneratedColumn("uuid")
-  id: string;
-
-  @Column({ name: "tenant_id", type: "uuid" })
-  tenantId: string;
-
-  @Column({ name: "server_id", type: "uuid" })
-  serverId: string;
-
-  @ManyToOne(() => Server, { onDelete: "CASCADE" })
-  @JoinColumn([
-    { name: "tenant_id", referencedColumnName: "tenantId" },
-    { name: "server_id", referencedColumnName: "id" },
-  ])
-  server: Relation<Server>;
-
+export class SealedDeploymentDelivery extends ServerScoped {
   @Column({ name: "deployment_delivery_id", type: "uuid" })
   deploymentDeliveryId: string;
 

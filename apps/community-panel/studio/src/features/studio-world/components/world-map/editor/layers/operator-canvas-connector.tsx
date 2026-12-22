@@ -13,7 +13,7 @@ import {
   WorldMapCanvas,
   type WorldMapCanvasProps,
 } from "@/features/studio-world/components/world-map/world-map-canvas";
-import { useWorldMapLivePresence } from "@/features/studio-world/components/world-map/world-map-live-presence";
+import { useWorldMapLiveEntities } from "@/features/studio-world/components/world-map/world-map-live-presence";
 
 export const OperatorWorldMapCanvasConnector = memo(function OperatorWorldMapCanvasConnector({
   map,
@@ -41,18 +41,7 @@ export const OperatorWorldMapCanvasConnector = memo(function OperatorWorldMapCan
   onSelectRegion: (zoneId: string) => void;
   onMarkerPointerDown: (event: React.PointerEvent<SVGGElement>, markerId: string) => void;
 }) {
-  const storedPlayers = useWorldMapLivePresence((state) => state.players);
-  const storedNpcs = useWorldMapLivePresence((state) => state.npcs);
-  const playersSource = storedPlayers;
-  const npcsSource = storedNpcs;
-  const players = useMemo(
-    () => playersSource.filter((player) => !selectedWorldKey || player.world === selectedWorldKey),
-    [playersSource, selectedWorldKey],
-  );
-  const npcs = useMemo(
-    () => npcsSource.filter((npc) => !selectedWorldKey || npc.world === selectedWorldKey),
-    [npcsSource, selectedWorldKey],
-  );
+  const { players, npcs } = useWorldMapLiveEntities(selectedWorldKey);
   const renderedPlayers = useMemo(
     () => resolveRenderedPlayers(players, playerDrag, pendingTeleport),
     [pendingTeleport, playerDrag, players],

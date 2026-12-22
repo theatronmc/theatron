@@ -238,7 +238,17 @@ Judgment rules (no tool enforces these):
   env guard refuses any staged `.env*` file except `.env.example`.
 - **[check]** Every test file is reached by a suite or by the `gate`.
 - **[planned]** The config schema and `.env.example` list the same variables.
-- **[planned]** Duplicate code is reported. Reuse a helper instead of copying it.
+- **[check]** Copied code is refused. `bun run check:duplicates` runs jscpd, configured by
+  `.jscpd.json`, over every TypeScript and TSX file, tests included, and fails when two blocks of
+  at least 10 lines and 100 tokens match. The message names both places. Move the shared code into
+  one function, component or module, import it from both places, and delete the copy. There is no
+  baseline and no ignore list of known clones; only generated or fixture folders are skipped.
+  Why 100 tokens and 10 lines: measured on this repository, 50 tokens and 5 lines reports 235
+  clones, most of them the shape of a TypeORM column list or a props type; 80 and 8 reports 56;
+  100 and 10 reports 28, each a block of a function or more that someone copied; 150 and 15
+  reports 7 and misses real copies of helpers and validators. Tests are scanned with the same
+  threshold: at 100 tokens one clone in 28 touched a test file, and it was a copied helper.
+  Comments do not count (`weak` mode), so a copy cannot hide behind a different comment.
 - **[check]** `noUncheckedIndexedAccess` is on in the shared TypeScript base, so `typecheck` types
   every array and record index as possibly `undefined`. Handle the missing case: skip or return
   early, fall back with `??`, or throw an error that names what is missing. Never silence it with
@@ -297,7 +307,8 @@ Three levels run the same rules at different cost.
 | Gate  | Locally, at the end of each piece of work and before a push | Format, lint, typecheck, knip, repo checks, every test suite, Studio build                     |
 | CI    | Every push                                                  | Format, lint, typecheck, knip, repo checks, gitleaks, tests, builds                            |
 
-- `bun run check` runs the three repository checks: design tokens, test wiring and message parity.
+- `bun run check` runs the four repository checks: design tokens, test wiring, message parity and
+  duplicate code.
   Each is a command line script in `scripts/checks/` that takes the folders and allowlists it reads
   as arguments, so it can run on any tree. An allowlist entry carries a
   reason, and an entry that no longer matches anything is an error.

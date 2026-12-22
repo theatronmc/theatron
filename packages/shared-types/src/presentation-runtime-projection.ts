@@ -23,8 +23,12 @@ import {
   type StoryTextCatalog,
 } from "./story-text";
 import { HUD_STORY_TEXT_RUNTIME_CAPABILITY } from "./flow-capabilities";
-import { canonicalJson } from "./runtime-snapshot";
-import { validateRuntimeHudDefinitionResource, type ResourcePackContractIssue } from "./resource-pack-validation";
+import { canonicalJson, sha256OfText } from "./runtime-snapshot";
+import {
+  contractIssue as issue,
+  validateRuntimeHudDefinitionResource,
+  type ResourcePackContractIssue,
+} from "./resource-pack-validation";
 import { compareCodeUnits } from "./code-unit-order";
 
 const SHA256 = /^[a-f0-9]{64}$/;
@@ -94,7 +98,7 @@ export async function normalizePresentationPublication(input: {
   validateBasePacks(basePacks, issues);
   if (issues.length > 0) return { valid: false, issues };
 
-  const presentationInputHash = await sha256(
+  const presentationInputHash = await sha256OfText(
     canonicalJson({
       contractVersion: 1,
       exactTarget: input.exactTarget,
@@ -253,15 +257,6 @@ function validateContributions(
     if (!SHA256.test(contribution.sha256))
       issues.push(issue(`${path}.sha256`, "hash", "Contribution hash is invalid."));
   }
-}
-
-function issue(path: string, code: string, message: string): ResourcePackContractIssue {
-  return { path, code, message };
-}
-
-async function sha256(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
-  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function compileHudLayout(

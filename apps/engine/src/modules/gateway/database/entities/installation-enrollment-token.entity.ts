@@ -1,36 +1,11 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  Index,
-  JoinColumn,
-  ManyToOne,
-  PrimaryGeneratedColumn,
-  type Relation,
-} from "typeorm";
-import { Server } from "engine/modules/core";
+import { Column, CreateDateColumn, Entity, Index } from "typeorm";
+import { ServerScoped } from "./server-scoped.base.ts";
 
 @Entity("installation_enrollment_tokens")
 @Index("IDX_installation_enrollment_tokens_tenant", ["tenantId"])
 @Index("IDX_installation_enrollment_tokens_server_created", ["serverId", "createdAt"])
 @Index("UQ_installation_enrollment_tokens_hash", ["tokenHash"], { unique: true })
-export class InstallationEnrollmentToken {
-  @PrimaryGeneratedColumn("uuid")
-  id: string;
-
-  @Column({ name: "tenant_id", type: "uuid" })
-  tenantId: string;
-
-  @Column({ name: "server_id", type: "uuid" })
-  serverId: string;
-
-  @ManyToOne(() => Server, { onDelete: "CASCADE" })
-  @JoinColumn([
-    { name: "tenant_id", referencedColumnName: "tenantId" },
-    { name: "server_id", referencedColumnName: "id" },
-  ])
-  server: Relation<Server>;
-
+export class InstallationEnrollmentToken extends ServerScoped {
   @Column({ name: "token_hash", type: "char", length: 64 })
   tokenHash: string;
 

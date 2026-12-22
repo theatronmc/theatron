@@ -11,6 +11,12 @@ import {
 import { AcquiredDeployment } from "engine/modules/authoring/database/entities/acquired-deployment.entity.ts";
 import type { DeploymentDeliveries } from "engine/modules/authoring/ports/deployment-records.ts";
 
+interface DeliveryRestartInput {
+  serverId: string;
+  acquiredDeploymentId: string;
+  verifyBaseline: (state: PublicationState, manager: EntityManager) => Promise<void>;
+}
+
 @Injectable()
 export class DeploymentDeliveryRepository
   extends TenantScopedRepository<DeploymentDelivery>
@@ -43,18 +49,8 @@ export class DeploymentDeliveryRepository
     });
   }
 
-  async retryLatestFailed(input: {
-    serverId: string;
-    acquiredDeploymentId: string;
-    verifyBaseline: (state: PublicationState, manager: EntityManager) => Promise<void>;
-  }): Promise<DeploymentDelivery | null> {
-    const tenantId = this.tenantCtx.requireTenantId();
-    return this.dataSource.transaction(async (manager) => {
-      const server = await manager.findOne(Server, {
-        where: { id: input.serverId, tenantId },
-        lock: { mode: "pessimistic_write" },
-      });
-      if (!server) return null;
+  async retryLatestFailed(input: DeliveryRestartInput): Promise<DeploymentDelivery | null> {
+    return this.inLockedServer(input.serverId, async (manager, tenantId) => {
       const latestPublication = await manager.findOne(AcquiredDeployment, {
         where: { tenantId, serverId: input.serverId },
         order: { createdAt: "DESC" },
@@ -69,32 +65,12 @@ export class DeploymentDeliveryRepository
         order: { updatedAt: "DESC", requestedAt: "DESC" },
       });
       if (!latest || latest.status !== DEPLOYMENT_DELIVERY_STATUS.FAILED) return null;
-      await input.verifyBaseline(latestPublication.publicationState, manager);
-      return manager.save(
-        DeploymentDelivery,
-        manager.create(DeploymentDelivery, {
-          tenantId,
-          serverId: input.serverId,
-          acquiredDeploymentId: input.acquiredDeploymentId,
-          status: DEPLOYMENT_DELIVERY_STATUS.PENDING,
-          attemptCount: 0,
-        }),
-      );
+      return this.restart(manager, tenantId, input, latestPublication.publicationState);
     });
   }
 
-  async reconcileLatestApplied(input: {
-    serverId: string;
-    acquiredDeploymentId: string;
-    verifyBaseline: (state: PublicationState, manager: EntityManager) => Promise<void>;
-  }): Promise<DeploymentDelivery | null> {
-    const tenantId = this.tenantCtx.requireTenantId();
-    return this.dataSource.transaction(async (manager) => {
-      const server = await manager.findOne(Server, {
-        where: { id: input.serverId, tenantId },
-        lock: { mode: "pessimistic_write" },
-      });
-      if (!server) return null;
+  async reconcileLatestApplied(input: DeliveryRestartInput): Promise<DeploymentDelivery | null> {
+    return this.inLockedServer(input.serverId, async (manager, tenantId) => {
       const inFlight = await manager.findOne(DeploymentDelivery, {
         where: {
           tenantId,
@@ -118,18 +94,42 @@ export class DeploymentDeliveryRepository
         tenantId,
         serverId: input.serverId,
       });
-      await input.verifyBaseline(publication.publicationState, manager);
-      return manager.save(
-        DeploymentDelivery,
-        manager.create(DeploymentDelivery, {
-          tenantId,
-          serverId: input.serverId,
-          acquiredDeploymentId: input.acquiredDeploymentId,
-          status: DEPLOYMENT_DELIVERY_STATUS.PENDING,
-          attemptCount: 0,
-        }),
-      );
+      return this.restart(manager, tenantId, input, publication.publicationState);
     });
+  }
+
+  private inLockedServer<T>(
+    serverId: string,
+    work: (manager: EntityManager, tenantId: string) => Promise<T | null>,
+  ): Promise<T | null> {
+    const tenantId = this.tenantCtx.requireTenantId();
+    return this.dataSource.transaction(async (manager) => {
+      const server = await manager.findOne(Server, {
+        where: { id: serverId, tenantId },
+        lock: { mode: "pessimistic_write" },
+      });
+      if (!server) return null;
+      return work(manager, tenantId);
+    });
+  }
+
+  private async restart(
+    manager: EntityManager,
+    tenantId: string,
+    input: DeliveryRestartInput,
+    state: PublicationState,
+  ): Promise<DeploymentDelivery> {
+    await input.verifyBaseline(state, manager);
+    return manager.save(
+      DeploymentDelivery,
+      manager.create(DeploymentDelivery, {
+        tenantId,
+        serverId: input.serverId,
+        acquiredDeploymentId: input.acquiredDeploymentId,
+        status: DEPLOYMENT_DELIVERY_STATUS.PENDING,
+        attemptCount: 0,
+      }),
+    );
   }
 
   async markStatus(id: string, status: DeploymentDeliveryStatus): Promise<boolean> {

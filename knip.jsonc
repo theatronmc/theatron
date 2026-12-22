@@ -16,7 +16,8 @@
       ],
       "project": ["scripts/**/*.ts", "eslint/**/*.{mjs,ts}", "migrations/**/*.ts"],
       // ajv: pinned to the exact release ESLint resolves, so the lockfile keeps one copy.
-      "ignoreDependencies": ["ajv"],
+      // jscpd: scripts/checks/duplicates.ts runs its binary by path.
+      "ignoreDependencies": ["ajv", "jscpd"],
     },
     "apps/engine": {
       "entry": [

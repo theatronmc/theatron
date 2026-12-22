@@ -1,4 +1,4 @@
-import { validPropertyValue } from "../npc-definition-v2";
+import { validPropertyValue } from "../content-definition-v2";
 import { integerPolygon } from "../region-polygon-exact";
 
 export interface FamilyIssue {

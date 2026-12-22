@@ -2,26 +2,13 @@ import { z } from "zod";
 import { UnprocessableEntityException } from "@nestjs/common";
 import { scopedFlowSchema } from "./scoped-flow.schema.ts";
 import { npcScalePropertyIsValid, normalizeNpcScaleProperties } from "./npc-scale.schema.ts";
+import { namespacedKey, propertyValue } from "./property-value.schema.ts";
 import {
   NPC_ORIENTATION_PITCH_MAX,
   NPC_ORIENTATION_PITCH_MIN,
   normalizeNpcPitch,
   normalizeNpcYaw,
 } from "@apeyron-engineering/shared-types";
-
-const namespacedKey = z.string().regex(/^[a-z0-9_.-]+:[a-z0-9_./-]+$/);
-const propertyValue = z.discriminatedUnion("type", [
-  z.object({ type: z.literal("flag") }).strict(),
-  z.object({ type: z.literal("boolean"), value: z.boolean() }).strict(),
-  z.object({ type: z.literal("integer"), value: z.number().int() }).strict(),
-  z.object({ type: z.literal("decimal"), value: z.number() }).strict(),
-  z.object({ type: z.literal("text"), value: z.string() }).strict(),
-  z.object({ type: z.literal("rich-text"), value: z.union([z.string(), z.array(z.string())]) }).strict(),
-  z.object({ type: z.literal("namespaced-key"), value: namespacedKey }).strict(),
-  z.object({ type: z.literal("color"), value: z.number().int().min(0).max(0xffffff) }).strict(),
-  z.object({ type: z.literal("list"), value: z.array(z.unknown()) }).strict(),
-  z.object({ type: z.literal("object"), value: z.record(z.string(), z.unknown()) }).strict(),
-]);
 
 export const npcPlacementSchema = z
   .object({

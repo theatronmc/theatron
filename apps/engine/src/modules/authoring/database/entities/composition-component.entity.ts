@@ -1,15 +1,5 @@
-import {
-  Column,
-  CreateDateColumn,
-  DeleteDateColumn,
-  Entity,
-  Index,
-  JoinColumn,
-  ManyToOne,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn,
-  type Relation,
-} from "typeorm";
+import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, type Relation } from "typeorm";
+import { AuthoredRecord } from "./authored-body.base.ts";
 import { ServerComposition } from "./server-composition.entity.ts";
 
 @Entity("composition_components")
@@ -20,7 +10,7 @@ import { ServerComposition } from "./server-composition.entity.ts";
   unique: true,
   where: `"kind" = 'flow-book'`,
 })
-export class CompositionComponent {
+export class CompositionComponent extends AuthoredRecord {
   @PrimaryGeneratedColumn("uuid")
   id: string;
 
@@ -29,36 +19,6 @@ export class CompositionComponent {
 
   @Column({ name: "composition_id", type: "uuid" })
   compositionId: string;
-
-  @Column({ type: "varchar", length: 64 })
-  kind: string;
-
-  @Column({ type: "varchar", length: 129 })
-  key: string;
-
-  @Column({ type: "varchar", length: 160 })
-  label: string;
-
-  @Column({ name: "schema_version", type: "int", default: 1 })
-  schemaVersion: number;
-
-  @Column({ type: "jsonb", default: () => "'{}'::jsonb" })
-  body: Record<string, unknown>;
-
-  @Column({ name: "authoring_metadata", type: "jsonb", default: () => "'{}'::jsonb" })
-  authoringMetadata: Record<string, unknown>;
-
-  @Column({ name: "lock_version", type: "int", default: 1 })
-  lockVersion: number;
-
-  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })
-  updatedAt: Date;
-
-  @DeleteDateColumn({ name: "deleted_at", type: "timestamptz", nullable: true })
-  deletedAt: Date | null;
 
   @ManyToOne(() => ServerComposition, { onDelete: "CASCADE" })
   @JoinColumn([

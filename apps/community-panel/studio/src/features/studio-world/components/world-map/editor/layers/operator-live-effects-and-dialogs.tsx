@@ -1,4 +1,4 @@
-import { memo, useEffect, useMemo } from "react";
+import { memo, useEffect } from "react";
 import { type PlayerPosition } from "@apeyron-engineering/shared-types";
 import { type WorldMap, readNpcPoint } from "@/features/authoring-kernel/public";
 import { liveNpcKey, playerKey } from "@/features/studio-world/components/world-map/map-legend/legend-model";
@@ -7,7 +7,7 @@ import { NpcDetailsSheet } from "@/features/studio-world/components/world-map/np
 import { isNear, type PlayerOverride } from "@/features/studio-world/components/world-map/teleport-drag";
 import { useWorldMapViewportActions } from "@/features/studio-world/components/world-map/world-map-viewport-controller";
 import { WorldMapRenderBoundary } from "@/features/studio-world/components/world-map/world-map-render-boundary";
-import { useWorldMapLivePresence } from "@/features/studio-world/components/world-map/world-map-live-presence";
+import { useWorldMapLiveEntities } from "@/features/studio-world/components/world-map/world-map-live-presence";
 import { npcSheetPath } from "@/lib/studio-route-contract";
 
 export const OperatorLiveEffectsAndDialogs = memo(function OperatorLiveEffectsAndDialogs({
@@ -48,18 +48,7 @@ export const OperatorLiveEffectsAndDialogs = memo(function OperatorLiveEffectsAn
   onReleaseTeleport: () => void;
 }) {
   const viewport = useWorldMapViewportActions();
-  const storedPlayers = useWorldMapLivePresence((state) => state.players);
-  const storedNpcs = useWorldMapLivePresence((state) => state.npcs);
-  const playersSource = storedPlayers;
-  const npcsSource = storedNpcs;
-  const players = useMemo(
-    () => playersSource.filter((player) => !selectedWorldKey || player.world === selectedWorldKey),
-    [playersSource, selectedWorldKey],
-  );
-  const npcs = useMemo(
-    () => npcsSource.filter((npc) => !selectedWorldKey || npc.world === selectedWorldKey),
-    [npcsSource, selectedWorldKey],
-  );
+  const { players, npcs } = useWorldMapLiveEntities(selectedWorldKey);
   useEffect(() => {
     if (!liveFocus || !viewport.isFollowing() || viewport.isAnimating()) return;
     const entity =

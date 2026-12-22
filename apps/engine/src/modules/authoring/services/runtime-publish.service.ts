@@ -226,26 +226,31 @@ export class RuntimePublishService {
     });
     await this.emitPublicationEvents(recorded);
 
+    return this.acceptedResult(recorded, candidate.sourceHash, actor.name, { status: "accepted" }, capabilityPreflight);
+  }
+
+  private acceptedResult<Publication, Preflight>(
+    recorded: Awaited<ReturnType<RuntimePublicationRepository["record"]>>,
+    sourceHash: string,
+    actorName: string,
+    publication: Publication,
+    capabilityPreflight: Preflight,
+  ) {
     return {
       idempotent: recorded.idempotent,
-      sourceHash: candidate.sourceHash,
-      publication: {
-        status: "accepted",
-      },
+      sourceHash,
+      publication,
       runtimeSnapshot: {
         contentHash: recorded.runtimeSnapshot.contentHash,
         formatVersion: recorded.runtimeSnapshot.formatVersion,
       },
-      runtime: {
-        status: "not_applied",
-        activeDeploymentId: null,
-      },
+      runtime: { status: "not_applied", activeDeploymentId: null },
       capabilityPreflight,
       acquiredDeployment: {
         id: recorded.acquiredDeployment.id,
         compilerVersion: recorded.acquiredDeployment.compilerVersion,
         createdAt: recorded.acquiredDeployment.createdAt.toISOString(),
-        actor: { kind: "human", displayName: actor.name },
+        actor: { kind: "human", displayName: actorName },
         message: recorded.acquiredDeployment.publicationMessage,
         counts: recorded.acquiredDeployment.reviewCounts,
       },
@@ -442,30 +447,13 @@ export class RuntimePublishService {
       },
     });
     await this.emitPublicationEvents(recorded);
-    return {
-      idempotent: recorded.idempotent,
-      sourceHash: captured.sourceHash,
-      publication: { status: "accepted", scope: PUBLICATION_SCOPE.RESOURCE_PACK },
-      runtimeSnapshot: {
-        contentHash: recorded.runtimeSnapshot.contentHash,
-        formatVersion: recorded.runtimeSnapshot.formatVersion,
-      },
-      runtime: { status: "not_applied", activeDeploymentId: null },
-      capabilityPreflight: { status: "unknown" },
-      acquiredDeployment: {
-        id: recorded.acquiredDeployment.id,
-        compilerVersion: recorded.acquiredDeployment.compilerVersion,
-        createdAt: recorded.acquiredDeployment.createdAt.toISOString(),
-        actor: { kind: "human", displayName: actor.name },
-        message: recorded.acquiredDeployment.publicationMessage,
-        counts: recorded.acquiredDeployment.reviewCounts,
-      },
-      delivery: {
-        id: recorded.delivery.id,
-        status: recorded.delivery.status,
-        requestedAt: recorded.delivery.requestedAt.toISOString(),
-      },
-    };
+    return this.acceptedResult(
+      recorded,
+      captured.sourceHash,
+      actor.name,
+      { status: "accepted", scope: PUBLICATION_SCOPE.RESOURCE_PACK },
+      { status: "unknown" },
+    );
   }
 
   async retry(serverId: string, publicationId: string) {

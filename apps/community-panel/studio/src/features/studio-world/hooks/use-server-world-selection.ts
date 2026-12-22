@@ -9,6 +9,14 @@ function legacySelectionKey(serverId: string): string {
   return `theatron:selected-world:${serverId}`;
 }
 
+function forgetLegacySelection(serverId: string): void {
+  try {
+    window.localStorage.removeItem(legacySelectionKey(serverId));
+  } catch {
+    return;
+  }
+}
+
 function takeLegacySelection(serverId: string): string | null {
   try {
     const stored = window.localStorage.getItem(legacySelectionKey(serverId));
@@ -53,8 +61,11 @@ export function useServerWorldSelection(
   useEffect(() => {
     if (worlds === null || readForServerRef.current === serverId) return;
     readForServerRef.current = serverId;
+    if (canonicalState.world !== null) {
+      forgetLegacySelection(serverId);
+      return;
+    }
     const stored = takeLegacySelection(serverId);
-    if (canonicalState.world !== null) return;
     setLegacyFallback({
       serverId,
       worldKey: stored && worldKeys.includes(stored) ? stored : preferredFallback,

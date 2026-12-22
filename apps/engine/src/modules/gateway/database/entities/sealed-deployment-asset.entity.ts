@@ -1,16 +1,7 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  Index,
-  JoinColumn,
-  ManyToOne,
-  PrimaryGeneratedColumn,
-  type Relation,
-} from "typeorm";
+import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, type Relation } from "typeorm";
 import type { SealedDeploymentEnvelope } from "@apeyron-engineering/shared-types";
 import { AcquiredDeployment } from "engine/modules/authoring";
-import { Server } from "engine/modules/core";
+import { ServerScoped } from "./server-scoped.base.ts";
 import { ServerInstallation } from "./server-installation.entity.ts";
 
 @Entity("sealed_deployment_assets")
@@ -22,23 +13,7 @@ import { ServerInstallation } from "./server-installation.entity.ts";
   ["tenantId", "serverId", "installationId", "acquiredDeploymentId", "assetHash"],
   { unique: true },
 )
-export class SealedDeploymentAsset {
-  @PrimaryGeneratedColumn("uuid")
-  id: string;
-
-  @Column({ name: "tenant_id", type: "uuid" })
-  tenantId: string;
-
-  @Column({ name: "server_id", type: "uuid" })
-  serverId: string;
-
-  @ManyToOne(() => Server, { onDelete: "CASCADE" })
-  @JoinColumn([
-    { name: "tenant_id", referencedColumnName: "tenantId" },
-    { name: "server_id", referencedColumnName: "id" },
-  ])
-  server: Relation<Server>;
-
+export class SealedDeploymentAsset extends ServerScoped {
   @Column({ name: "installation_id", type: "uuid" })
   installationId: string;
 

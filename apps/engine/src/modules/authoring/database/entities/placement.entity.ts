@@ -1,15 +1,5 @@
-import {
-  Column,
-  CreateDateColumn,
-  DeleteDateColumn,
-  Entity,
-  Index,
-  JoinColumn,
-  ManyToOne,
-  PrimaryGeneratedColumn,
-  UpdateDateColumn,
-  type Relation,
-} from "typeorm";
+import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, type Relation } from "typeorm";
+import { AuthoredRecord } from "./authored-body.base.ts";
 import { AuthoringScenario } from "./authoring-scenario.entity.ts";
 import { ContentDefinition } from "./content-definition.entity.ts";
 import { ServerComposition } from "./server-composition.entity.ts";
@@ -26,7 +16,7 @@ import { ServerComposition } from "./server-composition.entity.ts";
   unique: true,
   where: `"scenario_draft_id" IS NOT NULL`,
 })
-export class Placement {
+export class Placement extends AuthoredRecord {
   @PrimaryGeneratedColumn("uuid")
   id: string;
 
@@ -41,36 +31,6 @@ export class Placement {
 
   @Column({ name: "definition_id", type: "uuid", nullable: true })
   definitionId: string | null;
-
-  @Column({ type: "varchar", length: 64 })
-  kind: string;
-
-  @Column({ type: "varchar", length: 129 })
-  key: string;
-
-  @Column({ type: "varchar", length: 160 })
-  label: string;
-
-  @Column({ name: "schema_version", type: "int", default: 1 })
-  schemaVersion: number;
-
-  @Column({ type: "jsonb", default: () => "'{}'::jsonb" })
-  body: Record<string, unknown>;
-
-  @Column({ name: "authoring_metadata", type: "jsonb", default: () => "'{}'::jsonb" })
-  authoringMetadata: Record<string, unknown>;
-
-  @Column({ name: "lock_version", type: "int", default: 1 })
-  lockVersion: number;
-
-  @CreateDateColumn({ name: "created_at", type: "timestamptz" })
-  createdAt: Date;
-
-  @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })
-  updatedAt: Date;
-
-  @DeleteDateColumn({ name: "deleted_at", type: "timestamptz", nullable: true })
-  deletedAt: Date | null;
 
   @ManyToOne(() => ServerComposition, { onDelete: "CASCADE", nullable: true })
   @JoinColumn([

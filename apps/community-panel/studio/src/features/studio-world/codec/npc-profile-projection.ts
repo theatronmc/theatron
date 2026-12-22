@@ -9,6 +9,10 @@ import type {
 import {
   npcDefinitionNode,
   MODULE_TYPE,
+  isRecord,
+  recordOrNull,
+  nonEmptyStringOrNull,
+  finiteNumberOrNull,
   NPC_PAGE_ENTITY_TYPES,
   canonicalWorldMapLocalId,
   crowdFields,
@@ -263,21 +267,21 @@ function populationCount(row: PlacementDetail): number {
 
 function regionZone(row: PlacementDetail): MapZone {
   const body = row.body;
-  const shape = recordValue(body.shape) ?? {};
+  const shape = recordOrNull(body.shape) ?? {};
   const vertices = Array.isArray(shape.vertices)
     ? shape.vertices.flatMap((value) => {
-        const point = recordValue(value);
-        const x = numberValue(point?.x);
-        const z = numberValue(point?.z);
+        const point = recordOrNull(value);
+        const x = finiteNumberOrNull(point?.x);
+        const z = finiteNumberOrNull(point?.z);
         return x === null || z === null ? [] : [{ x, z }];
       })
     : [];
   return zoneFrom(row.key, row.label, vertices, {
-    id: stringValue(row.authoringMetadata.zoneId) ?? canonicalWorldMapLocalId(row.key),
+    id: nonEmptyStringOrNull(row.authoringMetadata.zoneId) ?? canonicalWorldMapLocalId(row.key),
     placementId: row.id,
     modules: Array.isArray(body.modules) ? (structuredClone(body.modules) as MapZone["modules"]) : [],
-    flags: normalizeRegionPolicy(recordValue(body.flags) ?? {}),
-    priority: numberValue(body.priority) ?? 0,
+    flags: normalizeRegionPolicy(recordOrNull(body.flags) ?? {}),
+    priority: finiteNumberOrNull(body.priority) ?? 0,
   });
 }
 
@@ -320,17 +324,4 @@ function replaceByKey<T extends { key: string }>(values: T[], next: T): void {
   const index = values.findIndex((value) => value.key === next.key);
   if (index < 0) values.push(next);
   else values[index] = next;
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-function recordValue(value: unknown): Record<string, unknown> | null {
-  return isRecord(value) ? value : null;
-}
-function stringValue(value: unknown): string | null {
-  return typeof value === "string" && value.length > 0 ? value : null;
-}
-function numberValue(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
 }

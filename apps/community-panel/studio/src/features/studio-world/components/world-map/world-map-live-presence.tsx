@@ -1,6 +1,6 @@
 "use client";
 
-import { createContext, useContext, useState, type PropsWithChildren } from "react";
+import { createContext, useContext, useMemo, useState, type PropsWithChildren } from "react";
 import { useStore } from "zustand";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import type { NpcPosition, PlayerPosition } from "@apeyron-engineering/shared-types";
@@ -29,4 +29,21 @@ export function useWorldMapLivePresenceStore(): WorldMapLivePresenceStore {
 
 export function useWorldMapLivePresence<T>(selector: (state: WorldMapLivePresenceState) => T): T {
   return useStore(useWorldMapLivePresenceStore(), selector);
+}
+
+export function useWorldMapLiveEntities(selectedWorldKey: string | null): {
+  players: PlayerPosition[];
+  npcs: NpcPosition[];
+} {
+  const storedPlayers = useWorldMapLivePresence((state) => state.players);
+  const storedNpcs = useWorldMapLivePresence((state) => state.npcs);
+  const players = useMemo(
+    () => storedPlayers.filter((player) => !selectedWorldKey || player.world === selectedWorldKey),
+    [storedPlayers, selectedWorldKey],
+  );
+  const npcs = useMemo(
+    () => storedNpcs.filter((npc) => !selectedWorldKey || npc.world === selectedWorldKey),
+    [storedNpcs, selectedWorldKey],
+  );
+  return { players, npcs };
 }

@@ -2,6 +2,7 @@ import { compareCodeUnits } from "./code-unit-order";
 import {
   BLOCK_FACES,
   normalizeSupportFilters,
+  validateFacesField,
   validateSupportFilters,
   type BlockProfileIssue,
   type BlockProfileRegistries,
@@ -171,25 +172,6 @@ export function validateFurnitureCoexistence(
       ];
 }
 
-function validateFurnitureFaces(faces: unknown, form: "authored" | "published", path: string, add: Add): void {
-  if (faces === undefined) {
-    if (form === "published") add(`${path}.faces`, "type", "Faces must state floor, wall and ceiling.");
-  } else if (!isRecord(faces)) {
-    add(`${path}.faces`, "type", "Faces must state floor, wall and ceiling.");
-  } else {
-    for (const field of Object.keys(faces)) {
-      if (!(BLOCK_FACES as readonly string[]).includes(field))
-        add(`${path}.faces.${field}`, "unsupported", `There is no "${field}" face.`);
-    }
-    for (const face of BLOCK_FACES) {
-      if (typeof faces[face] !== "boolean")
-        add(`${path}.faces.${face}`, "type", `Face "${face}" must be an explicit boolean.`);
-    }
-    if (BLOCK_FACES.every((face) => faces[face] === false))
-      add(`${path}.faces`, "range", "At least one face must allow placement.");
-  }
-}
-
 function validateFootprintCells(footprint: Cell[], path: string, add: Add): void {
   if (footprint.length === 0) add(`${path}.footprint`, "range", "A footprint holds at least its anchor cell.");
   else if (!footprint.some((cell) => cell.x === 0 && cell.y === 0 && cell.z === 0)) {
@@ -333,7 +315,7 @@ export function validateFurnitureProfileConfig(
     if (!FIELDS.has(field)) add(`${path}.${field}`, "unsupported", `A furniture profile has no "${field}" field.`);
   }
 
-  validateFurnitureFaces(config.faces, form, path, add);
+  validateFacesField(config.faces, form, path, add);
   validateSupportFilters(config.supportFilters, `${path}.supportFilters`, form, registries, add);
 
   const rotation = config.rotation;

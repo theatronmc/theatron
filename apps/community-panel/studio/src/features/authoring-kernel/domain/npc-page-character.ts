@@ -1,5 +1,9 @@
 import {
   npcPageName,
+  isRecord,
+  recordOrNull,
+  nonEmptyStringOrNull,
+  finiteNumberOrNull,
   npcDefinitionNode,
   npcPlacementSubject,
   type FlowBookBody,
@@ -30,26 +34,31 @@ export function npcPageMarker(row: NpcPageRow, standing: FlowPageNode | null, su
   const page = row.body;
   const character = standing ? npcPlacementSubject(page, standing.id) : npcDefinitionNode(page, subjectNodeId);
   if (!character) throw new Error("Choose an explicit NPC node.");
-  const definition = recordValue(character?.config.definition);
-  const position = recordValue(standing?.config.position) ?? {};
-  const orientation = recordValue(standing?.config.orientation);
+  const definition = recordOrNull(character?.config.definition);
+  const position = recordOrNull(standing?.config.position) ?? {};
+  const orientation = recordOrNull(standing?.config.orientation);
   return {
     id: standing ? npcPageMarkerId(page.pageId, standing.id) : `page:${page.pageId}`,
     npcPage: { componentId: row.id, pageId: page.pageId, nodeId: standing?.id ?? null, subjectNodeId: character.id },
     key:
-      stringValue(standing?.config.key) ??
-      stringValue(standing?.config.resourceKey) ??
-      stringValue(character?.config.key) ??
+      nonEmptyStringOrNull(standing?.config.key) ??
+      nonEmptyStringOrNull(standing?.config.resourceKey) ??
+      nonEmptyStringOrNull(character?.config.key) ??
       row.key,
     kind: "npc",
-    label: stringValue(definition?.name) ?? stringValue(character?.config.label) ?? row.label,
-    x: numberValue(position.x) ?? 0,
-    z: numberValue(position.z) ?? 0,
-    y: numberValue(position.y) ?? null,
+    label: nonEmptyStringOrNull(definition?.name) ?? nonEmptyStringOrNull(character?.config.label) ?? row.label,
+    x: finiteNumberOrNull(position.x) ?? 0,
+    z: finiteNumberOrNull(position.z) ?? 0,
+    y: finiteNumberOrNull(position.y) ?? null,
     ...(orientation
-      ? { orientation: { yaw: numberValue(orientation.yaw) ?? 0, pitch: numberValue(orientation.pitch) ?? 0 } }
+      ? {
+          orientation: {
+            yaw: finiteNumberOrNull(orientation.yaw) ?? 0,
+            pitch: finiteNumberOrNull(orientation.pitch) ?? 0,
+          },
+        }
       : {}),
-    npc: npcPointSettings(definition, recordValue(standing?.config.overrides)),
+    npc: npcPointSettings(definition, recordOrNull(standing?.config.overrides)),
   };
 }
 
@@ -58,12 +67,16 @@ export function npcPageMarkerId(pageId: string, nodeId: string): string {
 }
 
 export function npcPlacementMapPath(serverId: string, pageId: string, placement: FlowPageNode): string {
-  const position = recordValue(placement.config.position) ?? {};
+  const position = recordOrNull(placement.config.position) ?? {};
   return worldMapHref(canonicalStudioPath(serverId, "map"), {
-    world: stringValue(placement.config.world),
+    world: nonEmptyStringOrNull(placement.config.world),
     selection: { type: "marker", id: npcPageMarkerId(pageId, placement.id) },
     panel: "inspector",
-    camera: { cx: numberValue(position.x) ?? 0, cz: numberValue(position.z) ?? 0, span: FOCUS_MAP_VIEWPORT_SPAN },
+    camera: {
+      cx: finiteNumberOrNull(position.x) ?? 0,
+      cz: finiteNumberOrNull(position.z) ?? 0,
+      span: FOCUS_MAP_VIEWPORT_SPAN,
+    },
   });
 }
 
@@ -73,7 +86,7 @@ export function withPageCharacter(page: NpcPageBody, marker: MapMarker): NpcPage
     : npcDefinitionNode(page, marker.npcPage?.subjectNodeId);
   if (!character) throw new Error("NPC identity not found.");
   const definition = mergeDefinitionBody(
-    recordValue(character.config.definition) ?? {},
+    recordOrNull(character.config.definition) ?? {},
     npcDefinitionBodyForMarker(marker, String(character.config.key)),
   );
   return {
@@ -101,7 +114,7 @@ export function npcPointSettings(
   definition: Record<string, unknown> | null,
   placementOverrides: Record<string, unknown> | null,
 ): NonNullable<MapMarker["npc"]> {
-  const properties = recordValue(definition?.properties) ?? {};
+  const properties = recordOrNull(definition?.properties) ?? {};
   const wander = propertyObject(properties["theatron:npc.navigation.wander"]);
   const waypoints = propertyValue(properties["theatron:npc.navigation.waypoints"]);
   const first = Array.isArray(waypoints) && isRecord(waypoints[0]) ? waypoints[0] : {};
@@ -111,7 +124,7 @@ export function npcPointSettings(
   const skin = propertyText(properties["theatron:npc.skin.account"]);
   const preset = propertyObject(properties["theatron:npc.skin.preset"]);
   const overrides = placementOverrides ?? {};
-  const entityType = stringValue(definition?.entityType);
+  const entityType = nonEmptyStringOrNull(definition?.entityType);
   const goal = propertyObject(properties["theatron:npc.combat.target"]);
   const nameplate = propertyObject(properties["theatron:npc.appearance.nameplate"]);
   let skinSource: NonNullable<MapMarker["npc"]>["skinSource"] = null;
@@ -126,15 +139,15 @@ export function npcPointSettings(
     skin,
     skinSource,
     movement,
-    roamRadius: numberValue(wander.radius) ?? DEFAULT_NPC_POINT.roamRadius,
-    pauseSeconds: numberValue(wander.pauseSeconds) ?? DEFAULT_NPC_POINT.pauseSeconds,
+    roamRadius: finiteNumberOrNull(wander.radius) ?? DEFAULT_NPC_POINT.roamRadius,
+    pauseSeconds: finiteNumberOrNull(wander.pauseSeconds) ?? DEFAULT_NPC_POINT.pauseSeconds,
     equipment: {
-      hand: stringValue(hands.hand),
-      offhand: stringValue(hands.offhand),
-      head: stringValue(armor.head),
-      chest: stringValue(armor.chest),
-      legs: stringValue(armor.legs),
-      feet: stringValue(armor.feet),
+      hand: nonEmptyStringOrNull(hands.hand),
+      offhand: nonEmptyStringOrNull(hands.offhand),
+      head: nonEmptyStringOrNull(armor.head),
+      chest: nonEmptyStringOrNull(armor.chest),
+      legs: nonEmptyStringOrNull(armor.legs),
+      feet: nonEmptyStringOrNull(armor.feet),
     },
     goal: Object.keys(goal).length > 0 ? (goal as unknown as NonNullable<MapMarker["npc"]>["goal"]) : DEFAULT_GOAL,
     inventory: Array.isArray(inventory) ? (inventory as NonNullable<MapMarker["npc"]>["inventory"]) : [],
@@ -147,7 +160,7 @@ export function npcPointSettings(
         ? (nameplate as unknown as NonNullable<MapMarker["npc"]>["nameplate"])
         : DEFAULT_NAMEPLATE,
     patrol: Array.isArray(waypoints)
-      ? readPatrolRoute({ enabled: true, points: waypoints, pauseSeconds: numberValue(first.pauseSeconds) ?? 2 })
+      ? readPatrolRoute({ enabled: true, points: waypoints, pauseSeconds: finiteNumberOrNull(first.pauseSeconds) ?? 2 })
       : null,
     properties: {
       ...structuredClone(properties),
@@ -168,10 +181,10 @@ function mergeDefinitionBody(
   original: Record<string, unknown>,
   generated: Record<string, unknown>,
 ): Record<string, unknown> {
-  const originalLifecycle = recordValue(original.lifecycle) ?? {};
-  const generatedLifecycle = recordValue(generated.lifecycle) ?? {};
-  const originalProperties = recordValue(original.properties) ?? {};
-  const generatedProperties = recordValue(generated.properties) ?? {};
+  const originalLifecycle = recordOrNull(original.lifecycle) ?? {};
+  const generatedLifecycle = recordOrNull(generated.lifecycle) ?? {};
+  const originalProperties = recordOrNull(original.properties) ?? {};
+  const generatedProperties = recordOrNull(generated.properties) ?? {};
   const properties = { ...originalProperties };
   for (const key of PROFILE_OWNED_OPTIONAL_PROPERTIES) {
     if (!(key in generatedProperties)) delete properties[key];
@@ -185,8 +198,8 @@ function mergeDefinitionBody(
       ...originalLifecycle,
       ...generatedLifecycle,
       respawn: {
-        ...(recordValue(originalLifecycle.respawn) ?? {}),
-        ...(recordValue(generatedLifecycle.respawn) ?? {}),
+        ...(recordOrNull(originalLifecycle.respawn) ?? {}),
+        ...(recordOrNull(generatedLifecycle.respawn) ?? {}),
       },
     },
     properties,
@@ -203,8 +216,8 @@ const PROFILE_OWNED_OPTIONAL_PROPERTIES = [
 
 function mergeProperty(original: unknown, generated: unknown): unknown {
   if (!isRecord(original) || !isRecord(generated)) return generated;
-  const originalValue = recordValue(original.value);
-  const generatedValue = recordValue(generated.value);
+  const originalValue = recordOrNull(original.value);
+  const generatedValue = recordOrNull(generated.value);
   return {
     ...original,
     ...generated,
@@ -212,24 +225,12 @@ function mergeProperty(original: unknown, generated: unknown): unknown {
   };
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return !!value && typeof value === "object" && !Array.isArray(value);
-}
-function recordValue(value: unknown): Record<string, unknown> | null {
-  return isRecord(value) ? value : null;
-}
-function stringValue(value: unknown): string | null {
-  return typeof value === "string" && value.length > 0 ? value : null;
-}
-function numberValue(value: unknown): number | null {
-  return typeof value === "number" && Number.isFinite(value) ? value : null;
-}
 function propertyValue(value: unknown): unknown {
   return isRecord(value) ? value.value : undefined;
 }
 function propertyObject(value: unknown): Record<string, unknown> {
-  return recordValue(propertyValue(value)) ?? {};
+  return recordOrNull(propertyValue(value)) ?? {};
 }
 function propertyText(value: unknown): string | null {
-  return stringValue(propertyValue(value));
+  return nonEmptyStringOrNull(propertyValue(value));
 }

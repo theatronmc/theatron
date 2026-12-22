@@ -1,14 +1,5 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  Index,
-  JoinColumn,
-  ManyToOne,
-  PrimaryGeneratedColumn,
-  type Relation,
-} from "typeorm";
-import { Server } from "engine/modules/core";
+import { Column, CreateDateColumn, Entity, Index } from "typeorm";
+import { ServerScoped } from "./server-scoped.base.ts";
 
 export const SERVER_INSTALLATION_STATUSES = ["active", "superseded"] as const;
 export type ServerInstallationStatus = (typeof SERVER_INSTALLATION_STATUSES)[number];
@@ -28,25 +19,9 @@ export interface ServerInstallationCertificate {
 @Index("IDX_server_installations_server", ["serverId"])
 @Index("IDX_server_installations_proof_fingerprint", ["proofKeyFingerprint"])
 @Index("UQ_server_installations_tenant_id_pair", ["tenantId", "id"], { unique: true })
-export class ServerInstallation {
-  @PrimaryGeneratedColumn("uuid")
-  id: string;
-
+export class ServerInstallation extends ServerScoped {
   @Column({ name: "enrollment_request_id", type: "uuid", nullable: true })
   enrollmentRequestId?: string | null;
-
-  @Column({ name: "tenant_id", type: "uuid" })
-  tenantId: string;
-
-  @Column({ name: "server_id", type: "uuid" })
-  serverId: string;
-
-  @ManyToOne(() => Server, { onDelete: "CASCADE" })
-  @JoinColumn([
-    { name: "tenant_id", referencedColumnName: "tenantId" },
-    { name: "server_id", referencedColumnName: "id" },
-  ])
-  server: Relation<Server>;
 
   @Column({ type: "varchar", length: 24, default: "active" })
   status: ServerInstallationStatus;

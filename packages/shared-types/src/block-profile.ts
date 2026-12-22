@@ -335,7 +335,7 @@ function validateStateField(
   }
 }
 
-function validateFacesField(faces: unknown, form: "authored" | "published", path: string, add: Add): void {
+export function validateFacesField(faces: unknown, form: "authored" | "published", path: string, add: Add): void {
   if (faces === undefined) {
     if (form === "published") add(`${path}.faces`, "type", "Faces must state floor, wall and ceiling.");
   } else if (!isRecord(faces)) {
