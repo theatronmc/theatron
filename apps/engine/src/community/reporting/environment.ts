@@ -1,3 +1,6 @@
-export function reportingOff(env: NodeJS.ProcessEnv) {
-  return env.COMMUNITY_REPORTING !== undefined && env.COMMUNITY_REPORTING !== "on";
+import { communityReporting } from "engine/shared/environment/community.ts";
+
+export function reportingOff() {
+  const setting = communityReporting();
+  return setting !== undefined && setting !== "on";
 }

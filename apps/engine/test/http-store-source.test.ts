@@ -1,5 +1,5 @@
 import { afterAll, expect, test } from "bun:test";
-import { HttpStoreSource } from "../src/STORE_MODULE/http-store-source.ts";
+import { HttpStoreSource } from "engine/modules/store";
 import { stubStoreServer, sword } from "./store-stub.ts";
 
 const stubs: Array<{ stop(): unknown }> = [];

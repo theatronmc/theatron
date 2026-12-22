@@ -1,6 +1,6 @@
 # Store contract
 
-The types a Theatron store source answers with, shared by the engine's `STORE_MODULE`, Studio's
+The types a Theatron store source answers with, shared by the engine's `modules/store`, Studio's
 store and any store that wants to serve them. Licensed under Apache-2.0, like the extension SDK,
 so a store need not be AGPL.
 

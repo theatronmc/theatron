@@ -45,11 +45,15 @@ function engineGraphText(report: BaselineReport): string {
   const mutual = graph.mutualPairs.map((pair) => `  ${pair.a} <-> ${pair.b}: ${pair.aToB} / ${pair.bToA}`).join("\n");
   const cycles = graph.cycles.map((cycle) => `  ${cycle.join(", ")}`).join("\n");
   const shared = edgeLines(graph.sharedIntoModules);
+  const bypasses = edgeLines(graph.bypassPairs.slice(0, TOP_COUNT));
   return [
     `${graph.edges.length} module edges over ${graph.modules.length} modules`,
     `Mutual pairs between modules, without shared (${graph.mutualPairs.length}):\n${mutual || "  none"}`,
     `Cycles between modules, without shared (${graph.cycles.length}):\n${cycles || "  none"}`,
     `shared importing modules (${graph.sharedIntoModules.length} modules):\n${shared || "  none"}`,
+    [`Public-entry bypasses between modules: ${graph.publicEntryBypasses}`, bypasses]
+      .filter((text) => text !== "")
+      .join("\n"),
   ].join("\n");
 }
 

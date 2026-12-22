@@ -45,7 +45,7 @@ export interface RegisterInput {
 
 /**
  * A tenant the signed-in user belongs to. Mirrors the engine's `TenantSummary`
- * (TENANCY_MODULE/tenancy.types.ts) — keep the two in sync.
+ * (modules/tenancy/tenancy.types.ts) — keep the two in sync.
  */
 export interface TenantSummary {
   id: string;

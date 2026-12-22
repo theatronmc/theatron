@@ -2,9 +2,7 @@ import { BadRequestException, Body, Controller, Get, Param, Post, UseGuards } fr
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { CheckoutSessionRequest, CheckoutSessionResponse, Order } from "@apeyron-engineering/store-contract";
 import { checkoutSessionIdSchema, checkoutSessionRequestSchema } from "@apeyron-engineering/store-contract/schemas";
-import { TenantContextService } from "../../TENANCY_MODULE/context/tenant-context.service.ts";
-import { TenantAdminGuard } from "../../TENANCY_MODULE/guards/tenant-admin.guard.ts";
-import { TenantGuard } from "../../TENANCY_MODULE/guards/tenant.guard.ts";
+import { TenantAdminGuard, TenantContextService, TenantGuard } from "engine/modules/tenancy";
 import { StoreCheckoutService } from "./store-checkout.service.ts";
 
 /** Product references, an optional shelf price and quantities only: an amount or an address is refused. */

@@ -1,6 +1,6 @@
 import { DataSource, MigrationExecutor, type QueryRunner } from "typeorm";
 import type { PostgresConnectionOptions } from "typeorm/driver/postgres/PostgresConnectionOptions.js";
-import { communityMigrations } from "../../../../migrations/community/index.ts";
+import { communityMigrations } from "repo/migrations/community/index.ts";
 import { communityEntities } from "./entities.ts";
 
 const HISTORY = "community_migrations";
@@ -58,6 +58,10 @@ async function assertSchema(runner: QueryRunner, ready: boolean): Promise<void> 
   if (ready && history.length !== expected.length) throw new Error("Community schema is behind the API.");
 }
 
+export function openCommunityDatabase(url: string): Promise<DataSource> {
+  return new DataSource(communityDatabase(url)).initialize();
+}
+
 export async function assertCommunityHead(db: DataSource): Promise<void> {
   const runner = db.createQueryRunner();
   try {
@@ -68,7 +72,7 @@ export async function assertCommunityHead(db: DataSource): Promise<void> {
 }
 
 export async function migrateCommunity(url: string): Promise<void> {
-  const db = await new DataSource(communityDatabase(url)).initialize();
+  const db = await openCommunityDatabase(url);
   const runner = db.createQueryRunner();
   try {
     await runner.startTransaction();

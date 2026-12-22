@@ -1,9 +1,11 @@
 import type { Type } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { Logger as PinoLogger } from "nestjs-pino";
-import { RedisResourcePackBuildQueue } from "./RESOURCE_PACK_MODULE/adapters/redis-resource-pack-build-queue.ts";
-import { ResourcePackBuildWorkerService } from "./RESOURCE_PACK_MODULE/services/resource-pack-build-worker.service.ts";
-import { ResourcePackBuildReconcilerService } from "./RESOURCE_PACK_MODULE/services/resource-pack-build-reconciler.service.ts";
+import {
+  RedisResourcePackBuildQueue,
+  ResourcePackBuildReconcilerService,
+  ResourcePackBuildWorkerService,
+} from "engine/modules/resource-pack";
 
 export async function startResourcePackWorker(root: Type) {
   const app = await NestFactory.createApplicationContext(root, {

@@ -6,8 +6,8 @@ import type {
   StoreLinkView,
   StoreUnlinkResult,
 } from "@apeyron-engineering/store-contract";
-import { StoreClient, StoreLinkRefusal } from "../../STORE_MODULE/ports/store-client.ts";
-import { TenantRepository } from "../../TENANCY_MODULE/database/repositories/tenant.repository.ts";
+import { StoreClient, StoreLinkRefusal } from "engine/modules/store";
+import { TenantService } from "engine/modules/tenancy";
 import { LinkSecrets, linkBinding } from "./link-secrets.ts";
 import { StoreLinkRepository, type StoreLinkRow } from "./store-link.repository.ts";
 
@@ -72,7 +72,7 @@ export class StoreLinkService {
 
   constructor(
     private readonly links: StoreLinkRepository,
-    private readonly tenants: TenantRepository,
+    private readonly tenants: TenantService,
     private readonly secrets: LinkSecrets,
     private readonly instance: StoreLinkInstance,
     @Optional() @Inject(StoreClient) private readonly store: StoreClient | null,

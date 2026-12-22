@@ -1,23 +1,44 @@
-import { relative } from "node:path";
-import { engineModuleOf } from "./areas.ts";
+import { join, relative } from "node:path";
+import { COMPOSITION_ROOT } from "../../eslint/rules/engine-public-entry.mjs";
+import { engineModuleOf, ENGINE_SRC } from "./areas.ts";
 import { addEdge, listEdges, type EdgeCounts } from "./edge-counts.ts";
 import { collectImports, pathInside, resolveTargetPath, type AliasMap } from "./imports.ts";
 import type { EngineGraphReport, SourceFileEntry } from "./types.ts";
 
-function countEdges(files: SourceFileEntry[], engineSrc: string, aliases: AliasMap): EdgeCounts {
-  const edges: EdgeCounts = new Map();
+interface EngineEdges {
+  all: EdgeCounts;
+  /** Imports into another module that skip its public entry, outside the composition root. */
+  bypasses: EdgeCounts;
+}
+
+const COMPOSITION_FILES = new Set(COMPOSITION_ROOT);
+
+/** Whether `inside`, a path under the engine source, is the public entry of a module. */
+function isPublicEntry(inside: string): boolean {
+  const [folder, , ...rest] = inside.split("/");
+  return folder === "modules" && (rest.length === 0 || rest.join("/").replace(/\.ts$/, "") === "index");
+}
+
+function countEdges(files: SourceFileEntry[], engineSrc: string, aliases: AliasMap): EngineEdges {
+  const all: EdgeCounts = new Map();
+  const bypasses: EdgeCounts = new Map();
   for (const file of files) {
-    const from = engineModuleOf(relative(engineSrc, file.absolutePath));
+    const fileInside = relative(engineSrc, file.absolutePath);
+    const from = engineModuleOf(fileInside);
     if (from === null) continue;
+    const composition = COMPOSITION_FILES.has(join(ENGINE_SRC, fileInside));
     for (const { specifier } of collectImports(file.source)) {
       const target = resolveTargetPath(file.absolutePath, specifier, aliases);
       const insideTarget = target === null ? null : pathInside(engineSrc, target);
       const to = insideTarget === null ? null : engineModuleOf(insideTarget);
-      if (to === null || to === from) continue;
-      addEdge(edges, from, to);
+      if (insideTarget === null || to === null || to === from) continue;
+      addEdge(all, from, to);
+      if (!composition && insideTarget.startsWith("modules/") && !isPublicEntry(insideTarget)) {
+        addEdge(bypasses, from, to);
+      }
     }
   }
-  return edges;
+  return { all, bypasses };
 }
 
 function mutualPairsOf(edges: EdgeCounts): EngineGraphReport["mutualPairs"] {
@@ -79,15 +100,20 @@ function edgesBetweenModules(edges: EdgeCounts): EdgeCounts {
 }
 
 export function measureEngineGraph(files: SourceFileEntry[], engineSrc: string, aliases: AliasMap): EngineGraphReport {
-  const counts = countEdges(files, engineSrc, aliases);
-  const edges = listEdges(counts);
-  const moduleEdges = edgesBetweenModules(counts);
+  const { all, bypasses } = countEdges(files, engineSrc, aliases);
+  const edges = listEdges(all);
+  const moduleEdges = edgesBetweenModules(all);
   const modules = [...new Set(edges.flatMap((edge) => [edge.from, edge.to]))].sort();
+  const bypassPairs = listEdges(bypasses).sort(
+    (a, b) => b.count - a.count || a.from.localeCompare(b.from) || a.to.localeCompare(b.to),
+  );
   return {
     modules,
     edges,
     mutualPairs: mutualPairsOf(moduleEdges),
     cycles: stronglyConnectedGroupsOf(moduleEdges),
     sharedIntoModules: edges.filter((edge) => edge.from === "shared"),
+    publicEntryBypasses: bypassPairs.reduce((sum, pair) => sum + pair.count, 0),
+    bypassPairs,
   };
 }

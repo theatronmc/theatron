@@ -2,6 +2,9 @@ import { createPrivateKey, createPublicKey } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { checkSourceStorage } from "./pack-environment.ts";
 import { z } from "zod";
+import { communityOperatorId } from "engine/shared/environment/community.ts";
+import { jwtPrivateKeyFile } from "engine/shared/environment/identity.ts";
+import { resourcePackPublicUrlBase } from "engine/shared/environment/resource-pack.ts";
 
 const httpOrigin = z
   .string()
@@ -38,6 +41,16 @@ const schema = z.object({
   JWT_PRIVATE_KEY_FILE: keyPath,
   JWT_PUBLIC_KEY_FILE: keyPath,
 });
+
+/** What the application reads while it assembles its modules, from the environment of the process. */
+export function applicationSettings() {
+  const packBase = resourcePackPublicUrlBase();
+  return {
+    operatorId: communityOperatorId(),
+    packOrigin: packBase ? new URL(packBase).origin : null,
+    jwtPrivateKeyFile: jwtPrivateKeyFile(),
+  };
+}
 
 export function communityEnvironment(env: NodeJS.ProcessEnv) {
   const settings = schema.parse(env);

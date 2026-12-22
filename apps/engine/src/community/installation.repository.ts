@@ -1,8 +1,7 @@
 import type { DataSource } from "typeorm";
 import { type EntityManager, IsNull } from "typeorm";
-import { Tenant } from "../TENANCY_MODULE/database/entities/tenant.entity.ts";
-import { RefreshToken } from "../IDENTITY_MODULE/database/entities/refresh-token.entity.ts";
-import { User } from "../IDENTITY_MODULE/database/entities/user.entity.ts";
+import { Tenant } from "engine/modules/tenancy";
+import { RefreshToken, User } from "engine/modules/identity";
 
 export class InstallationRepository {
   constructor(private readonly db: DataSource) {}

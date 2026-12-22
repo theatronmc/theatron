@@ -1,5 +1,6 @@
 import { BadRequestException, PayloadTooLargeException, ServiceUnavailableException } from "@nestjs/common";
 import type { Request } from "express";
+import { missingObjectStorageSettings } from "engine/shared/environment/object-storage.ts";
 
 /**
  * The engine's one multipart reader (Sprint 177), for every route that takes an uploaded file.
@@ -101,7 +102,7 @@ export async function readFilePart(req: Request, maxBytes: number, messages: Upl
  * Fail loudly and early instead.
  */
 export function assertObjectStorageConfigured(messages: UploadMessages): void {
-  const missing = ["S3_BUCKET", "S3_REGION", "S3_PUBLIC_URL_BASE"].filter((name) => !process.env[name]);
+  const missing = missingObjectStorageSettings();
   if (missing.length > 0) throw new ServiceUnavailableException(messages.storageMissing(missing));
 }
 

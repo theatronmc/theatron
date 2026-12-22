@@ -1,9 +1,7 @@
 import { BadRequestException, Body, Controller, Get, HttpCode, Param, Post, UseGuards } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { StoreInstallResult, StoreLibrary } from "@apeyron-engineering/store-contract";
-import { TenantContextService } from "../../TENANCY_MODULE/context/tenant-context.service.ts";
-import { TenantAdminGuard } from "../../TENANCY_MODULE/guards/tenant-admin.guard.ts";
-import { TenantGuard } from "../../TENANCY_MODULE/guards/tenant.guard.ts";
+import { TenantAdminGuard, TenantContextService, TenantGuard } from "engine/modules/tenancy";
 import { StoreInstallService } from "./store-install.service.ts";
 
 /** A product id as the store contract carries one in an address. */

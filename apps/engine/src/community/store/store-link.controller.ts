@@ -2,9 +2,7 @@ import { BadRequestException, Body, Controller, Delete, Get, HttpCode, Post, Use
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { StoreLinkCompletion, StoreLinkView, StoreUnlinkResult } from "@apeyron-engineering/store-contract";
 import { storeLinkCompletionSchema } from "@apeyron-engineering/store-contract/schemas";
-import { TenantContextService } from "../../TENANCY_MODULE/context/tenant-context.service.ts";
-import { TenantAdminGuard } from "../../TENANCY_MODULE/guards/tenant-admin.guard.ts";
-import { TenantGuard } from "../../TENANCY_MODULE/guards/tenant.guard.ts";
+import { TenantAdminGuard, TenantContextService, TenantGuard } from "engine/modules/tenancy";
 import { StoreLinkService } from "./store-link.service.ts";
 
 /**

@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
-import { GET } from "../../community-panel/studio/src/app/.well-known/theatron-instance/route.ts";
-import { launcherInstance } from "../src/shared/launcher-instance.ts";
+import { GET } from "repo/apps/community-panel/studio/src/app/.well-known/theatron-instance/route.ts";
+import { launcherInstance } from "engine/shared/launcher-instance.ts";
 
 test("a shared origin cannot send Studio through a second discovery hop", async () => {
   const previous = process.env.NEXT_PUBLIC_API_URL;

@@ -53,6 +53,8 @@ export interface EngineGraphReport {
   mutualPairs: { a: string; b: string; aToB: number; bToA: number }[];
   cycles: string[][];
   sharedIntoModules: GraphEdge[];
+  publicEntryBypasses: number;
+  bypassPairs: GraphEdge[];
 }
 
 export interface StudioBoundaryReport {

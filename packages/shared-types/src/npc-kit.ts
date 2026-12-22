@@ -3,7 +3,7 @@
  *
  * Single source for the two TypeScript consumers:
  *  - the web authoring editor (`apps/web/.../world-map/inhabitant-model.ts` re-exports this), and
- *  - the engine's population zod schema (`AUTHORING_MODULE/.../population.module.ts` builds its
+ *  - the engine's population zod schema (`modules/authoring/.../population.module.ts` builds its
  *    enums from these consts and type-checks its inferred output against these types).
  *
  * The plugin (`apps/plugin`, Java, outside the Bun workspace) CANNOT import this. Its hand-written

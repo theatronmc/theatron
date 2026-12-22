@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import { DataSource } from "typeorm";
 import { GATEWAY_PROTOCOL_VERSION } from "@apeyron-engineering/shared-types";
-import { PluginReleaseService } from "../src/CORE_MODULE/services/plugin-release.service.ts";
-import { DeploymentTrust } from "../src/GATEWAY_MODULE/ports/deployment-trust.ts";
+import { PluginReleaseService } from "engine/modules/core";
+import { DeploymentTrust } from "engine/modules/gateway";
 import { withCommunity } from "./community.ts";
 
 async function seedCatalog(db: DataSource) {

@@ -1,5 +1,5 @@
 import { Module } from "@nestjs/common";
-import { AuthoringModule } from "../../AUTHORING_MODULE/authoring.module.ts";
+import { AuthoringModule } from "engine/modules/authoring";
 import { StoreInstallController } from "./store-install.controller.ts";
 import { StoreInstallService } from "./store-install.service.ts";
 

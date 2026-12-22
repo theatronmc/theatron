@@ -5,11 +5,11 @@
 export * from "./auth";
 // The Interface Language (ADR-0155): en/it resolution shared by the web and the launcher.
 export * from "./interface-language";
-// The Minecraft-EDU domain contract (CORE_MODULE): resource shapes + request bodies.
+// The Minecraft-EDU domain contract (modules/core): resource shapes + request bodies.
 export * from "./core";
 // The player surface (MINECRAFT_MODULE `api/world/*`, ADR-0003) — one shape that the
 // tenant contract has no counterpart for.
-// The plugin link contract (GATEWAY_MODULE `/gateway`, ADR-0010). Hand-mirrored in Java —
+// The plugin link contract (modules/gateway `/gateway`, ADR-0010). Hand-mirrored in Java —
 // see the note at the top of ./gateway before changing anything in it.
 export * from "./gateway";
 // The platform fleet read model (admin overview + tenant directory): server states, attention lists.
@@ -62,7 +62,7 @@ export * from "./gesture-catalog";
 export * from "./resource-pack-validation";
 export * from "./resource-pack-schemas";
 export * from "./resource-pack-envelope-metadata";
-// The plugin release catalog contract (CORE_MODULE, sprint 19, ADR-0038): release channels,
+// The plugin release catalog contract (modules/core, sprint 19, ADR-0038): release channels,
 // summaries, the resolved-download shape, and the per-server plugin state.
 export * from "./plugin-releases";
 // Bedrock Support: Provider Sets, the plan section and the runtime status (Sprint 194, ADR-0147).

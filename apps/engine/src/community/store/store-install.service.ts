@@ -13,14 +13,14 @@ import type {
 import { ITEM_DOCUMENT_PATH, signedManifestSchema } from "@apeyron-engineering/store-contract/schemas";
 import { verifyFile, verifyManifest } from "@apeyron-engineering/store-contract/verify";
 import type { EntityManager } from "typeorm";
+import { CopyEditedMeanwhile, OfficialCopyInstaller, type OfficialItemCopy } from "engine/modules/authoring";
 import {
-  CopyEditedMeanwhile,
-  type OfficialItemCopy,
-} from "../../AUTHORING_MODULE/services/item-product-copy.service.ts";
-import { OfficialCopyInstaller } from "../../AUTHORING_MODULE/services/official-copy-installer.ts";
-import { FileTooLarge } from "../../STORE_MODULE/http-store-client.ts";
-import { StoreReadFailure } from "../../STORE_MODULE/http-store-source.ts";
-import { StoreClient, StoreDeliveryRefusal, StoreLinkRefusal } from "../../STORE_MODULE/ports/store-client.ts";
+  FileTooLarge,
+  StoreClient,
+  StoreDeliveryRefusal,
+  StoreLinkRefusal,
+  StoreReadFailure,
+} from "engine/modules/store";
 import { checkItemFiles, deliveredItem, fileLimit, type DeliveredItem } from "./store-item.ts";
 import { StoreInstallRepository } from "./store-install.repository.ts";
 import { StoreItemVersionRepository } from "./store-item-version.repository.ts";

@@ -1,6 +1,6 @@
 import { ConflictException, Inject, Injectable, Optional } from "@nestjs/common";
 import type { CheckoutSessionRequest, CheckoutSessionResponse, Order } from "@apeyron-engineering/store-contract";
-import { StoreClient } from "../../STORE_MODULE/ports/store-client.ts";
+import { StoreClient } from "engine/modules/store";
 import { StoreLinkService } from "./store-link.service.ts";
 
 function notLinked() {

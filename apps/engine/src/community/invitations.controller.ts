@@ -11,12 +11,8 @@ import {
   UseGuards,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
-import { Public } from "../IDENTITY_MODULE/decorators/public.decorator.ts";
-import { ResetPasswordDto } from "../IDENTITY_MODULE/dtos/reset-password.dto.ts";
-import { hashPassword, MAX_PASSWORD_LENGTH } from "../IDENTITY_MODULE/security/password.util.ts";
-import { TenantContextService } from "../TENANCY_MODULE/context/tenant-context.service.ts";
-import { TenantRole } from "../TENANCY_MODULE/database/enums/tenant-role.enum.ts";
-import { TenantAdminGuard } from "../TENANCY_MODULE/guards/tenant-admin.guard.ts";
+import { hashPassword, MAX_PASSWORD_LENGTH, Public, ResetPasswordDto } from "engine/modules/identity";
+import { TenantAdminGuard, TenantContextService, TenantRole } from "engine/modules/tenancy";
 import { InvitationsRepository, type Invitation } from "./invitations.repository.ts";
 
 @Controller("community/invitations")

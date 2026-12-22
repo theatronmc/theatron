@@ -1,8 +1,8 @@
 import { Injectable } from "@nestjs/common";
 import { DataSource, type EntityManager } from "typeorm";
 import type { BedrockCoverage as ItemCoverage } from "@apeyron-engineering/shared-types";
-import { OfficialCopySource, type OfficialItemVersion } from "../../AUTHORING_MODULE/ports/official-copy-source.ts";
-import { TenantContextService } from "../../TENANCY_MODULE/context/tenant-context.service.ts";
+import { OfficialCopySource, type OfficialItemVersion } from "engine/modules/authoring";
+import { TenantContextService } from "engine/modules/tenancy";
 
 /**
  * The item versions a workspace's store copies are pinned to. This is the Community's

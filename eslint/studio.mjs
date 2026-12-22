@@ -16,7 +16,7 @@ import reactHooks from "eslint-plugin-react-hooks";
 
 const CODING_STANDARDS = "CODING_STANDARDS.md, section Studio rules";
 
-const PARENT_IMPORT_MESSAGE = `Use the \`@/\` alias for a file in another folder; a \`./\` import of a file in the same folder is fine (${CODING_STANDARDS}).`;
+const PARENT_IMPORT_MESSAGE = `Use the \`@/\` alias for a file in another folder; a \`./\` import of a file in the same folder or in a folder below it is fine (${CODING_STANDARDS}).`;
 
 const PUBLIC_ENTRY_MESSAGE = `Import another feature through its public entry, \`@/features/<name>/public\`. If the symbol is missing there, export it from that \`public.ts\` (${CODING_STANDARDS}).`;
 

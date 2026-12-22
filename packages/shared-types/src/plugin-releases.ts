@@ -1,6 +1,6 @@
 import type { ExtensionContractPin } from "./extensions/contract-pins";
 import type { BedrockPlanSection } from "./bedrock";
-// The plugin release catalog contract (CORE_MODULE, sprint 19, ADR-0038).
+// The plugin release catalog contract (modules/core, sprint 19, ADR-0038).
 //
 // The catalog is platform-global: a release row is published once and is identical for
 // every tenant. What is per-server is "which build should THIS server install?", which

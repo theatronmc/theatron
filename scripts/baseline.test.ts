@@ -24,26 +24,29 @@ const FIXTURE: Record<string, string> = {
     },
     include: ["src/**/*.ts"],
   }),
-  "apps/engine/src/A_MODULE/a.ts": [
+  "apps/engine/src/modules/a/a.ts": [
     'import type { Local } from "./local";',
-    'import type { B } from "../B_MODULE/b";',
-    'import type { S } from "../shared/s";',
+    'import type { B } from "../b/b";',
+    'import type { S } from "../../shared/s";',
     "export type A = { local?: Local; b?: B; s?: S };",
     "",
   ].join("\n"),
-  "apps/engine/src/A_MODULE/local.ts": "export type Local = number;\n",
-  "apps/engine/src/A_MODULE/types.d.ts": "export type Skipped = number;\n",
-  "apps/engine/src/A_MODULE/node_modules/skipped.ts": "export type Skipped = number;\n",
-  "apps/engine/src/B_MODULE/b.ts": 'import type { A } from "engine/A_MODULE/a";\nexport type B = { a?: A };\n',
+  "apps/engine/src/modules/a/local.ts": "export type Local = number;\n",
+  "apps/engine/src/modules/a/types.d.ts": "export type Skipped = number;\n",
+  "apps/engine/src/modules/a/node_modules/skipped.ts": "export type Skipped = number;\n",
+  "apps/engine/src/modules/b/b.ts": 'import type { A } from "engine/modules/a/a";\nexport type B = { a?: A };\n',
   "apps/engine/src/shared/s.ts": [
-    'import type { A } from "engine/A_MODULE/a";',
-    'import type { B } from "../B_MODULE/b";',
+    'import type { A } from "engine/modules/a/a";',
+    'import type { B } from "../modules/b/b";',
     "export type S = { a?: A; b?: B };",
     "",
   ].join("\n"),
-  "apps/engine/src/C_MODULE/c.ts": 'import type { D } from "../D_MODULE/d";\nexport type C = { d?: D };\n',
-  "apps/engine/src/D_MODULE/d.ts": 'export type D = { e?: import("../E_MODULE/e").E };\n',
-  "apps/engine/src/E_MODULE/e.ts": 'import type { C } from "../C_MODULE/c";\nexport type E = { c?: C };\n',
+  "apps/engine/src/modules/c/c.ts": 'import type { D } from "../d/d";\nexport type C = { d?: D };\n',
+  "apps/engine/src/modules/d/d.ts": 'export type D = { e?: import("../e/e").E };\n',
+  "apps/engine/src/modules/e/e.ts": 'import type { C } from "../c/c";\nexport type E = { c?: C };\n',
+  "apps/engine/src/modules/f/index.ts": "export type F = number;\n",
+  "apps/engine/src/modules/g/g.ts": 'import type { F } from "engine/modules/f";\nexport type G = F;\n',
+  "apps/engine/src/bootstrap.ts": 'import type { A } from "engine/modules/a/a";\nexport type Root = A;\n',
   "apps/engine/src/community/main.ts": FIRST_ITEM,
   "apps/community-panel/studio/tsconfig.json": JSON.stringify({
     compilerOptions: {
@@ -160,13 +163,13 @@ afterAll(() => {
 describe("baseline command", () => {
   test("prints the table and the JSON location", () => {
     expect(stdout).toContain("Engine module graph");
-    expect(stdout).toContain("A_MODULE <-> B_MODULE");
+    expect(stdout).toContain("a <-> b");
     expect(stdout).toContain("JSON written to");
   });
 
   test("counts source files and skips declarations and dependencies", () => {
     expect(report.areas.map((entry) => [entry.name, entry.files])).toEqual([
-      ["engine", 8],
+      ["engine", 11],
       ["studio", 7],
       ["packages", 3],
       ["scripts", 2],
@@ -174,28 +177,36 @@ describe("baseline command", () => {
   });
 
   test("reports mutual pairs and longer cycles between engine modules, apart from shared", () => {
-    expect(report.engineGraph.mutualPairs).toEqual([{ a: "A_MODULE", b: "B_MODULE", aToB: 1, bToA: 1 }]);
+    expect(report.engineGraph.mutualPairs).toEqual([{ a: "a", b: "b", aToB: 1, bToA: 1 }]);
     expect(report.engineGraph.cycles).toEqual([
-      ["A_MODULE", "B_MODULE"],
-      ["C_MODULE", "D_MODULE", "E_MODULE"],
+      ["a", "b"],
+      ["c", "d", "e"],
     ]);
   });
 
   test("counts edges across relative, alias and import-type specifiers", () => {
     expect(report.engineGraph.edges).toEqual([
-      { from: "A_MODULE", to: "B_MODULE", count: 1 },
-      { from: "A_MODULE", to: "shared", count: 1 },
-      { from: "B_MODULE", to: "A_MODULE", count: 1 },
-      { from: "C_MODULE", to: "D_MODULE", count: 1 },
-      { from: "D_MODULE", to: "E_MODULE", count: 1 },
-      { from: "E_MODULE", to: "C_MODULE", count: 1 },
-      { from: "shared", to: "A_MODULE", count: 1 },
-      { from: "shared", to: "B_MODULE", count: 1 },
+      { from: "a", to: "b", count: 1 },
+      { from: "a", to: "shared", count: 1 },
+      { from: "b", to: "a", count: 1 },
+      { from: "c", to: "d", count: 1 },
+      { from: "d", to: "e", count: 1 },
+      { from: "e", to: "c", count: 1 },
+      { from: "g", to: "f", count: 1 },
+      { from: "shared", to: "a", count: 1 },
+      { from: "shared", to: "b", count: 1 },
     ]);
   });
 
+  test("counts imports that skip a module's public entry, apart from the composition root", () => {
+    expect(report.engineGraph.publicEntryBypasses).toBe(7);
+    expect(report.engineGraph.bypassPairs).toContainEqual({ from: "b", to: "a", count: 1 });
+    expect(report.engineGraph.bypassPairs).not.toContainEqual(expect.objectContaining({ from: "g" }));
+    expect(stdout).toContain("Public-entry bypasses between modules: 7");
+  });
+
   test("reports what shared imports from modules", () => {
-    expect(report.engineGraph.sharedIntoModules.map((edge) => edge.to)).toEqual(["A_MODULE", "B_MODULE"]);
+    expect(report.engineGraph.sharedIntoModules.map((edge) => edge.to)).toEqual(["a", "b"]);
   });
 
   test("counts relative imports, and those that leave their module or feature", () => {

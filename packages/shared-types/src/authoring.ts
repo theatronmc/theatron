@@ -18,8 +18,8 @@
  * Nothing in this file may name a tenant, a server or a player. A published package is
  * downloaded by a machine that has never heard of the tenant that authored it (ADR-0014),
  * so an id from our database inside a manifest is a package that only works at home. The
- * engine enforces this structurally — `AUTHORING_MODULE` and `PACKAGING_MODULE` cannot
- * import `CORE_MODULE`, where `Server` lives, so the type is not merely discouraged but
+ * engine enforces this structurally — `modules/authoring` and `PACKAGING_MODULE` cannot
+ * import `modules/core`, where `Server` lives, so the type is not merely discouraged but
  * unavailable. See `eslint.config.mjs`.
  */
 

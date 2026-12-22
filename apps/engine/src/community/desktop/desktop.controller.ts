@@ -11,13 +11,8 @@ import {
 import { ConfigService } from "@nestjs/config";
 import { Throttle } from "@nestjs/throttler";
 import type { Request } from "express";
-import { CurrentUser } from "../../IDENTITY_MODULE/decorators/current-user.decorator.ts";
-import { Public } from "../../IDENTITY_MODULE/decorators/public.decorator.ts";
-import { grant } from "../../IDENTITY_MODULE/grant-context.ts";
-import { REFRESH_COOKIE } from "../../IDENTITY_MODULE/services/auth-cookie.service.ts";
-import { AuthService } from "../../IDENTITY_MODULE/services/auth.service.ts";
-import type { JwtPayload } from "../../IDENTITY_MODULE/types/auth.types.ts";
-import type { LauncherInstance } from "../../shared/launcher-instance.ts";
+import { AuthService, CurrentUser, grant, type JwtPayload, Public, REFRESH_COOKIE } from "engine/modules/identity";
+import type { LauncherInstance } from "engine/shared/launcher-instance.ts";
 import { DesktopGrants } from "./desktop-grants.ts";
 import { AuthorizeDesktop, ExchangeDesktop } from "./desktop.dto.ts";
 

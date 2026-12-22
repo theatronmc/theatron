@@ -18,7 +18,7 @@ import type { ServerOptions } from "socket.io";
  * The intent is reasonable — adding a listener suppresses Node's default "no handler,
  * close it" behaviour, so engine.io restores it. The `bytesWritten` guard is meant to
  * spare an upgrade that some other handler already answered. Under Bun that guard does
- * not hold: `GATEWAY_MODULE`'s handshake completes, the plugin sends and receives frames
+ * not hold: `modules/gateway`'s handshake completes, the plugin sends and receives frames
  * normally, and then **the socket is closed at the one-second mark with code 1006**.
  *
  * 1006 is "abnormal closure, no close frame" — exactly what a flaky network looks like.
@@ -27,7 +27,7 @@ import type { ServerOptions } from "socket.io";
  * `specs/sprints/01-fleet-link.md`.
  *
  * `destroyUpgrade: false` opts out. The behaviour it disables only matters for upgrades
- * nothing handles, and `GATEWAY_MODULE` handles `/gateway` while socket.io handles its
+ * nothing handles, and `modules/gateway` handles `/gateway` while socket.io handles its
  * own path — so between them nothing is left unclaimed.
  *
  * ## Why an adapter and not an option on the gateway

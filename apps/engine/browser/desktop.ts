@@ -1,7 +1,7 @@
 import { strict as assert } from "node:assert";
 import { createHash, randomBytes } from "node:crypto";
 import { chromium } from "playwright";
-import { owner, withCommunity } from "../test/community.ts";
+import { owner, withCommunity } from "repo/apps/engine/test/community.ts";
 
 const panel = "http://127.0.0.1:36791";
 const api = "http://127.0.0.1:36790";

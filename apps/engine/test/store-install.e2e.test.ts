@@ -5,9 +5,9 @@ import { tmpdir } from "node:os";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DataSource } from "typeorm";
 import { owner } from "./community.ts";
-import { hashPassword } from "../src/IDENTITY_MODULE/security/password.util.ts";
-import { StoreInstallRepository } from "../src/community/store/store-install.repository.ts";
-import { StoreInstallService } from "../src/community/store/store-install.service.ts";
+import { hashPassword } from "engine/modules/identity";
+import { StoreInstallRepository } from "engine/community/store/store-install.repository.ts";
+import { StoreInstallService } from "engine/community/store/store-install.service.ts";
 import { stubItem, texture } from "./store-stub.ts";
 import { linked, session, withStore } from "./store-engine.ts";
 

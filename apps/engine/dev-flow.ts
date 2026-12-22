@@ -3,14 +3,12 @@ import { NestFactory } from "@nestjs/core";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { z } from "zod";
-import { CommunityApplication } from "./src/community/application.ts";
-import { communityEnvironment } from "./src/community/environment.ts";
-import { installationTrust } from "./src/community/trust.ts";
-import { ExtensionCatalogService } from "./src/EXTENSION_MODULE/services/extension-catalog.service.ts";
-import { ExtensionInstallationService } from "./src/EXTENSION_MODULE/services/extension-installation.service.ts";
-import { PLATFORM_ACTOR_ID } from "./src/EXTENSION_MODULE/domain/first-party-releases.ts";
-import { TenantContextService } from "./src/TENANCY_MODULE/context/tenant-context.service.ts";
-import { plugins, target } from "../../scripts/paper-inputs.ts";
+import { CommunityApplication } from "engine/community/application.ts";
+import { communityEnvironment } from "engine/community/environment.ts";
+import { installationTrust } from "engine/community/trust.ts";
+import { ExtensionCatalogService, ExtensionInstallationService, PLATFORM_ACTOR_ID } from "engine/modules/extension";
+import { TenantContextService } from "engine/modules/tenancy";
+import { plugins, target } from "repo/scripts/paper-inputs.ts";
 
 const env = communityEnvironment(process.env);
 if (

@@ -1,4 +1,4 @@
-import { instanceId, launcherInstance } from "../shared/launcher-instance.ts";
+import { instanceId, launcherInstance } from "engine/shared/launcher-instance.ts";
 import { Module, type DynamicModule } from "@nestjs/common";
 import { ConfigModule } from "@nestjs/config";
 import { APP_FILTER, APP_GUARD } from "@nestjs/core";
@@ -6,16 +6,17 @@ import { EventEmitterModule } from "@nestjs/event-emitter";
 import { ScheduleModule } from "@nestjs/schedule";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { LoggerModule } from "nestjs-pino";
-import { CommunityPolicyModule } from "../COMMUNITY_POLICY_MODULE/community-policy.module.ts";
-import { AllExceptionsFilter } from "../shared/all-exceptions.filter.ts";
-import { workspaceModules } from "../shared/registered-modules.ts";
+import { CommunityPolicyModule } from "engine/modules/community-policy";
+import { AllExceptionsFilter } from "engine/shared/all-exceptions.filter.ts";
+import { workspaceModules } from "engine/registered-modules.ts";
 import { communityOrm } from "./orm.ts";
 import type { InstallationTrust } from "./trust.ts";
+import { applicationSettings } from "./environment.ts";
 import { reportingOff } from "./reporting/environment.ts";
 import { LocalServicesModule } from "./local-services.module.ts";
 import { StoreInstallModule } from "./store/store-install.module.ts";
-import type { StoreSource } from "../STORE_MODULE/ports/store-source.ts";
-import type { StoreClient } from "../STORE_MODULE/ports/store-client.ts";
+import type { StoreClient, StoreSource } from "engine/modules/store";
+import { logLevel } from "engine/shared/environment/runtime.ts";
 
 @Module({})
 export class CommunityApplication {
@@ -42,30 +43,31 @@ export class CommunityApplication {
           isGlobal: true,
           ignoreEnvFile: true,
           load: [
-            () => ({
-              launcher: apiOrigin
-                ? launcherInstance({ apiOrigin, panelOrigin, rootFingerprint: trust.rootFingerprint })
-                : null,
-              community: {
-                operatorId: process.env.COMMUNITY_OPERATOR_ID,
-                reportingOff: reportingOff(process.env),
-              },
-              packOrigin: process.env.RESOURCE_PACK_S3_PUBLIC_URL_BASE
-                ? new URL(process.env.RESOURCE_PACK_S3_PUBLIC_URL_BASE).origin
-                : null,
-              cors: { allowedHosts: [panelOrigin] },
-              auth: {
-                appUrl: panelOrigin,
-                issuer: trust.issuer,
-                audience: panelOrigin,
-                requireEmailVerification: true,
-              },
-            }),
+            () => {
+              const settings = applicationSettings();
+              return {
+                launcher: apiOrigin
+                  ? launcherInstance({ apiOrigin, panelOrigin, rootFingerprint: trust.rootFingerprint })
+                  : null,
+                community: {
+                  operatorId: settings.operatorId,
+                  reportingOff: reportingOff(),
+                },
+                packOrigin: settings.packOrigin,
+                cors: { allowedHosts: [panelOrigin] },
+                auth: {
+                  appUrl: panelOrigin,
+                  issuer: trust.issuer,
+                  audience: panelOrigin,
+                  requireEmailVerification: true,
+                },
+              };
+            },
           ],
         }),
         LoggerModule.forRoot({
           pinoHttp: {
-            level: process.env.LOG_LEVEL || "info",
+            level: logLevel(),
             redact: ["req.headers.authorization", "req.headers.cookie", "res.headers.set-cookie"],
           },
         }),

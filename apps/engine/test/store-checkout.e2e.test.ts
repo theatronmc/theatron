@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { DataSource } from "typeorm";
 import { owner } from "./community.ts";
-import { hashPassword } from "../src/IDENTITY_MODULE/security/password.util.ts";
+import { hashPassword } from "engine/modules/identity";
 import { linked, session, withStore, type Store } from "./store-engine.ts";
 import { ALREADY_OWNED, OFF_SALE, sword } from "./store-stub.ts";
 

@@ -3,13 +3,12 @@ import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { Logger } from "nestjs-pino";
-import { configureApp } from "../bootstrap.ts";
+import { configureApp } from "engine/bootstrap.ts";
 import { CommunityApplication } from "./application.ts";
 import { communityEnvironment } from "./environment.ts";
 import { installationTrust } from "./trust.ts";
 import { migrateCommunity } from "./database.ts";
-import { HttpStoreSource } from "../STORE_MODULE/http-store-source.ts";
-import { HttpStoreClient } from "../STORE_MODULE/http-store-client.ts";
+import { HttpStoreClient, HttpStoreSource } from "engine/modules/store";
 
 const env = communityEnvironment(process.env);
 process.env.NODE_ENV = env.NODE_ENV;

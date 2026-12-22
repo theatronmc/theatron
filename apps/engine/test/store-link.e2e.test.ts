@@ -3,9 +3,8 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { StoreLinkView } from "@apeyron-engineering/store-contract";
 import { DataSource } from "typeorm";
 import { owner, withCommunity } from "./community.ts";
-import { HttpStoreClient } from "../src/STORE_MODULE/http-store-client.ts";
-import { HttpStoreSource } from "../src/STORE_MODULE/http-store-source.ts";
-import { hashPassword } from "../src/IDENTITY_MODULE/security/password.util.ts";
+import { HttpStoreClient, HttpStoreSource } from "engine/modules/store";
+import { hashPassword } from "engine/modules/identity";
 import { stubLinkStore } from "./store-stub.ts";
 
 const panel = "https://panel.example.test";

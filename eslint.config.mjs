@@ -5,10 +5,37 @@ import tseslint from "typescript-eslint";
 import globals from "globals";
 import { importX } from "eslint-plugin-import-x";
 import { createTypeScriptImportResolver } from "eslint-import-resolver-typescript";
+import { PROCESS_ENV_SELECTORS } from "./eslint/engine-environment.mjs";
+import { engineLayers } from "./eslint/engine-layers.mjs";
 import { theatron } from "./eslint/plugin.mjs";
 import { studioGraph } from "./eslint/studio.mjs";
 
 const ENGINE = ["apps/engine/**/*.ts", "migrations/**/*.ts"];
+const ENGINE_SRC = "apps/engine/src";
+// Where raw data access is the job: repositories, the entities and migrations beside them, and the
+// database plumbing of the Community application. The shared infrastructure that holds a handle
+// does so in these named files only; a new one is added here, with its reason.
+const REPOSITORY_FILES = [
+  "**/*repository.ts",
+  "**/database/**",
+  `${ENGINE_SRC}/community/database.ts`,
+  `${ENGINE_SRC}/community/orm.ts`,
+  // Advisory locks run `pg_advisory_*` statements on a session.
+  `${ENGINE_SRC}/shared/advisory-lock.ts`,
+  // The transaction helper opens a transaction for a service that holds no `DataSource`.
+  `${ENGINE_SRC}/shared/transactions.ts`,
+];
+// Process entry points: the code that starts a process reads its environment. Everything else
+// reads it through the config module, `apps/engine/src/shared/environment/`.
+const PROCESS_ENTRIES = [
+  "apps/engine/dev-flow.ts",
+  `${ENGINE_SRC}/community/main.ts`,
+  `${ENGINE_SRC}/community/setup.ts`,
+  `${ENGINE_SRC}/community/trust-setup.ts`,
+  `${ENGINE_SRC}/community/resource-pack-worker.ts`,
+];
+const ENGINE_TESTS = ["apps/engine/test/**", "**/*.test.ts"];
+
 const STUDIO_ROOT = "apps/community-panel/studio/src";
 const STUDIO = [`${STUDIO_ROOT}/**/*.{ts,tsx}`];
 const PACKAGES = ["packages/*/src/**/*.{ts,tsx}"];
@@ -16,6 +43,13 @@ const SCRIPTS = ["scripts/**/*.ts"];
 // Areas whose import graph must be acyclic. The Studio block enables the rule for itself.
 const ACYCLIC = [...ENGINE, ...PACKAGES, ...SCRIPTS];
 const LINTED = [...ENGINE, ...STUDIO, ...PACKAGES, ...SCRIPTS, "eslint/**/*.ts"];
+
+const ENGINE_PARENT_IMPORT_PATTERN = { group: ["..", "../*", "../**"] };
+const PORT_REPOSITORY_MESSAGE =
+  "A port declares its own method signatures and does not import the repository that implements it. Write the signatures in the port, and move a type both need into the port file (CODING_STANDARDS.md, section Import graph).";
+
+const ENGINE_PARENT_IMPORT_MESSAGE =
+  "Use the `engine/` alias for a file in another folder; a `./` import of a file in the same folder or in a folder below it is fine (CODING_STANDARDS.md, section Import graph).";
 
 // Process entry points that print to the terminal on purpose.
 const CLI_ENTRIES = [
@@ -101,7 +135,51 @@ export default tseslint.config(
   {
     files: ENGINE,
     languageOptions: { globals: { ...globals.node } },
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [{ ...ENGINE_PARENT_IMPORT_PATTERN, message: ENGINE_PARENT_IMPORT_MESSAGE }] },
+      ],
+      "theatron/engine-public-entry": "error",
+      "theatron/engine-public-entry-no-repository": "error",
+    },
   },
+
+  // Engine: a port does not depend on the type of its implementation.
+  {
+    files: [`${ENGINE_SRC}/modules/*/ports/**/*.ts`],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            { ...ENGINE_PARENT_IMPORT_PATTERN, message: ENGINE_PARENT_IMPORT_MESSAGE },
+            {
+              group: ["**/database/repositories/**", "**/*.repository", "**/*.repository.ts", "**/*-repository.ts"],
+              message: PORT_REPOSITORY_MESSAGE,
+            },
+          ],
+        },
+      ],
+    },
+  },
+
+  // Engine: the environment is read in the config module and in process entry points.
+  {
+    files: ENGINE,
+    ignores: [`${ENGINE_SRC}/shared/environment/**`, ...PROCESS_ENTRIES, ...ENGINE_TESTS],
+    rules: { "no-restricted-syntax": ["error", ...PROCESS_ENV_SELECTORS] },
+  },
+
+  // Engine: only a repository touches the data. These are the files that are not one.
+  {
+    files: [`${ENGINE_SRC}/**/*.ts`],
+    ignores: REPOSITORY_FILES,
+    rules: { "theatron/engine-no-raw-data-access": "error" },
+  },
+
+  // Engine layer order: a module imports itself and lower layers only.
+  engineLayers(),
 
   // Area: Studio
   {

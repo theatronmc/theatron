@@ -1304,7 +1304,7 @@ export interface ServerLinkState {
    * the failure mode this nullability exists to prevent.
    *
    * NOT TELEMETRY. Nothing is stored — see `LinkSession.onlinePlayers` in
-   * `GATEWAY_MODULE/ports/session-registry.port.ts` for why that boundary is the whole
+   * `modules/gateway/ports/session-registry.port.ts` for why that boundary is the whole
    * reason these two fields are allowed to exist before Track B1.
    */
   onlinePlayers: number | null;

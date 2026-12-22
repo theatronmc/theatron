@@ -2,7 +2,7 @@
  * FEATURE FLAGS — the seam that lets a screen exist before its engine does.
  *
  * The UI rebuild builds three surfaces against contracts that have no transport yet: the
- * Intent console (`INTENT_MODULE` is Track B1 and there is no engine→plugin channel at all),
+ * Intent console (`modules/intent` is Track B1 and there is no engine→plugin channel at all),
  * the plugin manager, and the quest editor. The prompt's §2.1 is explicit about the shape
  * this has to take — a screen built against a documented contract, **behind a flag**, with an
  * empty state that says the capability is not connected. Never a fake terminal that pretends.

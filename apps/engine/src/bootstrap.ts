@@ -62,7 +62,7 @@ export function configureApp(app: NestExpressApplication, config: ConfigService,
   );
 
   // MUST be before `app.init()`, which is where Nest builds the io server — both callers
-  // of `configureApp` satisfy that. Without it socket.io reaps `GATEWAY_MODULE`'s
+  // of `configureApp` satisfy that. Without it socket.io reaps `modules/gateway`'s
   // WebSocket upgrades one second after they connect; the class doc has the measurement.
   app.useWebSocketAdapter(new TheatronIoAdapter(app));
 }

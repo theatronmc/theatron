@@ -20,63 +20,122 @@ Scope: every TypeScript file in the engine (`apps/engine`), the Studio
 
 - **Public entry:** the only file another module or feature may import. It is `index.ts` for an
   engine module and `public.ts` for a Studio feature.
-- **Module:** an engine backend unit, a folder with a public entry. **[planned]** The engine folders
-  are `*_MODULE` today and move to kebab-case folders under `modules/`.
+- **Module:** an engine backend unit, a folder with a public entry. Engine modules are kebab-case
+  folders under `apps/engine/src/modules/`, for example `modules/authoring`.
 - **Feature:** a Studio unit, a folder under `features/` with a public entry.
 - **Layer:** a position in an ordered list. A layer imports itself and lower layers only.
-- **Alias:** a path alias that names a source root, such as `@/` in the Studio. Imports use aliases,
-  not paths relative to the importing file.
+- **Alias:** a path alias that names a source root: `@/` in the Studio, `engine/` for
+  `apps/engine/src` in the engine and its tests. A file in another folder is imported through an
+  alias, not through a path relative to the importing file.
 
 ## Import graph
 
-- **[lint]** In the Studio, cross-folder imports use the `@/` alias. A `../` import is refused. A
-  `./` import of a file in the same folder is allowed. **[planned]** The same for the engine.
+- **[lint]** In the Studio, cross-folder imports use the `@/` alias. In the engine and its tests,
+  they use the `engine/` alias, and `repo/` (the repository root) for a file outside
+  `apps/engine/src`. A `../` import is refused in both, so a relative import never goes up. A `./`
+  import of a file in the same folder or in a folder below it is allowed, in both.
 - **[lint]** Import cycles are refused in the engine, the Studio, `packages` and `scripts`.
-- **[lint]** The Studio declares an ordered layer list (the table below). An import from a lower
-  layer to a higher one is refused. **[planned]** The engine layer list. Fix an upward import with a
-  port owned by the lower layer, or with an event. Never add an exception.
+- **[lint]** The Studio declares an ordered layer list (the table below), and so does the engine
+  (the next section). An import from a lower layer to a higher one is refused. Fix an upward import
+  with a port owned by the lower layer, or with an event. Never add an exception.
 - **[lint]** In the Studio, another feature is reachable only through its public entry. Imports
-  inside a feature reach the files directly. **[planned]** The same for engine modules.
+  inside a feature reach the files directly.
+- **[lint]** In the engine, another module is reachable only through its public entry:
+  `import { TenantContextService } from "engine/modules/tenancy"`. A deep import into another
+  module is refused, in the source and the scripts alike. An engine test (`apps/engine/test/` or a
+  `*.test.ts` file) may import any file of a module, because it tests the internals. Imports inside
+  a module reach the files directly. If the symbol you need is missing from the entry and code
+  outside the tests uses it, export it there.
 - **[lint]** Use `import type` for type-only imports. The cycle and layer rules treat a value
   import as a runtime edge.
-- `shared` is the bottom of the graph. It imports no module or feature. **[lint]** Enforced in the
-  Studio, **[planned]** in the engine.
-- Add a symbol to a public entry only when a second module needs it. Never export a repository.
+- **[lint]** `shared` is the bottom of the graph. It imports no module or feature, in the Studio
+  and in the engine (the layer order enforces it in the engine). Code that assembles modules, such as the module registry, sits next to
+  `bootstrap.ts`, not in `shared`.
+- Add a symbol to a public entry only when a second module needs it.
+- **[lint]** A module's public entry exports no repository: no re-export from a file under
+  `database/repositories/` or named `*.repository.ts`. Expose a service method, or a port: an
+  abstract class in `ports/` that the repository implements, bound with `useExisting` in the Nest
+  module and exported from the entry. A port names what the caller does with the data, never who
+  calls it, and its methods keep the signatures that carry the caller's transaction (an entity
+  manager parameter stays a parameter). Code that runs outside the Nest container and needs an
+  instance gets a builder, `xxxOn(dataSource)`, exported from the entry and written in the module's
+  `standalone.ts`. The one exception is the base class `TenantScopedRepository`, the tenant seam
+  that each module's own repositories extend. It holds the scoped generic queries (`find`, `save`,
+  `update`, `delete` and the rest) that every subclass inherits, and the rule names it, so it may
+  stay in `tenancy/context/` and be exported from the entry.
+- **[lint]** A port declares its own method signatures. A file in `ports/` does not import a
+  repository, so the port never depends on the type of what implements it. A type that the port and
+  its implementation share is declared in the port file.
+- Tag an export that is part of the public API with `/** @public */` on its statement. knip keeps
+  it, and the tag is the record of what external consumers may depend on.
 
 ### Engine layer order
 
-**[planned]** Provisional, finalised when the module rename lands. No tool enforces it yet.
+**[lint]** From lowest to highest. `ARCHITECTURE.md`, section Engine layering, gives the reason for
+each place and the way to fix an upward import.
 
-From lowest to highest, as read from today's imports:
+1. `shared`
+2. `s3`
+3. `identity`
+4. `tenancy`
+5. `core`
+6. `authoring`
+7. `gateway`
+8. `intent`
+9. `permissions`
+10. `extension`, `resource-pack`, `community-policy`, `store`
+11. the application: `community/` and the files directly under `apps/engine/src`
 
-1. `shared`, s3
-2. identity
-3. tenancy
-4. core
-5. authoring
-6. gateway
-7. intent
-8. permissions
-9. extension, resource-pack, community-policy, store
+A module imports itself and lower layers only. The modules on line 10 are peers and do not import
+each other. The application imports any module, and no module imports it.
 
-Two pairs break this order today and are fixed with the rename: authoring ↔ core and
-identity ↔ tenancy.
+**[lint]** Every folder under `apps/engine/src` has a place in this list. A file in a folder that
+the list does not name, such as a new module, is an error, never skipped. Give the new module its
+line here, in `ARCHITECTURE.md` and in `ENGINE_LAYERS` (`eslint/engine-layers.mjs`) in the same
+commit.
 
-The composition root (`bootstrap.ts`, the module registry) may import any module. Nothing else
-may.
+The application layer imports any module through its public entry. The composition root is a
+shorter, explicit list of files that may also import any file of a module: `bootstrap.ts`, the module
+registry (`registered-modules.ts`), the wiring of ports (`module-ports.module.ts`), the ORM entity
+list (`community/entities.ts`) and the resource-pack worker providers
+(`resource-pack-worker.providers.ts`). The list is `COMPOSITION_ROOT` in
+`eslint/rules/engine-public-entry.mjs`. Nothing else may, the rest of `community/` included.
 
 ## Backend rules
 
-**[planned]** No tool enforces these yet. They apply to the engine and to scripts that touch data.
+They apply to the engine.
 
-- Services get no raw data access. A `*.service.ts` file and anything under a
-  `services/` folder may not build a query (`createQueryBuilder`, `query`), call `find`, `save`
-  or similar on a raw handle (`manager`, `queryRunner`, `dataSource`), build a repository in
-  place, or import `DataSource` or `Repository`. Every query lives in a repository method with a
-  name. A service that needs a transaction calls a repository method that opens it.
-- `process.env` is read only in the config module and in process entry points
-  (`main.ts`, bootstrap, setup and migrate scripts, CLIs). Everything else reads configuration
-  through the config module. New variables go into its schema and into `.env.example`.
+- **[lint]** Only a repository touches the data. In the engine modules, `shared` and the Community
+  application, every file that is not a repository (a service, controller, listener, guard, or
+  anything else outside `database/`, `*repository.ts` and the Community database setup in
+  `community/database.ts` and `community/orm.ts`) may not build a query (`createQueryBuilder`),
+  take a repository from a handle (`getRepository`), run a raw query (`query`), call `find`, `save`,
+  `update`, `delete`, `transaction` or similar on a raw handle (`EntityManager`, `DataSource`,
+  `QueryRunner`, alone or in a union such as `EntityManager | undefined`), inject `DataSource`,
+  `Repository` or `EntityManager`, or build a `DataSource` in place. Every query lives in a
+  repository method with a name. A service that needs a new transaction and holds none injects the
+  shared `Transactions` helper. A transaction handle that a caller passes in (`manager: EntityManager`) may be handed on
+  to repository methods, and nothing more.
+- **[lint]** Outside a repository, a call of a method that the repository inherits from TypeORM's
+  `Repository` or from `TenantScopedRepository` (`save`, `update`, `delete`, `softDelete`, `find` and
+  the rest) is refused. Add a method with a name to the repository, one that says what the caller
+  wants, and call it. A repository is built by hand (`new XRepository(...)`) only in the module's
+  `standalone.ts` (and `community/standalone.ts`), which holds the `xxxOn(dataSource)` builders for
+  code outside the container. Elsewhere the container provides it.
+- **[lint]** `shared` holds a data handle in two named files only, `shared/advisory-lock.ts` (advisory
+  lock statements) and `shared/transactions.ts` (the `Transactions` helper a service injects to run
+  work in a transaction when it holds none). Another file needs its own entry in `REPOSITORY_FILES`
+  in `eslint.config.mjs`, with its reason.
+- **[lint]** `process.env` (and `Bun.env`, in any spelling: `process["env"]`, through `globalThis`,
+  destructured, `import { env } from "node:process"`, `import.meta.env`) is read only in the config module,
+  `apps/engine/src/shared/environment/`, in the process entry points (`community/main.ts`,
+  `community/setup.ts`, `community/trust-setup.ts`, `community/resource-pack-worker.ts` and
+  `dev-flow.ts`), and in the engine tests, which set the environment of the process under test.
+  Everything else calls an accessor of the config module. An accessor reads the variable when it
+  is called, keeps the default and checks the range of a number, so a bad value fails with a
+  message that names the variable. `shared` sits at the bottom of the layer order, so every module
+  can reach it. New variables get an accessor there and a line in `.env.example`. One variable has
+  one accessor, and no accessor hands out the whole environment.
 
 ## Studio rules
 

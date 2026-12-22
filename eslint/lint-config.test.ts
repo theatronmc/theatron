@@ -1,10 +1,12 @@
 // The lint config is code, so its rules are tested like code: one refused and one allowed case
 // per rule, linted through the same config `bun run lint` uses.
-import { describe, expect, test } from "bun:test";
+import { afterAll, describe, expect, test } from "bun:test";
 import { Glob } from "bun";
+import { readFileSync } from "node:fs";
 import path from "node:path";
 import { ESLint } from "eslint";
 import tseslint from "typescript-eslint";
+import { engineLayers } from "./engine-layers.mjs";
 import { studioGraph } from "./studio.mjs";
 
 const ROOT = path.resolve(import.meta.dir, "..");
@@ -21,6 +23,12 @@ function areaFile(pattern: string): string {
 const AREAS = {
   engine: areaFile("apps/engine/src/shared/**/*.ts"),
   engineTest: areaFile("apps/engine/test/*.ts"),
+  engineModule: areaFile("apps/engine/src/modules/tenancy/context/*.ts"),
+  engineService: path.join(ROOT, "apps/engine/src/modules/authoring/services/publish-capture.service.ts"),
+  engineRepository: areaFile("apps/engine/src/modules/identity/database/repositories/*.repository.ts"),
+  identityEntry: path.join(ROOT, "apps/engine/src/modules/identity/index.ts"),
+  tenancyEntry: path.join(ROOT, "apps/engine/src/modules/tenancy/index.ts"),
+  compositionRoot: path.join(ROOT, "apps/engine/src/registered-modules.ts"),
   studio: areaFile("apps/community-panel/studio/src/lib/*.ts"),
   studioApp: areaFile("apps/community-panel/studio/src/app/**/*.ts"),
   studioKernel: areaFile("apps/community-panel/studio/src/features/authoring-kernel/api/*.ts"),
@@ -191,6 +199,426 @@ describe("no-cycle", () => {
   });
 });
 
+describe("Engine: no parent-relative imports", () => {
+  const code = 'import { xactLock } from "../shared/advisory-lock.ts";\nexport const lock = xactLock;\n';
+  test("refuses ../ in the engine source and names the alias", async () => {
+    const [message] = await lint(code, AREAS.engine);
+    expect(message?.ruleId).toBe("no-restricted-imports");
+    expect(message?.message).toContain("`engine/` alias");
+  });
+  test("refuses ../ in the engine tests", async () => {
+    expect(await ruleIds(code, AREAS.engineTest)).toContain("no-restricted-imports");
+  });
+  test("allows the alias, a same-folder ./ import and a ./ import of a folder below", async () => {
+    const aliased =
+      'import { xactLock } from "engine/shared/advisory-lock.ts";\nimport { isPng } from "./image-formats.ts";\nimport { value } from "./environment/runtime.ts";\nexport const both = [xactLock, isPng, value];\n';
+    expect(await ruleIds(aliased, AREAS.engine)).not.toContain("no-restricted-imports");
+  });
+});
+
+describe("Engine: a port does not import its implementation", () => {
+  const port = path.join(ROOT, "apps/engine/src/modules/authoring/ports/deployment-records.ts");
+  test("refuses a repository import in a port, type-only too, and says to write the signatures", async () => {
+    const value =
+      'import { AssetRepository } from "engine/modules/authoring/database/repositories/asset.repository.ts";\nexport type A = AssetRepository;\n';
+    const type =
+      'import type { AssetRepository } from "engine/modules/authoring/database/repositories/asset.repository.ts";\nexport type A = AssetRepository;\n';
+    for (const code of [value, type]) {
+      const [message] = (await lint(code, port)).filter((found) => found.ruleId === "no-restricted-imports");
+      expect(message?.message).toContain("method signatures");
+    }
+  });
+  test("allows an entity in a port, and a repository import outside ports", async () => {
+    const entity =
+      'import type { Asset } from "engine/modules/authoring/database/entities/asset.entity.ts";\nexport type A = Asset;\n';
+    const repository =
+      'import type { AssetRepository } from "engine/modules/authoring/database/repositories/asset.repository.ts";\nexport type A = AssetRepository;\n';
+    expect(await ruleIds(entity, port)).not.toContain("no-restricted-imports");
+    expect(await ruleIds(repository, AREAS.engineService)).not.toContain("no-restricted-imports");
+  });
+});
+
+describe("Engine: public entry", () => {
+  const deep =
+    'import { AuthService } from "engine/modules/identity/services/auth.service.ts";\nexport const service = AuthService;\n';
+  const entryRule = "theatron/engine-public-entry";
+  test("refuses a deep import into another module and names the public entry", async () => {
+    const [message] = await lint(deep, AREAS.engineModule);
+    expect(message?.ruleId).toBe(entryRule);
+    expect(message?.message).toContain("`engine/modules/identity`");
+    expect(message?.message).toContain("modules/identity/index.ts");
+  });
+  test("refuses a deep import from community code and from re-exports", async () => {
+    expect(await ruleIds(deep, AREAS.engine)).toContain(entryRule);
+    const reexport = 'export { AuthService } from "engine/modules/identity/services/auth.service.ts";\n';
+    expect(await ruleIds(reexport, AREAS.engineModule)).toContain(entryRule);
+  });
+  test("resolves a ./ import to its module, and only the bootstrap may reach in", async () => {
+    const code =
+      'import { AuthService } from "./modules/identity/services/auth.service.ts";\nexport const s = AuthService;\n';
+    expect(await ruleIds(code, path.join(ROOT, "apps/engine/src/bootstrap.ts"))).not.toContain(entryRule);
+    expect(await ruleIds(code, path.join(ROOT, "apps/engine/src/start-resource-pack-worker.ts"))).toContain(entryRule);
+  });
+  test("allows the public entry of another module, with or without index.ts", async () => {
+    const entry = 'import { AuthService } from "engine/modules/identity";\nexport const service = AuthService;\n';
+    const file =
+      'import { AuthService } from "engine/modules/identity/index.ts";\nexport const service = AuthService;\n';
+    expect(await ruleIds(entry, AREAS.engineModule)).not.toContain(entryRule);
+    expect(await ruleIds(file, AREAS.engineTest)).not.toContain(entryRule);
+  });
+  test("allows a deep import inside the same module", async () => {
+    const code =
+      'import { TenantRole } from "engine/modules/tenancy/database/enums/tenant-role.enum.ts";\nexport const role = TenantRole;\n';
+    expect(await ruleIds(code, AREAS.engineModule)).not.toContain(entryRule);
+  });
+  test("allows the composition root to import a module's files", async () => {
+    expect(await ruleIds(deep, AREAS.compositionRoot)).not.toContain(entryRule);
+  });
+  test("allows an engine test to import a module's files", async () => {
+    expect(await ruleIds(deep, AREAS.engineTest)).not.toContain(entryRule);
+    const unit = path.join(ROOT, "apps/engine/src/modules/core/services/checkout-provider-pins.test.ts");
+    expect(await ruleIds(deep, unit)).not.toContain(entryRule);
+  });
+});
+
+describe("engine: a public entry exports no repository", () => {
+  const rule = "theatron/engine-public-entry-no-repository";
+  // Typed linting keeps the last text it was given for a file. The entries stand in for other texts
+  // here, and the cases that import through them need the real files back.
+  afterAll(async () => {
+    for (const entry of [AREAS.identityEntry, AREAS.tenancyEntry]) {
+      await lint(readFileSync(entry, "utf8"), entry);
+    }
+  });
+  const repository =
+    'export { UserRepository } from "engine/modules/identity/database/repositories/user.repository.ts";\n';
+  test("refuses a re-export of a repository and names the port to expose instead", async () => {
+    const [message] = (await lint(repository, AREAS.identityEntry)).filter((m) => m.ruleId === rule);
+    expect(message?.message).toContain("`UserRepository`");
+    expect(message?.message).toContain("port");
+  });
+  test("refuses a type-only re-export and a star re-export of a repository", async () => {
+    const type =
+      'export type { UserRepository } from "engine/modules/identity/database/repositories/user.repository.ts";\n';
+    const star = 'export * from "engine/modules/identity/database/repositories/user.repository.ts";\n';
+    expect(await ruleIds(type, AREAS.identityEntry)).toContain(rule);
+    expect(await ruleIds(star, AREAS.identityEntry)).toContain(rule);
+  });
+  test("refuses a repository file outside database/repositories, and an import that is exported later", async () => {
+    const named = 'export { ReportRepository } from "engine/modules/identity/services/report.repository.ts";\n';
+    const later =
+      'import { UserRepository } from "engine/modules/identity/database/repositories/user.repository.ts";\nexport { UserRepository };\n';
+    expect(await ruleIds(named, AREAS.identityEntry)).toContain(rule);
+    expect(await ruleIds(later, AREAS.identityEntry)).toContain(rule);
+  });
+  test("allows a service, a port and the tenant seam base class", async () => {
+    const service = 'export { UserService } from "engine/modules/identity/services/user.service.ts";\n';
+    const port = 'export { SupportMode } from "engine/modules/identity/ports/support-mode.ts";\n';
+    const base =
+      'export { TenantScopedRepository } from "engine/modules/tenancy/context/tenant-scoped-repository.ts";\n';
+    expect(await ruleIds(service, AREAS.identityEntry)).not.toContain(rule);
+    expect(await ruleIds(port, AREAS.identityEntry)).not.toContain(rule);
+    expect(await ruleIds(base, AREAS.tenancyEntry)).not.toContain(rule);
+  });
+  test("refuses another repository base class beside the tenant seam", async () => {
+    const other =
+      'export { PagedRepository } from "engine/modules/tenancy/context/paged-repository.ts";\nexport { Other } from "engine/modules/tenancy/context/other-repository.ts";\n';
+    expect((await lint(other, AREAS.tenancyEntry)).filter((m) => m.ruleId === rule)).toHaveLength(2);
+    const declared = "export class OtherRepository {}\n";
+    expect(await ruleIds(declared, AREAS.tenancyEntry)).toContain(rule);
+  });
+  test("leaves a file that is not a public entry alone", async () => {
+    expect(await ruleIds(repository, AREAS.engineModule)).not.toContain(rule);
+  });
+});
+
+describe("engine: no raw data access outside a repository", () => {
+  const rule = "theatron/engine-no-raw-data-access";
+  const raw = async (code: string, file = AREAS.engineService) =>
+    (await lint(code, file)).filter((message) => message.ruleId === rule);
+  const typeorm = 'import type { DataSource, EntityManager, Repository } from "typeorm";\n';
+  test("refuses an injected data source, repository or manager, and names the repository", async () => {
+    const source = `${typeorm}export class A {\n  constructor(private readonly data: DataSource) {}\n}\n`;
+    const [message] = await raw(source);
+    expect(message?.message).toContain("Injecting `DataSource`");
+    expect(message?.message).toContain("repository method");
+    expect(message?.message).toContain("CODING_STANDARDS.md, section Backend rules");
+    const repository = `${typeorm}export class B {\n  constructor(private readonly rows: Repository<object>) {}\n}\n`;
+    const manager = `${typeorm}export class C {\n  constructor(manager: EntityManager) {}\n}\n`;
+    expect(await raw(repository)).toHaveLength(1);
+    expect(await raw(manager)).toHaveLength(1);
+  });
+  test("refuses an injection decorator and a data source built in place", async () => {
+    const decorated =
+      'import { InjectRepository } from "@nestjs/typeorm";\nexport class A {\n  @InjectRepository(Object) private readonly rows: unknown;\n}\n';
+    const built =
+      'import { DataSource } from "typeorm";\nexport const open = () => new DataSource({ type: "postgres" });\n';
+    expect(await raw(decorated)).toHaveLength(1);
+    expect(await raw(built)).toHaveLength(1);
+  });
+  test("refuses a query builder, a repository taken from a manager and a raw query", async () => {
+    const builder =
+      "export const q = (rows: { createQueryBuilder(a: string): unknown }) => rows.createQueryBuilder('a');\n";
+    const taken = `${typeorm}export const q = (manager: EntityManager) => manager.getRepository(Object);\n`;
+    const query = `${typeorm}export const q = (manager: EntityManager) => manager.query("SELECT 1");\n`;
+    expect(await raw(builder)).toHaveLength(1);
+    expect(await raw(taken)).toHaveLength(1);
+    expect(await raw(query)).toHaveLength(1);
+  });
+  test("refuses a find, a save and a transaction on a raw handle", async () => {
+    const find = `${typeorm}export const q = (manager: EntityManager) => manager.find(Object);\n`;
+    const save = `${typeorm}export const q = (manager: EntityManager) => manager.save({});\n`;
+    const transaction = `${typeorm}export const q = (data: DataSource) => data.transaction(async () => 1);\n`;
+    expect(await raw(find)).toHaveLength(1);
+    expect(await raw(save)).toHaveLength(1);
+    expect(await raw(transaction)).toHaveLength(1);
+  });
+  test("allows a manager passed on to a repository, and a find on something else", async () => {
+    const passed = `${typeorm}export const q = (manager: EntityManager, repo: { read(m: EntityManager): unknown }) => repo.read(manager);\n`;
+    const other = "export const q = (items: string[]) => items.find((item) => item === 'a');\n";
+    expect(await raw(passed)).toEqual([]);
+    expect(await raw(other)).toEqual([]);
+  });
+  test("refuses a query on a handle that may be undefined or one of several types", async () => {
+    const optional = `${typeorm}export const q = (manager?: EntityManager) => manager?.find(Object);\n`;
+    const orUndefined = `${typeorm}export const q = (manager: EntityManager | undefined) => manager!.save({});\n`;
+    const union = `${typeorm}export const q = (handle: EntityManager | Repository<object>) => handle.delete({});\n`;
+    expect(await raw(optional)).toHaveLength(1);
+    expect(await raw(orUndefined)).toHaveLength(1);
+    expect(await raw(union)).toHaveLength(1);
+  });
+  test("refuses building a repository by hand, and names the builder", async () => {
+    const code =
+      'import { UserRepository } from "engine/modules/identity/database/repositories/user.repository.ts";\nexport const make = (source: never) => new UserRepository(source);\n';
+    const [message] = await raw(code);
+    expect(message?.message).toContain("`new UserRepository(...)`");
+    expect(message?.message).toContain("standalone.ts");
+    expect(await raw(code, path.join(ROOT, "apps/engine/src/community/application.ts"))).toHaveLength(1);
+  });
+  test("allows building a repository in a module's standalone.ts", async () => {
+    const code =
+      'import { UserRepository } from "engine/modules/identity/database/repositories/user.repository.ts";\nexport const make = (source: never) => new UserRepository(source);\n';
+    const builders = [
+      "apps/engine/src/modules/identity/standalone.ts",
+      "apps/engine/src/modules/core/standalone.ts",
+      "apps/engine/src/community/standalone.ts",
+    ];
+    for (const file of builders) expect(await raw(code, path.join(ROOT, file)), file).toEqual([]);
+  });
+  test("refuses a generic method that a repository inherits, and asks for a named one", async () => {
+    const tools =
+      'import type { ToolRepository } from "engine/modules/core/database/repositories/tool.repository.ts";\n';
+    const scoped =
+      'import type { ServerToolRepository } from "engine/modules/core/database/repositories/server-tool.repository.ts";\n';
+    const inherited = `${tools}export const q = (rows: ToolRepository) => rows.save({});\n`;
+    const [message] = await raw(inherited);
+    expect(message?.message).toContain("`save()`");
+    expect(message?.message).toContain("method with a name");
+    const seam = `${scoped}export const q = (rows: ServerToolRepository) => rows.delete({ id: "a" });\n`;
+    const update = `${scoped}export const q = (rows: ServerToolRepository) => rows.update({ id: "a" }, {});\n`;
+    const optional = `${scoped}export const q = (rows?: ServerToolRepository) => rows?.softDelete({ id: "a" });\n`;
+    expect(await raw(seam)).toHaveLength(1);
+    expect(await raw(update)).toHaveLength(1);
+    expect(await raw(optional)).toHaveLength(1);
+  });
+  test("allows a named method of a repository and a reader the base class gives", async () => {
+    const scoped =
+      'import type { ServerToolRepository } from "engine/modules/core/database/repositories/server-tool.repository.ts";\n';
+    const named = `${scoped}export const q = (rows: ServerToolRepository) => rows.findByServer("a");\n`;
+    const grant = `${scoped}export const q = (rows: ServerToolRepository) => rows.revokeGrant("a");\n`;
+    expect(await raw(named)).toEqual([]);
+    expect(await raw(grant)).toEqual([]);
+  });
+  test("applies to the shared folder, except its named infrastructure files", async () => {
+    const query = `${typeorm}export const q = (manager: EntityManager) => manager.query("SELECT 1");\n`;
+    const shared = path.join(ROOT, "apps/engine/src/shared/image-formats.ts");
+    expect(await raw(query, shared)).toHaveLength(1);
+    expect(await raw(query, path.join(ROOT, "apps/engine/src/shared/advisory-lock.ts"))).toEqual([]);
+    expect(await raw(query, path.join(ROOT, "apps/engine/src/shared/transactions.ts"))).toEqual([]);
+  });
+  test("allows a repository to do all of it", async () => {
+    const query = `${typeorm}export const q = (manager: EntityManager) => manager.query("SELECT 1");\n`;
+    const builder =
+      "export const q = (rows: { createQueryBuilder(a: string): unknown }) => rows.createQueryBuilder('a');\n";
+    expect(await raw(query, AREAS.engineRepository)).toEqual([]);
+    expect(await raw(builder, AREAS.engineRepository)).toEqual([]);
+  });
+});
+
+describe("engine: process.env", () => {
+  const rule = "no-restricted-syntax";
+  const read = async (code: string, file: string) =>
+    (await lint(code, file)).filter((message) => message.ruleId === rule);
+  const code = "export const level = process.env.LOG_LEVEL;\n";
+  test("refuses process.env in a module and names the config module", async () => {
+    const [message] = await read(code, AREAS.engineService);
+    expect(message?.message).toContain("`apps/engine/src/shared/environment/`");
+    expect(message?.message).toContain("CODING_STANDARDS.md, section Backend rules");
+  });
+  test("refuses process.env in the application and in shared, and a destructured env", async () => {
+    const destructured = "const { env } = process;\nexport const level = env.LOG_LEVEL;\n";
+    const bun = "export const level = Bun.env.LOG_LEVEL;\n";
+    expect(await read(code, path.join(ROOT, "apps/engine/src/community/application.ts"))).toHaveLength(1);
+    expect(await read(code, AREAS.engine)).toHaveLength(1);
+    expect(await read(destructured, AREAS.engineService)).toHaveLength(1);
+    expect(await read(bun, AREAS.engineService)).toHaveLength(1);
+  });
+  test("refuses the bracket form, globalThis and global, and an import of env", async () => {
+    const forms = [
+      'export const level = process["env"].LOG_LEVEL;\n',
+      "export const level = globalThis.process.env.LOG_LEVEL;\n",
+      'export const level = globalThis.process["env"].LOG_LEVEL;\n',
+      'export const level = globalThis["process"].env.LOG_LEVEL;\n',
+      "export const level = global.process.env.LOG_LEVEL;\n",
+      'export const level = Bun["env"].LOG_LEVEL;\n',
+      "export const level = globalThis.Bun.env.LOG_LEVEL;\n",
+      "export const level = process?.env.LOG_LEVEL;\n",
+      'import { env } from "node:process";\nexport const level = env.LOG_LEVEL;\n',
+      'import { env as environment } from "process";\nexport const level = environment.LOG_LEVEL;\n',
+      'import * as proc from "node:process";\nexport const level = proc.env.LOG_LEVEL;\n',
+      'import proc from "node:process";\nexport const level = proc.env.LOG_LEVEL;\n',
+      "export const level = import.meta.env.LOG_LEVEL;\n",
+      'export const level = import.meta["env"].LOG_LEVEL;\n',
+    ];
+    for (const form of forms) expect(await read(form, AREAS.engineService), form).not.toHaveLength(0);
+  });
+  test("refuses every way of destructuring env", async () => {
+    const forms = [
+      'const { "env": values } = process;\nexport const level = values.LOG_LEVEL;\n',
+      "const { env } = globalThis.process;\nexport const level = env.LOG_LEVEL;\n",
+      "const { process: { env } } = globalThis;\nexport const level = env.LOG_LEVEL;\n",
+      "let env: Record<string, string | undefined>;\n({ env } = process);\nexport const level = env.LOG_LEVEL;\n",
+      "const { env } = Bun;\nexport const level = env.LOG_LEVEL;\n",
+    ];
+    for (const form of forms) expect(await read(form, AREAS.engineService), form).not.toHaveLength(0);
+  });
+  test("allows a default import of node:process that is only called", async () => {
+    const code = 'import process from "node:process";\nexport const id = process.pid;\n';
+    expect(await read(code, AREAS.engineService)).toEqual([]);
+  });
+  test("allows process.env in the config module, in a process entry point and in a test", async () => {
+    const config = path.join(ROOT, "apps/engine/src/shared/environment/runtime.ts");
+    const main = path.join(ROOT, "apps/engine/src/community/main.ts");
+    expect(await read(code, config)).toEqual([]);
+    expect(await read(code, main)).toEqual([]);
+    expect(await read(code, CLI_ENTRY)).toEqual([]);
+    expect(await read(code, AREAS.engineTest)).toEqual([]);
+  });
+  test("allows reading a setting through the config module", async () => {
+    const through =
+      'import { logLevel } from "engine/shared/environment/runtime.ts";\nexport const level = logLevel();\n';
+    expect(await read(through, AREAS.engineService)).toEqual([]);
+  });
+});
+
+describe("engine: layer order", () => {
+  const rule = "boundaries/dependencies";
+  const layered = async (code: string, file: string) =>
+    (await lint(code, file)).filter((message) => message.ruleId === rule);
+  const upward = 'import { CoreModule } from "engine/modules/core";\nexport const m = CoreModule;\n';
+  test("refuses an import of a higher layer and names the way out", async () => {
+    const [message] = await layered(upward, AREAS.engineModule);
+    expect(message?.message).toContain("tenancy code");
+    expect(message?.message).toContain("core code");
+    expect(message?.message).toContain("port");
+    expect(message?.message).toContain("event");
+    expect(message?.message).toContain("ARCHITECTURE.md, section Engine layering");
+  });
+  test("refuses a re-export, a type import and a relative path into a higher layer", async () => {
+    const reexport = 'export { CoreModule } from "engine/modules/core";\n';
+    const type = 'import type { CoreModule } from "engine/modules/core";\nexport type M = typeof CoreModule;\n';
+    const relative = 'import { CoreModule } from "../../core/index.ts";\nexport const m = CoreModule;\n';
+    expect(await layered(reexport, AREAS.engineModule)).toHaveLength(1);
+    expect(await layered(type, AREAS.engineModule)).toHaveLength(1);
+    expect(await layered(relative, AREAS.engineModule)).toHaveLength(1);
+  });
+  test("refuses shared importing a module", async () => {
+    const [message] = await layered(
+      'import { IdentityModule } from "engine/modules/identity";\nexport const m = IdentityModule;\n',
+      AREAS.engine,
+    );
+    expect(message?.message).toContain("shared code");
+    expect(message?.message).toContain("bootstrap.ts");
+  });
+  test("refuses two peers importing each other", async () => {
+    const peer = 'import { StoreModule } from "engine/modules/store";\nexport const m = StoreModule;\n';
+    const file = path.join(ROOT, "apps/engine/src/modules/extension/extension.module.ts");
+    expect(await layered(peer, file)).toHaveLength(1);
+  });
+  test("allows a lower layer, shared and the module's own files", async () => {
+    const lower = 'import { IdentityModule } from "engine/modules/identity";\nexport const m = IdentityModule;\n';
+    const shared =
+      'import { isUniqueViolation } from "engine/shared/pg-errors.ts";\nexport const check = isUniqueViolation;\n';
+    const own =
+      'import { TenantRole } from "engine/modules/tenancy/database/enums/tenant-role.enum.ts";\nexport const role = TenantRole;\n';
+    expect(await layered(lower, AREAS.engineModule)).toEqual([]);
+    expect(await layered(shared, AREAS.engineModule)).toEqual([]);
+    expect(await layered(shared, AREAS.engine)).toEqual([]);
+    expect(await layered(own, AREAS.engineModule)).toEqual([]);
+  });
+  test("allows the application layer and the composition root to import any module", async () => {
+    expect(await layered(upward, AREAS.compositionRoot)).toEqual([]);
+    expect(await layered(upward, CLI_ENTRY)).toEqual([]);
+  });
+  test("refuses a module importing the application layer", async () => {
+    const code =
+      'import { CommunityApplication } from "engine/community/application.ts";\nexport const a = CommunityApplication;\n';
+    expect(await layered(code, AREAS.engineModule)).toHaveLength(1);
+  });
+});
+
+describe("engine: every source folder has a layer", () => {
+  // The cases name folders that do not exist, so they run without type information.
+  const layers = new ESLint({
+    cwd: ROOT,
+    overrideConfigFile: true,
+    overrideConfig: [
+      { files: ["apps/engine/src/**/*.ts"], languageOptions: { parser: tseslint.parser } },
+      engineLayers(),
+    ],
+  });
+  const unknown = async (code: string, file: string, rule: string) => {
+    const [result] = await layers.lintText(code, { filePath: path.join(ROOT, file) });
+    return (result?.messages ?? []).filter((message) => message.ruleId === rule);
+  };
+  const code = "export const a = 1;\n";
+  test("refuses a file in a module folder that is not in the layer order", async () => {
+    expect(
+      await unknown(code, "apps/engine/src/modules/unlisted/unlisted.ts", "boundaries/no-unknown-files"),
+    ).toHaveLength(1);
+  });
+  test("refuses a file in a new folder beside modules and community", async () => {
+    expect(await unknown(code, "apps/engine/src/extras/helper.ts", "boundaries/no-unknown-files")).toHaveLength(1);
+  });
+  test("refuses an import of a file in a folder that is not in the layer order", async () => {
+    // The same config with `core` left out of the elements, as if its folder had no layer.
+    const config = engineLayers();
+    const elements = config.settings["boundaries/elements"].filter((element) => element.type !== "core");
+    const without = new ESLint({
+      cwd: ROOT,
+      overrideConfigFile: true,
+      overrideConfig: [
+        { files: ["apps/engine/src/**/*.ts"], languageOptions: { parser: tseslint.parser } },
+        { ...config, settings: { ...config.settings, "boundaries/elements": elements } },
+      ],
+    });
+    const importing = 'import { value } from "engine/modules/core/index.ts";\nexport const copy = value;\n';
+    const filePath = path.join(ROOT, "apps/engine/src/modules/s3/s3.module.ts");
+    const [result] = await without.lintText(importing, { filePath });
+    expect(result?.messages.filter((message) => message.ruleId === "boundaries/no-unknown")).toHaveLength(1);
+  });
+  test("allows a file in each mapped place", async () => {
+    for (const file of [
+      "apps/engine/src/shared/helper.ts",
+      "apps/engine/src/modules/core/helper.ts",
+      "apps/engine/src/community/helper.ts",
+      "apps/engine/src/bootstrap.ts",
+    ]) {
+      expect(await unknown(code, file, "boundaries/no-unknown-files"), file).toEqual([]);
+    }
+  });
+});
+
 describe("Studio: no-cycle", () => {
   // `population-page-hooks.ts` imports `get-npc-page-summaries.ts` through the `@/` alias, so a
   // runtime import back from it closes a cycle. The text under test stands in for the api file.
@@ -220,9 +648,9 @@ describe("Studio: no parent-relative imports", () => {
     expect(message?.ruleId).toBe("no-restricted-imports");
     expect(message?.message).toContain("`@/` alias");
   });
-  test("allows the alias and a same-folder ./ import", async () => {
+  test("allows the alias, a same-folder ./ import and a ./ import of a folder below", async () => {
     const code =
-      'import { queryKeys } from "@/lib/query-keys";\nimport { studioKeys } from "./sibling";\nexport const keys = [queryKeys, studioKeys];\n';
+      'import { queryKeys } from "@/lib/query-keys";\nimport { studioKeys } from "./sibling";\nimport { below } from "./below/file";\nexport const keys = [queryKeys, studioKeys, below];\n';
     expect(await ruleIds(code, AREAS.studioWorld)).not.toContain("no-restricted-imports");
   });
 });

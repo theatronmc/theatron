@@ -31,9 +31,10 @@ export function areasOf(root: string): Area[] {
 }
 
 export function engineModuleOf(pathInsideEngineSrc: string): string | null {
-  const [first] = pathInsideEngineSrc.split("/");
-  if (first === undefined) return null;
-  if (first.endsWith("_MODULE") || first === "shared" || first === "community") return first;
+  const [first, second, third] = pathInsideEngineSrc.split("/");
+  if (first === "modules")
+    return second !== undefined && (third !== undefined || !second.includes(".")) ? second : null;
+  if (first === "shared" || first === "community") return first;
   return null;
 }
 

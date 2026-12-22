@@ -6,7 +6,7 @@ import {
   verifyDeploymentSigningCertificate,
   type DeploymentSigningCertificate,
 } from "@apeyron-engineering/shared-types";
-import type { DeploymentTrust } from "../GATEWAY_MODULE/ports/deployment-trust.ts";
+import type { DeploymentTrust } from "engine/modules/gateway";
 
 export function fingerprint(key: KeyObject) {
   return createHash("sha256")

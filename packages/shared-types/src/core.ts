@@ -1,5 +1,5 @@
 /**
- * The CORE_MODULE contract — the shapes the engine's `api/tenants/*` routes answer with,
+ * The `modules/core` contract — the shapes the engine's `api/tenants/*` routes answer with,
  * and the request bodies they accept.
  *
  * TYPES ONLY, and hand-written on purpose. The engine's entities are TypeORM classes with
@@ -7,7 +7,7 @@
  * ORM in with them. These mirror the JSON that actually crosses the wire — if a field is
  * stripped on the way out (see legacy `licenseKey`), it is optional here.
  *
- * Keep in sync with `apps/engine/src/CORE_MODULE/`.
+ * Keep in sync with `apps/engine/src/modules/core/`.
  */
 
 import type {
@@ -19,7 +19,7 @@ import type {
 } from "./server-rules";
 import type { ContentDefinitionDocument } from "./content-definition-v2";
 
-// ---- enums (mirror apps/engine/src/CORE_MODULE/database/enums) --------------
+// ---- enums (mirror apps/engine/src/modules/core/database/enums) --------------
 
 export enum ServerType {
   PRIVATE = "PRIVATE",

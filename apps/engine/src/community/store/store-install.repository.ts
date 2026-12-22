@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { DataSource, type EntityManager } from "typeorm";
 import type { StoreInstallFailure } from "@apeyron-engineering/store-contract";
-import { TenantContextService } from "../../TENANCY_MODULE/context/tenant-context.service.ts";
+import { TenantContextService } from "engine/modules/tenancy";
 
 /** One product version's receipt: what was installed, or why the last attempt installed nothing. */
 export type StoreInstallReceipt = {

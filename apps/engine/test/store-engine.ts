@@ -2,9 +2,8 @@ import { expect } from "bun:test";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DataSource } from "typeorm";
 import { owner, withCommunity } from "./community.ts";
-import { HttpStoreClient } from "../src/STORE_MODULE/http-store-client.ts";
-import { HttpStoreSource } from "../src/STORE_MODULE/http-store-source.ts";
-import { S3Service } from "../src/S3_MODULE/services/s3.service.ts";
+import { HttpStoreClient, HttpStoreSource } from "engine/modules/store";
+import { S3Service } from "engine/modules/s3";
 import { stubLinkStore } from "./store-stub.ts";
 
 /** A Community engine bound to a stub store, as the store install and lifecycle tests drive it. */

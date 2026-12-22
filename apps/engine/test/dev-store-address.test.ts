@@ -1,5 +1,5 @@
 import { expect, test } from "bun:test";
-import { defaultStoreUrl, storeAddress } from "../../../scripts/dev-store.ts";
+import { defaultStoreUrl, storeAddress } from "repo/scripts/dev-store.ts";
 
 test("development uses the Theatron store when the host sets nothing", () => {
   expect(defaultStoreUrl).toBe("https://engine.theatronmc.com");

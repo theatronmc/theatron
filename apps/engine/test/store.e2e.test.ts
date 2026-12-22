@@ -3,8 +3,7 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { StoreShelfQuery } from "@apeyron-engineering/store-contract";
 import { DataSource } from "typeorm";
 import { owner, withCommunity } from "./community.ts";
-import type { StoreSource } from "../src/STORE_MODULE/ports/store-source.ts";
-import { HttpStoreSource } from "../src/STORE_MODULE/http-store-source.ts";
+import { HttpStoreSource, type StoreSource } from "engine/modules/store";
 import { stubStoreServer, sword } from "./store-stub.ts";
 
 const panel = "https://panel.example.test";

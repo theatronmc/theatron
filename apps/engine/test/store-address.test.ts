@@ -3,7 +3,7 @@ import { generateKeyPairSync } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { communityEnvironment } from "../src/community/environment.ts";
+import { communityEnvironment } from "engine/community/environment.ts";
 
 let dir: string;
 let base: NodeJS.ProcessEnv;

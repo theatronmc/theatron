@@ -2,11 +2,10 @@ import { expect, test } from "bun:test";
 import { DataSource } from "typeorm";
 import { UnprocessableEntityException } from "@nestjs/common";
 import type { PublicationState, PublishCaptureCandidate } from "@apeyron-engineering/shared-types";
-import { catalogChanged } from "../src/AUTHORING_MODULE/domain/catalog-locks.ts";
-import { LocalCatalogAccess } from "../src/COMMUNITY_POLICY_MODULE/local-catalog-access.ts";
-import { TenantContextService } from "../src/TENANCY_MODULE/context/tenant-context.service.ts";
-import { CatalogUnlockService } from "../src/AUTHORING_MODULE/services/catalog-unlock.service.ts";
-import { publicationCatalog } from "../src/AUTHORING_MODULE/services/runtime-compilation/catalog-unlocks.ts";
+import { catalogChanged, CatalogUnlockService } from "engine/modules/authoring";
+import { publicationCatalog } from "engine/modules/authoring/services/runtime-compilation/catalog-unlocks.ts";
+import { LocalCatalogAccess } from "engine/modules/community-policy/local-catalog-access.ts";
+import { TenantContextService } from "engine/modules/tenancy";
 
 function capture(): PublishCaptureCandidate {
   const item = { kind: "item" as const, label: "Lantern", schemaVersion: 2, body: {} };

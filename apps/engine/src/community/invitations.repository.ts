@@ -1,8 +1,7 @@
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import { DataSource, type EntityManager } from "typeorm";
-import { User } from "../IDENTITY_MODULE/database/entities/user.entity.ts";
-import { UserRepository } from "../IDENTITY_MODULE/database/repositories/user.repository.ts";
-import { PendingMember } from "../TENANCY_MODULE/ports/pending-member.ts";
+import { User, UserService } from "engine/modules/identity";
+import { PendingMember } from "engine/modules/tenancy";
 
 export interface Invitation {
   tenantId: string;
@@ -14,11 +13,11 @@ export interface Invitation {
 export class InvitationsRepository implements PendingMember {
   constructor(
     private readonly db: DataSource,
-    private readonly users: UserRepository,
+    private readonly users: UserService,
   ) {}
 
   async create(input: { email: string; name: string }, manager: EntityManager) {
-    const user = await this.users.createUser(
+    const user = await this.users.create(
       {
         ...input,
         passwordHash: null,

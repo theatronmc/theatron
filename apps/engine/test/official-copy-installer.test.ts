@@ -1,10 +1,6 @@
 import { expect, test } from "bun:test";
-import type {
-  ItemProductCopyService,
-  OfficialItemCopy,
-} from "../src/AUTHORING_MODULE/services/item-product-copy.service.ts";
-import { OfficialCopyInstaller } from "../src/AUTHORING_MODULE/services/official-copy-installer.ts";
-import type { S3Service } from "../src/S3_MODULE/services/s3.service.ts";
+import { type ItemProductCopyService, OfficialCopyInstaller, type OfficialItemCopy } from "engine/modules/authoring";
+import type { S3Service } from "engine/modules/s3";
 
 /** Object storage in memory, failing an upload when told to. */
 function storage(failOn?: string) {

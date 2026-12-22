@@ -2,10 +2,10 @@ import { expect, spyOn, test } from "bun:test";
 import { generateKeyPairSync } from "node:crypto";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DataSource } from "typeorm";
-import { S3Service } from "../src/S3_MODULE/services/s3.service.ts";
-import { StoreClient, StoreDeliveryRefusal } from "../src/STORE_MODULE/ports/store-client.ts";
-import { StoreInstallRepository } from "../src/community/store/store-install.repository.ts";
-import { StoreItemVersionRepository } from "../src/community/store/store-item-version.repository.ts";
+import { S3Service } from "engine/modules/s3";
+import { StoreClient, StoreDeliveryRefusal } from "engine/modules/store";
+import { StoreInstallRepository } from "engine/community/store/store-install.repository.ts";
+import { StoreItemVersionRepository } from "engine/community/store/store-item-version.repository.ts";
 import { stubItem, type StubItem } from "./store-stub.ts";
 import { linked, withStore, type Store } from "./store-engine.ts";
 

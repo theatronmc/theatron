@@ -6,7 +6,7 @@ import {
   libraryOf,
   refundsOf,
   toInstall,
-} from "../src/community/store/store-library.ts";
+} from "engine/community/store/store-library.ts";
 
 const at = new Date("2026-01-01T00:00:00.000Z");
 const entitlement = (id: string, productId: string, extra: Partial<Entitlement> = {}): Entitlement => ({
