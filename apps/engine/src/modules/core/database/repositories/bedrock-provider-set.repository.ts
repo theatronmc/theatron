@@ -10,13 +10,6 @@ import type {
   NewBedrockCandidate,
 } from "engine/modules/core/ports/bedrock-provider-sets.ts";
 
-/**
- * The Bedrock Provider Sets (ADR-0147 §2). Platform catalog, no tenant. It wraps TypeORM's
- * repository instead of extending it: a Set is append-only except for `state`, `promoted_at`,
- * `promotion_rule`, `blocked_reason` and `pinned`, and the named transitions below are the only
- * writes a caller can reach. Every transition locks the rows it reads, so two callers (a sync pass,
- * a rollback, an owner's click) serialize on the lane and each sees the other's result.
- */
 @Injectable()
 export class BedrockProviderSetRepository implements BedrockProviderSets {
   private readonly repo: Repository<BedrockProviderSet>;
@@ -37,10 +30,6 @@ export class BedrockProviderSetRepository implements BedrockProviderSets {
     return this.repo.findOne({ where: { lane, state: "certified" } });
   }
 
-  /**
-   * The Set each lane serves (ADR-0147 §3, §5): its pinned Set when the lane is pinned, else its
-   * certified Set. A blocked Set is never served, pinned or not.
-   */
   async servedForLanes(lanes: string[]): Promise<Map<string, BedrockProviderSet>> {
     if (lanes.length === 0) return new Map();
     const rows = await this.repo.find({
@@ -56,10 +45,6 @@ export class BedrockProviderSetRepository implements BedrockProviderSets {
     return served;
   }
 
-  /**
-   * The Set this server last reported running on `lane`, unless it has been blocked since: what a
-   * server keeps while its lane has nothing to serve (ADR-0147 §3).
-   */
   async lastRunningFor(serverId: string, lane: string): Promise<BedrockProviderSet | null> {
     const rows = await this.dataSource.query<Array<{ id: string }>>(
       `SELECT s."id" FROM "bedrock_set_observations" o
@@ -74,7 +59,6 @@ export class BedrockProviderSetRepository implements BedrockProviderSets {
     return set && set.state !== "blocked" ? set : null;
   }
 
-  /** The lane's newest Set in any state: what a lane without a certified Set is waiting on. */
   latestForLane(lane: string): Promise<BedrockProviderSet | null> {
     return this.repo.findOne({ where: { lane }, order: { seq: "DESC" } });
   }
@@ -96,11 +80,6 @@ export class BedrockProviderSetRepository implements BedrockProviderSets {
     });
   }
 
-  /**
-   * Records `candidate` as the lane's next Set, or returns the row already recorded for the same
-   * members. `seq` is taken in the same statement; `ON CONFLICT DO NOTHING` covers both the member
-   * index and a `seq` taken concurrently, and the re-read returns whichever row won.
-   */
   async recordCandidate(candidate: NewBedrockCandidate): Promise<BedrockProviderSet> {
     const existing = await this.findByMembers(candidate);
     if (existing) return existing;
@@ -132,12 +111,6 @@ export class BedrockProviderSetRepository implements BedrockProviderSets {
     return recorded;
   }
 
-  /**
-   * Makes `candidateId` the lane's certified Set and supersedes the previous one, in one
-   * transaction (the partial unique index would refuse two certified rows). Returns `null` when the
-   * candidate is no longer a `candidate` — another pass certified it first — so the caller emits
-   * nothing twice.
-   */
   async certify(candidateId: string, rule: BedrockPromotionRule): Promise<BedrockCertification | null> {
     return this.dataSource.transaction(async (manager) => {
       const candidate = await this.lock(manager, candidateId);
@@ -146,12 +119,6 @@ export class BedrockProviderSetRepository implements BedrockProviderSets {
     });
   }
 
-  /**
-   * Blocks a Set. When it was the lane's certified Set, the newest superseded Set before it is
-   * certified again under `rule` (ADR-0147 §5). An automatic `rollback` never strands a lane: with
-   * no earlier Set to fall back to it blocks nothing (`no-predecessor`). An owner's block is an
-   * explicit choice and goes through, leaving the lane without a certified Set.
-   */
   async block(
     setId: string,
     reason: string,
@@ -177,11 +144,6 @@ export class BedrockProviderSetRepository implements BedrockProviderSets {
     });
   }
 
-  /**
-   * Pins the lane to `setId`: the plan serves the pinned Set instead of the certified one, and the
-   * sync pass never promotes a pinned lane. Pinning certifies nothing. Only a `certified` or
-   * `superseded` Set that is neither held nor blocked can be pinned. Returns whether the pin moved.
-   */
   async pin(lane: string, setId: string): Promise<boolean> {
     return this.dataSource.transaction(async (manager) => {
       const set = await this.lock(manager, setId);
@@ -196,7 +158,6 @@ export class BedrockProviderSetRepository implements BedrockProviderSets {
     });
   }
 
-  /** Unpins the lane; it serves its certified Set again. Returns whether a pin was removed. */
   async unpin(lane: string): Promise<boolean> {
     const result = await this.repo.update({ lane, pinned: true }, { pinned: false });
     return (result.affected ?? 0) > 0;

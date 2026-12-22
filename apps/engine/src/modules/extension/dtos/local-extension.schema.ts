@@ -22,7 +22,6 @@ const loaded = z.strictObject({
   id: extensionId,
   state: z.enum(["active", "blocked"]),
   reason: extensionBlockedReason.optional(),
-  // Shape only here: the standard validator below decides what a manifest is.
   manifest: z.record(z.string(), z.unknown()),
   manifestSha256: sha256,
   artifactSha256: sha256,
@@ -44,11 +43,6 @@ export const localExtensionSyncSchema = z.strictObject({
 
 const invalid = (message: string) => new BadRequestException(`Invalid local extension report: ${message}`);
 
-/**
- * Everything a server reports about its local folder is untrusted: the shape is strict and bounded, each manifest must
- * pass the standard validator within its canonical byte limit, and the digest the server claims must be the digest of
- * the manifest it sent. Any failure refuses the whole body.
- */
 export function parseLocalExtensionSync(input: unknown): LocalExtensionSync {
   const parsed = localExtensionSyncSchema.safeParse(input);
   if (!parsed.success) throw invalid("malformed body");

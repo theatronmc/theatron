@@ -15,12 +15,6 @@ import {
 import type { CompositionComponent } from "engine/modules/authoring/database/entities/composition-component.entity.ts";
 import type { ContentKindRegistry } from "engine/modules/authoring/schemas/content-kind.registry.ts";
 
-/**
- * Validates the complete captured authority before projecting any runtime content. No I/O. The
- * gameplay pages compile into the captured Flow Book; the valid character pages come back beside it
- * for capture to project into its rows: the NPC pages with their labels (Sprint 154b), the place
- * pages (Sprint 155b).
- */
 export function captureFlowBook(
   components: CompositionComponent[],
   kinds: ContentKindRegistry,
@@ -99,7 +93,6 @@ export function captureFlowBook(
   }
   const inspection = inspectFlowBookGraph(book, pages, components);
   diagnostics.push(...inspection.diagnostics);
-  // Each module traverses its own roots; page membership never selects a compiler.
   const { flowPages, npcPages, placePages } = partitionBookPages(pages);
   const gameplayPages = flowPages.flatMap((page) => {
     const contribution = gameplayPageContribution(page);

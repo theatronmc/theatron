@@ -4,13 +4,6 @@ import { TenantContextService } from "engine/modules/tenancy/context/tenant-cont
 import { TenantMembershipRepository } from "engine/modules/tenancy/database/repositories/tenant-membership.repository.ts";
 import { WORKSPACE_POLICY_CHANGED, type WorkspacePolicyChanged } from "./tenant-limits.port.ts";
 
-/**
- * Reconciles a tenant's COLLABORATORS to its new `collaborators.max` (ADR-0116 §5). On a
- * downgrade it deactivates the excess NON-owner memberships (earliest kept), so those accounts
- * lose access to this tenant but the rows survive and are re-activatable. The owner is never a
- * collaborator, so it is never touched. On an upgrade the cap is higher, so `slice` yields
- * nothing. A listener has no ambient frame, so it opens its own `runAs(tenantId)`.
- */
 @Injectable()
 export class MembershipCapacityReconciler {
   private readonly logger = new Logger(MembershipCapacityReconciler.name);

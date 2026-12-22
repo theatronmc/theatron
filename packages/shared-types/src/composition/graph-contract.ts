@@ -13,7 +13,6 @@ export const FLOW_BOOK_CANVAS_LIMITS = {
   maxZoom: 4,
 } as const;
 
-/** Generic admission retains existing HTTP page bounds and combines the former book budgets. */
 export const COMPOSITION_GRAPH_LIMITS = {
   nodes: FLOW_BOOK_CANVAS_LIMITS.nodes,
   edges: FLOW_BOOK_CANVAS_LIMITS.edges,
@@ -23,8 +22,6 @@ export const COMPOSITION_GRAPH_LIMITS = {
 
 export function canConnectFlowPorts(source: FlowPortSpec | undefined, target: FlowPortSpec | undefined): boolean {
   if (!source || !target || source.direction !== "output" || target.direction !== "input") return false;
-  // Global If / Else owns one mixed input: execution starts gate, while a
-  // condition producer configures its predicate on that same socket.
   const mixedGateInput = target.acceptsCondition === true && source.kind === "condition";
   if (source.kind !== target.kind && !mixedGateInput) return false;
   if (mixedGateInput) return source.valueType === "boolean" || source.valueType === "any";
@@ -36,7 +33,6 @@ export function canConnectFlowPorts(source: FlowPortSpec | undefined, target: Fl
   return source.valueType === target.valueType || source.valueType === "any" || target.valueType === "any";
 }
 
-/** Execution-edge timing belongs to the graph contract, independent of the containing page. */
 export const FLOW_EDGE_WAIT_DEFAULT_SECONDS = 0;
 export const FLOW_EDGE_WAIT_MAX_SECONDS = 300;
 export function flowEdgeWaitSeconds(edge: { waitSeconds?: number }): number {

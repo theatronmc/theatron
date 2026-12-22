@@ -7,26 +7,16 @@ import {
 } from "./block-profile";
 import { retiredCapabilityVersionIssue } from "./retired-capabilities";
 
-/**
- * The `theatron:furniture` capability. Config version 2 carries the furniture profile below, which the plugin places as
- * server-owned instances; version 1, the empty display furniture, is retired (`retired-capabilities.ts`). One function
- * validates it for every TypeScript layer (authoring, projection, the runtime contract), as `block-profile.ts` does; the
- * plugin checks what only the exact target knows. The Item's own presentation is what the furniture displays: nothing here
- * names or interprets a model.
- */
 export const FURNITURE_CAPABILITY = "theatron:furniture";
-/** Retired: empty display furniture, refused as `capability-retired` at every layer. */
 export const LEGACY_FURNITURE_VERSION = 1;
 export const FURNITURE_PROFILE_VERSION = 2;
 
-/** How a placement turns the furniture toward the player: never, in quarter turns, or in eighth turns. */
 export const FURNITURE_ROTATIONS = ["fixed", "cardinal", "diagonal"] as const;
 export const DEFAULT_FURNITURE_ROTATION = "cardinal";
 
 export const FURNITURE_PROFILE_LIMITS = {
   /** Cells an instance spans along each axis: a footprint fits a 4×4×4 box. */
   footprintExtent: 4,
-  /** A cell's offset from the anchor cell, on each axis. */
   cellOffset: 3,
   footprintCells: 64,
   /** Owned entities: the display, every hitbox and every seat. */
@@ -52,12 +42,9 @@ export const FURNITURE_PROFILE_LIMITS = {
 /** A bed's facing is cardinal only, in the same eighths as a seat's: a sleeper cannot lie at 45°. */
 export const FURNITURE_BED_FACINGS = [0, 2, 4, 6] as const;
 
-/** A state's key: a bounded namespaced key, stable across profile edits (the plugin's `FurnitureEventsContract.STATE_KEY`). */
 export const FURNITURE_STATE_KEY = /^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/;
-/** What a state switches on or off for the instance while it is in that state. */
 export const FURNITURE_STATE_GATES = ["interaction", "seats", "storage"] as const;
 
-/** The anchor alone, and one full-block hitbox standing on it. */
 export const DEFAULT_FURNITURE_FOOTPRINT = [{ x: 0, y: 0, z: 0 }] as const;
 export const DEFAULT_FURNITURE_HITBOX = { x: 0, y: 0, z: 0, width: 1, height: 1 } as const;
 
@@ -82,7 +69,6 @@ const STATE_FIELDS: ReadonlySet<string> = new Set(["key", ...FURNITURE_STATE_GAT
 const TRANSITION_FIELDS: ReadonlySet<string> = new Set(["from", "to", "permission"]);
 /** A permission the player must hold: exact, no wildcard. */
 export const FURNITURE_ACCESS_PERMISSION = /^[a-zA-Z0-9][a-zA-Z0-9._-]{0,127}$/;
-/** A Regions key the player must stand in: the same spelling as a bedrock tool's allowed regions. */
 export const FURNITURE_ACCESS_REGION = /^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$/;
 const CELL_FIELDS: ReadonlySet<string> = new Set(["x", "y", "z"]);
 const HITBOX_FIELDS: ReadonlySet<string> = new Set(["x", "y", "z", "width", "height"]);
@@ -114,9 +100,6 @@ type Hitbox = FurnitureHitbox;
 type Seat = FurnitureSeat;
 type Bed = FurnitureBed;
 
-/**
- * Version 2 takes the profile; version 1 is refused as retired and any other as unknown, both at `versionPath`.
- */
 export function validateFurnitureCapability(
   version: unknown,
   config: Record<string, unknown>,
@@ -145,20 +128,14 @@ export function furnitureProfileOf(capabilities: readonly unknown[] | undefined)
   return isRecord(furniture) && isRecord(furniture.config) ? furniture.config : undefined;
 }
 
-/** Whether the Item's furniture profile declares a container (`storage`). */
 export function furnitureHasStorage(capabilities: readonly unknown[] | undefined): boolean {
   return isRecord(furnitureProfileOf(capabilities)?.storage);
 }
 
-/**
- * Per-stack state a furniture profile cannot share its Item with. Removing furniture gives back a fresh unit of its Item, so
- * placing and removing it would reset that state: refill charges, repair durability, mint a new instance identity.
- */
 export const FURNITURE_STATEFUL_CAPABILITIES = ["theatron:charges", "theatron:repair-action"] as const;
 export const FURNITURE_STATEFUL_COMPONENTS = ["minecraft:max_damage", "minecraft:damage"] as const;
 export const FURNITURE_STATEFUL_PERSISTENT_KEYS = ["theatron:item_instance"] as const;
 
-/** Refuses a furniture profile (version 2) on an Item carrying per-stack state; a retired version is refused on its own. */
 export function validateFurnitureCoexistence(
   capabilities: readonly unknown[],
   dataComponents: unknown,
@@ -232,7 +209,6 @@ function validateFootprintCells(footprint: Cell[], path: string, add: Add): void
   }
 }
 
-/** Seats are owned entities too: the display, the hitboxes and the seats share one budget. Each list's own bound is its own issue. */
 function validateHelperEntityBudget(config: Record<string, unknown>, path: string, add: Add): void {
   const hitboxCount = Array.isArray(config.hitboxes) ? config.hitboxes.length : config.hitboxes === undefined ? 1 : 0;
   const seatCount = Array.isArray(config.seats) ? config.seats.length : 0;
@@ -251,7 +227,6 @@ function validateHelperEntityBudget(config: Record<string, unknown>, path: strin
   }
 }
 
-/** Every cell a footprint-bound list names must be one of the footprint's cells. */
 function validateInsideFootprint(
   config: Record<string, unknown>,
   path: string,
@@ -292,7 +267,6 @@ function validateInsideFootprint(
   });
   validateHelperEntityBudget(config, path, add);
 
-  // Beds are cells, not helper entities (lying is a client presentation, no entity of its own): no helper budget applies.
   const beds = bedList(config.beds, `${path}.beds`, add);
   beds?.forEach((bed, index) => {
     if (footprint && !occupied.has(cellKey(bed))) {
@@ -302,7 +276,6 @@ function validateInsideFootprint(
   return { blocking, hitboxes, seats, beds };
 }
 
-/** A grid cannot turn by an eighth: diagonal furniture keeps its geometry on the anchor's vertical axis. */
 function validateDiagonalGeometry(
   path: string,
   footprint: Cell[] | undefined,
@@ -322,7 +295,6 @@ function validateDiagonalGeometry(
       "Diagonal furniture keeps its footprint, blocking cells, hitboxes and seats on the anchor's vertical axis (x and z are 0).",
     );
   }
-  // A sleeper lies along a cardinal direction: no bed turns by an eighth, even on the anchor's axis.
   if (placed.beds?.length)
     add(
       `${path}.rotation`,
@@ -382,12 +354,6 @@ export function validateFurnitureProfileConfig(
   return issues;
 }
 
-/**
- * Optional in both forms: named states a player's admitted click moves the instance through. Each state switches the instance's
- * interaction, seats and storage on or off (published states each; authored defaults to on); exactly one is the initial state;
- * each click transition names its source and destination among them, and at most one leaves a state, so a click never has to
- * choose. A transition may ask for an existing permission. States hold data only: nothing here runs code.
- */
 function validateStates(config: Record<string, unknown>, path: string, form: "authored" | "published", add: Add): void {
   const states = config.states;
   const stateful = states !== undefined;
@@ -468,7 +434,6 @@ function validateStates(config: Record<string, unknown>, path: string, form: "au
     if (typeof raw.from === "string" && raw.from === raw.to)
       add(at, "range", "A transition changes the state: its from and to differ.");
     if (typeof raw.from === "string") {
-      // One click, one transition: two leaving the same state would make the click choose.
       if (sources.has(raw.from)) add(at, "duplicate", `State "${raw.from}" already has a click transition.`);
       sources.add(raw.from);
     }
@@ -481,7 +446,6 @@ function validateStates(config: Record<string, unknown>, path: string, form: "au
   });
 }
 
-/** Optional in both forms: the one container an instance owns, in whole rows of nine slots. */
 function validateStorage(storage: unknown, path: string, add: Add): void {
   if (storage === undefined) return;
   if (!isRecord(storage)) {
@@ -502,10 +466,6 @@ function validateStorage(storage: unknown, path: string, add: Add): void {
   }
 }
 
-/**
- * Optional in both forms: who may use an instance, from conditions that already exist (a permission the player holds, a Regions
- * region the player stands in). It names at least one; it never creates an owner or a claim.
- */
 function validateAccess(access: unknown, path: string, add: Add): void {
   if (access === undefined) return;
   if (!isRecord(access)) {
@@ -548,11 +508,9 @@ export function normalizeFurnitureProfileConfig(config: Record<string, unknown>)
     rotation: config.rotation ?? DEFAULT_FURNITURE_ROTATION,
     footprint: cells(config.footprint, DEFAULT_FURNITURE_FOOTPRINT),
     blocking: cells(config.blocking, []),
-    // Hitboxes keep their order: it is the order their entities are spawned in.
     hitboxes: (Array.isArray(config.hitboxes) ? config.hitboxes.filter(isRecord) : [DEFAULT_FURNITURE_HITBOX]).map(
       (box) => ({ x: box.x, y: box.y, z: box.z, width: box.width, height: box.height }),
     ),
-    // Seats keep their order too (a seat's index is its entity's), and absent stays absent so earlier profiles keep their revision.
     ...(Array.isArray(config.seats)
       ? {
           seats: config.seats
@@ -560,7 +518,6 @@ export function normalizeFurnitureProfileConfig(config: Record<string, unknown>)
             .map((seat) => ({ x: seat.x, y: seat.y, z: seat.z, facing: seat.facing })),
         }
       : {}),
-    // Beds too: absent stays absent so a profile published before beds existed keeps its revision; order kept, as seats.
     ...(Array.isArray(config.beds)
       ? {
           beds: config.beds.filter(isRecord).map((bed) => ({
@@ -573,7 +530,6 @@ export function normalizeFurnitureProfileConfig(config: Record<string, unknown>)
           })),
         }
       : {}),
-    // Absent stays absent: a profile published before access existed keeps its revision.
     ...(isRecord(config.access)
       ? {
           access: {
@@ -582,9 +538,7 @@ export function normalizeFurnitureProfileConfig(config: Record<string, unknown>)
           },
         }
       : {}),
-    // Storage too: a profile published before it existed keeps its revision.
     ...(isRecord(config.storage) ? { storage: { rows: config.storage.rows } } : {}),
-    // States and transitions likewise; both are keyed, so each is published in key order with every gate spelled out.
     ...(Array.isArray(config.states)
       ? {
           states: config.states
@@ -626,7 +580,6 @@ export function normalizeFurnitureCapabilityConfig(
   return version === FURNITURE_PROFILE_VERSION ? normalizeFurnitureProfileConfig(config) : config;
 }
 
-/** The cells, when the list itself is usable (each malformed cell is reported); undefined when it is absent or not a list. */
 function cellList(
   value: unknown,
   path: string,
@@ -754,7 +707,6 @@ function hitboxList(value: unknown, path: string, form: "authored" | "published"
   return boxes;
 }
 
-/** The seats, each malformed one reported; none when absent (optional in both forms); undefined when it is not a list. */
 function seatList(value: unknown, path: string, add: Add): Seat[] | undefined {
   if (value === undefined) return [];
   if (!Array.isArray(value)) {
@@ -816,9 +768,6 @@ function seatList(value: unknown, path: string, add: Add): Seat[] | undefined {
   return seats;
 }
 
-/** The beds, each malformed one reported; none when absent (optional in both forms); undefined when it is not a list. A bed's
- * x/y/z is already an integer footprint cell — the vanilla client snaps to a block, so lying is never at a fractional point;
- * an importer rounds a fractional offset to a cell before it reaches here (`seatCell`). */
 function bedList(value: unknown, path: string, add: Add): Bed[] | undefined {
   if (value === undefined) return [];
   if (!Array.isArray(value)) {
@@ -886,8 +835,7 @@ function bedList(value: unknown, path: string, add: Add): Bed[] | undefined {
 
 /**
  * The cells whose inside a hitbox overlaps. A cell spans half a block either side of its centre on x and z and one block up
- * from its floor; a box touching a cell's face only does not enter it. The plugin's record computes the same set, and the
- * Nexo/Oraxen importer derives a footprint from it.
+ * from its floor; a box touching a cell's face only does not enter it.
  */
 export function touchedCells(box: Hitbox): Cell[] {
   const range = (low: number, high: number, below: number, above: number) => {
@@ -901,8 +849,7 @@ export function touchedCells(box: Hitbox): Cell[] {
   return xs.flatMap((x) => ys.flatMap((y) => zs.map((z) => ({ x, y, z }))));
 }
 
-/** The cell a seat's point lies in; a point on a face between two cells belongs to the one toward +x, +y or +z. The plugin's
- * record computes the same cell. */
+/** The cell a seat's point lies in; a point on a face between two cells belongs to the one toward +x, +y or +z. */
 export function seatCell(point: Cell): Cell {
   return { x: Math.floor(point.x + 0.5), y: Math.floor(point.y), z: Math.floor(point.z + 0.5) };
 }

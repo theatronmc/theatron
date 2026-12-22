@@ -9,7 +9,6 @@ import {
 } from "@apeyron-engineering/shared-types/extensions";
 import type { ServerLocalExtension } from "engine/modules/extension/database/entities/server-local-extension.entity.ts";
 
-/** An extension whose entries a graph cannot use on this server, per the server's latest reports. */
 export interface UnavailableExtension {
   extensionId: string;
   origin: ExtensionOrigin;
@@ -18,10 +17,6 @@ export interface UnavailableExtension {
   providerIssues: ExtensionProviderIssue[];
 }
 
-/**
- * First-party extensions the latest observation of `lock` reports blocked. A report for another lock says nothing
- * about this one. A report without per-extension states still names the extensions its provider issues block.
- */
 export function blockedFirstParty(
   lock: ExtensionDependencyLock | null,
   lockDigest: string | null,
@@ -51,7 +46,6 @@ export function blockedFirstParty(
   return blocked;
 }
 
-/** What each state of a stored local extension means for a graph that uses it. */
 const LOCAL_STATES: Record<
   Exclude<ServerLocalExtension["state"], "active">,
   { code: ExtensionAvailabilityCode; explain: (id: string, reason: string | null) => string }
@@ -95,7 +89,6 @@ function explain(problem: UnavailableExtension, provider?: ExtensionProviderIssu
     .explain(id, problem.reason);
 }
 
-/** A Flow Check problem for a node whose entry belongs to an extension the server cannot run. */
 export function availabilityDiagnostic(
   problem: UnavailableExtension,
   entryId: string,

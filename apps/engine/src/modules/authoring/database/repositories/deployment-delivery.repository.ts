@@ -43,7 +43,6 @@ export class DeploymentDeliveryRepository
     });
   }
 
-  /** Creates at most one retry for the latest failed delivery, serialized with publication. */
   async retryLatestFailed(input: {
     serverId: string;
     acquiredDeploymentId: string;
@@ -84,7 +83,6 @@ export class DeploymentDeliveryRepository
     });
   }
 
-  /** Creates one explicit re-delivery of the latest applied deployment, serialized per server. */
   async reconcileLatestApplied(input: {
     serverId: string;
     acquiredDeploymentId: string;

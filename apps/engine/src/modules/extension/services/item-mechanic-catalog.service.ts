@@ -27,7 +27,6 @@ export class ItemMechanicCatalogService implements OnModuleInit, OnModuleDestroy
   onModuleDestroy() {
     this.unregister?.();
   }
-  /** The platform catalogue's view of what is published (Sprint 183): public releases only, no tenant frame. */
   async publishedEntriesByTarget(targets: readonly string[]) {
     const byTarget = new Map<string, { extensionId: string; version: string; entryIds: string[] }[]>();
     for (const row of await this.releases.publicForTargets(targets)) {
@@ -51,7 +50,6 @@ export class ItemMechanicCatalogService implements OnModuleInit, OnModuleDestroy
       page = await this.desired.nodeCatalog(serverId, lockDigest, page.nextCursor);
     }
     const types = availableItemMechanicPresetTypes(entries);
-    // A complete identity list alone does not prove the selected descriptors accept this template.
     const supported: typeof types = [];
     for (const type of types) {
       const bindings = materializeItemMechanicPresets("custom:preset_preflight", [defaultItemMechanicPreset(type)]);

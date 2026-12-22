@@ -7,7 +7,6 @@ export interface NumberSubtleProps {
   value: number | null | undefined;
   /** Text of the value. Digits are diffed on this string, so it also sets what counts as a digit. */
   format?: (n: number) => string;
-  /** Rendered, static, when there is no number. */
   fallback?: string;
   className?: string;
 }
@@ -15,20 +14,11 @@ export interface NumberSubtleProps {
 interface Settled {
   value: number | null;
   text: string | null;
-  /** The change between two numbers being shown; null for a static render. */
   change: { prev: string | null; dir: 1 | -1; id: number } | null;
 }
 
 const defaultFormat = (n: number) => n.toLocaleString("en-US");
 
-/**
- * For live statistics. Changed digits cross-fade in place, rising when the value goes up
- * and falling when it goes down. The first render is static, and so is a value appearing or
- * disappearing; only a change between two numbers animates. Use `NumberPop` when the change is an
- * event worth noticing.
- *
- * The visual digit nodes are `aria-hidden`; one `sr-only` span carries the full value.
- */
 export function NumberSubtle({ value, format = defaultFormat, fallback = "—", className }: NumberSubtleProps) {
   const next = value ?? null;
   const text = next === null ? null : format(next);

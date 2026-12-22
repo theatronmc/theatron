@@ -71,7 +71,6 @@ function configureListeners() {
     ].join("\n"),
   );
 
-  // Accept the flat key=value format written by Paper. Reject escapes in keys and line continuations.
   const lines = readFileSync(file, "utf8")
     .split(/\r\n?|\n/)
     .filter((line) => line && !line.startsWith("#"));

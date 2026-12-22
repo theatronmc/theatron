@@ -47,19 +47,7 @@ const serverOperationalSettingsSchema: z.ZodType<ServerOperationalSettings> = z
   })
   .strict();
 
-/**
- * No `minecraftVersion`: the REPORTED version is owned by the link handshake, never typed at
- * creation (ADR-0029). `LinkSessionService.open()` writes what the plugin reports; a server
- * carries no reported version until it first links.
- *
- * `declaredMinecraftVersion` is the create-time HINT the ADR-0029 amendment (sprint 19) allows —
- * a DIFFERENT column with a different meaning. It never overwrites or outranks the reported
- * value; resolution is `reported ?? declared`. Stored as a plain string with NO `@IsIn` against
- * the served catalog: that list is dynamic, and a frozen enum would reject a valid new MC version
- * (the select constrains the happy path; the column just stores what was chosen).
- */
 export class CreateServerDto {
-  /** Stable request identity for retrying a lost creation response in the same workspace. */
   @IsOptional()
   @IsUUID()
   creationRequestId?: string;
@@ -84,18 +72,6 @@ export class CreateServerDto {
   aiEngineUrl?: string;
 }
 
-/**
- * The six gamerule-class booleans. A dedicated nested class (not a bare object) is REQUIRED:
- * with `@ValidateNested` + `@Type`, the ValidationPipe validates each field; without it,
- * `enableImplicitConversion` blanks the object.
- *
- * Each field also carries `@Transform(({ obj, key }) => obj[key])`: the global pipe's
- * `enableImplicitConversion` coerces any value reaching a `boolean`-typed nested property
- * via `Boolean(value)` BEFORE `@IsBoolean()` ever sees it — so a non-boolean gamerule
- * (`pvp: "yes"`) silently becomes `true` and passes. Reading the untouched value straight
- * off the source object bypasses that coercion so `@IsBoolean()` can actually reject it.
- * All six are mandatory when `gameRules` is sent.
- */
 @ValidatorConstraint({ name: "gameRulesRecord", async: false })
 class GameRulesRecordConstraint implements ValidatorConstraintInterface {
   validate(value: unknown): boolean {
@@ -124,12 +100,6 @@ class ServerOperationalSettingsConstraint implements ValidatorConstraintInterfac
   }
 }
 
-/**
- * `licenseKey` is absent on purpose: it is the plugin's bearer credential and the engine
- * mints it, so letting a client choose one would let a tenant claim another's key.
- * `tenantId` is absent for the same class of reason — the scope comes from the request
- * frame, never from the body.
- */
 export class UpdateServerDto {
   @IsOptional()
   @IsISO8601()
@@ -141,8 +111,6 @@ export class UpdateServerDto {
   @MaxLength(120)
   name?: string;
 
-  // `minecraftVersion` (reported) is not editable: it is handshake-owned (ADR-0029). The
-  // declared hint IS editable — the operator may change the target before the server links.
   @IsOptional()
   @IsString()
   @MaxLength(32)
@@ -179,11 +147,7 @@ export class UpdateServerDto {
   @Validate(ServerOperationalSettingsConstraint)
   operationalSettings?: ServerOperationalSettings;
 
-  /**
-   * Bedrock Support (ADR-0147 §1). A Server Setting: saved through the settings path and its
-   * optimistic lock. Read off the raw body: implicit conversion would turn `"false"` into `true`
-   * before `@IsBoolean` ever saw it.
-   */
+  // Raw body: implicit conversion turns "false" into true before `@IsBoolean`.
   @IsOptional()
   @Transform(({ obj, key }) => (obj as Record<string, unknown>)[key])
   @IsBoolean()

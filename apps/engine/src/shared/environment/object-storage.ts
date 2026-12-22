@@ -1,6 +1,5 @@
 import { trimTrailingSlashes } from "engine/shared/string-edges.ts";
 
-/** The variables of the main object store, read when they are used so a process that sets them late still works. */
 export function objectStorageSettings() {
   const { env } = process;
   return {
@@ -16,7 +15,6 @@ export function objectStorageSettings() {
   };
 }
 
-/** The variables a public upload needs and the process does not have. */
 export function missingObjectStorageSettings(): string[] {
   return ["S3_BUCKET", "S3_REGION", "S3_PUBLIC_URL_BASE"].filter((name) => !process.env[name]);
 }

@@ -1,5 +1,4 @@
 import { isRecord } from "./is-record";
-/** Shared policy rules; callers own object shape, program validation and diagnostic prefixes. */
 export function validateItemInteractionBindingPolicy(
   policy: Record<string, unknown>,
   existingIds: Set<string>,
@@ -33,7 +32,6 @@ export function validateItemInteractionBindingPolicy(
   return issues;
 }
 
-/** The one command entry an Item graph may host, and only on a platform-authored Item (ADR-0138, amending ADR-0096). */
 export const ITEM_COMMAND_ENTRY = "theatron:player.command";
 export const ITEM_COMMAND_NOT_ALLOWED = "item.command-not-allowed";
 
@@ -43,19 +41,10 @@ export interface ItemInteractionPolicyIssue {
   message: string;
 }
 
-/**
- * Whether an Item definition may carry an Item Command: a Platform Item, or a tenant row locked to a
- * Platform Item Version (`platform_item_version_id`, Sprint 183). A tenant-authored row has neither and gets `false`.
- */
 export function itemCommandsAllowed(definition: { platformItemVersionId?: string | null } | null | undefined): boolean {
   return typeof definition?.platformItemVersionId === "string" && definition.platformItemVersionId.length > 0;
 }
 
-/**
- * Walks every `interactions[].program` node of an Item document and refuses `theatron:player.command` with
- * `item.command-not-allowed` unless commands are allowed. Every other entry is untouched: this is the platform
- * fence, not a grammar check. Runs at save (Custom Item API) and again at publication with the same predicate.
- */
 export function validateItemInteractionPolicy(
   document: unknown,
   options: { commandsAllowed: boolean },

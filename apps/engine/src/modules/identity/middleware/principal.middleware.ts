@@ -12,16 +12,6 @@ declare global {
   }
 }
 
-/**
- * Decodes the access token (if present) and attaches `req.principal` for downstream
- * consumers (e.g. the Tenancy middleware). Never rejects — missing/invalid token just
- * means an anonymous request.
- *
- * `req.principal` is an AUTHORIZATION input (the Tenancy ALS context is built from it),
- * so the token TYPE is checked here as strictly as in JwtStrategy: without it, any
- * signed token — including the password-reset token mailed in a link — could be replayed
- * as `Authorization: Bearer …` and become an authenticated principal.
- */
 @Injectable()
 export class PrincipalMiddleware implements NestMiddleware {
   constructor(
@@ -51,9 +41,7 @@ export class PrincipalMiddleware implements NestMiddleware {
             };
           }
         }
-      } catch {
-        // anonymous
-      }
+      } catch {}
     }
     next();
   }

@@ -10,7 +10,6 @@ import {
 } from "engine/modules/gateway/database/entities/server-installation.entity.ts";
 import { InstallationProofNonce } from "engine/modules/gateway/database/entities/installation-proof-nonce.entity.ts";
 
-/** A 401 for a token that names a server, so the refusal can be recorded on it after rollback. */
 export class EnrollmentRefusedError extends UnauthorizedException {
   constructor(
     message: string,
@@ -42,12 +41,6 @@ export class ServerInstallationRepository extends TenantScopedRepository<ServerI
     });
   }
 
-  /**
-   * Public plugin enrollment has no tenant frame yet: the one-shot token is the only input
-   * that tells us which tenant/server is being claimed. This is therefore the named
-   * cross-tenant escape hatch for the transaction, and every follow-up write uses the
-   * tenant/server read from the locked token row.
-   */
   enrollWithTokenAcrossTenants(input: {
     enrollmentRequestId: string;
     tokenHash: string;
@@ -87,8 +80,6 @@ export class ServerInstallationRepository extends TenantScopedRepository<ServerI
         throw refused(token, "expired", "Enrollment token expired.");
       }
 
-      // Match session-open lock order: parent server before installation rows. This
-      // also serializes concurrent enrollment tokens for the same physical runtime.
       const server = await manager
         .getRepository(Server)
         .createQueryBuilder("server")
@@ -141,7 +132,6 @@ export class ServerInstallationRepository extends TenantScopedRepository<ServerI
     });
   }
 
-  /** Outside the enrollment transaction on purpose: the refusal rolled that one back. */
   async recordEnrollmentFailureAcrossTenants(refusal: EnrollmentRefusedError["refusal"]): Promise<void> {
     await this.dataSource
       .getRepository(Server)
@@ -151,10 +141,6 @@ export class ServerInstallationRepository extends TenantScopedRepository<ServerI
       );
   }
 
-  /**
-   * Server-token auth is outside `/api/tenants`; the JWT claim is the selector, then the
-   * active installation row must match the same tenant/server/fingerprint exactly.
-   */
   findActiveForProofAcrossTenants(input: {
     tenantId: string;
     serverId: string;
@@ -172,7 +158,6 @@ export class ServerInstallationRepository extends TenantScopedRepository<ServerI
     });
   }
 
-  /** Same server-token surface as proof verification: tenant id comes from the verified row. */
   async recordProofNonceAcrossTenants(input: {
     tenantId: string;
     installationId: string;

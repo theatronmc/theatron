@@ -35,7 +35,6 @@ export type GltfItemModelOptions = {
    * pixels. `auto` (default) reads anything wider than 4 units as pixels.
    */
   units?: "blocks" | "pixels" | "auto";
-  /** Replaces the default `credit` line, e.g. a CC-BY attribution. */
   credit?: string;
 };
 export type GltfItemModelTexture = { reference: string; fileName: string; mimeType: string; bytes: Uint8Array };
@@ -60,8 +59,6 @@ const component = (values: readonly number[], index: number): number => values[i
 type Axis = 0 | 1 | 2;
 const AXIS: readonly Axis[] = [0, 1, 2];
 const perAxis = (f: (axis: Axis) => number): Vec3 => [f(0), f(1), f(2)];
-
-// ---- container parsing --------------------------------------------------------------------------
 
 type Gltf = {
   scene?: number;
@@ -200,8 +197,6 @@ function readAccessor(
   );
 }
 
-// ---- math ---------------------------------------------------------------------------------------
-
 type Mat4 = number[]; // column-major, as glTF stores it
 const IDENTITY4: Mat4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 function multiply4(a: Mat4, b: Mat4): Mat4 {
@@ -291,7 +286,6 @@ const ELEMENT_ROTATIONS: ElementRotationCandidate[] = [
   null,
   ...([0, 1, 2] as const).flatMap((axis) => [22.5, -22.5, 45, -45].map((angle) => ({ axis, angle }))),
 ];
-/** ±45° boxes also fit ∓45°; try the rotation closest to the node's own first so faces keep their names. */
 function rotationCandidates(world: Mat4) {
   const column = (c: number): Vec3 => {
     const v: Vec3 = [component(world, c * 4), component(world, c * 4 + 1), component(world, c * 4 + 2)];
@@ -326,10 +320,7 @@ function orientMatrix(orient: string | undefined): Mat4 {
   return [a[0], b[0], c[0], 0, a[1], b[1], c[1], 0, a[2], b[2], c[2], 0, 0, 0, 0, 1];
 }
 
-// ---- faces --------------------------------------------------------------------------------------
-
 type Direction = "north" | "east" | "south" | "west" | "up" | "down";
-/** Plane + the box axes the texture's u and v run along, as vanilla's default face UVs define them. */
 const FACES: Record<Direction, { axis: Axis; max: boolean; u: [Axis, 1 | -1]; v: [Axis, 1 | -1] }> = {
   north: { axis: 2, max: false, u: [0, -1], v: [1, -1] },
   south: { axis: 2, max: true, u: [0, 1], v: [1, -1] },
@@ -363,8 +354,6 @@ function solveFaceUv(corners: FaceUvCorners): { uv: [number, number, number, num
   }
   return null;
 }
-
-// ---- conversion ---------------------------------------------------------------------------------
 
 type Element = {
   name?: string;
@@ -499,7 +488,6 @@ function collectFaceCorners(
   return corners;
 }
 
-/** Corner slots: 0 (0,0) top-left, 1 (0,1), 2 (1,1), 3 (1,0). */
 function orderFaceCorners(
   entries: FaceCorner[],
   face: (typeof FACES)[Direction],
@@ -799,9 +787,6 @@ function imageBytes(gltf: Gltf, index: number, bin: Uint8Array | undefined, reso
   return { mimeType, bytes };
 }
 
-// ---- display & range ----------------------------------------------------------------------------
-
-/** `rendered` bounds include rotated corners (for fitting a view); otherwise only what the validator ranges. */
 function boundsOf(elements: Element[], rendered = true) {
   const points = !rendered
     ? []
@@ -823,7 +808,6 @@ function boundsOf(elements: Element[], rendered = true) {
   return { min, max, center: perAxis((a) => (min[a] + max[a]) / 2) };
 }
 
-/** Left-hand transforms are applied mirrored: x translation and y/z rotation negated. */
 const isLeft = (context: string) => context.endsWith("_lefthand");
 function effective(context: string, t: DisplayTransform) {
   const r = t.rotation ?? [0, 0, 0];
@@ -831,11 +815,6 @@ function effective(context: string, t: DisplayTransform) {
   return isLeft(context) ? { r: [r[0], -r[1], -r[2]] as Vec3, t: [-tr[0], tr[1], tr[2]] as Vec3 } : { r, t: tr };
 }
 
-/**
- * Vanilla item/handheld poses, applied as if the model were a 16 px sprite: every context scales the
- * model down to fit 16 px (8 on the ground) and centres its bounds on the block centre, so a model of any
- * size sits in hand like a sword would. Hands measure the sprite plane (XY); views measure what they show.
- */
 function handheldDisplay(
   bounds: ReturnType<typeof boundsOf>,
   handSize: number,
@@ -860,7 +839,6 @@ function handheldDisplay(
     axes: Axis[],
     measureRotated: boolean,
   ): DisplayTransform => {
-    // Rx·Ry·Rz(z + tilt) = preset · Rz(tilt): the model turns about its own Z before the pose.
     const hand = !measureRotated && context !== "head";
     if (hand && tilt)
       preset = {
@@ -918,10 +896,6 @@ function handheldDisplay(
   };
 }
 
-/**
- * Pull geometry into Minecraft's [-16, 32] element range: shift when the model fits (48 units),
- * otherwise scale it down about its centre. Display transforms are rewritten so nothing moves in game.
- */
 function fitIntoRange(elements: Element[], display: Record<string, DisplayTransform> | undefined, warnings: string[]) {
   const { min, max, center } = boundsOf(elements, false);
   const span = Math.max(...AXIS.map((a) => max[a] - min[a]));
@@ -959,7 +933,6 @@ function fitIntoRange(elements: Element[], display: Record<string, DisplayTransf
     const s = transform.scale ?? [1, 1, 1];
     const { r, t } = effective(context, transform);
     const rot = displayRotation(r);
-    // T' = T + R·S·(c − 8) − R·(S/k)·(c + d − 8)
     const fromCentre = sub(center, [8, 8, 8]);
     const shiftedFromCentre = sub(add(center, d), [8, 8, 8]);
     const before = apply3(
@@ -1061,7 +1034,6 @@ function concatChunks(chunks: Uint8Array[]): Uint8Array {
   return joined;
 }
 
-/** True when every pixel of an 8-bit PNG is fully transparent (the untextured-face material). */
 export function pngIsFullyTransparent(bytes: Uint8Array): boolean {
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   if (bytes.byteLength < 33 || view.getUint32(0) !== 0x89504e47) return false;

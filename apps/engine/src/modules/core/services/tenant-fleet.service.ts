@@ -10,7 +10,6 @@ export class TenantFleetService {
     private readonly pluginReleases: PluginReleaseRepository,
   ) {}
 
-  /** Per-tenant fleet summary for the admin directory; ids that match no tenant are omitted. */
   async forTenants(tenantIds: string[]): Promise<TenantFleet[]> {
     const ids = [...new Set(tenantIds)];
     const [existing, servers, oldestVersions] = await Promise.all([

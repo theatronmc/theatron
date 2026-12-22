@@ -91,15 +91,12 @@ export class FocusedAuthoringService {
     this.assertCompatible(rows.conversation);
     rows.destinations.forEach((place) => this.assertCompatible(place.source));
     rows.storyResources.forEach((row) => this.assertCompatible(row));
-    // "Dialogue - " is what the canvas names a new dialogue today; "Dialogo - " is the legacy
-    // Italian prefix still stored on older conversations.
     const prefix = ["Dialogue - ", "Dialogo - "].find((candidate) => rows.conversation.label.startsWith(candidate));
     const fallbackName = prefix ? rows.conversation.label.slice(prefix.length).trim() : rows.conversation.label.trim();
     return {
       family: "conversation",
       composition: compositionSummary(rows.composition),
       conversation: componentDetail(rows.conversation),
-      // Named after its title: a dialogue is no NPC's row (Sprint 154d).
       npc: { name: fallbackName || "NPC" },
       destinations: destinationSummaries(rows.destinations),
       storyResources: storyAuthoringResources(rows.storyResources),
@@ -224,7 +221,6 @@ export class FocusedAuthoringService {
     };
   }
 
-  /** What still keeps the given pages from working in the game, judged against the whole Flow Book. */
   async pageIssues(compositionId: string, pageIds: readonly string[]): Promise<PageAuthoringIssue[]> {
     const rows = await this.rows.readFlowBookContents(compositionId);
     const pages = rows.pages.map((row) => {
@@ -243,7 +239,6 @@ export class FocusedAuthoringService {
           ...this.kinds.projectStored(row.kind, row.schemaVersion, row.body),
         }) as BookPageComponentDetail,
     );
-    // Every page may contain Quest nodes alongside other families.
     const pages = details as FlowPageComponentDetail[];
     const characterPages: CharacterPageComponentDetail[] = [];
     const book = rows.book ? (componentDetail(rows.book) as FlowBookComponentDetail) : null;
@@ -555,11 +550,6 @@ function npcRoster(
   return [...population, ...pages];
 }
 
-/**
- * The crowds population pages own, by the Region module each binds (`populationKey`), counting only
- * bindings capture honours. Read from every page, not the world's: a crowd page stands in no world
- * of its own, its Region does.
- */
 function populationCrowds(
   pages: readonly NpcPageBody[],
   regions: readonly Placement[],
@@ -591,10 +581,6 @@ function npcPagePlacements(page: NpcPageBody) {
   return page.nodes.filter((node) => node.nodeType === "placement");
 }
 
-/**
- * An NPC page stands in the worlds its placements name; one not placed yet is listed in every world.
- * A population's crowd is in none: it is edited on its page, not on the profile screen (Sprint 154e-3).
- */
 function npcPageInWorld(page: NpcPageBody, worldKey: string, subjectNodeId?: string): boolean {
   return page.nodes.some((subject) => {
     if (subject.nodeType !== "npc" || (subjectNodeId && subject.id !== subjectNodeId)) return false;
@@ -603,7 +589,6 @@ function npcPageInWorld(page: NpcPageBody, worldKey: string, subjectNodeId?: str
   });
 }
 
-/** What an NPC page's character is called: its definition's name, else its identity property, else its node's label. */
 function npcPageLabel(page: NpcPageBody, subjectNodeId?: string): string {
   const character = npcDefinitionNode(page, subjectNodeId);
   const definition = recordValue(character?.config.definition);
@@ -630,7 +615,6 @@ function npcPagePatrolPoints(page: NpcPageBody, worldKey: string): NpcProfileAut
     });
 }
 
-/** A scoped flow's owner: a Region, a point or a spawn. An NPC acts from its page (Sprint 154e-3c). */
 function scopedOwner(focus: Placement): ScopedFlowAuthoringProjection["owner"] {
   if (focus.kind === CONTENT_KIND.REGION) {
     return { scope: "region", key: focus.key, label: focus.label };
@@ -639,7 +623,6 @@ function scopedOwner(focus: Placement): ScopedFlowAuthoringProjection["owner"] {
   return { scope, key: focus.key, label: focus.label };
 }
 
-/** A Region's inhabitants, named by their profiles — a population page's crowd's, when one owns the module (Sprint 154e-3b). */
 function populationInhabitants(
   region: Placement,
   crowds: ReadonlyMap<string, Record<string, unknown>>,

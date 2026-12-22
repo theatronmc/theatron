@@ -72,7 +72,6 @@ const RUNTIME_COMPONENTS = new Set([
   "minecraft:jukebox_playable",
   "minecraft:damage_resistant",
 ]);
-// theatron:placeable is retired: it is refused as retired (retired-capabilities.ts), never published.
 const RUNTIME_CAPABILITIES = new Set([
   "theatron:furniture",
   "theatron:backpack",
@@ -86,17 +85,12 @@ const RUNTIME_CAPABILITIES = new Set([
   TOOL_CLASS_CAPABILITY,
   BLOCK_PROFILE_CAPABILITY,
 ]);
-/** Every Item capability the runtime contract accepts, sorted: what a target's catalog advertises for Items. */
 export const RUNTIME_ITEM_CAPABILITIES: readonly string[] = Object.freeze(
   [...RUNTIME_CAPABILITIES].sort(compareCodeUnits),
 );
 /**
- * The configuration version the runtime contract accepts for an Item capability, which a catalog advertises beside its id:
- * furniture is its profile, version 2; every other capability is at version 1.
- */
-/**
  * The runtime snapshot's copy of a pack content resource. Presentation Variants are resolved by
- * the client from the resource pack's selector tree (ADR-0138); the plugin's Content contract
+ * the client from the resource pack's selector tree; the plugin's Content contract
  * does not know them and refuses the field, so they stay in the pack input only.
  */
 export function runtimeContentItemResource<T extends { body: RuntimeContentItemBody }>(resource: T): T {
@@ -110,16 +104,13 @@ export function runtimeItemCapabilityVersion(id: string): number {
   return id === FURNITURE_CAPABILITY ? FURNITURE_PROFILE_VERSION : 1;
 }
 
-/** The bindings Content admits: those on a held Item, not on a placed block or furniture of it. */
 function admissionBindings<T>(bindings: readonly T[] | undefined): T[] {
   return (bindings ?? []).filter((binding) => itemBindingPlacedRoot(binding) === undefined);
 }
-/** Blocks a bedrock-breaking tool may enable. Every entry is an explicit opt-in; nothing is enabled by default. */
 const BEDROCK_BREAKING_MATERIALS = new Set(["minecraft:bedrock"]);
 const WORLD_NAME = /^[A-Za-z0-9][A-Za-z0-9_./-]{0,63}$/;
 const REGION_KEY = /^[a-zA-Z0-9][a-zA-Z0-9._:/-]{0,127}$/;
 const EQUIPPED_EFFECT_SLOTS = new Set(["main-hand", "off-hand", "head", "chest", "legs", "feet"]);
-/** Oraxen's armor_effects read the four armor slots, so an Item naming no slots keeps them. */
 const ARMOR_SLOTS = ["chest", "feet", "head", "legs"];
 const EQUIPPED_EFFECT_FIELDS = new Set(["effect", "amplifier", "ambient", "particles", "icon"]);
 const MAX_EQUIPPED_EFFECTS = 8;
@@ -132,7 +123,6 @@ export interface ContentPresentationAsset {
   kind: "texture" | "model" | "equipment" | "animation";
   assetHash: string;
   slot?: string;
-  /** The model binding a variant texture belongs to (ADR-0138); absent on base-model textures. */
   forModel?: string;
 }
 
@@ -162,7 +152,6 @@ interface PreparedItem {
   assets: ContentPresentationAsset[];
 }
 
-/** Pure producer boundary shared by Engine tests and worker input preparation. */
 export async function normalizeContentPublication(
   captured: CapturedAuthoringResource[],
   exactTarget: ResourcePackExactTarget,
@@ -345,7 +334,6 @@ function resolveModelSlot(
     );
     return null;
   }
-  // A variant model is one more model beside the base; the shared validator already bounds their number.
   if (!scan.variantModels.has(asset.id)) {
     if (scan.modelSeen) {
       scan.issues.push(
@@ -365,7 +353,6 @@ function presentationAssets(
 ): ContentPresentationAsset[] {
   const assets: ContentPresentationAsset[] = [];
   const textureCount = normalized.assets.filter((asset) => asset.kind === "texture").length;
-  // 32 textures is a per-model ceiling (ADR-0138 §4): the base model's and each variant model's own set.
   const texturesPerModel = new Map<string, number>();
   for (const asset of normalized.assets) {
     if (asset.kind !== "texture") continue;
@@ -375,7 +362,6 @@ function presentationAssets(
   if ([...texturesPerModel.values()].some((count) => count > 32)) {
     issues.push(issue(`${path}.assets`, "limit", "At most 32 item textures can be active on one model."));
   }
-  // Slots are unique per model: the base model's textures and each variant model's own (ADR-0138).
   const scan: AssetScan = {
     path,
     textureCount,
@@ -451,7 +437,6 @@ type CapabilityCheckContext = {
 
 function checkRepairAction({ capability, index, path, normalized, targetRegistries, issues }: CapabilityCheckContext) {
   const bindingId = capability.config?.bindingId;
-  // Only a held-Item binding is admitted, which is where a repair action is charged.
   const bound =
     typeof bindingId === "string" &&
     admissionBindings(normalized.interactions).some((binding) => binding.id === bindingId);
@@ -480,7 +465,6 @@ function checkRepairAction({ capability, index, path, normalized, targetRegistri
 }
 
 function checkCharges({ capability, index, path, issues }: CapabilityCheckContext) {
-  // Bounded here as well as in the plugin contract, for the same reason as backpack rows.
   const maximum = capability.config?.maximum;
   if (typeof maximum !== "number" || !Number.isInteger(maximum) || maximum < 1 || maximum > 1_000_000) {
     issues.push(
@@ -522,7 +506,6 @@ function checkSoulbound({ capability, index, path, issues }: CapabilityCheckCont
 }
 
 function checkSmelting({ capability, index, path, issues }: CapabilityCheckContext) {
-  // v1 has no configuration; the reference's play_sound is presentation, which is not required.
   for (const field of Object.keys(capability.config ?? {})) {
     issues.push(
       issue(
@@ -549,8 +532,6 @@ function checkBedrockBreaking({ capability, index, path, issues }: CapabilityChe
 }
 
 function checkBackpack({ capability, index, path, issues }: CapabilityCheckContext) {
-  // Bounded here as well as in the plugin contract: validated in only one layer, an
-  // out-of-range row count passes publication and fails every real activation.
   const rows = capability.config?.rows;
   if (typeof rows !== "number" || !Number.isInteger(rows) || rows < 1 || rows > 6) {
     issues.push(
@@ -564,19 +545,16 @@ function checkBackpack({ capability, index, path, issues }: CapabilityCheckConte
 }
 
 function checkVanillaPolicy({ capability, index, path, issues }: CapabilityCheckContext) {
-  // The one validator authoring and the runtime contract also use, in its authored form.
   issues.push(
     ...validateVanillaPolicyConfig(capability.config ?? {}, `${path}.capabilities.${index}.config`, "authored"),
   );
 }
 
 function checkToolClass({ capability, index, path, issues }: CapabilityCheckContext) {
-  // The one validator authoring and the runtime contract also use, in its authored form.
   issues.push(...validateToolClassConfig(capability.config ?? {}, `${path}.capabilities.${index}.config`, "authored"));
 }
 
 function checkBlockProfile({ capability, index, path, targetRegistries, issues }: CapabilityCheckContext) {
-  // The shared validator, here with the exact target's block and item registries.
   const blocks = targetRegistries?.registries["minecraft:block"];
   const blockTags = targetRegistries?.registries["minecraft:block_tag"];
   const items = targetRegistries?.registries["minecraft:item"];
@@ -592,7 +570,6 @@ function checkBlockProfile({ capability, index, path, targetRegistries, issues }
 }
 
 function checkFurniture({ capability, index, path, targetRegistries, issues }: CapabilityCheckContext) {
-  // The shared validator, here with the exact target's block registries for the support filters.
   const blocks = targetRegistries?.registries["minecraft:block"];
   const blockTags = targetRegistries?.registries["minecraft:block_tag"];
   issues.push(
@@ -683,7 +660,6 @@ function runtimePresentation(normalized: ContentDefinitionV2): RuntimeContentIte
 function runtimeItemBody(normalized: ContentDefinitionV2): Omit<RuntimeContentItemBody, "presentationInputHash"> {
   const [namespace = ""] = normalized.id.split(":", 1);
   const dataComponents = normalizeComponents(normalized.dataComponents, normalized.id);
-  // Content admits held-Item bindings only; a binding on a placed block or furniture is a subscribed graph with no admission.
   const admitted = admissionBindings(normalized.interactions);
   return {
     definitionSha256: itemDefinitionDigest(normalized.id, normalized),
@@ -1137,7 +1113,6 @@ function rejectMissingRemainders(items: PreparedItem[], issues: ResourcePackCont
   });
 }
 
-/** A custom block drops only Items of its own publication: an Item outside it would have no Definition to create. */
 function rejectMissingBlockDrops(items: PreparedItem[], issues: ResourcePackContractIssue[]): void {
   const keys = new Set<string>(items.map((item) => item.key));
   items.forEach((item, index) =>
@@ -1185,11 +1160,6 @@ function rejectRemainderCycles(items: PreparedItem[], issues: ResourcePackContra
   }
 }
 
-/**
- * Refuses what normalization would otherwise drop or the plugin would refuse at activation: an unknown
- * field, a missing or foreign mob effect, one effect granted twice, an amplifier outside vanilla's
- * range, and a full set declared on a held slot.
- */
 function validateEquippedEffects(
   config: Record<string, unknown>,
   configPath: string,
@@ -1233,7 +1203,6 @@ function validateEquippedEffects(
             ),
           );
         }
-        // Two grants of one type from one Item would have no defined winner.
         if (granted.has(key)) {
           issues.push(issue(`${effectPath}.effect`, "duplicate", `Mob effect "${key}" is granted twice.`));
         }
@@ -1288,7 +1257,6 @@ const BEDROCK_BREAKING_FIELDS = new Set([
   "toolDamage",
 ]);
 
-/** The plugin's bounds for theatron:bedrock-breaking, so publication refuses what activation would. */
 function validateBedrockBreaking(
   config: Record<string, unknown>,
   configPath: string,
@@ -1299,7 +1267,6 @@ function validateBedrockBreaking(
       issues.push(issue(`${configPath}.${field}`, "unsupported", `Bedrock breaking has no "${field}" field.`));
     }
   }
-  // Nothing is enabled by default: the Item names every block it may break.
   const materials = config.materials;
   if (!Array.isArray(materials) || materials.length === 0) {
     issues.push(issue(`${configPath}.materials`, "type", "Bedrock breaking must name the blocks it enables."));
@@ -1417,21 +1384,15 @@ function normalizeCapabilityConfig(
   config: Record<string, unknown>,
   version?: number,
 ): Record<string, unknown> {
-  // Version 2 is the furniture profile, the only version validation lets through.
   if (id === FURNITURE_CAPABILITY) return normalizeFurnitureCapabilityConfig(version, config);
   if (id === "theatron:soulbound") {
-    // Oraxen's lose_chance defaults to 0: a soulbound item survives every death unless its author
-    // opts into a risk.
     return { loseChance: config.loseChance ?? 0 };
   }
   if (id === "theatron:smelting") return {};
   if (id === "theatron:charges") {
-    // Inert keeps an exhausted item; consume removes it on its last charge, as the reference does.
     return { maximum: config.maximum, exhaustion: config.exhaustion ?? "inert" };
   }
   if (id === "theatron:equipped-effects") {
-    // Every default is published so the plugin never invents one: Oraxen's amplifier 0, ambient off,
-    // particles and icon on, and its four armor slots. Effects and slots are sets, so both are sorted.
     const effects = (config.effects as Array<Record<string, unknown>>)
       .map((effect) => ({
         effect: effect.effect as string,
@@ -1450,10 +1411,6 @@ function normalizeCapabilityConfig(
     };
   }
   if (id === "theatron:bedrock-breaking") {
-    // Every default is published so the plugin never invents one. The blocks, the break time, the worlds and
-    // the tool cost have no default: nothing breaks bedrock unless its Item says so. No regions means anywhere
-    // in those worlds; the world's lowest layer stays protected and the nether roof breakable, as the
-    // reference does with its first-layer protection on; nothing drops. The lists are sets, so sorted.
     const set = (value: unknown) =>
       Array.isArray(value) ? [...new Set(value as string[])].sort(compareCodeUnits) : [];
     return {
@@ -1468,10 +1425,6 @@ function normalizeCapabilityConfig(
     };
   }
   if (id === "theatron:vanilla-policy") {
-    // Defaults reproduce Oraxen's M.misc exactly, and every default is the behaviour the item
-    // already had: substitution and every denial (the world and equipment trio included)
-    // are off, breaking from cactus stays on. Every field must be listed here — this returns a
-    // fresh object, so an omitted field is silently dropped from the projection rather than defaulted.
     return {
       allowInVanillaRecipes: config.allowInVanillaRecipes ?? false,
       preventRenaming: config.preventRenaming ?? false,
@@ -1486,7 +1439,6 @@ function normalizeCapabilityConfig(
     };
   }
   if (id === TOOL_CLASS_CAPABILITY) {
-    // No default: a class the Creator did not name is a capability that publishes nothing.
     return { classKey: config.classKey };
   }
   if (id === BLOCK_PROFILE_CAPABILITY) return normalizeBlockProfileConfig(config);
@@ -1541,10 +1493,6 @@ function normalizeRecipe(recipe: ContentDefinitionV2["recipes"][number], namespa
   };
 }
 
-/**
- * Drops fully blank outer rows and columns so two spellings of one grid — a 1x1 recipe
- * authored inside a padded 3x3 and the same recipe authored bare — produce one pattern.
- */
 function trimShapeBorders(shape: string[]): string[] {
   let firstRow = 0;
   let lastRow = shape.length - 1;
@@ -1561,10 +1509,6 @@ function trimShapeBorders(shape: string[]): string[] {
   return padded.map((row) => row.slice(first, last + 1));
 }
 
-/**
- * A shapeless recipe is a multiset over one 3x3 grid, so equal ingredients collapse into a
- * single counted entry and entries are ordered canonically. Authoring order carries no meaning.
- */
 function mergeShapelessIngredients(
   ingredients: Array<RecipeIngredient & { amount?: number }>,
   namespace: string,
@@ -1599,7 +1543,6 @@ function normalizeIngredient(ingredient: RecipeIngredient, namespace: string): R
   };
 }
 
-/** What the server will actually match on, once a content ingredient widens to its carrier. */
 function effectiveSignature(ingredient: RuntimeRecipeIngredient, carriers: Map<string, string>): string {
   if (ingredient.type === "content") {
     const carrier = carriers.get(ingredient.contentKey);
@@ -1622,7 +1565,6 @@ function rejectDuplicateKeys(items: PreparedItem[], issues: ResourcePackContract
   }
 }
 
-/** Every content ingredient must resolve inside the same publication, mirroring use remainders. */
 function rejectMissingRecipeIngredients(items: PreparedItem[], issues: ResourcePackContractIssue[]): void {
   const keys = new Set(items.map((item) => item.key));
   for (const item of items) {
@@ -1642,10 +1584,6 @@ function rejectMissingRecipeIngredients(items: PreparedItem[], issues: ResourceP
   }
 }
 
-/**
- * An item carrying per-instance state cannot be an ingredient in this release: consuming one
- * would silently destroy the state, and its grant-time identity defeats exact-stack matching.
- */
 function rejectStatefulRecipeIngredients(items: PreparedItem[], issues: ResourcePackContractIssue[]): void {
   const stateful = statefulKeys(items);
   if (stateful.size === 0) return;
@@ -1666,7 +1604,6 @@ function rejectStatefulRecipeIngredients(items: PreparedItem[], issues: Resource
   }
 }
 
-/** Whether the Item's own furniture profile (if any) has at least one bed. */
 function itemHasBeds(capabilities: Array<{ id: string; config: Record<string, unknown> }>): boolean {
   const furniture = capabilities.find((capability) => capability.id === FURNITURE_CAPABILITY);
   const beds = furniture?.config.beds;
@@ -1683,11 +1620,6 @@ function isStatefulItem(item: PreparedItem): boolean {
   );
 }
 
-/**
- * State is inherited through a use remainder. The remainder stack is built into the parent's own
- * component, so a parent whose remainder allocates per-instance identity is itself non-deterministic
- * even though it declares nothing — which would defeat ingredient matching just as directly.
- */
 function statefulKeys(items: PreparedItem[]): Set<string> {
   const byKey = new Map(items.map((item) => [item.key as string, item]));
   const stateful = new Set(items.filter(isStatefulItem).map((item) => item.key as string));
@@ -1706,16 +1638,9 @@ function statefulKeys(items: PreparedItem[]): Set<string> {
   return stateful;
 }
 
-/**
- * Two owned recipes may not share a key, nor an equivalent pattern: a duplicate pattern makes
- * which output a player receives depend on registration order rather than on what they built.
- */
 function rejectDuplicateRecipes(items: PreparedItem[], issues: ResourcePackContractIssue[]): void {
   const keys = new Set<string>();
   const patterns = new Map<string, string>();
-  // A content ingredient is registered to the server as its carrier material, so two recipes that
-  // differ only by which custom item sits in a cell collapse into one grid the server can offer.
-  // Comparing declared identities alone would let the second recipe publish and never be craftable.
   const carriers = new Map(items.map((item) => [item.key as string, item.body.carrier.material as string]));
   for (const item of items) {
     for (const recipe of item.body.recipes) {
@@ -1738,7 +1663,6 @@ function rejectDuplicateRecipes(items: PreparedItem[], issues: ResourcePackContr
   }
 }
 
-/** Symbol-independent: the grid is compared by the ingredient in each cell, not by its letter. */
 function recipePattern(recipe: RuntimeContentRecipe, carriers: Map<string, string>): string {
   if (recipe.type === "shaped") {
     return canonicalShapedRecipeSignature(recipe.shape, (symbol) => {

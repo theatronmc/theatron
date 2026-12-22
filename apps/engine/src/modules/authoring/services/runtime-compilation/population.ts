@@ -7,7 +7,6 @@ import {
 import { RuntimeCompilationError } from "engine/modules/authoring/services/runtime-kind-compiler.registry.ts";
 import { firstDuplicate } from "./resources.ts";
 
-/** A Region's modules have distinct ids: its population inhabitants are keyed by their module's. */
 export function validateRegionModuleIds(candidate: PublishCaptureCandidate): void {
   const diagnostics: AuthoringResourceDiagnostic[] = [];
   for (const placement of candidate.composition.placements) {

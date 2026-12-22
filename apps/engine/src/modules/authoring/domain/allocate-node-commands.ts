@@ -190,7 +190,6 @@ function mapCommand(original: PageNodeCommand, context: MappingContext): PageNod
   return command;
 }
 
-/** Allocate once after receipt lookup; resolve only declared references, never matching literal text. */
 export function allocateNodeCommands(
   groups: CommandGroups,
   existing: readonly FlowPageNode[],

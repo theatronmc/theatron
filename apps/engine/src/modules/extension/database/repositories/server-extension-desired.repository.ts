@@ -27,7 +27,6 @@ import {
 } from "engine/modules/extension/domain/extension-availability.ts";
 import type { ExtensionLockRef } from "engine/modules/authoring";
 
-/** What a server's entries resolve against; `installed` is false when it has no first-party installation (an empty lock). */
 interface ExtensionSelection {
   installed: boolean;
   generation: number;
@@ -74,7 +73,6 @@ function installedSelection(desired: ServerExtensionDesired, server: Server): Ex
   };
 }
 
-/** Adds the entries of the active local extensions to `entries`; returns the requested ones a refused extension named. */
 function collectLocalEntries(
   local: Awaited<ReturnType<ServerLocalExtensionRepository["forServer"]>>,
   requested: Set<string>,
@@ -135,10 +133,6 @@ export class ServerExtensionDesiredRepository extends TenantScopedRepository<Ser
     return this.findOneBy({ serverId });
   }
 
-  /**
-   * The server's installation as a reference, read on `manager` with a share lock: in a SERIALIZABLE transaction a
-   * replacement committed after its snapshot fails the read (40001) instead of returning the stale row.
-   */
   async lockRef(serverId: string, manager: EntityManager): Promise<ExtensionLockRef | null> {
     const tenantId = this.tenantCtx.requireTenantId();
     const row = await manager
@@ -147,7 +141,6 @@ export class ServerExtensionDesiredRepository extends TenantScopedRepository<Ser
     return row && { generation: row.generation, lockDigest: row.lockDigest };
   }
 
-  /** An entry whose extension the server's latest reports say it cannot run is a 404, like one it never had. */
   async selectedEntry(serverId: string, expectedLockDigest: string, entryId: string) {
     const { generation, lockDigest, target, entries } = await this.selectedEntries(serverId, expectedLockDigest, [
       entryId,
@@ -157,14 +150,6 @@ export class ServerExtensionDesiredRepository extends TenantScopedRepository<Ser
     return { generation, lockDigest, target, releaseId, origin, extensionId, manifestSha256, artifactSha256, entry };
   }
 
-  /**
-   * One bounded, coherent closure read; no transaction per graph node. Entries resolve from the desired releases and
-   * from the local extensions the server reports active; a server with no first-party installation has an empty lock
-   * (`installed: false`) and only its local entries. An entry of an extension the server's latest reports say it
-   * cannot run is `unavailable` instead, so a caller can name the reason. A first-party entry wins over a local one
-   * of the same id: the engine refuses such a local extension when it is reported, and a first-party release
-   * installed after that report must not make the id ambiguous until the next one.
-   */
   async selectedEntries(
     serverId: string,
     expectedLockDigest: string | undefined,
@@ -202,7 +187,6 @@ export class ServerExtensionDesiredRepository extends TenantScopedRepository<Ser
         }
       const firstParty = new Set([...entries.map((row) => row.entry.id), ...unavailable.map((row) => row.entryId)]);
       const localUnavailable = collectLocalEntries(local, requested, firstParty, entries);
-      // An entry an active extension runs is not also unavailable under a refused or missing one that once named it.
       const running = new Set(entries.map((row) => row.entry.id));
       for (const [entryId, problem] of localUnavailable)
         if (!running.has(entryId)) unavailable.push({ entryId, problem });
@@ -212,7 +196,6 @@ export class ServerExtensionDesiredRepository extends TenantScopedRepository<Ser
     return manager ? read(manager) : this.unscoped().manager.transaction(read);
   }
 
-  /** What the server's latest reports say about the extensions it loaded; a server with no first-party lock has none to block. */
   private async availability(manager: EntityManager, serverId: string, selection: ExtensionSelection) {
     const tenantId = this.tenantCtx.requireTenantId();
     const observed = selection.installed
@@ -228,7 +211,6 @@ export class ServerExtensionDesiredRepository extends TenantScopedRepository<Ser
     };
   }
 
-  /** The entries of the local extensions the server runs, by id, for a caller that resolves entries one by one. */
   async activeLocalEntries(serverId: string, manager: EntityManager) {
     const entries = new Map<string, { entry: ExtensionEntry; extension: string; pin: LocalExtensionPin }>();
     for (const row of await this.local.forServer(serverId, manager)) {
@@ -259,7 +241,6 @@ export class ServerExtensionDesiredRepository extends TenantScopedRepository<Ser
     const read = async (manager: EntityManager) => {
       const selection = await this.selectedEntries(serverId, expectedLockDigest, [], manager);
       const { blocked, local } = await this.availability(manager, serverId, selection);
-      // Blocked releases are left out before the page is cut, or a page could come back short with a cursor.
       const runnable = selection.dependencyLock.releases
         .filter((pin) => !blocked.has(pin.extensionId))
         .map((pin) => pin.releaseId);
@@ -283,8 +264,6 @@ export class ServerExtensionDesiredRepository extends TenantScopedRepository<Ser
     const tenantId = this.tenantCtx.requireTenantId();
     const lockDigest = extensionDigest(lock);
     return this.unscoped().manager.transaction(async (manager) => {
-      // The tenant predicate is explicit on this transaction escape; locking the parent
-      // serializes first insert, edits, target updates and server deletion together.
       const server = await manager
         .getRepository(Server)
         .createQueryBuilder("server")
@@ -294,8 +273,6 @@ export class ServerExtensionDesiredRepository extends TenantScopedRepository<Ser
       if (!server) throw new NotFoundException("Server not found");
       if (serverExtensionTarget(server) !== lock.target)
         throw new ConflictException("Server target changed; resolve the installation again");
-      // Immutable identities were resolved before the transaction. Recheck their visibility
-      // under shared row locks so withdrawal cannot race a newly accepted installation.
       await this.releases.lockVisibleForInstallation(
         manager,
         lock.releases.map((row) => row.releaseId),

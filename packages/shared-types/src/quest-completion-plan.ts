@@ -15,9 +15,7 @@ import { flowGateCondition } from "./quest-flow-conditions";
 
 /** Version of the provider-neutral completion-plan payload, not the authoring Page schema. */
 export const QUEST_COMPLETION_PLAN_SCHEMA_VERSION = 1 as const;
-/** Runtime resource version consumed by the Flow module for the executable Book. */
 export const FLOW_BOOK_RUNTIME_RESOURCE_VERSION = 3 as const;
-/** Runtime resource version consumed by the Quest module for one-shot completion. */
 export const QUEST_RUNTIME_RESOURCE_VERSION = 4 as const;
 
 export const QUEST_COMPLETION_PLAN_ACTION_TYPES = [
@@ -66,7 +64,6 @@ export interface QuestCompletionPlanEdge extends FlowPageEdge {
   targetPageId: string;
 }
 
-/** Immutable, provider-neutral graph authorized by one durable Quest completion occurrence. */
 export interface QuestCompletionPlan {
   schemaVersion: typeof QUEST_COMPLETION_PLAN_SCHEMA_VERSION;
   planId: string;
@@ -103,7 +100,6 @@ export interface QuestCompletionPlanRuntimePayload {
   requiredCapabilities: string[];
 }
 
-/** Integrity hash for the frozen runtime payload carried by a Quest latch. */
 export function questCompletionPlanContentHash(
   payload: Omit<QuestCompletionPlanRuntimePayload, "contentHash">,
 ): string {
@@ -117,7 +113,6 @@ export function questCompletionOccurrenceId(storyNamespace: string, playerUuid: 
   return `quest-completion-occurrence:v1:${digest([storyNamespace, playerUuid, questKey, "cycle:0"])}`;
 }
 
-/** Stable per-node causation identity used when the same occurrence is resumed. */
 export function questCompletionActionCausationId(planId: string, occurrenceId: string, nodeId: string): string {
   return `quest-completion-action:v1:${digest([planId, occurrenceId, nodeId])}`;
 }
@@ -150,7 +145,6 @@ function reportPlanIssue(
   context.diagnostics.push({ code: `flow-book.${code}`, path, message, details });
 }
 
-/** Compile every Quest's completed output and explicit cross-Page completion subscriptions. */
 export function compileQuestCompletionPlans(
   book: FlowBookBody,
   pages: readonly FlowPageBody[],
@@ -289,8 +283,6 @@ function nextIncludedNodeId(
   const targetPort = flowPageNodeSpec(target.nodeType)?.ports.find((port) => port.id === edge.targetPort);
   if (!sourcePort || !targetPort) return undefined;
   const followsExecution = edge.source === nodeId && sourcePort.kind === "execution" && targetPort.kind === "execution";
-  // The Quest node owns activation/completion predicates; those inputs are not
-  // part of the post-completion Action plan.
   const suppliesInput =
     nodeId !== questNodeId &&
     edge.target !== questNodeId &&

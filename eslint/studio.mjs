@@ -1,10 +1,3 @@
-// The Studio rules: the import graph (`../` imports, the public entry of a feature, the direction
-// between layers) and the structure (route-only `app/`, the feature layout, no barrels, file
-// names, `process.env`, UI primitives, queries in views). The block depends only on the Studio
-// source root, so another assembly of the Studio reuses it as is. Parts of the Studio are found
-// by folder pattern, never by a list of features. The block also holds the import cycle rule, with
-// the resolver it and the layer rules need for the `@/` alias, and the framework rule sets: the
-// React hooks rules, `@next/next`, `jsx-a11y` and `@tanstack/query`.
 import path from "node:path";
 import nextPlugin from "@next/eslint-plugin-next";
 import pluginQuery from "@tanstack/eslint-plugin-query";
@@ -22,7 +15,6 @@ const PUBLIC_ENTRY_MESSAGE = `Import another feature through its public entry, \
 
 const FEATURES = ["kernel", "studio-feature", "feature"];
 
-// The fixed subfolders of a feature. The list grows only by amending CODING_STANDARDS.md.
 const FEATURE_FOLDERS = new Set([
   "api",
   "components",
@@ -91,7 +83,6 @@ const VIEW_QUERY_MESSAGE = `A view component does not call \`useQuery\` or \`use
 
 const PROCESS_ENV_MESSAGE = `Read the variable in \`config/env.ts\` and import \`env\` from \`@/config/env\`; \`process.env\` is read nowhere else (${CODING_STANDARDS}).`;
 
-/** A plugin's recommended rules, every one of them an error. A rule a preset turns off stays off. */
 const asErrors = (rules) =>
   Object.fromEntries(
     Object.entries(rules).map(([name, setting]) => {
@@ -100,7 +91,6 @@ const asErrors = (rules) =>
     }),
   );
 
-/** The import and re-export sources of a file, with the node that carries each. */
 function sourcesOf(visit) {
   const check = (node) => {
     if (typeof node.source?.value === "string") visit(node, node.source.value);
@@ -124,26 +114,18 @@ const rule = (create) => ({
   create,
 });
 
-/** The path segments of the file under the Studio root, or `null` for a file outside it. */
 function segmentsUnder(rootDir, file) {
   const rel = path.relative(rootDir, file);
   return rel.startsWith("..") ? null : rel.split(path.sep);
 }
 
-/**
- * Structure rules of the Studio. They are plain ESLint rules held in this file so that the whole
- * Studio rule block is one file.
- */
 function structureRules(root) {
-  // ESLint may run from the repository root (`eslint .`) or from the Studio folder (`next build`),
-  // so the root is found in the file's own path and not resolved against the working directory.
   const marker = `/${root.replace(/^\.\//, "")}/`;
   const rootDirOf = (context) => {
     const at = context.filename.split(path.sep).join("/").lastIndexOf(marker);
     return at === -1 ? path.resolve(context.cwd, root) : context.filename.slice(0, at + marker.length - 1);
   };
 
-  /** Where an import points, as a path, for an `@/` alias or a relative import. */
   const resolveSource = (rootDir, file, source) => {
     if (source.startsWith("@/")) return path.join(rootDir, source.slice(2));
     if (source.startsWith(".")) return path.resolve(path.dirname(file), source);
@@ -170,7 +152,6 @@ function structureRules(root) {
     "route-private": rule((context) => {
       const rootDir = rootDirOf(context);
       const appDir = path.join(rootDir, "app");
-      /** The route folder that owns the private folder a path goes through, if any. */
       const ownerOf = (target) => {
         const segments = segmentsUnder(appDir, target);
         if (segments === null) return null;
@@ -273,16 +254,6 @@ function structureRules(root) {
   };
 }
 
-/**
- * The framework rule sets. `react-hooks` is the two hook rules only: the React Compiler rules of
- * its recommended preset are not used. `@next/next` is the recommended and core-web-vitals presets
- * (`no-html-link-for-pages` reads a `pages/` folder, which an App Router Studio does not have).
- * `jsx-a11y` is the recommended preset, with the Studio's own input components as label controls
- * and a focusable `application` surface that takes `onKeyDown`.
- * The query key rule accepts the engine client, `api` and its raw-response form `request`, as a
- * dependency the key does not carry: the client is bound to the workspace and the key already
- * holds the tenant.
- */
 function frameworkRules(files) {
   return [
     {
@@ -304,9 +275,6 @@ function frameworkRules(files) {
       plugins: { "jsx-a11y": jsxA11y },
       rules: {
         ...asErrors(jsxA11y.flatConfigs.recommended.rules),
-        // jsx-a11y counts `application` as a non-interactive role. The allowance is for a surface
-        // that takes the keyboard itself, which CODING_STANDARDS gives that role: it may be
-        // focusable, and a `div` may take `onKeyDown`.
         "jsx-a11y/no-noninteractive-tabindex": [
           "error",
           { tags: [], roles: ["tabpanel", "application"], allowExpressionValues: true },
@@ -368,9 +336,6 @@ export function studioGraph(root, project = "./tsconfig.lint.json") {
         from: { type: "feature" },
         allow: [{ to: { type: "shared" } }, { to: { type: "feature", ...sameFeature } }],
       },
-      // Last match wins: where the direction allows a feature, only its public entry is
-      // reachable. A pair the direction refuses keeps the direction message. Imports inside
-      // one feature are not checked.
       {
         from: { type: "app" },
         disallow: { to: { type: FEATURES, path: notPublicEntry } },
@@ -385,7 +350,6 @@ export function studioGraph(root, project = "./tsconfig.lint.json") {
   };
 
   const parentPattern = { group: ["..", "../*", "../**"], message: PARENT_IMPORT_MESSAGE };
-  // Everything but the motion primitives, which are not UI primitives.
   const uiPattern = {
     group: [`${SHARED_COMPONENTS}/**`, `!${SHARED_COMPONENTS}/motion`, `!${SHARED_COMPONENTS}/motion/**`],
     message: UI_MESSAGE,
@@ -396,7 +360,6 @@ export function studioGraph(root, project = "./tsconfig.lint.json") {
     importNames: VIEW_QUERY_HOOKS,
     message: VIEW_QUERY_MESSAGE,
   };
-  // A view is a file in a `components/` folder, or in `app/`, other than a test.
   const viewFiles = [`${root}/**/components/**/*.{ts,tsx}`, `${root}/app/**/*.{ts,tsx}`];
   const notViews = [`${root}/**/*.test.{ts,tsx}`];
   const uiFolder = `${root}/components/ui/**`;
@@ -417,8 +380,6 @@ export function studioGraph(root, project = "./tsconfig.lint.json") {
     {
       files,
       rules: {
-        // Dynamic imports. Static ones are `no-restricted-imports` below. A later block
-        // replaces the options of an earlier one, so each import block repeats the parent pattern.
         "no-restricted-syntax": [
           "error",
           {
@@ -440,7 +401,6 @@ export function studioGraph(root, project = "./tsconfig.lint.json") {
       ignores: [uiFolder],
       rules: { "no-restricted-imports": ["error", { patterns: [parentPattern, uiPattern], paths: [uiPackage] }] },
     },
-    // `components/ui` is the one door to primitives, so it imports them.
     {
       files: [uiFolder],
       rules: { "no-restricted-imports": ["error", { patterns: [parentPattern] }] },

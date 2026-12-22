@@ -147,19 +147,15 @@ export function validateRuntimeContentItemResource(
   array(body.capabilities, 16, "body.capabilities", add, (entry, path) => {
     if (!record(entry)) return add(path, "type", "Capability must be an object.");
     key(entry.id, `${path}.id`, add);
-    // A retired capability reaches no runtime, refused with the code authoring and projection use.
     const retired = retiredCapabilityIssue(entry.id, `${path}.id`);
     if (retired) add(retired.path, retired.code, retired.message);
     integer(entry.version, 1, 1_024, `${path}.version`, add);
     if (!record(entry.config)) add(`${path}.config`, "type", "Capability config must be an object.");
-    // Projection publishes every vanilla-policy field and the plugin requires each, so this does too.
     else if (entry.id === "theatron:vanilla-policy") {
       for (const found of validateVanillaPolicyConfig(entry.config, `${path}.config`, "published")) {
         add(found.path, found.code, found.message);
       }
-    }
-    // Same shared validator authoring and projection use, in its published form.
-    else if (entry.id === TOOL_CLASS_CAPABILITY) {
+    } else if (entry.id === TOOL_CLASS_CAPABILITY) {
       for (const found of validateToolClassConfig(entry.config, `${path}.config`, "published")) {
         add(found.path, found.code, found.message);
       }
@@ -167,9 +163,7 @@ export function validateRuntimeContentItemResource(
       for (const found of validateBlockProfileConfig(entry.config, `${path}.config`, "published")) {
         add(found.path, found.code, found.message);
       }
-    }
-    // Version 2 is the published furniture profile; version 1 (display furniture) is retired, anything else refused.
-    else if (entry.id === FURNITURE_CAPABILITY) {
+    } else if (entry.id === FURNITURE_CAPABILITY) {
       for (const found of validateFurnitureCapability(
         entry.version,
         entry.config,
@@ -195,7 +189,6 @@ export function validateRuntimeContentItemResource(
     }
   }
   array(body.recipes, 32, "body.recipes", add, (entry, path) => recipe(entry, path, add));
-  // Legacy mechanics are retired: no mechanic of any kind reaches a runtime.
   if (!Array.isArray(body.mechanics)) add("body.mechanics", "type", "Mechanics must be an array.");
   else if (body.mechanics.length > 0)
     add(
@@ -250,11 +243,6 @@ export function validateRuntimeContentItemResource(
   return issues.length ? invalid(issues) : valid(value as unknown as RuntimeContentItemResource);
 }
 
-/**
- * Cross-field rules the plugin's item contract enforces on capabilities, recipes and instance state. The target
- * catalog reports no carrier stack size, so where the plugin falls back to the carrier's native stack this requires
- * an explicit `minecraft:max_stack_size` instead: stricter than the plugin, never looser.
- */
 function validateGameplayCombinations(body: Record<string, unknown>, add: AddIssue): void {
   const components = record(body.dataComponents) ? body.dataComponents : {};
   const maxStackSize = integerComponent(components, "minecraft:max_stack_size");
@@ -271,7 +259,6 @@ function validateGameplayCombinations(body: Record<string, unknown>, add: AddIss
       backpack = true;
       rejectUnknown(entry.config, new Set(["rows"]), `${path}.config`, add);
       integer(entry.config.rows, 1, 6, `${path}.config.rows`, add);
-      // A backpack is one stack: the plugin refuses any other capacity.
       if (maxStackSize !== 1) add(path, "combination", "A backpack Item must declare minecraft:max_stack_size 1.");
     }
     if (entry.id === "theatron:repair-action") {
@@ -298,9 +285,7 @@ function validateGameplayCombinations(body: Record<string, unknown>, add: AddIss
     );
   }
   (Array.isArray(body.recipes) ? body.recipes : []).forEach((entry, index) => {
-    // An amount outside 1..64 is already refused as out of range; one bad value gets one issue.
     if (!record(entry) || !Number.isSafeInteger(entry.resultAmount) || (entry.resultAmount as number) > 64) return;
-    // The plugin caps a recipe's yield at the result Item's stack size.
     if ((entry.resultAmount as number) > (maxStackSize ?? 1)) {
       add(
         `body.recipes.${index}.resultAmount`,
@@ -517,7 +502,6 @@ function shapedRecipe(value: Record<string, unknown>, path: string, add: AddIssu
       ingredient(ingredientValue, `${path}.ingredients.${symbol}`, add);
     }
   if (record(value.ingredients) && Array.isArray(value.shape)) {
-    // The plugin requires exactly one ingredient per symbol the shape uses, and no other.
     const used = new Set(
       value.shape.flatMap((row) => (typeof row === "string" ? [...row] : [])).filter((symbol) => symbol !== " "),
     );
@@ -544,7 +528,6 @@ function ingredient(value: unknown, path: string, add: AddIssue): void {
   }
   const field = value.type === "material" ? "material" : value.type === "content" ? "contentKey" : "tag";
   key(value[field], `${path}.${field}`, add);
-  // The plugin resolves a material only in the minecraft namespace.
   if (value.type === "material" && typeof value.material === "string" && !value.material.startsWith("minecraft:")) {
     add(`${path}.material`, "namespace", "Recipe materials must use the minecraft namespace.");
   }
@@ -556,7 +539,6 @@ const INT_RANGE = [-(2 ** 31), 2 ** 31] as const;
 const LONG_RANGE = [-(2 ** 63), 2 ** 63] as const;
 const FLOAT_MAX = 3.4028234663852886e38;
 
-/** The plugin's typed persistent-data check: an integral kind must fit its Java range, a float a Java float. */
 function persistentValueMatches(type: string, value: unknown): boolean {
   const integral = (entry: unknown, [min, end]: readonly [number, number]) =>
     typeof entry === "number" && Number.isInteger(entry) && entry >= min && entry < end;
@@ -961,7 +943,6 @@ function invalid<T>(issues: ResourcePackContractIssue[]): ResourcePackContractRe
   return { valid: false, issues };
 }
 
-/** The runtime shape of Presentation Variants: the compiler reads state, index and model; the document validator owns the rules. */
 function presentationVariants(value: unknown, path: string, add: AddIssue): void {
   if (!Array.isArray(value) || value.length > ITEM_VARIANT_LIMIT) {
     add(path, "limit", `At most ${ITEM_VARIANT_LIMIT} presentation variants are allowed.`);

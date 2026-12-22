@@ -1,6 +1,5 @@
 import { Column, CreateDateColumn, Entity, PrimaryColumn } from "typeorm";
 
-/** Never deleted with its source definition: retired keys cannot acquire a new identity. */
 @Entity("item_key_reservations")
 export class ItemKeyReservation {
   @PrimaryColumn({ name: "tenant_id", type: "uuid" }) tenantId: string;

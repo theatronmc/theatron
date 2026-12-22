@@ -10,13 +10,6 @@ function notLinked() {
   });
 }
 
-/**
- * Buying from the store a workspace is linked to. The engine opens the checkout session with the
- * workspace's credential and hands Studio only the store's checkout page; the browser never sees
- * the credential, and nothing it sends prices a line: the store prices the session and takes the
- * payment on its own page. A session's order is read the same way, with the same credential, so a
- * workspace reads only the sessions its own link opened.
- */
 @Injectable()
 export class StoreCheckoutService {
   constructor(

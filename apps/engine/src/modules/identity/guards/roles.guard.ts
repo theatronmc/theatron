@@ -5,17 +5,6 @@ import { Role, ROLE_RANK } from "engine/modules/identity/database/enums/role.enu
 import type { JwtPayload } from "engine/modules/identity/types/auth.types.ts";
 import { SupportMode } from "engine/modules/identity/ports/support-mode.ts";
 
-/**
- * Allows the request when the authed user's role RANKS AT OR ABOVE the least-privileged
- * role in the `@Roles(...)` list.
- *
- * Flat set membership (`required.includes(role)`) contradicted the documented hierarchy
- * OWNER > ADMIN > MEMBER: `@Roles(Role.ADMIN)` locked out OWNER — including the seeded
- * admin — and the natural fix is to widen every list until role checks mean nothing.
- * Ranking keeps `@Roles(Role.ADMIN)` readable as "admin or better".
- *
- * A role missing from ROLE_RANK ranks 0 and is refused; add your own roles there.
- */
 @Injectable()
 export class RolesGuard implements CanActivate {
   constructor(

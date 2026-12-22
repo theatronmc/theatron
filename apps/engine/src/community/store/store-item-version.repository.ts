@@ -4,11 +4,6 @@ import type { BedrockCoverage as ItemCoverage } from "@apeyron-engineering/share
 import { OfficialCopySource, type OfficialItemVersion } from "engine/modules/authoring";
 import { TenantContextService } from "engine/modules/tenancy";
 
-/**
- * The item versions a workspace's store copies are pinned to. This is the Community's
- * `OfficialCopySource`: an installed copy keeps its lock and badge offline. The workspace is the
- * request's, as for every reader of the port.
- */
 @Injectable()
 export class StoreItemVersionRepository extends OfficialCopySource {
   constructor(
@@ -18,11 +13,6 @@ export class StoreItemVersionRepository extends OfficialCopySource {
     super();
   }
 
-  /**
-   * Pins an item version for the workspace. True when the version is pinned with exactly this
-   * content, now or before; false when the same version was pinned with other content. With
-   * `manager`, inside its transaction: the pin goes if that transaction is rolled back.
-   */
   async pin({ info, body }: OfficialItemVersion, manager: EntityManager = this.db.manager): Promise<boolean> {
     const params = [
       this.ctx.requireTenantId(),

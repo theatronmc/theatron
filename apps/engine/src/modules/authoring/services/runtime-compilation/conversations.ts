@@ -20,7 +20,7 @@ import {
   type RuntimeResource,
 } from "@apeyron-engineering/shared-types";
 import { RuntimeCompilationError } from "engine/modules/authoring/services/runtime-kind-compiler.registry.ts";
-import { storyMutationDiagnostic } from "./story.ts";
+import { skipMalformedStoryCondition, storyMutationDiagnostic } from "./story.ts";
 import {
   placementFlowScope,
   readScopedFlow,
@@ -47,7 +47,6 @@ export function conversationResources(candidate: PublishCaptureCandidate): Runti
   return compiled.resources;
 }
 
-/** One semantic reader shared by publication and extension reference discovery. */
 export function authoredConversations(
   components: ReadonlyArray<{ key: string; body: Record<string, unknown> }>,
 ): Map<string, ConversationDefinition> {
@@ -121,8 +120,6 @@ function compileConversationResource(
   const printsStory = printed.variableKeys.length + printed.externalKeys.length > 0;
   const firstProgram = programs.length;
   const runtimeNodes = compileRuntimeNodes(compiled.nodes, conversation, variables, programs);
-  // Content-addressed program keys prevent a newly published tree from calling an older
-  // action configuration while independent module participants finalize or compensate.
   const programKeys = new Map<string, string>();
   for (const program of programs.slice(firstProgram)) {
     const key = `module:conversation/${createHash("sha256").update(conversation.id).digest("hex")}/${extensionDigest(program.graph)}`;
@@ -133,7 +130,6 @@ function compileConversationResource(
   return {
     key: conversation.id,
     kind: "conversation",
-    // v4: Message and Reply text carry typed Conversation Placeholder segments (ADR-0110).
     schemaVersion: 4,
     body: { ...compiled, schemaVersion: 4, nodes: runtimeNodes },
     ...(conversation.nodes.some((node) => node.kind === "action") ||
@@ -152,7 +148,6 @@ function conversationRequiredCapabilities(conversation: ConversationDefinition, 
     ...(hasCondition ? ["conversation:branching-v1"] : []),
     ...(conversation.nodes.some((node) => node.kind === "action") ? ["flow"] : []),
     ...(hasCondition && !printsStory ? ["story-state"] : []),
-    // A Conversation Gesture plays on the speaker NPC through the Gesture module (ADR-0111).
     ...(conversation.nodes.some((node) => node.kind === "action" && node.actionType === "action.npc-gesture")
       ? ["npc", "gesture"]
       : []),
@@ -233,7 +228,6 @@ function conversationStoryReferenceDiagnostics(
       .map((component) => [component.key, component.body]),
   );
   for (const node of conversation.nodes) {
-    // ADR-0137: a line prints only existing, non-boolean Story values.
     const printed = conversationStoryTextKeys([node]);
     const text = [
       ...printed.variableKeys.map((key) => `{variable:${key}}`),
@@ -249,7 +243,7 @@ function conversationStoryReferenceDiagnostics(
     if (node.kind !== "condition") continue;
     for (const [field, condition] of [["condition", node.condition] as const]) {
       if (!condition) continue;
-      try {
+      skipMalformedStoryCondition(() => {
         const analysis = analyzeStoryCondition(condition);
         const typeIssue = storyConditionTypeIssue(condition, variableBodies, externalBodies);
         if (typeIssue)
@@ -274,9 +268,7 @@ function conversationStoryReferenceDiagnostics(
               message: `The node references the missing External Value "${key}".`,
               details: { conversationId: conversation.id, nodeId: node.id, field, externalKey: key },
             });
-      } catch {
-        /* shared publication validation reports structure */
-      }
+      });
     }
   }
   return diagnostics;
@@ -348,7 +340,6 @@ interface ConversationReference {
   path: string;
 }
 
-/** The Conversations something that ships opens: only these compile, and only these are gated. */
 export function referencedConversationRefs(candidate: PublishCaptureCandidate): ConversationReference[] {
   const referenced: ConversationReference[] = [];
   for (const component of candidate.composition.components) {
@@ -372,7 +363,6 @@ export function referencedConversationRefs(candidate: PublishCaptureCandidate): 
       );
     }
   }
-  // What NPC pages open, once per page.
   for (const page of candidate.npcPrograms.programs) {
     const site = npcPageFlowSite(page);
     for (const node of compileReachableScopedFlow(normalizeScopedFlow("npc-page", page.flow)).nodes)

@@ -45,7 +45,6 @@ const entry = (
 });
 
 const presentations: readonly PermissionNodePresentation[] = [
-  // Player, chat, and presentation
   command(
     "minecraft.command.help",
     "Command help",
@@ -130,7 +129,6 @@ const presentations: readonly PermissionNodePresentation[] = [
     "advanced",
   ),
 
-  // Moderation and access
   command(
     "minecraft.command.kick",
     "Kick players",
@@ -198,7 +196,6 @@ const presentations: readonly PermissionNodePresentation[] = [
     "critical",
   ),
 
-  // Player state and inventory
   command(
     "minecraft.command.gamemode",
     "Change game mode",
@@ -299,7 +296,6 @@ const presentations: readonly PermissionNodePresentation[] = [
     "advanced",
   ),
 
-  // World and gameplay
   command(
     "minecraft.command.defaultgamemode",
     "Default game mode",
@@ -355,7 +351,6 @@ const presentations: readonly PermissionNodePresentation[] = [
     "critical",
   ),
 
-  // Building, entities, and data
   command(
     "minecraft.command.setblock",
     "Set block",
@@ -448,7 +443,6 @@ const presentations: readonly PermissionNodePresentation[] = [
     "advanced",
   ),
 
-  // Automation and server operations
   command(
     "minecraft.command.execute",
     "Run advanced commands",
@@ -559,7 +553,6 @@ const presentations: readonly PermissionNodePresentation[] = [
     "critical",
   ),
 
-  // Reviewed first-party parents and capabilities
   entry(
     "minecraft.command",
     "All vanilla commands",
@@ -686,7 +679,6 @@ const presentations: readonly PermissionNodePresentation[] = [
   ),
 ];
 
-/** Locale-stable normalization for exact permission-node and alias identity. */
 export function normalizePermissionNode(value: string): string {
   return value.trim().toLowerCase();
 }
@@ -734,13 +726,11 @@ function clonePresentation(presentation: PermissionNodePresentation): Permission
   return { ...presentation, searchTerms: [...presentation.searchTerms] };
 }
 
-/** Resolves only an exact, case-insensitive node; no dotted-prefix inference is allowed. */
 export function permissionPresentationFor(node: string): PermissionNodePresentation | null {
   const presentation = presentationByNode.get(normalizePermissionNode(node));
   return presentation ? clonePresentation(presentation) : null;
 }
 
-/** Adds a cloned curated presentation without replacing any observed catalogue fields. */
 export function presentPermissionCatalogItem(item: Record<string, unknown>): PermissionCatalogItemView {
   if (typeof item.node !== "string") throw new Error("Permission catalog item is missing its node");
   const presentation = permissionPresentationFor(item.node);

@@ -11,7 +11,6 @@ export interface BrowsePresetSkinsQuery {
   subcategory?: string;
   limit: number;
   offset: number;
-  /** The keys the caller may see — the skins its workspace holds (ADR-0125 §5); null sees every one. */
   only: readonly string[] | null;
 }
 
@@ -107,7 +106,6 @@ export class PresetSkinRepository extends Repository<PresetSkin> implements Pres
     return this.findByKey(key);
   }
 
-  /** Available skins this caller may see: all of them, or only `only` — none when it holds none. */
   private visible(only: readonly string[] | null): SelectQueryBuilder<PresetSkin> {
     const builder = this.createQueryBuilder("skin").where("skin.available = true");
     if (only === null) return builder;

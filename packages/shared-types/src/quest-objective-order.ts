@@ -9,7 +9,6 @@ export function orderedQuestObjectives(pages: readonly Pick<FlowPageBody, "nodes
     .sort((a, b) => Number(a.config.order) - Number(b.config.order) || a.id.localeCompare(b.id));
 }
 
-/** Reorder membership across Pages without moving nodes, wires or unrelated content. */
 export function reorderQuestObjectives(
   pages: readonly FlowPageBody[],
   nodeId: string,

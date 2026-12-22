@@ -3,7 +3,6 @@ import { npcKeyCandidate, summarizeNpcPage, type NpcPageSummary } from "@apeyron
 import { CharacterPageRepository } from "engine/modules/authoring/database/repositories/character-page.repository.ts";
 import { requireFlowBookBody } from "engine/modules/authoring/database/repositories/flow-book-state.ts";
 
-/** The NPCs chapter as a list (Sprint 154c): each NPC page's character and placements, in book order. */
 @Injectable()
 export class NpcPageIndexService {
   constructor(private readonly pages: CharacterPageRepository) {}
@@ -22,10 +21,6 @@ export class NpcPageIndexService {
     });
   }
 
-  /**
-   * A key for a new NPC, numbered past every key in use. A concurrent create may take the same one;
-   * the save then refuses the second page (`npc-page.key-duplicate`).
-   */
   async allocateKey(compositionId: string, label: string): Promise<string> {
     const taken = await this.pages.npcKeysInUse(compositionId);
     let attempt = 1;

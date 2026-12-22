@@ -12,14 +12,6 @@ export interface SealedSecret {
   ciphertext: Uint8Array;
 }
 
-/**
- * Seals a store link's secrets (the PKCE verifier, then the store's credential) for the database,
- * with the engine's AES-256-GCM helpers. The key is derived with HKDF-SHA256 from the engine's
- * private JWT key, which lives in a file beside the database, never in it: a database dump alone
- * reveals no credential. Each secret is bound to its workspace, link and state, so a sealed value
- * moved to another row does not open. Replacing the JWT key makes saved links unreadable; the
- * workspace then disconnects and links again.
- */
 export class LinkSecrets {
   private constructor(private readonly key: DeploymentCryptoKey) {}
 
@@ -40,7 +32,6 @@ export class LinkSecrets {
     return { iv, ciphertext: ciphertextWithTag };
   }
 
-  /** The secret, or null when it does not open with this key and binding. */
   async open(sealed: SealedSecret, binding: string): Promise<string | null> {
     try {
       const plain = await decryptDeploymentPayload({
@@ -56,7 +47,6 @@ export class LinkSecrets {
   }
 }
 
-/** What a sealed secret is bound to. */
 export function linkBinding(tenantId: string, linkId: string, state: "pending" | "linked"): string {
   return JSON.stringify(["theatron-store-link", 1, tenantId, linkId, state]);
 }

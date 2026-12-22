@@ -46,7 +46,6 @@ import {
 import { CUSTOM_ITEM_NAMESPACE } from "../quest-rewards";
 import { itemNameMiniMessage } from "../item-name-style";
 
-/** `presentation.variants[]` names a model binding per carrier state; a texture binding with `forModel` belongs to that variant model. */
 type VariantBinding = ContentAssetBindingV2 & { forModel?: string };
 type VariantCarrier = {
   presentation: ContentDefinitionV2["presentation"] & { variants?: ItemPresentationVariant[] };
@@ -82,7 +81,6 @@ export interface ConvertOptions {
   bundle: BundleIndex;
   /** The draft as it is: fields the file sets replace it, the rest is kept. */
   current?: ItemDraftBody;
-  /** Parsed `recipes/*.yml` files of the bundle, by path. */
   recipeFiles?: Array<{ path: string; parsed: unknown }>;
   dialect?: ExternalItemDialect;
 }
@@ -164,7 +162,6 @@ const REFUSED_MECHANICS = new Set([
   "evolution",
   "harvesting_scythe",
 ]);
-/** The client-side states a vendor `Pack.<state>_model(s)` names; the storage-open model comes from `Pack.open_model`. */
 const VARIANT_STATES = ITEM_VARIANT_STATES.filter(
   (state): state is Exclude<ItemVariantState, typeof FURNITURE_STORAGE_OPEN_VARIANT> =>
     state !== FURNITURE_STORAGE_OPEN_VARIANT,
@@ -189,7 +186,6 @@ class Report {
   refused(key: string, code: string, detail: string) {
     this.add(key, "refused", `refused:${code}`, detail);
   }
-  /** Withdraws what a section claimed to map once the section as a whole is refused; its dropped and refused lines stay. */
   retract(prefix: string) {
     for (let index = this.lines.length - 1; index >= 0; index -= 1) {
       const line = this.lines[index];
@@ -212,8 +208,6 @@ export function convertExternalItem(source: ExternalItemSource, options: Convert
   const current = options.current;
   const document: ItemDraftBody = current ? structuredClone(current) : emptyDraft();
   const plan: AssetPlanEntry[] = [];
-  // The YAML-owned sections start from the file, not from the draft: a second import replaces them
-  // wholesale, while the form's own fields (name, lore, rarity, glint, description) survive unless set.
   delete document.interactions;
   delete document.persistentData;
   document.capabilities = [];
@@ -222,10 +216,8 @@ export function convertExternalItem(source: ExternalItemSource, options: Convert
   convertIdentity(source, document, report);
   convertTypedSections(fields, document, report);
 
-  // Behaviour: mechanics become Extension graphs and capabilities.
   if (isRecord(fields.Mechanics)) convertMechanics(fields.Mechanics, document, report, itemKey);
 
-  // Assets: model, textures, variants — after the components, since `damaged` reads the carrier's durability.
   if (isRecord(fields.Pack)) convertPack(fields.Pack, document, plan, report, options, dialect, source.sourceId);
 
   document.recipes = convertItemRecipes(source, options.recipeFiles ?? [], report);
@@ -279,13 +271,11 @@ function convertName(source: ExternalItemSource, document: ItemDraftBody, report
 }
 
 function convertLore(rawLore: unknown[], document: ItemDraftBody, report: Report): void {
-  // Each line is what the Studio edits: text plus one style, written back as canonical MiniMessage.
   const lines = rawLore
     .filter((line): line is string => typeof line === "string")
     .slice(0, 8)
     .map(splitLeadingStyle);
   const lore = lines.map((line) => itemNameMiniMessage(line.name, line.nameStyle)).filter(Boolean);
-  // Omitted when empty, as the tenant editor writes it: a copy's first PATCH must round-trip byte for byte.
   if (lore.length) document.presentation.lore = lore;
   else delete document.presentation.lore;
   if (lines.some((line) => line.approximated))
@@ -328,7 +318,6 @@ function convertEnchantments(enchantments: Record<string, unknown>, document: It
   report.mapped("Enchantments", `${Object.keys(value).length} incantesimi.`);
 }
 
-/** Recipes: inline, then the bundle's recipe files naming this item. */
 function convertItemRecipes(
   source: ExternalItemSource,
   recipeFiles: NonNullable<ConvertOptions["recipeFiles"]>,
@@ -370,7 +359,6 @@ const CONVERTED_TOP_KEYS = new Set([
   "Recipes",
 ]);
 
-/** Everything else the file carries. */
 function reportUnconvertedKeys(source: ExternalItemSource, report: Report): void {
   for (const key of Object.keys(source.fields)) {
     if (CONVERTED_TOP_KEYS.has(key)) continue;
@@ -426,9 +414,6 @@ function namespaced(raw: string): NamespacedKey {
   const lower = raw.trim().toLowerCase();
   return (lower.includes(":") ? lower : `minecraft:${lower}`) as NamespacedKey;
 }
-
-// ---------------------------------------------------------------------------------------------
-// Pack: model, textures, variants
 
 interface PackContext {
   document: ItemDraftBody;
@@ -532,7 +517,6 @@ function variantModelJson(entry: VariantEntry): Record<string, unknown> {
   return entry.role === "texture" ? { parent: "minecraft:item/generated", textures: { layer0: entry.ref } } : {};
 }
 
-/** Why a carrier cannot show a state: a using-state needs its own carriers, `damaged` a damageable carrier or one with durability. */
 function variantCarrierProblem(state: StateVariant, document: ItemDraftBody): string | null {
   const material = document.carrier.material;
   const allowed =
@@ -569,7 +553,6 @@ function bindStateVariant(
   index: number,
   indexed: boolean,
 ): void {
-  // The binding scheme is fixed so a copy's first PATCH regenerates the same ids byte for byte.
   const bindingId = itemVariantBindingId({ state, ...(indexed ? { index } : {}) });
   const indexSuffix = indexed ? `_${index}` : "";
   const bound = bindModel(
@@ -598,7 +581,6 @@ function reportUnconvertedPackKeys(pack: Record<string, unknown>, report: Report
   }
 }
 
-/** The truncated states leave nothing behind: their model bindings and the textures bound to them go too. */
 function discardOverflowingVariants(ctx: PackContext): void {
   const { variants, assets, plan, report } = ctx;
   const dropped = variants.splice(ITEM_VARIANT_LIMIT);
@@ -636,13 +618,6 @@ function applyPresentationAssets(ctx: PackContext): void {
   else delete document.presentation.variants;
 }
 
-/**
- * Storage-open models (ADR-0142). Nexo names no model for a furniture's open container, so the importer reads a Theatron key
- * beside the vendor ones: `Pack.open_model` (or `open_texture`, a generated model) is what furniture with `storage` shows
- * while a player has that storage open, like a vanilla chest's lid. A `door` keeps its own meaning (two click states, one
- * model), so beside one the key is reported and ignored, as it is on furniture without storage; beside another variant family
- * it is refused, since one Item has one family.
- */
 function convertOpenModel(pack: Record<string, unknown>, ctx: PackContext): void {
   const { document, variants, report } = ctx;
   const entries = variantEntries(pack, "open");
@@ -704,10 +679,6 @@ function variantEntries(pack: Record<string, unknown>, state: string): VariantEn
   return out;
 }
 
-/**
- * Binds one model (from the bundle or generated) and every texture its map resolves to. Returns
- * false when the model is missing, unsupported or over its limit, or when no texture resolved.
- */
 function bindModel(
   ctx: PackContext,
   key: string,
@@ -730,7 +701,6 @@ function bindModel(
   }
   const { entry } = loaded;
   const modelBinding: VariantBinding = { id: bindingId, kind: "model", assetId: entry.hash, sha256: entry.hash };
-  // The tenant editor writes base textures before the base model and each variant as model then textures.
   if (forModel) assets.push(modelBinding, ...textures);
   else assets.push(...textures, modelBinding);
   plan.push(entry);
@@ -801,7 +771,6 @@ function loadBundleModel(ctx: PackContext, key: string, modelRef: string): Loade
   };
 }
 
-/** The textures a supported model names, or null (with the refusal reported) when the model cannot be used. */
 function modelTextureReferences(
   ctx: PackContext,
   key: string,
@@ -816,7 +785,6 @@ function modelTextureReferences(
     report.refused(key, "unsupported-model", `Model ${label}: invalid texture references (${inspection.code}).`);
     return null;
   }
-  // The texture cap is per model (base and each variant on its own); the 32 MiB item ceiling is the engine's.
   if (inspection.references.length > ITEM_PRESENTATION_LIMITS.textures) {
     report.refused(
       key,
@@ -908,9 +876,6 @@ function dedupePlan(plan: AssetPlanEntry[]): AssetPlanEntry[] {
   });
 }
 
-// ---------------------------------------------------------------------------------------------
-// Components
-
 interface FoodCarry {
   effects: Record<string, unknown>[];
   seconds: number | undefined;
@@ -964,8 +929,6 @@ function convertConsumableComponent({ key, value, report, set }: ComponentCall):
 }
 
 function convertUseRemainder({ key, value, report }: ComponentCall): void {
-  // The runtime accepts only a remainder published with the item (`rejectMissingRemainders`): a vanilla
-  // material has no Definition there, and another vendor item cannot be carried by a copy.
   const remainder =
     typeof value === "string" ? value : isRecord(value) ? (value.item ?? value.minecraft_type ?? value.id) : undefined;
   if (typeof remainder !== "string" || !remainder.trim())
@@ -1097,7 +1060,6 @@ function convertComponents(components: Record<string, unknown>, document: ItemDr
   attachFoodConsumable(document, food, set);
 }
 
-/** A food without its own consumable still has to be eaten: its effects and eat time land on a default one. */
 function attachFoodConsumable(
   document: ItemDraftBody,
   food: FoodCarry,
@@ -1132,7 +1094,6 @@ const CONSUME_ANIMATIONS = new Set([
   "bundle",
 ]);
 
-/** A complete minecraft:consumable: the runtime requires every field, so the vendor's gaps take the game's defaults. */
 function consumableValue(value: Record<string, unknown>, effects: Record<string, unknown>[]): Record<string, unknown> {
   const rawAnimation = typeof value.animation === "string" ? value.animation.toLowerCase().replaceAll("_", "-") : "eat";
   const animation = CONSUME_ANIMATIONS.has(rawAnimation) ? rawAnimation : "eat";
@@ -1409,9 +1370,6 @@ function convertPersistentData(list: unknown[], document: ItemDraftBody, report:
   else delete document.persistentData;
   report.mapped("PersistentDataContainer", `${entries.length} persistent values.`);
 }
-
-// ---------------------------------------------------------------------------------------------
-// Mechanics
 
 interface MechanicsState {
   document: ItemDraftBody;
@@ -1700,11 +1658,7 @@ function convertBlockProfile(call: MechanicCall): void {
   const { key, name, report } = call;
   const shape = name === "stringblock" ? "string" : name === "chorusblock" ? "chorus" : "full";
   addCapability(call, "theatron:block", { shape });
-  report.approximated(
-    key,
-    "block-profile",
-    `Block ${shape}; custom sounds, hardness and drops not converted (Sprint 134).`,
-  );
+  report.approximated(key, "block-profile", `Block ${shape}; custom sounds, hardness and drops not converted.`);
 }
 
 function convertFurnitureMechanic({ key, config, itemKey, capabilities, bindings, report }: MechanicCall): void {
@@ -1758,7 +1712,7 @@ const MECHANIC_HANDLERS = new Map<string, MechanicHandler>([
     "lifeleech",
     ({ key, config, presets, report }) => {
       presets.push({ version: 1, type: "lifeleech", cooldownSeconds: 0, hearts: num(config.amount, 1) / 2 });
-      report.approximated(key, "lifeleech", "Limited by the actual damage and the missing health (Sprint 133).");
+      report.approximated(key, "lifeleech", "Limited by the actual damage and the missing health.");
     },
   ],
   ["bleeding", convertBleeding],
@@ -1843,7 +1797,6 @@ function finishMechanics({ document, report, itemKey, bindings, capabilities, pr
     const byType = new Map(presets.map((preset) => [preset.type, preset]));
     bindings.push(...materializeItemMechanicPresets(itemKey, [...byType.values()]));
   }
-  // Removing furniture gives back a fresh unit: per-stack state converted above would reset, so the profile goes instead.
   const coexistence = validateFurnitureCoexistence(
     capabilities,
     document.dataComponents,
@@ -1876,10 +1829,6 @@ function toList(value: unknown): string[] {
 
 const ACTION = /^\[(\w+)\](.*)$/s;
 
-/**
- * A `custom` / `clickaction` / `commands` entry: its event root, its actions in order, its gates. `placed` is a furniture
- * `clickActions` entry: rooted on the placed furniture, with no admission, consumption, cooldown or permission of its own.
- */
 function convertActions(
   key: string,
   entry: Record<string, unknown>,
@@ -1946,7 +1895,6 @@ function convertActions(
 }
 
 function addHeldItemRoot(builder: ItemGraphBuilder, event: string, entry: Record<string, unknown>): void {
-  // Drop and pickup are held-item roots like the rest: the publication requires the admission wired from their details.
   if (event === "DROP") builder.root(DROP_ROOT);
   else if (event === "PICKUP") builder.root(PICKUP_ROOT);
   else {
@@ -1963,7 +1911,6 @@ function addHeldItemRoot(builder: ItemGraphBuilder, event: string, entry: Record
   }
 }
 
-/** Adds the action a `[type] text` line names; false, with the refusal reported, when the line yields none. */
 function convertActionLine(builder: ItemGraphBuilder, line: string, actionKey: string, report: Report): boolean {
   const match = ACTION.exec(line.trim());
   if (!match) {
@@ -2006,9 +1953,6 @@ function soundActionConfig(text: string): Record<string, unknown> {
     pitch: pitch && Number.isFinite(Number(pitch)) ? String(Number(pitch)) : undefined,
   });
 }
-
-// ---------------------------------------------------------------------------------------------
-// Recipes
 
 const RECIPE_KINDS: Record<
   string,
@@ -2130,8 +2074,6 @@ function recipeIngredient(value: unknown, at: string, report: Report): RecipeIng
     report.refused(at, "provider-ingredient", "Ingredient from another plugin: the recipe is removed.");
   return null;
 }
-
-// ---------------------------------------------------------------------------------------------
 
 function int(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value);

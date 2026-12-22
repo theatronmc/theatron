@@ -24,7 +24,6 @@ import {
   type StoreSort,
 } from "@apeyron-engineering/store-contract";
 
-/** Arrays travel as comma-separated values. */
 const csv = ({ value }: { value: unknown }) => (typeof value === "string" ? value.split(",").filter(Boolean) : value);
 
 const MAX_AMOUNT = 100_000_000;

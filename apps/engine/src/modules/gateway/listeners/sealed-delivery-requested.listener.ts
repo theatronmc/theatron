@@ -55,9 +55,6 @@ export class SealedDeliveryRequestedListener {
         if (ready.sealStatus !== "ready") return;
         const session = await this.registry.get(event.serverId);
         if (!session?.minecraftVersion) {
-          // Normally this resolves false because no socket is registered. Keeping the best-effort
-          // dispatch preserves the bus contract for a session that disappeared between lookup and
-          // publish; without a live handshake there is no runtime version with which to plan.
           await this.bus.publish(
             event.serverId,
             gatewayFrame("deployment.available", this.notices.fromDelivery(ready)),
@@ -71,9 +68,6 @@ export class SealedDeliveryRequestedListener {
           );
           return;
         }
-        // A live delivery is one coordinated notice: the plugin reconciles this exact plan and
-        // invokes deployment activation only from the successful provisioning callback. Resolver
-        // failure is caught by the outer block and therefore sends neither plan nor deployment.
         const moduleRequirements = await this.modulePlanRequirements.forServer(event.tenantId, event.serverId);
         const moduleNotice = await this.pluginReleases.resolveLinkPayload({
           minecraftVersion: session.minecraftVersion,

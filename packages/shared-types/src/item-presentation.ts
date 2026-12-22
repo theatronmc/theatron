@@ -1,7 +1,6 @@
 import type { RuntimeContentItemBody } from "./resource-pack-contract";
 
 export const ITEM_PRESENTATION_LIMITS = {
-  /** Custom Items one server holds and one pack compiles: well inside the plugin's 4,096 content resources per publication. */
   items: 1_024,
   textures: 32,
   textureBytes: 2 * 1024 * 1024,
@@ -16,7 +15,6 @@ export const ITEM_PRESENTATION_COMPONENTS = [
   "minecraft:enchantment_glint_override",
 ] as const;
 
-/** Keep existing component-free identities stable; only rendered components enter this projection. */
 export function itemPresentationComponents(components: RuntimeContentItemBody["dataComponents"]) {
   const selected: Record<string, unknown> = Object.fromEntries(
     ITEM_PRESENTATION_COMPONENTS.filter((key) => components[key] !== undefined).map((key) => [key, components[key]]),
@@ -51,7 +49,6 @@ export type ItemModelElement = {
   shade?: boolean;
   faces: Record<string, ItemModelFace>;
 };
-/** Parents a generated model may name: flat item, held tool, and the carriers whose state models need their display transform (ADR-0138). */
 export const SUPPORTED_ITEM_MODEL_PARENTS = [
   "minecraft:item/generated",
   "minecraft:item/handheld",
@@ -171,7 +168,6 @@ function inactiveOverrideModels(overrides: unknown): string[] {
   return models;
 }
 
-/** Resolve active static texture dependencies without activating model overrides. */
 export function inspectItemModelTextures(value: unknown): ItemModelTextureInspection {
   if (!record(value) || !record(value.textures)) return { valid: false, code: "texture-map" };
   const textures = value.textures;
@@ -317,7 +313,6 @@ function normalizeModelDisplay(rawDisplay: unknown): SupportedItemModel["display
   return Object.keys(display).length ? (display as SupportedItemModel["display"]) : undefined;
 }
 
-/** Validate Minecraft Java geometry and bind source texture keys to owned layer slots. Export metadata is inert. */
 export function normalizeItemModel(value: unknown, presentationKey: string): SupportedItemModel | null {
   if (!record(value) || !keys(value, MODEL_KEYS)) return null;
   if (value.parent !== undefined && (typeof value.parent !== "string" || !PARENTS.includes(value.parent))) return null;

@@ -21,7 +21,6 @@ export interface ItemInteractionProgram {
   itemKey: string;
   bindingId: string;
   consumeOne: boolean;
-  /** Rooted on a placed block or furniture of the Item: a subscribed graph with no admission, not a Content-invoked route. */
   placed: boolean;
   graph: ExtensionGraph;
 }
@@ -29,11 +28,6 @@ export interface ItemInteractionProgram {
 const ITEM_EVENTS: ReadonlySet<string> = new Set(ITEM_EVENT_ROOTS);
 const PLACED_EVENTS: ReadonlySet<string> = new Set(ITEM_PLACED_ROOTS);
 
-/**
- * Extract saved standard graphs from the canonical Item capture; no mutable Page references. A held-Item binding is keyed
- * `item:interaction/…`, which the plugin keeps as a route Content invokes after admission; a placed-instance binding is keyed
- * `item:placed/…`, which the plugin subscribes like any server graph.
- */
 export function itemInteractionPrograms(source: PublishCaptureCandidate): ItemInteractionProgram[] {
   const programs: ItemInteractionProgram[] = [];
   for (const item of source.composition.items ?? []) {
@@ -42,7 +36,6 @@ export function itemInteractionPrograms(source: PublishCaptureCandidate): ItemIn
     const capabilities = Array.isArray(item.body.capabilities) ? item.body.capabilities : undefined;
     const issues = [
       ...validateItemInteractions(interactions, capabilities),
-      // The platform fence (ADR-0138), re-checked here so a document that slipped past save cannot publish.
       ...validateItemInteractionPolicy(item.body, { commandsAllowed: itemCommandsAllowed(item) }),
     ];
     if (issues.length)
@@ -76,7 +69,6 @@ export function itemInteractionPrograms(source: PublishCaptureCandidate): ItemIn
   return programs;
 }
 
-/** Pure structural checks after ordinary graph compilation and selected-entry validation. */
 export function validateItemInteractionProgram(
   program: ItemInteractionProgram,
   compiled: CompiledExtensionGraph,
@@ -91,7 +83,6 @@ export function validateItemInteractionProgram(
     if (!record(configuration) || !record(configuration.item)) return false;
     return configuration.item.kind === "theatron:item" && configuration.item.key === program.itemKey;
   };
-  // The placed event itself reports only what the profile and protection admitted, so nothing precedes an effect.
   if (program.placed) {
     if (events.length !== 1 || !event || !PLACED_EVENTS.has(event.entryId) || !ownsItem(event.configuration))
       issues.push(

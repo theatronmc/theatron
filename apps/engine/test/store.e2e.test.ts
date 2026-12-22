@@ -8,7 +8,6 @@ import { stubStoreServer, sword } from "./store-stub.ts";
 
 const panel = "https://panel.example.test";
 
-/** A store that records what it was asked. */
 function stubStore() {
   const asked: Array<{ workspaceId?: string; query?: StoreShelfQuery }> = [];
   const source: StoreSource = {

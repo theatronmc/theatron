@@ -57,16 +57,12 @@ export function validateScopedFlows(candidate: PublishCaptureCandidate): void {
     diagnostics.push(...scopedFlowStartIssues(site, owner.scope, flow));
     diagnostics.push(...flowIssues(candidate, site, flow));
   }
-  // An NPC's interaction speaks its page's vocabulary and is checked once per page
-  // (154e-3c): placed NPCs and population inhabitants alike, since the plugin runs every trigger for
-  // both. The page rules hold its triggers, so it has no start checks.
   for (const page of candidate.npcPrograms.programs)
     diagnostics.push(...flowIssues(candidate, npcPageFlowSite(page), normalizeScopedFlow("npc-page", page.flow)));
   diagnostics.push(...gestureNpcDiagnostics(candidate));
   if (diagnostics.length > 0) throw new RuntimeCompilationError(diagnostics);
 }
 
-/** A flow's cycles, waits, ports, nodes, settings and references, held to its vocabulary's palette. */
 function flowIssues(
   candidate: PublishCaptureCandidate,
   site: FlowSite,
@@ -93,10 +89,6 @@ function flowIssues(
     const target = flow.nodes.find((node) => node.id === edge.target);
     const sourceSpec = source ? supported.get(source.nodeType) : undefined;
     const targetSpec = target ? supported.get(target.nodeType) : undefined;
-    // Older scoped saves used a dedicated `condition` socket on If / Else.
-    // Authoring now exposes one mixed `in` socket, but runtime materializers
-    // still receive that legacy condition edge, so validate it against the
-    // mixed input contract without rewriting the persisted edge here.
     const targetPortId =
       target?.nodeType === "condition.gate" && edge.targetPort === "condition" ? "in" : (edge.targetPort ?? "in");
     if (
@@ -224,7 +216,6 @@ function legacyRegionRepairDiagnostics(
   return [...diagnostics.values()];
 }
 
-/** A placement flow's protected start nodes, the ones its scope holds. */
 function scopedFlowStartIssues(site: FlowSite, scope: FlowScope, flow: ScopedFlow): AuthoringResourceDiagnostic[] {
   const diagnostics: AuthoringResourceDiagnostic[] = [];
   const nodesById = new Map(flow.nodes.map((node) => [node.id, node]));

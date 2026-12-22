@@ -100,7 +100,6 @@ export function projectQuestRewardChain(
   return { rewards, nodeIds, diagnostics };
 }
 
-/** Reconnect the visible chain; existing reward keys keep their authored node IDs. */
 export function updateQuestRewardChain(
   pages: FlowPageBody[],
   pageId: string,

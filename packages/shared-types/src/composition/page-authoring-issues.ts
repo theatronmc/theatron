@@ -21,16 +21,8 @@ export interface PageAuthoringIssue {
 
 export const PAGE_AUTHORING_ISSUES_MAX = 50;
 
-/**
- * What still keeps the given pages from working in the game: every required input left
- * unconnected, every required reference left empty, what follows a Quest's completion that
- * publication would refuse, and the Quest compiler's diagnostics for each Quest with a node on
- * those pages. Publication refuses the same Quests; this says so while the
- * author — a member, an MCP client or Quentin — is still writing.
- */
 export function pageAuthoringIssues(pages: readonly BookPageBody[], pageIds: readonly string[]): PageAuthoringIssue[] {
   const touched = new Set(pageIds);
-  // An NPC or place page's interaction edges may imply their ports; name them as the graph reads them.
   const semantic = pages.map((page) => ({
     ...page,
     edges: page.edges.map((edge) => ({
@@ -99,9 +91,6 @@ function questAuthoringIssues(
   label: (nodeId: string) => string,
 ) {
   const issues: PageAuthoringIssue[] = [];
-  // What follows a Quest's completion is judged as publication judges it: its completion plan, which
-  // takes messages, items, variables and branches. Without the plans the projection falls back to the
-  // guided editor's reward-only chain and reported every such action as broken, though it publishes.
   const book = {
     schemaVersion: 1 as const,
     chapters: [],
@@ -109,7 +98,6 @@ function questAuthoringIssues(
   };
   const completion = compileQuestCompletionPlans(book, semantic);
   for (const diagnostic of completion.diagnostics) {
-    // Some of the plan's paths name the page without the `pages.` root.
     const location = diagnosticLocation(
       diagnostic.path.startsWith("pages.") ? diagnostic : { ...diagnostic, path: `pages.${diagnostic.path}` },
     );
@@ -131,7 +119,6 @@ function questAuthoringIssues(
   return issues;
 }
 
-/** A compiler diagnostic's page, node and field: from its details when present, else its path. */
 function diagnosticLocation(
   diagnostic: AuthoringResourceDiagnostic,
 ): { pageId: string; nodeId: string; field: string } | null {

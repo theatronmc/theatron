@@ -7,7 +7,6 @@ import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** Exact extension dependencies, not SemVer ranges: one definition and one artifact per identity. */
 export async function resolveExtensionLock(
   roots: ExtensionRelease[],
   target: string,
@@ -32,7 +31,6 @@ export async function resolveExtensionLock(
     for (const requirement of [...row.manifest.dependencies].sort((a, b) => compare(a.id, b.id)))
       await visit(await dependency(requirement.id, requirement.version));
     for (const module of row.manifest.modules) {
-      // Pins of one major resolve to the newer minor, which serves both (ADR-0114, amended).
       const version = modules.get(module.id);
       const newer = version && semver.gt(version, module.version) ? version : module.version;
       if (

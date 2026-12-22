@@ -19,7 +19,6 @@ const condition = z.unknown().superRefine((value, context) => {
     context.addIssue({ code: "custom", message: error instanceof Error ? error.message : "Invalid condition." });
   }
 });
-/** Player-facing Quest text: Story tokens plus the surface's own context names (ADR-0137). */
 const storyText = (surface: "quest-title" | "quest-display", max: number) =>
   z
     .string()
@@ -50,7 +49,6 @@ const countOperand = z.discriminatedUnion("kind", [
   z.object({ kind: z.literal("variable"), variableKey: z.string().regex(KEY) }).strict(),
   z.object({ kind: z.literal("external"), externalKey: z.string().regex(KEY) }).strict(),
 ]);
-/** ADR-0135: a generic Objective's compiled progress; the Requirements still decide completion. */
 const progress = z
   .object({
     current: countOperand,
@@ -179,8 +177,6 @@ export const questKind: ContentKindSpec = {
   hint: "Mission derived from the Story State with ordered Objectives",
   schemaVersion: 4,
   requiredCapabilities: ["quest-runtime", "story-state", QUEST_ONE_SHOT_COMPLETION_RUNTIME_CAPABILITY],
-  // A Quest is a runtime resource derived from a Flow graph. It has no persisted
-  // authoring owner and therefore cannot be created as a generic component.
   allowedOwners: [],
   schema: questSchema,
 };

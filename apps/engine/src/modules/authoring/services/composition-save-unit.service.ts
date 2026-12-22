@@ -14,7 +14,6 @@ import { CompositionAuthoringSnapshotService } from "./composition-authoring-sna
 import { USAGE_POLICY, type UsagePolicy } from "engine/modules/tenancy";
 import { newNodeFeatureIssues } from "engine/modules/authoring/domain/node-feature-admission.ts";
 
-/** Application seam for one explicit semantic authoring save. */
 @Injectable()
 export class CompositionSaveUnitService {
   constructor(

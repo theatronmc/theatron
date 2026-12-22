@@ -5,7 +5,6 @@ import { ExtensionResourceRegistry } from "engine/modules/core";
 import { GraphPublicationRepository } from "engine/modules/authoring/database/repositories/graph-publication.repository.ts";
 import { authoredConversations } from "./runtime-compilation/conversations.ts";
 
-/** Dialogue identity is independent of the dedicated editor's node layout and presentation. */
 @Injectable()
 export class ExtensionConversationResourcesProvider implements OnModuleInit, OnModuleDestroy {
   private unregister?: () => void;

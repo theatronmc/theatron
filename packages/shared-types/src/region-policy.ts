@@ -12,7 +12,6 @@ export type RegionPermissionRule =
       minimumRank?: { trackId: string; minimumRoleId: string };
     };
 
-/** Accepted only while old drafts are being normalized. New writes use RegionPermissionRule. */
 export type RegionPermissionValue = RegionPermissionRule | RegionPolicyState;
 
 export type RegionPolicyMessage = { mode: "inherit" } | { mode: "silent" } | { mode: "custom"; text: string };
@@ -90,7 +89,6 @@ export const REGION_POLICY_STATE_FIELDS = [
 
 export type RegionPolicyStateField = (typeof REGION_POLICY_STATE_FIELDS)[number];
 
-/** Existing actor-controlled Region actions; this list is not a WorldGuard flag expansion. */
 export const REGION_PERMISSION_FIELDS = [
   "entry",
   "exit",

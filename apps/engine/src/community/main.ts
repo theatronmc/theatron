@@ -20,7 +20,6 @@ const app = await NestFactory.create<NestExpressApplication>(
     panelOrigin: env.COMMUNITY_PANEL_ORIGIN,
     trust,
     apiOrigin: env.COMMUNITY_ENGINE_ORIGIN,
-    // Unset: no store. Set: the engine calls it only when someone opens the store.
     store: env.COMMUNITY_STORE_URL ? new HttpStoreSource(env.COMMUNITY_STORE_URL) : undefined,
     storeClient: env.COMMUNITY_STORE_URL ? new HttpStoreClient(env.COMMUNITY_STORE_URL) : undefined,
   }),

@@ -53,7 +53,6 @@ import {
 @Injectable()
 export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown {
   private readonly logger = new Logger(ResourcePackBuildWorkerService.name);
-  /** Builds this process has claimed and not yet settled, by build id. */
   private readonly inFlight = new Map<string, InFlightBuild>();
 
   constructor(
@@ -75,13 +74,6 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
     return this.tenantContext.runAs(job.tenantId, undefined, () => this.processWithinDeadline(job));
   }
 
-  /**
-   * Every step a build awaits has its own timeout except the database, and one await that never
-   * settles is enough to hold a BullMQ slot forever while the job's lock keeps renewing: on
-   * 2026-09-16 a single hung build (the worker runs one at a time on a 2 GiB pod) left every later
-   * publication pending for 13 hours. Whatever hangs, the job gives its slot back at the deadline,
-   * and the build is retried like any other infrastructure failure.
-   */
   private async processWithinDeadline(job: ResourcePackBuildJob): Promise<void> {
     const deadlineSeconds = resourcePackBuildDeadlineSeconds(resourcePackLeaseSeconds());
     const work = this.process(job);
@@ -94,7 +86,6 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
     } finally {
       clearTimeout(timer);
     }
-    // The overdue run keeps going in the background; it is released below and writes nothing.
     work.catch(() => undefined);
     const run = this.inFlight.get(job.buildId);
     this.logger.error({
@@ -105,7 +96,6 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
       claimed: Boolean(run),
     });
     if (!run) {
-      // Stuck before the claim: nothing is ours to settle, so BullMQ retries the job itself.
       throw new Error(`resource-pack job exceeded its ${deadlineSeconds}s deadline before claiming its build`);
     }
     run.released = true;
@@ -114,15 +104,6 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
     await this.settleFailure(run.build, new ResourcePackBuildDeadlineExceeded(deadlineSeconds), run.startedAt);
   }
 
-  /**
-   * A deploy or scale-down stops this process mid-build. Builds that finish within the grace
-   * period settle normally; the rest go back to `pending` with their attempt returned, so another
-   * worker picks them up as soon as BullMQ re-delivers the stalled job, instead of the tenant
-   * waiting out the 15-minute running lease. The queue stops taking new jobs in the same phase.
-   *
-   * Handing the attempt back means the next claim reuses its number, so a released build is
-   * marked first (it never writes again) and its compile is aborted (no orphaned compiler).
-   */
   async beforeApplicationShutdown(): Promise<void> {
     if (this.inFlight.size === 0) return;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -205,8 +186,6 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
       ].reduce((total, source) => total + source.sizeBytes, 0),
     });
     try {
-      // Passed straight through, so up to 256 MB of sources is collectable once the compiler has
-      // staged them, rather than held through verification and publication.
       const result = await this.compiler.compile(
         build.buildInput,
         await this.readSources(build.buildInput, build.tenantId),
@@ -214,7 +193,6 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
       );
       verifyCompilerResult(build.buildInput, result.artifact, result.bytes);
       assertWithinPlanLimit(build.maxArtifactBytes, result.bytes.length);
-      // In parallel: the Bedrock Pack adds no wait beyond the slower of the two uploads.
       const [stored, bedrock] = await Promise.all([
         this.storage.publish(result.bytes, result.artifact),
         this.publishBedrock(build, result),
@@ -255,11 +233,6 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
     }
   }
 
-  /**
-   * The Bedrock Pack of a Bedrock build. A publish error retries the whole build while attempts
-   * remain, like any transient failure; on the last attempt it is recorded and the Java pack
-   * succeeds without it (ADR-0152 §5).
-   */
   private async publishBedrock(
     build: ResourcePackBuild,
     result: ResourcePackCompilerResult,
@@ -284,7 +257,6 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
     }
   }
 
-  /** Retries a transient failure while attempts remain; otherwise fails the build. */
   private async settleFailure(build: ResourcePackBuild, error: unknown, startedAt: number): Promise<void> {
     const failure = classifyResourcePackBuildFailure(error);
     if (failure.retryable && build.attemptCount < build.maxAttempts) {
@@ -329,9 +301,6 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
         maxAttempts: build.maxAttempts,
       })
     ) {
-      // Failed for good: the deliveries waiting on this pack fail with its reason instead of
-      // waiting forever. A retryable failure keeps them waiting for the tenant's retry; the
-      // reconciler's sweep repairs a crash between the two writes.
       await this.acquisitions.failDeliveriesWaitingOnBuild(build.id, {
         code: failure.code,
         message: buildFailureMessage({ failureCode: failure.code, diagnostics: failure.diagnostics }),
@@ -346,7 +315,6 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
     });
   }
 
-  /** A build handed back at shutdown belongs to whichever worker claims it next. */
   private logReleased(build: ResourcePackBuild): void {
     this.logger.warn({
       event: "resource_pack.released_run_discarded",
@@ -367,12 +335,7 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
     }
     const sources = new Map<string, Buffer>();
     let remaining = RESOURCE_PACK_LIMITS.aggregateInputBytes;
-    for (const entry of [
-      ...input.assets,
-      ...input.contributions,
-      // One retained private bundle per Bundled Gesture Catalog clip.
-      ...(input.gesture?.sources ?? []),
-    ]) {
+    for (const entry of [...input.assets, ...input.contributions, ...(input.gesture?.sources ?? [])]) {
       if (sources.has(entry.sha256)) continue;
       if (entry.sizeBytes > remaining)
         throw new ResourcePackBuildFailure("source.size", "sources", "Aggregate input budget exceeded");
@@ -394,21 +357,14 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
 
 interface InFlightBuild {
   build: ResourcePackBuild;
-  /** `performance.now()` at the claim. */
   startedAt: number;
   tenantId: string;
   attempt: number;
   settled: Promise<void>;
-  /** Stops the compile when the build is handed back at shutdown. */
   abort: AbortController;
-  /** Set before the release: from then on this run writes nothing to the build. */
   released: boolean;
 }
 
-/**
- * The plan's `resource-pack.max-bytes` the publication stored on the build (Sprint 148). A built
- * pack above it is a final, explained failure: retrying compiles the same bytes.
- */
 function assertWithinPlanLimit(maxArtifactBytes: string | null, sizeBytes: number): void {
   if (maxArtifactBytes === null || sizeBytes <= Number(maxArtifactBytes)) return;
   throw new ResourcePackBuildFailure(

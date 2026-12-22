@@ -15,7 +15,6 @@ import {
 import { RuntimeCompilationError } from "./runtime-kind-compiler.registry.ts";
 import { DEFAULT_QUEST_SIDEBAR_FORMAT } from "@apeyron-engineering/shared-types";
 
-/** Transient compiler input, never a persisted or writable Quest document. */
 export function withCompiledFlowQuests(candidate: PublishCaptureCandidate): PublishCaptureCandidate {
   return {
     ...candidate,
@@ -29,7 +28,6 @@ export function withCompiledFlowQuests(candidate: PublishCaptureCandidate): Publ
   };
 }
 
-/** One canonical Quest projection shared by publication and extension reference freezing. */
 export function compiledQuestComponents(
   book: CapturedFlowBook | undefined,
 ): PublishCaptureCandidate["composition"]["components"] {
@@ -101,11 +99,6 @@ export function compiledQuestComponents(
   });
 }
 
-/**
- * The Book carries the portable compiler shape; the Quest runtime receives a frozen wire copy
- * with the action descriptors and graph together. `flow-book` is the content-plan namespace, not
- * a deployment identity, so replacement never changes the one-shot occurrence key.
- */
 function runtimeCompletionPlan(plan: QuestCompletionPlan): Record<string, unknown> {
   const graph = questCompletionInvocation(plan);
   const nodesById = new Map(plan.nodes.map((node) => [node.id, node]));
@@ -148,7 +141,6 @@ function runtimeCompletionPlan(plan: QuestCompletionPlan): Record<string, unknow
   return { ...payload, contentHash: questCompletionPlanContentHash(payload) };
 }
 
-/** Validation of normalized runtime fields still points reviewers at the authored graph. */
 export function attributeQuestFlowDiagnostics(
   book: CapturedFlowBook | undefined,
   diagnostics: AuthoringResourceDiagnostic[],
@@ -165,7 +157,6 @@ export function attributeQuestFlowDiagnostics(
     const field = diagnostic.path.slice(`quests.${quest.questKey}.`.length);
     const objectiveField = /^objectives\.(\d+)(?:\.(.*))?$/.exec(field);
     if (objectiveField) {
-      // Same membership and order as projectFlowQuests, so objectives.N names the compiled Objective's own node.
       const objectives = book!.pages
         .flatMap((page) =>
           page.nodes
@@ -177,7 +168,6 @@ export function attributeQuestFlowDiagnostics(
         );
       const objective = objectives[Number(objectiveField[1])];
       if (objective) {
-        // Compiled field names map back to the authored node: progress lives in config.progressRef.
         const compiledField = objectiveField[2] === "progress" ? "progressRef" : objectiveField[2];
         const target =
           compiledField ??
@@ -186,7 +176,6 @@ export function attributeQuestFlowDiagnostics(
               ? "progressVariableKey"
               : "completionVariableKey"
             : "");
-        // A generic Objective's completion is its Requirements port.
         const nodeField =
           target === "completedWhen" && !smartObjectiveType(objective.node.nodeType) ? "requirements" : target;
         const configField = nodeField ? `.${nodeField}` : "";

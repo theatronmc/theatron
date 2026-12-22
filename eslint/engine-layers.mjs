@@ -1,11 +1,7 @@
-// The engine's layer order, as one `boundaries/dependencies` block. A module imports itself and
-// lower layers only. Modules on one line of `ENGINE_LAYERS` are peers: they import lower layers
-// and never each other. The decision and its reasons are in ARCHITECTURE.md, section Engine layering.
 import boundaries from "eslint-plugin-boundaries";
 
 const ARCHITECTURE = "ARCHITECTURE.md, section Engine layering";
 
-/** From lowest to highest. The `application` layer sits above the last line and is not listed. */
 export const ENGINE_LAYERS = [
   ["shared"],
   ["s3"],
@@ -33,9 +29,6 @@ export function engineLayers(root = "apps/engine/src", project = "./tsconfig.lin
     ...ENGINE_LAYERS.flat()
       .filter((name) => name !== "shared")
       .map((name) => ({ type: name, mode: "full", pattern: `${root}/modules/${name}/**` })),
-    // The composition root (`bootstrap.ts`, the module registry, the entity list, the worker
-    // providers), the process entry points and the Community application: everything outside
-    // `shared` and `modules`.
     { type: APPLICATION, mode: "full", pattern: [`${root}/community/**`, `${root}/*.ts`] },
   ];
 
@@ -62,8 +55,6 @@ export function engineLayers(root = "apps/engine/src", project = "./tsconfig.lin
       "boundaries/elements": elements,
     },
     rules: {
-      // A folder under the engine source that no element names is an error, never skipped: a new
-      // module or folder has to be given a place in the layer order first.
       "boundaries/no-unknown": "error",
       "boundaries/no-unknown-files": "error",
       "boundaries/dependencies": ["error", direction],

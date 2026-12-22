@@ -19,24 +19,19 @@ export function isConnectedServerState(state: ServerState): boolean {
 }
 
 export interface FleetOverview {
-  /** Non-deleted servers. */
   created: number;
   /** online + recent + silent: every server that has ever linked. */
   connected: number;
   online: number;
-  /** Not online, last seen within {@link RECENT_SERVER_DAYS} days. */
   recent: number;
-  /** Not online, last seen longer ago. */
   silent: number;
   never: number;
-  /** Servers whose first link session falls in the reporting window. */
   newConnectedInWindow: number;
   /** The last 30 days, Europe/Rome; `connected` is the cumulative count of servers first linked by that day's end. */
   connectedSeries: Array<{ day: string; connected: number }>;
 }
 
 export interface ActivationOverview {
-  /** Active tenants today. */
   tenants: number;
   withServer: number;
   connected: number;
@@ -57,11 +52,9 @@ export interface FleetAttention {
 
 export interface TenantFleet {
   tenantId: string;
-  /** In creation order. */
   servers: Array<{ id: string; name: string; state: ServerState }>;
   connected: number;
   online: number;
-  /** The newest `last_seen_at` of the tenant's servers. */
   lastActivityAt: string | null;
   /** The oldest plugin version among its connected servers. */
   pluginVersion: string | null;

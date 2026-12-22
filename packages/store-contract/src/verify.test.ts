@@ -22,7 +22,6 @@ function keyPair() {
 
 const pair = keyPair();
 
-/** What a store publishes at `STORE_KEYS_PATH`. */
 const published = (...entries: { keyId: string; publicKey: string; retiredAt?: string | null }[]): StoreKeys => ({
   keys: entries.map((entry) => ({ algorithm: "Ed25519" as const, retiredAt: null, ...entry })),
 });
@@ -47,7 +46,6 @@ function document() {
   };
 }
 
-/** Signs as an issuer does: the 32 raw digest bytes, unpadded base64url. */
 function signed(doc: Record<string, unknown> = document(), privateKey = keys.privateKey): VerifiableManifest {
   const digest = manifestDigest(doc);
   const signature = sign(null, Buffer.from(digest, "hex"), privateKey).toString("base64url");
@@ -163,7 +161,6 @@ describe("verifyManifest", () => {
   test("a received digest that is not the recomputed one is rejected, and never signed over", () => {
     const manifest = signed();
     const other = sha("something else");
-    // The signature is valid for `other`, but the verifier recomputes the digest from the document.
     const signature = sign(null, Buffer.from(other, "hex"), keys.privateKey).toString("base64url");
     expect(verifyManifest({ ...manifest, digest: other, signature }, keys.list)).toEqual({
       ok: false,

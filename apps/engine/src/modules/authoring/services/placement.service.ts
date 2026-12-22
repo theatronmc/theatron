@@ -40,13 +40,11 @@ import {
   encodePlacementPageCursor,
 } from "./placement-page.cursor.ts";
 
-/** A population's crowd lives on its page (Sprint 154e-3b): no Region write gives a module one. */
 function refuseRegionCrowd(before: Placement | null, after: { key: string; body: Record<string, unknown> }): void {
   const issue = regionCrowdIssue(before, after);
   if (issue) throw new UnprocessableEntityException({ code: issue.code, message: issue.message });
 }
 
-/** What the location pickers page through placement rows. */
 type RowPickerKind = "region" | "poi" | "spawn";
 
 const POPULATION_MOVED_BY_MAP =
@@ -72,17 +70,11 @@ export class PlacementService {
     });
   }
 
-  /**
-   * A location picker's slice: the stored rows' keyset slice, and the place pages beside them (Sprint
-   * 155d), searched and filtered past the cursor as the rows are and merged into their order. The
-   * places budget bounds the pages, so they are read whole.
-   */
   async page(compositionId: string, query: PlacementPageQueryDto): Promise<PlacementPickerPage> {
     await this.requireComposition(compositionId);
     if ((query.kind && query.kinds) || (!query.kind && !query.kinds)) {
       throw new BadRequestException("Specify kind or kinds for the picker.");
     }
-    // An NPC stands where its page's placement nodes put it (Sprint 154d), not in a placement row.
     if (query.kind === "npc") return this.npcPlacementPage(compositionId, query);
     const kinds: RowPickerKind[] = query.kind ? [query.kind] : query.kinds!;
     const after = decodePlacementPageCursor(query.cursor, LOCATION_PICKER_ID);
@@ -214,18 +206,11 @@ export class PlacementService {
   async restore(id: string): Promise<PlacementDetail> {
     const row = await this.placements.findById(id, true);
     if (!row) throw new NotFoundException("Placement not found");
-    // A converted NPC's rows stay deleted: the NPC is its page, and restoring one would double it.
     if (row.kind === CONTENT_KIND.NPC) throw new BadRequestException(NPC_IS_A_PAGE);
-    // A restored row takes its keys back: none else may hold them meanwhile.
     await this.placements.restore(row, row.deletedAt ? givenPlaceHoldings(null, row) : []);
     return this.get(id);
   }
 
-  /**
-   * The Quest NPC picker (Sprint 154d): every NPC page's placement nodes, keyed by the identity an
-   * objective names, in the row pickers' order and searched and paged as they are. The NPC budget
-   * bounds the pages, so they are read whole.
-   */
   private async npcPlacementPage(compositionId: string, query: PlacementPageQueryDto): Promise<PlacementPickerPage> {
     const after = decodePlacementPageCursor(query.cursor, PAGE_PLACEMENT_ID);
     const { pages } = await this.pages.readIndex(compositionId);
@@ -252,12 +237,6 @@ export class PlacementService {
     return row;
   }
 
-  /**
-   * A population page follows its Region through the save units, which rebind it in the same
-   * transaction (Sprint 154e-3b). This route does not: it may not move a Region a population page
-   * binds — its key, one of its population modules, or the Region itself. (No write gives a bound
-   * module a crowd of its own: `refuseRegionCrowd`.)
-   */
   private async assertPopulationsKept(
     before: Placement,
     after: { key: string; body: Record<string, unknown> } | null,
@@ -269,7 +248,6 @@ export class PlacementService {
       throw new BadRequestException(POPULATION_MOVED_BY_MAP);
   }
 
-  /** A placement an API write may change: never a legacy NPC row (Sprint 154d). */
   private async writableRow(id: string): Promise<Placement> {
     const row = await this.getRow(id);
     if (row.kind === CONTENT_KIND.NPC) throw new BadRequestException(NPC_IS_A_PAGE);
@@ -376,11 +354,6 @@ function rowPickerItem(row: Placement): PlacementPickerItem {
   };
 }
 
-/**
- * An NPC page's placement nodes as picker items, each keyed as publication resolves an `interact-npc`
- * objective — the placement row key capture projects, its `resourceKey` else its `key` — and wearing
- * its character's face.
- */
 function npcPlacementItems(componentId: string, page: NpcPageBody): PlacementPickerItem[] {
   return page.nodes.flatMap((node) => {
     const { key, resourceKey, label } = node.config as { key?: unknown; resourceKey?: unknown; label?: unknown };
@@ -399,11 +372,6 @@ function npcPlacementItems(componentId: string, page: NpcPageBody): PlacementPic
   });
 }
 
-/**
- * A place page as location picker items (Sprint 155d): the row it stands for when its kind is picked,
- * keyed by its row key as a stored row is, and identified by its page row's and its character's ids. A
- * area-less Region stands for no row, so nothing is picked on it.
- */
 function placePickerItems(
   componentId: string,
   page: PlacePageBody,
@@ -426,7 +394,6 @@ function placePickerItems(
   });
 }
 
-/** The pickers' order: lower-cased label, then id, both by code point, as the rows' query orders them. */
 function pickerOrder(a: { label: string; id: string }, b: { label: string; id: string }): number {
   const labelA = a.label.toLowerCase();
   const labelB = b.label.toLowerCase();

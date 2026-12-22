@@ -187,14 +187,10 @@ export class RuntimePublishService {
             diagnostics: recaptured.diagnostics,
           });
         }
-        // Re-resolved in the recording transaction (ADR-0116 §6): a plan change committed after
-        // the review is seen here and refuses the record. The transaction is SERIALIZABLE, so a
-        // change committing later is ordered after this publish, as if the publish came first.
         const locked = await lockedFeatureDiagnostics(recaptured, () => this.limits.gatedValues(manager));
         if (locked.length > 0) {
           throw new UnprocessableEntityException({ message: locked[0]?.message, diagnostics: locked });
         }
-        // The emote decision stamped at compile time must still be the tenant's plan here.
         const stamped = frozenPlayerEmotes(manifest);
         if (stamped !== null && stamped !== playerEmotesAllowed(await this.limits.workspaceValues(manager))) {
           throw new ConflictException(
@@ -210,7 +206,6 @@ export class RuntimePublishService {
       exactTarget: compiled.exactTarget,
       presentationInputHash: compiled.presentationInputHash,
       resourcePackBuildInput: compiled.resourcePackBuildInput,
-      // The limit the review's estimate used: the build is held to the same one.
       resourcePackMaxArtifactBytes: compiled.resourcePackBuildInput ? compiled.resourcePackMaxArtifactBytes : null,
       publicationScope: PUBLICATION_SCOPE.ALL,
       publicationState: publicationStateFor(candidate, {
@@ -218,8 +213,6 @@ export class RuntimePublishService {
         presentationInputHash: compiled.presentationInputHash,
         resourcePackBuildInput: compiled.resourcePackBuildInput,
       }),
-      // Recompiled with the holdings read on the recording transaction: a pack bought or refunded
-      // since the compile changes the Gesture clips, hence the presentation hash (Sprint 150).
       verifyPresentationBinding: (manager) =>
         this.compiler.matchesPresentationBinding(
           serverId,
@@ -281,10 +274,6 @@ export class RuntimePublishService {
     ) {
       throw new ConflictException("This publication key was already used for a different review.");
     }
-    // A scoped successor is built from the latest ACCEPTED deployment, not merely the active
-    // one. If another acceptance has since become the head, this idempotency key no longer
-    // proves the same baseline was preserved — replaying its stored result could silently drop
-    // the newer accepted content. Require a fresh publish instead of trusting the stale record.
     if (scope !== PUBLICATION_SCOPE.ALL) {
       const head = await this.acquisitions.findLatestByServer(serverId);
       if (head?.id !== existing.id) {
@@ -377,7 +366,6 @@ export class RuntimePublishService {
       );
     }
     const { buildInput, exactTarget } = scoped;
-    // Measured on the pack this publication builds — the same bytes its review measured.
     const maxArtifactBytes = (await this.limits.workspaceValues())["resource-pack.max-bytes"];
     const planSize = buildInput ? resourcePackPlanSizeDiagnostic(buildInput, maxArtifactBytes) : null;
     if (planSize) {
@@ -489,7 +477,6 @@ export class RuntimePublishService {
     if (latestPublication?.id !== acquisition.id) {
       throw new ConflictException("A newer publication exists: retrying this delivery would restore outdated content.");
     }
-    // A delivery waits on its pack: retrying it cannot help a pack whose build failed for good.
     const build = latestPublication.resourcePackBuild;
     if (build?.status === "failed") throw new ConflictException(buildFailureMessage(build));
     const latest = [...acquisition.deliveries].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())[0];
@@ -548,15 +535,6 @@ export class RuntimePublishService {
     };
   }
 
-  /**
-   * Republishes the live publication from its own published manifest, never the draft (owner Q26): each runtime
-   * contributor re-binds its resources to `expectedLock`, the installation the server's plugin confirmed it runs, and
-   * the result is recorded as a new immutable publication by the platform and delivered like any other. The lock is
-   * compared on the recording transaction, under the server lock: another one found there is `superseded` (its own
-   * ready report decides). Runs without a request: the caller opens the tenant frame. `skipped` when there is no live
-   * publication or a newer one is accepted, `current` when nothing needs re-binding, `failed` (nothing recorded) with
-   * the contributors' reasons.
-   */
   async republishLive(
     serverId: string,
     reason: LiveRepublishReason,
@@ -570,7 +548,6 @@ export class RuntimePublishService {
     const outcome = await this.publications.recordRepublication({
       serverId,
       baseline: active,
-      // One republication per live baseline: a second attempt finds it, a later baseline gets its own.
       idempotencyKey: `${reason.code}:${active.id}`,
       actorUserId: reason.actorUserId,
       actorDisplayName: PLATFORM_ACTOR_NAME,
@@ -621,7 +598,6 @@ export class RuntimePublishService {
       runtimeSnapshotContentHash: recorded.runtimeSnapshot.contentHash,
     } satisfies RuntimeDeploymentAcquiredEvent;
     await this.events.emitAsync(RUNTIME_DEPLOYMENT_ACQUIRED, acquired);
-    // A delivery recorded as failed (its reused pack build failed for good) is not requested.
     if (recorded.delivery.status === "pending") {
       await this.events.emitAsync(RUNTIME_DEPLOYMENT_DELIVERY_REQUESTED, {
         ...acquired,
@@ -645,10 +621,6 @@ export class RuntimePublishService {
   }
 }
 
-/**
- * Why the platform republishes: `code` is recorded as the idempotency key's prefix, `message` is the history line,
- * `actorUserId` the caller's platform audit identity (not a user; the column has no foreign key).
- */
 export interface LiveRepublishReason {
   code: string;
   message: string;
@@ -658,15 +630,9 @@ export interface LiveRepublishReason {
 export type LiveRepublishResult =
   | { status: "republished"; acquiredDeploymentId: string }
   | { status: "skipped"; reason: "no-live" | "already-recorded" }
-  /** A newer publication is accepted and not live: it decides what runs next, whatever lock it was built for. */
   | { status: "skipped"; reason: "newer-accepted"; latestId?: string }
   | Exclude<RepublicationOutcome, { status: "recorded" | "skipped" }>;
 
-/**
- * A republication's provenance: the live gameplay source it restates (its `all` slice, which a pack-only publication
- * carries over) and the contributors' re-bound sources. Not a draft capture's hash: the live projection is not stored,
- * and the draft may have moved on since.
- */
 function republicationSourceHash(baseline: AcquiredDeployment, sources: unknown[]): string {
   return createHash("sha256")
     .update(
@@ -678,7 +644,6 @@ function republicationSourceHash(baseline: AcquiredDeployment, sources: unknown[
     .digest("hex");
 }
 
-/** The name shown for a publication the platform recorded (actor kind `system`). */
 const PLATFORM_ACTOR_NAME = "Theatron";
 
 function publicationStateFor(
@@ -736,8 +701,6 @@ export async function mergeResourcePackManifest(
   const presentationInputHash = nextBuild?.presentationInputHash;
   const resources = baseline.resources
     .filter((resource) => !previousResourceKeys.has(resource.key))
-    // The Gesture bundle keeps the emote decision its full publication froze: only a publication
-    // the tenant reviewed changes it (ADR-0116 §6), and this one reviews the pack alone.
     .map((resource) => {
       if (
         !presentationInputHash ||
@@ -767,9 +730,6 @@ export async function mergeResourcePackManifest(
         })),
     );
   }
-  // Drop capabilities that were only ever contributed by the previous base-pack's own
-  // content/HUD resources and are no longer contributed by anything surviving the merge —
-  // otherwise a removed presentation resource leaves an orphan capability requirement behind.
   const survivingCapabilities = new Set(resources.flatMap((resource) => resource.requiredCapabilities ?? []));
   const requiredCapabilities = baseline.requiredCapabilities.filter(
     (capability) => !previousCapabilities.has(capability) || survivingCapabilities.has(capability),

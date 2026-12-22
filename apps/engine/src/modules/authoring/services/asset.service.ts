@@ -23,30 +23,6 @@ import {
   readFilePart,
 } from "engine/shared/multipart.ts";
 
-/**
- * Turns an uploaded authoring file into a content-addressed {@link Asset}.
- *
- * ## Content addressing, not a filename
- *
- * The bytes are hashed with SHA-256 and stored under `tenants/<tenantId>/assets/<hash>`. The
- * hash is the identity — a definition references an asset by hash, and a package carries
- * that hash, so the same authored world can be served from any bucket. The uploaded filename
- * is kept only as a label; it never touches the key, so it cannot traverse the namespace.
- *
- * ## Dedup is per tenant, and is a no-op re-upload
- *
- * If this tenant already holds these exact bytes, the existing row is returned and nothing is
- * written. Dedup is scoped to the tenant on purpose: a global "we already have this" would
- * tell one tenant that another holds a particular file (see the unique index in the
- * migration). The S3 key is tenant-prefixed for the same reason.
- *
- * ## The multipart body
- *
- * Read by the engine's shared reader (`shared/multipart.ts`); the authoring module owns the
- * stricter validation for the formats it recognizes.
- */
-
-/** Shared ceiling for authoring binaries; individual consumers may impose stricter limits. */
 export const MAX_ASSET_BYTES = 32 * 1024 * 1024;
 const ZIP_SIGNATURES = [
   [0x50, 0x4b, 0x03, 0x04],
@@ -126,8 +102,6 @@ export class AssetService {
     const filename = hasZipSignature && !safeName.toLowerCase().endsWith(".zip") ? `${safeName}.zip` : safeName;
     const hash = createHash("sha256").update(bytes).digest("hex");
 
-    // Dedup within the tenant: the same bytes twice is one asset. The repository is
-    // tenant-scoped, so this cannot see another tenant's row even on a hash collision.
     const existing = await this.assets.findByHash(hash);
     if (existing) {
       if (existing.contentType !== contentType || existing.filename !== filename) {
@@ -140,7 +114,6 @@ export class AssetService {
 
     const tenantId = this.tenants.requireTenantId();
     const key = tenantAssetKey(tenantId, hash);
-    // Source assets remain private; previews pass through the tenant-authorized read endpoint.
     await this.s3.upload({ buffer: Buffer.from(bytes), contentType }, key);
 
     const saved = await this.assets.record({
@@ -163,7 +136,6 @@ export class AssetService {
     };
   }
 
-  /** A label only — strip any path so a crafted filename cannot look like a key. */
   private safeFilename(name: string | undefined): string {
     const base = (name ?? "asset").split(/[\\/]/).pop() ?? "asset";
     return base.slice(0, 255) || "asset";

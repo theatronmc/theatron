@@ -47,7 +47,6 @@ const emptyHistory = {
     StoreCheckoutService,
     StoreInstallRepository,
     StoreItemVersionRepository,
-    // Community requires the JWT key file; the link's sealing key is derived from it.
     {
       provide: LinkSecrets,
       useFactory: () => LinkSecrets.fromPrivateKeyFile(applicationSettings().jwtPrivateKeyFile!),
@@ -76,7 +75,6 @@ const emptyHistory = {
         },
       } satisfies PolicyHistory,
     },
-    // An official copy is pinned to the item version its store install recorded.
     { provide: OfficialCopySource, useExisting: StoreItemVersionRepository },
   ],
   exports: [
@@ -92,10 +90,6 @@ const emptyHistory = {
   ],
 })
 export class LocalServicesModule {
-  /**
-   * `link.client` is bound only when the store is remote: a workspace links to it. Without one, the
-   * link reads as unavailable.
-   */
   static withTrust(
     trust: DeploymentTrust,
     store: StoreSource = NO_STORE,

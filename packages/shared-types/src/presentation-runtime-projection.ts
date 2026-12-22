@@ -70,7 +70,6 @@ export type PresentationPublicationResult =
   | { valid: true; value: NormalizedPresentationPublication; issues: [] }
   | { valid: false; issues: ResourcePackContractIssue[] };
 
-/** Coordinates Content and HUD resources around one presentation identity. */
 export async function normalizePresentationPublication(input: {
   items: CapturedAuthoringResource[];
   hudDefinitions?: CapturedHudDefinition[];
@@ -78,7 +77,7 @@ export async function normalizePresentationPublication(input: {
   moduleContributions?: ModulePackContributionIdentity[];
   basePacks?: CapturedBaseResourcePack[];
   targetRegistries?: ContentTargetRegistries;
-  /** The published Story rows HUD layouts may print (ADR-0137): unknown keys and booleans are refused. */
+  /** The published Story rows HUD layouts may print: unknown keys and booleans are refused. */
   storyCatalog?: StoryTextCatalog;
 }): Promise<PresentationPublicationResult> {
   const content = await normalizeContentPublication(input.items, input.exactTarget, input.targetRegistries);
@@ -265,10 +264,6 @@ async function sha256(value: string): Promise<string> {
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
-/**
- * A layout that prints a Story value carries its compiled segments; one without keeps its exact
- * published shape, so older HUD modules and existing packs are unchanged (ADR-0137 §8).
- */
 function compileHudLayout(
   layout: CapturedHudDefinition["layouts"][number],
 ): RuntimeHudDefinitionBody["layouts"][number] {

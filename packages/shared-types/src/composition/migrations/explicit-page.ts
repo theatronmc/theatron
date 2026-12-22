@@ -12,8 +12,8 @@ export type PageConversion =
   { ok: true; page: FlowPageBody; changedPaths: string[] } | { ok: false; issues: PageConversionIssue[] };
 
 /**
- * Explicit, deterministic conversion for a coordinated release. Never call from a reader or save
- * adapter: callers must preflight the complete dataset before persisting any converted document.
+ * Never call from a reader or save adapter: callers must preflight the complete dataset before
+ * persisting any converted document.
  * Refusals return no partially converted page. The input, identities and authored values survive.
  */
 export function convertExplicitPage(source: BookPageBody): PageConversion {
@@ -51,7 +51,6 @@ export function convertExplicitPage(source: BookPageBody): PageConversion {
       changedPaths.push(`edges.${index}.targetPort`);
     }
   }
-  // A gate with two authored sources has no safe automatic interpretation.
   for (const [index, node] of [...page.nodes].entries()) {
     if (node.nodeType !== "condition.gate" || node.config.condition === null || node.config.condition === undefined)
       continue;

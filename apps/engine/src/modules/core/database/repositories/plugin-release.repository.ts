@@ -6,7 +6,6 @@ import { GATEWAY_PROTOCOL_VERSION, type ReleaseChannel } from "@apeyron-engineer
 
 const MAX_PLATFORM_VERSION_GROUPS = 5;
 
-/** `latest_candidates`: the newest certified release per Minecraft version for the current protocol. Binds $1. */
 const LATEST_COMPATIBLE_CTES = `compatible_candidates AS (
         SELECT release.version,
                target.target,
@@ -28,7 +27,6 @@ const LATEST_COMPATIBLE_CTES = `compatible_candidates AS (
         WHERE position = 1
       )`;
 
-/** True when the installation trails the latest certified build, or is on it with a different target. */
 const OUTDATED_PREDICATE = `(
                  theatron_semver_key(latest.version) > theatron_semver_key(installation.version)
                  OR (
@@ -37,7 +35,6 @@ const OUTDATED_PREDICATE = `(
                  )
                )`;
 
-/** The servers the fleet rule can judge: active, linked, with a known plugin build and Minecraft version. */
 const CLASSIFIABLE_SERVER = `server.deleted_at IS NULL
           AND server.active
           AND server.last_seen_at IS NOT NULL
@@ -46,13 +43,6 @@ const CLASSIFIABLE_SERVER = `server.deleted_at IS NULL
           AND COALESCE(server.minecraft_version, server.declared_minecraft_version) IS NOT NULL
           AND theatron_semver_key(server.plugin_version) IS NOT NULL`;
 
-/**
- * Every workspace reads the same release catalog. Only the release pipeline writes to it.
- *
- * General catalog resolution returns candidates for application-level SemVer ordering.
- * The overview's fleet aggregation stays set-wise and bounded through the immutable
- * `theatron_semver_key` database function.
- */
 @Injectable()
 export class PluginReleaseRepository extends Repository<PluginRelease> {
   private readonly dataSource: DataSource;
@@ -66,11 +56,6 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
     return this.findOne({ where: { version, channel }, relations: { targets: true } });
   }
 
-  /**
-   * Live targets in `channel` for the exact `minecraftVersion` whose
-   * `[minProtocol, maxProtocol]` window contains `protocol`. Returned UNSORTED — the caller
-   * SemVer-sorts. Target withdrawal and exact Minecraft identity are filtered in SQL.
-   */
   findCompatibleCandidates(params: {
     minecraftVersion: string;
     channel: ReleaseChannel;
@@ -92,11 +77,6 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
       .getMany();
   }
 
-  /**
-   * The distinct MC versions across LIVE `release`-channel builds — the create-server
-   * select's data source. Deduped in-process (a handful of rows) rather than with a
-   * `jsonb_array_elements` unnest, and the caller sorts them.
-   */
   async findReleaseMinecraftVersions(): Promise<string[]> {
     const rows = await this.dataSource.getRepository(PluginReleaseTarget).find({
       where: { withdrawnAt: IsNull(), release: { channel: "release" } },
@@ -106,12 +86,6 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
     return [...new Set(rows.map((target) => target.minecraftVersion))];
   }
 
-  /**
-   * One page of the versions the download page lists — those with at least one LIVE build — newest
-   * SemVer first (`theatron_semver_key`), filtered in SQL by channel and by a fragment of the plugin
-   * version or of a live build's Minecraft version. Each release comes with ALL its targets; the
-   * caller drops the withdrawn ones.
-   */
   async liveVersionPage(query: {
     search?: string;
     channel?: ReleaseChannel;
@@ -141,10 +115,6 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
     return { releases: rows.map((row) => byId.get(row.id)!), total: counted?.total ?? 0 };
   }
 
-  /**
-   * Every live target across all channels — the fleet download page's source. Returned
-   * UNSORTED; the service SemVer-sorts (a SQL `ORDER BY version` would put `0.3.10` before `0.3.9`).
-   */
   findLiveTargets(): Promise<PluginReleaseTarget[]> {
     return this.dataSource.getRepository(PluginReleaseTarget).find({
       where: { withdrawnAt: IsNull() },
@@ -243,7 +213,6 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
     };
   }
 
-  /** The subset of `serverIds` that {@link fleetHealth} counts as outdated — one rule, two readers. */
   async outdatedServerIds(serverIds: string[]): Promise<Set<string>> {
     if (serverIds.length === 0) return new Set();
     const rows = await this.dataSource.query<Array<{ id: string }>>(
@@ -263,7 +232,6 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
     return new Set(rows.map((row) => row.id));
   }
 
-  /** The operator listing: every logical row including withdrawn targets and prereleases. */
   findAllPaged(limit: number, offset: number): Promise<[PluginRelease[], number]> {
     return this.findAndCount({
       order: { releasedAt: "DESC" },

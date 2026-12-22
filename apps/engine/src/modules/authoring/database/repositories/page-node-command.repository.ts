@@ -41,7 +41,6 @@ import { CompositionSaveUnitRepository } from "./composition-save-unit.repositor
 
 export interface NodeCommandExecutionPolicy {
   saveOptions?: SaveCompositionUnitOptions;
-  /** Shared admission, after receipt lookup and before any write. */
   assertAllowed?: (previous: BookPageBody["nodes"], next: BookPageBody["nodes"]) => Promise<void>;
 }
 
@@ -414,7 +413,6 @@ function buildResult(
   };
 }
 
-/** Atomic node edits reuse the same invariant checks as every existing authoring writer. */
 @Injectable()
 export class PageNodeCommandRepository extends TenantScopedRepository<NodeCommandReceipt> {
   constructor(

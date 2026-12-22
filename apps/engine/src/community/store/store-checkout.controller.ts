@@ -5,7 +5,6 @@ import { checkoutSessionIdSchema, checkoutSessionRequestSchema } from "@apeyron-
 import { TenantAdminGuard, TenantContextService, TenantGuard } from "engine/modules/tenancy";
 import { StoreCheckoutService } from "./store-checkout.service.ts";
 
-/** Product references, an optional shelf price and quantities only: an amount or an address is refused. */
 function requestOf(body: unknown): CheckoutSessionRequest {
   const parsed = checkoutSessionRequestSchema.safeParse(body);
   if (!parsed.success) {
@@ -17,11 +16,6 @@ function requestOf(body: unknown): CheckoutSessionRequest {
   return parsed.data;
 }
 
-/**
- * Buying from the workspace's store. Like linking, only an administrator buys: a purchase is paid
- * by the store workspace the link names. Studio gets the store's checkout page and, after it, the
- * session's order; never the credential.
- */
 @ApiTags("Store")
 @Controller("api/tenants/store/checkout")
 @UseGuards(TenantGuard, TenantAdminGuard)

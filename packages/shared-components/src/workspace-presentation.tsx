@@ -17,17 +17,14 @@ function ScrollingWorkspacePresentation({
   );
 }
 
-/** The ordinary workspace column: naturally scrolling, padded and capped for readable tables. */
 export function StandardWorkspacePresentation({ children }: { children: ReactNode }) {
   return <ScrollingWorkspacePresentation maxWidth="max-w-[1400px]">{children}</ScrollingWorkspacePresentation>;
 }
 
-/** The fleet landing column: standard scrolling and padding with its existing wider card cap. */
 export function WideWorkspacePresentation({ children }: { children: ReactNode }) {
   return <ScrollingWorkspacePresentation maxWidth="max-w-[1600px]">{children}</ScrollingWorkspacePresentation>;
 }
 
-/** A full-bleed editor surface with the load-bearing flex/overflow chain and no mobile spacer. */
 export function ImmersiveWorkspacePresentation({ children }: { children: ReactNode }) {
   return <div className="mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden">{children}</div>;
 }

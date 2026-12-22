@@ -45,7 +45,6 @@ export function Collapsible({
   );
 }
 
-/** The header chevron for a `Collapsible`: flips vertically from "v" to "^" when `open`. */
 export function CollapsibleChevron({ open, className }: { open: boolean; className?: string }) {
   return (
     <span className={cn("t-acc-chevron", className)} data-open={open} aria-hidden>

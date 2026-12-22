@@ -11,7 +11,6 @@ export class ExtensionReleaseRepository extends Repository<ExtensionRelease> {
     super(ExtensionRelease, data.createEntityManager());
   }
 
-  /** What every server may install: first-party releases that have not been withdrawn. */
   private visibleQuery(manager = this.manager) {
     return manager
       .getRepository(ExtensionRelease)
@@ -39,7 +38,6 @@ export class ExtensionReleaseRepository extends Repository<ExtensionRelease> {
     return row;
   }
 
-  /** Which of `extensionIds` name a release every server may install. */
   async visibleExtensionIds(extensionIds: string[], manager = this.manager): Promise<Set<string>> {
     if (!extensionIds.length) return new Set();
     const rows = await this.visibleQuery(manager)
@@ -86,7 +84,6 @@ export class ExtensionReleaseRepository extends Repository<ExtensionRelease> {
 
   async nodeSummariesInSelection(manager: EntityManager, ids: string[], cursor?: string) {
     if (!ids.length) return { entries: [], nextCursor: null, overflow: null };
-    // Expand only the selected releases' manifests, never the whole catalogue.
     const visible = this.visibleQuery(manager)
       .select(["release.id", "release.title", "release.version", "release.manifest"])
       .andWhere("release.id IN (:...ids)", { ids });
@@ -124,7 +121,6 @@ export class ExtensionReleaseRepository extends Repository<ExtensionRelease> {
     return (await this.visibleQuery(manager).andWhere("release.id IN (:...ids)", { ids }).getCount()) === ids.length;
   }
 
-  /** Every visible release for the given targets, with no tenant frame: what the platform catalogue derives from. */
   publicForTargets(targets: readonly string[]) {
     if (!targets.length) return Promise.resolve([]);
     return this.visibleQuery()
@@ -135,7 +131,6 @@ export class ExtensionReleaseRepository extends Repository<ExtensionRelease> {
       .getMany();
   }
 
-  /** Visible releases for one target built for one runtime ABI, every version; the caller picks. */
   firstPartyForTarget(target: string, runtimeAbi: number) {
     return this.visibleQuery()
       .select(["release.id", "release.extensionId", "release.version", "release.manifest"])
@@ -144,7 +139,6 @@ export class ExtensionReleaseRepository extends Repository<ExtensionRelease> {
       .getMany();
   }
 
-  /** Whether any of these releases (withdrawn ones included: a lock still pins them) was built for another runtime ABI. */
   async anyBuiltForOtherAbi(ids: string[], runtimeAbi: number) {
     if (!ids.length) return false;
     return (
@@ -163,11 +157,6 @@ export class ExtensionReleaseRepository extends Repository<ExtensionRelease> {
       .findOneBy({ extensionId: input.extensionId, version: input.version, target: input.target });
   }
 
-  /**
-   * The release pipeline re-publishes every package on every tag, each time with a new source
-   * revision in its envelope. Identical bytes are the release already admitted; different bytes
-   * under an admitted version are refused so a changed package must bump its version.
-   */
   admitFirstParty(input: AdmittedRelease) {
     return this.manager.transaction(async (manager) => {
       const existing = await this.existingIdentity(manager, input);

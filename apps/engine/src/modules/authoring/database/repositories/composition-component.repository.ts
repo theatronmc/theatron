@@ -120,27 +120,22 @@ export class CompositionComponentRepository
     });
   }
 
-  /** Adds a component to its composition, stamped with the current tenant. */
   add(component: DeepPartial<CompositionComponent>): Promise<CompositionComponent> {
     return this.save(component);
   }
 
-  /** Renames the component without touching its body or its lock version. */
   async relabel(id: string, label: string): Promise<void> {
     await this.update({ id }, { label });
   }
 
-  /** Replaces the authoring metadata. The number of rows changed, 0 when the component is missing. */
   replaceAuthoringMetadata(id: string, authoringMetadata: CompositionComponent["authoringMetadata"]): Promise<number> {
     return this.update({ id }, { authoringMetadata } as QueryDeepPartialEntity<CompositionComponent>);
   }
 
-  /** Hides the component. Its row stays, and {@link restore} brings it back. */
   async softDeleteById(id: string): Promise<void> {
     await this.softDelete({ id });
   }
 
-  /** Brings back a component that {@link softDeleteById} hid. */
   async restore(id: string): Promise<void> {
     await this.update({ id }, { deletedAt: null });
   }

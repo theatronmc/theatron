@@ -35,20 +35,13 @@ import {
 } from "./character-page";
 import { NPC_PAGE_TRIGGERS, PAGE_TRIGGER_SUBJECTS, npcTrigger } from "./page-triggers";
 
-/**
- * The node types an NPC page holds beside its interaction graph (ADR-0117 §1–4): its character — an
- * NPC, or a population's crowd (Sprint 154e-3) — where it stands, and its dialogues.
- */
 export const NPC_PAGE_ENTITY_TYPES = ["npc", "crowd", "placement", "population", "dialogue"] as const;
-/** The right-click trigger: every new NPC's, and the one the Quest "interact" objective answers to. */
 export const NPC_RIGHT_CLICK = "event.npc-right-click";
 
 const RIGHT_CLICK = npcTrigger(NPC_RIGHT_CLICK)!;
 
-/** An edge of an NPC page: today's scoped edge — its ports may be implied (`out`, `in`), and it may wait. */
 export type NpcPageEdge = CharacterPageEdge;
 
-/** An NPC page as stored: page nodes, and edges that keep today's scoped-flow shape. */
 export type NpcPageBody = CharacterPageBody;
 
 const NPC_PAGE_CODES = characterPageCodes("npc", {
@@ -59,29 +52,18 @@ const NPC_PAGE_CODES = characterPageCodes("npc", {
 export type NpcPageIssueCode = (typeof NPC_PAGE_CODES)[CharacterPageRule];
 export type NpcPageIssue = CharacterPageIssue<NpcPageIssueCode>;
 
-/**
- * A population page as capture writes it onto its Region (Sprint 154e-3): the crowd's fields over the
- * module's config. What its inhabitants run is its page's program (Sprint 154e-3c).
- */
 export interface PopulationCaptureRow {
   subjectNodeId: string;
   pageId: string;
-  /** The Region's runtime key. */
   region: string;
   module: string;
   crowd: Record<string, unknown>;
 }
 
-/**
- * What capture takes from NPC pages: the rows it reads today (definition components, placements,
- * dialogue components), each page's programs and who runs them, and the population pages.
- */
 export interface NpcCaptureRows {
   definitions: Array<{ key: string; label: string; body: Record<string, unknown> }>;
   placements: Array<{ key: string; label: string; body: Record<string, unknown> }>;
-  /** Each page's interaction as the compiler takes it (Sprint 154e-3c), none without triggers; capture adds its label. */
   programs: Array<Omit<CapturedNpcProgram, "label">>;
-  /** Each placement's NPC, which runs its page's programs. */
   owners: CapturedNpcProgramOwner[];
   dialogues: Array<{ key: string; label: string; body: { conversation: ConversationDefinition } }>;
   populations: PopulationCaptureRow[];
@@ -89,21 +71,11 @@ export interface NpcCaptureRows {
 
 export type NpcPageProjection = { ok: true; rows: NpcCaptureRows } | { ok: false; issues: NpcPageIssue[] };
 
-/**
- * An NPC page's interaction vocabulary (Sprint 154e): its triggers, then the actions, conditions and
- * flow nodes the `npc-page` vocabulary offers. The NPC page editor's palette offers it;
- * `validateNpcPage` and the compiler hold to it.
- */
 export const NPC_INTERACTION_SPECS: readonly FlowNodeSpec[] = [
   ...NPC_PAGE_TRIGGERS.map((entry) => entry.spec),
   ...flowNodeSpecsFor("npc-page"),
 ];
 
-/**
- * The NPC page kind: one character — an NPC standing in its placements, or a crowd in its one
- * population module — its dialogues, the NPC triggers, and a right-click start in every program. Its
- * pages live in the NPCs chapter and spend the NPC budget.
- */
 export const NPC_PAGE_KIND: CharacterPageKind<NpcPageIssueCode> = {
   names: { page: "NPC page", of: "the NPC" },
   stem: "npc",
@@ -116,7 +88,6 @@ export const NPC_PAGE_KIND: CharacterPageKind<NpcPageIssueCode> = {
     limits: { population: { max: 1, message: "A population lives in a single Population module." } },
     mismatch: "An NPC stands in a Placement, a population in a Population module.",
   },
-  // Where each placement stands (ADR-0118, Sprint 154d); a placement is the page's to add.
   map: {
     fields: { placement: ["world", "position", "orientation"] },
     standing: { nodeType: "placement", drawn: null },
@@ -140,20 +111,14 @@ export const NPC_PAGE_KIND: CharacterPageKind<NpcPageIssueCode> = {
   characterCount: "An NPC page holds a single character: an NPC or a population.",
 };
 
-/** A page's character: its NPC, or a population's crowd (Sprint 154e-3). */
 export function pageCharacter(page: { nodes: readonly FlowPageNode[] }): FlowPageNode | undefined {
   return kindCharacter(page, NPC_PAGE_KIND);
 }
 
-/** A page holding a character is an NPC page: its interaction nodes speak the NPC vocabulary. */
 export function isNpcPage(page: { nodes: readonly FlowPageNode[] }): boolean {
   return pageCharacter(page) !== undefined;
 }
 
-/**
- * The name an NPC page takes while it is named after its NPC (`generatedName`, as a quest's page is
- * after its quest): its NPC's name, else the NPC node's label; none on a page without an NPC.
- */
 export function npcDefinitionNode(
   page: { nodes: readonly FlowPageNode[] },
   subjectNodeId?: string,
@@ -184,7 +149,6 @@ export function npcPageName(page: { nodes: readonly FlowPageNode[] }): string | 
   return typeof name === "string" && name.trim() ? name.trim() : null;
 }
 
-/** What a palette or catalog shows for an NPC page's entities; their families hold the rules. */
 const NPC_PAGE_ENTITY_SPECS: ReadonlyArray<Pick<FlowNodeSpec, "type" | "label" | "hint">> = [
   {
     type: "npc",
@@ -213,31 +177,15 @@ const NPC_PAGE_ENTITY_SPECS: ReadonlyArray<Pick<FlowNodeSpec, "type" | "label" |
   },
 ];
 
-/**
- * A flow's whole palette (Sprint 154e-3c-3): an NPC page's interaction vocabulary, its triggers
- * included, or a placement flow's starts and actions. The editors, the compiler, the save units and
- * MCP read it.
- */
 export function flowVocabularySpecs(vocabulary: FlowVocabulary): readonly FlowNodeSpec[] {
   return vocabulary === "npc-page" ? NPC_INTERACTION_SPECS : flowNodeSpecsFor(vocabulary);
 }
 
-/**
- * The node vocabulary of an NPC page (Sprint 154c, triggers 154e): its entities, with their families'
- * ports, and its interaction vocabulary, every trigger taking the character on its `npc` input. MCP's
- * catalog reads it; `validateNpcPage` is the rule.
- */
 export const NPC_PAGE_NODE_SPECS: readonly FlowNodeSpec[] = characterPageNodeSpecs(
   NPC_PAGE_KIND,
   NPC_PAGE_ENTITY_SPECS,
 );
 
-/**
- * A new NPC's page contents (Sprint 154c): its character — the definition given, or the least a
- * character holds, a player named after its label — and the right-click trigger wired to it, with a
- * placement when one is given; otherwise where it stands is the map's to add. MCP and the Flow Book
- * create NPCs with it.
- */
 export function newNpcPage(input: {
   label: string;
   key: string;
@@ -279,11 +227,6 @@ export function newNpcPage(input: {
   );
 }
 
-/**
- * A new population's page contents (Sprint 154e-3b): its crowd — the fields given, else the module's
- * defaults at publication — bound to a Region's population module, and the right-click trigger wired
- * to it, as a new NPC's page has. MCP and the Region panel create populations with it.
- */
 export function newPopulationPage(input: {
   label: string;
   region: string;
@@ -301,24 +244,12 @@ export function newPopulationPage(input: {
   );
 }
 
-/**
- * Whether `next` changes `current` only as the map may (Sprint 154d): its placement nodes' world,
- * position and orientation, or a placement taken off the map with its edges. Everything else on the
- * page stays as stored.
- */
 export function isNpcPlacementEdit(current: NpcPageBody, next: NpcPageBody): boolean {
   return isCharacterPageMapEdit(current, next, NPC_PAGE_KIND);
 }
 
-/** Where a Region moved in one save: its runtime key and population modules after it, or gone. */
 export type PopulationRegionMove = { region: string; modules: ReadonlySet<string> } | null;
 
-/**
- * A page's population binding after its Regions moved (Sprint 154e-3b), each binding looked up by the
- * key it held before the save — so two Regions trading keys stay apart: a Region's new key rewrites
- * it; a Region deleted, or a module it no longer has, takes the population node and its edges, and the
- * crowd stays, "Senza popolazione". The same page when nothing it binds moved.
- */
 export function reboundPopulations(page: NpcPageBody, moves: ReadonlyMap<string, PopulationRegionMove>): NpcPageBody {
   const dropped = new Set<string>();
   let changed = false;
@@ -338,24 +269,10 @@ export function reboundPopulations(page: NpcPageBody, moves: ReadonlyMap<string,
   return { ...page, nodes, edges: page.edges.filter((edge) => !dropped.has(edge.source) && !dropped.has(edge.target)) };
 }
 
-/**
- * An NPC page's rules (`validateCharacterPage`), with an NPC's own: an NPC stands in its placements, a
- * population in its one module, and a page claims each placement row key, runtime identity and dialogue
- * id once.
- */
 export function validateNpcPage(page: NpcPageBody): NpcPageIssue[] {
   return validateCharacterPage(page, NPC_PAGE_KIND);
 }
 
-/**
- * NPC pages as capture takes them: per NPC node its definition component; per placement node a
- * placement — row key its `resourceKey`, else its `key` — whose body is the one the editor writes,
- * and an owner running its page's programs (Sprint 154e-3c); per population node the crowd its
- * Region takes (Sprint 154e-3); per dialogue node its `conversation:<id>` component; and each page's
- * interaction as one program.
- * Refused, with the pages' issues, when a page breaks its rules, two pages hold the same key or two
- * bind the same population module. Node ids are the book's to keep unique (`inspectFlowBookGraph`).
- */
 export function projectNpcPages(pages: readonly NpcPageBody[]): NpcPageProjection {
   const issues = pages.flatMap((page) =>
     validateNpcPage(page).map((entry) => ({ ...entry, path: `pages.${page.pageId}.${entry.path}` })),
@@ -502,7 +419,6 @@ function projectPageNodes(
   }
 }
 
-/** NPC module contribution after graph validation; page membership does not select the subject. */
 export function projectNpcNodes(pages: readonly BookPageBody[]): NpcPageProjection {
   const issues: NpcPageIssue[] = [];
   const rows: NpcCaptureRows = {
@@ -544,29 +460,20 @@ export function projectNpcNodes(pages: readonly BookPageBody[]): NpcPageProjecti
   return { ok: true, rows };
 }
 
-// The runtime projection's bound for what follows `npc:` in a content id.
 const NPC_KEY_STEM_MAX = 96;
 
-/**
- * The key a new NPC takes (Sprint 154c): `npc:<label>` in the runtime's key shape — a letter or digit
- * first, at most 96 characters after `npc:` — numbered from its second attempt. The engine and the
- * web allocate with it.
- */
 export function npcKeyCandidate(label: string, attempt = 1): string {
   const suffix = attempt > 1 ? `-${attempt}` : "";
   const stem = canonicalWorldMapLocalId(label).replace(/^[^a-z0-9]+/, "") || "npc";
   return `npc:${stem.slice(0, NPC_KEY_STEM_MAX - suffix.length)}${suffix}`;
 }
 
-/** An NPC page as a list or the map shows it (Sprint 154c): its character and where it stands. */
 export interface NpcPageSummary {
   pageId: string;
   subjectNodeId?: string;
   label: string;
   lockVersion: number;
-  /** Its character: an NPC by its key, or a population's crowd, which has none (Sprint 154e-3). */
   character: { key: string | null; label: string };
-  /** Each placement by its node, its runtime identity and its world position. */
   placements: Array<{
     nodeId: string;
     key: string;
@@ -577,7 +484,6 @@ export interface NpcPageSummary {
   population: { region: string; module: string } | null;
 }
 
-/** A stored NPC page passed `validateNpcPage`: one character, and entity configs in their families' shapes. */
 export function summarizeNpcPage(
   page: NpcPageBody,
   label: string,
@@ -623,12 +529,10 @@ export function summarizeNpcPage(
   };
 }
 
-/** The runtime identity of an NPC placement: its `key`, else its resource id (decision 2). */
 export function npcPlacementIdentity(rowKey: string, key: unknown): string {
   return typeof key === "string" ? key : `direct:placement/${rowKey}`;
 }
 
-/** The keys an entity node claims among capture's rows: a placement's row key and identity, a dialogue's id. */
 function claimedKeys(node: FlowPageNode): Array<{ token: string; key: string }> {
   const { key, resourceKey, conversation } = node.config as {
     key?: unknown;
@@ -648,12 +552,6 @@ function claimedKeys(node: FlowPageNode): Array<{ token: string; key: string }> 
   return [];
 }
 
-/**
- * A population page with one inhabitant's profile replaced (Sprint 154e-3b), or removed when `profile`
- * is null; the profiles stay in index order, and a crowd that had none gains no empty list. The NPC
- * sheet saves a population inhabitant with it.
- */
-/** Resolve a crowd by its explicit population module binding. */
 export function populationSubject(
   page: NpcPageBody,
   binding: { region: string; module: string },
@@ -700,47 +598,31 @@ export function withCrowdInhabitant(
   };
 }
 
-/** A Region's runtime key, which a population page binds: its body's `key`, else its row key. */
 export function regionRuntimeKey(region: { key: string; body: Record<string, unknown> }): string {
   return typeof region.body.key === "string" ? region.body.key : region.key;
 }
 
-/** A population page's binding: the Region module its crowd lives in; `null` for an NPC's page or an unbound crowd. */
 export function pagePopulation(page: { nodes: readonly FlowPageNode[] }): { region: string; module: string } | null {
   const node = page.nodes.find((entry) => entry.nodeType === "population");
   return node ? { region: String(node.config.region), module: String(node.config.module) } : null;
 }
 
-/** A population row's claim: one page per Region module. */
 export function populationKey(row: Pick<PopulationCaptureRow, "region" | "module">): string {
   return `${row.region}/${row.module}`;
 }
 
-/** A crowd's fields its module takes: everything but the node's label. */
 export function crowdFields(config: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(Object.entries(config).filter(([field]) => field !== "label"));
 }
 
-/**
- * An NPC page's interaction graph as the Flow editor edits it (Sprint 154e): `characterPageInteraction`
- * under the NPC vocabulary. `null` when the page has no trigger: an NPC with no flow.
- */
 export function npcPageInteraction(page: NpcPageBody): ScopedFlow | null {
   return characterPageInteraction(page, NPC_PAGE_KIND);
 }
 
-/**
- * An interaction graph written back onto its NPC page (Sprint 154c, triggers 154e), the inverse of
- * `npcPageInteraction`: a trigger added from the palette is fed the character on `npc`.
- */
 export function withNpcPageInteraction(page: NpcPageBody, flow: ScopedFlow, newId: () => string): NpcPageBody {
   return withCharacterPageInteraction(page, flow, newId, NPC_PAGE_KIND);
 }
 
-/**
- * The placement body the editor writes (`npcPlacementBody`): what the node holds, in that shape —
- * a height, an angle, overrides only when present.
- */
 function placementBody(config: Record<string, unknown>, definitionKey: string): Record<string, unknown> {
   const position = config.position as Record<string, unknown>;
   const orientation = (config.orientation ?? {}) as { yaw?: number; pitch?: number };

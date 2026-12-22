@@ -36,7 +36,6 @@ const schema = z
           .object({
             id: identity,
             source: identity,
-            // Implicit ports remain only until the explicit stored-page conversion.
             sourcePort: identity.optional(),
             target: identity,
             targetPort: identity.optional(),
@@ -60,7 +59,6 @@ const schema = z
         code: "custom",
         path: issue.path.split("."),
         message: issue.message,
-        // The graph's own code survives zod, so a refusal can say which rule it broke.
         params: { code: issue.code },
       });
     }

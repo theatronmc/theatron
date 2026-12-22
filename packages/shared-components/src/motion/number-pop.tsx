@@ -7,29 +7,19 @@ export interface NumberPopProps {
   value: number | null | undefined;
   /** Text of the value. Digits are diffed on this string, so it also sets what counts as a digit. */
   format?: (n: number) => string;
-  /** Rendered, static, when there is no number. */
   fallback?: string;
   className?: string;
 }
 
 interface Settled {
   text: string | null;
-  /** The change being shown; null for a static render. */
   change: { prev: string; id: number } | null;
 }
 
 const defaultFormat = (n: number) => n.toLocaleString("en-US");
 const isDigit = (ch: string | undefined) => ch !== undefined && /\d/.test(ch);
 
-/**
- * A number whose change is an event worth noticing: a streak, coins claimed, a reward. Each changed
- * digit swaps on a 3D drum — the old one leaves upward, the new one rises, pulls back and springs
- * into place past 100% — and the last two stagger. Leading characters the old and new number share
- * stay still. The first render is static, and so is a value appearing or disappearing. Use
- * `NumberSubtle` for numbers that update every few seconds.
- *
- * The visual digit nodes are `aria-hidden`; one `sr-only` span carries the full value.
- */
+/** The visual digit nodes are `aria-hidden`; one `sr-only` span carries the full value. */
 export function NumberPop({ value, format = defaultFormat, fallback = "—", className }: NumberPopProps) {
   const text = value === null || value === undefined ? null : format(value);
   const [settled, setSettled] = useState<Settled>({ text, change: null });

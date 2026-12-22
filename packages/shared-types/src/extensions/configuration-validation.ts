@@ -105,7 +105,6 @@ function visitChoice(node: SchemaNodeOf<"choice">, input: unknown, path: string,
   visitChild(variant.schema, input.value, `${path}.value`);
 }
 
-/** Shape/default validation; resource ownership and entry existence are catalog checks. */
 export function validateExtensionConfiguration(
   schema: ExtensionConfiguration,
   value: unknown,
@@ -211,7 +210,6 @@ export function validateConfigurationDefinition(schema: ExtensionConfiguration):
   for (const node of schema.nodes) {
     for (const message of definitionNodeFailures(node, complete.has(node.id))) fail(node.id, message);
   }
-  // Avoid evaluating defaults against an already invalid/cyclic schema.
   if (!errors.length)
     for (const node of schema.nodes)
       if (Object.hasOwn(node, "default")) {

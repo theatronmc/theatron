@@ -13,19 +13,12 @@ import type { ContentKindRegistry } from "engine/modules/authoring/schemas/conte
 import { npcPlacementSchema } from "engine/modules/authoring/schemas/npc-placement.schema.ts";
 import { admitPages, type PageClashes, type PageKeyClaim } from "./page-admission.ts";
 
-/**
- * What a composition's stored rows already hold, as an NPC page may collide with it: every row key,
- * and the stored dialogues' ids. No stored row is an NPC any more (Sprint 154d), so an NPC's runtime
- * identity is the pages' own to keep unique.
- */
 export interface StoredNpcKeys {
   components: ReadonlySet<string>;
   placements: ReadonlySet<string>;
-  /** The stored dialogues' ids, the retired `server:conversations` aggregate's included. */
   conversations: ReadonlySet<string>;
 }
 
-/** Nothing stored: pages admitted against it clash only with one another. */
 export const NO_STORED_NPC_KEYS: StoredNpcKeys = {
   components: new Set(),
   placements: new Set(),
@@ -54,7 +47,6 @@ export function storedNpcKeys(stored: {
   };
 }
 
-/** The answer to a write of a legacy NPC row: an NPC is its page (Sprint 154d). */
 export const NPC_IS_A_PAGE =
   "An NPC is a Flow Book page: create it on the map, in the Flow Book or with create_npc_page.";
 
@@ -66,20 +58,12 @@ const NPC_PAGE_CLASHES: PageClashes = {
   duplicate: { code: "npc-page.key-duplicate", message: (key) => `The key ${key} appears on another NPC page.` },
 };
 
-/**
- * The NPC pages a composition publishes beside its stored rows (Sprint 154b), by the one rule capture
- * and the extension resource readers share (`admitPages`): each page is projected on its own, and a
- * page any of whose keys — its character's or a placement's row key held by a stored row or another
- * page, a dialogue's id held by a stored dialogue or another page, a placement's runtime identity held
- * by another page — contributes nothing, each clash reported on it. The other pages are untouched.
- */
 export function admitNpcPages(
   pages: readonly NpcPageBody[],
   stored: StoredNpcKeys,
 ): { rows: NpcCaptureRows; diagnostics: AuthoringResourceDiagnostic[] } {
   const candidates = pages.flatMap((page) => {
     const projection = projectNpcNodes([page]);
-    // A page that breaks its own rules never got here: the kind refused it at save and capture.
     return projection.ok ? [{ page, rows: projection.rows, claims: claimedRowKeys(projection.rows, stored) }] : [];
   });
   const { admitted, diagnostics } = admitPages(candidates, NPC_PAGE_CLASHES);
@@ -113,7 +97,6 @@ function claimedRowKeys(rows: NpcCaptureRows, stored: StoredNpcKeys): PageKeyCla
       const identity = npcPlacementIdentity(row.key, row.body.key);
       return [
         { token: `placement ${row.key}`, key: row.key, held: stored.placements.has(row.key) },
-        // No stored row is an NPC: a runtime identity only ever clashes with another page's.
         { token: `npc ${identity}`, key: identity, held: false },
       ];
     }),
@@ -122,7 +105,6 @@ function claimedRowKeys(rows: NpcCaptureRows, stored: StoredNpcKeys): PageKeyCla
       key: row.key,
       held: stored.conversations.has(row.body.conversation.id),
     })),
-    // A module that still holds its own crowd is capture's to refuse, where the Region is read.
     ...rows.populations.map((row) => ({
       token: `population ${populationKey(row)}`,
       key: populationKey(row),
@@ -131,10 +113,6 @@ function claimedRowKeys(rows: NpcCaptureRows, stored: StoredNpcKeys): PageKeyCla
   ];
 }
 
-/**
- * Every `action.conversation` on an NPC page opens a dialogue that exists — on the page, on another
- * NPC page, or stored — the check today's scoped save makes (Sprint 154c).
- */
 export function npcPageConversationIssues(
   pages: readonly NpcPageBody[],
   storedConversations: ReadonlySet<string>,
@@ -165,13 +143,6 @@ export function npcPageConversationIssues(
   );
 }
 
-/**
- * An NPC page's rows held to the rules today's rows are saved by (Sprint 154b) — the character by the
- * `npc` kind, each dialogue by the `global-flow` kind, each placement by the NPC placement schema, a
- * population's crowd by its module's schema (Sprint 154e-3) — which are stricter than the families'
- * grammar (scale bounds, key shapes, inhabitant profiles). One diagnostic per offending field, on its
- * node.
- */
 export function npcPageRowIssues(page: NpcPageBody, kinds: ContentKindRegistry): AuthoringResourceDiagnostic[] {
   const projection = projectNpcNodes([page]);
   if (!projection.ok) return [];

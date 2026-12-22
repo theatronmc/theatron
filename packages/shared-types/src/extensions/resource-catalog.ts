@@ -1,4 +1,3 @@
-/** Module-owned names for exact local resources. Discovery is not a publication/runtime grant. */
 export interface ExtensionResourceOption {
   key: string;
   label: string;

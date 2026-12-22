@@ -4,16 +4,6 @@ import { useEffect, useRef, useState, type ComponentProps, type ElementType, typ
 import { cn } from "../utils";
 import { motionMs } from "./motion-ms";
 
-/**
- * Mounts its children with an enter animation and, when `show` turns false, keeps the LAST children
- * mounted while an exit plays, then unmounts. The replacement for `{cond && <X />}` when the thing
- * should appear and leave instead of popping.
- *
- * `enter="rise"` (default) fades in while rising `--distance-base`; `"fade"` is opacity only. The
- * exit is always a quick fade. `initial={false}` skips the enter animation when it mounts already
- * shown. Unmount waits for `animationend`, with a `motionMs` timer as the fallback (and the only
- * path under reduced motion, where no animation runs).
- */
 export function Presence({
   show,
   children,

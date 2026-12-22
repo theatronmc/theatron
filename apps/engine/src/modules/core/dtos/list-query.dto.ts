@@ -1,13 +1,5 @@
 import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
 
-/**
- * Paging + search for every CORE listing. Same reasoning as the tenancy `PageQueryDto`:
- * an uncapped `limit` is a data-dump primitive as much as a DoS one, and every listing
- * here is tenant-scoped data.
- *
- * `search` is length-capped because it reaches Postgres as an `ILIKE %…%` pattern —
- * unbounded input there is a cheap way to make the database do expensive work.
- */
 export class ListQueryDto {
   @IsOptional()
   @IsInt()
@@ -26,7 +18,6 @@ export class ListQueryDto {
   search?: string;
 }
 
-/** The envelope every listing answers with. */
 export interface PagedResult<T> {
   data: T[];
   total: number;

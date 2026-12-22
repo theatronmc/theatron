@@ -12,23 +12,11 @@ import type { ExtensionContractPin } from "@apeyron-engineering/shared-types/ext
 import { contractServes } from "./contract-compatibility.ts";
 import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
-/**
- * The lane's certified Bedrock Provider Set, passed only when the server has Bedrock Support on
- * (ADR-0147 §3). Its members are engine-certified provider pins, not release content.
- */
 export interface BedrockPlanInput {
   section: BedrockPlanSection;
   dependencies: PluginDependency[];
 }
 
-/**
- * Resolve availability facts into one exact, deterministic desired composition.
- *
- * The complete release is the installation root (ADR-0067 §4) with one exception: a module with an
- * `optIn` Server Setting is included only while that setting is on. Today that is `bedrock-support`,
- * on exactly when `bedrock` is given; its Set members then join the dependencies as ordinary pins
- * and its section is covered by the hash (ADR-0147 §3).
- */
 export function resolveServerModulePlan(
   artifacts: PluginReleaseArtifact[],
   requiredCapabilities: string[],
@@ -46,7 +34,6 @@ export function resolveServerModulePlan(
   const dependencies = [
     ...artifacts
       .filter((artifact): artifact is PluginDependency => artifact.kind !== "module")
-      // A Set member is the engine's certified pin for that plugin: it replaces a release pin of the same name.
       .filter((artifact) => !setMembers.has(artifact.name.toLocaleLowerCase("en-US"))),
     ...(bedrock?.dependencies ?? []),
   ].map((artifact) => ({ ...artifact, kind: "plugin" as const }));
@@ -63,8 +50,6 @@ export function resolveServerModulePlan(
     pluginByName: new Map(dependencies.map((dependency) => [dependency.name.toLocaleLowerCase("en-US"), dependency])),
     dependencies,
     selectedModules: new Map(),
-    // The exact-target release is the zero-config product baseline; deployment requirements
-    // validate and extend compatibility but never prune freshly linked servers.
     selectedPlugins: new Map(dependencies.map((dependency) => [dependency.name, dependency])),
   };
   const selectionConflict = selectRequiredModules(
@@ -123,8 +108,6 @@ function findContractConflict(contracts: ExtensionContractPin[], modules: Plugin
         code: "missing-capability",
         message: `No module provides public contract ${contract.id}`,
       };
-    // One provider must serve every pin of the contract: two pins of one major resolve to its
-    // newer minor, pins of two majors can never both be served and stay a conflict.
     const [provider] = candidates;
     if (!provider?.extensionContracts?.some((provided) => contractServes(provided, contract))) {
       return {

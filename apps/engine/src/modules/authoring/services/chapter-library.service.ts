@@ -18,10 +18,6 @@ import type { LibraryChapter } from "engine/modules/authoring/database/entities/
 import type { CompositionComponent } from "engine/modules/authoring/database/entities/composition-component.entity.ts";
 import { ContentKindRegistry } from "engine/modules/authoring/schemas/content-kind.registry.ts";
 
-/**
- * The tenant's chapter library (Sprint 153, ADR-0118 §6): chapters exported from its servers as
- * portable documents, listed, read and removed here, installed by `ChapterInstallService`.
- */
 @Injectable()
 export class ChapterLibraryService {
   constructor(
@@ -41,11 +37,6 @@ export class ChapterLibraryService {
     return { ...summary(entry), document: entry.document };
   }
 
-  /**
-   * One of a server's Flow chapters as a library entry. Export refuses — naming each node — what
-   * cannot travel: a node naming this server's own resources, a reference out of the chapter, a
-   * Story value that belongs to the server. The same chapter exported twice is one entry.
-   */
   async exportChapter(
     serverId: string,
     chapterId: string,
@@ -93,7 +84,6 @@ export class ChapterLibraryService {
   }
 }
 
-/** A page the guided editor names after its Quest carries that Quest's node in its metadata. */
 function questPageName(row: CompositionComponent): Array<[string, string]> {
   const { generatedName, questNodeId } = row.authoringMetadata;
   return generatedName === true && typeof questNodeId === "string" && typeof row.body.pageId === "string"

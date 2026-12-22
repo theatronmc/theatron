@@ -19,7 +19,6 @@ export class LibraryChapterRepository extends TenantScopedRepository<LibraryChap
     super(dataSource.getRepository(LibraryChapter), tenantCtx);
   }
 
-  /** The tenant's library without its documents, newest first. */
   list(): Promise<LibraryChapter[]> {
     return this.find({
       select: { id: true, tenantId: true, label: true, pageCount: true, requirements: true, createdAt: true },
@@ -31,10 +30,6 @@ export class LibraryChapterRepository extends TenantScopedRepository<LibraryChap
     return this.findOneBy({ id });
   }
 
-  /**
-   * Adds a chapter document, or finds the entry that already holds the same one. The count runs
-   * under a per-tenant lock, so two concurrent exports cannot both pass the library's limit.
-   */
   add(input: LibraryChapterInput): Promise<{ entry: LibraryChapter; created: boolean }> {
     const tenantId = this.tenantCtx.requireTenantId();
     return this.dataSource.transaction(async (manager) => {
@@ -53,7 +48,6 @@ export class LibraryChapterRepository extends TenantScopedRepository<LibraryChap
     });
   }
 
-  /** Removes an entry; the number removed (0 when the id is not the tenant's). */
   remove(id: string): Promise<number> {
     return this.delete({ id });
   }

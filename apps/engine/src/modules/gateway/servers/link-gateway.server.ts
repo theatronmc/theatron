@@ -117,21 +117,16 @@ import { authorizeLocalDevelopmentSession } from "engine/modules/gateway/policie
 import { nodeEnvironment } from "engine/shared/environment/runtime.ts";
 import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
-/** Per-socket state. Lives only as long as the socket does. */
 interface LinkConnection {
   connectionId: string;
   serverId: string;
   tenantId: string;
   installationId: string;
   socket: WebSocket;
-  /** Diagnostic only — recorded on the session row, never an authorization input. */
   remoteIp: string | null;
-  /** The TCP peer itself. Unlike remoteIp, this excludes forwarded headers and may authorize dev mode. */
   directPeerAddress: string | null;
-  /** `null` until `link.hello` arrives — a socket is not a link until it identifies itself. */
   sessionId: string | null;
   helloReceived: boolean;
-  /** Set once an invalid `moduleHealth.bedrock` has been logged: one warn per socket, not per beat. */
   bedrockStatusWarned?: boolean;
   helloTimer?: ReturnType<typeof setTimeout>;
   heartbeatTimer?: ReturnType<typeof setInterval>;
@@ -159,56 +154,11 @@ function relayFrame<P>(
   };
 }
 
-/**
- * `/gateway` — the one door a Minecraft server knocks on (ADR-0010).
- *
- * ## Why this is not a Nest `@WebSocketGateway`
- *
- * Nest's WebSocket abstraction is bound to ONE adapter for the whole application, and
- * this engine already runs socket.io on the legacy `/servers` namespace. Two protocols
- * cannot share one adapter, so this attaches to the HTTP server directly: a `ws` server
- * in `noServer` mode plus an `upgrade` listener that claims exactly `GATEWAY_PATH` and
- * ignores everything else, leaving socket.io's own listener to claim its path.
- *
- * That coexistence needs `destroyUpgrade: false` on socket.io or these sockets are killed
- * one second after connecting — see `TheatronIoAdapter`, which is where the measurement
- * and the reasoning live.
- *
- * ## Fail-closed, and what "closed" means on a socket
- *
- * The engine's global `APP_GUARD`s never see this code: there is no Nest request to
- * guard. Authentication is therefore explicit, and it runs to completion BEFORE the
- * handshake is accepted — the credential is verified and the server row re-read while the
- * connection is still an upgrade request.
- *
- * A refusal, however, is delivered as a WebSocket CLOSE CODE rather than an HTTP status,
- * and that is forced by the runtime: **under Bun, bytes written to the socket from a
- * `node:http` `upgrade` event never reach the client.** Every variant was measured —
- * `end(body)`, `write` then `end`, `write` then `destroy`, and a write from the write
- * callback — and all five produce a bare connection close with no reply. A refusal
- * written that way arrives at the plugin as an unexplained network error, which is
- * indistinguishable from a flaky link and would send an operator hunting their firewall
- * instead of re-pairing.
- *
- * So the handshake is completed and the socket is closed immediately with an application
- * code. The cost is one WebSocket handshake for a caller who is about to be refused. The
- * benefit is that everything the plugin must branch on speaks ONE vocabulary — close
- * codes — instead of an HTTP status for pre-connection failures and a close code for
- * post-connection ones.
- *
- * ## Every close code is a decision the plugin acts on
- *
- * `GATEWAY_TERMINAL_CLOSE_CODES` tells the plugin when to STOP reconnecting. A revoked
- * credential that answered with a generic close would produce a plugin reconnecting
- * forever against an engine that will never accept it — the plugin turning itself into a
- * denial-of-service against us, one customer at a time.
- */
 @Injectable()
 export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly logger = new Logger(LinkGatewayServer.name);
   private wss?: WebSocketServer;
   private upgradeHandler?: (req: IncomingMessage, socket: Duplex, head: Buffer) => void;
-  /** Keyed by `connectionId`, NOT by `serverId` — a reconnect must not evict its successor. */
   private readonly connections = new Map<string, LinkConnection>();
   private shuttingDown = false;
   private readonly liveFrameHandlers: ReadonlyMap<string, LiveFrameHandler>;
@@ -231,8 +181,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     this.liveFrameHandlers = this.buildLiveFrameHandlers();
   }
 
-  // ---- lifecycle ---------------------------------------------------------
-
   onApplicationBootstrap(): void {
     const httpServer = this.adapterHost.httpAdapter?.getHttpServer() as HttpServer | undefined;
     if (!httpServer) {
@@ -246,8 +194,7 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     });
 
     this.upgradeHandler = (req, socket, head) => {
-      // Path check first and RETURN (not destroy) on a miss: socket.io's own upgrade
-      // listener is on the same server and must still get its turn.
+      // Return, don't destroy: socket.io's upgrade listener must still run.
       const path = (req.url ?? "").split("?")[0];
       if (path !== GATEWAY_PATH) return;
       const wss = this.wss;
@@ -286,8 +233,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     };
     httpServer.on("upgrade", this.upgradeHandler);
 
-    // This replica's delivery function. With the in-memory bus it is called directly;
-    // with Redis it is called by whichever replica owns the socket.
     this.bus.onLocalDelivery((serverId, frame) => Promise.resolve(this.deliverLocally(serverId, frame)));
 
     this.logger.log(
@@ -295,14 +240,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     );
   }
 
-  /**
-   * Drain on shutdown.
-   *
-   * Every plugin is told `GOING_AWAY` — a RETRYABLE code — so the fleet reconnects on its
-   * own. This is the reason the plugin's backoff must be jittered: without jitter, a
-   * rolling restart makes every server in the fleet reconnect at the same millisecond,
-   * which is a self-inflicted thundering herd against an engine that has just started.
-   */
   async onApplicationShutdown(): Promise<void> {
     this.shuttingDown = true;
     const open = Array.from(this.connections.values());
@@ -312,8 +249,7 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     for (const conn of open) {
       this.closeSocket(conn, GatewayCloseCode.GOING_AWAY, "engine shutting down");
     }
-    // Give the close frames a moment to leave the socket before the process exits;
-    // otherwise every plugin sees a 1006 and logs a network error for a clean restart.
+    // Let the close frames leave the socket, or plugins see 1006.
     if (open.length > 0) await new Promise((r) => setTimeout(r, 100));
 
     const httpServer = this.adapterHost.httpAdapter?.getHttpServer() as HttpServer | undefined;
@@ -321,10 +257,7 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
       httpServer.off("upgrade", this.upgradeHandler);
     }
 
-    // `close()` waits for every tracked client to go away, and a peer that never answers
-    // the close handshake — a crashed server, a dead NAT binding — never will. Without
-    // this sweep shutdown hangs on exactly the connections least able to respond to it,
-    // turning a rolling restart into a stuck pod.
+    // `close()` waits for every client, and a peer that never answers the close handshake never will.
     if (this.wss) {
       for (const client of this.wss.clients) {
         if (client.readyState !== WebSocket.CLOSED) client.terminate();
@@ -333,16 +266,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     }
   }
 
-  // ---- handshake ---------------------------------------------------------
-
-  /**
-   * Authenticate an upgraded but unregistered socket, then establish or refuse the link.
-   *
-   * The credential is presented as `Authorization: Bearer` on the upgrade request, which
-   * is the one channel a non-browser client always controls. It is verified, and then the
-   * server row is RE-READ: the token is good for 30 days, so without the read a server
-   * deactivated yesterday reconnects today and is published as online.
-   */
   private async authenticateUpgrade(
     req: IncomingMessage,
     socket: WebSocket,
@@ -352,14 +275,9 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     const refuse = (code: number, reason: string) => this.refuseSocket(socket, code, reason);
 
     if (this.shuttingDown) {
-      // RETRYABLE: a draining replica behind a load balancer is a normal state, and the
-      // plugin should come back rather than give up.
       return refuse(GatewayCloseCode.GOING_AWAY, "engine is draining");
     }
 
-    // An old jar against a new engine is refused here rather than after a frame turns out
-    // to be unparseable. The header is optional, so the frame-level `v` check below stays
-    // the authority — a plugin that omits it is not rejected, only unhelped.
     const declared = req.headers["x-theatron-protocol"];
     if (typeof declared === "string" && declared.trim() !== "") {
       if (Number(declared) !== GATEWAY_PROTOCOL_VERSION) {
@@ -392,8 +310,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
       return refuse(GatewayCloseCode.UNAUTHORIZED, "invalid credential");
     }
 
-    // NO REQUEST BEHIND THIS, so no ambient tenant frame — `runAs` with the tenant from
-    // the verified credential is the entry point (see TenantContextService).
     const server = await this.ctx.runAs(tenantId, undefined, () => this.servers.findById(serverId));
     if (!server || !server.active) {
       this.logger.warn(`Refused link: server ${serverId} is not active.`);
@@ -416,13 +332,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     );
   }
 
-  /**
-   * Refuse a connection by completing the handshake and closing with an application code.
-   *
-   * See the class doc for why this cannot be an HTTP status. The socket is never
-   * registered anywhere and no session row is written — it is closed in the accept
-   * callback, before it can become a link.
-   */
   private refuseSocket(socket: WebSocket, code: number, reason: string): void {
     socket.close(code, reason);
   }
@@ -454,8 +363,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     };
     this.connections.set(conn.connectionId, conn);
 
-    // A socket that authenticated but never identifies itself is not a link. Closing it
-    // bounds what one valid credential can hold open.
     conn.helloTimer = setTimeout(() => {
       if (!conn.helloReceived) {
         this.logger.warn(`Server ${conn.serverId} opened a socket but never sent link.hello; closing.`);
@@ -477,8 +384,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     }
   }
 
-  // ---- frames ------------------------------------------------------------
-
   private async onMessage(conn: LinkConnection, serverName: string, raw: Buffer): Promise<void> {
     let frame: InboundGatewayFrame;
     try {
@@ -489,9 +394,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
       return;
     }
 
-    // The version refusal. It is a CLOSE, never a best-effort parse: a frame from a
-    // protocol we do not know may happen to have the right field names and the wrong
-    // meanings, and acting on it is worse than refusing it.
     if (frame.v !== GATEWAY_PROTOCOL_VERSION) {
       this.logger.warn(
         `Server ${conn.serverId} sent a v${frame.v} frame; engine speaks ` +
@@ -515,10 +417,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     }
     const handler = this.liveFrameHandlers.get(frame.type);
     if (!handler) {
-      // Engine→plugin types arriving FROM a plugin, or a type this build does not know.
-      // Logged and ignored rather than fatal: a forward-compatible plugin may send
-      // something new, and dropping the link over it would make every future rollout a
-      // flag day.
       this.logger.debug(`Ignoring unexpected frame type "${frame.type}" from server ${conn.serverId}.`);
       return;
     }
@@ -546,12 +444,8 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     await this.onHeartbeat(conn, heartbeat);
   }
 
-  /** The frames a plugin may send only after `link.hello`, keyed by frame type. */
   private buildLiveFrameHandlers(): ReadonlyMap<string, LiveFrameHandler> {
     const handlers = new Map<string, LiveFrameHandler>([
-      // Presence, not liveness: positions update where the dots are, not `lastHeartbeatAt`.
-      // Relayed as-is into the volatile registry; the widened face/health fields ride through
-      // additively, and the web guards each one.
       [
         "player.positions",
         relayFrame(parsePlayerPositions, (conn, payload) =>
@@ -625,8 +519,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
           this.registry.setPlaceholderSuggestionsUnavailable(conn.serverId, conn.connectionId, unavailable),
         ),
       ],
-      // Diagnostics Module replies (ADR-0129): held in the volatile registry for the request on THIS
-      // connection only, never persisted.
       [
         "diagnostics.log.snapshot",
         relayFrame(parseDiagnosticsLogSnapshot, (conn, snapshot) =>
@@ -663,8 +555,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
           this.registry.setDiagnosticsChangePreview(conn.serverId, conn.connectionId, preview),
         ),
       ],
-      // Settles a Server File Change Intent (ADR-0130) the same way `player.moderate.result`
-      // settles a moderation one: GATEWAY emits, INTENT flips the row inside this socket's tenant.
       [
         "diagnostics.change.result",
         relayFrame(parseDiagnosticsChangeResult, (conn, result) => {
@@ -675,11 +565,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
           } satisfies GatewayDiagnosticsChangeResultEvent);
         }),
       ],
-      // The outcome of a moderation intent (ADR-0033). GATEWAY may not import INTENT (a link
-      // exists whether or not a control plane listens), so it EMITS the fact and
-      // `IntentSettleListener` flips the row. `conn.tenantId` is the socket's authenticated
-      // tenant; it rides the event so the listener can open a frame and scope the settle — a
-      // plugin cannot settle another tenant's intent.
       [
         "player.moderate.result",
         relayFrame(parsePlayerModerateResult, (conn, result) => {
@@ -707,8 +592,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
           } satisfies GatewayModerateResultEvent);
         }),
       ],
-      // Settles a Story State reset Intent (ADR-0132) through the same event as the map result;
-      // the structured outcome is kept on the ledger row.
       [
         "story.variables.reset.result",
         relayFrame(parseStoryVariablesResetResult, (conn, result) => {
@@ -846,11 +729,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     }
   }
 
-  /**
-   * The reply to an on-demand `player.inventory.request`. Presence, relayed into the volatile
-   * registry keyed by player uuid and never stored. A snapshot without its identity or its
-   * shape is dropped rather than stored broken.
-   */
   private async onPlayerInventory(conn: LinkConnection, frame: InboundGatewayFrame): Promise<void> {
     const inv = parsePlayerInventory(frame.payload);
     if (!inv) {
@@ -911,10 +789,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
       runtimeCapabilities: [...conn.runtimeCapabilities].sort(compareCodeUnits),
     };
 
-    // Registering DISPLACES any previous session for this server. The displaced socket is
-    // told so with a terminal-for-that-socket code, otherwise a half-open connection from
-    // a crashed network path lingers until its own deadline expires — during which
-    // dispatch could route to it and reach nobody.
     const displaced = await this.registry.register({
       serverId: conn.serverId,
       tenantId: conn.tenantId,
@@ -929,9 +803,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
       runtimeCapabilities: acceptedHello.runtimeCapabilities,
       localDevelopment: conn.localDevelopment,
       moduleHealth: hello.moduleHealth,
-      // The hello's count seeds presence so a freshly linked server does not read "—
-      // players" for a whole heartbeat interval. It is advisory (vision invariant 4) and
-      // nothing authorizes on it.
       onlinePlayers: hello.onlinePlayers,
     });
     if (displaced && displaced.nodeId === NODE_ID) {
@@ -953,10 +824,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
       return;
     }
 
-    // Listeners settle desired state the runtime reads right after link.ready (the pre-launch
-    // first-party extension installation, ADR-0114). Bounded and fail-silent like the update
-    // resolution below: a slow or failing listener must never stall or break the link. A local
-    // development session selects its own extensions.
     if (!conn.localDevelopment) {
       await withTimeout(
         this.events.emitAsync(GATEWAY_SERVER_LINK_OPENING, {
@@ -969,21 +836,9 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
       );
     }
 
-    // The additive update/dependency resolution (sprint 20, ADR-0039), computed from the just-
-    // received hello values. Fail-SILENT by construction: any resolution error — OR a slow/stalled
-    // catalog query — omits both fields and the link proceeds exactly as before. The timeout matters
-    // because the socket has no deadline armed here (the hello timer is cleared above, the heartbeat
-    // deadline is armed only after the send below), so a hung query must not be able to delay the
-    // link.ready ack indefinitely; an update path must never break, or even stall, the link it rides on.
-    //
-    // `protocol: GATEWAY_PROTOCOL_VERSION` is correct because the handshake admits ONLY the current
-    // protocol (a mismatch is refused before hello), so every live session speaks it. If the handshake
-    // ever accepts a protocol range, resolve against the session's reported protocol instead.
     let update: PluginUpdateNotice = {};
     let modulePlanResolutionSucceeded = false;
     if (conn.localDevelopment) {
-      // The checkout brings its own kernel and modules; only its provider pins travel, with the
-      // lane's Bedrock Set when the server has Bedrock Support on (ADR-0147 §3).
       try {
         update = await withTimeout(
           (async () =>
@@ -1024,9 +879,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
         );
       }
 
-    // A conflicted or absent certified plan cannot execute the pending deployment. Settle that
-    // intent explicitly: leaving the sealed row ready would make Studio poll `pending` forever.
-    // Resolver infrastructure failures remain pending so a later reconnect can retry them.
     const pendingDeployment = modulePlanResolutionSucceeded ? await this.deploymentNoticeForLink(conn) : undefined;
     const runtimeDistributionReady = conn.localDevelopment || update.modulePlan?.state === "ready";
     if (pendingDeployment && !runtimeDistributionReady) {
@@ -1061,8 +913,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     this.send(conn, "permission.provider.status.request", {});
     this.send(conn, "permission.catalog.request", { requestId: randomUUID() });
 
-    // The deadline is armed only once the link is real, so the hello timeout and the
-    // heartbeat deadline can never both be pending on one socket.
     conn.heartbeatTimer = setInterval(() => {
       void this.enforceHeartbeat(conn);
     }, HEARTBEAT_DEADLINE_MS);
@@ -1073,10 +923,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
         `${hello.onlinePlayers} player(s) online.`,
     );
 
-    // A fact about the socket, for whoever cares (see events/gateway.events.ts). Fires on
-    // every connect/reconnect; the promo listener that reacts is idempotent by an atomic
-    // conditional UPDATE, so re-firing is harmless. In-process and not awaited — the socket
-    // path, and thus the plugin, never blocks on a listener.
     this.events.emit(GATEWAY_SERVER_LINKED, {
       tenantId: conn.tenantId,
       serverId: conn.serverId,
@@ -1085,10 +931,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     this.announceBedrockStatus(conn, hello.moduleHealth);
   }
 
-  /**
-   * The parser dropped an invalid `moduleHealth.bedrock` and accepted the rest of the frame: a
-   * module bug must never cut the link. Said once per socket, so a broken module cannot flood logs.
-   */
   private warnInvalidBedrockStatus(conn: LinkConnection, payload: unknown): void {
     if (conn.bedrockStatusWarned) return;
     const reason = invalidBedrockStatus(payload);
@@ -1097,7 +939,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     this.logger.warn(`Server ${conn.serverId} reported an invalid Bedrock status; ignored for this link: ${reason}`);
   }
 
-  /** Bedrock Set evidence (ADR-0147 §5): emitted, never awaited, so the link never waits on it. */
   private announceBedrockStatus(conn: LinkConnection, moduleHealth: LinkHello["moduleHealth"]): void {
     if (!moduleHealth?.bedrock) return;
     this.events.emit(GATEWAY_BEDROCK_STATUS_REPORTED, {
@@ -1107,7 +948,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     } satisfies GatewayBedrockStatusReportedEvent);
   }
 
-  /** Player count and TPS update volatile presence on every heartbeat; Gateway keeps no telemetry history. */
   private async onHeartbeat(conn: LinkConnection, beat: LinkHeartbeat): Promise<void> {
     if (!conn.helloReceived) {
       this.logger.warn(`Server ${conn.serverId} heartbeat before link.hello; closing.`);
@@ -1115,8 +955,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
       return;
     }
 
-    // Both volatile presence and durable authorization must observe accepted heartbeats.
-    // A different engine replica has no access to this socket's in-memory presence.
     await this.registry.touch(conn.serverId, conn.connectionId, {
       onlinePlayers: beat?.onlinePlayers,
       tps: beat?.tps,
@@ -1130,13 +968,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     this.send(conn, "link.heartbeat.ack", { at: new Date().toISOString() });
   }
 
-  /**
-   * Cut a link that has gone quiet.
-   *
-   * The check is against the REGISTRY's `lastHeartbeatAt`, not a local timestamp, because
-   * the registry is the thing that decides what an operator sees as online. A socket the
-   * registry has already forgotten (superseded, or evicted) is closed here too.
-   */
   private async enforceHeartbeat(conn: LinkConnection): Promise<void> {
     const session = await this.registry.get(conn.serverId);
     if (!session || session.connectionId !== conn.connectionId) {
@@ -1154,10 +985,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     if (conn.heartbeatTimer) clearInterval(conn.heartbeatTimer);
     this.connections.delete(conn.connectionId);
 
-    // Compare-and-delete: this close may belong to a socket that has ALREADY been
-    // superseded, in which case the registry entry belongs to its replacement and must
-    // not be touched. Same for the durable row — a superseded session was already closed
-    // by the reconnect that displaced it.
     const wasActive = await this.registry.unregister(conn.serverId, conn.connectionId);
     if (!wasActive) {
       this.logger.debug(`Close of superseded connection ${conn.connectionId} for server ${conn.serverId}.`);
@@ -1172,9 +999,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
       closeCode: code,
       closeReason: reason,
     });
-    // Announce the disconnect so the control plane can settle any intent that was dispatched
-    // down this link and never acked (sprint 13 DoD). Emitted only for the ACTIVE link — a
-    // superseded socket returned above — so a reconnect does not fail its successor's intents.
     this.events.emit(GATEWAY_SERVER_DISCONNECTED, {
       tenantId: conn.tenantId,
       serverId: conn.serverId,
@@ -1182,13 +1006,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     this.logger.log(`Server ${conn.serverId} unlinked (code ${code}).`);
   }
 
-  // ---- dispatch ----------------------------------------------------------
-
-  /**
-   * Deliver a frame to a socket THIS replica owns. Called by the bus, never directly —
-   * callers go through `DispatchBus.publish`, which is what makes the Redis adapter a
-   * swap rather than a rewrite.
-   */
   private deliverLocally(serverId: string, frame: GatewayFrame): boolean {
     for (const conn of this.connections.values()) {
       if (conn.serverId !== serverId || !conn.helloReceived) continue;
@@ -1236,19 +1053,6 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     return conn.runtimeCapabilities.has(PROTECTED_RUNTIME_CAPABILITY);
   }
 
-  /**
-   * Force-close a server's live link, if THIS node holds it (ADR-0035). Called when CORE
-   * reports the server unreachable — deactivated by a plan downgrade or a manual suspend, or
-   * removed — so the socket does not keep running until the plugin next disconnects. Closes
-   * with `SERVER_INACTIVE`, the SAME terminal code the handshake refuses an inactive server
-   * with, so the plugin (which already treats 4003 as terminal, `GATEWAY_TERMINAL_CLOSE_CODES`)
-   * stops rather than reconnect-storming a suspended server.
-   *
-   * Single-replica for now: it can only close a connection this node holds. With a Redis-backed
-   * registry (ADR-0018, unwritten) the live socket may sit on another replica; closing it there
-   * rides the same seam and is a follow-up — `get()` returning a session this node does not hold
-   * is a no-op here, not an error.
-   */
   async closeServerLink(serverId: string): Promise<void> {
     const session = await this.registry.get(serverId);
     if (!session) return;
@@ -1262,8 +1066,7 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     if (conn.helloTimer) clearTimeout(conn.helloTimer);
     if (conn.heartbeatTimer) clearInterval(conn.heartbeatTimer);
     if (conn.socket.readyState === WebSocket.OPEN || conn.socket.readyState === WebSocket.CONNECTING) {
-      // `close` sends a close FRAME carrying the code; `terminate` would not, and the
-      // plugin would see 1006 and treat a deliberate refusal as a network blip.
+      // `terminate` sends no close frame; the plugin would see 1006.
       conn.socket.close(code, reason);
     }
   }
@@ -1282,17 +1085,10 @@ function modulePlanFailure(notice: PluginUpdateNotice, minecraftVersion: string)
   };
 }
 
-// ---- helpers -------------------------------------------------------------
-
-/** How long the link.ready update resolution may take before it is abandoned (the socket has no
- *  deadline armed during it, so a hung catalog query must not stall the ack). */
 const RESOLVE_LINK_UPDATE_TIMEOUT_MS = 2_000;
 
-/** How long link.ready waits for GATEWAY_SERVER_LINK_OPENING listeners before proceeding. */
 const LINK_OPENING_TIMEOUT_MS = 2_000;
 
-/** Reject with a timeout if `promise` has not settled within `ms`. The underlying query is not
- *  cancelled (it simply resolves into the void), but the caller stops waiting. */
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return Promise.race([
     promise,
@@ -1300,10 +1096,6 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   ]);
 }
 
-/**
- * Only as trustworthy as `trust proxy` makes it. Recorded for support and abuse triage
- * and NEVER used to authorize anything — the credential already did that.
- */
 function remoteIpOf(req: IncomingMessage): string | null {
   const forwarded = req.headers["x-forwarded-for"];
   if (typeof forwarded === "string" && forwarded.length > 0) {

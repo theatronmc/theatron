@@ -1,14 +1,6 @@
 import { z } from "zod";
 import type { ModuleSpec } from "engine/modules/authoring/modules/module.ts";
 
-/**
- * CREATURES — modules that put living things in a region.
- *
- * `population` (NPCs) lives in its own file as the first, documented module; the rest of the
- * living world is here. Every config names INTENT — a mob type, a count, a cadence — never how
- * a server spawns or paths it (ADR-0017), so a region stays portable to any target whose `mob`
- * capability can run it.
- */
 export const creatureModules: ModuleSpec[] = [
   {
     type: "mob-spawner",
@@ -56,7 +48,6 @@ export const creatureModules: ModuleSpec[] = [
       boss: z.enum(["custom", "ender_dragon", "wither", "elder_guardian", "warden"]).default("custom"),
       healthMultiplier: z.number().min(0.1).max(100).default(1),
       showBossBar: z.boolean().default(true),
-      /** The `key` of the reward given on defeat, or null. */
       rewardKey: z.string().max(120).nullable().default(null),
     }),
   },

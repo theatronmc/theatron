@@ -4,12 +4,6 @@ import { sha256 } from "@noble/hashes/sha2";
 import { bytesToHex } from "@noble/hashes/utils";
 import type { ExternalItemDialect } from "./external-item-source";
 
-/**
- * What the converter knows about the dropped bundle: every file by normalized path, with its hash
- * and size, and its bytes when the caller has them (a model must be read; a texture need not).
- * Assets the staff already uploaded in Aspetto join the index under `uploads/<filename>`, so a bare
- * YAML resolves against them by name.
- */
 export interface BundleFile {
   sha256: string;
   sizeBytes: number;
@@ -19,7 +13,6 @@ export type BundleIndex = ReadonlyMap<string, BundleFile>;
 
 export const UPLOADS_PREFIX = "uploads/";
 
-/** Bounds for a vendor bundle: the sprint-159 import's, which the base-pack reader shares. */
 export const ITEM_BUNDLE_LIMITS = {
   archiveBytes: 32 * 1024 * 1024,
   archiveEntries: 4096,
@@ -142,11 +135,7 @@ export function isZipBytes(bytes: Uint8Array): boolean {
   return ZIP_SIGNATURE.every((byte, index) => bytes[index] === byte);
 }
 
-/**
- * Unzips a vendor bundle within bounds — entry count, decompressed total, path safety — the same
- * way in the browser preview and on the engine, so both read exactly the same files. Throws an
- * `Error` whose message the caller shows.
- */
+/** Unzips a vendor bundle within bounds (entry count, decompressed total, path safety). Throws an `Error` whose message the caller shows. */
 export function unzipItemBundle(bytes: Uint8Array): BundleEntry[] {
   if (!bytes.length) throw new Error("The file is empty.");
   if (bytes.length > ITEM_BUNDLE_LIMITS.archiveBytes) throw new Error("The archive exceeds 32 MiB.");
@@ -178,7 +167,6 @@ export function unzipItemBundle(bytes: Uint8Array): BundleEntry[] {
   return entries;
 }
 
-/** The entries of a drop: an archive's, or the one YAML the staff dropped bare, under `items/`. */
 export function itemBundleEntries(bytes: Uint8Array, filename: string): { entries: BundleEntry[]; archive: boolean } {
   if (isZipBytes(bytes)) return { entries: unzipItemBundle(bytes), archive: true };
   const name = filename.split(/[\\/]/).pop() ?? "items.yml";

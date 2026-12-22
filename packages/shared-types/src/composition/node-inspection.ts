@@ -4,7 +4,6 @@ import { configPathValue } from "./node-identity";
 import { nodeFamily } from "./families";
 import { validateCompositionPage } from "./page-graph";
 
-/** A compact node identity; listing never copies authored configuration or embedded assets. */
 export function summarizeCompositionNode(node: FlowPageNode) {
   const family = nodeFamily(node.nodeType);
   return {
@@ -22,7 +21,6 @@ export function summarizeCompositionNode(node: FlowPageNode) {
   };
 }
 
-/** Inspect one node and its incident edges without exposing unrelated node configurations. */
 export function inspectCompositionNode(page: BookPageBody, nodeId: string) {
   const index = page.nodes.findIndex((node) => node.id === nodeId);
   const node = page.nodes[index];

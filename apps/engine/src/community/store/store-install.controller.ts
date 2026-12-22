@@ -4,22 +4,14 @@ import type { StoreInstallResult, StoreLibrary } from "@apeyron-engineering/stor
 import { TenantAdminGuard, TenantContextService, TenantGuard } from "engine/modules/tenancy";
 import { StoreInstallService } from "./store-install.service.ts";
 
-/** A product id as the store contract carries one in an address. */
 const PRODUCT_ID = /^[A-Za-z0-9_-]{1,128}$/;
 
-/** Requests that take no fields refuse any. */
 function noInput(body: unknown) {
   if (body !== undefined && (typeof body !== "object" || body === null || Object.keys(body).length)) {
     throw new BadRequestException({ code: "STORE_INSTALL_NO_INPUT", message: "This request takes no fields." });
   }
 }
 
-/**
- * What the workspace bought from its store, installing it, and updating it. Any member reads what
- * is owned and installed; only an administrator installs or updates, as only an administrator
- * buys. Studio asks after a purchase returns paid, and on demand. Updates are never automatic: an
- * administrator chooses each one.
- */
 @ApiTags("Store")
 @Controller("api/tenants/store/installs")
 @UseGuards(TenantGuard)

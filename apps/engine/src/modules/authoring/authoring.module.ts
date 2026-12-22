@@ -131,25 +131,6 @@ import { S3Module } from "engine/modules/s3";
 import { CoreModule } from "engine/modules/core";
 import { isProductFeatureAvailable } from "@apeyron-engineering/product-features";
 
-/**
- * The authoring workspace (ADR-0014, sprint 02): draft scenarios, the definitions inside
- * them, the content-kind registry, and content-addressed assets.
- *
- * ## What it does NOT import, and why that is the point
- *
- * `CoreModule` is imported only for Server Composition ownership: a Composition is server-bound
- * authoring state and has a real TypeORM relation to CORE's `Server`. Portable Definitions still
- * do not name a server, and PACKAGING keeps the stricter boundary that prevents server ids from
- * entering immutable scenario packages.
- *
- * `TenancyModule` for the isolation seam every repository sits on and the admin guard; it is
- * `@Global`, so `TenantContextService` resolves without re-listing. `S3Module` for asset
- * bytes.
- *
- * The services are EXPORTED because PACKAGING (a separate module, next slice) reads the
- * definitions this holds to freeze them into an immutable `ScenarioVersion`, and the
- * registry validates a body the same way on both sides of the publish.
- */
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -326,7 +307,6 @@ import { isProductFeatureAvailable } from "@apeyron-engineering/product-features
     BedrockPackArtifacts,
     ResourcePackBuildLedger,
     CatalogUnlockService,
-    // The chapter library's tools (Sprint 153d) run the same services as its routes.
     ChapterLibraryService,
     NpcPageIndexService,
     ChapterInstallService,

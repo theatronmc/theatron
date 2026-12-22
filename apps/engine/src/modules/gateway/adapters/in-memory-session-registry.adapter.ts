@@ -36,17 +36,10 @@ import type {
   SessionRegistry,
 } from "engine/modules/gateway/ports/session-registry.port.ts";
 
-/**
- * How many distinct players' inventory snapshots one link keeps at once. On-demand pulls (the
- * moderation modal) can touch many players over a long session; past this cap the least-recently
- * pulled is evicted, so the map stays bounded like the online-count presence maps beside it. A
- * re-pull is one dispatch away, so an evicted snapshot costs nothing but a poll.
- */
 const MAX_INVENTORIES_PER_SESSION = 64;
 
 const MAX_VIEWPORT_TILES = 256;
 const MAX_ACTIVE_VIEWPORTS_PER_SESSION = 16;
-/** Matches the plugin's 2 MiB UTF-8 batch cap after JSON-envelope headroom. */
 const MAX_VIEWPORT_ENCODED_BYTES = 1_800_000;
 const MAX_VIEWPORT_TILE_ENCODED_BYTES = 192 * 1024;
 const VIEWPORT_PENDING_TTL_MS = 15_000;
@@ -56,35 +49,11 @@ const VIEWPORT_ASSEMBLY_DEADLINE_MS = 30_000;
 const REGION_CATALOG_REQUEST_TTL_MS = 20_000;
 const REGION_CATALOG_RESPONSE_TTL_MS = 20_000;
 const PLACEHOLDER_SUGGESTIONS_TTL_MS = 5_000;
-/** How long a diagnostic read may stay unanswered before it reads `timeout` (ADR-0129). */
 const DIAGNOSTICS_TTL_MS = 30_000;
-/** A settled or timed-out read stays readable this long past its deadline, then is dropped. */
 const DIAGNOSTICS_RETENTION_MS = 30_000;
-/**
- * Unanswered reads one link may hold. The module answers a second read of the same kind `busy`,
- * so more than a handful in flight is a client looping, not support clicking.
- */
 const MAX_PENDING_DIAGNOSTICS_PER_SESSION = 8;
-/** Every read one link holds, answered ones included; the oldest answered read makes room first. */
 const MAX_DIAGNOSTICS_PER_SESSION = 16;
 
-/**
- * `SessionRegistry` over a process-local `Map`.
- *
- * ## What this is for, and what it is not for
- *
- * It is the adapter for **local development and the test suite**, where there is exactly
- * one engine process and Redis would be a dependency bought for nothing. It is
- * deliberately NOT labelled a "known limitation" the way `MINECRAFT_MODULE`'s presence
- * map is, because the difference is the seam: that map is reachable from its callers by
- * name, so replacing it is a change to every caller. This is behind `SESSION_REGISTRY`,
- * so replacing it is one line in `gateway.module.ts`.
- *
- * With more than one replica this adapter is wrong in both directions — a server
- * connected to replica A reads offline on B, and a dispatch from B reaches nobody. That
- * is not a bug to fix here; it is the reason `GatewayModule` refuses to boot on this
- * adapter when the deployment declares more than one replica.
- */
 @Injectable()
 export class InMemorySessionRegistry implements SessionRegistry {
   private readonly logger = new Logger(InMemorySessionRegistry.name);
@@ -102,13 +71,6 @@ export class InMemorySessionRegistry implements SessionRegistry {
     return Promise.resolve(displaced);
   }
 
-  /**
-   * Compare-and-delete. Without the `connectionId` check a reconnect races its own
-   * teardown: the new socket registers, the old socket's close fires afterwards, and the
-   * entry the NEW socket just wrote is deleted — a connected server reading as offline
-   * until its next reconnect. Nothing guarantees a close is processed before the
-   * replacement's handshake.
-   */
   unregister(serverId: string, connectionId: string): Promise<boolean> {
     const existing = this.sessions.get(serverId);
     if (!existing) return Promise.resolve(false);
@@ -129,8 +91,6 @@ export class InMemorySessionRegistry implements SessionRegistry {
       return Promise.resolve(false);
     }
     existing.lastHeartbeatAt = new Date();
-    // MERGE, never replace — see the port's note on `touch`. `!== undefined` and not a
-    // truthiness check: zero players online is the most interesting value this can take.
     if (metrics?.onlinePlayers !== undefined) {
       existing.onlinePlayers = metrics.onlinePlayers;
     }
@@ -162,8 +122,6 @@ export class InMemorySessionRegistry implements SessionRegistry {
     if (existing.moduleHealth?.loaded.includes("presence") !== true) {
       return Promise.resolve(false);
     }
-    // A full replace, not a merge: a position snapshot is complete by construction, and a
-    // player who left must vanish from the map rather than linger at their last coordinate.
     existing.positions = positions;
     return Promise.resolve(true);
   }
@@ -173,7 +131,6 @@ export class InMemorySessionRegistry implements SessionRegistry {
     if (!existing || existing.connectionId !== connectionId) {
       return Promise.resolve(false);
     }
-    // Full replace, like player positions: a despawned NPC must leave the map, not linger.
     existing.npcPositions = npcPositions;
     return Promise.resolve(true);
   }
@@ -485,10 +442,6 @@ export class InMemorySessionRegistry implements SessionRegistry {
     if (!existing || existing.connectionId !== connectionId) {
       return Promise.resolve(false);
     }
-    // Latest-wins per player: a fresher pull replaces this uuid's snapshot, leaving other players'
-    // snapshots in place. Keyed by uuid so two panels open on two players cannot overwrite each other.
-    // LRU-bounded (insertion order): a long session inspecting many players cannot grow this map
-    // without limit — re-setting a uuid moves it to newest, and the oldest is evicted past the cap.
     const map = (existing.inventories ??= new Map());
     map.delete(uuid);
     map.set(uuid, inventory);
@@ -620,7 +573,6 @@ export class InMemorySessionRegistry implements SessionRegistry {
 
   setDiagnosticsFilesPage(serverId: string, connectionId: string, page: DiagnosticsFilesPage): Promise<boolean> {
     const state = this.openDiagnostics(serverId, connectionId, page.requestId);
-    // A page for another folder is not an answer to this request, whatever its id says.
     if (state?.slot.kind !== "files" || state.slot.request.path !== page.path) {
       return Promise.resolve(false);
     }
@@ -674,7 +626,6 @@ export class InMemorySessionRegistry implements SessionRegistry {
     return Promise.resolve(true);
   }
 
-  /** The still-pending, unexpired request a reply may settle — once, and only on its own socket. */
   private openDiagnostics(serverId: string, connectionId: string, requestId: string): DiagnosticsRequestState | null {
     const session = this.sessions.get(serverId);
     if (!session || session.connectionId !== connectionId) return null;
@@ -801,14 +752,6 @@ function diagnosticsSlotKey(slot: DiagnosticsRequestSlot): string {
   }
 }
 
-/**
- * `DispatchBus` for a single process: "route to the owning replica" collapses to "call
- * the local delivery function", because this replica is the only one there is.
- *
- * The indirection still earns its place — it is what lets the WebSocket server be written
- * against `publish()` from the first line, so the Redis adapter is a swap rather than a
- * rewrite of every caller.
- */
 @Injectable()
 export class InMemoryDispatchBus implements DispatchBus {
   private readonly logger = new Logger(InMemoryDispatchBus.name);
@@ -816,8 +759,6 @@ export class InMemoryDispatchBus implements DispatchBus {
 
   onLocalDelivery(handler: (serverId: string, frame: GatewayFrame) => Promise<boolean>): void {
     if (this.deliver) {
-      // Two delivery handlers means two WebSocket servers on one bus, and the second
-      // would silently win. Louder than a lost frame nobody can explain.
       this.logger.error("A local delivery handler was already registered; overwriting it.");
     }
     this.deliver = handler;

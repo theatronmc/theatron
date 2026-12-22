@@ -3,13 +3,6 @@ import { OnEvent } from "@nestjs/event-emitter";
 import { SERVER_DEACTIVATED, type ServerDeactivatedEvent } from "engine/modules/core";
 import { LinkGatewayServer } from "engine/modules/gateway/servers/link-gateway.server.ts";
 
-/**
- * Drops a server's live link when CORE reports it unreachable — deactivated or removed
- * (ADR-0035). GATEWAY may import CORE (the event type); CORE never imports GATEWAY, so a
- * deactivation reaches the socket by an emitted fact, not a call — the same one-way shape as
- * `NpcDispatchListener`. The gateway owns the connection map, so the close lives there; this
- * only routes the event to it.
- */
 @Injectable()
 export class ServerDeactivatedListener {
   constructor(private readonly gateway: LinkGatewayServer) {}

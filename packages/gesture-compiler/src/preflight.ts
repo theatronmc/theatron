@@ -80,7 +80,6 @@ export interface GestureBundlePreflightResult {
   inventory: GestureBundleInventory;
   provenance: GestureBundleProvenance | null;
   diagnostics: GestureBundleDiagnostic[];
-  /** Validated source bytes for the next offline compiler stage; never serialized. */
   acceptedSource: {
     modelPath: string;
     model: Readonly<Record<string, unknown>>;
@@ -571,8 +570,6 @@ function inflateAdmittedEntries(
 }
 
 function readBoundedZip(archive: Uint8Array, limits: GestureBundlePreflightLimits, started: number): ParsedZip {
-  // Central metadata is the admission boundary: no entry is inflated until every declared
-  // aggregate bound is known, and each entry is still capped by its own advertised size.
   const diagnostics: GestureBundleDiagnostic[] = [];
   const empty = (): ParsedZip => ({ entries: [], files: {}, diagnostics });
   if (archive.byteLength > limits.archiveBytes) {

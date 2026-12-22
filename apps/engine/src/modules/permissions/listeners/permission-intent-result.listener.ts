@@ -12,7 +12,6 @@ const PERMISSION_TYPES = new Set([
   "player.permission.demote",
 ]);
 
-/** Keeps imported player assignments current after Theatron-originated, acknowledged mutations. */
 @Injectable()
 export class PermissionIntentResultListener {
   constructor(

@@ -16,7 +16,6 @@ import type { ItemInteractionBinding } from "../item-interactions";
 import { isRecord } from "./external-item-source";
 import { ItemGraphBuilder } from "./graph";
 
-/** The report lines the furniture mapping writes; `convert.ts`'s report satisfies it. */
 export interface FurnitureReport {
   mapped(key: string, detail: string): void;
   approximated(key: string, code: string, detail: string): void;
@@ -27,16 +26,13 @@ export interface FurnitureReport {
 
 export interface ConvertedFurniture {
   capability: ContentCapabilityV2;
-  /** Bindings rooted on the placed furniture (state sounds); click actions are converted by the caller. */
   bindings: ItemInteractionBinding[];
-  /** `clickActions` entries, for the caller's action converter on `theatron:item.furniture-interact`. */
   clickActions: Array<{ key: string; entry: Record<string, unknown> }>;
 }
 
 export const DOOR_CLOSED = "door:closed";
 export const DOOR_OPEN = "door:open";
 
-/** Keys with no Theatron counterpart, and why: reported, never silently lost. */
 const DROPPED: Record<string, string> = {
   type: "Theatron shows furniture with an item display; the entity type is not chosen.",
   properties: "Display transformations: Theatron uses the model's `fixed` pose.",
@@ -80,12 +76,6 @@ const HANDLED = new Set([
   "click_actions",
 ]);
 
-/**
- * Nexo's and Oraxen's `Mechanics.furniture` → the `theatron:furniture` profile (version 2). Barriers become blocking cells,
- * interaction hitboxes and seats keep their offsets, `bed`/`beds` round to footprint cells the same way, the footprint is every
- * cell any of them occupies, `restricted_rotation` picks the placement rotation, `limited_placing` the faces, `storage` the
- * container and Nexo's `door` two click states. Returns null, with a refused line, when the result is not a valid profile.
- */
 export function convertFurniture(
   key: string,
   config: Record<string, unknown>,
@@ -160,7 +150,6 @@ function hasNexoHitboxSection(config: Record<string, unknown>): boolean {
   return isRecord(hitbox) && NEXO_HITBOX_SECTIONS.some((section) => section in hitbox);
 }
 
-/** Blocking cells: Oraxen's `barrier`/`barriers`, Nexo's `hitbox.barriers`. */
 function readBlockingCells(
   key: string,
   config: Record<string, unknown>,
@@ -201,7 +190,6 @@ function addCells(blocking: Cell[], at: string, raw: unknown, report: FurnitureR
   }
 }
 
-/** Interaction hitboxes: Nexo's `hitbox.interactions`, Oraxen's `hitboxes` list or single `hitbox: { width, height }`. */
 function readInteractionHitboxes(
   key: string,
   config: Record<string, unknown>,
@@ -231,7 +219,6 @@ function readInteractionHitboxes(
   return hitboxes;
 }
 
-/** Seats: `seat`/`seats` as "x,y,z [yaw]", or Oraxen's legacy `seat: { height, yaw }`. */
 function readSeats(key: string, config: Record<string, unknown>, report: FurnitureReport): Seat[] {
   const seats: Seat[] = [];
   const seatKey = config.seats !== undefined ? `${key}.seats` : `${key}.seat`;
@@ -244,7 +231,6 @@ function readSeats(key: string, config: Record<string, unknown>, report: Furnitu
       report.refused(at, "invalid-value", `Unreadable seat: ${JSON.stringify(entry)}.`);
       return;
     }
-    // A seat below the anchor would claim the block the furniture stands on.
     if (seat.y < 0) {
       seat.y = 0;
       lifted = true;
@@ -259,7 +245,6 @@ function readSeats(key: string, config: Record<string, unknown>, report: Furnitu
   return seats;
 }
 
-/** Every bed entry is read, whichever key and shape carries it: `bed` and `beds` together, and `beds` as one string. */
 function bedEntriesOf(key: string, config: Record<string, unknown>): Array<{ entry: unknown; at: string }> {
   return [
     ...(config.bed !== undefined ? [{ entry: config.bed, at: `${key}.bed` }] : []),
@@ -271,10 +256,6 @@ function bedEntriesOf(key: string, config: Record<string, unknown>): Array<{ ent
   ];
 }
 
-/**
- * Beds: Nexo's `bed`/`beds` as "x,y,z [skipNight] [resetPhantoms]"; flags default true (a normal bed). Nexo has no bed
- * direction, so facing always defaults to 0 (+z) and the line says so.
- */
 function readBeds(key: string, config: Record<string, unknown>, report: FurnitureReport): Bed[] {
   const beds: Bed[] = [];
   const bedKey = config.beds !== undefined ? `${key}.beds` : `${key}.bed`;
@@ -287,7 +268,6 @@ function readBeds(key: string, config: Record<string, unknown>, report: Furnitur
     }
     if (parsed.approximatedCell) bedRounded = true;
     const bed: Bed = { ...parsed.cell, facing: 0, skipNight: parsed.skipNight, resetPhantoms: parsed.resetPhantoms };
-    // One sleeper per cell: a second entry rounding to a taken cell is reported, never merged silently.
     if (beds.some((b) => sameCell(b, bed)))
       report.dropped(at, "duplicate", `Bed in the same cell as another (${bed.x},${bed.y},${bed.z}): ignored.`);
     else beds.push(bed);
@@ -300,7 +280,6 @@ function readBeds(key: string, config: Record<string, unknown>, report: Furnitur
   return beds;
 }
 
-/** Theatron needs one hitbox at least: barriers-only furniture gets one per barrier, as Oraxen lets a barrier be clicked. */
 function defaultHitboxes(key: string, blocking: Cell[], seats: Seat[], report: FurnitureReport): Hitbox[] {
   const budget = Math.min(
     FURNITURE_PROFILE_LIMITS.hitboxes,
@@ -323,7 +302,6 @@ function defaultHitboxes(key: string, blocking: Cell[], seats: Seat[], report: F
   return [{ ...DEFAULT_FURNITURE_HITBOX }];
 }
 
-/** Every cell something of the furniture occupies, the anchor always first. */
 function footprintOf(blocking: Cell[], hitboxes: Hitbox[], seats: Seat[], beds: Bed[]): Cell[] {
   const footprint: Cell[] = [{ x: 0, y: 0, z: 0 }];
   const occupy = (cell: Cell) => {
@@ -371,7 +349,6 @@ function reportRotatable(key: string, config: Record<string, unknown>, report: F
   else if ("rotatable" in config) report.dropped(`${key}.rotatable`, "no-runtime-meaning", "No meaning in Theatron.");
 }
 
-/** Faces: `limited_placing` floor / wall / roof, each true by default. */
 function addPlacingFaces(
   key: string,
   placing: Record<string, unknown>,
@@ -388,7 +365,6 @@ function addPlacingFaces(
   }
 }
 
-/** Storage: the one container an instance owns. */
 function addStorage(
   key: string,
   storage: Record<string, unknown>,
@@ -419,7 +395,6 @@ function addStorage(
   }
 }
 
-/** Nexo's door: two states a click toggles, with its sounds on the state change. */
 function addDoor(
   key: string,
   door: Record<string, unknown>,
@@ -486,7 +461,6 @@ function reportUnhandledKeys(key: string, config: Record<string, unknown>, repor
   }
 }
 
-/** Collapses the whitespace around every comma, so "1, 2 , 3" reads as "1,2,3". */
 function tightenCommas(raw: string): string {
   const segments = raw.split(",");
   const last = segments.length - 1;
@@ -498,7 +472,6 @@ function tightenCommas(raw: string): string {
     .join(",");
 }
 
-/** "x,y,z" with optional integer ranges ("1,0..2,0"), "origin", or `{ x, y, z }`; null when unreadable. */
 function parseCells(raw: unknown): Cell[] | null {
   if (raw === "origin") return [{ x: 0, y: 0, z: 0 }];
   if (isRecord(raw)) {
@@ -521,7 +494,6 @@ function parseCells(raw: unknown): Cell[] | null {
   return xs.flatMap((x) => ys.flatMap((y) => zs.map((z) => ({ x, y, z }))));
 }
 
-/** "x,y,z width,height" (Nexo `hitbox.interactions`, Oraxen `hitboxes`). */
 function parseHitbox(raw: unknown): Hitbox | null {
   if (typeof raw !== "string") return null;
   const parts = tightenCommas(raw.trim()).split(/\s+/);
@@ -558,16 +530,10 @@ function parseSeat(raw: unknown): Seat | null {
   return { x, y, z, facing: facing(yaw) };
 }
 
-/** A yaw in degrees, from the furniture's own facing, to the nearest eighth of a turn. */
 function facing(yaw: unknown): number {
   return typeof yaw === "number" && Number.isFinite(yaw) ? ((Math.round(yaw / 45) % 8) + 8) % 8 : 0;
 }
 
-/**
- * "x,y,z [skipNight] [resetPhantoms]" (Nexo's `bed`/`beds`, both dialects): the offset rounds to a footprint cell with the
- * seats' own rule (`seatCell`); `approximatedCell` says whether that rounded anything. Missing flags default to `true` (a
- * normal bed, per Nexo's docs); a bench-like bed spells out `false false`.
- */
 function parseBed(
   raw: unknown,
 ): { cell: Cell; approximatedCell: boolean; skipNight: boolean; resetPhantoms: boolean } | null {

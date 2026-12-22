@@ -15,23 +15,8 @@ export interface RenewedServerToken {
   };
 }
 
-/** The one answer every refusal gets: which check failed is useful to an attacker only. */
 const REFUSED = "Server token renewal refused.";
 
-/**
- * Trades a server token — still valid, or expired within the renewal grace — for a fresh one,
- * authenticated by the installation proof (the Ed25519 key only that installation holds).
- *
- * The token used to be minted once, at enrollment, for 30 days and never again, so every linked
- * server fell off the link a month after it was installed and could only come back by re-linking
- * from Studio. The proof is what actually proves "this is that installation"; the token's expiry
- * bounds a STOLEN token, which is useless here without the proof key anyway.
- *
- * Refused, with one opaque 401: an invalid or forged token, one expired beyond the grace, a bad,
- * stale or replayed proof, an installation that is no longer the active one (superseded by a
- * re-link), and a server that is inactive or gone. The plugin treats this 401 as terminal; a 5xx
- * or a network failure it retries.
- */
 @Injectable()
 export class ServerTokenRenewalService {
   private readonly logger = new Logger(ServerTokenRenewalService.name);
@@ -56,7 +41,6 @@ export class ServerTokenRenewalService {
     }
 
     const { installation } = verified;
-    // No tenant frame on this public route: the tenant comes from the row the proof just matched.
     const server = await this.ctx.runAs(installation.tenantId, undefined, () =>
       this.servers.findById(installation.serverId),
     );

@@ -31,7 +31,6 @@ export function isItemNameStyle(value: unknown): value is ItemNameStyle {
   );
 }
 
-/** Compile editor formatting to the MiniMessage string consumed by both Paper targets. */
 export function itemNameMiniMessage(name: string, style?: ItemNameStyle): string {
   if (!style) return name;
   const tags = [style.paint.kind === "rainbow" ? "rainbow" : `color:${style.paint.color}`];

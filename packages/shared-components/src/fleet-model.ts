@@ -14,12 +14,10 @@ export function fleetBucket(active: boolean, status: ServerLinkStatus): FleetFil
   return active ? status : "deactivated";
 }
 export type FleetLink = Pick<ServerLinkState, "status" | "onlinePlayers" | "tps">;
-/** The same projection drives both clients; a suspended server never contributes live metrics. */
 export function deriveFleetView<T extends { id: string; name: string; active?: boolean }>(
   servers: readonly T[],
   links: ReadonlyMap<string, FleetLink>,
   filter: FleetTab | null = null,
-  /** The tab words in the reader's language; the English defaults when omitted. */
   filterLabels: Record<FleetTab, string> = FLEET_FILTER_LABEL,
 ) {
   const counts: Record<FleetFilter, number> = {

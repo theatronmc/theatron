@@ -4,7 +4,6 @@ import { ChapterInstallRepository } from "engine/modules/authoring/database/repo
 import { LibraryChapterRepository } from "engine/modules/authoring/database/repositories/library-chapter.repository.ts";
 import { ServerCompositionService } from "./server-composition.service.ts";
 
-/** Installs a library chapter into one of the tenant's servers (Sprint 153, ADR-0118 §6). */
 @Injectable()
 export class ChapterInstallService {
   constructor(
@@ -13,11 +12,6 @@ export class ChapterInstallService {
     private readonly installs: ChapterInstallRepository,
   ) {}
 
-  /**
-   * The chapter lands as a new chapter of the server's Flow Book. A document that needs something
-   * bound on the map is refused: binding nodes reach Flow pages with the NPC and Region pages
-   * (Sprints 154–155), and the step that binds them comes with them.
-   */
   async install(serverId: string, libraryChapterId: string): Promise<ChapterInstallResult> {
     const entry = await this.library.findById(libraryChapterId);
     if (!entry) throw new NotFoundException("Chapter not found");

@@ -4,7 +4,6 @@ import type { FlowPageNode, FlowPageEdge, FlowPageViewport } from "../flow";
 import { FLOW_BOOK_CANVAS_LIMITS } from "./graph-contract";
 import { canonicalJson } from "../runtime-snapshot";
 
-/** The same edits are assembled by forms, the canvas and AI. Config replacement is explicit. */
 export type PageNodeCommand =
   | {
       type: "node.instantiate";
@@ -31,7 +30,6 @@ export type PageNodeCommand =
 /** A complete replacement of a maximum-sized graph remains one atomic batch. */
 export const PAGE_NODE_COMMAND_LIMIT = 2048;
 
-/** Translate a local editor draft into explicit operations; removals never cascade implicitly. */
 export function pageNodeCommandsBetween(before: BookPageBody, after: BookPageBody): PageNodeCommand[] {
   if (before.pageId !== after.pageId || before.schemaVersion !== after.schemaVersion)
     throw new Error("Page identity and schema version cannot change through node commands.");
@@ -89,7 +87,6 @@ export function pageNodeCommandsBetween(before: BookPageBody, after: BookPageBod
   return commands;
 }
 
-/** Both the map and the specialized form create the same Placement and explicit subject edge. */
 export function newNpcPlacementCommands(
   input: {
     subject: FlowPageNode;
@@ -138,7 +135,6 @@ export interface PageNodeCommandResult {
   allocatedEdges?: Array<{ temporaryId: string; edgeId: string }>;
 }
 
-/** One transaction over existing pages; all revisions are checked before applying edits. */
 export interface PageNodeCommandBatchRequest {
   bookCommands?: BookCommand[];
   requestId: string;
@@ -211,11 +207,7 @@ function applyNodeTargetCommand(result: BookPageBody, command: NodeTargetCommand
   }
 }
 
-/**
- * Pure command application; the caller validates the complete result before committing it.
- * Removing a connected node requires explicit edge removals earlier in the batch. No dangling
- * connection or silently cascaded deletion is produced. Neither page nor commands are mutated.
- */
+/** Removing a connected node requires explicit edge removals earlier in the batch; neither page nor commands are mutated. */
 export function applyPageNodeCommands(page: BookPageBody, commands: readonly PageNodeCommand[]): BookPageBody {
   const result = structuredClone(page);
   const fail: Fail = (index, code, message) => {

@@ -33,16 +33,13 @@ export interface FlowQuestObjective extends Record<string, unknown> {
   target?: number | { kind: "region" | "poi"; key: string };
   progressVariableKey?: string;
   completionVariableKey?: string;
-  /** Set by one-way expansion when a generated Global Flow owns the writes. */
   tracking?: "external";
-  /** Compiled from a generic Objective's `progressRef` (ADR-0135); presentation only. */
   progress?: QuestObjectiveProgress;
 }
 export interface QuestObjectiveProgress {
   current: Extract<StoryOperand, { kind: "variable" | "external" }>;
   target: StoryOperand;
 }
-/** A numeric Objective target: a Kill Objective's count and a generic Objective's literal progress target. */
 export const QUEST_OBJECTIVE_TARGET_LIMITS = { min: 1, max: 1_000_000 } as const;
 export function isQuestObjectiveTarget(value: unknown): value is number {
   return (
@@ -52,7 +49,6 @@ export function isQuestObjectiveTarget(value: unknown): value is number {
     value <= QUEST_OBJECTIVE_TARGET_LIMITS.max
   );
 }
-/** Module capabilities a compiled Quest body needs beyond the Quest kind's own. */
 export function questBodyRequiredCapabilities(body: {
   objectiveMode?: unknown;
   objectives?: readonly unknown[];
@@ -72,7 +68,6 @@ export function questBodyRequiredCapabilities(body: {
       : []),
   ];
 }
-/** A Quest's player-facing texts: title, completion text and each Objective line (ADR-0137 §2). */
 function questStoryTexts(body: {
   title?: unknown;
   completionDisplay?: unknown;
@@ -109,11 +104,6 @@ function questStoryTexts(body: {
   }
   return texts;
 }
-/**
- * The runtime Quest body: every text that prints a Story value gains its compiled template beside
- * the authored string, so the Quest module renders segments and never scans text. A Quest without
- * Story tokens is returned unchanged.
- */
 export function compileQuestStoryTexts<T extends Record<string, unknown>>(body: T): T {
   const copy = structuredClone(body);
   for (const entry of questStoryTexts(copy)) {

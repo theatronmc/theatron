@@ -23,10 +23,8 @@ export interface GameplayProgramPolicies {
 }
 
 export interface GameplayProgram extends GameplayProgramPolicies {
-  /** Graph node id of each extension node, by the semantic node it runs. */
   extensionNodes: Record<string, string>;
 }
-/** Shared execution translation for guided scoped flows and global Flow Book roots. */
 export function compileGameplayProgram(
   graph: ExtensionGraph,
   inputs: GameplayGraphInputs,
@@ -75,7 +73,6 @@ export function compileGameplayProgram(
           ) ??
           (edge.targetPort ?? "in") === "in"),
     );
-  // Values and conditions an extension node reads run where they are read, not on the execution path.
   const evaluatorFor = (original: string, port: string): GraphSource => {
     if (original === startId && root) return root.value(port);
     const id = ids.get(original),

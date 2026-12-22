@@ -8,13 +8,11 @@ import type { EngineGraphReport, SourceFileEntry } from "./types.ts";
 
 interface EngineEdges {
   all: EdgeCounts;
-  /** Imports into another module that skip its public entry, outside the composition root. */
   bypasses: EdgeCounts;
 }
 
 const COMPOSITION_FILES = new Set(COMPOSITION_ROOT);
 
-/** Whether `inside`, a path under the engine source, is the public entry of a module. */
 function isPublicEntry(inside: string): boolean {
   const [folder, , ...rest] = inside.split("/");
   return folder === "modules" && (rest.length === 0 || rest.join("/").replace(/\.ts$/, "") === "index");

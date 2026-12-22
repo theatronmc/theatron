@@ -11,17 +11,12 @@ import {
 } from "@apeyron-engineering/shared-types";
 import { RuntimeCompilationError } from "./runtime-kind-compiler.registry.ts";
 
-/**
- * The Bundled Gesture Catalog sources (one zip per clip plus `sources.json`), relative to the
- * engine's working directory. `bun run gesture:prepare` and the engine build write them here.
- */
 const GESTURE_SOURCE_DIRECTORY = "dist/gesture";
 const MAX_GESTURE_SOURCES = 16;
 
 interface BundledSource {
   sha256: string;
   sizeBytes: number;
-  /** The one clip the bundle carries: what a gesture pack selects (Sprint 150). */
   clipId: string;
 }
 
@@ -30,12 +25,6 @@ export class GesturePackInputService {
   private readonly retainedSources = new Set<string>();
   constructor(private readonly s3: S3Service) {}
 
-  /**
-   * The Gesture a tenant's pack carries: the bundled clip sources it may use — every clip but those
-   * a pack it does not hold locks (Sprint 150); Talk is never sold, so every pack has it — and the
-   * compiler version. Its pixel models are skin-independent, so no NPC skin enters the pack input
-   * (ADR-0112).
-   */
   async capture(locked: { has(clipId: string): boolean }) {
     const included = (await this.bundledSources()).filter(({ clipId }) => !locked.has(clipId));
     return {
@@ -66,7 +55,6 @@ export class GesturePackInputService {
     }
   }
 
-  /** Reads `sources.json`: one entry per catalog clip bundle, ordered by digest, naming its clip. */
   private async bundledSources(): Promise<BundledSource[]> {
     try {
       const path = resolve(GESTURE_SOURCE_DIRECTORY, "sources.json");
@@ -95,7 +83,6 @@ export class GesturePackInputService {
           throw new Error("source metadata");
         return { sha256, sizeBytes: sizeBytes as number, clipId };
       });
-      // One bundle per catalog clip, Talk among them: every pack must carry it.
       const clipIds = new Set(bundled.map(({ clipId }) => clipId));
       if (clipIds.size !== bundled.length || !clipIds.has(GESTURE_TALK_ID)) throw new Error("source metadata");
       return bundled;

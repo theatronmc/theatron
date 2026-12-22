@@ -33,9 +33,7 @@ const modified = (value: string, locale: FormatLocale) =>
     minute: "2-digit",
   });
 
-/** The explorer's words as data; the caller passes its language, English when it passes nothing. */
 export interface FileExplorerLabels {
-  /** The region's accessible name. */
   region: string;
   title: string;
   refresh: string;
@@ -48,7 +46,6 @@ export interface FileExplorerLabels {
   modified: string;
   loading: string;
   emptyFolder: string;
-  /** Said when the list was cut and the caller can reveal the folder. */
   partialWithReveal: string;
   partial: string;
   selectionDetails: string;
@@ -104,7 +101,6 @@ export function FileExplorer({
   onOpen?: (path: string) => Promise<void>;
   onReveal?: (path: string) => Promise<void>;
   labels?: FileExplorerLabels;
-  /** The `Intl` locale sizes and dates are formatted with. */
   locale?: FormatLocale;
 }) {
   const [path, setPath] = useState("");
@@ -247,7 +243,6 @@ export function FileExplorer({
                   <th className="hidden px-3 py-3 font-medium md:table-cell">{labels.modified}</th>
                 </tr>
               </thead>
-              {/* Each folder's rows rise in a turn apart (capped), so opening one reads as arriving. */}
               <tbody className="stagger-children">
                 {!loading &&
                   directory.entries.map((entry, index) => {
@@ -299,7 +294,6 @@ export function FileExplorer({
                   })}
               </tbody>
             </table>
-            {/* One grid cell: the copy that is leaving overlaps the one arriving instead of pushing it. */}
             <div className="grid [&>*]:[grid-area:1/1]">
               <Presence show={loading} enter="fade">
                 <p role="status" className="p-3 text-sm text-muted-foreground">

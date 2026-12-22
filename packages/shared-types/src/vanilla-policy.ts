@@ -1,9 +1,3 @@
-/**
- * The `theatron:vanilla-policy` capability's configuration, validated by one function for every
- * TypeScript layer: authoring, projection and the runtime contract. Oraxen M.misc booleans owned by
- * Sprint 132, plus Sprint 133's world/equipment additions to the same capability: log stripping,
- * composting and piglin neutrality while equipped.
- */
 export const VANILLA_POLICY_FLAGS = [
   "allowInVanillaRecipes",
   "preventRenaming",
@@ -61,8 +55,6 @@ export function validateVanillaPolicyConfig(
   } else if (!Array.isArray(denied)) {
     add(`${path}.deniedTransformations`, "type", "Denied transformations must be an array.");
   } else {
-    // A repeated authored entry is normalized away rather than refused: this is a set, and
-    // ["anvil","anvil"] carries no ambiguity for normalization to resolve.
     if (form === "published" && denied.length > VANILLA_TRANSFORMATIONS.size) {
       add(`${path}.deniedTransformations`, "limit", "Denied transformations exceed the supported set.");
     }

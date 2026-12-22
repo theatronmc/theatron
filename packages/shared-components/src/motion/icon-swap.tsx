@@ -3,11 +3,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { cn } from "../utils";
 
-/**
- * Cross-fades two icons in the same slot (hamburger and close, play and pause, sun and moon) with
- * blur and scale. Change `swapKey` to swap; the previous icon stays mounted in the other slot while
- * it fades out, hidden from assistive technology. Pass the current icon as `children`.
- */
 export function IconSwap({
   swapKey,
   children,

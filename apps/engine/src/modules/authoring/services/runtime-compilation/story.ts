@@ -121,7 +121,6 @@ export function withQuestIdentity(
   });
 }
 
-/** Objective fields publication requires. Save-time MCP warnings reuse it so codes cannot drift. */
 export function objectiveRequiredFieldIssues(
   objective: Record<string, unknown>,
 ): Array<{ code: string; field: string; message: string }> {
@@ -263,7 +262,6 @@ function validateQuestHeader(
   if (typeof body.publicAlias === "string") questAliases.add(body.publicAlias);
 }
 
-// ADR-0137: every player-facing Quest text is checked against the published Story rows.
 function questStoryText(
   context: QuestValidationContext,
   quest: QuestComponent,
@@ -326,7 +324,6 @@ function validateObjectiveProgress(
   const progress = asRecord(objective.progress);
   const nonIntegerSides = (["current", "target"] as const).filter((side) => {
     const operand = asRecord(progress[side]);
-    // A missing Variable or External Value is already reported through the Requirement that holds it.
     const definition =
       operand.kind === "variable"
         ? variableByKey.get(String(operand.variableKey))
@@ -442,7 +439,7 @@ function validateQuestConditions(
 ): void {
   const { diagnostics, variableByKey, externalByKey, variables, externalValues } = context;
   for (const entry of conditions) {
-    try {
+    skipMalformedStoryCondition(() => {
       const analysis = analyzeStoryCondition(entry.value);
       if (entry.path === "completion" && hasDurableRewards && analysis.externalReferences.size > 0) {
         diagnostics.push({
@@ -491,10 +488,14 @@ function validateQuestConditions(
             message: `The Quest references the missing External Value "${externalKey}".`,
             details: { questKey: quest.key, externalKey },
           });
-    } catch {
-      /* schema validation already supplies the structural diagnostic */
-    }
+    });
   }
+}
+
+export function skipMalformedStoryCondition(check: () => void): void {
+  try {
+    check();
+  } catch {}
 }
 
 export function validateVariableAliases(resources: RuntimeResource[]): void {

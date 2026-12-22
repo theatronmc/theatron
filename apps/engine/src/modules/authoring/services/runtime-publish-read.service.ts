@@ -93,7 +93,6 @@ function publicHistoryItem(deployment: AcquiredDeployment, latestPublication = f
     message: deployment.publicationMessage,
     scope: deployment.publicationScope,
     counts: deployment.reviewCounts,
-    // Retrying a delivery cannot help a pack whose build failed: the publish route refuses it too.
     retryable: latestPublication && delivery?.status === "failed" && deployment.resourcePackBuild?.status !== "failed",
     delivery: delivery
       ? {
@@ -120,7 +119,6 @@ function publicDeployment(deployment: AcquiredDeployment) {
     },
     message: deployment.publicationMessage,
     counts: deployment.reviewCounts,
-    // The pack this publication waits on: a failed build is final, and says why (Sprint 148).
     resourcePack: deployment.resourcePackBuild
       ? {
           status: deployment.resourcePackBuild.status,

@@ -22,16 +22,6 @@ import { JwtAuthGuard } from "./guards/auth.guard.ts";
 import { RolesGuard } from "./guards/roles.guard.ts";
 import { AuthController } from "./controllers/auth.controller.ts";
 
-/**
- * Requires a database (User entity) — an engine with Identity needs DATABASE_URI set
- * and the CreateIdentity migration applied. RS256 JWT (see jwt-key.provider); run
- * `bun run keys:generate` to provision keys. @Global so guards/services are injectable
- * across the engine.
- *
- * Registers JwtAuthGuard + RolesGuard as APP_GUARD, so authentication is the DEFAULT
- * for every route in the engine and a route must opt out explicitly with `@Public()`.
- * A controller you forget to guard is closed, not open.
- */
 @Global()
 @Module({
   imports: [ConfigModule, PassportModule, buildJwtModule(), TypeOrmModule.forFeature([User, RefreshToken])],

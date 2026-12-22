@@ -3,7 +3,6 @@ import { TenantContextService } from "engine/modules/tenancy";
 
 type Reader = (serverId: string) => Promise<readonly string[] | null>;
 
-/** One runtime-session authority; publication does not import the gateway implementation. */
 @Injectable()
 export class RuntimeHostCapabilitiesRegistry {
   private reader: Reader | null = null;

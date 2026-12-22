@@ -8,7 +8,6 @@ export const DOOR_SLAB_SHAPES = ["door", "slab"] as const;
 
 export type DoorSlabShape = (typeof DOOR_SLAB_SHAPES)[number];
 
-/** Each per-shape option and the one shape that may state it. */
 export const BLOCK_SHAPE_OPTIONS = { mergeable: "slab" } as const;
 
 /** A door stands on the floor of its support, or is placed against a wall's side; never from a ceiling. Also the projection default. */
@@ -45,7 +44,6 @@ export function validateDoorSlabState(
   }
 }
 
-/** A door's faces: never placed from a ceiling. Only well-formed values are checked; a malformed one has its own issue already. */
 export function validateDoorSlabShapeConfig(
   shape: DoorSlabShape,
   config: Record<string, unknown>,
@@ -82,7 +80,6 @@ export function validateBlockShapeOptions(
   }
 }
 
-/** The published per-shape option of a valid authored profile, its default spelled out. */
 export function normalizeBlockShapeOptions(config: Record<string, unknown>): Record<string, unknown> {
   const options: Record<string, unknown> = {};
   for (const [option, owner] of Object.entries(BLOCK_SHAPE_OPTIONS)) {

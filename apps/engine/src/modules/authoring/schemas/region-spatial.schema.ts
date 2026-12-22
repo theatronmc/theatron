@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { canonicalPolygon, polygonIssue } from "./region-geometry.ts";
 
-/** The one authored Region geometry schema, also used before extension freezing. */
 export const regionSpatialSchema = z.object({
   world: z.string().min(1).max(120).default("world"),
   shape: z

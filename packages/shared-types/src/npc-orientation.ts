@@ -1,4 +1,3 @@
-/** The placement-owned facing direction of a humanoid NPC. */
 export interface NpcOrientation {
   /** Minecraft yaw in degrees. Zero faces due south. */
   yaw: number;
@@ -19,14 +18,12 @@ export const NPC_ADVANCED_ORIENTATION_KEYS = [
   "theatron:npc.orientation.look-target",
 ] as const;
 
-/** Normalize equivalent horizontal angles into the portable Minecraft interval. */
 export function normalizeNpcYaw(yaw: number): number {
   if (!Number.isFinite(yaw)) throw new RangeError("NPC yaw must be finite");
   const normalized = ((((yaw + 180) % 360) + 360) % 360) - 180;
   return Object.is(normalized, -0) ? 0 : normalized;
 }
 
-/** Validate and return the portable vertical look angle. */
 export function normalizeNpcPitch(pitch: number): number {
   if (!Number.isFinite(pitch) || pitch < NPC_ORIENTATION_PITCH_MIN || pitch > NPC_ORIENTATION_PITCH_MAX) {
     throw new RangeError("NPC pitch must be between -90 and 90 degrees");

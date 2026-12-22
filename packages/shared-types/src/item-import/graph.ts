@@ -13,11 +13,6 @@ export const DROP_ROOT = "theatron:item.drop";
 export const PICKUP_ROOT = "theatron:item.pickup";
 export const FURNITURE_INTERACT_ROOT = "theatron:item.furniture-interact";
 
-/**
- * A small builder for the canonical Item graphs the converter emits: one root, an admission on a
- * held-item root, then actions chained on their execution ports. Value nodes hang off the actions
- * they feed. Nothing here evaluates anything: a command text is literals and typed player values.
- */
 export class ItemGraphBuilder {
   private readonly nodes: Node[] = [];
   private readonly edges: Edge[] = [];
@@ -33,7 +28,6 @@ export class ItemGraphBuilder {
     return { kind: ITEM_REF_KIND, key: this.itemKey };
   }
 
-  /** The root event with the `theatron:item.use` admission every held-item root needs (drop and pickup included); placed roots pass `admit = false`. */
   root(entryId: string, configuration: Record<string, unknown> = {}, admit = true): this {
     this.nodes.push({ id: "observed", entryId, revision: 1, configuration: { item: this.item, ...configuration } });
     if (admit) {
@@ -54,7 +48,6 @@ export class ItemGraphBuilder {
     return this;
   }
 
-  /** An action after the previous one; `inputs` wires value nodes into its ports. */
   action(
     entryId: string,
     configuration: Record<string, unknown>,
@@ -79,11 +72,6 @@ export class ItemGraphBuilder {
     return id;
   }
 
-  /**
-   * A command line as authored, with `<player>` / `%player%` / `%player_name%` and the uuid variants
-   * rewritten to typed player values through `text.combine`. Anything else between `%…%` or `<…>`
-   * is unknown to Theatron: the caller refuses the line before reaching here.
-   */
   command(line: string, sender: "player" | "console"): string {
     const segments = splitCommandPlaceholders(line);
     if (segments.every((segment) => segment.kind === "literal")) {
@@ -157,7 +145,6 @@ const NAME_PLACEHOLDERS = new Set([
 const UUID_PLACEHOLDERS = new Set(["<player_uuid>", "<uuid>", "%player_uuid%", "%uuid%", "{player_uuid}", "{uuid}"]);
 const PLACEHOLDER = /<[a-z0-9_]+>|%[a-z0-9_]+%|\{[a-z0-9_]+\}/gi;
 
-/** The literals and typed values of a command line; unknown placeholders are reported by `unknownCommandPlaceholders`. */
 export function splitCommandPlaceholders(line: string): CommandSegment[] {
   const segments: CommandSegment[] = [];
   let cursor = 0;
@@ -173,7 +160,6 @@ export function splitCommandPlaceholders(line: string): CommandSegment[] {
   return segments;
 }
 
-/** Placeholders Theatron has no typed value for: `%vault_eco_balance%`, `<arg>`, … */
 export function unknownCommandPlaceholders(line: string): string[] {
   return [...line.matchAll(PLACEHOLDER)]
     .map((match) => match[0])

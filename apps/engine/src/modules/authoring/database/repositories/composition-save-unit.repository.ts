@@ -100,7 +100,6 @@ export class CompositionSaveUnitRepository {
     private readonly savedVariableUsages: SavedVariableUsageRepository,
   ) {}
 
-  /** Deletes a component others may still use — a Story variable, a dialogue an NPC page opens — refused while they do. */
   async deleteReferencedComponent(compositionId: string, id: string): Promise<void> {
     const tenantId = this.tenantContext.requireTenantId();
     await this.dataSource.transaction(async (manager) => {
@@ -179,7 +178,6 @@ export class CompositionSaveUnitRepository {
     });
   }
 
-  /** Repository collaborators must acquire lockAuthoringComposition in this transaction first. */
   async saveLocked(
     manager: EntityManager,
     tenantId: string,
@@ -191,8 +189,6 @@ export class CompositionSaveUnitRepository {
       await this.assertExpectedFlowBookLockVersion(manager, tenantId, compositionId, dto.expectedFlowBookLockVersion);
     }
 
-    // A map save's component updates are character pages — NPCs' (Sprint 154d), places' (155c) — so
-    // the book's checks run for them too.
     const flowMutation =
       dto.unit.type === "quest-flow" ||
       dto.unit.type === "flow-book" ||
@@ -246,8 +242,6 @@ export class CompositionSaveUnitRepository {
       if (row) await this.assertComponentUnreferenced(manager, tenantId, compositionId, row);
       await this.deleteRow(manager, CompositionComponent, tenantId, compositionId, operation);
     }
-    // What this save's placements and pages held before it: the Regions it may move, for their
-    // population pages (Sprint 154e-3b; Region pages 155c), and the place keys it may give (155c).
     const placements = await placementsBefore(manager, tenantId, compositionId, dto);
     const regionsBefore = touchedRegions(placements, previousPages, dto);
     const placeKeys = placeKeysBefore(placements, previousPages, dto);
@@ -296,7 +290,6 @@ export class CompositionSaveUnitRepository {
         options,
       );
     }
-    // After the book's checks, which report two pages sharing a key on both pages.
     await assertPlaceKeysUnique(manager, tenantId, compositionId, dto, placeKeys);
 
     return {
@@ -315,11 +308,6 @@ export class CompositionSaveUnitRepository {
     };
   }
 
-  /**
-   * The place pages a save writes add or edit no Region Behaviour its registry keeps from authoring
-   * (Sprint 155b), as the `region-behaviors` unit refuses one on a stored Region: a Behaviour the page
-   * held before, identical, stays. Capture publishes what stands.
-   */
   private async assertPlacePageBehavioursAvailable(
     manager: EntityManager,
     tenantId: string,
@@ -342,11 +330,6 @@ export class CompositionSaveUnitRepository {
       });
   }
 
-  /**
-   * A map save's component updates move characters on their pages: NPCs (Sprint 154d), Regions'
-   * areas, Points and Spawns (155c). A stale one is a conflict to reload, a malformed body is its
-   * kind's to refuse, and the edit must be one the map may make.
-   */
   private assertMapPageUpdates(dto: SaveCompositionUnitDto, componentsById: Map<string, CompositionComponent>): void {
     for (const operation of dto.updateComponents) {
       const row = componentsById.get(operation.id);
@@ -384,7 +367,6 @@ export class CompositionSaveUnitRepository {
       });
   }
 
-  /** Optional extra writes may only synchronize explicitly generated Page names. */
   private assertGeneratedPageNaming(
     dto: SaveCompositionUnitDto,
     pages: CompositionComponent[],
@@ -559,7 +541,6 @@ export class CompositionSaveUnitRepository {
     book: CompositionComponent | null,
     auxiliary: ReadonlySet<string>,
   ): void {
-    // Auxiliary rows still carry the same public optimistic lock as ordinary writes.
     for (const id of auxiliary) {
       const row = id === book?.id ? book : pages.find((page) => page.id === id)!;
       const operation = dto.updateComponents.find((entry) => entry.id === id)!;
@@ -628,7 +609,6 @@ export class CompositionSaveUnitRepository {
     return alreadyWritten ? 0 : 1;
   }
 
-  /** Runs inside the locked Save Unit transaction so a stale loser can never delete a winner's reference. */
   private async deleteUnreferencedContextResources(
     manager: EntityManager,
     tenantId: string,
@@ -672,7 +652,6 @@ export class CompositionSaveUnitRepository {
     return orphanIds.length;
   }
 
-  /** Checked before mutations while the composition transaction fence is held. */
   private async assertExpectedFlowBookLockVersion(
     manager: EntityManager,
     tenantId: string,
@@ -694,7 +673,6 @@ export class CompositionSaveUnitRepository {
     }
   }
 
-  /** Checked after mutations but before commit, so a failed bootstrap rolls back both rows. */
   private async assertFlowBookMembership(
     manager: EntityManager,
     tenantId: string,
@@ -1568,11 +1546,6 @@ export class CompositionSaveUnitRepository {
     }
   }
 
-  /**
-   * A guided Quest title may rename its generated origin Page and the matching
-   * Book entry in the same atomic Save Unit. Every other Book mutation remains
-   * an organization save, so it cannot hide inside a Quest edit.
-   */
   private isGeneratedQuestPageBookRename(
     bookUpdates: SaveCompositionUnitDto["updateComponents"],
     previousBook: CompositionComponent | null,
@@ -1853,11 +1826,8 @@ function isContextRow(row: CompositionComponent | undefined): boolean {
   );
 }
 
-/** Map Save owns spatial fields, never adjacent Flow or NPC profile subresources. */
 function preserveAdjacentAuthoring(placement: Placement, requested: Record<string, unknown>): Record<string, unknown> {
   const next = { ...placement.body, ...requested };
-  // `worldKey` is the legacy spelling of `world`, and every resolver reads it first: a body that names
-  // its world drops a stored one, or the map could never move a legacy row out of its old world.
   if ("world" in requested && !("worldKey" in requested)) delete next.worldKey;
   if ("flow" in placement.body) next.flow = placement.body.flow;
   else delete next.flow;
@@ -1868,7 +1838,6 @@ function preserveAdjacentAuthoring(placement: Placement, requested: Record<strin
   return next;
 }
 
-/** Excludes only this Quest's semantic closure; shared predicates remain protected. */
 function stripQuestPages(pages: FlowPageBody[], questId: string): FlowPageBody[] {
   const nodes = pages.flatMap((page) => page.nodes);
   const edges = pages.flatMap((page) => page.edges);
@@ -1905,8 +1874,6 @@ function stripQuestPages(pages: FlowPageBody[], questId: string): FlowPageBody[]
       }
     }
   }
-  // Edges into an external consumer remain part of that consumer's saved state,
-  // even when their source belongs to this Quest.
   return pages.map((page) => ({
     ...page,
     nodes: page.nodes.filter((node) => !owned.has(node.id)),

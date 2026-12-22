@@ -3,7 +3,6 @@ import { itemDefinitionDigest } from "@apeyron-engineering/shared-types";
 import { ExtensionResourceRegistry } from "engine/modules/core";
 import { CompositionItemRefRepository } from "engine/modules/authoring/database/repositories/composition-item-ref.repository.ts";
 
-/** Item references resolve only through the selected server's canonical Item inclusions. */
 @Injectable()
 export class ExtensionItemResourcesProvider implements OnModuleInit, OnModuleDestroy {
   private unregister?: () => void;

@@ -4,7 +4,6 @@ import type { NpcEntityTypeDescriptor } from "./npc-entity-types";
 import { MOJANG_USERNAME_PATTERN, PRESET_SKIN_KEY_PATTERN } from "./npc-skin-source";
 import { NPC_APPEARANCE_SCALE_PROPERTY, parseNpcScale } from "./npc-scale";
 
-/** Portable, capability-composed NPC contract (ADR-0058 / sprint 28). */
 export const NPC_SCHEMA_VERSION_V2 = 2 as const;
 
 export type NpcPropertySupport =
@@ -767,10 +766,6 @@ export function npcExecutablePropertiesForEntity(entityType: NamespacedKey): Npc
     });
 }
 
-/**
- * Authoring destination for every catalog row. There is deliberately no "advanced/all" bucket:
- * a capability must have a concrete home or be executable in the NPC Flow.
- */
 export type NpcCapabilitySurface = "existing-control" | "appearance" | "behavior" | "inventory" | "flow";
 
 const EXISTING_NPC_CONTROL_KEYS = new Set<string>([
@@ -996,7 +991,6 @@ export function validateNpcDefinitionV2(value: unknown): { valid: boolean; issue
   return { valid: issues.length === 0, issues };
 }
 
-/** Pure migration for npc.kind v1 and the shared npc-kit/world shapes. */
 export function migrateLegacyNpcToV2(source: Record<string, unknown>, id: NamespacedKey): NpcDefinitionV2 {
   const properties: Record<NamespacedKey, ContentPropertyValue> = {};
   const set = (key: NamespacedKey, value: ContentPropertyValue | undefined) => {
@@ -1043,7 +1037,6 @@ export function migrateLegacyNpcToV2(source: Record<string, unknown>, id: Namesp
   if (Array.isArray(source.inventory))
     set("theatron:npc.equipment.inventory", { type: "list", value: source.inventory });
   if (record(source.goal)) set("theatron:npc.combat.target", { type: "object", value: source.goal });
-  // Legacy `interactions` are dropped, not preserved: what an NPC does lives on its page (Sprint 154e-3d).
   const mapped = new Set([
     "name",
     "role",
@@ -1100,7 +1093,6 @@ function namespaced(value: unknown): value is NamespacedKey {
   return typeof value === "string" && /^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(value);
 }
 
-/** A typed property value as NPC definitions and placement overrides hold them. */
 export function validPropertyValue(value: unknown): value is ContentPropertyValue {
   if (!record(value) || typeof value.type !== "string") return false;
   if (value.type === "flag") return true;

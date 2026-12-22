@@ -6,21 +6,9 @@ import type { ItemInteractionBinding } from "./item-interactions";
 import type { ItemPresentationVariant } from "./item-presentation-variants";
 
 export const RESOURCE_PACK_CONTRACT_VERSION = 1 as const;
-/**
- * Version of the Gesture clip-SET compilation (several bundles merged into one clip set). The
- * per-artifact rig/clip format stays `gesture-compiler-v1`; this names how a pack's set was built.
- */
 export const GESTURE_SET_COMPILER_VERSION = "gesture-compiler-v2" as const;
-// Part of the build identity: bump whenever compiler OUTPUT changes for identical input, or
-// an already-built pack would be reused. A branch bumps it once: main's value plus one, however
-// often its output changes before the merge. v4: Gesture skin textures moved under `textures/item/`
-// so the default `blocks` atlas stitches them (2026-09-11 owner rehearsal). v6: every pack
-// carries the whole Bundled Gesture Catalog compiled from one bundle per clip (ADR-0111). v8: the
-// Bedrock Pack's hold animations and held-model size (Sprint 199).
 export const RESOURCE_PACK_COMPILER_VERSION = "resource-pack-compiler-v8";
-/** Every lane a pack may be compiled for: the plugin's exact targets (ADR-0134). */
 export const RESOURCE_PACK_EXACT_TARGETS = PLUGIN_EXACT_TARGET_NAMES;
-/** Pack format and protocol per lane, projected from the plugin target list. */
 export const RESOURCE_PACK_TARGET_METADATA: Readonly<
   Record<ResourcePackExactTarget, { packFormat: number; protocol: number }>
 > = Object.freeze(
@@ -63,11 +51,10 @@ export interface RuntimeResourcePackManifest {
   prompt: string;
   packFormat: number;
   presentationKeys: NamespacedResourceKey[];
-  /** The Bedrock Pack of the same build (ADR-0152); absent when Bedrock Support is off or the Bedrock Pack failed. */
+  /** The Bedrock Pack of the same build; absent when Bedrock Support is off or the Bedrock Pack failed. */
   bedrock?: RuntimeBedrockPackManifest;
 }
 
-/** Bedrock manifest versions are three integers; the compiler derives them from the pack's content. */
 export type BedrockPackVersion = [number, number, number];
 
 export interface RuntimeBedrockPackManifest {
@@ -127,16 +114,13 @@ export type RuntimeContentRecipe =
     });
 
 export interface RuntimeContentItemBody {
-  /** Canonical authoring identity sealed by Engine; absent on older non-referenceable snapshots. */
   definitionSha256?: string;
-  /** Graphs are separately compiled Extension resources; Content owns only admission policy. */
   interactions?: Omit<ItemInteractionBinding, "program" | "presetType" | "presetVersion">[];
   presentationInputHash: string;
   presentation: {
     key: NamespacedResourceKey;
     name: string;
     lore?: string[];
-    /** Presentation Variants (ADR-0138): the compiler builds the carrier family's selector tree from them. */
     variants?: ItemPresentationVariant[];
   };
   carrier: { material: NamespacedResourceKey };
@@ -147,7 +131,6 @@ export interface RuntimeContentItemBody {
     config: Record<string, unknown>;
   }>;
   recipes: RuntimeContentRecipe[];
-  /** Retired: a runtime refuses any legacy mechanic; the field stays on the wire and is always empty. */
   mechanics: never[];
   persistentData: Array<{
     key: NamespacedResourceKey;
@@ -183,7 +166,7 @@ export interface RuntimeHudDefinitionBody {
     display: "actionbar" | "bossbar";
     template: string;
     glyphKeys: NamespacedResourceKey[];
-    /** Compiled template, present when the layout prints a Story value (ADR-0137, `hud:story-text`). */
+    /** Compiled template, present when the layout prints a Story value. */
     segments?: StoryTextSegment[];
   }>;
 }
@@ -210,7 +193,6 @@ export interface ResourcePackNormalizedEntry {
 export const BEDROCK_ITEM_OUTCOMES = ["mapped", "mapped-with-differences", "skipped"] as const;
 export type BedrockItemOutcome = (typeof BEDROCK_ITEM_OUTCOMES)[number];
 
-/** What the Bedrock Pack holds of one Custom Item; the reasons name what it lacks or why it was left out. */
 export interface ResourcePackBedrockItem {
   key: NamespacedResourceKey;
   outcome: BedrockItemOutcome;
@@ -226,7 +208,6 @@ export interface ResourcePackBedrockPack {
   mappingsSizeBytes: number;
 }
 
-/** Why a file of the uploaded Java pack did not reach the Bedrock Pack (Sprint 200). */
 export const BEDROCK_CONVERSION_SKIP_REASONS = [
   "shader",
   "custom-gui",
@@ -241,10 +222,6 @@ export type BedrockConversionSkipReason = (typeof BEDROCK_CONVERSION_SKIP_REASON
 /** At most this many skipped files are listed; `skippedCount` counts them all. */
 export const BEDROCK_CONVERSION_SKIPPED_LIST_LIMIT = 500;
 
-/**
- * The server's uploaded Java pack as the lowest layer of the Bedrock Pack (ADR-0152 §8). A failed
- * conversion leaves the layer out, never the Bedrock Pack or the Java pack.
- */
 export interface ResourcePackBedrockConversion {
   converted: { textures: number; sounds: number; glyphs: number; flipbooks: number };
   /** Sorted by path, at most `BEDROCK_CONVERSION_SKIPPED_LIST_LIMIT`. */
@@ -255,7 +232,7 @@ export interface ResourcePackBedrockConversion {
 
 /**
  * The Bedrock half of a build with `bedrock: true`. A failed Bedrock Pack has no `pack` and a `failure`;
- * it never fails the Java pack (ADR-0152 §5). `conversion` is present when the build has an uploaded pack.
+ * it never fails the Java pack. `conversion` is present when the build has an uploaded pack.
  */
 export interface ResourcePackBedrockOutput {
   pack: ResourcePackBedrockPack | null;
@@ -264,7 +241,6 @@ export interface ResourcePackBedrockOutput {
   conversion?: ResourcePackBedrockConversion;
 }
 
-/** What a build records of its Bedrock half; the pack itself is its Bedrock artifact. */
 export type ResourcePackBedrockOutcome = Omit<ResourcePackBedrockOutput, "pack">;
 
 export interface ResourcePackArtifact {
@@ -319,16 +295,13 @@ export interface ResourcePackBuildInput {
   hudResources: RuntimeHudDefinitionResource[];
   assets: ResourcePackSourceAsset[];
   contributions: ResourcePackModuleContribution[];
-  /** The server has Bedrock Support on: the build also produces a Bedrock Pack (ADR-0152). */
   bedrock?: boolean;
   gesture?: {
     compilerVersion: typeof GESTURE_SET_COMPILER_VERSION;
-    /** One source bundle per Bundled Gesture Catalog clip, ordered by digest. */
     sources: Array<{ sha256: string; sizeBytes: number; sourceKey: string }>;
   };
 }
 
-/** The bytes a build reads: every distinct source once, as the build worker reads each digest once. */
 export function resourcePackBuildInputBytes(input: ResourcePackBuildInput): number {
   const sizes = new Map<string, number>();
   for (const source of [...input.assets, ...input.contributions, ...(input.gesture?.sources ?? [])]) {
@@ -344,7 +317,7 @@ export function formatPackMegabytes(bytes: number): string {
 
 /**
  * What makes two builds the same build. `maxArtifactBytes` — the plan limit the built pack is
- * held to (Sprint 148) — is part of it when given, so a plan change never reuses a build, or its
+ * held to — is part of it when given, so a plan change never reuses a build, or its
  * failure, decided under another limit.
  */
 export async function resourcePackBuildIdentity(
@@ -387,10 +360,6 @@ function canonicalBuildIdentity(input: ResourcePackBuildInput): unknown {
   };
 }
 
-/**
- * The presentation hash covers what a Java client renders; a Bedrock Item Mapping also carries the
- * gameplay components Geyser translates, so they join the identity of a Bedrock build.
- */
 function bedrockBuildIdentity(input: ResourcePackBuildInput): unknown {
   return input.contentResources
     .map((resource) => ({
@@ -404,21 +373,11 @@ function bedrockBuildIdentity(input: ResourcePackBuildInput): unknown {
     .sort((left, right) => left.key.localeCompare(right.key));
 }
 
-/**
- * Wall-clock budgets of the managed resource-pack compiler's child processes. The engine's own
- * compile timeout must sit above their sum, so the compiler's precise, retryable timeout reports
- * first and the engine's only catches a hung compiler.
- */
 export const RESOURCE_PACK_COMPILER_BUDGET_MS = Object.freeze({
   gesture: 20_000,
   central: 90_000,
 });
 
-/**
- * Memory given to the managed compiler's children. The central JVM's heap is capped, so a large
- * pack fails that one build with a retryable OutOfMemoryError instead of the kernel OOM-killing the
- * whole worker and every build running beside it.
- */
 export const RESOURCE_PACK_COMPILER_MEMORY_MB = Object.freeze({
   centralHeap: 1024,
 });

@@ -6,7 +6,6 @@ export interface EntryResourceReference {
   path: string;
 }
 
-/** Traverse only admitted schemas and already shape-validated configuration. */
 export function entryResourceReferences(schema: ExtensionConfiguration, input: unknown): EntryResourceReference[] {
   const nodes = new Map(schema.nodes.map((node) => [node.id, node]));
   const references: EntryResourceReference[] = [];

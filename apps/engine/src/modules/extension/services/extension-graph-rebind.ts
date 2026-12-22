@@ -39,7 +39,6 @@ export function graphEntryIdsOf(graphs: RuntimeResource[]) {
   ];
 }
 
-/** `null` marks an entry that more than one installed extension defines. */
 export async function installedEntries(
   releases: ExtensionReleaseRepository,
   transaction: EntityManager,
@@ -52,14 +51,12 @@ export async function installedEntries(
   const entries = new Map<string, InstalledEntry | null>();
   for (const row of await releases.entriesInSelection(transaction, [...pins.keys()], ids)) {
     const pin = pins.get(row.releaseId)!;
-    // Two installed releases defining one entry: no single program could bind it.
     for (const entry of row.entries)
       entries.set(entry.id, entries.has(entry.id) ? null : { entry, extension: `${pin.extensionId} ${pin.version}` });
   }
   const publishedLocalIds = new Set(published.localExtensions?.map((pin) => pin.id));
   for (const [id, found] of localEntries ?? []) {
     if (!ids.includes(id) || !publishedLocalIds.has(found.pin.id)) continue;
-    // A first-party takeover of an entry would change its implementation without an explicit publish.
     entries.set(id, entries.has(id) ? null : found);
   }
   return entries;

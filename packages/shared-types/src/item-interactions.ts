@@ -5,7 +5,6 @@ import { validateItemInteractionBindingPolicy } from "./item-interaction-policy"
 import { BLOCK_PROFILE_CAPABILITY } from "./block-profile";
 import { FURNITURE_CAPABILITY, FURNITURE_PROFILE_VERSION } from "./furniture-profile";
 
-/** An Item save unit owns both admission policy and its standard Extension graph. */
 export interface ItemInteractionBinding {
   id: string;
   presetType?: string;
@@ -31,11 +30,7 @@ export const ITEM_PLACED_ROOTS = [
 const FURNITURE_OCCUPANCY_SPOTS = new Set(["seat", "bed"]);
 const FURNITURE_OCCUPANCY_MOMENTS = new Set(["entered", "left"]);
 
-/**
- * Item events on a stack a player holds or handles: the root a held-Item binding may name, one per
- * `ItemEventsContract.Kind`. `drop` and `pickup` (ADR-0138) observe the vanilla event after it went through and
- * never cancel it.
- */
+/** `drop` and `pickup` observe the vanilla event after it went through and never cancel it. */
 export const ITEM_EVENT_ROOTS = [
   "theatron:item.interact",
   "theatron:item.hit",
@@ -54,7 +49,6 @@ const REFERENCE = "item.interaction-reference";
 
 type Issue = { path: string; code: string; message: string };
 
-/** The placed-instance root a binding's program names, if any. Save, projection and the Engine compiler classify by it. */
 export function itemBindingPlacedRoot(binding: unknown): string | undefined {
   if (!record(binding) || !record(binding.program) || !Array.isArray(binding.program.nodes)) return undefined;
   const root = binding.program.nodes.find((node) => record(node) && isPlacedRoot(node.entryId));
@@ -86,7 +80,6 @@ function recognizedPresetOf(binding: Record<string, unknown>, bindings: unknown[
   const program = binding.program as ExtensionGraph;
   const root = program.nodes.find((node: { id: string }) => node.id === "observed");
   const key = record(root?.configuration) && record(root.configuration.item) ? root.configuration.item.key : undefined;
-  // A paired preset counts once; its secondary binding is not another mechanic.
   return typeof key === "string"
     ? recognizeItemMechanicPresets(bindings, key).find((group) => group.bindingIds[0] === binding.id)?.preset
     : undefined;
@@ -178,7 +171,6 @@ function checkFurnitureOccupancyRoot(
 ): void {
   const seats = record(furniture.config) && Array.isArray(furniture.config.seats) ? furniture.config.seats : [];
   const beds = record(furniture.config) && Array.isArray(furniture.config.beds) ? furniture.config.beds : [];
-  // Furniture with neither seats nor beds never reports occupancy, as a state root is refused without states.
   if (!seats.length && !beds.length) {
     fail(at, "Only furniture with seats or beds reports occupancy.", REFERENCE);
     return;
@@ -207,7 +199,6 @@ function checkFurnitureStateRoot(
     record(furniture.config) && Array.isArray(furniture.config.states)
       ? furniture.config.states.filter(record).map((state) => state.key)
       : [];
-  // Furniture without states never changes state, and a filter naming no state of the profile never matches.
   if (!states.length) fail(at, "Only furniture with states reports state changes.", REFERENCE);
   else if (configuration.into !== undefined && !states.includes(configuration.into))
     fail(`${at}.configuration.into`, "The state is one of this Item's furniture states.", REFERENCE);

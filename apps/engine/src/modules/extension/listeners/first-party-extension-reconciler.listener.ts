@@ -16,22 +16,6 @@ import {
   newestCompatiblePerExtension,
 } from "engine/modules/extension/domain/first-party-releases.ts";
 
-/**
- * Pre-launch policy (ADR-0114): on every connection, a server's desired installation becomes the
- * newest public first-party release of every repository package for its exact target that the
- * server's plugin release can serve (its module contracts are provided). The write goes through the
- * installation seam, so the lock is resolved and fenced, and an unchanged lock is a no-op.
- *
- * Only releases built for the runtime ABI the server's plugin reported are candidates, so a server on
- * an older plugin keeps receiving the jars it can load until it updates (ADR-0160 §9).
- *
- * When no release is selectable for that ABI, a lock still pinning another ABI's jars is cleared: the plugin
- * refuses them, and a later publication would label them with the server's ABI. A lock that is merely
- * unservable for another reason (no certified plugin release) is left as it is.
- *
- * Runs before `link.ready`, so the runtime's first desired-state read already sees the result.
- * Nothing here may throw into the socket path: a failure leaves the previous lock in place.
- */
 @Injectable()
 export class FirstPartyExtensionReconciler {
   private readonly logger = new Logger(FirstPartyExtensionReconciler.name);
@@ -60,11 +44,6 @@ export class FirstPartyExtensionReconciler {
     const server = await this.servers.findById(serverId);
     if (!server) return;
     const target = serverExtensionTarget(server);
-    // The same resolution link.ready uses, without requirements: a ready plan lists every module
-    // of the release this server runs next and the public contracts they provide. Selecting only
-    // code that release can serve keeps the order of a release's publish steps irrelevant (an
-    // admitted extension pinned to a newer contract waits for the release that ships it). Without
-    // a certified release for this exact target nothing is selected.
     const notice = await this.pluginReleases.resolveLinkPayload({
       minecraftVersion: server.minecraftVersion ?? server.declaredMinecraftVersion,
       installedPluginVersion: server.pluginVersion,

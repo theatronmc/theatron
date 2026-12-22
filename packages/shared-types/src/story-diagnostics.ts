@@ -22,7 +22,6 @@ export function storyConditionTypeIssue(
   const referencedKeys = [left, right]
     .filter((operand) => operand.kind === "variable")
     .map((operand) => operand.variableKey);
-  // null selects comparisons without Variables; undefined retains the complete legacy check.
   if (
     variableKey === null
       ? referencedKeys.length > 0
@@ -113,7 +112,6 @@ function trimTrailingZeros(digits: string): string {
   return digits.slice(0, end);
 }
 
-/** Draft compatibility for Flow Book; does not change legacy/scoped compiler semantics. */
 export function storyValueConstraintIssue(
   body: Record<string, unknown>,
   value: unknown,

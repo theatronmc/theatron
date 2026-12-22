@@ -57,7 +57,6 @@ function assertAdmissibleEntry(entry: Entry, limit: number, expanded: number) {
     throw new Error("Unsupported or oversized archive entry");
 }
 
-// Prevent the catalog and JVM reader from interpreting different names for one entry.
 async function assertConsistentHeaders(zip: ZipFile, entry: Entry, name: string) {
   const local = await zip.readLocalFileHeaderPromise(entry);
   if (
@@ -69,7 +68,6 @@ async function assertConsistentHeaders(zip: ZipFile, entry: Entry, name: string)
     throw new Error("Inconsistent archive headers");
 }
 
-/** Reads one entry in full, keeping only what the inspection needs: descriptors and the head of each class. */
 async function readEntryContent(zip: ZipFile, entry: Entry, name: string, limit: number, alreadyExpanded: number) {
   const stream = await zip.openReadStreamPromise(entry);
   let expanded = alreadyExpanded;
@@ -136,7 +134,6 @@ function assertRuntimeDescriptor(runtime: Record<string, unknown>, names: Set<st
     throw new Error("Invalid runtime descriptor or missing entrypoint");
 }
 
-/** Metadata inspection only: no reflection, compiler or executable extension code in the cloud. */
 export async function inspectExtensionArtifact(
   bytes: Buffer,
   envelope: unknown,
@@ -163,7 +160,6 @@ export async function inspectExtensionArtifact(
     const release = validateExtensionRelease(envelope, manifest.value);
     if (!release.valid || release.value.artifactSha256 !== createHash("sha256").update(bytes).digest("hex"))
       throw new Error("Release does not bind artifact bytes and manifest");
-    // Exact target admission follows the shipped runtime matrix; unknown targets fail closed.
     const javaRelease = pluginExactTarget(release.value.target)?.javaRelease;
     if (!javaRelease || highestMajor > javaRelease + 44) throw new Error("Unsupported target bytecode");
     const runtime = decode(runtimeBytes) as Record<string, unknown>;

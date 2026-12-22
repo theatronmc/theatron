@@ -18,12 +18,10 @@ export class ResourcePackCompilerFailure extends Error {
 export interface ResourcePackCompilerResult {
   bytes: Buffer;
   artifact: ResourcePackArtifact;
-  /** The Bedrock Pack's files, present exactly when `artifact.bedrock.pack` is. */
   bedrock?: ResourcePackBedrockFiles;
 }
 
 export interface ResourcePackCompiler {
-  /** An aborted `signal` stops the compile and its child processes; the promise then rejects. */
   compile(
     input: ResourcePackBuildInput,
     sources: Map<string, Buffer>,

@@ -1,5 +1,3 @@
-// The full local check: everything CI runs plus the lint, format and dead-code checks, in order.
-// Stops at the first failure and prints how long each step took.
 import { spawn } from "node:child_process";
 import { resolve } from "node:path";
 import { STEPS } from "./gate-steps.ts";

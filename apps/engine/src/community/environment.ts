@@ -11,7 +11,6 @@ const httpOrigin = z.url().refine((value) => {
   return ["http:", "https:"].includes(url.protocol) && value === url.origin;
 }, "Expected the panel origin without a path");
 
-/** Unset and empty both mean "not set": an operator clears a default with `COMMUNITY_STORE_URL=`. */
 const optionalOrigin = z.preprocess(
   (value) => (typeof value === "string" && value.trim() === "" ? undefined : value),
   httpOrigin.optional(),
@@ -28,7 +27,6 @@ const schema = z.object({
   COMMUNITY_DATABASE_URI: z.url().regex(/^postgres(ql)?:\/\//),
   COMMUNITY_PANEL_ORIGIN: httpOrigin,
   COMMUNITY_ENGINE_ORIGIN: httpOrigin.optional(),
-  /** The store this engine buys from. Unset or empty: no store (`NO_STORE`). */
   COMMUNITY_STORE_URL: optionalOrigin,
   PORT: z.coerce.number().int().min(1).max(65535).default(3000),
   COMMUNITY_TRUST_DIR: keyPath,
@@ -36,7 +34,6 @@ const schema = z.object({
   JWT_PUBLIC_KEY_FILE: keyPath,
 });
 
-/** What the application reads while it assembles its modules, from the environment of the process. */
 export function applicationSettings() {
   const packBase = resourcePackPublicUrlBase();
   return {

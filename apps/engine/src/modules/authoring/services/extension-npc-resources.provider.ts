@@ -5,7 +5,6 @@ import { ExtensionResourceRegistry } from "engine/modules/core";
 import { SpatialExtensionResourceRepository } from "engine/modules/authoring/database/repositories/spatial-extension-resource.repository.ts";
 import { validateNpcPlacementBody } from "engine/modules/authoring/schemas/npc-placement.schema.ts";
 
-/** References identify a deployed NPC placement and its definition; its live state remains provider-owned. */
 @Injectable()
 export class ExtensionNpcResourcesProvider implements OnModuleInit, OnModuleDestroy {
   private unregister?: () => void;

@@ -52,29 +52,6 @@ import {
   type SessionRegistry,
 } from "engine/modules/gateway/ports/session-registry.port.ts";
 
-/**
- * The link surface: whether each of a tenant's servers is currently connected, and the
- * history behind that answer.
- *
- * ## Why `api/tenants/server-links` and not `api/tenants/servers/:id/link`
- *
- * Two reasons, and the second is the one that matters.
- *
- * The presentational one: `ServerController` in `modules/core` owns `api/tenants/servers`
- * and has a `@Get(":id")`. A sibling route `api/tenants/servers/link` would be shadowed by
- * it — Nest matches in registration order, so which one wins depends on the order of
- * `registered-modules.ts`. Correctness that depends on the order of an array is
- * correctness waiting to break.
- *
- * The structural one: `modules/core` must not depend on `modules/gateway`. The gateway
- * already imports CORE for `ServerService`, so hanging link state off the server
- * listing would make that a cycle — and the direction it would have to be resolved in is
- * the wrong one. A server exists whether or not anything ever connects to it; the link is
- * a fact ABOUT a server, owned by the module that establishes it.
- *
- * `TenantGuard` on the class: no handler here is reachable without a resolved tenant
- * frame. Reads are open to any member — link state is not a credential.
- */
 @ApiTags("Servers")
 @Controller("api/tenants/server-links")
 @UseGuards(TenantGuard)
@@ -97,13 +74,6 @@ export class ServerLinkController {
     return server;
   }
 
-  /**
-   * Link state for every server in the tenant.
-   *
-   * Kept separate from `GET api/tenants/servers` on purpose: the server list is
-   * cacheable, stable data, and this is live. Merging them would make the whole server
-   * list uncacheable so that one column could be fresh.
-   */
   @Get()
   @ApiOperation({ summary: "Link state for every server in the tenant" })
   async list(): Promise<{ data: ServerLinkRow[] }> {
@@ -118,20 +88,6 @@ export class ServerLinkController {
     };
   }
 
-  /**
-   * The server list, paged and ordered by live-connection state: online first, then
-   * offline, then never-connected, alphabetical within each group.
-   *
-   * This is the presence-ordered twin of `GET api/tenants/servers` (CORE), and it lives
-   * HERE for the reason the class comment gives: "online" is a fact the session registry
-   * owns, and CORE must not import GATEWAY to learn it. So this handler reads the online
-   * ids from the registry and hands them to CORE's `ServerService` as plain data — the
-   * ordering runs as one Postgres query, so pagination is correct across pages, and the
-   * cacheable CORE listing stays untouched for callers that do not want a live sort.
-   *
-   * Keep this static path before the server ID parameter. The fleet segment
-   * avoids colliding with server listings for explicitly selected tenants.
-   */
   @Get("fleet")
   @ApiOperation({
     summary: "Servers, paged and ordered by live-connection state",
@@ -147,14 +103,6 @@ export class ServerLinkController {
     });
   }
 
-  /**
-   * One server's link, with its recent sessions.
-   *
-   * A server belonging to another tenant is NOT FOUND, never forbidden — the repository
-   * is on the tenant seam, so the row is invisible rather than refused. A 403 here would
-   * confirm the id exists and turn this route into a cross-tenant existence oracle (the
-   * property `test/security/isolation.e2e.test.ts` exists to hold).
-   */
   @Get(":serverId")
   @ApiOperation({ summary: "One server's link state and recent sessions" })
   async get(@Param("serverId", ParseUUIDPipe) serverId: string) {
@@ -211,11 +159,6 @@ export class ServerLinkController {
     return { status: "ready", items: result.items, nextCursor: result.nextCursor };
   }
 
-  /**
-   * One redacted Server Log Snapshot from the Diagnostics Module (ADR-0129). Request-and-read: the
-   * first call for a `requestId` sends the request, later polls with the same id read its state.
-   * GET on purpose — nothing is mutated or persisted, so Tenant Support Mode can use it.
-   */
   @Get(":serverId/diagnostics/log")
   @UseGuards(TenantAdminGuard)
   @ApiOperation({ summary: "Request and read one redacted Server Log Snapshot" })
@@ -226,7 +169,6 @@ export class ServerLinkController {
     return this.diagnostics.readLog(serverId, query.requestId, DIAGNOSTICS_LOG_MAX_LIMITS);
   }
 
-  /** One Server File Listing page for one folder (ADR-0129); same request-and-read contract as the log. */
   @Get(":serverId/diagnostics/files")
   @UseGuards(TenantAdminGuard)
   @ApiOperation({ summary: "Request and read one Server File Listing page" })
@@ -237,14 +179,6 @@ export class ServerLinkController {
     return this.diagnostics.listFiles(serverId, query.requestId, query.path ?? "", query.cursor);
   }
 
-  /**
-   * Live player positions for one server — PRESENCE, read from the volatile registry, never a
-   * table (see {@link SessionRegistry}). The operator's map polls this to draw live dots.
-   *
-   * Empty (not 404) when the server is offline or has reported no snapshot yet: an online server
-   * with nobody on it is a real, renderable state. A FOREIGN server id is 404, like everywhere
-   * on the tenant seam — a 403 would confirm the id exists.
-   */
   @Get(":serverId/positions")
   @ApiOperation({ summary: "Live player positions for one server" })
   async positions(@Param("serverId", ParseUUIDPipe) serverId: string): Promise<PlayerPositions> {
@@ -274,11 +208,6 @@ export class ServerLinkController {
     return this.livePlayers.detail(serverId, key);
   }
 
-  /**
-   * Live NPC positions for one server — the sibling of {@link positions} for spawned Citizens
-   * characters (ADR-0030). Presence from the volatile registry, empty (not 404) when offline or
-   * unreported; a FOREIGN server id is 404 like the rest of the tenant seam.
-   */
   @Get(":serverId/npc-positions")
   @ApiOperation({ summary: "Live NPC positions for one server" })
   async npcPositions(@Param("serverId", ParseUUIDPipe) serverId: string): Promise<NpcPositions> {
@@ -421,15 +350,6 @@ export class ServerLinkController {
     return { status: "pending", snapshot: null, reason: null };
   }
 
-  /**
-   * A proxied avatar HEAD for a player (uuid or name), so the map can draw a face without the
-   * browser ever calling a third-party skin host (ADR-0030). Scoped under the server for auth and
-   * isolation: a FOREIGN server id is 404, like every route here. `key` is the uuid (preferred) or
-   * a name; `?name=` carries the name fallback for offline-mode uuids Crafatar can only Steve.
-   *
-   * Not a tenant resource itself — the face is public — but gating it on a server the caller can
-   * see keeps the proxy from being an open avatar relay and satisfies the isolation fence.
-   */
   @Get(":serverId/heads/:key")
   @ApiOperation({ summary: "Proxied avatar head for a player uuid or name" })
   async head(
@@ -441,23 +361,6 @@ export class ServerLinkController {
     return this.heads.resolve(key, name);
   }
 
-  /**
-   * One player's LIVE inventory, pulled ON DEMAND (ADR-0033/sprint 13).
-   *
-   * ## Request + read in one call, on purpose
-   *
-   * A full bag is too heavy to ride the 2 s positions broadcast for data nobody is looking at
-   * (ADR-0012), so it is fetched only when the operator opens the moderation modal. This route has a
-   * SIDE EFFECT: it dispatches a fresh `player.inventory.request` down the plugin-held socket over
-   * `DISPATCH_BUS` (a no-op when the server is offline), then returns the LAST snapshot the plugin
-   * pushed for this uuid — `null` on the first call (the request has only just gone out) and the
-   * landed snapshot on a later poll. The web polls this every 2 s while the panel is open; correlate
-   * on `uuid` + the plugin-echoed `requestId` so two panels on two players cannot cross wires.
-   *
-   * Relayed, never stored (ADR-0030): the snapshot lives only in the volatile registry, like
-   * positions and map tiles. A FOREIGN server id is 404, never 403, like every route here — a 403
-   * would confirm the id exists and turn it into a cross-tenant existence oracle.
-   */
   @Get(":serverId/inventory/:uuid")
   @ApiOperation({
     summary: "Request and read one player's live inventory on demand",
@@ -473,9 +376,6 @@ export class ServerLinkController {
       return { inventory: null };
     }
 
-    // Dispatch a fresh request every poll only after the Moderation module check above: the engine
-    // generates the `requestId`, and the module echoes it on `player.inventory`. A raced disconnect
-    // is fine — the read below returns whatever was last held (or null).
     const payload: PlayerInventoryRequest = { uuid, requestId: randomUUID() };
     await this.bus.publish(serverId, gatewayFrame("player.inventory.request", payload));
 

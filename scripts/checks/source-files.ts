@@ -1,4 +1,3 @@
-// Helpers the check scripts share: walk a source tree and read code without its comments.
 import { readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 
@@ -10,21 +9,19 @@ export function isTestFile(name: string): boolean {
   return TEST_FILE.test(name);
 }
 
-/** @public Like `isTestFile`, and a Playwright `*.spec.ts` as well. */
+/** @public */
 export function isTestOrSpecFile(name: string): boolean {
   return TEST_OR_SPEC_FILE.test(name);
 }
 
-/** Orders strings by UTF-16 code unit, the order of a plain `sort()`, whatever the locale. */
 export function compareCodeUnits(a: string, b: string): number {
   if (a < b) return -1;
   return a > b ? 1 : 0;
 }
 
-/** @public The names `walk` leaves out: a set of exact names, or a test run on each name. */
+/** @public */
 export type Skipped = ReadonlySet<string> | ((name: string) => boolean);
 
-/** Every file under `dir` whose name `accepts`, skipping dependency and build folders (or what `skipped` names). */
 export function walk(dir: string, accepts: (name: string) => boolean, skipped: Skipped = SKIPPED_FOLDERS): string[] {
   return readdirSync(dir).flatMap((name) => {
     if (typeof skipped === "function" ? skipped(name) : skipped.has(name)) return [];
@@ -34,11 +31,6 @@ export function walk(dir: string, accepts: (name: string) => boolean, skipped: S
   });
 }
 
-/**
- * The lines of `text` with comments blanked, so a comment that mentions a color or a key is not one.
- * Quoted strings (', ", `) are skipped when looking for a comment start, so `"image/*"` and
- * `"https://x"` stay code. A string ends at its closing quote or at the end of the line.
- */
 export function codeLines(text: string, css: boolean): string[] {
   let inBlock = false;
   return text.split("\n").map((line) => {

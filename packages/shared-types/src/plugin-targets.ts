@@ -1,8 +1,3 @@
-/**
- * The exact Paper lanes a plugin release may ship for (ADR-0068, ADR-0134). One row per stable
- * Paper version from 1.21.4; the same facts `apps/plugin/targets.json` holds, kept in sync by
- * `test/plugin-targets.test.ts`. Engine, web and scripts read this list; none of them names a lane.
- */
 export const PLUGIN_EXACT_TARGET_NAMES = [
   "paper-1.21.4",
   "paper-1.21.6",
@@ -20,11 +15,8 @@ export type PluginExactTargetName = (typeof PLUGIN_EXACT_TARGET_NAMES)[number];
 export interface PluginExactTarget {
   readonly name: PluginExactTargetName;
   readonly minecraftVersion: string;
-  /** Bytecode level the lane's jars are compiled to; 21 for 1.21.x, 25 for 26.x. */
   readonly javaRelease: 21 | 25;
-  /** Client protocol number; 1.21.7 and 1.21.8 share one. */
   readonly protocol: number;
-  /** Resource-pack format; the minor and `min_format`/`max_format` range exist from 1.21.9. */
   readonly packFormat: number;
   readonly packFormatMinor: number;
   readonly packFormatRange: boolean;

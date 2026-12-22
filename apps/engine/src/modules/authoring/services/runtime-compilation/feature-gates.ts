@@ -23,22 +23,10 @@ import { npcPageFlowSite } from "./npc-interactions.ts";
 import { authoredConversations, referencedConversationRefs } from "./conversations.ts";
 import { PLAN_SIZE_FAILURE } from "engine/modules/authoring/domain/resource-pack-build-failure.ts";
 
-/**
- * The player-emote decision a publication freezes into its Gesture bundle (ADR-0116 §6,
- * `gesture.player-emotes` is `frozenAtPublication`): the plugin refuses `/theatron emote` when
- * false, and only the next full publication changes it. Always the tenant's own values
- * (`UsagePolicy.workspaceValues`): an operator publishing for a tenant grants nothing.
- */
 export function playerEmotesAllowed(features: WorkspaceValues): boolean {
   return features["gesture.player-emotes"] === true;
 }
 
-/**
- * `resource-pack.plan-size` when a pack's input already exceeds the plan's
- * `resource-pack.max-bytes` (ADR-0116 §6): an estimate on the sources the build reads, which
- * blocks at review. It leaves out what the compiler generates (models, Gesture artifacts), so the
- * build worker also holds the real artifact to the same limit, stored on the build.
- */
 export function resourcePackPlanSizeDiagnostic(
   input: ResourcePackBuildInput,
   limitBytes: number,
@@ -55,29 +43,19 @@ export function resourcePackPlanSizeDiagnostic(
   };
 }
 
-/** The emote decision a manifest's Gesture bundle carries, or null when it ships no bundle. */
 export function frozenPlayerEmotes(manifest: RuntimeSnapshotManifest): boolean | null {
   const bundle = manifest.resources.find((resource) => resource.kind === "theatron:gesture.bundle");
   return bundle ? bundle.body.playerEmotes === true : null;
 }
 
-/** One node a publication would ship, and where an author finds it. */
 export interface ShippedNode {
   nodeType: string;
   config: unknown;
   path: string;
-  /** Where it sits, for the message: "in the Flow of “Ada”", "in the Page “Intro”", "in the dialogue “Greeting”". */
   place: string;
   details: Record<string, unknown>;
 }
 
-/**
- * `feature.locked` for every node the publication would ship that the tenant's plan does not
- * include (ADR-0116 §6). Drafts are never blocked — only publication asks, and the Active
- * Deployment is never rewritten. It reads the draft, not the runtime snapshot, so the snapshot and
- * its content hash carry no plan data. `features` is asked only when a gated node ships, so a
- * publication without one reads no plan; it answers null for a platform operator, gating nothing.
- */
 export async function lockedFeatureDiagnostics(
   candidate: PublishCaptureCandidate,
   features: () => Promise<WorkspaceValues | null>,
@@ -111,11 +89,6 @@ export async function lockedFeatureDiagnostics(
   return diagnostics;
 }
 
-/**
- * What compiles: Global Pages whole (they are recorded with the publication), a Scoped Flow what
- * its start nodes reach, a Conversation every action — when something that ships opens it. The
- * plan gates and the catalog-unlock check both read it.
- */
 export function shippedNodes(candidate: PublishCaptureCandidate): ShippedNode[] {
   const nodes: ShippedNode[] = [];
   for (const page of candidate.flowBook?.pages ?? []) {
@@ -131,7 +104,6 @@ export function shippedNodes(candidate: PublishCaptureCandidate): ShippedNode[] 
   }
   for (const owner of scopedFlowOwners(candidate))
     nodes.push(...reachableFlowNodes(placementFlowSite(owner), normalizeScopedFlow(owner.scope, owner.flow)));
-  // An NPC page's interaction once per page, however many NPCs run it (Sprint 154e-3c).
   for (const page of candidate.npcPrograms.programs)
     nodes.push(...reachableFlowNodes(npcPageFlowSite(page), normalizeScopedFlow("npc-page", page.flow)));
   const opened = new Set(referencedConversationRefs(candidate).map((ref) => ref.conversationId));
@@ -151,10 +123,6 @@ export function shippedNodes(candidate: PublishCaptureCandidate): ShippedNode[] 
   return nodes;
 }
 
-/**
- * What a flow's start nodes reach, each where its flow is reported. Every reachable node is asked
- * about, the right-click capture adds to an NPC page included: no plan gates it.
- */
 function reachableFlowNodes(site: FlowSite, flow: ScopedFlow): ShippedNode[] {
   const reachable = reachableNodeIds(
     flow.nodes.filter(isRuntimeStartNode).map((node) => node.id),

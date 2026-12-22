@@ -1,7 +1,3 @@
-/**
- * Every preset skin key a captured body names, at any depth: the `skinSource` preset form and the
- * `theatron:npc.skin.preset` property.
- */
 export function presetKeysIn(value: unknown): string[] {
   if (Array.isArray(value)) return value.flatMap(presetKeysIn);
   if (!value || typeof value !== "object") return [];

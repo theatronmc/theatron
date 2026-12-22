@@ -45,10 +45,6 @@ export class ExtensionInstallationService {
     return { desired: state ? this.summary(state) : null, runtime, local };
   }
 
-  /**
-   * Resolves the roots against the server's target and writes the lock under the generation the
-   * caller read: the first-party reconciler's one write path.
-   */
   async writeLock(serverId: string, expectedGeneration: number, roots: string[], userId: string) {
     const server = await this.requireServer(serverId);
     const lock = await this.resolveLock(roots, serverExtensionTarget(server));

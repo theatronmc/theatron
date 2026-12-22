@@ -84,7 +84,6 @@ export class ResourcePackInputService {
     contributions: PluginModulePackContribution[];
     bedrock?: boolean;
     compilerVersion: string;
-    /** The tenant's Gesture (`GesturePackInputService.capture`): which clips depends on what it holds. */
     capturedGesture: NonNullable<ResourcePackBuildInput["gesture"]>;
     hudDefinitions?: CapturedHudDefinition[];
     targetRegistries?: ContentTargetRegistries;
@@ -95,7 +94,6 @@ export class ResourcePackInputService {
     return result;
   }
 
-  /** Build the first scoped slice without reading unrelated Working Draft presentation. */
   async createBasePackBuildInput(input: {
     archive: ServerResourcePackArchive | null;
     exactTarget: ResourcePackExactTarget;
@@ -120,7 +118,6 @@ export class ResourcePackInputService {
     return this.replacePresentationIdentity(buildInput);
   }
 
-  /** Replace only the uploaded base layer in a previously accepted complete pack input. */
   async replaceBasePack(
     current: ResourcePackBuildInput,
     archive: ServerResourcePackArchive | null,
@@ -131,12 +128,6 @@ export class ResourcePackInputService {
     return next.requirement === "none" ? null : next;
   }
 
-  /**
-   * The pack a resource-pack-only publication builds — shared by its review and its publish, so
-   * both measure the same bytes (Sprint 148): the last accepted pack with its uploaded base layer
-   * replaced, or, with none accepted yet, the base layer alone on the target `resolvePlan` finds.
-   * `targetUnavailable` when a target is needed and none resolves.
-   */
   async scopedBuildInput(input: {
     previous: ResourcePackBuildInput | null;
     previousTarget: ResourcePackExactTarget | null;
@@ -167,7 +158,6 @@ export class ResourcePackInputService {
     return { buildInput, exactTarget: plan.exactTarget, targetUnavailable: false };
   }
 
-  /** Acceptance rechecks captured hashes and owned metadata without object-storage IO. */
   async matchesBinding(
     input: Parameters<ResourcePackInputService["createBuildInput"]>[0],
     expected: {
@@ -195,7 +185,6 @@ export class ResourcePackInputService {
       })),
       targetRegistries: input.targetRegistries,
     });
-    // Every pack carries the Gesture clips the tenant may use, whatever skins its NPCs wear (ADR-0112).
     const gesture = input.capturedGesture;
     const presentationInputHash = createHash("sha256")
       .update(
@@ -235,7 +224,6 @@ export class ResourcePackInputService {
         ...(asset.forModel ? { forModel: asset.forModel } : {}),
       };
     });
-    // Each variant model carries its own texture set, held to the same ceiling as the base model's (ADR-0138).
     const texturesPerModel = new Map<string, number>();
     for (const asset of assets) {
       if (asset.kind !== "texture") continue;
@@ -410,7 +398,6 @@ export class ResourcePackInputService {
         delete copy.sourceKey;
         return copy;
       }),
-      // A carried-over Gesture bundle is part of what the pack renders, so it stays in the identity.
       ...(input.gesture
         ? {
             gesture: {

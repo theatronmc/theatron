@@ -1,9 +1,3 @@
-/**
- * The `theatron:block` shapes that stand on the block below them and depend on it: a string-like block on a tripwire, a
- * chorus-like block on a chorus plant, on the floor face only, declaring at least one `allow` support filter. Only what nothing
- * rewrites may be declared: a tripwire's `disarmed`; connections and `attached` are tolerated. The plugin repeats these
- * (`ContentBlockSupportShapes`).
- */
 export const SUPPORT_BLOCK_SHAPES = {
   string: { backing: "minecraft:tripwire", declarableState: { disarmed: ["false", "true"] }, instantBreak: true },
   chorus: { backing: "minecraft:chorus_plant", declarableState: {}, instantBreak: false },
@@ -12,15 +6,13 @@ export const SUPPORT_BLOCK_SHAPES = {
 export type SupportBlockShape = keyof typeof SUPPORT_BLOCK_SHAPES;
 
 interface SupportShapeRules {
-  /** The one native block that backs the shape. */
   backing: string;
-  /** Native properties the Creator may set, with the values each accepts. */
   declarableState: Readonly<Record<string, readonly string[]>>;
   /** The backing breaks at once natively, so a break rule cannot time it: hardness must be 0. */
   instantBreak: boolean;
 }
 
-/** A shape that depends on its support stands on it: the floor face only. Also the projection default. */
+/** A shape that depends on its support stands on it: the floor face only. */ /** A shape that depends on its support stands on it: the floor face only. Also the projection default. */
 export const SUPPORT_SHAPE_FACES = { floor: true, wall: false, ceiling: false } as const;
 
 type Add = (at: string, code: string, message: string) => void;
@@ -29,7 +21,6 @@ export function isSupportBlockShape(shape: unknown): shape is SupportBlockShape 
   return typeof shape === "string" && Object.prototype.hasOwnProperty.call(SUPPORT_BLOCK_SHAPES, shape);
 }
 
-/** A well-formed native state (each property already checked by the caller) against what the shape lets a Creator set. */
 export function validateSupportShapeState(
   shape: SupportBlockShape,
   state: Record<string, unknown>,
@@ -55,7 +46,6 @@ export function validateSupportShapeState(
   }
 }
 
-/** Backing, faces, declared support and break hardness of a support-dependent shape; only well-formed values are checked here. */
 export function validateSupportShapeConfig(
   shape: SupportBlockShape,
   config: Record<string, unknown>,

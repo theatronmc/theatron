@@ -20,11 +20,6 @@ import { variableKind } from "./kinds/variable.kind.ts";
 import { questKind } from "./kinds/quest.kind.ts";
 import { externalValueKind } from "./kinds/external-value.kind.ts";
 
-/**
- * The kinds the engine ships with. Adding a content type is adding a file and one line here —
- * that single-line cost is the whole promise of the model, and the definition of done for
- * sprint 02 checks it by adding a throwaway kind and reverting it.
- */
 const REGISTERED: ContentKindSpec[] = [
   worldKind,
   gamemodeKind,
@@ -45,25 +40,6 @@ const REGISTERED: ContentKindSpec[] = [
   externalValueKind,
 ];
 
-/**
- * THE REGISTRY (ADR-0014, sprint 02) — the mechanism the "author anything" claim rests on.
- *
- * It holds a zod schema per kind and does three jobs and no more: validate a body against
- * its kind, publish the kinds as JSON Schema so the web app can build a form for a kind it
- * has never heard of, and answer "does this kind exist". Nothing here branches on a specific
- * kind's name — that is the property that keeps adding a kind a one-file change.
- *
- * ## Registration is at construction, never at runtime
- *
- * A kind that existed on one replica and not another would produce packages that validate
- * here and fail there. So the set is fixed when this service is built, from a static list.
- *
- * ## The JSON Schema is computed ONCE
- *
- * `z.toJSONSchema` is deterministic, and the descriptor list is served on every dashboard
- * page load. Recomputing it per request is pure waste on a hot path, so it is built in the
- * constructor and handed out frozen.
- */
 @Injectable()
 export class ContentKindRegistry {
   private readonly specs = new Map<string, ContentKindSpec>();
@@ -72,8 +48,6 @@ export class ContentKindRegistry {
   constructor() {
     for (const spec of REGISTERED) {
       if (this.specs.has(spec.kind)) {
-        // A duplicate kind would make "which schema validates this body" ambiguous, and the
-        // ambiguity would be silent — last registration wins. Fail loudly at boot instead.
         throw new Error(`Duplicate content kind registered: "${spec.kind}"`);
       }
       this.specs.set(spec.kind, spec);
@@ -92,12 +66,10 @@ export class ContentKindRegistry {
     }));
   }
 
-  /** Every registered kind, as the web app consumes it. Frozen — one computation, shared. */
   describe(): ContentKindDescriptor[] {
     return this.descriptors;
   }
 
-  /** The spec for a kind, or a 400 naming the kinds that DO exist. Never a 500. */
   get(kind: string): ContentKindSpec {
     const spec = this.specs.get(kind);
     if (!spec) {
@@ -123,12 +95,6 @@ export class ContentKindRegistry {
     return [...this.specs.keys()];
   }
 
-  /**
-   * Validate a body against its kind, returning the PARSED value (defaults applied, unknown
-   * keys stripped by the schema). A failure is a 422 carrying zod's issue list, because the
-   * web form is generated and needs to point at a field it did not hard-code — a bare 400
-   * with "invalid" would leave it nothing to highlight.
-   */
   validate(kind: string, body: unknown): Record<string, unknown> {
     const result = this.safeValidate(kind, body);
     if (!result.ok) {
@@ -141,10 +107,6 @@ export class ContentKindRegistry {
     return result.body;
   }
 
-  /**
-   * `validate` without throwing: the parsed, normalized body, or zod's issues by path — for callers
-   * that report a refusal as diagnostics on what holds the field (Sprint 155b's place pages).
-   */
   safeValidate(
     kind: string,
     body: unknown,
@@ -159,7 +121,6 @@ export class ContentKindRegistry {
         issues: result.error.issues.map((i) => ({
           path: i.path.join("."),
           message: i.message,
-          // A kind's own rule names itself in `params.code`; zod calls every such rule "custom".
           code: i.code === "custom" && typeof i.params?.code === "string" ? i.params.code : i.code,
         })),
       };
@@ -168,7 +129,6 @@ export class ContentKindRegistry {
     return { ok: true, body: spec.normalize?.(parsed) ?? parsed };
   }
 
-  /** The schema version to stamp on a freshly written definition of this kind. */
   schemaVersionOf(kind: string): number {
     return this.get(kind).schemaVersion;
   }
@@ -178,7 +138,6 @@ export class ContentKindRegistry {
     return schemaVersion === spec.schemaVersion;
   }
 
-  /** Validates stored data against the one current contract; no historical upgrades. */
   projectStored(
     kind: string,
     schemaVersion: number,

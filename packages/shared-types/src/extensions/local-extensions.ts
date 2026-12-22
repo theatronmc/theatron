@@ -1,12 +1,10 @@
 import type { ExtensionManifest, PublishedExtensionLock } from "./types";
 
-/** Identifies the exact local jar a publication used. */
 export type LocalExtensionPin = NonNullable<PublishedExtensionLock["localExtensions"]>[number];
 
 /** The whole `theatron:` namespace belongs to first-party extensions; a local report may not use it. */
 export const LOCAL_EXTENSION_RESERVED_NAMESPACE = "theatron";
 
-/** Bounds of what a server may report about the extensions in its local folder. */
 export const LOCAL_EXTENSION_LIMITS = {
   /** Extensions in one report, refused ones included. */
   extensions: 32,
@@ -16,19 +14,15 @@ export const LOCAL_EXTENSION_LIMITS = {
   manifestTotalBytes: 2 * 1024 * 1024 - 64 * 1024,
   providerIssues: 16,
   skippedGraphs: 32,
-  /** Per-extension states in one runtime observation. */
   reportedStates: 128,
 } as const;
 
-/** Where a server got an extension: distributed by the engine, or loaded from its own folder. */
 export const EXTENSION_ORIGINS = ["first-party", "local"] as const;
 export type ExtensionOrigin = (typeof EXTENSION_ORIGINS)[number];
 
-/** Why a loaded extension does not run. */
 export const EXTENSION_BLOCKED_REASONS = ["provider_missing", "provider_incompatible", "activation_failed"] as const;
 export type ExtensionBlockedReason = (typeof EXTENSION_BLOCKED_REASONS)[number];
 
-/** Why a server refused to load a jar from its local folder. */
 export const LOCAL_EXTENSION_REFUSED_REASONS = [
   "duplicate_id",
   "reserved_id",
@@ -45,7 +39,6 @@ export interface ExtensionProviderIssue {
   state: "missing" | "incompatible";
   /** The plugin's reported version, when it is installed but outside the range. */
   foundVersion?: string;
-  /** The declared version range, if any. */
   required?: string;
 }
 
@@ -68,7 +61,6 @@ export type LocalExtensionReport =
       reason: LocalExtensionRefusedReason;
     };
 
-/** Replaces everything the engine knows about a server's local extensions. */
 export interface LocalExtensionSync {
   protocol: 1;
   sessionId: string;
@@ -90,7 +82,6 @@ export interface LocalExtensionView {
   reportedAt: string;
 }
 
-/** The state of one extension on a server, as its latest report gives it. */
 export interface ExtensionRuntimeState {
   id: string;
   origin: ExtensionOrigin;
@@ -98,13 +89,11 @@ export interface ExtensionRuntimeState {
   reason?: ExtensionBlockedReason;
 }
 
-/** Flow Check problems for graphs that use an extension the server cannot run. */
 export const EXTENSION_AVAILABILITY_CODES = {
   /** Loaded but not running; details name the reason and, for providers, the plugin and versions. */
   blocked: "extension.blocked",
   /** A jar in the server's local folder that the server refused to load. */
   refused: "extension.refused",
-  /** The extension is no longer on the server. */
   missing: "extension.missing",
 } as const;
 

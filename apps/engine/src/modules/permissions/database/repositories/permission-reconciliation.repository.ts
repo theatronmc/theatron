@@ -121,8 +121,6 @@ export class PermissionReconciliationRepository {
         ...draft.roles.map((role) => ({ kind: "role" as const, id: role.id, providerKey: role.providerKey })),
         ...draft.tracks.map((track) => ({ kind: "track" as const, id: track.id, providerKey: track.providerKey })),
       ]) {
-        // A role deleted and recreated under the same provider key leaves the old subject's row
-        // holding that key; the provider group now belongs to the deployed subject.
         await manager.delete(PermissionBinding, {
           tenantId,
           serverId,

@@ -1,7 +1,6 @@
 import type { FlowPageBody, FlowPageNode, FlowPageGraphIssue, FlowPortSpec } from "../flow";
 import { FLOW_BOOK_CANVAS_LIMITS, canConnectFlowPorts, flowEdgeWaitIssue, flowEdgeWaitSeconds } from "./graph-contract";
 
-/** Structural graph rules are independent of page contents and domain compilation. */
 export interface TypedPageVocabulary {
   node(
     type: string,
@@ -123,7 +122,6 @@ function indexEdges(
 }
 
 function depthOrder(outgoing: Outgoing, incoming: Map<string, number>, issues: FlowPageGraphIssue[]): string[] {
-  // Authoring structure only: typed edges are directed; references are not edges.
   const queue = [...incoming.keys()].filter((id) => incoming.get(id) === 0);
   const depths = new Map(queue.map((id) => [id, 1]));
   for (let cursor = 0; cursor < queue.length; cursor++) {
@@ -147,8 +145,6 @@ function depthOrder(outgoing: Outgoing, incoming: Map<string, number>, issues: F
 }
 
 function cycleIssues(nodeIds: Iterable<string>, outgoing: Outgoing, issues: FlowPageGraphIssue[]) {
-  // Edges must form a DAG, including self-loops and disconnected components.
-  // Recursion is bounded by the node-count check in the caller, never by runtime data.
   const visiting = new Set<string>();
   const visited = new Set<string>();
   const visit = (id: string) => {

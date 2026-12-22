@@ -26,9 +26,6 @@ export async function buildGestureSourceBundle(directory: string): Promise<Uint8
     new Response(child.stderr).text(),
   ]);
   if (code !== 0) throw new Error(errors.trim() || "Source packaging failed");
-  // A packaged bundle is never empty. Accepting zero bytes here once produced a
-  // talk-source.json describing the empty hash, which only failed much later as
-  // `gesture.source-metadata` inside the pack worker (2026-09-11).
   if (bytes.byteLength === 0) throw new Error("Source packaging produced no bytes");
   return new Uint8Array(bytes);
 }

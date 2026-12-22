@@ -4,7 +4,6 @@ import { useLayoutEffect, useRef, useState } from "react";
 import { cn } from "../utils";
 import { motionMs } from "./motion-ms";
 
-/** The letters both texts share at the start and at the end. */
 function sharedAffixes(prev: string, next: string) {
   let start = 0;
   while (start < prev.length && start < next.length && prev[start] === next[start]) start++;
@@ -18,12 +17,6 @@ function sharedAffixes(prev: string, next: string) {
   return { start, end };
 }
 
-/**
- * A short label that changes in place when the old and new text share letters at the start or the
- * end ("Save" to "Saving…", "Copy code" to "Copied"): the shared letters stay put, only the part
- * that differs cross-blurs, and its width eases so the button around it grows or shrinks smoothly.
- * When the two texts share nothing use `TextSwap`. The first render never animates.
- */
 export function TextMorph({ text, className }: { text: string; className?: string }) {
   const [shown, setShown] = useState(text);
   const swapRef = useRef<HTMLSpanElement>(null);
@@ -31,8 +24,6 @@ export function TextMorph({ text, className }: { text: string; className?: strin
   const newRef = useRef<HTMLSpanElement>(null);
   const changed = text !== shown;
 
-  // Pin the changing part to the old middle's width, reflow, then add .is-morphing and set the new
-  // middle's width: old blurs out, new blurs in, the width eases.
   useLayoutEffect(() => {
     const swap = swapRef.current;
     const out = oldRef.current;

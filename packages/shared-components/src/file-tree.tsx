@@ -11,12 +11,10 @@ export interface FileTreeEntry {
   folder: boolean;
 }
 
-/** The tree's own words; the caller passes its language, English when it passes nothing. */
 export interface FileTreeLabels {
   loading: string;
   noFolders: string;
   folderNotAvailable: string;
-  /** Said after an error: how to try again. */
   tryAgain: string;
 }
 export const DEFAULT_FILE_TREE_LABELS: FileTreeLabels = {
@@ -26,7 +24,6 @@ export const DEFAULT_FILE_TREE_LABELS: FileTreeLabels = {
   tryAgain: "Press Refresh to try again.",
 };
 
-/** Presentation and keyboard navigation only; the caller owns storage and authorization. */
 export function FileTree({
   label,
   selectedId,
@@ -91,7 +88,6 @@ export function FileTree({
   }, [selectedId, tree]);
   return (
     <div>
-      {/* One grid cell: the copy that is leaving overlaps the one arriving instead of pushing it. */}
       <div className="grid [&>*]:[grid-area:1/1]">
         <Presence show={!!error} enter="fade">
           <p role="alert" className="mb-3 text-sm text-status-warning">
@@ -107,12 +103,7 @@ export function FileTree({
           <p className="px-3 py-4 text-sm text-muted-foreground">{labels.noFolders}</p>
         )}
       </div>
-      <div
-        {...tree.getContainerProps()}
-        aria-label={label}
-        // Folders that open bring their children in one after the other (by place among siblings).
-        className="stagger-children max-h-[60vh] overflow-auto"
-      >
+      <div {...tree.getContainerProps()} aria-label={label} className="stagger-children max-h-[60vh] overflow-auto">
         {tree.getItems().map((item) => {
           const entry = item.getItemData();
           const Icon = item.isLoading()

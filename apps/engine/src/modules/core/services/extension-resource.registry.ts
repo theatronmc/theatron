@@ -18,13 +18,11 @@ export interface ExtensionResourceCatalogRequest {
 export interface ExtensionResourceProvider {
   resolve: (serverId: string, keys: string[]) => Promise<ReadonlySet<string>>;
   freeze?: (serverId: string, keys: string[], manager: EntityManager) => Promise<ReadonlyMap<string, string>>;
-  /** Return at most limit rows, unique and ordered by exact ASCII key; never return resource bodies. */
   catalog?: (serverId: string, request: ExtensionResourceCatalogRequest) => Promise<readonly ExtensionResourceOption[]>;
 }
 const resourceKey = new RegExp(extensionStandardSchema.$defs.resourceKey.pattern);
 const PAGE_SIZE = 30;
 
-/** Trusted module seam. No request/tenant data survives lookup; unknown providers fail closed. */
 @Injectable()
 export class ExtensionResourceRegistry {
   private readonly providers = new Map<string, ExtensionResourceProvider>();
@@ -100,7 +98,6 @@ export class ExtensionResourceRegistry {
     return new Set(keys.filter((key) => available.has(key)));
   }
 
-  /** Advisory resolution alone cannot freeze publication identities. */
   async freeze(
     serverId: string,
     kind: string,

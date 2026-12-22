@@ -1,13 +1,4 @@
 import { isRecord } from "./is-record";
-/**
- * Presentation Variants (ADR-0138, Sprint 182): one model per client-side state of a carrier, resolved by the pack's
- * item-definition selector tree. The document names ordered models; thresholds, selector trees and paths are the
- * compiler's. This module owns the states, the carriers that may show them and the shared validator every layer runs.
- *
- * Storage-open models (ADR-0142, Sprint 187): a `furniture-storage-open` variant is the model a placed furniture shows while
- * a player has its storage open, as a vanilla chest lifts its lid. The plugin writes a reserved `custom_model_data` string on
- * the display item while the storage is viewed; the pack selects on it. The held Item and the closed furniture show the base.
- */
 import type { ContentAssetBindingV2 } from "./content-definition-v2";
 import { furnitureHasStorage } from "./furniture-profile";
 import { ITEM_PRESENTATION_LIMITS } from "./item-presentation";
@@ -23,36 +14,26 @@ export const ITEM_VARIANT_STATES = [
 ] as const;
 export type ItemVariantState = (typeof ITEM_VARIANT_STATES)[number];
 
-/** The model a placed furniture shows while its storage is viewed (ADR-0142); transient, never a profile state. */
+/** The model a placed furniture shows while its storage is viewed; transient, never a profile state. */
 export const FURNITURE_STORAGE_OPEN_VARIANT = "furniture-storage-open" satisfies ItemVariantState;
 
-/**
- * The `custom_model_data` string (index 0) the plugin writes on a display while its storage is viewed and the pack selects on.
- * Pinned, with the state, in `fixtures/item-presentation-variants/contract.json`, which the compiler's and the plugin's tests
- * read too.
- */
+/** The `custom_model_data` string (index 0) the plugin writes on a display while its storage is viewed and the pack selects on. */
 export const FURNITURE_STORAGE_OPEN_MODEL_STRING = "theatron:furniture_storage_open";
 
 export interface ItemPresentationVariant {
   state: ItemVariantState;
   /** 0-based and contiguous for the ordered states (`pulling`, `damaged`); forbidden on the others. */
   index?: number;
-  /** The id of an `assets[]` binding of kind `model`. */
   model: string;
 }
 
-/** The binding id of one variant's model: `variant_<state>[_<index>]`, the same from the Custom Item API and the importer. */
+/** The binding id of one variant model: `variant_<state>[_<index>]`. */
 export function itemVariantBindingId(variant: Pick<ItemPresentationVariant, "state" | "index">): string {
   return variant.index === undefined ? `variant_${variant.state}` : `variant_${variant.state}_${variant.index}`;
 }
 
-/** An Item holds at most this many variants; each variant model obeys the ordinary model limits. */
 export const ITEM_VARIANT_LIMIT = 16;
 
-/**
- * Asset bindings one Item may declare: the base model and each variant model, every one with its
- * own textures. The 32 MiB per-Item byte ceiling still bounds what these bindings may weigh.
- */
 export const ITEM_ASSET_BINDING_LIMIT = (ITEM_VARIANT_LIMIT + 1) * (ITEM_PRESENTATION_LIMITS.textures + 1);
 
 /** The states whose selector reads an in-use property: exclusive with `damaged` on one Item. */
@@ -68,10 +49,7 @@ const STATE_CARRIERS: Record<Exclude<ItemVariantState, "damaged" | "furniture-st
   cast: ["minecraft:fishing_rod"],
 };
 
-/**
- * Vanilla 1.21.4 items with durability: a `damaged` family renders on them without an authored `minecraft:max_damage`.
- * Tools and armor by tier, plus the single-material damageables.
- */
+/** Vanilla 1.21.4 items with durability: a `damaged` family renders on them without an authored `minecraft:max_damage`. */
 export const DAMAGEABLE_ITEM_CARRIERS: ReadonlySet<string> = new Set([
   ...["wooden", "stone", "iron", "golden", "diamond", "netherite"].flatMap((tier) =>
     ["sword", "pickaxe", "axe", "shovel", "hoe"].map((tool) => `minecraft:${tier}_${tool}`),
@@ -140,7 +118,6 @@ export interface ItemVariantIssue {
   message: string;
 }
 
-/** The model binding ids `variants[]` name: those models are variant models, every other model is the base. */
 export function itemVariantModelIds(variants: readonly unknown[] | undefined): Set<string> {
   const ids = new Set<string>();
   for (const variant of variants ?? [])
@@ -149,9 +126,8 @@ export function itemVariantModelIds(variants: readonly unknown[] | undefined): S
 }
 
 /**
- * Every rule of ADR-0138 "States and carriers" and of ADR-0142, with codes prefixed `presentation.variant.`. `assets` are
- * the Item's bindings as authored (already shape-checked by the caller); `carrier` its material; `dataComponents` its
- * components; `capabilities` its capabilities, whose furniture storage gates `furniture-storage-open`.
+ * Every presentation variant rule, with codes prefixed `presentation.variant.`. `assets` are already
+ * shape-checked by the caller; the furniture storage in `capabilities` gates `furniture-storage-open`.
  */
 export function validateItemPresentationVariants(input: {
   variants: unknown;
@@ -170,7 +146,6 @@ export function validateItemPresentationVariants(input: {
       .map((asset) => asset.id as string),
   );
   const variantModels = itemVariantModelIds(Array.isArray(input.variants) ? input.variants : undefined);
-  // A texture with `forModel` belongs to a variant model; a dangling one is refused even when no variants exist.
   bindings.forEach((asset, index) => {
     if (asset.forModel === undefined) return;
     if (asset.kind !== "texture")

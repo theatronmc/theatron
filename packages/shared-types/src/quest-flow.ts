@@ -68,9 +68,7 @@ export interface ProjectedFlowQuest {
 }
 export interface QuestFlowAuthoringProjection {
   book: FlowBookComponentDetail | null;
-  /** The book's gameplay pages, where Quests live. */
   pages: FlowPageComponentDetail[];
-  /** The book's character pages — NPC and place pages — for its own edits: deleting their chapter, renaming a page (Sprint 154c, 155b). */
   characterPages: CharacterPageComponentDetail[];
   quests: ProjectedFlowQuest[];
   storyResources: StoryAuthoringResourceSummary[];
@@ -232,7 +230,6 @@ export function validQuestFlowConfig(nodeType: string, config: Record<string, un
 }
 
 type SemanticPage = SemanticFlowPage;
-/** Same lossless projection feeds the guided editor and the transitional runtime compiler. */
 export function projectFlowQuests(
   pages: readonly SemanticPage[],
   advancedQuestKeys: readonly string[] = [],
@@ -291,8 +288,6 @@ export function projectFlowQuests(
           };
         });
         if (!String(quest.config.title ?? "").trim()) issue(quest.id, "config.title", "The Quest title is required.");
-        // The guided editor requires a simple chain. Runtime rewards instead belong to the
-        // validated completion plan, which can contain branches and other supported actions.
         const plan = completionPlans?.find((plan) => plan.questNodeId === quest.id);
         const rewardNodes = plan?.nodes.filter((node) => isQuestRewardNode(node.nodeType));
         const rewards = rewardNodes
@@ -350,11 +345,7 @@ export type ObjectiveProgressResolution =
   | { ok: true; progress: QuestObjectiveProgress }
   | { ok: false; reason: "not-a-requirement" | "unsupported-comparison" | "target-out-of-range"; message: string };
 
-/**
- * A generic Objective's `progressRef` names one of its own Requirements: a `gte` comparison whose left
- * operand is the count and whose right operand is the target (ADR-0135). Node identity stops here;
- * the runtime receives operands. Integer typing needs the Variable definitions and is checked at publication.
- */
+/** A generic Objective's `progressRef` names one of its own Requirements: a `gte` comparison whose left operand is the count and whose right operand is the target. */
 export function resolveObjectiveProgress(
   page: SemanticPage,
   objectiveId: string,
@@ -401,7 +392,6 @@ export function resolveObjectiveProgress(
   return { ok: true, progress: { current: structuredClone(condition.left), target: structuredClone(condition.right) } };
 }
 
-/** The Requirement comparisons a generic Objective could show as progress, in edge order. */
 export function objectiveProgressCandidates(page: SemanticPage, objectiveId: string): string[] {
   const sources = page.edges
     .filter((edge) => edge.target === objectiveId && edge.targetPort === "requirements")
@@ -463,7 +453,6 @@ export function createQuestFlowPage(input: {
   return updateQuestFlowPage(page, input.nodeId, input.body);
 }
 
-/** Single-Page convenience. The multi-Page command also returns generated Variable creates. */
 export function updateQuestFlowPage(source: FlowPageBody, nodeId: string, body: FlowQuestDraft): FlowPageBody {
   const [page] = updateQuestFlowPages([source], nodeId, body).pages;
   if (!page) throw new Error("The Quest edit returned no Page.");
@@ -481,13 +470,7 @@ export interface ExpandedObjectiveFlowResult {
   objectiveNodeId: string;
 }
 
-/**
- * Replace one supported smart Objective's tracking writer with an explicit
- * Event → active Quest gate → Variable Action sequence. The compact Objective
- * node remains as the durable reader/display identity and is marked external,
- * so the Quest runtime no longer subscribes a second writer. Expansion is
- * intentionally one way and idempotent.
- */
+/** Expansion is one way and idempotent. */
 export function expandSmartObjectiveFlow(
   source: readonly FlowPageBody[],
   objectiveNodeId: string,
@@ -652,7 +635,6 @@ interface QuestEditState {
   generatedVariables: CreateCompositionComponentInput[];
 }
 
-/** Edits the same saved nodes on their current Pages, preserving every unrelated node. */
 export function updateQuestFlowPages(
   source: readonly FlowPageBody[],
   nodeId: string,
@@ -884,7 +866,6 @@ function removeDroppedObjectives(state: QuestEditState, pages: FlowPageBody[]): 
   }
 }
 
-/** Generated cards must fit the canvas's 18rem cards. Never reposition authored nodes. */
 function placeGeneratedNodes(pages: FlowPageBody[], source: readonly FlowPageBody[]): void {
   for (const page of pages) {
     const existingIds = new Set(source.find((entry) => entry.pageId === page.pageId)?.nodes.map((node) => node.id));

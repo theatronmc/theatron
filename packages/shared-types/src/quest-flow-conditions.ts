@@ -14,7 +14,7 @@ export type SemanticFlowPage = Pick<FlowPageBody, "pageId" | "edges"> & {
 };
 
 export function isFlowGateConditionEdge(page: SemanticFlowPage, edge: SemanticFlowPage["edges"][number]): boolean {
-  if (edge.targetPort === "condition") return true; // legacy saved global/scoped pages
+  if (edge.targetPort === "condition") return true;
   if (edge.targetPort !== "in") return false;
   const source = page.nodes.find((node) => node.id === edge.source);
   if (!source) return false;
@@ -58,7 +58,6 @@ function reportConditionIssue(reader: ConditionReader, id: string, field: string
   });
 }
 
-/** References resolve identity only. The result is always the existing pure Story AST. */
 export function flowConditionForPort(
   pages: readonly SemanticFlowPage[],
   pageId: string,

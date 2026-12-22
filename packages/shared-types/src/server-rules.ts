@@ -1,15 +1,9 @@
-/**
- * The server-wide game rules an operator sets on a single server (Instance config) and
- * publishes to the running server through the protected runtime deployment. NOT authored, NOT
- * portable — a Definition never references these (ADR-0014). See sprint 12.
- */
 export const DIFFICULTIES = ["peaceful", "easy", "normal", "hard"] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
 
 export const SERVER_GAME_MODES = ["survival", "creative", "adventure", "spectator"] as const;
 export type ServerGameMode = (typeof SERVER_GAME_MODES)[number];
 
-/** Runtime-discovered gamerule value. Paper currently exposes booleans and integers. */
 export type GameRuleValue = boolean | number;
 
 export interface GameRuleCatalogEntry {
@@ -28,7 +22,6 @@ export interface ServerSettingsCatalog {
   gameRules: GameRuleCatalogEntry[];
 }
 
-/** Sprint-23 desired state. PvP is first-class because it is not a Minecraft gamerule. */
 export interface ServerSettingsProjection {
   difficulty: Difficulty | null;
   defaultGameMode: ServerGameMode | null;
@@ -44,7 +37,6 @@ export interface ServerSettingsApplyResult {
   projection: ServerSettingsProjection;
 }
 
-/** Non-gamerule settings edited on the same server settings page (sprint 23). */
 export interface ServerOperationalSettings {
   whitelistEnabled: boolean;
   enforceWhitelist: boolean;
@@ -62,7 +54,6 @@ export interface ServerOperationalSettings {
   entityBroadcastRangePercentage: number;
 }
 
-/** A tenant-owned, content-addressed Minecraft Java resource-pack ZIP used as the base layer. */
 export interface ServerResourcePackArchive {
   assetHash: string;
   filename: string;
@@ -99,7 +90,6 @@ export const DEFAULT_SERVER_OPERATIONAL_SETTINGS: ServerOperationalSettings = {
   entityBroadcastRangePercentage: 100,
 };
 
-/** The six gamerule-class booleans this sprint ships. Applied to the main overworld. */
 export interface ServerGameRules {
   [key: string]: GameRuleValue;
   keepInventory: boolean;
@@ -111,7 +101,6 @@ export interface ServerGameRules {
   pvp: boolean;
 }
 
-/** Vanilla defaults — what the form shows before an operator has saved anything. */
 export const DEFAULT_SERVER_GAME_RULES: ServerGameRules = {
   keepInventory: false,
   doDaylightCycle: true,
@@ -121,11 +110,6 @@ export const DEFAULT_SERVER_GAME_RULES: ServerGameRules = {
   pvp: true,
 };
 
-/**
- * The whole desired rule-state of a server — exactly what the page saves and what a publish
- * sends. Declarative: applying it twice is identical (idempotent). `null` difficulty/gamemode
- * means "leave the server's own default".
- */
 export interface ServerRulesProjection {
   difficulty: Difficulty | null;
   defaultGameMode: ServerGameMode | null;
@@ -133,7 +117,6 @@ export interface ServerRulesProjection {
   operationalSettings: ServerOperationalSettings;
 }
 
-/** One canonical projection builder for Server rows and captured runtime resources. */
 export function buildServerRulesProjection(source: Partial<ServerRulesProjection>): ServerRulesProjection {
   return {
     difficulty: source.difficulty ?? null,

@@ -10,7 +10,6 @@ export interface FeatureAdmissionNode {
   nodeType: string;
 }
 
-/** Existing nodes remain editable after a downgrade; newly introduced gated types must be allowed. */
 export async function newNodeFeatureIssues(input: {
   nodes: readonly FeatureAdmissionNode[];
   stored: readonly FeatureAdmissionNode[];

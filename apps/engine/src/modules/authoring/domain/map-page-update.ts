@@ -8,7 +8,6 @@ const MAP_FIELDS: Readonly<Record<string, readonly string[]>> = {
   spawn: ["world", "x", "z", "y"],
 };
 
-/** Map authority follows individual nodes; unrelated page content must remain byte-equivalent. */
 export function isMapPageUpdate(
   stored: { body: BookPageBody; label: string; authoringMetadata: Record<string, unknown> },
   next: { body: BookPageBody; label?: string; authoringMetadata?: Record<string, unknown> },

@@ -3,10 +3,6 @@ import type { ContentTargetRegistries } from "./content-runtime-projection";
 import type { ResourcePackExactTarget, RuntimeContentRecipe } from "./resource-pack-contract";
 import type { ResourcePackContractIssue } from "./resource-pack-validation";
 
-/**
- * Recipe ingredients checked against the exact target. The plugin resolves every material and item tag in its own
- * registries and refuses the whole Item when one is missing, so publication refuses it first.
- */
 export function validateRecipeTargetReferences(
   recipes: readonly RuntimeContentRecipe[],
   path: string,
@@ -30,7 +26,6 @@ export function validateRecipeTargetReferences(
           );
         }
       } else if (ingredient.type === "tag") {
-        // Fail closed: without the target's item tags the plugin's resolution cannot be predicted.
         if (!tags) {
           issues.push(
             issue(
@@ -53,10 +48,6 @@ export function validateRecipeTargetReferences(
   });
 }
 
-/**
- * Whether a material is an inventory item on the exact target: the target's own reported item materials when it reported them,
- * else the lane's generated table. Recipes and the resource-pack launch shape ask the same question.
- */
 export function targetItemMaterial(
   exactTarget: ResourcePackExactTarget,
   registries: ContentTargetRegistries | undefined,
@@ -67,13 +58,11 @@ export function targetItemMaterial(
     : (material) => isItemMaterialOn(exactTarget, material);
 }
 
-/** A recipe's ingredients, whichever family: the shaped grid, the shapeless list, or the one cooked or cut input. */
 type RecipeShape<I> =
   | { type: "shaped"; ingredients: Record<string, I> }
   | { type: "shapeless"; ingredients: I[] }
   | { type: string; ingredient: I };
 
-/** The vanilla materials a recipe names, authored or runtime. */
 export function recipeMaterials(recipe: RecipeShape<{ type: string; material?: string }>): string[] {
   return ingredientEntries(recipe, "").flatMap(([, ingredient]) =>
     ingredient.type === "material" && ingredient.material ? [ingredient.material] : [],

@@ -1,8 +1,8 @@
 /**
- * The Fidelity Report (ADR-0139 §7, Sprint 183): one line per source key of a Nexo/Oraxen item,
+ * The Fidelity Report: one line per source key of a Nexo/Oraxen item,
  * saying what Theatron made of it. `mapped` is 1:1; `approximated` changed semantics and says how;
  * `dropped` had no runtime meaning here; `refused` would need a runtime or policy change and stayed
- * out. Command lines are listed as authored: the admin reads them here, there is no approval step.
+ * out.
  */
 export type FidelityStatus = "mapped" | "approximated" | "dropped" | "refused";
 
@@ -12,7 +12,6 @@ export interface FidelityLine {
   status: FidelityStatus;
   /** A stable machine code (`refused:spel-condition`, `unresolved-asset`). */
   code: string;
-  /** What happened, in the admin's words. */
   detail: string;
 }
 
@@ -24,7 +23,6 @@ export interface FidelitySummary {
 }
 
 export interface FidelityItemReport {
-  /** The item's key in the source file. */
   sourceId: string;
   /** Where it landed: the Platform Item slug (`theatron:<slug>`). */
   targetPath: string;

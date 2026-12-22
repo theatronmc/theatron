@@ -14,13 +14,8 @@ import type { CompositionComponent } from "engine/modules/authoring/database/ent
 import { Placement } from "engine/modules/authoring/database/entities/placement.entity.ts";
 import { readPlacePages } from "./flow-book-state.ts";
 
-// Place keys are unique at save (Sprint 155c, decision 4), across a composition's stored rows and its
-// place pages: the save units check what they write, the placements API what it writes.
-
-/** The row kinds holding a place key: a Region, a world point. */
 const PLACE_ROW_KINDS: readonly string[] = [CONTENT_KIND.REGION, CONTENT_KIND.WORLD_POINT];
 
-/** One live place key: the row holding it — a placement, or a page's component — and where it holds it. */
 export interface PlaceKeyHolder {
   id: string;
   key: string;
@@ -28,7 +23,6 @@ export interface PlaceKeyHolder {
   holding: PlaceKeyHolding;
 }
 
-/** Every place key live in a composition, one entry per key: its Region and world-point rows', and its place pages'. */
 export async function placeKeyHolders(
   manager: EntityManager,
   tenantId: string,
@@ -49,11 +43,6 @@ export async function placeKeyHolders(
   ];
 }
 
-/**
- * The place keys the rows and pages a save rewrites held before it, by id: the stored Regions and
- * world points it updates (`placementsBefore`), and the place pages it rewrites (the save's previous
- * pages). A page that was no place page holds none: the book's chapters keep it from becoming one.
- */
 export function placeKeysBefore(
   placements: readonly Placement[],
   previousPages: readonly CompositionComponent[],
@@ -72,12 +61,6 @@ export function placeKeysBefore(
   ]);
 }
 
-/**
- * The place keys a save gives are held once: each key a Region, world point or page the save creates
- * holds, or one a place it rewrites holds and did not hold before it (`before`), is held by no other
- * live Region row, world-point row or place page — a Region "Senza area" still holding its key. A key
- * the save leaves where it was is not checked, so an older duplicate never blocks an unrelated save.
- */
 export async function assertPlaceKeysUnique(
   manager: EntityManager,
   tenantId: string,

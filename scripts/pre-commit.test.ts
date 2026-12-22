@@ -8,14 +8,11 @@ import { executable } from "./executable.ts";
 const ROOT = resolve(import.meta.dirname, "..");
 const GIT = executable("git");
 const HAS_GITLEAKS = spawnSync(executable("gitleaks"), ["version"], { stdio: "ignore" }).status === 0;
-// Only the case that needs the real scanner is skipped without it. The other cases put a stub
-// scanner that finds nothing in front of it, so they test the rest of the hook everywhere.
 const withGitleaks = HAS_GITLEAKS ? test : test.skip;
 if (!HAS_GITLEAKS) {
   process.stderr.write("pre-commit hook test: gitleaks is not installed, so the secret case is skipped.\n");
 }
 const SLOW_MS = 30_000;
-// Each case runs a real commit with ESLint and Prettier, which can take longer than the default 5 s.
 setDefaultTimeout(SLOW_MS * 2);
 
 const CONFIG = `import tseslint from "typescript-eslint";
@@ -28,7 +25,6 @@ const created: string[] = [];
 // must not inherit them, or their commands would act on the repository that is committing.
 const baseEnv = Object.fromEntries(Object.entries(process.env).filter(([name]) => !name.startsWith("GIT_")));
 
-/** A directory holding a `gitleaks` that finds nothing, put first on the path. */
 function stubScanner(): string {
   const dir = mkdtempSync(join(tmpdir(), "theatron-gitleaks-"));
   created.push(dir);
@@ -43,7 +39,6 @@ interface Repository {
   env: Record<string, string | undefined>;
 }
 
-/** A throwaway repository with the real hook, the real secret rules and a minimal lint setup. `check` is its `bun run check`. */
 function repository(check = "true", scanner: "stub" | "real" = "stub"): Repository {
   const env = scanner === "stub" ? stubbedEnv : baseEnv;
   const dir = mkdtempSync(join(tmpdir(), "theatron-hook-"));
@@ -70,7 +65,6 @@ interface Outcome {
   seconds: number;
 }
 
-/** Try to commit what is staged; the hook decides. */
 function tryCommit({ dir, env }: Repository): Outcome {
   const started = performance.now();
   const result = spawnSync(GIT, ["commit", "--quiet", "-m", "test"], { cwd: dir, encoding: "utf8", env });
@@ -81,7 +75,6 @@ function tryCommit({ dir, env }: Repository): Outcome {
   };
 }
 
-/** Write and stage one file, then try to commit it. */
 function commit(repo: Repository, file: string, content: string): Outcome {
   stage(repo, file, content);
   return tryCommit(repo);
@@ -113,7 +106,6 @@ describe("pre-commit hook", () => {
   });
 
   withGitleaks("refuses a staged secret", () => {
-    // Built in pieces so this file never holds a complete key.
     const key = ["AKIA", "Z3MPLX7QWRT5UYB2"].join("");
     const result = commit(repository("true", "real"), "config.ts", `export const awsAccessKeyId = "${key}";\n`);
     expect(result.status).not.toBe(0);
@@ -147,7 +139,6 @@ describe("pre-commit hook", () => {
   test("refuses a file that is only partly staged", () => {
     const repo = repository();
     expect(commit(repo, "part.ts", CLEAN).status).toBe(0);
-    // The index gets the lint error; the working tree holds the fix, so the checks would pass on it.
     stage(repo, "part.ts", BAD_LINT);
     writeFileSync(join(repo.dir, "part.ts"), "export const same = (a: number, b: number) => a === b;\n");
     const result = tryCommit(repo);

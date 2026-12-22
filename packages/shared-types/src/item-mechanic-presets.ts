@@ -659,7 +659,6 @@ function presetCandidate(
       };
   }
 }
-/** Metadata is only an editor hint. Exact canonical shape is required before treating any binding as owned. */
 export function decodeItemMechanicPreset(binding: unknown, itemKey: string): ItemMechanicPreset | undefined {
   if (!record(binding) || !record(binding.program) || !Array.isArray(binding.program.nodes)) return;
   const type = binding.presetType;
@@ -830,7 +829,6 @@ function materializeThrust(itemKey: string, preset: ThrustPreset): ItemInteracti
   ];
 }
 
-/** Collection ownership is atomic: both charged-thrust bindings must match before either can be edited. */
 export function recognizeItemMechanicPresets(
   bindings: readonly unknown[],
   itemKey: string,

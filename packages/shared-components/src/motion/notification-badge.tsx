@@ -10,16 +10,12 @@ export interface NotificationBadgeProps {
   /** Slide and pop in when it mounts already showing. Off by default: a badge that was there is not news. */
   animateOnMount?: boolean;
   className?: string;
-  /** The dot or count element. */
   children?: ReactNode;
 }
 
 /**
- * A small badge on top of a trigger (bell, inbox, button): it slides in diagonally and pops the dot
- * when `show` turns true, and closes softer when it turns false. The trigger must be
- * `position: relative`; the badge is anchored top-right and `className` (a `top-*` / `right-*`
- * utility) re-anchors it. A change of `children` (the count) never replays the entrance. While it
- * is hidden the last children stay rendered, so the close never empties the dot mid-fade.
+ * The trigger must be `position: relative`; the badge is anchored top-right and `className` (a `top-*` /
+ * `right-*` utility) re-anchors it. A change of `children` never replays the entrance.
  */
 export function NotificationBadge({
   show,

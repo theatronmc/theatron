@@ -26,11 +26,6 @@ import {
 import { ChapterInstallService } from "engine/modules/authoring/services/chapter-install.service.ts";
 import { ChapterLibraryService } from "engine/modules/authoring/services/chapter-library.service.ts";
 
-/**
- * The tenant's chapter library (Sprint 153). Any member reads it; adding, removing and installing
- * are tenant `ADMIN` or better. The server an export reads travels in the body, so a foreign id is
- * the service's 404, like every other ownership check.
- */
 @ApiTags("Library")
 @Controller("api/tenants/library/chapters")
 @UseGuards(TenantGuard)
@@ -49,7 +44,6 @@ export class ChapterLibraryController {
     return this.library.get(id);
   }
 
-  /** 201 with a new entry; 200 when the library already holds the same chapter. */
   @Post()
   @UseGuards(TenantAdminGuard)
   @ApiOperation({ summary: "Export one of a server's Flow chapters into the library" })

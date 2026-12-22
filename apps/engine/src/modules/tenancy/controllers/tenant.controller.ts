@@ -22,10 +22,6 @@ export class TenantController {
     return this.tenants.updateCurrent(dto);
   }
 
-  /**
-   * The tenant resolved for THIS request. The frontend uses it to confirm which tenant it
-   * is talking to when the user belongs to several.
-   */
   @Get("current")
   @UseGuards(TenantGuard)
   current(): Promise<Tenant> {
@@ -38,19 +34,12 @@ export class TenantController {
     return this.memberships.listMembers(page.limit ?? 50, page.offset ?? 0, page.search);
   }
 
-  /**
-   * Requires tenant ADMIN or better IN THE CURRENT TENANT (or the platform operator).
-   *
-   * Takes either an existing `userId` or an `email` + `name` to provision — see
-   * `AddMemberDto`.
-   */
   @Post("current/members")
   @UseGuards(TenantGuard)
   addMember(@Body() dto: AddMemberDto) {
     return this.memberships.addMember(dto);
   }
 
-  /** Role, active flag, or both. Reactivating a revoked membership is `{ active: true }`. */
   @Patch("current/members/:userId")
   @UseGuards(TenantGuard)
   updateMember(@Param("userId", ParseUUIDPipe) userId: string, @Body() dto: UpdateMemberDto): Promise<void> {

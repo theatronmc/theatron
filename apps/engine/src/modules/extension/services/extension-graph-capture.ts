@@ -144,7 +144,6 @@ function compileCompletionPlans(source: PublishCaptureCandidate, programs: FlowP
   }
 }
 
-/** Throws a `RuntimeCompilationError` for a flow that does not compile. */
 export function compileFlowPrograms(source: PublishCaptureCandidate | undefined): FlowPrograms {
   const programs: FlowPrograms = { scoped: [], global: [], items: [], generated: [] };
   if (!source?.publishable) return programs;
@@ -180,7 +179,6 @@ function detachedNodesOf(
   });
 }
 
-/** Extension nodes saved on a Flow Page that no compiled global program reaches. */
 export function detachedPageNodes(
   source: PublishCaptureCandidate | undefined,
   global: GlobalFlowProgram[],
@@ -419,7 +417,6 @@ export function publicationLock(
   runtimeEntryIds: Set<string>,
   identities: ExtensionGraphPublicationLock["resources"],
 ): ExtensionGraphPublicationLock {
-  // The server's own ABI; one the standard does not name fails the wire check.
   const lock: ExtensionGraphPublicationLock = {
     protocol: 1,
     runtimeAbi: selected.runtimeAbi as ExtensionGraphPublicationLock["runtimeAbi"],

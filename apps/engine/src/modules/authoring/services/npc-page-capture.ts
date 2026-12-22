@@ -16,22 +16,12 @@ import type { ContentKindRegistry } from "engine/modules/authoring/schemas/conte
 export interface CapturedNpcPages {
   components: CaptureComponent[];
   placements: CapturePlacement[];
-  /** Each page's interaction, for the compiler (Sprint 154e-3c). */
   programs: CapturedNpcProgram[];
-  /** Each placement's NPC, which runs its page's programs. */
   owners: CapturedNpcProgramOwner[];
-  /** The population pages, for capture to write onto their Regions (`withPopulationPages`). */
   populations: PopulationCaptureRow[];
   diagnostics: AuthoringResourceDiagnostic[];
 }
 
-/**
- * NPC pages as the rows capture reads today (ADR-0117 §6, Sprint 154b). A page whose rows break the
- * rules today's rows are saved by is left out and reported; the rest are admitted against the stored
- * rows by `admitNpcPages`. Each character becomes an `npc` component and each dialogue a `global-flow`
- * `conversation:<id>` component at its kind's current version — capture projects them as it projects
- * every stored component — and each placement an `npc` placement bound to no library definition.
- */
 export function captureNpcPages(
   pages: ReadonlyArray<{ page: NpcPageBody; label: string }>,
   stored: { components: readonly CaptureComponent[]; placements: readonly CapturePlacement[] },

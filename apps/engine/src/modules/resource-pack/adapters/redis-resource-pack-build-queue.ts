@@ -27,11 +27,8 @@ export class RedisResourcePackBuildQueue
     const queue = this.getQueue();
     const jobId = `${job.tenantId}-${job.buildId}-${job.attempt}`;
     const operation = (async () => {
-      // PostgreSQL decides that a build is pending; Redis only delivers it. A finished job kept
-      // under the same id by removeOnComplete/removeOnFail would make BullMQ drop this add as a
-      // duplicate, stranding a retried or reconciled build as pending forever (seen locally on
-      // 2026-09-11 after a lease-exhausted build was retried). Waiting or active jobs still
-      // deduplicate, so a double enqueue of live work stays a no-op.
+      // A finished job kept under the same id by removeOnComplete/removeOnFail makes BullMQ drop
+      // this add as a duplicate. Waiting or active jobs still deduplicate.
       const finished = await queue.getJob(jobId);
       if (finished && ((await finished.isCompleted()) || (await finished.isFailed()))) await finished.remove();
       return queue.add("compile", job, {
@@ -72,11 +69,7 @@ export class RedisResourcePackBuildQueue
     });
   }
 
-  /**
-   * Stops taking new jobs while the build worker lets its active builds finish (same shutdown
-   * phase). Not `close()`: BullMQ caches the first close, so the forced close below would then
-   * wait for every active job instead of returning.
-   */
+  // Not `close()`: BullMQ caches the first close, so the forced close would wait for active jobs.
   async beforeApplicationShutdown(): Promise<void> {
     await this.worker?.pause(true);
   }
@@ -88,7 +81,6 @@ export class RedisResourcePackBuildQueue
 
   private getQueue(): Queue<ResourcePackBuildJob> {
     if (this.queue) return this.queue;
-    // One listener per Queue instance: attaching it on every enqueue leaked a listener per job.
     this.queue = new Queue<ResourcePackBuildJob>(RESOURCE_PACK_QUEUE_NAME, {
       connection: redisConnection("producer"),
     });
@@ -140,26 +132,15 @@ export function redisConnection(role: "producer" | "worker"): ConnectionOptions 
   };
 }
 
-/** The worker process itself (Bun, Nest, pools) before any build runs. */
 const WORKER_BASE_MEMORY_MB = 512;
-/**
- * One build at its peak: the sources read from S3 (up to 256 MB), the compiled pack plus its
- * verification (up to 2 × 128 MB), and the central compiler's JVM (heap plus off-heap overhead).
- */
 export const RESOURCE_PACK_BUILD_PEAK_MEMORY_MB = 256 + 2 * 128 + RESOURCE_PACK_COMPILER_MEMORY_MB.centralHeap + 256;
 
-/**
- * Builds run at once when RESOURCE_PACK_WORKER_CONCURRENCY is unset: as many as the container's
- * memory limit holds at their peak, so a burst of publications queues instead of OOM-killing every
- * active build. No limit (a developer machine) keeps the previous default of 2.
- */
 export function resourcePackConcurrencyForMemory(limitBytes: number | null): number {
   if (limitBytes === null) return 2;
   const available = limitBytes / (1024 * 1024) - WORKER_BASE_MEMORY_MB;
   return Math.min(8, Math.max(1, Math.floor(available / RESOURCE_PACK_BUILD_PEAK_MEMORY_MB)));
 }
 
-/** The cgroup memory limit (v2, then v1), or null when the process is not limited. */
 function containerMemoryLimitBytes(): number | null {
   for (const path of ["/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"]) {
     try {

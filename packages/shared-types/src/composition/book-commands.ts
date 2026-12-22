@@ -1,6 +1,5 @@
 import { chapterStyleOf, type ChapterStyle, type FlowBookBody } from "../authoring";
 
-/** Organization changes carry no node payload and never change a page's meaning. */
 export type BookCommand =
   | ({ type: "chapter.create"; temporaryId: string; label: string } & ChapterStyle)
   | { type: "chapter.rename"; chapterId: string; label: string }
@@ -104,7 +103,6 @@ function applyChapterTargetCommand(
   }
 }
 
-/** Called after receipt lookup. A chapter can be removed only after its pages have been moved out. */
 export function applyBookCommands(input: FlowBookBody, commands: readonly BookCommand[], newId: () => string) {
   const book = structuredClone(input);
   const createdChapters: BookCommandState["createdChapters"] = [];

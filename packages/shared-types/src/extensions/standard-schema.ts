@@ -1,21 +1,17 @@
 import { SUPPORTED_EXTENSION_RUNTIME_ABIS } from "./runtime-abi";
 import { LOCAL_EXTENSION_LIMITS } from "./local-extensions";
-/** Also the grammar of every other contract that names an extension, an exact version or a target (Commerce requirements). */
 export const EXTENSION_ID_PATTERN = "^[a-z][a-z0-9-]{0,47}:[a-z][a-z0-9._-]{0,79}$";
 export const EXACT_VERSION_PATTERN = "^(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})\\.(0|[1-9][0-9]{0,5})$";
 export const TARGET_PATTERN = "^paper-[0-9]+(\\.[0-9]+){1,2}$";
 const PLUGIN_VERSION = "(0|[1-9][0-9]{0,8})(\\.(0|[1-9][0-9]{0,8})){0,3}";
-/** A Paper plugin name, as a manifest's `providers` declare it. */
 export const PROVIDER_PLUGIN_PATTERN = "^[A-Za-z0-9_.-]{1,64}$";
 /**
  * A provider plugin version range: `<min>..` (open-ended), `<min>..<<max>` (max exclusive) or
  * `<min>..<=<max>` (max inclusive). Versions are dotted numeric with one to four components.
  */
 export const PROVIDER_VERSIONS_PATTERN = `^${PLUGIN_VERSION}\\.\\.(<=?${PLUGIN_VERSION})?$`;
-/** At most this many provider plugins per manifest. */
 export const MAX_EXTENSION_PROVIDERS = 16;
 
-/** Authoritative v1 wire grammar. JSON export and TS types derive from this value. */
 const id = { type: "string", pattern: EXTENSION_ID_PATTERN, maxLength: 128 } as const;
 const key = { type: "string", pattern: "^[a-z][a-zA-Z0-9_]{0,63}$", maxLength: 64 } as const;
 const version = { type: "string", pattern: EXACT_VERSION_PATTERN, maxLength: 20 } as const;
@@ -112,7 +108,6 @@ export const extensionStandardSchema = {
       },
       ["mode", "thread", "effect", "contract", "maxInstances"],
     ),
-    // Field binding uses a schema-node ID + field key, never executable accessors or URLs.
     control: object(
       {
         schema: key,
@@ -297,7 +292,6 @@ export const extensionStandardSchema = {
       { protocol: kind(1), lockSha256: sha256, graphSha256: sha256, compiled: ref("compiledGraph") },
       ["protocol", "lockSha256", "graphSha256", "compiled"],
     ),
-    // Outside the JAR. The manifest never contains its own artifact digest.
     release: object(
       {
         protocol: kind(1),

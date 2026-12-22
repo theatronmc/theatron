@@ -1,4 +1,3 @@
-/** Input comes from JSON.stringify. Scan once; never reinterpret text inside JSON strings. */
 export function plainRuntimeSnapshotNumbers(json: string): string {
   const chunks: string[] = [];
   let quoted = false,

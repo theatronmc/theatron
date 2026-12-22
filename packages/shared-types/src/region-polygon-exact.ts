@@ -21,8 +21,6 @@ export function integerPolygon(vertices: RegionPolygonVertex[]): Point[] | null 
   }));
 }
 
-// Use the number's canonical decimal representation, including exponent notation.
-// No epsilon or rounded division determines a boundary result.
 function decimal(value: number): Fraction {
   const [mantissa = "", exponent = "0"] = value.toString().split("e");
   const [whole, part = ""] = mantissa.split(".");
@@ -100,7 +98,6 @@ export function boundaryParameters(start: Point, end: Point, polygon: Point[]): 
       const u = fraction(cross(offset, direction), determinant);
       if (within(t) && within(u)) cuts.push(t);
     } else if (cross(offset, direction) === 0n) {
-      // Collinear shared edges: add both endpoints when they lie on the child edge.
       for (const point of [a, b]) {
         const t =
           direction.x !== 0n ? fraction(point.x - start.x, direction.x) : fraction(point.z - start.z, direction.z);

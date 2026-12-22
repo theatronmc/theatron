@@ -10,7 +10,6 @@ import { AcquiredDeployments, DEPLOYMENT_DELIVERY_STATUS } from "engine/modules/
 import { TenantContextService } from "engine/modules/tenancy";
 import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
-/** Capability roots from the running deployment plus its not-yet-acknowledged replacement. */
 @Injectable()
 export class ServerModulePlanRequirementsService {
   constructor(
@@ -44,10 +43,6 @@ export class ServerModulePlanRequirementsService {
               ),
             ]
           : [];
-      // Keep the active deployment's roots while a replacement is pending. This is
-      // the single module-plan authority for both Sprint 96 and Quest completion roots.
-      // Graph execution belongs to the kernel, whose authenticated session is checked by
-      // publication preflight. Extension module contracts remain exact provider requirements.
       return {
         requiredCapabilities: [...new Set([...capabilities(active), ...capabilities(next)])]
           .filter((capability) => capability !== EXTENSION_GRAPH_RUNTIME_CAPABILITY)
@@ -57,8 +52,6 @@ export class ServerModulePlanRequirementsService {
           runtimePublicationContracts(next?.runtimeSnapshot.manifest.resources ?? []),
           await this.contributions.extensionContracts(serverId),
         ),
-        // A Server Setting, not a deployment root, but an input of the same plan (ADR-0147 §3):
-        // riding here puts it on every path that resolves a live server's plan.
         bedrock: await this.bedrockPlans.serverInput(serverId),
       };
     });

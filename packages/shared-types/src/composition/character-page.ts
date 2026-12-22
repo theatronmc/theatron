@@ -15,12 +15,6 @@ import { pageTriggerIssues, type PageTrigger, type PageTriggerSubject } from "./
 import { record } from "./placement-grammar";
 import { validateTypedPageGraph } from "./typed-page-graph";
 
-// A character page holds one character — an NPC or a population's crowd (Sprint 154), a Region, a
-// Point or a Spawn (Sprint 155) — where it stands, and an interaction graph its triggers start. Each
-// page kind declares its character, its triggers and its vocabulary; the rules, the editor's view and
-// capture's program are this module's, once for every kind.
-
-/** An edge of a character page: today's scoped edge — its ports may be implied (`out`, `in`), and it may wait. */
 export interface CharacterPageEdge {
   id: string;
   source: string;
@@ -30,7 +24,6 @@ export interface CharacterPageEdge {
   waitSeconds?: number;
 }
 
-/** A character page as stored: page nodes, and edges that keep today's scoped-flow shape. */
 export interface CharacterPageBody extends Record<string, unknown> {
   schemaVersion: 1;
   pageId: string;
@@ -55,7 +48,6 @@ const CHARACTER_PAGE_RULES = [
   "standing-invalid",
 ] as const;
 
-/** The rules a character page is held to; each page kind reports them under codes of its own. */
 export type CharacterPageRule = (typeof CHARACTER_PAGE_RULES)[number];
 
 /** A kind's issue codes: `<stem>-page.<rule>`, but for the rules the kind has always named otherwise. */
@@ -74,72 +66,39 @@ export interface CharacterPageIssue<C extends string = string> {
   message: string;
 }
 
-/**
- * Where a kind's characters stand: placement-class nodes fed the character on `subject` — an NPC in
- * its placements, a crowd in its population module, a Region in its area.
- */
 export interface CharacterStanding {
-  /** Each character type's standing node type. */
   in: Readonly<Record<string, string>>;
-  /** How many nodes of a standing type a page holds at most, and the refusal past it. */
   limits: Readonly<Record<string, { max: number; message: string }>>;
-  /** The refusal of a standing node its page's character does not stand in. */
   mismatch: string;
 }
 
-/**
- * What the map owns on a kind's pages (ADR-0118): per node type, the config fields it sets — a dotted
- * path reaches into an object — and the standing node it may take off the page with its edges.
- */
 export interface CharacterMapOwnership {
   fields: Readonly<Record<string, readonly string[]>>;
-  /** None when the character stands where it is (a Point, a Spawn). */
   standing: {
     nodeType: string;
-    /**
-     * What a standing node the map draws on a page without one holds beside the fields it sets; `null`
-     * when the map draws none (an NPC's placements are its page's to add).
-     */
     drawn: Record<string, unknown> | null;
   } | null;
 }
 
-/** A kind of character page: its character, its rules, its vocabulary and the program capture makes of it. */
 export interface CharacterPageKind<C extends string = string> {
-  /** How its messages name the page ("NPC page") and its character ("the NPC"). */
   names: { page: string; of: string };
-  /** The stem of its issue codes and of the Flow Book's and export's codes about it: `npc-page.*`, `place-page.*`. */
   stem: "npc" | "place";
-  /** The reserved chapter its pages live in. */
   chapter: ReservedChapter;
-  /** The Flow Book budget its pages spend. */
   budget: "npc" | "places";
-  /** What feeds its triggers: its character types, the port they feed, and how its messages name it. */
   subject: PageTriggerSubject;
-  /** The node types beside its interaction graph: its characters, where they stand, and (NPC pages) dialogues. */
   entities: readonly string[];
-  /** Where its characters stand; none when the character stands where it is (a Point, a Spawn). */
   standing: CharacterStanding | null;
-  /** What the map may change on its pages (`isCharacterPageMapEdit`). */
   map: CharacterMapOwnership;
   triggers: readonly PageTrigger[];
-  /** Its interaction vocabulary: its triggers, then the actions, conditions and flow nodes its flows offer. */
   interaction: readonly FlowNodeSpec[];
-  /**
-   * The starts its every program holds, in trigger order: a page lacking one of these triggers gets
-   * it, unconnected, since the program's node names (`n<i>`) count every start (Sprint 154e-3c-2).
-   */
   fillers: readonly ScopedFlowNode[];
   /** The prefix of its triggers' program ids, which no other node may take. */
   programIdPrefix: string;
-  /** The keys a node claims among capture's rows, each once per page. */
   claims(node: FlowPageNode): Array<{ token: string; key: string }>;
   codes: Readonly<Record<CharacterPageRule, C>>;
-  /** The refusal of a page without exactly one character. */
   characterCount: string;
 }
 
-// Saved gates and predicates may still use the `condition` ports the page validator accepts too.
 const LEGACY_CONDITION_OUTPUT: FlowPortSpec = {
   id: "condition",
   label: "Condition",
@@ -158,7 +117,6 @@ const TRIGGER_RULES = { count: "trigger-count", config: "flow-invalid", unbound:
 
 const triggerTypes = (kind: CharacterPageKind) => new Set(kind.triggers.map((entry) => entry.spec.type));
 
-/** The page's character under its kind: its first node of one of the kind's character types. */
 export function kindCharacter(
   page: { nodes: readonly FlowPageNode[] },
   kind: CharacterPageKind,
@@ -166,13 +124,6 @@ export function kindCharacter(
   return page.nodes.find((node) => kind.subject.families.includes(node.nodeType));
 }
 
-/**
- * A character page's rules — today's scoped-flow save rules, plus the entities: each entity by its
- * family grammar; interaction nodes by the kind's vocabulary and the draft rules; its triggers by the
- * trigger table (one of each type, settings valid, each fed the character); every edge's ports
- * (implied `out`/`in` between interaction nodes, named when the character travels on it); one
- * character, a trigger when there is anything to trigger, and every standing node wired to it.
- */
 export function validateCharacterPage<C extends string>(
   page: CharacterPageBody,
   kind: CharacterPageKind<C>,
@@ -209,8 +160,6 @@ export function validateCharacterPage<C extends string>(
 
   const flow = characterPageInteraction(page, kind);
   if (flow) {
-    // The trigger table holds the kind's own starts, and capture fills those a page lacks; another
-    // scope's start id on the page still asks for its siblings, as before pages had kinds.
     const ownStartMissing = (draft: { code: string; nodeId: string }) =>
       draft.code === "start-node-missing" && draft.nodeId.startsWith(kind.programIdPrefix);
     for (const entry of scopedFlowDraftIssues(flow).filter((draft) => !ownStartMissing(draft)))
@@ -309,7 +258,6 @@ function duplicateKeyIssues<C extends string>(
   return issues;
 }
 
-/** Each standing node is where the page's character stands, fed it on `subject`; no standing type past its limit. */
 function standingIssues<C extends string>(
   page: CharacterPageBody,
   kind: CharacterPageKind<C>,
@@ -354,10 +302,6 @@ function portsOf(
   ];
 }
 
-/**
- * A kind's node vocabulary, as a palette or MCP's catalog shows it: its entities, with their
- * families' ports, and its interaction vocabulary, every trigger taking the character on its input.
- */
 export function characterPageNodeSpecs(
   kind: CharacterPageKind,
   entities: ReadonlyArray<Pick<FlowNodeSpec, "type" | "label" | "hint">>,
@@ -375,12 +319,6 @@ export function characterPageNodeSpecs(
   ];
 }
 
-/**
- * A character page's interaction graph as the Flow editor edits it (Sprint 154e): its triggers — in
- * the trigger table's order, each a start of the graph under its page id — then its other interaction
- * nodes in page order, and the edges between them. `null` when the page has no trigger: a character
- * with no flow.
- */
 export function characterPageInteraction(page: CharacterPageBody, kind: CharacterPageKind): ScopedFlow | null {
   const triggers = kind.triggers.flatMap((entry) => page.nodes.filter((node) => node.nodeType === entry.spec.type));
   if (!triggers.length) return null;
@@ -405,12 +343,6 @@ export function characterPageInteraction(page: CharacterPageBody, kind: Characte
   };
 }
 
-/**
- * An interaction graph written back onto its page (Sprint 154c, triggers 154e), the inverse of
- * `characterPageInteraction`: its nodes and edges replace the page's in place, new ones after, and the
- * entities keep their nodes and edges. A trigger the character does not feed yet — one added from the
- * palette — is bound to it by a new edge from `newId`. An unchanged graph gives back the same page.
- */
 export function withCharacterPageInteraction(
   page: CharacterPageBody,
   flow: ScopedFlow,
@@ -474,27 +406,16 @@ export function withCharacterPageInteraction(
   };
 }
 
-/** The keys two of capture's rows share, each once per repeat. */
 export function duplicateKeys(entries: ReadonlyArray<{ key: string }>): string[] {
   const seen = new Set<string>();
   return entries.flatMap(({ key }) => (seen.has(key) ? [key] : (seen.add(key), [])));
 }
 
-/** A page's interaction as capture hands it to the compiler, and each program node's page node. */
 export interface CharacterPageProgram {
   flow: ScopedFlow;
-  /** Each flow node's node on the page: a trigger's program id names its trigger node. A filler has none. */
   nodeIds: Record<string, string>;
 }
 
-/**
- * The interaction graph as capture hands it to the compiler (Sprint 154e, owners 154e-3c, Regions
- * 155). Every trigger takes its program id and its runtime type, so the program keys it feeds depend
- * on its type alone. The starts come first, in trigger order: the page's own, and a filler for each of
- * the kind's fillers the page lacks — it compiles to no program, but as a start it holds a place in
- * the node order that names each program graph's nodes (`n<i>`), which published graphs keep. Then
- * the other interaction nodes in page order, and the edges between them. `null` without a trigger.
- */
 export function characterPageProgram(page: CharacterPageBody, kind: CharacterPageKind): CharacterPageProgram | null {
   const view = characterPageInteraction(page, kind);
   if (!view) return null;
@@ -522,11 +443,6 @@ export function characterPageProgram(page: CharacterPageBody, kind: CharacterPag
   };
 }
 
-/**
- * A new page's contents: its character, where it stands when given, and the given triggers wired to
- * it — each where its filler start stands, else at the origin. MCP, the Flow Book and the map create
- * characters with it.
- */
 export function newCharacterPage(
   kind: CharacterPageKind,
   character: Pick<FlowPageNode, "nodeType" | "config">,
@@ -562,19 +478,10 @@ export function newCharacterPage(
   return { nodes, edges, viewport: { x: 0, y: 0, zoom: 1 } };
 }
 
-/** The edge feeding a standing node its character, on the character's port, bar its id. */
 function standingEdge(kind: CharacterPageKind, characterId: string, standingId: string): Omit<CharacterPageEdge, "id"> {
   return { source: characterId, sourcePort: kind.subject.input.id, target: standingId, targetPort: "subject" };
 }
 
-/**
- * Whether `next` changes the `kind` page `current` only as the map may (ADR-0118; NPCs 154d, places
- * 155c): the fields `kind.map` gives it on their nodes; standing nodes taken off the page with their
- * edges; or, on a page standing nowhere, one standing node drawn — holding what the map sets and what
- * the kind's drawn node holds — fed the character by one edge. Nothing else may differ: node order, canvas
- * positions, every other field, the edges and the viewport. So the map sends a page back exactly as
- * stored but for what it owns.
- */
 export function isCharacterPageMapEdit(
   current: CharacterPageBody,
   next: CharacterPageBody,
@@ -600,10 +507,6 @@ export function isCharacterPageMapEdit(
   return unowned(current, removed) === unowned(next, new Set(added.map((node) => node.id)));
 }
 
-/**
- * A standing node the map drew on `page`, whose stored `current` stood nowhere: of the kind's drawn
- * type, holding what the map sets and the drawn node's rest, fed the character by one edge.
- */
 function isDrawnStanding(
   current: CharacterPageBody,
   page: CharacterPageBody,
@@ -627,7 +530,6 @@ function isDrawnStanding(
   );
 }
 
-/** A record without the given fields; `shape.vertices` takes the vertices out of the shape. */
 function withoutFields(value: Record<string, unknown>, fields: readonly string[]): Record<string, unknown> {
   return fields.reduce((rest, field) => withoutPath(rest, field.split(".")), value);
 }

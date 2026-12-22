@@ -24,7 +24,6 @@ async function checkRotation(app: NestExpressApplication) {
   await gate.startTransaction();
   let tabs: Response[];
   try {
-    // Hold writes until both requests have reached the database.
     await gate.query("LOCK TABLE refresh_tokens IN SHARE MODE");
     const requests = Promise.all([post("refresh", first), post("refresh", first)]);
     const deadline = Date.now() + 5000;

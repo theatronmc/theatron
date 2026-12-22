@@ -60,7 +60,6 @@ export class AcquiredDeploymentRepository
     });
   }
 
-  /** Latest acquisition having a delivery in one of the requested lifecycle states. */
   findLatestByDeliveryStatuses(
     serverId: string,
     statuses: DeploymentDeliveryStatus[],
@@ -111,10 +110,6 @@ export class AcquiredDeploymentRepository
       .then((result) => result.affected ?? 0);
   }
 
-  /**
-   * A build that failed for good fails the deliveries still waiting on its pack (Sprint 148),
-   * which would otherwise stay pending forever, with the build's reason as their last error.
-   */
   async failDeliveriesWaitingOnBuild(buildId: string, lastError: { code: string; message: string }): Promise<number> {
     const tenantId = this.tenantCtx.requireTenantId();
     const rows = await this.unscoped().query<unknown[]>(
@@ -133,12 +128,6 @@ export class AcquiredDeploymentRepository
     return rows.length;
   }
 
-  /**
-   * The reconciler's sweep (Sprint 148): deliveries still pending on a build that failed for good
-   * — a plan-size failure, or every attempt spent, the lease-expiry path included — fail with the
-   * build's reason. Repairs a worker that died between failing the build and its deliveries, and
-   * builds that failed before this rule existed.
-   */
   async failDeliveriesOfFailedBuildsAcrossTenants(): Promise<number> {
     if (!this.tenantCtx.isPlatform() || this.tenantCtx.getTenantIdOrPlatform() !== null) {
       throw new Error("The failed-build delivery sweep requires a system tenant frame");

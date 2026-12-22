@@ -1,5 +1,5 @@
 /**
- * Story values in player-facing text (ADR-0137). One grammar for every surface: `{variable:<key>}`
+ * Story values in player-facing text. One grammar for every surface: `{variable:<key>}`
  * names a Story Variable, `{external:<key>}` an External Value, any other `{name}` a context value
  * the surface declares. Publication compiles text into ordered segments; the plugin renders them
  * from memory and never scans text on a render path.
@@ -7,7 +7,6 @@
 
 export type StoryTextSurface = "conversation" | "quest-title" | "quest-display" | "hud";
 
-/** The context names each surface resolves itself. Flow actions keep their event-driven vocabulary. */
 export const STORY_TEXT_CONTEXT: Readonly<Record<StoryTextSurface, readonly string[]>> = {
   conversation: ["player", "npc"],
   "quest-title": [],
@@ -28,12 +27,10 @@ export interface StoryTextTemplate {
 }
 
 export interface StoryTextToken {
-  /** The token as written, braces included. */
   raw: string;
   start: number;
   end: number;
   kind: "variable" | "external" | "context";
-  /** The Variable or External key, or the context name. */
   name: string;
 }
 
@@ -50,11 +47,9 @@ export type StoryTextIssueCode =
 export interface StoryTextIssue {
   code: StoryTextIssueCode;
   message: string;
-  /** The offending token, braces included, when the issue names one. */
   token?: string;
 }
 
-/** The Story rows a template is checked against: key → declared type. */
 export interface StoryTextCatalog {
   variables: ReadonlyMap<string, { type?: unknown }>;
   externals: ReadonlyMap<string, { type?: unknown }>;
@@ -63,7 +58,6 @@ export interface StoryTextCatalog {
 const TOKEN = /\{([^{}]*)\}/g;
 const SEMANTIC_KEY = /^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/;
 
-/** Every `{…}` token in authored text, in order. Unbalanced braces are left to `storyTextIssues`. */
 export function storyTextTokens(text: string): StoryTextToken[] {
   return [...text.matchAll(TOKEN)].map((match) => {
     const body = match[1] ?? "";
@@ -77,7 +71,6 @@ export function storyTextTokens(text: string): StoryTextToken[] {
   });
 }
 
-/** The Variable and External keys a text reads, for usage tracking and refresh subscriptions. */
 export function storyTextKeys(text: unknown): { variableKeys: string[]; externalKeys: string[] } {
   const variableKeys = new Set<string>(),
     externalKeys = new Set<string>();
@@ -91,10 +84,7 @@ export function storyTextKeys(text: unknown): { variableKeys: string[]; external
   return { variableKeys: [...variableKeys], externalKeys: [...externalKeys] };
 }
 
-/**
- * Structural and, when a catalog is given, typed issues of one text on one surface. Drafts pass no
- * catalog (a half-typed key never blocks a save); publication passes the published Story rows.
- */
+/** Structural and, when a catalog is given, typed issues of one text on one surface. */
 export function storyTextIssues(
   text: string,
   context: readonly string[],
@@ -171,15 +161,10 @@ export function compileStoryTextTemplate(
   return { segments };
 }
 
-/** Whether a compiled template reads Story state (and so needs the surface's story-text capability). */
 export function storyTextReadsStory(template: StoryTextTemplate): boolean {
   return template.segments.some((segment) => segment.kind === "variable" || segment.kind === "external");
 }
 
-/**
- * The tokens a field highlights: Story tokens with a well-formed key and the context names the field
- * supports. A token the field does not support stays plain, so the author sees it is not understood.
- */
 export function storyTextHighlightRanges(
   text: string,
   context: readonly string[],
@@ -192,14 +177,12 @@ export function storyTextHighlightRanges(
     .map(({ start, end }) => ({ start, end }));
 }
 
-/** Rewrite `{variable:…}` and `{external:…}` tokens whose key was renamed; everything else is kept. */
 export function renameStoryTextKeys(text: string, renamed: ReadonlyMap<string, string>): string {
   return text.replace(/\{(variable|external):([^{}]+)\}/g, (match, kind: string, key: string) =>
     renamed.has(key) ? `{${kind}:${renamed.get(key)}}` : match,
   );
 }
 
-/** The token the Variables page copies for a row. */
 export function storyTextToken(kind: "variable" | "external-value", key: string): string {
   return kind === "variable" ? `{variable:${key}}` : `{external:${key}}`;
 }

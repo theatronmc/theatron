@@ -18,10 +18,6 @@ export const PRODUCT_UNOWNED = "product.unowned";
 const GESTURE_NODE_TYPE = "action.npc-gesture";
 const KEEPS_ACTIVE = "the version already live in game does not change.";
 
-/**
- * A character page is captured as the rows it projects — an NPC page's character and placements, a
- * place page's Region or world point — and read there.
- */
 function projectedAsRows(resource: { kind: string; body: Record<string, unknown> }): boolean {
   return (
     resource.kind === CONTENT_KIND.FLOW_PAGE &&
@@ -55,13 +51,6 @@ export function publicationCatalog(
   };
 }
 
-/**
- * `product.unowned` for every preset skin the workspace does not hold (ADR-0125 §5) and every
- * gesture clip a pack it does not hold locks. The pack already leaves a locked clip
- * out; this tells the author why, before a Gesture falls silent in game. Skins are read from every
- * component and placement, as capture reads them — a character page's once, through the rows it
- * projects; clips from what ships.
- */
 export function unownedCatalogDiagnostics(
   candidate: PublishCaptureCandidate,
   locks: CatalogLocks,

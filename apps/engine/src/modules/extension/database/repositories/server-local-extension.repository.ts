@@ -12,7 +12,6 @@ import { ServerLocalExtension } from "engine/modules/extension/database/entities
 import { entryIdsOf } from "engine/modules/extension/domain/local-extension-entries.ts";
 import { ExtensionReleaseRepository } from "./extension-release.repository.ts";
 
-/** Extensions a server stopped reporting are kept, as `missing`, so Flow Check can still name them; at most this many. */
 const MAX_MISSING = 32;
 
 const inReservedNamespace = (id: string) => id.startsWith(`${LOCAL_EXTENSION_RESERVED_NAMESPACE}:`);
@@ -64,7 +63,6 @@ export class ServerLocalExtensionRepository extends TenantScopedRepository<Serve
     };
   }
 
-  /** The entries of the releases the server installs that a local extension of its report also names. */
   private async firstPartyEntryIds(manager: EntityManager, serverId: string, candidates: string[]) {
     const desired = await manager
       .getRepository(ServerExtensionDesired)
@@ -79,13 +77,6 @@ export class ServerLocalExtensionRepository extends TenantScopedRepository<Serve
     return new Set(found.flatMap((row) => row.entries.map((entry) => entry.id)));
   }
 
-  /**
-   * Replaces the server's whole set of local extensions in the caller's transaction, which holds the server's
-   * runtime lock. Refused as `reserved_id` whatever the server said: the `theatron:` namespace (first-party), an id
-   * that names a release the engine distributes (admission does not force the namespace) and an extension that
-   * declares an entry the server's first-party extensions already have. A later extension of the report that declares
-   * an entry an earlier one (by id) already has is `duplicate_id`; one entry id never has two owners.
-   */
   async replaceIn(manager: EntityManager, serverId: string, report: LocalExtensionSync) {
     const tenantId = this.tenantCtx.requireTenantId();
     const loaded = report.extensions

@@ -25,13 +25,16 @@ const setup = credentials.extend({
   workspace: z.string().trim().min(2).max(80),
 });
 
+function waitForTokenSecondBoundary(): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, 1000));
+}
+
 export async function recoverCommunityOwner(url: string, input: z.input<typeof credentials>): Promise<void> {
   const owner = credentials.parse(input);
   const db = await openCommunityDatabase(url);
   try {
     await assertCommunityHead(db);
-    // Access tokens issued before shutdown have second-resolution timestamps.
-    await new Promise((resolve) => setTimeout(resolve, 1000));
+    await waitForTokenSecondBoundary();
     await installationOn(db).recoverOwner(owner.email.toLowerCase(), await hashPassword(owner.password));
   } finally {
     await db.destroy();

@@ -43,7 +43,6 @@ export interface RecordedRuntimePublication {
   resourcePackBuildResult: "created" | "build_reuse" | "artifact_reuse" | null;
 }
 
-/** What a republication's `rebuild` found, on the recording transaction. */
 export type RepublicationRebuild =
   | { status: "rebound"; manifest: RuntimeSnapshotManifest; sourceHash: string }
   | { status: "current" }
@@ -80,14 +79,11 @@ export class RuntimePublicationRepository {
     exactTarget: AcquiredDeployment["exactTarget"];
     presentationInputHash: string;
     resourcePackBuildInput: ResourcePackBuildInput | null;
-    /** The tenant's `resource-pack.max-bytes`, stored on the build and part of its identity. */
     resourcePackMaxArtifactBytes: number | null;
     publicationScope?: PublicationScope;
     publicationState?: PublicationState;
-    /** The accepted head used to build a scoped successor, checked after the publication lock. */
     baselineAcquiredDeploymentId?: string | null;
     verifySourceHash: (manager: EntityManager) => Promise<string>;
-    /** The pack still builds what was reviewed: the server's target and the tenant's Gesture clips, read on `manager`. */
     verifyPresentationBinding: (manager: EntityManager) => Promise<boolean>;
   }): Promise<RecordedRuntimePublication> {
     const tenantId = this.tenantCtx.requireTenantId();
@@ -182,15 +178,6 @@ export class RuntimePublicationRepository {
     throw new Error("Publication transaction exhausted without a result.");
   }
 
-  /**
-   * A new publication restating the live one (`baseline`) with what `rebuild` re-binds, recorded by the platform
-   * (owner Q26): same pack and presentation, a new immutable snapshot and delivery; the baseline is never touched.
-   * Recorded only while the baseline is both the live and the latest accepted publication, checked under the server
-   * lock, so it never overtakes an operator's newer publication. `rebuild` runs on the recording transaction, after
-   * that lock: what it returns other than `rebound` is the outcome and nothing is recorded. It changes gameplay
-   * resources, so it is an `all` publication whatever the baseline's scope; the baseline's slices are kept (the pack
-   * slice still describes the live pack) and its `all` slice takes the new source hash. Idempotent by `idempotencyKey`.
-   */
   async recordRepublication(input: {
     serverId: string;
     baseline: AcquiredDeployment;
@@ -275,7 +262,6 @@ export class RuntimePublicationRepository {
     throw new Error("Republication transaction exhausted without a result.");
   }
 
-  /** The acceptance itself, shared by a reviewed publication and a republication: snapshot, pack, supersede, ledger row, delivery. */
   private async acquire(
     manager: EntityManager,
     tenantId: string,
@@ -343,11 +329,6 @@ export class RuntimePublicationRepository {
     };
   }
 
-  /**
-   * The live publication: the acquisition of the most recently applied delivery, with what a publication compares
-   * against it. The one SQL reading of "live" inside a recording transaction (`AcquiredDeploymentRepository.findActiveByServer`
-   * is the same ordering outside one).
-   */
   private async liveAcquisition(manager: EntityManager, tenantId: string, serverId: string) {
     const rows = await manager.query<
       Array<{
@@ -396,11 +377,6 @@ export class RuntimePublicationRepository {
     if (!server) throw new NotFoundException("Server not found");
   }
 
-  /**
-   * Freeze the complete mutable Composition while the reviewed Source Hash is rechecked. Legacy
-   * component/placement endpoints do not take the Server lock, so relying on that row alone would
-   * leave a narrow race for API clients outside the new Save Unit endpoint.
-   */
   private async lockAuthoringRows(manager: EntityManager, tenantId: string, serverId: string): Promise<void> {
     const compositions = await manager.query<Array<{ id: string }>>(
       `
@@ -446,10 +422,6 @@ export class RuntimePublicationRepository {
     await manager.query(`SELECT "key" FROM "preset_skins" FOR SHARE`);
   }
 
-  /**
-   * The preview CAS is checked once more under the server row lock that serialises acceptance.
-   * This closes the race where a delivery becomes active after preview but before this transaction.
-   */
   private async assertActiveBaseline(
     manager: EntityManager,
     tenantId: string,
@@ -486,11 +458,6 @@ export class RuntimePublicationRepository {
     }
   }
 
-  /**
-   * Scoped compilation happens before the transaction so it can reuse the accepted build. The
-   * server lock makes this final read the serialization point: a concurrent full/scoped winner
-   * is observed here instead of being silently overwritten by a stale successor.
-   */
   private async assertLatestAcceptedBaseline(
     manager: EntityManager,
     tenantId: string,
@@ -611,9 +578,7 @@ export class RuntimePublicationRepository {
           ...(existing.status === "superseded"
             ? { status: "pending" as const, completedAt: null }
             : existing.status === "failed" && existing.failureCode !== PLAN_SIZE_FAILURE
-              ? // A new publication of the same pack builds it again with fresh attempts: only a
-                // plan-size failure is a verdict on the bytes themselves.
-                {
+              ? {
                   status: "pending" as const,
                   attemptCount: 0,
                   failureCode: null,
@@ -622,8 +587,7 @@ export class RuntimePublicationRepository {
                   completedAt: null,
                 }
               : missingBedrockPack(existing)
-                ? // Its Java pack sealed without the Bedrock Pack (ADR-0152 §5): a new publication tries again.
-                  {
+                ? {
                     status: "pending" as const,
                     attemptCount: 0,
                     artifactId: null,
@@ -671,10 +635,6 @@ export class RuntimePublicationRepository {
     };
   }
 
-  /**
-   * A delivery waits on its pack, unless the pack failed for good (Sprint 148): then it is
-   * recorded failed, with the build's reason, and never requested.
-   */
   private deliveryStateFor(
     build: ResourcePackBuild | null | undefined,
   ): Pick<DeploymentDelivery, "status" | "lastError"> {
@@ -742,7 +702,6 @@ function isPostgresError(error: unknown, code: string): boolean {
   return error instanceof QueryFailedError && (error.driverError as { code?: string }).code === code;
 }
 
-/** A Bedrock build whose Java pack sealed without its Bedrock Pack: the next publication builds it again. */
 export function missingBedrockPack(build: ResourcePackBuild): boolean {
   return build.status === "succeeded" && build.buildInput.bedrock === true && build.bedrockArtifactId === null;
 }

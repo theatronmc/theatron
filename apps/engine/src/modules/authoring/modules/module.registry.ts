@@ -17,7 +17,6 @@ type RegionBehaviorPolicy = Pick<
   "repeatable" | "authoringAvailability" | "authoringReason" | "runtimeSupport"
 >;
 
-/** A module instance's refusal at a path, as a 422 carries it. */
 interface ModuleIssue {
   path: string;
   message: string;
@@ -29,7 +28,6 @@ type InstanceCheck =
   | { ok: false; refusal: "shell"; issues: ModuleIssue[] }
   | { ok: false; refusal: "unknown" | "config"; type: string; issues: ModuleIssue[] };
 
-/** What every instance holds on the way in, whatever its module: an id, a type, and a config. */
 const MODULE_SHELL = z.object({ id: z.string().min(1), type: z.string().min(1), config: z.unknown() }).loose();
 
 const UNAVAILABLE: Record<string, string> = {
@@ -79,24 +77,12 @@ function regionBehaviorPolicy(type: string): RegionBehaviorPolicy {
   };
 }
 
-/** The fields a module's `authoredSchema` names that its `schema` does not hold. */
 function authoredFieldsOutsideSchema(spec: ModuleSpec): string[] {
   if (!spec.authoredSchema) return [];
   const held = spec.schema instanceof z.ZodObject ? Object.keys(spec.schema.shape) : [];
   return Object.keys(spec.authoredSchema.shape).filter((field) => !held.includes(field));
 }
 
-/**
- * The modules the engine ships with — the "blocks" you drop onto a region in the flow editor.
- * Adding one starts with an entry in a category file; the availability policy below then keeps
- * it fail-closed until the authoring and runtime contract is certified. `population` is the
- * first module and keeps its own file as the documented example; the rest are grouped by category.
- *
- * NOTE ON EXECUTION: these are the AUTHORING blocks — their config schemas and validation. A
- * block only DOES something in game once the deploy path and the matching plugin capability
- * exist (ADR-0017). Registering a block here is deliberately decoupled from being able to run
- * it, so authors can compose worlds ahead of the capabilities that execute them.
- */
 const REGISTERED: ModuleSpec[] = [
   populationModule,
   ...creatureModules,
@@ -109,17 +95,6 @@ const REGISTERED: ModuleSpec[] = [
   ...worldModules,
 ];
 
-/**
- * THE MODULE REGISTRY — the mechanism behind "unlimited modules" (the n8n idea).
- *
- * It mirrors {@link ContentKindRegistry} exactly: a zod schema per module type, published as
- * JSON Schema so the web builds a config form for a module it has never heard of, plus
- * validation of an instance's config against its type. Nothing here branches on a specific
- * module — that is what keeps adding one a single file.
- *
- * The descriptor list is computed ONCE in the constructor (JSON Schema generation is
- * deterministic and served on every editor load) and handed out frozen.
- */
 @Injectable()
 export class ModuleRegistry {
   private readonly specs = new Map<string, ModuleSpec>();
@@ -151,7 +126,6 @@ export class ModuleRegistry {
     }));
   }
 
-  /** Every registered module, as the web palette consumes it. Frozen — one computation. */
   describe(): ModuleDescriptor[] {
     return this.descriptors;
   }
@@ -175,12 +149,6 @@ export class ModuleRegistry {
     return new BadRequestException(`Unknown module "${type}". Known modules: ${[...this.specs.keys()].join(", ")}.`);
   }
 
-  /**
-   * Validate one raw module instance and return the STORED shape: config parsed (defaults
-   * applied, unknown keys stripped) and the schema version stamped. An `id` and `type` are
-   * required on the way in; the config is the module's own gate. A failure is a 422 whose
-   * issue paths are prefixed `config.` so the generated form can point at the wrong field.
-   */
   validateInstance(raw: unknown, index: number): ModuleInstance {
     const check = this.checkInstance(raw, index);
     if (check.ok) return check.instance;
@@ -201,7 +169,6 @@ export class ModuleRegistry {
     }
   }
 
-  /** One raw instance checked: its stored shape, or what refuses it — its shell, its module, or its config. */
   private checkInstance(raw: unknown, index: number): InstanceCheck {
     const shell = MODULE_SHELL.safeParse(raw);
     if (!shell.success)
@@ -252,11 +219,6 @@ export class ModuleRegistry {
     };
   }
 
-  /**
-   * Validate a whole `modules` array from a definition body. Returns the stored instances, or
-   * `[]` when absent. Kept kind-agnostic on purpose: ANY content kind whose body carries a
-   * `modules` array gets module validation for free, so the region is not a special case.
-   */
   validateAll(modules: unknown): ModuleInstance[] {
     if (modules === undefined || modules === null) return [];
     if (!Array.isArray(modules)) {
@@ -271,11 +233,6 @@ export class ModuleRegistry {
     return validated;
   }
 
-  /**
-   * `validateAll` of a list without throwing: the stored instances, or every refusal by path — an
-   * unknown module named on its `type` — for callers that report them as diagnostics (Sprint 155b's
-   * place pages).
-   */
   safeValidateAll(
     modules: readonly unknown[],
   ): { ok: true; modules: ModuleInstance[] } | { ok: false; issues: ModuleIssue[] } {
@@ -294,7 +251,6 @@ export class ModuleRegistry {
       : { ok: true, modules: validated };
   }
 
-  /** The first module an owner carries more than once, though it may carry it once. */
   private repeatedType(instances: readonly ModuleInstance[]): ModuleDescriptor | undefined {
     const counts = new Map<string, number>();
     for (const module of instances) counts.set(module.type, (counts.get(module.type) ?? 0) + 1);

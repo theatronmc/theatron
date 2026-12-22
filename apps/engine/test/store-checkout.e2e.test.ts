@@ -23,7 +23,6 @@ test("an administrator's Buy opens a session with the credential and gets only t
     });
     expect(JSON.stringify(opened.body)).not.toContain(token);
     expect(store.session().request).toEqual(buy);
-    // The store hears the credential from the engine, never a cookie or the workspace header.
     const [call] = checkoutCalls(store);
     expect(call).toMatchObject({
       method: "POST",
@@ -88,7 +87,6 @@ test("the session's order passes through as the store reports it, and paid only 
       total: null,
       waiverVersion: null,
     });
-    // What the engine does not know is not passed on.
     expect(pending.body).not.toHaveProperty("payoutReference");
 
     store.settle("paid");

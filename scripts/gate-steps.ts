@@ -1,8 +1,5 @@
-// What the gate runs, in order. `scripts/checks/test-wiring.ts` reads the test steps to find the suites.
-
 export interface Step {
   name: string;
-  /** Each command runs in order inside `cwd`; the step fails when one does. */
   commands: string[][];
   cwd?: string;
 }

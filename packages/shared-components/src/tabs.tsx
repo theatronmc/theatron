@@ -6,10 +6,6 @@ import * as TabsPrimitive from "@radix-ui/react-tabs";
 import { NumberSubtle, useSlidingIndicator } from "./motion";
 import { cn } from "./utils";
 
-/**
- * Segmented lists use a recessed pill track and an accent fill for the active tab.
- * Underline lists use a sliding accent bar for their selected tab.
- */
 type TabsVariant = "segmented" | "underline";
 type TabsSize = "default" | "sm";
 
@@ -18,7 +14,6 @@ const TabsStyleContext = React.createContext<{
   size: TabsSize;
 }>({ variant: "segmented", size: "default" });
 
-/** The track classes, exported so the options-driven `SegmentedControl` wears the same skin. */
 export function segmentedTrackClass(size: TabsSize = "default") {
   return cn(
     "bg-surface-raised text-muted-foreground inline-flex w-fit items-center justify-center rounded-full",
@@ -26,7 +21,6 @@ export function segmentedTrackClass(size: TabsSize = "default") {
   );
 }
 
-/** Shared pill geometry and selection treatment. */
 export function segmentedItemClass(size: TabsSize = "default") {
   return cn(
     "relative inline-flex flex-1 items-center justify-center gap-1.5 rounded-full font-medium whitespace-nowrap",
@@ -49,7 +43,6 @@ function underlineTriggerClass() {
   );
 }
 
-/** The count chip beside a label; a number changes digit by digit. Shared with `SegmentedControl`. */
 export function SegmentCount({ children }: { children: React.ReactNode }) {
   return (
     <span
@@ -125,9 +118,7 @@ function TabsTrigger({
   children,
   ...props
 }: React.ComponentProps<typeof TabsPrimitive.Trigger> & {
-  /** A leading glyph. */
   icon?: React.ReactNode;
-  /** A number (or short text) shown as a chip after the label. */
   count?: React.ReactNode;
 }) {
   const { variant, size } = React.useContext(TabsStyleContext);

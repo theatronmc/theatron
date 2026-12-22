@@ -1,24 +1,16 @@
 import type { AuthoringResourceDiagnostic } from "@apeyron-engineering/shared-types";
 
-/** A key a page claims among capture's rows: `token` names it in its namespace, `held` when a stored row holds it. */
 export interface PageKeyClaim {
   token: string;
   key: string;
   held: boolean;
 }
 
-/** How a kind of page reports a clash: a key a stored row holds, and a key another page claims too. */
 export interface PageClashes {
   conflict: { code: string; message: (key: string) => string };
   duplicate: { code: string; message: (key: string) => string };
 }
 
-/**
- * The one admission rule of the pages capture projects into rows — NPC pages (Sprint 154b) and place
- * pages (Sprint 155b) — shared by capture, the save's integrity check and the readers: a page any of
- * whose claims a stored row holds, or another page claims too, is left out whole, each clash
- * reported on it once per key; the other pages are untouched.
- */
 export function admitPages<T extends { page: { pageId: string }; claims: readonly PageKeyClaim[] }>(
   candidates: readonly T[],
   clashes: PageClashes,

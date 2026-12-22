@@ -1,6 +1,5 @@
 import { PRESENTATION_KEY_PATTERN } from "./item-presentation";
 import { PLUGIN_EXACT_TARGET_NAMES } from "./plugin-targets";
-/** JSON Schema documents exported for workers and non-TypeScript contract consumers. */
 export const RUNTIME_CONTENT_ITEM_SCHEMA = {
   $schema: "https://json-schema.org/draft/2020-12/schema",
   $id: "https://theatronmc.com/schemas/resource-pack/v1/content-item.json",

@@ -24,7 +24,6 @@ export class ServerLocalExtension {
   @Column({ type: "jsonb", default: () => "'{}'::jsonb" }) details: {
     providerIssues?: ExtensionProviderIssue[];
     skippedGraphs?: string[];
-    /** The entries a row last named, kept once its manifest is gone so Flow Check can still name the extension. */
     entryIds?: string[];
   };
   @Column({ type: "timestamptz", name: "reported_at" }) reportedAt: Date;

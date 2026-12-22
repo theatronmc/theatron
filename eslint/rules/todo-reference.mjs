@@ -1,5 +1,3 @@
-// A TODO must name its issue: TODO(theatronmc/theatron#<number>).
-// FIXME and XXX are refused: file an issue and reference it from a TODO instead.
 const MARKER = /\b(TODO|FIXME|XXX)\b(\(theatronmc\/theatron#\d+\))?/g;
 
 /** @type {import("eslint").Rule.RuleModule} */

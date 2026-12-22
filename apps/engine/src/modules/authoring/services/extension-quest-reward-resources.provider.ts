@@ -17,7 +17,6 @@ function rewardSummary(action: { nodeType: string; config: Record<string, unknow
   return `${action.config.amount ?? 0} XP ${action.config.mode ?? "points"}`;
 }
 
-/** Named selections over authored rewards. No parallel reward definitions or editable receipt payloads. */
 @Injectable()
 export class ExtensionQuestRewardResourcesProvider implements OnModuleInit, OnModuleDestroy {
   private unregister?: () => void;

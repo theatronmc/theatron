@@ -14,7 +14,6 @@ function intersectFrames(inherited: Frame[]): Frame {
   return frame;
 }
 
-/** Merges are separate invocations, so only guarantees shared by every incoming path survive. */
 export function validateGraphContext(model: GraphModel, fail: GraphFailure): void {
   const { nodes, entries, execution, data, order } = model;
   const frames = new Map<string, Frame>(),
@@ -33,7 +32,7 @@ export function validateGraphContext(model: GraphModel, fail: GraphFailure): voi
     const values = new Map(frame.values);
     const configuration = nodes.get(id)!.configuration as Record<string, unknown>;
     for (const port of entry.ports.filter((port) => port.literalField !== undefined)) {
-      values.delete(port.context!); // Bound inputs are explicit sources, never inherited fallbacks.
+      values.delete(port.context!);
       const literal = Object.hasOwn(configuration, port.literalField!);
       const connected = data.some((edge) => edge.to.node === id && edge.to.port === port.id);
       if (literal === connected)

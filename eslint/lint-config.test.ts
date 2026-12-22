@@ -1,5 +1,3 @@
-// The lint config is code, so its rules are tested like code: one refused and one allowed case
-// per rule, linted through the same config `bun run lint` uses.
 import { afterAll, describe, expect, test } from "bun:test";
 import { Glob } from "bun";
 import { readFileSync } from "node:fs";
@@ -12,8 +10,6 @@ import { studioGraph } from "./studio.mjs";
 const ROOT = path.resolve(import.meta.dir, "..");
 const eslint = new ESLint({ cwd: ROOT });
 
-/** First real file of an area. Typed linting needs a file the lint tsconfig includes; the text
- * under test replaces its content. */
 function areaFile(pattern: string): string {
   const [first] = [...new Glob(pattern).scanSync({ cwd: ROOT })].sort();
   if (first === undefined) throw new Error(`No file matches ${pattern}`);
@@ -50,9 +46,6 @@ async function ruleIds(code: string, filePath = AREAS.engine) {
   return (await lint(code, filePath)).map((message) => message.ruleId);
 }
 
-// The Studio structure rules read file locations, so their cases name files that do not exist.
-// They run against a Studio under another root: the block depends on the root only, and another
-// assembly of the Studio reuses it.
 const STRUCTURE_ROOT = "assembled-studio/src";
 const structureEslint = new ESLint({
   cwd: ROOT,
@@ -64,7 +57,6 @@ const structureEslint = new ESLint({
   ],
 });
 
-/** The messages of one structure rule for `code` placed at `file`, a path under the Studio root. */
 async function structure(rule: string, file: string, code = "export const a = 1;\n") {
   const filePath = path.join(ROOT, STRUCTURE_ROOT, file);
   const [result] = await structureEslint.lintText(code, { filePath });
@@ -181,9 +173,6 @@ describe("unused disable directives", () => {
 });
 
 describe("no-cycle", () => {
-  // `verify.ts` imports `canonical.ts` at runtime, so a runtime import back from `canonical.ts`
-  // closes a cycle. The cycle is detected through the files on disk; the text under test stands
-  // in for `canonical.ts`.
   const canonical = path.join(ROOT, "packages/store-contract/src/canonical.ts");
   test("refuses a value import that closes a cycle", async () => {
     const code = 'import { manifestDigest } from "./verify.ts";\nexport const digest = manifestDigest;\n';
@@ -283,8 +272,6 @@ describe("Engine: public entry", () => {
 
 describe("engine: a public entry exports no repository", () => {
   const rule = "theatron/engine-public-entry-no-repository";
-  // Typed linting keeps the last text it was given for a file. The entries stand in for other texts
-  // here, and the cases that import through them need the real files back.
   afterAll(async () => {
     for (const entry of [AREAS.identityEntry, AREAS.tenancyEntry]) {
       await lint(readFileSync(entry, "utf8"), entry);
@@ -568,7 +555,6 @@ describe("engine: layer order", () => {
 });
 
 describe("engine: every source folder has a layer", () => {
-  // The cases name folders that do not exist, so they run without type information.
   const layers = new ESLint({
     cwd: ROOT,
     overrideConfigFile: true,
@@ -591,7 +577,6 @@ describe("engine: every source folder has a layer", () => {
     expect(await unknown(code, "apps/engine/src/extras/helper.ts", "boundaries/no-unknown-files")).toHaveLength(1);
   });
   test("refuses an import of a file in a folder that is not in the layer order", async () => {
-    // The same config with `core` left out of the elements, as if its folder had no layer.
     const config = engineLayers();
     const elements = config.settings["boundaries/elements"].filter((element) => element.type !== "core");
     const without = new ESLint({
@@ -620,8 +605,6 @@ describe("engine: every source folder has a layer", () => {
 });
 
 describe("Studio: no-cycle", () => {
-  // `population-page-hooks.ts` imports `get-npc-page-summaries.ts` through the `@/` alias, so a
-  // runtime import back from it closes a cycle. The text under test stands in for the api file.
   const api = AREAS.studioWorld;
   test("refuses a value import through the alias that closes a cycle", async () => {
     const code =
@@ -878,8 +861,6 @@ describe("Studio: queries stay out of views", () => {
   });
 });
 
-// The framework rule sets run on views (`.tsx`), so their cases use a view file; the text under
-// test replaces its content.
 const VIEW = path.join(ROOT, "apps/community-panel/studio/src/features/servers/components/server-connect-gate.tsx");
 
 describe("Studio: react-hooks", () => {

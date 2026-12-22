@@ -45,25 +45,13 @@ import {
 } from "engine/modules/core/events/plugin-release.events.ts";
 import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
-/** What a server's pack build is bound to: its lane, its module plan and the Bedrock Pack it needs. */
 export interface ResourcePackPlan {
   exactTarget: ResourcePackExactTarget;
   modulePlanHash: string;
   contributions: PluginModulePackContribution[];
-  /** The plan carries Bedrock Support: the build also produces a Bedrock Pack (ADR-0152). */
   bedrock: boolean;
 }
 
-/**
- * The plugin release catalog's read/write logic (ADR-0038, sprint 19).
- *
- * The catalog is platform-global, so nothing here scopes to a tenant. The ONE tenant-scoped
- * hop is `resolveServerPluginState`, which reads the caller's own `servers` row through the
- * tenant-scoped `ServerRepository` (a foreign id resolves to `null` → the controller 404s).
- *
- * SemVer ordering lives here, not in SQL: `ORDER BY version` sorts `0.3.10` before `0.3.9`.
- * The repository returns SQL-filtered candidates and this service sorts them with `semver`.
- */
 @Injectable()
 export class PluginReleaseService {
   private static readonly MAX_CERTIFICATION_MANIFEST_BYTES = 1024 * 1024;
@@ -77,14 +65,6 @@ export class PluginReleaseService {
     private readonly bedrockPlans: BedrockPlanService,
   ) {}
 
-  /**
-   * The CI publish seam. Idempotent upsert on `(version, channel)`:
-   *  - a first publish inserts;
-   *  - re-publishing the SAME `(version, channel)` with the SAME complete payload is a true no-op
-   *    apart from reactivating identical withdrawn targets; target artifacts and metadata are immutable;
-   *  - changing any immutable field is a `409` — a published artifact set cannot be silently
-   *    swapped or partially rewritten (ADR-0014, ADR-0019).
-   */
   async publish(input: PublishPluginReleaseInput): Promise<PluginReleaseSummary> {
     this.validatePackContributions(input.targets);
     if (input.maxProtocol < input.minProtocol) {
@@ -156,12 +136,6 @@ export class PluginReleaseService {
     return this.toSummary(saved);
   }
 
-  /**
-   * Announce a live release so GATEWAY can push `plugin.update` to the eligible connected
-   * servers (ADR-0039). Fire-and-forget, not awaited: a publish must not block on delivery, and
-   * a server the push misses still catches the build on its next `link.ready`. The listener owns
-   * the per-server targeting (MC + protocol + semver-newer) — this only states the fact.
-   */
   private emitPublished(row: PluginRelease): void {
     this.events.emit(PLUGIN_RELEASE_PUBLISHED, {
       version: row.version,
@@ -172,10 +146,6 @@ export class PluginReleaseService {
     } satisfies PluginReleasePublishedEvent);
   }
 
-  /**
-   * Withdraw a release: drops it from resolution and customer listings, leaves the S3 object
-   * in place (in-flight downloads survive), burns the version number. Not a delete.
-   */
   async withdrawTarget(id: string): Promise<PluginReleaseSummary> {
     const target = await this.releases.findTargetById(id);
     if (!target) throw new NotFoundException("Plugin release target not found");
@@ -187,21 +157,13 @@ export class PluginReleaseService {
     return this.toSummary(release);
   }
 
-  /** The operator listing — includes withdrawn targets and prereleases, newest-first, paged. */
   async listAll(limit: number, offset: number): Promise<PagedResult<PluginReleaseSummary>> {
     const [rows, total] = await this.releases.findAllPaged(limit, offset);
     return { data: rows.map((r) => this.toSummary(r)), total, limit, offset };
   }
 
-  /**
-   * The flat build catalog (the desktop launcher's source): every LIVE build across all channels, newest-first by SemVer, each with
-   * its public jar url + digest. `[]` on an empty catalog. A user grabs the plugin here before ever
-   * creating a server, so it is the download surface — hence the urls the summary omits.
-   */
   async listDownloads(): Promise<PluginReleaseDownload[]> {
     const rows = await this.releases.findLiveTargets();
-    // Newest-first, prerelease below its release (rcompare), across channels — the channel badge on
-    // the page distinguishes them; the ordering answer to "which is newest" is version, not channel.
     const sorted = [...rows].sort((a, b) => {
       const versionOrder = semver.rcompare(a.release.version, b.release.version);
       return versionOrder || a.minecraftVersion.localeCompare(b.minecraftVersion);
@@ -218,10 +180,6 @@ export class PluginReleaseService {
     }));
   }
 
-  /**
-   * The fleet download page's version table: every version with a LIVE build, newest SemVer first
-   * across channels (the page shows a channel badge). The repository filters, orders and pages.
-   */
   async listVersions({
     search,
     channel,
@@ -233,13 +191,11 @@ export class PluginReleaseService {
     return { data: releases.map((release) => this.toVersionDownload(release)), total, limit, offset };
   }
 
-  /** The download page's hero: the newest `release`-channel version, never a beta or alpha. */
   async latestDownload(): Promise<LatestPluginRelease> {
     const { releases } = await this.releases.liveVersionPage({ channel: "release", limit: 1, offset: 0 });
     return { newest: releases[0] ? this.toVersionDownload(releases[0]) : null };
   }
 
-  /** A version with its live builds, newest Minecraft first — the picker's default is the first. */
   private toVersionDownload(release: PluginRelease): PluginVersionDownload {
     return {
       version: release.version,
@@ -255,7 +211,6 @@ export class PluginReleaseService {
     };
   }
 
-  /** One build's public download — shared by the flat catalog and the version table. */
   private toTargetDownload(target: PluginReleaseTarget): PluginTargetDownload {
     const paperBuild = Number(target.paperBuild);
     return {
@@ -271,11 +226,6 @@ export class PluginReleaseService {
     };
   }
 
-  /**
-   * The create-server select's data source: the distinct MC versions supported by LIVE
-   * `release`-channel builds, newest-MC-first. `[]` on an empty catalog (the web select then
-   * degrades to hidden/optional rather than blocking creation).
-   */
   async listReleaseMinecraftVersions(): Promise<string[]> {
     const versions = await this.releases.findReleaseMinecraftVersions();
     return this.sortMinecraftVersionsDesc(versions);
@@ -293,11 +243,6 @@ export class PluginReleaseService {
     };
   }
 
-  /**
-   * The newest SemVer-compatible build for a given MC version + channel + protocol, or `null`
-   * when nothing matches (an unsupported MC version is `null`, not an error — no existence
-   * oracle). Used by the per-server state below and, in sprint 20, by link resolution.
-   */
   async resolveLatestCompatible(params: {
     minecraftVersion: string;
     channel: ReleaseChannel;
@@ -307,13 +252,6 @@ export class PluginReleaseService {
     return top ? this.toResolved(top) : null;
   }
 
-  /**
-   * The per-server read model. Resolves the `release` channel against
-   * `reported ?? declared` — so a server that has never linked still resolves against the
-   * version the operator chose at create time. Populates `latestDownload` for the license
-   * dialog's button. Throws `NotFound` on an unknown / cross-tenant id (the repository read
-   * is tenant-scoped, so a foreign id is `null` here → 404, never 403).
-   */
   async resolveServerPluginState(serverId: string): Promise<ServerPluginState> {
     const server = await this.servers.findById(serverId);
     if (!server) throw new NotFoundException("Server not found");
@@ -364,8 +302,6 @@ export class PluginReleaseService {
     };
   }
 
-  // ---- internals ------------------------------------------------------------
-
   private async resolveTopTarget(params: {
     minecraftVersion: string;
     channel: ReleaseChannel;
@@ -373,15 +309,11 @@ export class PluginReleaseService {
   }): Promise<PluginReleaseTarget | null> {
     const candidates = await this.releases.findCompatibleCandidates(params);
     if (candidates.length === 0) return null;
-    // Newest first. `semver.rcompare` treats a prerelease (`0.2.0-beta.1`) as lower than its
-    // release (`0.2.0`), which is exactly the ordering we want within a channel.
     const sorted = [...candidates].sort((a, b) => semver.rcompare(a.release.version, b.release.version));
     return sorted[0] ?? null;
   }
 
   private sortMinecraftVersionsDesc(versions: string[]): string[] {
-    // MC versions are `major.minor.patch`-ish and SemVer-coercible; `semver.coerce` turns
-    // `1.21` into `1.21.0` so the sort is stable across two- and three-part versions.
     return [...versions].sort((a, b) => {
       const ca = semver.coerce(a);
       const cb = semver.coerce(b);
@@ -390,16 +322,6 @@ export class PluginReleaseService {
     });
   }
 
-  /**
-   * The additive `link.ready` payload for a server (sprint 20, ADR-0039) — and the identical
-   * payload the publish push carries. Resolves the newest compatible build in the installed
-   * kernel's channel (`alpha`, `beta`, or stable `release`) for the server's Minecraft version +
-   * protocol, then describes it: `pluginUpdate.available` is the
-   * semver comparison against the installed version, and `dependencies` are the pins for this
-   * MC. Returns `{}` (both fields omitted) when nothing resolves — an unsupported MC version, so
-   * the plugin stays silent. Never throws for a missing installed version — `available` simply
-   * reads `false`.
-   */
   async resolveLinkPayload(params: {
     minecraftVersion: string | null | undefined;
     installedPluginVersion: string | null | undefined;
@@ -407,10 +329,6 @@ export class PluginReleaseService {
     protocol: number;
     requiredCapabilities?: string[];
     requiredExtensionContracts?: ExtensionContractPin[];
-    /**
-     * The server's Bedrock input (ADR-0147 §3). Every caller that resolves a plan for a real server
-     * passes it: two paths disagreeing on it would disagree on the plan hash.
-     */
     bedrock?: BedrockServerInput;
   }): Promise<PluginUpdateNotice> {
     const mc = params.minecraftVersion;
@@ -465,11 +383,6 @@ export class PluginReleaseService {
     };
   }
 
-  /**
-   * A manually installed prerelease follows its own catalog channel on reconnect, so an alpha
-   * kernel can provision the alpha module/provider set without exposing it to stable servers.
-   * Unknown or malformed versions fail closed onto the release channel.
-   */
   private releaseChannelOf(version: string | null | undefined): ReleaseChannel {
     if (!version || semver.valid(version) === null) return "release";
     const label = semver.prerelease(version)?.[0];
@@ -543,11 +456,6 @@ export class PluginReleaseService {
     };
   }
 
-  /**
-   * Local-checkout equivalent of the catalog plan. Caller must first authorize the live
-   * loopback session; this method only binds its reported target and requirements into the
-   * resource-pack input identity. No release row, certification or object-store mutation exists.
-   */
   async resolveLocalResourcePackPlan(
     serverId: string,
     requiredCapabilities: string[],
@@ -590,17 +498,6 @@ export class PluginReleaseService {
     };
   }
 
-  /**
-   * Local-checkout equivalent of {@link resolveLinkPayload}, for an authorized local development
-   * session only. The checkout supplies the kernel and modules, so the notice carries nothing but
-   * the checkout's provider pins. A version the checkout pins nothing for gets no pins at all, as
-   * the catalog answers an unsupported version: an empty list would retire every provider.
-   *
-   * With Bedrock Support on and a Set for the session's lane, the Set joins the pins exactly as it
-   * joins a catalog plan (ADR-0147 §3), and the notice carries a module-less ready plan whose
-   * `bedrock` section the kernel hands to the checkout's `bedrock` module. Without that, the notice
-   * is unchanged: pins only, no plan.
-   */
   async resolveLocalLinkPayload(params: {
     minecraftVersion: string | null | undefined;
     installedTarget?: string | null;
@@ -817,7 +714,6 @@ export class PluginReleaseService {
     };
   }
 
-  /** The catalog accepts only evidence bytes already present on the private mirror. */
   private async verifyCertificationManifest(
     input: PublishPluginReleaseInput,
     target: PublishPluginReleaseInput["targets"][number],

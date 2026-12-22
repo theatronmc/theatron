@@ -38,7 +38,6 @@ export function allocatedNodeConfig(
   return config;
 }
 
-/** Read/remap declared reference fields without touching labels, literals or other configuration. */
 export function remapNodeConfigReferences(
   type: string,
   input: Record<string, unknown>,
@@ -49,7 +48,6 @@ export function remapNodeConfigReferences(
     const value = configPathValue(config, reference.path);
     if (typeof value === "string") setPath(config, reference.path, resolve(value, reference));
     else if (Array.isArray(value) && reference.kind === "node") {
-      // Reference inputs can contain a list of node identities. Preserve invalid values for grammar diagnostics.
       let parent = config;
       const fields = reference.path.split(".");
       for (const field of fields.slice(0, -1)) parent = parent[field] as Record<string, unknown>;

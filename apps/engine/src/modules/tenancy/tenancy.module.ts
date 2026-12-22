@@ -18,12 +18,6 @@ import { TenantMemberships } from "./ports/tenant-memberships.ts";
 import { TenantProvisioner } from "./ports/tenant-provisioner.ts";
 import { TenantSupportWriteGuard } from "./guards/tenant-support-write.guard.ts";
 
-/**
- * Multi-tenant support. @Global so `TenantContextService` — the single source of the
- * current scope — is injectable anywhere without re-importing this module.
- *
- * Principal and tenant resolution share one chain so module ordering cannot invert them.
- */
 @Global()
 @Module({
   imports: [TypeOrmModule.forFeature([Tenant, TenantMembership]), IdentityModule],
@@ -49,9 +43,6 @@ import { TenantSupportWriteGuard } from "./guards/tenant-support-write.guard.ts"
     TenantMemberships,
     TenantMembershipService,
     TenantGuard,
-    // Moved here from CORE so AUTHORING can gate its writes with the SAME guard rather than
-    // a second copy — AUTHORING may not import CORE, by design. @Global, so any module's
-    // `@UseGuards(TenantAdminGuard)` resolves it.
     TenantAdminGuard,
     TenantSupportWriteGuard,
     TenantService,

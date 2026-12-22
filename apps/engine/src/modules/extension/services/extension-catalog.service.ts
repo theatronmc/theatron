@@ -24,13 +24,11 @@ export class ExtensionCatalogService {
     private readonly s3: S3Service,
   ) {}
 
-  /** The release pipeline's door (ADR-0114): repository-built packages only. */
   async admitFirstParty(req: Request) {
     const upload = await readExtensionUpload(req);
     return this.admit({ bytes: upload.bytes, ...upload.metadata });
   }
 
-  /** The one admission path: inspect, check the publisher, store the bytes, record the row. */
   async admit(upload: Admission) {
     const { manifest, release, runtimeAbi } = await inspectExtensionArtifact(upload.bytes, upload.release);
     if (release.provenance.publisher !== FIRST_PARTY_PUBLISHER)
@@ -38,10 +36,6 @@ export class ExtensionCatalogService {
     return this.summary(await this.record(await this.store(upload, manifest, release, runtimeAbi)));
   }
 
-  /**
-   * Records an inspected release. The same bytes under an admitted version answer the row already
-   * there; different bytes under it are refused, so a changed package must bump its version.
-   */
   record(release: AdmittedRelease): Promise<ExtensionRelease> {
     return this.releases.admitFirstParty(release);
   }
@@ -53,8 +47,6 @@ export class ExtensionCatalogService {
     } catch {
       throw new ServiceUnavailableException("Private extension artifact storage is unavailable");
     }
-    // A rejected transaction may leave an inert content-addressed object. Never delete it
-    // here: a concurrent admitted release may reference the same digest.
     return {
       extensionId: manifest.id,
       version: manifest.version,

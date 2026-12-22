@@ -3,11 +3,6 @@ import type { EntityManager } from "typeorm";
 import { Server } from "engine/modules/core";
 import { ServerComposition } from "engine/modules/authoring/database/entities/server-composition.entity.ts";
 
-/**
- * The fence every atomic authoring mutation takes first — the save unit and chapter install alike:
- * the tenant's Server, then its Composition, both FOR UPDATE, in that order, so two writers to one
- * composition serialize and never deadlock on each other.
- */
 export async function lockAuthoringComposition(
   manager: EntityManager,
   tenantId: string,

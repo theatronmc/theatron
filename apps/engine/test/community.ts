@@ -1,5 +1,3 @@
-// Set COMMUNITY_TEST_SERVER to a loopback Postgres URL with CREATEDB.
-// From apps/engine run bun --no-env-file test --timeout 60000 ./test
 import "reflect-metadata";
 import { SQL } from "bun";
 import { generateKeyPairSync, randomBytes } from "node:crypto";

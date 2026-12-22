@@ -24,7 +24,6 @@ test("a bought item installs once, verified, as an official copy with a receipt;
   withStore(async (app, store, objects) => {
     const admin = await linked(app, store);
     const sword = stubItem("sword");
-    // Bought twice: on its own and in a bundle. One copy.
     const alone = store.delivery.sell(sword);
     const bundleId = crypto.randomUUID();
     store.delivery.sell(sword, { bundleId });
@@ -44,7 +43,6 @@ test("a bought item installs once, verified, as an official copy with a receipt;
     const [tenant] = await db(app).query("SELECT id FROM tenants");
     const art = sword.files[1];
     expect(objects.get(`tenants/${tenant.id}/assets/${art.sha256}`)).toEqual(art.bytes);
-    // Staging is cleared once the copy is made.
     expect([...objects.keys()].filter((key) => key.startsWith("store-installs/"))).toEqual([]);
     const [receipt] = await receipts(app);
     const [manifest] = store.delivery.served;
@@ -84,7 +82,6 @@ test("a bought item installs once, verified, as an official copy with a receipt;
         },
       ],
     });
-    // The credential went to the store only, never back to Studio.
     expect(JSON.stringify(again.body)).not.toContain(store.latest().token!);
   }));
 
@@ -129,7 +126,6 @@ test("a delivery that fails any check installs nothing and records why; a good d
       expect(await copies(app)).toEqual([]);
       expect([...objects.keys()]).toEqual([]);
     }
-    // An item whose document is not a valid definition is refused too.
     store.delivery.tamper = {};
     store.delivery.entitlements.length = 0;
     const broken = stubItem("broken", {
@@ -145,7 +141,6 @@ test("a delivery that fails any check installs nothing and records why; a good d
       cases.length + 1,
     );
 
-    // The store fixed: the same version installs, and its receipt replaces the failure.
     store.delivery.entitlements.length = 0;
     const fixed = stubItem("blade");
     store.delivery.sell(fixed);
@@ -181,14 +176,12 @@ test("a refunded purchase, or one the store does not serve this workspace, insta
     const admin = await linked(app, store);
     const refunded = stubItem("shield");
     store.delivery.refund(store.delivery.sell(refunded).id);
-    // Listed, but the store answers it as another workspace's.
     const foreign = stubItem("helmet");
     store.delivery.foreign.add(store.delivery.sell(foreign).id);
     const { body } = await admin("POST", "/installs");
     expect(body!.outcomes).toEqual([
       { productId: foreign.productId, version: 1, state: "failed", failure: "not-found" },
     ]);
-    // The refunded one is not offered at all.
     expect(body!.library.products.map((product: { productId: string }) => product.productId)).toEqual([
       foreign.productId,
     ]);
@@ -215,7 +208,6 @@ test("only an administrator of a linked workspace installs, into that workspace 
       await data.query("SELECT DISTINCT tenant_id FROM content_definitions WHERE origin_source_ref IS NOT NULL"),
     ).toEqual([{ tenant_id: first }]);
     expect(await data.query("SELECT DISTINCT tenant_id FROM store_installs")).toEqual([{ tenant_id: first }]);
-    // The other workspace is not linked: it owns nothing and sees nothing installed.
     expect((await elsewhere("GET", "/installs")).body).toEqual({ reachable: false, link: "unlinked", products: [] });
 
     const [{ id }] = await data.query(
@@ -237,7 +229,6 @@ test("two installs of one product at once (another engine process) make one copy
     const admin = await linked(app, store);
     const sword = stubItem("sword");
     store.delivery.sell(sword);
-    // Past this process's own dedupe, as two engine processes would be: only the database lock stands.
     const service = app.get(StoreInstallService);
     const syncOnce = (service as unknown as { syncOnce(tenantId: string): Promise<unknown> }).syncOnce.bind(service);
     const sync = spyOn(service, "sync").mockImplementation((tenantId) => syncOnce(tenantId) as never);
@@ -283,7 +274,6 @@ test("an install another process finished while this one downloaded keeps that r
     const [tenant] = await db(app).query("SELECT id FROM tenants ORDER BY created_at LIMIT 1");
     const theirs = { digest: "e".repeat(64), definition: crypto.randomUUID() };
     const locked = spyOn(repository, "withInstallLock").mockImplementation(async (productId, work) => {
-      // The other process commits its receipt just before this one takes the lock.
       await db(app).query(
         `INSERT INTO store_installs (tenant_id, product_id, version, state, entitlement_id, order_id, manifest_digest, content_definition_id)
          VALUES ($1, $2, 1, 'installed', 'other', $3, $4, $5)`,

@@ -5,7 +5,6 @@ import { ExtensionResourceRegistry } from "engine/modules/core";
 import { SpatialExtensionResourceRepository } from "engine/modules/authoring/database/repositories/spatial-extension-resource.repository.ts";
 import { worldPointKind } from "engine/modules/authoring/schemas/kinds/world-point.kind.ts";
 
-/** The World module uses the same point keys for teleportation, membership and map markers. */
 @Injectable()
 export class ExtensionWorldPointResourcesProvider implements OnModuleInit, OnModuleDestroy {
   private unregister?: () => void;

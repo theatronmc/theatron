@@ -8,12 +8,6 @@ import type { TenantRole } from "engine/modules/tenancy/database/enums/tenant-ro
 import { Role } from "engine/modules/identity";
 import { TenantRole as TenantRoleValue } from "engine/modules/tenancy/database/enums/tenant-role.enum.ts";
 
-/**
- * Resolve the tenant after PrincipalMiddleware authenticates the request.
- * For members, X-Tenant-Id can only select an active membership. Read it on
- * every request so revocation takes effect immediately. Platform operators
- * may select a tenant explicitly or work across tenants without a selector.
- */
 @Injectable()
 export class TenantMiddleware implements NestMiddleware {
   constructor(
@@ -52,8 +46,6 @@ export class TenantMiddleware implements NestMiddleware {
         tenantRole = TenantRoleValue.OWNER;
         authority = TenantAuthority.SUPPORT;
       } else if (principal && platformOwner) {
-        // Platform operator: the header is an explicit impersonation choice. No header =
-        // platform-wide frame (scoped repositories skip the tenant filter).
         tenantId = requested;
         authority = TenantAuthority.PLATFORM;
       } else if (principal) {
@@ -73,10 +65,7 @@ export class TenantMiddleware implements NestMiddleware {
         () => next(),
       );
     } catch (err) {
-      // Hand the rejection to the framework explicitly. Throwing out of an ASYNC
-      // middleware is not reliably routed to the exception layer (it depends on the
-      // adapter's promise handling), and a 403 that escapes as an unhandled rejection
-      // becomes a 500.
+      // Throwing out of async middleware is not reliably routed to the exception layer; a 403 would become a 500.
       next(err);
     }
   }

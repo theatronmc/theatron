@@ -5,10 +5,6 @@ import { storeLinkCompletionSchema } from "@apeyron-engineering/store-contract/s
 import { TenantAdminGuard, TenantContextService, TenantGuard } from "engine/modules/tenancy";
 import { StoreLinkService } from "./store-link.service.ts";
 
-/**
- * The link steps take no input besides the store's code: the return address and the instance are
- * the installation's own, so a field such as a return URL is refused rather than ignored.
- */
 function noInput(body: unknown) {
   if (body !== undefined && (typeof body !== "object" || body === null || Object.keys(body).length)) {
     throw new BadRequestException({ code: "STORE_LINK_NO_INPUT", message: "This request takes no fields." });
@@ -26,10 +22,6 @@ function completionOf(body: unknown): StoreLinkCompletion {
   return parsed.data;
 }
 
-/**
- * The workspace's link to its store. Any member reads it; only an administrator links, finishes
- * or disconnects. Studio never receives the credential.
- */
 @ApiTags("Store")
 @Controller("api/tenants/store/link")
 @UseGuards(TenantGuard)

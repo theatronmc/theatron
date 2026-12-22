@@ -5,7 +5,6 @@ import { TenantContextService } from "engine/modules/tenancy";
 type ContractPins = ExtensionDependencyLock["modules"];
 type RequirementsProvider = (serverId: string) => Promise<ContractPins>;
 
-/** Module registration only. Every lookup reads current tenant-owned durable state. */
 @Injectable()
 export class ServerModuleRequirementsRegistry {
   private readonly providers = new Map<string, RequirementsProvider>();

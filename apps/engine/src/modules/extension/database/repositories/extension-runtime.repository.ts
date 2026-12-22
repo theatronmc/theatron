@@ -118,8 +118,6 @@ export class ExtensionRuntimeRepository extends TenantScopedRepository<ServerExt
         };
       });
     const metadata = await authorize();
-    // Resolve outside the transaction: module providers use their own repositories and must
-    // not wait for pool connections while every request holds a parent-lock transaction.
     const notice = await resolve(metadata);
     const current = await authorize();
     if (JSON.stringify(current) !== JSON.stringify(metadata))
@@ -166,7 +164,6 @@ export class ExtensionRuntimeRepository extends TenantScopedRepository<ServerExt
       const [clock] = await manager.query<{ at: Date }[]>("SELECT clock_timestamp() AS at");
       if (!clock) throw new Error("The database returned no clock reading");
       const { at } = clock;
-      // The gateway's parent lock serializes first insert and all reports for this server.
       await repo.save(
         repo.create({
           ...(current ?? {}),

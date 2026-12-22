@@ -33,7 +33,6 @@ export class CommunityApplication {
     trust: InstallationTrust;
     apiOrigin?: string;
     store?: StoreSource;
-    /** The remote store's link client; a workspace can link only when it is set. */
     storeClient?: StoreClient;
   }): DynamicModule {
     return {
@@ -80,7 +79,6 @@ export class CommunityApplication {
         EventEmitterModule.forRoot(),
         communityOrm(url),
         CommunityPolicyModule,
-        // Studio's origin is the only address a store returns a browser to.
         LocalServicesModule.withTrust(trust, store, {
           instance: { origin: panelOrigin, instanceId: instanceId(trust.rootFingerprint) },
           client: storeClient,

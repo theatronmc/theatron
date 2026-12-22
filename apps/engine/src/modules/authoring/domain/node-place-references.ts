@@ -7,7 +7,6 @@ export interface NodePlaceReference {
   destinationKind: "world-point" | "spawn";
 }
 
-/** Declared location references, shared by draft admission and runtime compilation. */
 export function nodePlaceReferences(node: Pick<FlowPageNode, "nodeType" | "config">): NodePlaceReference[] {
   if (node.nodeType === "action.player-checkpoint") {
     return typeof node.config.pointKey === "string"

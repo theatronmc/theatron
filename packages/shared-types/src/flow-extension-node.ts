@@ -9,10 +9,8 @@ import type { FlowNodeCategory, FlowPageNodeSpec, FlowPortSpec, FlowValueType } 
 import { isFlowValueRef } from "./flow-values";
 import { isRecord } from "./is-record";
 
-/** The Flow Page node type that places one extension entry in a gameplay page. */
 export const EXTENSION_ENTRY_NODE_TYPE = "extension.entry" as const;
 
-/** The role of an extension entry in a Flow Page. */
 export type ExtensionEntryNodeRole = "event" | "action" | "condition" | "value";
 export type ExtensionNodePlayerAttribution = "required" | "optional" | "none";
 export type ExtensionEntryScopes = Array<"player" | "server">;
@@ -22,7 +20,6 @@ export function extensionEventPlayerAttribution(scopes: ExtensionEntryScopes): E
   return scopes.includes("server") ? "optional" : "required";
 }
 
-/** One port of an extension entry, copied into the node when it is added to a page. */
 export interface ExtensionEntryNodePort {
   id: string;
   direction: "input" | "output";
@@ -33,15 +30,13 @@ export interface ExtensionEntryNodePort {
   label: string;
 }
 
-/** A value an input takes from the event that started the Flow, by its event or context key. */
 export interface ExtensionEntryNodeInput {
   kind: "event" | "context";
   key: string;
 }
 
 /**
- * The config of an `extension.entry` node: the entry it runs, pinned, and the ports it showed when
- * added. An input takes its value from a wire, a typed value in `configuration` (its literal
+ * An input takes its value from a wire, a typed value in `configuration` (its literal
  * field) or, through `inputs`, from the event; exactly one of them.
  */
 export interface ExtensionEntryNodeConfig {
@@ -57,10 +52,6 @@ export interface ExtensionEntryNodeConfig {
   inputs?: Record<string, ExtensionEntryNodeInput>;
 }
 
-/**
- * One extension entry a server offers as a Flow Page node, carrying everything the editor needs to
- * insert it: identity and pins, the port snapshot a node copies, and the configuration form.
- */
 export interface FlowPageExtensionCatalogItem {
   extensionId: string;
   extensionTitle: string;
@@ -74,7 +65,6 @@ export interface FlowPageExtensionCatalogItem {
   entrySha256: string;
   role: ExtensionEntryNodeRole;
   scopes: ExtensionEntryScopes;
-  /** Present for an event entry. */
   playerAttribution?: ExtensionNodePlayerAttribution;
   /**
    * True when the entry acts on a player and has no server scope: a page that places it must start
@@ -86,7 +76,6 @@ export interface FlowPageExtensionCatalogItem {
   presentation: ExtensionEntry["presentation"];
 }
 
-/** One page of the extension entries a server offers as Flow Page nodes, in entry id order. */
 export interface FlowPageExtensionCatalog {
   generation: number;
   lockDigest: string;
@@ -96,10 +85,6 @@ export interface FlowPageExtensionCatalog {
   nextCursor: string | null;
 }
 
-/**
- * The config of a new `extension.entry` node for a catalog item: its pins and port snapshot, and a
- * configuration holding the entry's defaults for every required setting that has one.
- */
 export function extensionEntryNodeConfigFromCatalogItem(
   item: FlowPageExtensionCatalogItem,
   label?: string,
@@ -126,23 +111,16 @@ export function extensionEntryNodeConfigFromCatalogItem(
   };
 }
 
-/** The Flow node category an extension role is drawn and grouped under: a value is data. */
 export function extensionEntryNodeCategory(role: ExtensionEntryNodeRole): FlowNodeCategory {
   return role === "value" ? "data" : role;
 }
 
-/** A value or condition input: it takes a wire, a typed value or a value from the event. */
 export function isExtensionDataInput(port: ExtensionEntryNodePort): boolean {
   return port.direction === "input" && port.channel !== "execution";
 }
 
-/** The extension types an input can take from the event, as its port declares them. */
 export type ExtensionEventInputKind = "string" | "integer" | "decimal" | "boolean";
 
-/**
- * The type an input takes from the event: a condition input a boolean, a value input text or a
- * number. Undefined when no event value fits it.
- */
 export function extensionEventInputKind(port: ExtensionEntryNodePort): ExtensionEventInputKind | undefined {
   if (!isExtensionDataInput(port)) return undefined;
   if (port.channel === "condition") return "boolean";
@@ -179,8 +157,6 @@ const REFERENCE_VALUE_TYPES: Readonly<Record<string, FlowValueType>> = {
   "theatron:world-point": "point",
 };
 
-// Booleans, integers, decimals, strings and the player, NPC, Region and world-point references map
-// to their page types; any other type is `any` and connects only to exactly the same extension type.
 function flowValueTypeForExtensionType(type: ExtensionDataType): FlowValueType {
   switch (type.kind) {
     case "boolean":
@@ -198,7 +174,6 @@ function flowValueTypeForExtensionType(type: ExtensionDataType): FlowValueType {
   }
 }
 
-/** The page port that shows one snapshot port: execution, condition and value channels map to their kinds. */
 export function flowPortForExtensionPort(port: ExtensionEntryNodePort): FlowPortSpec {
   const base = {
     id: port.id,
@@ -224,7 +199,6 @@ export function flowPortForExtensionPort(port: ExtensionEntryNodePort): FlowPort
   };
 }
 
-/** The ports a node snapshots from an entry: its declared ports, labelled from its presentation. */
 export function extensionEntrySnapshotPorts(
   entry: Pick<ExtensionEntry, "ports" | "presentation">,
 ): ExtensionEntryNodePort[] {
@@ -240,7 +214,6 @@ export function extensionEntrySnapshotPorts(
   }));
 }
 
-/** Execution inputs distinguish actions from events and evaluation nodes, even when actions produce values. */
 export function extensionEntryNodeRole(ports: readonly ExtensionEntryNodePort[]): ExtensionEntryNodeRole | undefined {
   if (ports.some((port) => port.direction === "input" && port.channel === "execution")) return "action";
   const outputs = ports.filter((port) => port.direction === "output");
@@ -249,7 +222,6 @@ export function extensionEntryNodeRole(ports: readonly ExtensionEntryNodePort[])
   return outputs.length === 1 && output?.channel !== "execution" ? output?.channel : undefined;
 }
 
-/** Why a node config is not a well-formed extension entry node, in the page validator's terms. */
 export function extensionEntryNodeConfigIssues(config: Record<string, unknown>): ExtensionEntryNodeIssue[] {
   const issues: ExtensionEntryNodeIssue[] = [];
   const fail = (path: string, message: string) => issues.push({ path, message });
@@ -372,12 +344,10 @@ function portIssues(value: unknown, path: string): ExtensionEntryNodeIssue[] {
   return issues;
 }
 
-/** The node's config as a typed snapshot, or undefined when it is not well-formed. */
 export function extensionEntryNodeConfig(config: Record<string, unknown>): ExtensionEntryNodeConfig | undefined {
   return extensionEntryNodeConfigIssues(config).length ? undefined : (config as unknown as ExtensionEntryNodeConfig);
 }
 
-/** One port of an extension node's snapshot, by the id the page's edges name it with. */
 export function extensionEntryNodePort(
   config: Record<string, unknown>,
   portId: string,
@@ -388,10 +358,6 @@ export function extensionEntryNodePort(
   );
 }
 
-/**
- * The page node spec an extension node derives from its snapshot, so the editor and the graph
- * rules need no catalog round trip. Undefined when the config is not a well-formed snapshot.
- */
 export function extensionEntryNodeSpec(config: Record<string, unknown>): FlowPageNodeSpec | undefined {
   const snapshot = extensionEntryNodeConfig(config);
   const role = snapshot && extensionEntryNodeRole(snapshot.ports);

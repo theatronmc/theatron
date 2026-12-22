@@ -3,11 +3,6 @@ import type { EntityManager } from "typeorm";
 import { UserRepository } from "engine/modules/identity/database/repositories/user.repository.ts";
 import { User } from "engine/modules/identity/database/entities/user.entity.ts";
 
-/**
- * Thin façade over UserRepository. Every write delegates to a NAMED repository method —
- * the service never composes `create`/`save` itself, so the SQL a mutation performs is
- * visible in one place and no caller can accidentally rewrite unrelated columns.
- */
 @Injectable()
 export class UserService {
   constructor(private readonly users: UserRepository) {}
@@ -26,7 +21,6 @@ export class UserService {
     return user;
   }
 
-  /** Inserts an account. Pass `manager` to do it inside a transaction the caller already holds. */
   create(data: Partial<User>, manager?: EntityManager): Promise<User> {
     return this.users.createUser(data, manager);
   }

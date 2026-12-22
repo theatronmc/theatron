@@ -31,11 +31,6 @@ export interface NpcEntityAuthoringProfile {
 
 export interface NpcEntityTypeDescriptor {
   key: NamespacedKey;
-  /**
-   * The certified catalog's original Italian fields. They stay because the catalog's hash is
-   * pinned by the plugin and `categoryIt` derives capability families; nothing displays them —
-   * the application shows {@link npcEntityDisplayName} and {@link npcEntityCategoryName}.
-   */
   labelIt: string;
   categoryIt: string;
   aliases: readonly string[];
@@ -234,7 +229,6 @@ function authoringProfileFor(entry: {
   });
 }
 
-/** The catalog's editorial categories, keyed by their certified Italian names, in English. */
 const ENTITY_CATEGORY_LABEL: Readonly<Record<string, string>> = {
   Giocatori: "Players",
   Abitanti: "Inhabitants",
@@ -245,12 +239,10 @@ const ENTITY_CATEGORY_LABEL: Readonly<Record<string, string>> = {
   "Creature speciali": "Special mobs",
 };
 
-/** The English display category of an entity type, from its certified `categoryIt`. */
 export function npcEntityCategoryName(descriptor: Pick<NpcEntityTypeDescriptor, "categoryIt">): string {
   return ENTITY_CATEGORY_LABEL[descriptor.categoryIt] ?? descriptor.categoryIt;
 }
 
-/** The English display name of an entity type, from its key: `minecraft:wandering_trader` → "Wandering trader". */
 export function npcEntityDisplayName(key: string): string {
   const path = key.includes(":") ? key.slice(key.indexOf(":") + 1) : key;
   const words = path.replaceAll("_", " ");

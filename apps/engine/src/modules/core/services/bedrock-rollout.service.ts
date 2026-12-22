@@ -24,22 +24,12 @@ import {
   type BedrockProviderSetCertifiedEvent,
 } from "engine/modules/core/events/bedrock.events.ts";
 
-/** Failed servers (healthy on their previous Set) that block a Set outright… */
 const ROLLBACK_MIN_FAILURES = 3;
-/** …or this share of the servers that reported on it (ADR-0147 §5)… */
 const ROLLBACK_SHARE = 0.2;
-/** …once at least this many reported: on a small lane one server's local trouble is not a share. */
 const ROLLBACK_SHARE_MIN_REPORTERS = 5;
 
 const ZERO_COUNTS: BedrockObservationCounts = { reported: 0, healthy: 0, failed: 0, failedAfterHealthy: 0 };
 
-/**
- * The life of a certified Set after the sync pass (ADR-0147 §5, Sprint 194.5): the evidence the
- * heartbeats carry, the automatic rollback it triggers, and the platform owner's block and pin.
- * Every transition goes through `BedrockProviderSetRepository`, which locks the rows it moves, and
- * is announced after commit so the plan push (194.3) reaches the lane's servers. Stateless: the
- * dedupe of a steady heartbeat is the observation upsert's own `WHERE`, not a replica's memory.
- */
 @Injectable()
 export class BedrockRolloutService {
   private readonly logger = new Logger(BedrockRolloutService.name);
@@ -51,12 +41,6 @@ export class BedrockRolloutService {
     private readonly events: EventEmitter2,
   ) {}
 
-  /**
-   * One server's live Bedrock status. Rollback evidence is "Geyser failed": `geyserEnabled` false
-   * while a Set is reported. A `degraded` status with Geyser running (an operator's config, an
-   * adopted ViaVersion's block list) is the operator's to fix and counts as healthy here. Only a
-   * row that actually changed re-checks the threshold.
-   */
   async recordStatus(serverId: string, status: BedrockRuntimeStatus): Promise<void> {
     if (!status.setId) return;
     const outcome = status.geyserEnabled ? "healthy" : "failed";
@@ -64,11 +48,6 @@ export class BedrockRolloutService {
     if (changed && outcome === "failed") await this.evaluateRollback(status.setId);
   }
 
-  /**
-   * Blocks the certified Set once its evidence reaches the threshold; idempotent. Never strands a
-   * lane: with no earlier Set to fall back to, nothing is blocked (the owner sees the evidence on
-   * the admin page and decides).
-   */
   async evaluateRollback(setId: string): Promise<boolean> {
     const set = await this.sets.findById(setId);
     if (!set || set.state !== "certified") return false;
@@ -126,20 +105,14 @@ export class BedrockRolloutService {
     });
   }
 
-  /**
-   * The owner's block: blocking the certified Set certifies the previous one (rule `admin`). With
-   * no previous Set it still goes through — an explicit choice the admin page warns about.
-   */
   async block(setId: string): Promise<void> {
     await this.blockSet(setId, "blocked by the platform owner", "admin");
   }
 
-  /** Pins the lane: the plan serves this Set from now on, and the lane's servers are pushed. */
   async pin(lane: string, setId: string): Promise<void> {
     if (await this.sets.pin(lane, setId)) this.announcePin(lane, setId);
   }
 
-  /** Unpins the lane: it serves its certified Set again, and the lane's servers are pushed. */
   async unpin(lane: string): Promise<boolean> {
     const removed = await this.sets.unpin(lane);
     if (removed) this.announcePin(lane, null);

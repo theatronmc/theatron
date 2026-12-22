@@ -1,19 +1,8 @@
-// Refuses raw colors in application source, so every color comes from a design token.
-//
-// A design system rarely dies in a redesign. It dies of one `#1a1a1a` nobody notices for a sprint.
-// A raw color is allowed only in a file listed in an allowlist with a reason, for colors that are
-// data (a game palette, a third-party brand mark) and not design.
-//
-//   bun scripts/checks/design-tokens.ts --root . --src studio/src --allowlist colors.json
-//
 // Options (every path is relative to --root; --src, --allowlist and --contrast may repeat):
 //   --src <dir>         a source folder to scan for .ts, .tsx and .css files
 //   --allowlist <file>  a JSON array of { "path": "<file or glob>", "reason": "<why>" }
 //   --contrast <file>   a JSON file of { "tokens": "<css file>", "pairs": [{ "fg", "bg", "floor", "why" }] };
 //                       every pair of color tokens must reach its WCAG contrast floor
-// A CSS custom property declaration (`--name: value`) is where a token is defined, so it may hold a
-// raw color. Test files are not scanned. Pure black or white with an alpha channel is a scrim, not a
-// palette color.
 import { existsSync, readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -42,7 +31,6 @@ const HEX = /(?<![\w&#])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\
 const COLOR_FUNCTION = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(([^)]*)\)/g;
 const COLOR_SEPARATOR = String.raw`(?:\s*,\s*|\s+)`;
 const channels = (value: number) => [value, value, value].join(COLOR_SEPARATOR);
-// A black or white scrim: `0 0 0` or `255 255 255`, followed by the alpha separator.
 const SCRIM = new RegExp(String.raw`^\s*(?:${channels(0)}|${channels(255)})\s*[,/]`);
 const TAILWIND_UTILITIES = [
   "bg",
@@ -183,7 +171,6 @@ function tokenValue(css: string, name: string, seen = new Set<string>()): string
   return alias ? tokenValue(css, alias[1] ?? "", seen) : value;
 }
 
-/** A token as linear sRGB, from an oklch() or a #rrggbb value. */
 function linearRgb(value: string, name: string): Triple {
   const oklch = /^oklch\(\s*([\d.]+)(%?)\s+([\d.]+)\s+([\d.]+)\s*\)$/.exec(value);
   if (oklch) {

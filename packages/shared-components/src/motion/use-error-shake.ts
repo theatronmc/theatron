@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, type RefObject } from "react";
 import { motionMs } from "./motion-ms";
 
-/** Replays the shake on `el`: remove the class, force a reflow, add it back, and drop it when it ends. */
 function useShakeReplay() {
   const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 

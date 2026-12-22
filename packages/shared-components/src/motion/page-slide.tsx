@@ -38,7 +38,6 @@ export function PageSlide({
     setEntered(false);
   }
 
-  // The incoming page mounts at its start position; reflow, then mark it current so it transitions in.
   useLayoutEffect(() => {
     if (entered) return;
     ref.current?.getBoundingClientRect();

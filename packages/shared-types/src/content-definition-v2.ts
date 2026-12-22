@@ -9,14 +9,9 @@ import { FURNITURE_CAPABILITY, validateFurnitureCapability, validateFurnitureCoe
 import { isItemNameStyle } from "./item-name-style";
 import { ITEM_ASSET_BINDING_LIMIT, validateItemPresentationVariants } from "./item-presentation-variants";
 
-/** Capability-composed Content Studio contract (ADR-0057 / sprint 27). */
 export const CONTENT_SCHEMA_VERSION_V2 = 2 as const;
 
 export type NamespacedKey = `${string}:${string}`;
-/**
- * Studio's starting point for a Definition. `"block"` is a Custom Item placed as a custom block, whose world behaviour is its
- * `theatron:block` capability; the display-entity `theatron:placeable` it once implied is retired and refused at every layer.
- */
 export type ContentPreset =
   "item" | "block" | "tool" | "weapon" | "armor" | "consumable" | "furniture" | "special" | "blank";
 
@@ -66,7 +61,6 @@ export interface ContentAssetBindingV2 {
   kind: "texture" | "model" | "equipment" | "animation";
   assetId: string;
   slot?: string;
-  /** Authoring-only terminal source texture reference. Runtime uses slot. */
   sourceRef?: string;
   sha256?: string;
   /** A texture bound to a Presentation Variant's model (the `assets[]` id of that model); absent, it belongs to the base model. */
@@ -107,7 +101,6 @@ export interface ContentDefinitionV2 {
   capabilities: ContentCapabilityV2[];
   assets: ContentAssetBindingV2[];
   recipes: ContentRecipe[];
-  /** Retired: legacy mechanics are refused at every layer; the field stays on the wire and is always empty. */
   mechanics: never[];
   persistentData?: ContentPersistentEntry[];
   interactions?: ItemInteractionBinding[];
@@ -115,7 +108,6 @@ export interface ContentDefinitionV2 {
   extensions?: Record<NamespacedKey, unknown>;
 }
 
-/** Current authoring document used at wire and normalized-storage boundaries. */
 export type ContentDefinitionDocument = ContentDefinitionV2;
 
 export function isContentDefinitionV2(
@@ -419,11 +411,8 @@ function validateCapabilityConfig(
         "authored",
       ),
     );
-  }
-  // Validated at every layer, with the same validator projection uses.
-  else if (capability.id === "theatron:vanilla-policy")
+  } else if (capability.id === "theatron:vanilla-policy")
     issues.push(...validateVanillaPolicyConfig(capability.config, `${path}.config`, "authored"));
-  // The same shared validator projection and the runtime contract use.
   else if (capability.id === TOOL_CLASS_CAPABILITY)
     issues.push(...validateToolClassConfig(capability.config, `${path}.config`, "authored"));
   else if (capability.id === BLOCK_PROFILE_CAPABILITY)
@@ -445,10 +434,8 @@ function validateCapabilityEntry(
   if (!namespaced(capability.id)) issue(`${path}.id`, "format", "Capability id must be namespaced");
   else if (ids.has(capability.id)) issue(`${path}.id`, "duplicate", "Capability id is duplicated");
   else ids.add(capability.id);
-  // A retired capability is refused with its own code, the same one projection and the contract use.
   const retired = retiredCapabilityIssue(capability.id, `${path}.id`);
   if (retired) issue(retired.path, retired.code, retired.message);
-  // Furniture's version (2, the profile; 1, retired display furniture) is reported by its own validator below.
   if (capability.id !== FURNITURE_CAPABILITY && (!Number.isInteger(capability.version) || capability.version !== 1)) {
     issue(`${path}.version`, "version", "Capability version 1 is required");
   }
@@ -523,7 +510,6 @@ function validateDefinitionAssets(
   value.assets.forEach((asset, index) => {
     validateAssetEntry(asset, index, ids, issue);
   });
-  // Presentation Variants (ADR-0138): states gated by carrier, one family per Item, ordered indices, bound models.
   if (record(value.presentation) && record(value.carrier) && typeof value.carrier.material === "string") {
     issues.push(
       ...validateItemPresentationVariants({

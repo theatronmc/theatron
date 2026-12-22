@@ -20,11 +20,6 @@ import {
 } from "engine/modules/resource-pack/services/immutable-resource-pack-publisher.ts";
 import { resourcePackStorageSettings } from "engine/shared/environment/resource-pack.ts";
 
-/**
- * Deadlines for one object-store call. The SDK sets none by default, so a stalled socket would
- * hold a worker slot forever while BullMQ keeps renewing the job's lock. A PUT may carry a
- * 128 MB pack, so it gets the longer budget.
- */
 const HEAD_TIMEOUT_MS = 30_000;
 const PUT_TIMEOUT_MS = 300_000;
 

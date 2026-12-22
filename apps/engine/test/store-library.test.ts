@@ -105,7 +105,6 @@ test("a newer version of an installed product is an update; a failed update keep
       installed("bow", 1),
       installed("bow", 2),
       installed("axe", 1),
-      // An older version's failure says nothing about the newest.
       {
         productId: "axe",
         version: 3,
@@ -147,7 +146,6 @@ test("a refund holds without the store: from the engine's record when unreachabl
     ["sword", true, null, false],
     ["bow", false, null, false],
   ]);
-  // Listed again and standing (bought again): the store's answer decides.
   const bought = libraryOf(
     [entitlement("e1", "sword", { latestVersion: 2 }), entitlement("e0", "sword", { state: "refunded" })],
     receipts,
@@ -158,7 +156,6 @@ test("a refund holds without the store: from the engine's record when unreachabl
     latestVersion: 2,
     updateAvailable: true,
   });
-  // Refunded at the store: no update, even with a newer version.
   const refunded = libraryOf(
     [entitlement("e1", "sword", { latestVersion: 2, state: "refunded" })],
     receipts,
@@ -198,7 +195,6 @@ test("a pending withdrawal is not a refund: it stands, installs nothing, offers 
   const owned = [
     entitlement("e1", "sword", { latestVersion: 2, withdrawalPending: true }),
     entitlement("e2", "shield", { withdrawalPending: true }),
-    // Bought again in another order that stands: the pending one does not hold it back.
     entitlement("e3", "bow", { withdrawalPending: true }),
     entitlement("e4", "bow", { latestVersion: 2 }),
   ];

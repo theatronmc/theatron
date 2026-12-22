@@ -44,12 +44,10 @@ const NAMED_COLORS: Record<string, string> = {
   white: "#ffffff",
 };
 
-/** Whether a text carries legacy `&x` / `§x` codes. */
 export function hasLegacyCodes(text: string): boolean {
   return /[&§][0-9a-fk-or]/i.test(text);
 }
 
-/** Rewrites legacy colour codes to MiniMessage tags; a reset closes every open tag. */
 export function legacyToMiniMessage(text: string): string {
   let out = "";
   const open: string[] = [];
@@ -85,7 +83,6 @@ export function legacyToMiniMessage(text: string): string {
   return out;
 }
 
-/** A MiniMessage text with every tag removed: what a slug, a title or a plain label is made from. */
 export function stripMiniMessage(text: string): string {
   let plain = "";
   let cursor = 0;
@@ -100,10 +97,6 @@ export function stripMiniMessage(text: string): string {
   return plain + text.slice(cursor);
 }
 
-/**
- * A stored item name as the Studio edits and shows it. A name still carrying MiniMessage tags (a draft
- * imported before names were split) is read by `splitLeadingStyle`; any other keeps its own style.
- */
 export function editableItemName(name: string, nameStyle?: ItemNameStyle): { name: string; nameStyle?: ItemNameStyle } {
   if (!name.includes("<")) return { name, nameStyle };
   const split = splitLeadingStyle(name);

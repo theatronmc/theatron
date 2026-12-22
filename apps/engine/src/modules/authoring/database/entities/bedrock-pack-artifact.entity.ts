@@ -1,7 +1,6 @@
 import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn } from "typeorm";
 import type { BedrockPackVersion, ResourcePackExactTarget } from "@apeyron-engineering/shared-types";
 
-/** The Bedrock Pack and its mappings (ADR-0152 §1), content-addressed and shared across builds. */
 @Entity("bedrock_pack_artifacts")
 @Index("UQ_bedrock_pack_artifacts_content", ["exactTarget", "packSha256", "mappingsSha256"], { unique: true })
 export class BedrockPackArtifactEntity {

@@ -17,7 +17,6 @@ import type { Server } from "engine/modules/core/database/entities/server.entity
 import type { BedrockPlanInput } from "engine/modules/core/domain/server-module-plan.ts";
 import { setMemberIds } from "engine/modules/core/domain/bedrock/bedrock-set-members.ts";
 
-/** The Bukkit plugin name each Set member installs as (the plugin's `SetMember`). */
 const PLUGIN_NAMES: Record<BedrockUpstreamProject, string> = {
   geyser: "Geyser-Spigot",
   floodgate: "floodgate",
@@ -27,21 +26,15 @@ const PLUGIN_NAMES: Record<BedrockUpstreamProject, string> = {
 
 const LANE_UNKNOWN = "The server's Minecraft version is not known yet.";
 
-/**
- * The first kernel that accepts a Set in its plan. A 0.3.7 kernel refuses a `required: false` pin
- * and with it the WHOLE notice, its own update included, so a Set sent to it would freeze the server
- * on 0.3.7. Older kernels get no Set; the plan's kernel update brings them here.
- */
+// A 0.3.7 kernel refuses a `required: false` pin and the whole notice with it.
 export const BEDROCK_MIN_PLUGIN_VERSION = "0.4.0";
 const KERNEL_TOO_OLD = `Bedrock Support needs Theatron plugin ${BEDROCK_MIN_PLUGIN_VERSION} or newer. It starts after the plugin updates.`;
 
-/** Whether the installed kernel accepts a Set. An unknown version is not trusted with one. */
 export function kernelSupportsBedrock(installedPluginVersion: string | null | undefined): boolean {
   const version = semver.valid(installedPluginVersion ?? null);
   return version !== null && semver.gte(version, BEDROCK_MIN_PLUGIN_VERSION);
 }
 
-/** What a plan resolution needs to know about the server for Bedrock Support. */
 export interface BedrockServerInput {
   serverId: string;
   bedrockSupport: boolean;
@@ -49,27 +42,11 @@ export interface BedrockServerInput {
 
 export interface BedrockLaneResolution {
   status: BedrockPlanStatus;
-  /**
-   * What `resolveServerModulePlan` needs, or `null` for no Bedrock in the plan. Present with a
-   * `ready` status, and with `unavailable` when the server keeps the Set it last ran (ADR-0147 §3).
-   */
   input: BedrockPlanInput | null;
 }
 
 type ServedLookup = (lane: string) => Promise<BedrockProviderSet | null>;
 
-/**
- * What Bedrock Support contributes to one server's plan (ADR-0147 §3, Sprint 194.3). The cascade
- * lives once, in {@link resolveOne}:
- *
- * - setting off → `off`, nothing in the plan;
- * - the lane serves a Set (its pin, else its certified Set) → `ready` with that Set;
- * - otherwise → `unavailable` with a reason, never a plan conflict. The server keeps the Set it
- *   last reported running, unless that Set was blocked, so a lane losing its Set removes nothing.
- *
- * Set members are pinned `required: false`: a member that fails to download degrades Bedrock (the
- * `bedrock` module reports it) and never fails the rest of the plan, deployments included.
- */
 @Injectable()
 export class BedrockPlanService {
   constructor(
@@ -78,15 +55,10 @@ export class BedrockPlanService {
     private readonly servers: ServerRepository,
   ) {}
 
-  /** The server's Bedrock input for a plan resolution. Tenant-scoped: runs in the server's frame. */
   async serverInput(serverId: string): Promise<BedrockServerInput> {
     return { serverId, bedrockSupport: (await this.servers.findById(serverId))?.bedrockSupport ?? false };
   }
 
-  /**
-   * @param kernelReady the installed kernel accepts a Set ({@link kernelSupportsBedrock}); a local
-   *                    checkout runs its own kernel and always does
-   */
   resolve(
     server: BedrockServerInput | undefined,
     lane: string | null | undefined,
@@ -95,7 +67,6 @@ export class BedrockPlanService {
     return this.resolveOne(server, lane ?? null, kernelReady, (key) => this.served(key), true);
   }
 
-  /** The link-state view for a page of servers: one query for their lanes' served Sets. */
   async statusesFor(servers: Server[]): Promise<Map<string, BedrockPlanStatus>> {
     const lanes = [
       ...new Set(servers.filter((server) => server.bedrockSupport).flatMap((server) => laneOf(server) ?? [])),
@@ -158,7 +129,6 @@ export class BedrockPlanService {
   }
 }
 
-/** The exact lane a server runs: the reported target, else the one for its Minecraft version. */
 export function laneOf(
   server: Pick<Server, "pluginTarget" | "minecraftVersion" | "declaredMinecraftVersion">,
 ): string | null {
@@ -178,11 +148,6 @@ function planSection(set: BedrockProviderSet): BedrockPlanSection {
   };
 }
 
-/**
- * A member as a provider pin. Geyser and Floodgate come from our mirror (their build number in the
- * version, which the plugin's never-downgrade rule reads). ViaVersion/ViaBackwards are fetched from
- * the Hangar URL (spike §5); their `key` names the artifact for the ownership ledger only.
- */
 function memberPin(artifact: BedrockUpstreamArtifact): PluginDependency {
   const name = PLUGIN_NAMES[artifact.project];
   if (artifact.mirrorKey) {

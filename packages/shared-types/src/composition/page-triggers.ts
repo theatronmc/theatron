@@ -9,14 +9,12 @@ import {
   type FlowValueType,
 } from "../flow";
 
-/** The bounds of the NPC triggers' settings (Sprint 154e): the page rules and the editor's fields. */
 export const NPC_TRIGGER_LIMITS = {
   clickCooldownSeconds: { min: 0, max: 60 },
   proximityRadius: { min: 1, max: 16 },
   proximityCooldownSeconds: { min: 0, max: 3600 },
 } as const;
 
-/** The bounds of a Region's "while inside" interval (Sprint 155): the ones its editor has always offered. */
 export const REGION_TRIGGER_LIMITS = {
   insideIntervalSeconds: { min: 1, max: 3600 },
 } as const;
@@ -26,38 +24,25 @@ export interface PageTriggerIssue {
   message: string;
 }
 
-/** A trigger's integer setting: the page rule's bounds and the editor's field. */
 export interface PageTriggerField {
   key: string;
   label: string;
   bounds: { readonly min: number; readonly max: number };
 }
 
-/**
- * What feeds a trigger (Sprint 155): its character's value on `input`, handed along by a node of one
- * of `families`; `owner` names that character in the page's messages.
- */
 export interface PageTriggerSubject {
   input: FlowPortSpec;
   families: readonly string[];
   owner: string;
 }
 
-/**
- * A trigger a page may hold (Sprint 154e, Regions, Points and Spawns 155): its node spec — the runtime
- * capability a published program needs among its `requiredCapabilities` — its default settings, its
- * settings with their rule, the fields the editor shows, and the character that feeds it. The page
- * rules, the page editors, MCP's catalog and publication read the one table.
- */
 export interface PageTrigger {
   spec: FlowNodeSpec;
   defaultConfig: Readonly<Record<string, unknown>>;
   fields: readonly PageTriggerField[];
   configIssues(config: Readonly<Record<string, unknown>>): PageTriggerIssue[];
   subject: PageTriggerSubject;
-  /** The id capture gives its node, which keys its programs (Sprint 154e-3c): `start:npc:right-click`, `start:region:enter`, …. */
   programId: string;
-  /** The node type its program's start has at runtime: its own, or a placement flow's start's (`event.region-enter`, …). */
   runtimeType: string;
 }
 
@@ -73,10 +58,6 @@ const subject = (
   owner,
 });
 
-/**
- * The characters that feed triggers, by the page kind they make: an NPC or a population's crowd, a
- * Region, a Point, a Spawn. Each character's output port is its triggers' input.
- */
 export const PAGE_TRIGGER_SUBJECTS = {
   npc: subject("npc", "NPC", "npc", ["npc", "crowd"], "its NPC"),
   region: subject("region", "Region", "region", ["region"], "its Region"),
@@ -88,7 +69,6 @@ interface IntegerSetting extends PageTriggerField {
   message: string;
 }
 
-/** A setting a trigger holds at one value, which is not a field. */
 interface FixedSetting {
   key: string;
   value: string;
@@ -111,7 +91,6 @@ const INSIDE_INTERVAL: IntegerSetting = {
 };
 const PLAYER_SUBJECT: FixedSetting = { key: "subject", value: "player", message: "The Region fires only for players." };
 
-/** Each integer field within its bounds. */
 function invalidSettings(
   config: Readonly<Record<string, unknown>>,
   fields: readonly IntegerSetting[],
@@ -124,7 +103,6 @@ function invalidSettings(
   });
 }
 
-/** Settings of integer fields only, each within its bounds; an unknown field is refused. */
 function integerSettingsIssues(
   config: Readonly<Record<string, unknown>>,
   fields: readonly IntegerSetting[],
@@ -135,11 +113,6 @@ function integerSettingsIssues(
   return [...unknown, ...invalidSettings(config, fields)];
 }
 
-/**
- * The settings of a trigger that was a start node before it was a page trigger — the right-click, and
- * the Regions', Points' and Spawns' starts: its fixed setting first, then its integer fields. Like
- * those start nodes, it has never refused an unknown setting.
- */
 function startSettingsIssues(fixed: FixedSetting | null, fields: readonly IntegerSetting[]) {
   return (config: Readonly<Record<string, unknown>>): PageTriggerIssue[] => {
     if (fixed && config[fixed.key] !== fixed.value) return [{ path: fixed.key, message: fixed.message }];
@@ -172,13 +145,8 @@ function npcProgramId(type: string): string {
   return `start:npc:${type.slice("event.npc-".length)}`;
 }
 
-/**
- * An NPC page's triggers (ADR-0117 §3, amended 2026-09-13): what a player sets off with a click, a
- * blow or a step, at most one of each per page. The player who does it is the program's player.
- */
 export const NPC_PAGE_TRIGGERS: readonly PageTrigger[] = [
   {
-    // Every NPC's first trigger, which the base NPC runtime runs: it needs no capability of its own.
     spec: {
       type: "event.npc-right-click",
       label: "Right click",
@@ -230,11 +198,6 @@ export const NPC_PAGE_TRIGGERS: readonly PageTrigger[] = [
   ),
 ];
 
-/**
- * A placement flow's start as a page trigger (Sprint 155): today's start node gives its program id,
- * its runtime type and its default settings, today's start spec its label and hint. Starts need no
- * runtime capability of their own.
- */
 function startTrigger(
   scope: FlowScope,
   startId: string,
@@ -255,18 +218,12 @@ function startTrigger(
   };
 }
 
-/**
- * A Region page's triggers (Sprint 155, decision 2): a player entering, leaving, or staying inside at
- * each interval. Their types are the page's own — the global `event.region-enter`/`-exit` keep theirs
- * — and map to today's starts.
- */
 export const REGION_PAGE_TRIGGERS: readonly PageTrigger[] = [
   startTrigger("region", "start:region:enter", "event.region-player-enter", PLAYER_SUBJECT),
   startTrigger("region", "start:region:exit", "event.region-player-exit", PLAYER_SUBJECT),
   startTrigger("region", "start:region:inside", "event.region-player-inside", PLAYER_SUBJECT, [INSIDE_INTERVAL]),
 ];
 
-/** A Point page's trigger (Sprint 155): a player coming within the point's radius. It keeps today's type. */
 export const POINT_PAGE_TRIGGERS: readonly PageTrigger[] = [
   startTrigger("point", "start:point:proximity", "event.point-proximity", {
     key: "trigger",
@@ -275,7 +232,6 @@ export const POINT_PAGE_TRIGGERS: readonly PageTrigger[] = [
   }),
 ];
 
-/** A Spawn page's triggers (Sprint 155): a player's first entry, and each respawn. They keep today's types. */
 export const SPAWN_PAGE_TRIGGERS: readonly PageTrigger[] = [
   startTrigger("spawn", "start:spawn:first-entry", "event.spawn-first-entry", null),
   startTrigger("spawn", "start:spawn:respawn", "event.spawn-respawn", null),
@@ -283,7 +239,6 @@ export const SPAWN_PAGE_TRIGGERS: readonly PageTrigger[] = [
 
 const NPC_TRIGGERS_BY_TYPE = new Map(NPC_PAGE_TRIGGERS.map((entry) => [entry.spec.type, entry]));
 
-/** The NPC trigger of this node type, if it is one. */
 export function npcTrigger(type: string): PageTrigger | undefined {
   return NPC_TRIGGERS_BY_TYPE.get(type);
 }
@@ -298,10 +253,6 @@ export interface PageTriggerRuleIssue {
   message: string;
 }
 
-/**
- * A page's triggers held to one rule (Sprint 154e, Regions, Points and Spawns 155): at most one trigger
- * of each type, its settings valid, and fed a node of `entityType` on its subject's input.
- */
 export function pageTriggerIssues(
   page: {
     nodes: readonly FlowPageNode[];

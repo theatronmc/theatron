@@ -3,7 +3,6 @@ import { Reflector } from "@nestjs/core";
 import { AuthGuard } from "@nestjs/passport";
 import { IS_PUBLIC_KEY } from "engine/modules/identity/decorators/public.decorator.ts";
 
-/** JWT guard that honors @Public(). Use per-route (@UseGuards) or globally (APP_GUARD). */
 @Injectable()
 export class JwtAuthGuard extends AuthGuard("jwt") {
   constructor(private readonly reflector: Reflector) {

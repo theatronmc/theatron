@@ -11,11 +11,6 @@ import { ServerTokenRenewalService } from "engine/modules/gateway/services/serve
 export class ServerTokenRenewalController {
   constructor(private readonly renewal: ServerTokenRenewalService) {}
 
-  /**
-   * No guard: {@link ServerTokenRenewalService} runs the installation proof itself, in the one
-   * mode that tolerates an expired token. A server renews about once every three weeks, so the
-   * limit only bites a loop or a guesser.
-   */
   @Post("server-token")
   @HttpCode(HttpStatus.OK)
   @Throttle({

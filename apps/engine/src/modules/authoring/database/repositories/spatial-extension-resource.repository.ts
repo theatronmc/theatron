@@ -18,7 +18,6 @@ export interface SpatialExtensionSource {
 
 type SpatialKind = "region" | "world-point" | "npc";
 
-/** All joins carry tenant scope; immutable Scenario sources use their compiled origin. */
 @Injectable()
 export class SpatialExtensionResourceRepository extends TenantScopedRepository<Placement> {
   constructor(
@@ -51,8 +50,6 @@ export class SpatialExtensionResourceRepository extends TenantScopedRepository<P
       lock: { mode: "pessimistic_read" },
     });
     if (!composition) return [];
-    // A stored row is locked here. A page's rows — an NPC's (Sprint 154d), a Region's or a point's
-    // (Sprint 155b) — are locked with the book by `pagePlacements`.
     const directKeys =
       kind === "npc"
         ? []
@@ -70,8 +67,6 @@ export class SpatialExtensionResourceRepository extends TenantScopedRepository<P
       ORDER BY id FOR SHARE`,
         [tenantId, composition.id, directKeys, kind],
       );
-    // Protect both membership removal and immutable source rows through final acceptance.
-    // Reading only IDs avoids transferring manifests just to acquire their row locks.
     await manager.query(
       `
       SELECT ref.id FROM composition_scenario_refs ref
@@ -128,8 +123,6 @@ export class SpatialExtensionResourceRepository extends TenantScopedRepository<P
       where.push(`(key ILIKE ${search} ESCAPE '\\' OR label ILIKE ${search} ESCAPE '\\')`);
     }
     const limit = parameter(query.limit);
-    // Pages hold places too — NPCs (Sprint 154b), Regions and points (Sprint 155b): their rows join the
-    // stored ones as direct sources, keyed alike, as capture projects them.
     const pages = parameter(JSON.stringify(await this.pagePlacements(compositionId, kind, manager, withBody)));
     const rows: Array<SpatialExtensionSource & { identityCount: string }> = await manager.query(
       `
@@ -166,11 +159,6 @@ export class SpatialExtensionResourceRepository extends TenantScopedRepository<P
     return rows.map(({ identityCount: _identityCount, ...row }) => row);
   }
 
-  /**
-   * The rows of `kind` the composition's pages project, admitted and written as capture does, at their
-   * kind's current version: NPC pages' placements, and place pages' Regions and points. Share-locked
-   * with the book when a freeze reads them.
-   */
   private async pagePlacements(compositionId: string, kind: SpatialKind, manager: EntityManager, lock: boolean) {
     const tenantId = this.tenantCtx.requireTenantId();
     const rows =

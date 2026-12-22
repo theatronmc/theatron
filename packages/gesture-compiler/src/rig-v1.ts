@@ -759,7 +759,6 @@ function subtract(left: Vec3, right: Vec3): Vec3 {
 function scaleVec(value: Vec3, scale: number): Vec3 {
   return [value[0] * scale, value[1] * scale, value[2] * scale];
 }
-/** Sorts object keys recursively, so equal artifacts always encode to the same bytes. */
 export function canonicalize(value: unknown): unknown {
   if (Array.isArray(value)) return value.map(canonicalize);
   if (isRecord(value))

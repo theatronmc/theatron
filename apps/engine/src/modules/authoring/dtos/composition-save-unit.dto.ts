@@ -33,7 +33,6 @@ class UpdatePlacementOperationDto extends UpdatePlacementDto {
   @IsObject()
   authoringMetadata?: Record<string, unknown>;
 
-  /** Shallow semantic merge used by subresource Save Units such as one Scoped Flow. */
   @IsOptional()
   @IsObject()
   bodyPatch?: Record<string, unknown>;
@@ -43,7 +42,6 @@ class UpdatePlacementOperationDto extends UpdatePlacementDto {
   @IsString({ each: true })
   removeBodyKeys?: string[];
 
-  /** Exact persistent behavior collection for one Region owner. */
   @IsOptional()
   @IsArray()
   @Type(() => Object)
@@ -76,18 +74,15 @@ export const AUTHORING_SAVE_UNIT_TYPES = [
 export type AuthoringSaveUnitType = (typeof AUTHORING_SAVE_UNIT_TYPES)[number];
 
 export interface SaveCompositionUnitOptions {
-  /** Internal command transaction scope, never accepted from the public DTO. */
   nodeCommandPageIds?: readonly string[];
   nodeCommandCreatedPageIds?: readonly string[];
   nodeCommandCreateBook?: boolean;
   nodeCommandBookEdit?: boolean;
   nodeCommandDeletedPageIds?: readonly string[];
   validateFlowReferences?: boolean;
-  /** Trusted MCP adapter policy; never accepted from the public save-unit DTO. */
   advancedMcpQuests?: boolean;
 }
 
-/** Product-level identity for the one semantic unit affected by this command. */
 export class AuthoringSaveUnitDescriptorDto {
   @IsIn(AUTHORING_SAVE_UNIT_TYPES)
   type: AuthoringSaveUnitType;
@@ -119,7 +114,6 @@ class QuestAdvancedTransitionDto {
   expectedBookLockVersion: number;
 }
 
-/** One optimistic, all-or-nothing Working Draft mutation assembled by an authoring screen. */
 export class SaveCompositionUnitDto {
   @IsOptional()
   @IsInt()

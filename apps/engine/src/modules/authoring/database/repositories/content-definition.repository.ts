@@ -42,12 +42,10 @@ export class ContentDefinitionRepository
     return this.findOneBy({ key });
   }
 
-  /** The definition copied from the product `originSourceRef` names, if the workspace holds one. */
   findByOriginSourceRef(originSourceRef: string): Promise<ContentDefinition | null> {
     return this.findOneBy({ originSourceRef });
   }
 
-  /** What the tenant has authored and kept, archived rows apart. */
   countLiveDefinitions(): Promise<number> {
     return this.scopedQueryBuilder("definition").andWhere("definition.archivedAt IS NULL").getCount();
   }
@@ -83,27 +81,22 @@ export class ContentDefinitionRepository
       .getManyAndCount();
   }
 
-  /** Adds a definition, stamped with the current tenant. */
   add(definition: DeepPartial<ContentDefinition>): Promise<ContentDefinition> {
     return this.save(definition);
   }
 
-  /** Renames the definition without touching its body or its lock version. */
   async relabel(id: string, label: string): Promise<void> {
     await this.update({ id }, { label });
   }
 
-  /** Replaces the authoring metadata. The number of rows changed, 0 when the definition is missing. */
   replaceAuthoringMetadata(id: string, authoringMetadata: ContentDefinition["authoringMetadata"]): Promise<number> {
     return this.update({ id }, { authoringMetadata } as QueryDeepPartialEntity<ContentDefinition>);
   }
 
-  /** Archives the definition: it stays, hidden from the live count, until {@link unarchive}. */
   async archive(id: string): Promise<void> {
     await this.update({ id }, { archivedAt: new Date() });
   }
 
-  /** Brings back a definition that {@link archive} hid. */
   async unarchive(id: string): Promise<void> {
     await this.update({ id }, { archivedAt: null });
   }
@@ -150,12 +143,6 @@ export class ContentDefinitionRepository
     return this.updateAtLockVersion(id, expectedLockVersion, patch);
   }
 
-  /**
-   * The write every lock-checked change makes: `patch` lands only while the row is still at
-   * `expectedLockVersion`, and raises it, so whoever read the row before must reload before they
-   * save. False when the row moved meanwhile, or is not in scope. With `manager`, inside its
-   * transaction, for the request's workspace.
-   */
   async updateAtLockVersion(
     id: string,
     expectedLockVersion: number,
@@ -172,7 +159,6 @@ export class ContentDefinitionRepository
     return (result.affected ?? 0) > 0;
   }
 
-  /** The workspace's copy made from `sourceRef` (`origin_source_ref`), read on `manager` when given. */
   findBySourceRef(sourceRef: string, manager?: EntityManager): Promise<ContentDefinition | null> {
     if (!manager) return this.findOneBy({ originSourceRef: sourceRef });
     return manager.findOneBy(ContentDefinition, {

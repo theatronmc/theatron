@@ -22,11 +22,6 @@ import { CompositionComponent } from "engine/modules/authoring/database/entities
 import { Placement } from "engine/modules/authoring/database/entities/placement.entity.ts";
 import { assertFlowBookIntegrity, projectedPlacePages, readNpcPages } from "./flow-book-state.ts";
 
-// A save's guards over the Regions population pages live in (Sprint 154e-3b), moved out of the
-// save-unit repository (155b-1): the Regions a save moves — a stored Region's row, or a Region page's
-// Region (155c) — the pages that follow them, and the bindings it may not break.
-
-/** The components a save writes a body for, by id (updates) and key (creates). */
 export function writtenComponents(dto: SaveCompositionUnitDto): Set<string> {
   return new Set([
     ...dto.updateComponents.filter((operation) => operation.body !== undefined).map((operation) => operation.id),
@@ -34,7 +29,6 @@ export function writtenComponents(dto: SaveCompositionUnitDto): Set<string> {
   ]);
 }
 
-/** The placements a save updates or deletes, as they stand before it. */
 export async function placementsBefore(
   manager: EntityManager,
   tenantId: string,
@@ -46,22 +40,13 @@ export async function placementsBefore(
   return manager.find(Placement, { where: { tenantId, compositionId, id: In(ids), deletedAt: IsNull() } });
 }
 
-/** The Regions a save touches, as they stand before it, each by the id of the row holding it. */
 export interface RegionsBefore {
-  /** The stored Regions it updates or deletes. */
   rows: Placement[];
-  /** The Region nodes on pages it rewrites or deletes, with or without Areas. */
   pages: Array<RegionRow & { id: string; subjectNodeId: string }>;
-  /** Every affected page, including a destination that previously had no Region. */
   pageIds: string[];
   createdPageKeys: string[];
 }
 
-/**
- * The Regions a save touches, from the placements and pages it writes as they stood before it
- * (`placementsBefore`, the save's previous pages): bindings follow a Region page as they follow a
- * stored Region (Sprint 155c).
- */
 export function touchedRegions(
   placements: readonly Placement[],
   previousPages: readonly CompositionComponent[],
@@ -86,11 +71,6 @@ export function touchedRegions(
   };
 }
 
-/**
- * The Regions a save touched, as they stood before it and stand after it: a stored Region's row, a
- * Region page's Region — gone with its row or page, or a page that holds a Region no more. A Region
- * page whose area the save took off keeps its Region, so the populations bound to it stay (155c).
- */
 export async function regionWrites(
   manager: EntityManager,
   tenantId: string,
@@ -121,14 +101,6 @@ export async function regionWrites(
   ];
 }
 
-/**
- * Population pages follow the Regions a save moved (Sprint 154e-3b), whichever unit moved them — the
- * map, a Region's behaviours, a Region page's save, MCP: a changed key rewrites a page's binding; a
- * deleted Region or a removed population module takes the page's population node, and the crowd
- * stays. Each binding is looked up by the key it held before the save, so two Regions trading keys
- * stay apart. A rewritten page's lock moves, as any save of it would. Returns how many pages were
- * rewritten.
- */
 export async function rebindPopulationPages(
   manager: EntityManager,
   kinds: ContentKindRegistry,
@@ -143,7 +115,6 @@ export async function rebindPopulationPages(
   for (const { row, page } of await readNpcPages(manager, tenantId, compositionId, false)) {
     const next = reboundPopulations(page, moves);
     if (next === page) continue;
-    // Every page writer holds the composition lock; the lock predicate makes one that did not a conflict.
     const written = await manager.update(CompositionComponent, { id: row.id, tenantId, lockVersion: row.lockVersion }, {
       body: next,
       lockVersion: () => '"lock_version" + 1',
@@ -151,15 +122,10 @@ export async function rebindPopulationPages(
     if (!written.affected) throw new ConflictException("An NPC page changed during the save. Reload and try again.");
     rewritten++;
   }
-  // A Region moved onto another's key would bind two pages to one module: the book's rules refuse it.
   if (rewritten) await assertFlowBookIntegrity(manager, kinds, modules, tenantId, compositionId, false);
   return rewritten;
 }
 
-/**
- * The Regions a save creates or updates give no population module a crowd, nor its inhabitants
- * flows, that it did not hold (Sprint 154e-3b): those live on the population's page.
- */
 export async function assertRegionCrowds(
   manager: EntityManager,
   tenantId: string,
@@ -191,18 +157,6 @@ export async function assertRegionCrowds(
   }
 }
 
-/**
- * The population bindings a save makes or reaches hold (Sprint 154e-3b) — what capture would
- * otherwise refuse at publication, blocking the server's publish:
- * - a population page whose body the save writes binds a live Region's population module that holds
- *   no crowd and no inhabitant flows of its own: a stored Region's, or a Region page's as capture
- *   admits it (Sprint 155b) — a Region "Senza area" by its Region node, since its population waits
- *   for its area (155c);
- * - a page reached only through a Region the save touched — a stored one or a page's — is refused
- *   only for what this save broke: a binding already broken before it stays capture's to report, so
- *   the Region can be cleaned up.
- * Bindings the save does not reach stay capture's to report.
- */
 export async function assertPopulationBindings(
   manager: EntityManager,
   kinds: ContentKindRegistry,

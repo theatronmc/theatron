@@ -3,13 +3,6 @@ import { Check, Minus } from "lucide-react";
 import { cn } from "./utils";
 
 /**
- * Native checkbox semantics, drawn as a 16px square with the `xs` (4px) corner — a circle reads as
- * a radio. The edge is `border-strong` (the unchecked box is a control and owes 3:1), checked and
- * indeterminate fill `primary`, and focus uses the one shared outline.
- *
- * The fill fades in and the check then draws itself stroke by stroke (`checkbox-check.css`, the
- * `.t-check` / `.t-check-mark` pair); unchecking reverses it.
- *
  * `indeterminate` sets the DOM property (there is no attribute for it) and shows a dash; the
  * browser still reports `checked` as it was, and `aria-checked="mixed"` tells assistive tech.
  */
@@ -43,7 +36,6 @@ export function Checkbox({
       />
       <Check
         aria-hidden="true"
-        // Lucide's check path is about 22.6 long: `--check-len` is the dash the draw runs on.
         style={{ "--check-len": 24 } as CSSProperties}
         className="t-check-mark text-primary-foreground pointer-events-none absolute inset-0 m-auto size-3 peer-indeterminate:opacity-0"
       />

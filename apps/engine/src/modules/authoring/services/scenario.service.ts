@@ -21,16 +21,6 @@ import type { AuthoringScenario } from "engine/modules/authoring/database/entiti
 import type { Definition } from "engine/modules/authoring/database/entities/definition.entity.ts";
 import { ReferenceDiagnosticService } from "./reference-diagnostic.service.ts";
 
-/**
- * Draft scenarios and the definitions inside them (ADR-0014, sprint 02).
- *
- * Everything here is MUTABLE — this is the workspace. The immutable, publishable side lives
- * in PACKAGING, which reads what this holds and freezes it into a `ScenarioVersion`.
- *
- * A definition's `body` never reaches the database unvalidated: every write runs it through
- * the {@link ContentKindRegistry}, which is where "you can author anything" is kept honest —
- * the service does not know or branch on what a kind is, it just asks the registry.
- */
 @Injectable()
 export class ScenarioService {
   private readonly logger = new Logger(ScenarioService.name);
@@ -44,12 +34,8 @@ export class ScenarioService {
     private readonly references: ReferenceDiagnosticService,
   ) {}
 
-  // ---- scenarios ---------------------------------------------------------
-
   async list(): Promise<ScenarioDraftSummary[]> {
     const rows = await this.scenarios.listWithCounts();
-    // `latestVersion` is null until PACKAGING lands the versions table and this joins to it.
-    // Shipping the field now (rather than adding it later) keeps the wire contract stable.
     return rows.map((s) => this.toSummary(s, s.definitionCount, null));
   }
 
@@ -62,8 +48,6 @@ export class ScenarioService {
   async create(dto: CreateScenarioDto): Promise<ScenarioDraftSummary> {
     const clash = await this.scenarios.findBySlug(dto.slug);
     if (clash) {
-      // A friendly 409 rather than letting the unique index throw a 500. The slug is the
-      // package name, so a duplicate is a real authoring decision the user must resolve.
       throw new ConflictException(`A scenario with slug "${dto.slug}" already exists.`);
     }
     const saved = await this.scenarios.create({
@@ -87,20 +71,11 @@ export class ScenarioService {
     return this.toSummary(fresh, count.length, null);
   }
 
-  /**
-   * Deleting a draft cascades to its definitions. Once PACKAGING lands, a draft that has
-   * PUBLISHED versions must not be deletable — a version is what a stranger may already have
-   * downloaded (ADR-0014) — but versions do not exist yet, so there is nothing to guard here
-   * today. The guard goes in with the versions table, in the same slice, so it cannot be
-   * forgotten.
-   */
   async delete(id: string): Promise<void> {
     const affected = await this.scenarios.remove(id);
     if (affected === 0) throw new NotFoundException("Scenario not found");
     this.logger.warn(`Scenario draft ${id} deleted with its definitions`);
   }
-
-  // ---- definitions -------------------------------------------------------
 
   async listDefinitions(scenarioId: string, kind?: string): Promise<DefinitionSummary[]> {
     await this.getOrThrow(scenarioId);
@@ -117,8 +92,6 @@ export class ScenarioService {
   async createDefinition(scenarioId: string, dto: CreateDefinitionDto): Promise<DefinitionDetail> {
     await this.getOrThrow(scenarioId);
 
-    // The registry validates the body (422 with a field list on failure) and settles the
-    // schema version. The service never inspects `kind` beyond handing it over.
     const spec = this.kinds.get(dto.kind);
     this.kinds.assertOwner(dto.kind, "definition");
     const body = this.withValidatedModules(this.kinds.validate(dto.kind, dto.body));
@@ -167,9 +140,6 @@ export class ScenarioService {
     }
 
     if (dto.body !== undefined) {
-      // Re-validated against the kind's CURRENT schema, and re-stamped with its version. A
-      // body that was valid under an older schema is caught here, at edit time, rather than
-      // silently at publish. Attached modules are re-validated the same way.
       patch.body = this.withValidatedModules(this.kinds.validate(def.kind, dto.body));
       patch.schemaVersion = spec.schemaVersion;
     }
@@ -189,26 +159,11 @@ export class ScenarioService {
     if (affected === 0) throw new NotFoundException("Definition not found");
   }
 
-  // ---- helpers -----------------------------------------------------------
-
-  /**
-   * If a body carries a `modules` array, validate each instance against the ModuleRegistry and
-   * replace it with the STORED shape (config parsed, `schemaVersion` stamped). Kind-agnostic:
-   * any kind whose body has `modules` gets this for free, so the region is not special-cased
-   * and a future point/scenario module list works the same way. Bodies with no `modules` field
-   * pass through untouched.
-   */
   private withValidatedModules(body: Record<string, unknown>): Record<string, unknown> {
     if (!("modules" in body)) return body;
     return { ...body, modules: this.modules.validateAll(body.modules) };
   }
 
-  /**
-   * A kind that uses an asset must bind one that EXISTS in this tenant, and the hash on the
-   * row is kept in step with the hash the body names (the `world` kind puts it in both). A
-   * dangling asset reference is a package with a hole in it, so it is a 400 now rather than a
-   * publish-time surprise.
-   */
   private async resolveAssetHash(
     spec: { usesAsset?: boolean },
     provided: string | null,
@@ -272,10 +227,6 @@ export class ScenarioService {
     };
   }
 
-  /**
-   * Read-time, side-effect-free v1→v2 bridge. Existing drafts open in the new Studio without a
-   * destructive batch rewrite; their next explicit save validates and persists schema v2.
-   */
   private projectDefinition(d: Definition): { schemaVersion: number; body: Record<string, unknown> } {
     if (d.kind !== CONTENT_KIND.NPC || d.schemaVersion >= NPC_SCHEMA_VERSION_V2) {
       return { schemaVersion: d.schemaVersion, body: d.body };

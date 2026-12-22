@@ -7,7 +7,6 @@ export interface ExtensionPageNodeSource {
   node: ExtensionEntryNodeConfig;
 }
 
-/** Maps compiled graph node IDs back to saved Flow Page nodes. */
 export type ExtensionPageNodes = Record<string, ExtensionPageNodeSource>;
 
 export function flowPageNodePath({ pageId, nodeId }: ExtensionPageNodeSource): string {

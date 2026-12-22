@@ -8,7 +8,6 @@ export interface SubjectTriggerIssue {
   message: string;
 }
 
-/** Trigger cardinality belongs to its subject, never to the page containing it. */
 export function validateSubjectTriggers(
   page: CharacterPageBody,
   triggers: readonly PageTrigger[],
@@ -33,7 +32,6 @@ export function validateSubjectTriggers(
       !subject ||
       !trigger.subject.families.includes(subject.nodeType)
     ) {
-      // Name the trigger and its character, as the page rules do (`pageTriggerIssues`): authors fix what they can read.
       issues.push({
         rule: "unbound",
         path: `nodes.${index}`,
@@ -53,11 +51,6 @@ export function validateSubjectTriggers(
   return issues;
 }
 
-/**
- * A module's executable contribution for one explicit subject. Follow execution from that subject's
- * triggers, then collect incoming data/condition dependencies. Dependency nodes never activate
- * unrelated execution branches. The source document and its ordering remain unchanged.
- */
 export function subjectProgramPage(
   page: CharacterPageBody,
   subjectNodeId: string,
@@ -75,7 +68,6 @@ export function subjectProgramPage(
   return roots.length ? rootedProgramPage(page, roots, ports) : null;
 }
 
-/** Execution reachability and incoming data dependencies for a module's explicit root nodes. */
 export function rootedProgramPage(
   page: CharacterPageBody,
   roots: readonly string[],
@@ -93,7 +85,6 @@ export function rootedProgramPage(
     if (!source) return false;
     const portId = edge.sourcePort ?? "out";
     const port = ports(source.nodeType).find((entry) => entry.id === portId && entry.direction === "output");
-    // Historical condition sockets are removed by the coordinated authoring conversion.
     if (!port && portId === "condition" && source.nodeType.startsWith("condition.")) return false;
     return port?.kind === "execution";
   };

@@ -2,7 +2,6 @@ import { expect, test } from "bun:test";
 import { type ItemProductCopyService, OfficialCopyInstaller, type OfficialItemCopy } from "engine/modules/authoring";
 import type { S3Service } from "engine/modules/s3";
 
-/** Object storage in memory, failing an upload when told to. */
 function storage(failOn?: string) {
   const objects = new Map<string, Uint8Array>();
   const s3 = {

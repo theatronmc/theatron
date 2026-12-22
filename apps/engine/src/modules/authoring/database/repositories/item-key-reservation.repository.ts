@@ -16,25 +16,17 @@ import { ItemKeyReservation } from "engine/modules/authoring/database/entities/i
 import { ContentDefinition } from "engine/modules/authoring/database/entities/content-definition.entity.ts";
 import { ItemImportReceiptRepository } from "./item-import-receipt.repository.ts";
 
-/** Where a copied item came from (Sprint 152): the product version, and the fulfillment that made it. */
 export interface DefinitionOrigin {
   productVersionId: string;
   sourceRef: string;
 }
 
-/** What an allocation may carry beside the item itself; each makes a repeat of the same request answer the first. */
 export interface AllocationOptions {
-  /** Attach the definition to this server's composition. */
   serverId?: string;
-  /** A store copy: the same fulfillment never makes a second one. */
   origin?: DefinitionOrigin;
-  /** An import batch: the same model in the same operation is created once. */
   importIdentity?: { operationId: string; modelId: string };
-  /** Guided mechanic presets, locked at their exact catalog selection until the insert commits. */
   presetSelection?: ItemPresetSelection;
-  /** An Official Copy (Sprint 183): pinned to this Platform Item Version and locked, set together. */
   officialCopy?: { versionId: string };
-  /** Run inside this transaction (the caller's), instead of one of its own. */
   manager?: EntityManager;
 }
 
@@ -63,11 +55,6 @@ export class ItemKeyReservationRepository {
     await this.itemRefs.assertServerOwnership(serverId);
   }
 
-  /**
-   * Allocates the item's permanent Resource Key (`_2`, `_3`… on a collision) and inserts its
-   * definition, attached to `serverId` when given. `reused` says the answer is one an earlier
-   * request already made — the same import identity, or the same store fulfillment.
-   */
   createAllocatedDefinition(
     basePath: string,
     build: (key: string) => DefinitionInput | Promise<DefinitionInput>,
@@ -130,7 +117,6 @@ export class ItemKeyReservationRepository {
           return { row: await manager.findOneByOrFail(ContentDefinition, { id }), reused: false };
         }
         await manager.delete(ItemKeyReservation, { tenantId, key, definitionId: id });
-        // The conflict was the copy itself, made meanwhile: that copy is the answer, not a new key.
         const copied = origin
           ? await manager.findOneBy(ContentDefinition, { tenantId, originSourceRef: origin.sourceRef })
           : null;

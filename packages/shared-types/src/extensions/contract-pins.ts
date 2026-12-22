@@ -8,7 +8,6 @@ const grammar = extensionStandardSchema.$defs.manifest.properties.modules.items.
 const id = new RegExp(grammar.id.pattern);
 const version = new RegExp(grammar.version.pattern);
 
-/** Exact public contract pins, shared by module release metadata and extension installation. */
 export function validExtensionContractPins(input: unknown): input is ExtensionContractPin[] {
   if (!Array.isArray(input) || input.length > 128) return false;
   const ids = new Set<string>();

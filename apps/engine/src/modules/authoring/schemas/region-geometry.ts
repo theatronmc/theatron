@@ -1,4 +1,3 @@
-// Exact polygon validation; coordinates are bounded before BigInt arithmetic.
 type Vertex = { x: number; z: number };
 
 export function canonicalPolygon(vertices: Vertex[]): Vertex[] {

@@ -160,7 +160,6 @@ export class CompositionComponentService {
     const row = await this.getRow(id);
     this.assertExplicitSaveUnitKind(row.kind);
     this.kinds.assertOwner(row.kind, "component");
-    // What others may still use is deleted under the composition lock, and refused while in use.
     if (
       row.kind === CONTENT_KIND.VARIABLE ||
       row.kind === CONTENT_KIND.EXTERNAL_VALUE ||

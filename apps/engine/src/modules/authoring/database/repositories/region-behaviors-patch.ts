@@ -4,10 +4,6 @@ import { CONTENT_KIND, canConnectFlowPorts, flowVocabularySpecs } from "@apeyron
 import type { ModuleRegistry } from "engine/modules/authoring/modules/module.registry.ts";
 import type { Placement } from "engine/modules/authoring/database/entities/placement.entity.ts";
 
-// A Region's Behaviours and Event flow as the save units write them (Sprint 154e-3b), moved out of the
-// save-unit repository unchanged (155b-1): the `region-behaviors` and `region-flow-repair` patches,
-// the Behaviours' canvas layout in the row's metadata, and the Region Event flow's vocabulary.
-
 export function isRegionBehaviorMetadataUpdate(
   current: Record<string, unknown>,
   next: Record<string, unknown>,
@@ -118,7 +114,6 @@ export function applyRegionBehaviorsPatch(
   return { ...placement.body, modules };
 }
 
-/** The fields a Region Behaviour holds (Sprint 155b-2): whatever else a module carries is not written. */
 const BEHAVIOUR_FIELDS = ["id", "type", "schemaVersion", "config"];
 
 function behaviourFields(module: Record<string, unknown>): Record<string, unknown> {
@@ -187,7 +182,6 @@ export function validateRegionEventFlow(value: unknown): void {
   }
 }
 
-/** The row's Behaviour layout kept for the Behaviours a save retains. */
 export function applyRegionBehaviorMetadata(placement: Placement, requested: unknown[]): Record<string, unknown> {
   const layout = structuredClone(recordValue(placement.authoringMetadata.regionBehaviorLayout));
   const retainedIds = new Set(

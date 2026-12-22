@@ -1,10 +1,7 @@
-/** Receivers of a query call that name the handle, whatever the variable is called. */
 const HANDLE_TYPES = new Set(["EntityManager", "DataSource", "QueryRunner", "Repository", "TreeRepository"]);
 
-/** Calls that build a query or reach a repository, on any receiver. */
 const BUILDING_CALLS = new Set(["createQueryBuilder", "getRepository", "getTreeRepository", "getCustomRepository"]);
 
-/** Calls that run a query, refused only when the receiver is a raw handle. */
 const RUNNING_CALLS = new Set([
   "query",
   "find",
@@ -42,10 +39,8 @@ const RUNNING_CALLS = new Set([
   "createQueryRunner",
 ]);
 
-/** Where a repository method that a service must not call is declared: TypeORM and the tenant seam. */
 const GENERIC_METHOD_FILE = /(\/node_modules\/typeorm\/|\/tenant-scoped-repository\.ts$)/;
 
-/** A builder file is the one place that may construct a repository for code outside the container. */
 const BUILDER_FILE = /(^|\/)standalone\.ts$/;
 
 const INJECTED_TYPES = new Set(["DataSource", "Repository", "TreeRepository", "QueryRunner", "EntityManager"]);
@@ -72,15 +67,12 @@ export const engineNoRawDataAccess = {
     const checker = services?.program?.getTypeChecker();
 
     const report = (node, what) => context.report({ node, messageId: "raw", data: { what } });
-    /** The names of the types `node` can have, a union taken apart and `null`/`undefined` left out. */
     const typeNamesOf = (node) => {
       if (!checker) return [];
       const type = checker.getNonNullableType(checker.getTypeAtLocation(services.esTreeNodeToTSNodeMap.get(node)));
       return (type.isUnion() ? type.types : [type]).map((part) => (part.aliasSymbol ?? part.getSymbol())?.getName());
     };
-    /** The handle type that `node` can be, if any of its types is one. */
     const handleTypeOf = (node) => typeNamesOf(node).find((name) => HANDLE_TYPES.has(name ?? ""));
-    /** Whether the method `property` names is declared in TypeORM or in the tenant seam's base class. */
     const isInherited = (property) => {
       if (!checker) return false;
       const symbol = checker.getSymbolAtLocation(services.esTreeNodeToTSNodeMap.get(property));

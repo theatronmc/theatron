@@ -18,14 +18,6 @@ import { lockAuthoringComposition } from "./authoring-composition-lock.ts";
 import { FLOW_BOOK_KEY, advancedKeys, assertFlowBookIntegrity, requireFlowBookBody } from "./flow-book-state.ts";
 import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
-/**
- * Lands a portable chapter in a server's Flow Book (Sprint 153, ADR-0118 §6) as one transaction
- * under the fence the save unit takes: the chapter and its pages appended to the book, each page a
- * new `flow-page` component, the variables the pages use created unless the server already holds
- * the same one — every body validated by its kind — and the book's integrity, references included,
- * checked before commit. A save unit is one change an editor makes; an install is its own unit,
- * which is why it is not a save-unit type.
- */
 @Injectable()
 export class ChapterInstallRepository {
   constructor(
@@ -39,7 +31,6 @@ export class ChapterInstallRepository {
     try {
       return await this.dataSource.transaction((manager) => this.installIn(manager, compositionId, document));
     } catch (error) {
-      // A component created outside the fence can take one of the keys between the read and the write.
       if (error instanceof QueryFailedError && (error.driverError as { code?: string }).code === "23505")
         throw new ConflictException({
           code: "install.conflict",
@@ -64,7 +55,6 @@ export class ChapterInstallRepository {
         deletedAt: IsNull(),
       },
     });
-    // A key once used stays taken, deleted rows included — the save unit's rule too.
     const usedKeys = new Set(
       (
         await manager.find(CompositionComponent, {
@@ -99,7 +89,6 @@ export class ChapterInstallRepository {
         message: `The Flow Book can hold at most ${FLOW_BOOK_MAX_CHAPTERS} chapters and ${FLOW_BOOK_MAX_ALL_PAGES} pages.`,
       });
 
-    // A copied Quest opens where the original did: in the advanced editor when latched there (ADR-0094).
     const metadata = install.advancedQuestKeys.length
       ? {
           ...book?.authoringMetadata,

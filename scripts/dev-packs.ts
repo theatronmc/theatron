@@ -35,17 +35,21 @@ export function buildCompiler() {
   );
 }
 
+async function storageIsReady(): Promise<boolean> {
+  try {
+    const probe = await fetch(packOrigin + "/minio/health/ready", {
+      redirect: "error",
+      signal: AbortSignal.timeout(1000),
+    });
+    return probe.ok;
+  } catch {
+    return false;
+  }
+}
+
 async function prepareBuckets(password: string) {
   for (let attempt = 0; attempt < 30; attempt++) {
-    try {
-      const probe = await fetch(packOrigin + "/minio/health/ready", {
-        redirect: "error",
-        signal: AbortSignal.timeout(1000),
-      });
-      if (probe.ok) break;
-    } catch {
-      /* The storage port opens after the container starts. */
-    }
+    if (await storageIsReady()) break;
     if (attempt === 29) throw new Error("Local storage is unavailable on port 19000");
     await Bun.sleep(500);
   }

@@ -4,7 +4,6 @@ import { compileStoryText } from "./story-text-graphs.ts";
 
 export type GraphSource = { node: string; port: string; type?: "string" | "integer" | "decimal" | "boolean" };
 export type VariableTypes = ReadonlyMap<string, { type: StoryVariableBody["type"] }>;
-/** Semantic input bindings become explicit standard value edges, shared by guided editors. */
 export class GameplayGraphInputs {
   constructor(
     private readonly graph: ExtensionGraph,

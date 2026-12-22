@@ -1,8 +1,8 @@
 import { sha256 } from "@noble/hashes/sha2";
 
 /**
- * Online Sharing contract (ADR-0150, Sprint 196): the Public Address derivation, the relay token
- * claims and the agent ↔ relay protocol v1. The relay (`apps/relay`, Rust) mirrors this file and
+ * Online Sharing contract: the Public Address derivation, the relay token
+ * claims and the agent ↔ relay protocol v1. The Rust relay mirrors this file and
  * reads the same vectors, `__fixtures__/public-address-v1.json`.
  */
 
@@ -42,13 +42,12 @@ export interface PublicAddressTokenClaims {
   iat: number;
   exp: number;
   /**
-   * The server's Bedrock Relay Port (ADR-0150 §10), present only while Bedrock Support is on. The
+   * The server's Bedrock Relay Port, present only while Bedrock Support is on. The
    * relay opens this UDP port for the session, inside its own configured range.
    */
   bedrockPort?: number;
 }
 
-/** `POST api/tenants/servers/:serverId/public-address-token`. */
 export interface PublicAddressTokenResponse {
   token: string;
   address: string;
@@ -72,7 +71,6 @@ export const RELAY_DEAD_AFTER_MS = 45_000;
  */
 export const RELAY_MAX_DATAGRAM_BYTES = 1500;
 
-/** The transport of an `incoming` player: a Java TCP stream, or Bedrock datagrams (ADR-0150 §10). */
 export type RelayTransport = "java" | "bedrock";
 
 export function encodeDatagram(datagram: Uint8Array): Uint8Array {
@@ -84,7 +82,6 @@ export function encodeDatagram(datagram: Uint8Array): Uint8Array {
   return frame;
 }
 
-/** Splits a Bedrock attach's byte stream into datagrams; keeps a partial frame for the next chunk. */
 export class DatagramReader {
   private buffer = new Uint8Array(0);
   push(chunk: Uint8Array): Uint8Array[] {

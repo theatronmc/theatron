@@ -11,7 +11,6 @@ import { validateGraphContext } from "./graph-context.ts";
 
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** Platform-owned compilation only. Entries must come from the selected admitted closure. */
 export function compileExtensionGraph(graph: ExtensionGraph, entries: Map<string, ExtensionEntry>) {
   const diagnostics: ExtensionDiagnostic[] = [];
   const fail = (path: string, message: string) => {

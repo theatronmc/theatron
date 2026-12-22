@@ -1,6 +1,5 @@
 import { Column, CreateDateColumn, Entity, Index, PrimaryColumn } from "typeorm";
 
-/** Persistent per-model idempotency boundary for Custom Item import batches. */
 @Entity("item_import_receipts")
 @Index("IDX_item_import_receipts_tenant", ["tenantId"])
 export class ItemImportReceipt {

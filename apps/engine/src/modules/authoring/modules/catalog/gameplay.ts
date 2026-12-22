@@ -1,10 +1,6 @@
 import { z } from "zod";
 import type { ModuleSpec } from "engine/modules/authoring/modules/module.ts";
 
-/**
- * GAMEPLAY — modules that make a region part of a game: checkpoints, rewards, mob waves,
- * capture points. Rewards and objectives reference other content by `key` (ADR-0014).
- */
 export const gameplayModules: ModuleSpec[] = [
   {
     type: "checkpoint",

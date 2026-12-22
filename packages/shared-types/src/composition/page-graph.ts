@@ -13,7 +13,6 @@ export interface CompositionPageIssue {
   message: string;
 }
 
-/** One structural contract and independent module contributions, regardless of page contents. */
 export function validateCompositionPage(page: BookPageBody): CompositionPageIssue[] {
   const issues: CompositionPageIssue[] = validateTypedPageGraph(
     page as FlowPageBody,
@@ -28,8 +27,6 @@ export function validateCompositionPage(page: BookPageBody): CompositionPageIssu
         const id = storedId ?? (direction === "output" ? "out" : "in");
         const declared = ports?.find((port) => port.id === id && port.direction === direction);
         if (declared) return declared;
-        // Existing documents retain their wire names until explicit data conversion. No content
-        // is rewritten at read/save, and the allowance does not depend on a page classifier.
         if (
           type.startsWith("condition.") &&
           type !== "condition.gate" &&

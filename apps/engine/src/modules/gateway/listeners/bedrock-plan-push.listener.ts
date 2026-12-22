@@ -23,20 +23,6 @@ import {
 import { gatewayFrame } from "engine/modules/gateway/gateway.constants.ts";
 import { ServerModulePlanRequirementsService } from "engine/modules/gateway/services/server-module-plan-requirements.service.ts";
 
-/**
- * Pushes the recomputed plan as `plugin.update` when Bedrock Support changes what a server should
- * run (ADR-0147 §3, Sprint 194.3) — the ADR-0039 mechanism the release push uses, and like it
- * targeted, never a broadcast:
- *
- * - the Set a lane serves changed — a certification (sync, rollback, owner), a block that
- *   certified nothing, a pin or an unpin → the connected servers on that lane with Bedrock
- *   Support on;
- * - one server's setting changed → that server, if connected.
- *
- * The plan comes from `resolveLinkPayload` (`resolveLocalLinkPayload` for a local development
- * session), the same resolution `link.ready` uses, so a push and the next reconnect agree on the hash. A server this replica cannot reach picks the plan up on its
- * next `link.ready`; the push is best-effort, like the release push.
- */
 @Injectable()
 export class BedrockPlanPushListener {
   private readonly logger = new Logger(BedrockPlanPushListener.name);
@@ -53,7 +39,6 @@ export class BedrockPlanPushListener {
     await this.pushLane(event.lane);
   }
 
-  /** A block that certified another Set is pushed by that certification; this covers the rest. */
   @OnEvent(BEDROCK_PROVIDER_SET_BLOCKED)
   async onSetBlocked(event: BedrockProviderSetBlockedEvent): Promise<void> {
     if (!event.recertifiedSetId) await this.pushLane(event.lane);
@@ -82,13 +67,10 @@ export class BedrockPlanPushListener {
     if (pushed > 0) this.logger.log(`Pushed the Bedrock plan for ${lane} to ${pushed} connected server(s).`);
   }
 
-  /** One server's plan, pushed; `onlyWithBedrock` skips a server whose setting is off. */
   private async push(session: LinkSession, onlyWithBedrock: boolean): Promise<boolean> {
     try {
       const requirements = await this.modulePlanRequirements.forServer(session.tenantId, session.serverId);
       if (onlyWithBedrock && !requirements.bedrock.bedrockSupport) return false;
-      // A local development session runs the checkout's modules: it is pushed its local payload,
-      // whose pins retire the Set again when the setting goes off.
       const notice = session.localDevelopment
         ? await this.pluginReleases.resolveLocalLinkPayload({
             minecraftVersion: session.minecraftVersion,
@@ -105,7 +87,6 @@ export class BedrockPlanPushListener {
       if (session.localDevelopment ? !notice.dependencies : !notice.modulePlan) return false;
       return await this.bus.publish(session.serverId, gatewayFrame("plugin.update", notice));
     } catch (err) {
-      // One server failing must not stop the sweep: it catches up on its next link.ready.
       this.logger.warn(`Bedrock plan push to server ${session.serverId} failed: ${(err as Error).message}`);
       return false;
     }

@@ -181,7 +181,6 @@ export class PublishCaptureService {
   }
 }
 
-/** Retired singleton data and standalone Quest rows are not authoring inputs: Quest runtime resources come from the Flow Book. */
 function withoutRetiredComponents(rows: PublishCaptureRows): PublishCaptureRows {
   return {
     ...rows,
@@ -349,7 +348,6 @@ function capturePlacements(
   return capturedPlacements;
 }
 
-/** The NPCs and inhabitants standing on a captured placement, on a page with an interaction; a page nobody runs is left out. */
 function keptNpcPrograms(
   npcPages: ReturnType<typeof capturePages>["npcPages"],
   populated: ReturnType<typeof capturePages>["populated"],
@@ -372,7 +370,6 @@ function projectComponents(kinds: ContentKindRegistry, components: CaptureCompon
   return components
     .filter((component) => !disabledKeys.has(component.key))
     .map((component) => {
-      // Flow validation belongs to complete-Book capture and returns readiness, never an HTTP schema exception.
       const projected =
         component.kind === CONTENT_KIND.FLOW_BOOK || component.kind === CONTENT_KIND.FLOW_PAGE
           ? { schemaVersion: component.schemaVersion, body: component.body }
@@ -444,8 +441,6 @@ function semanticProjection(input: SemanticProjectionInput) {
   const { flowBook, npcPrograms, capturedComponents } = input;
   return {
     ...(flowBook ? { flowBook } : {}),
-    // The captured Flow Book leaves NPC pages out: what they run is hashed here, each page's flow
-    // once, then who runs it. A page's label and node ids only name its diagnostics.
     ...(npcPrograms.programs.length
       ? {
           npcPrograms: {
@@ -551,7 +546,6 @@ function npcOrientationConflictDiagnostics(
   return diagnostics;
 }
 
-/** A projected page placement's orientation is its flat `yaw`/`pitch`, bounded by the page's rules. */
 function hasExplicitNpcOrientation(body: Record<string, unknown>): boolean {
   return Object.prototype.hasOwnProperty.call(body, "yaw") || Object.prototype.hasOwnProperty.call(body, "pitch");
 }

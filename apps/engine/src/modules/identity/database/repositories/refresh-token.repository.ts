@@ -38,7 +38,6 @@ export class RefreshTokenRepository extends Repository<RefreshToken> {
     return this.insertGrant(this.manager, userId, grant);
   }
 
-  /** Every session row for a user — metadata only (the secret is never stored) for export. */
   findAllForUser(userId: string): Promise<RefreshToken[]> {
     return this.find({ where: { userId }, order: { createdAt: "ASC" } });
   }
@@ -58,7 +57,6 @@ export class RefreshTokenRepository extends Repository<RefreshToken> {
       if (!row) return { status: "invalid" };
       if (row.revokedAt) {
         await this.revokeChain(tx, row);
-        // Return normally so the revocation commits before the service rejects the request.
         return { status: "replayed", userId: row.userId, tokenId: row.id };
       }
       if (row.expiresAt.getTime() <= Date.now()) return { status: "invalid" };
@@ -92,7 +90,6 @@ export class RefreshTokenRepository extends Repository<RefreshToken> {
   private async lockGrant(tx: EntityManager, tokenHash: string) {
     const owner = await tx.findOne(RefreshToken, { select: { userId: true }, where: { tokenHash } });
     if (!owner) return null;
-    // Serialize rotation with logout, chain replay and account-wide revocation.
     await this.lockAccount(tx, owner.userId);
     return tx.findOne(RefreshToken, {
       where: { userId: owner.userId, tokenHash },
@@ -114,17 +111,11 @@ export class RefreshTokenRepository extends Repository<RefreshToken> {
     }
   }
 
-  /** Housekeeping: drop rows that expired before `cutoff`. */
   async deleteExpiredBefore(cutoff: Date): Promise<number> {
     const res = await this.delete({ expiresAt: LessThan(cutoff) });
     return res.affected ?? 0;
   }
 
-  /**
-   * Fleet-wide advisory lock, so the retention sweep runs on ONE replica per tick (every
-   * replica registers the same `@Cron`). A Postgres advisory lock needs no new dependency;
-   * losing the race is a no-op.
-   */
   async tryMaintenanceLock(key: number): Promise<boolean> {
     const rows = await this.manager.query<{ locked: boolean }[]>("SELECT pg_try_advisory_lock($1) AS locked", [key]);
     return rows[0]?.locked === true;

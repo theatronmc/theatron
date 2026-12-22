@@ -10,15 +10,12 @@ export interface ItemPresetSelection {
   serverId: string;
   lockDigest: string;
 }
-/** A published extension release: what the platform catalogue derives store requirements from (Sprint 183). */
 export interface PublishedExtensionEntries {
   extensionId: string;
   version: string;
   entryIds: string[];
 }
 export interface ItemMechanicCatalogProvider {
-  /** Every public, non-withdrawn release for `target`, with the entry ids its manifest provides. */
-  /** Public releases of these lanes, by lane (a lane with none is absent). */
   publishedEntriesByTarget(targets: readonly string[]): Promise<Map<string, PublishedExtensionEntries[]>>;
   catalog(serverId: string, expectedLockDigest?: string): Promise<ItemMechanicPresetCatalog>;
   validatePrograms(
@@ -28,7 +25,6 @@ export interface ItemMechanicCatalogProvider {
   ): Promise<ItemMechanicPresetIssue[]>;
   lockSelection(selection: ItemPresetSelection, manager?: EntityManager): Promise<void>;
 }
-/** Module boundary: Extension owns selection/compilation; Authoring owns the Item save unit. */
 @Injectable()
 export class ItemMechanicCatalogRegistry {
   private provider?: ItemMechanicCatalogProvider;

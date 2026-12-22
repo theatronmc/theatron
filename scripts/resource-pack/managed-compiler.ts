@@ -14,10 +14,13 @@ import {
 import { buildModuleContribution } from "./module-contribution.ts";
 
 const MAX_GESTURE_SOURCES = 16;
-/** Arguments of the sandboxed Gesture worker: request, staged source bundles, output. */
+const CENTRAL_JAVA_OPTS = [
+  `-Xmx${RESOURCE_PACK_COMPILER_MEMORY_MB.centralHeap}m`,
+  "-XX:+ExitOnOutOfMemoryError",
+  "-XX:+UseSerialGC",
+].join(" ");
 const GESTURE_WORKER_ARGS = ["/compiler.mjs", "/workspace/request.json", "/workspace/sources", "/workspace/files"];
 
-/** Node runtime limits shared by local and Linux Gesture compiler launches. */
 export const GESTURE_NODE_ARGS = ["--jitless", "--max-old-space-size=128", "--max-semi-space-size=8"] as const;
 
 export async function compileManagedResourcePack(inputPath: string, sources: string, output: string): Promise<void> {
@@ -30,7 +33,6 @@ export async function compileManagedResourcePack(inputPath: string, sources: str
     if (input.gesture) {
       const gesture = input.gesture;
       if (gesture.compilerVersion !== GESTURE_SET_COMPILER_VERSION) throw new Error("gesture.compiler-version");
-      // One source bundle per Bundled Gesture Catalog clip, each staged as `<sources>/<sha256>`.
       const declared = [...(Array.isArray(gesture.sources) ? gesture.sources : [])].sort((a, b) =>
         a.sha256 < b.sha256 ? -1 : a.sha256 > b.sha256 ? 1 : 0,
       );
@@ -98,16 +100,7 @@ export async function compileManagedResourcePack(inputPath: string, sources: str
       );
     }
     await run([central, centralInput, sources, output], RESOURCE_PACK_COMPILER_BUDGET_MS.central, "central", {
-      // Read by the Gradle start script. A capped heap turns a pack too large for memory into
-      // this build's retryable crash; the kernel would otherwise OOM-kill the whole worker.
-      JAVA_OPTS: [
-        `-Xmx${RESOURCE_PACK_COMPILER_MEMORY_MB.centralHeap}m`,
-        "-XX:+ExitOnOutOfMemoryError",
-        // One short-lived compile: the serial collector has the smallest footprint.
-        "-XX:+UseSerialGC",
-      ].join(" "),
-      // The vanilla packs the Bedrock conversion of an uploaded pack reads (Sprint 200); without
-      // them the conversion reports them missing and the Bedrock Pack keeps only the Items.
+      JAVA_OPTS: CENTRAL_JAVA_OPTS,
       ...(process.env.THEATRON_VANILLA_PACKS_DIR
         ? { THEATRON_VANILLA_PACKS_DIR: process.env.THEATRON_VANILLA_PACKS_DIR }
         : {}),
@@ -124,13 +117,8 @@ export async function compileSandboxedGesture(workspace: string): Promise<void> 
   if (!script || !node) throw new Error("GESTURE_COMPILER_SCRIPT and GESTURE_COMPILER_NODE are required");
   const scriptPath = resolve(script);
   const nodePath = resolve(node);
-  // OS sandbox is opt-in (engine `gesture.sandbox`, passed as GESTURE_SANDBOX). Default OFF
-  // (ADR-0113): every launch source is first-party and committed, so the namespace isolation
-  // guards a non-live threat and its `bwrap` user-namespace requirement has no Kubernetes-safe
-  // fallback. Resource limits (prlimit + Node heap caps) are kept in BOTH modes.
   const nodeArgs = GESTURE_NODE_ARGS;
   if (process.env.GESTURE_SANDBOX !== "on") {
-    // Unsandboxed path: the worker sees real host paths instead of the bwrap remaps.
     const workerArgs = [
       scriptPath,
       join(workspace, "request.json"),
@@ -237,8 +225,6 @@ export async function compileSandboxedGesture(workspace: string): Promise<void> 
           `type=bind,src=${workspace},dst=/workspace`,
           "--tmpfs",
           "/tmp:rw,noexec,nosuid,size=16777216",
-          // The worker argv is owned here, not by the image's ENTRYPOINT, so a locally built
-          // sandbox image never has to be rebuilt when the request layout changes.
           "--entrypoint",
           "bun",
           process.env.GESTURE_SANDBOX_IMAGE ?? "theatron-gesture-sandbox:local",
@@ -256,14 +242,8 @@ export async function compileSandboxedGesture(workspace: string): Promise<void> 
   throw new Error("gesture.sandbox-unavailable");
 }
 
-/**
- * A failure of the machinery rather than of the pack: a timeout, a signal, a crash without a
- * structured envelope, an OS error. The same input may compile on the next attempt, so the
- * worker must retry it instead of failing the build for good.
- */
 export class TransientCompilerError extends Error {
   constructor(
-    /** The step that failed, reported as the envelope's `path`. */
     readonly stage: "gesture" | "central" | "cleanup" | "compiler",
     message: string,
   ) {
@@ -271,9 +251,7 @@ export class TransientCompilerError extends Error {
   }
 }
 
-/** Children still running, killed when this process is told to stop (see the SIGTERM handler). */
 const activeChildren = new Set<ChildProcess>();
-/** The signal that stopped this compile; no further compile step may start after it. */
 let interruptedBy: NodeJS.Signals | undefined;
 
 async function run(
@@ -282,7 +260,6 @@ async function run(
   stage: "gesture" | "central" | "cleanup",
   env: Record<string, string> = {},
 ): Promise<void> {
-  // A step started after SIGTERM would outlive this process as an orphan. Cleanup still runs.
   if (interruptedBy && stage !== "cleanup")
     throw new TransientCompilerError("compiler", `compiler.interrupted: ${interruptedBy}`);
   await new Promise<void>((resolve, reject) => {
@@ -317,10 +294,7 @@ async function run(
       if (interruptedBy) reject(new TransientCompilerError("compiler", `compiler.interrupted: ${interruptedBy}`));
       else if (timedOut) reject(new TransientCompilerError(stage, `${stage}.compiler-timeout`));
       else if (code === 0) resolve();
-      // A structured envelope is the compiler rejecting this input: permanent. Re-serialized,
-      // so a JVM warning printed before it cannot turn it into a crash.
       else if (envelope) reject(new Error(JSON.stringify(envelope)));
-      // Killed (OOM killer, SIGKILL) or crashed with a stack trace: the machine, not the pack.
       else
         reject(
           new TransientCompilerError(
@@ -332,16 +306,12 @@ async function run(
   });
 }
 
-/** ENOSPC, EMFILE, ENOMEM, …: an OS resource ran out while staging files. */
 function isSystemError(error: unknown): boolean {
   const candidate = error as { code?: unknown; syscall?: unknown };
   return typeof candidate?.code === "string" && typeof candidate.syscall === "string";
 }
 
 if (import.meta.main) {
-  // The engine stops a compile that outlives its budget with SIGTERM. Exiting without killing
-  // the children would leave the JVM or the Gesture worker running as an orphan that keeps its
-  // memory and CPU while the next build starts.
   for (const signal of ["SIGTERM", "SIGINT"] as const) {
     process.once(signal, () => {
       interruptedBy = signal;
@@ -349,8 +319,6 @@ if (import.meta.main) {
         writeFailure(new TransientCompilerError("compiler", `compiler.interrupted: ${signal}`));
         process.exit(1);
       }
-      // Killed children reject their step, so `finally` cleanup (the macOS sandbox container,
-      // the work directory) still runs before the failure is reported below.
       for (const child of activeChildren) child.kill("SIGKILL");
     });
   }
@@ -367,7 +335,6 @@ if (import.meta.main) {
 function writeFailure(error: unknown): void {
   const message = error instanceof Error ? error.message : "compiler.failed";
   const transient = error instanceof TransientCompilerError || isSystemError(error);
-  // A child's own envelope (the compiler rejecting the pack) passes through unchanged.
   if (!transient && message.startsWith("{")) {
     process.stderr.write(message);
     return;

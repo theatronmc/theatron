@@ -42,7 +42,6 @@ export class CompositionItemRefRepository extends TenantScopedRepository<Composi
     return (await this.listActiveDefinitionsForServer(serverId)).map(toGuidedRecipeCandidate);
   }
 
-  /** Serialize guided recipe saves for one Working Draft before comparing its current Item set. */
   async lockAndListActiveDefinitionsForServer(serverId: string, manager: EntityManager): Promise<ContentDefinition[]> {
     await this.ensureAndLock(manager, serverId);
     return this.activeItemQuery(manager, serverId)
@@ -98,7 +97,6 @@ export class CompositionItemRefRepository extends TenantScopedRepository<Composi
     return qb.orderBy('definition.key COLLATE "C"', "ASC").limit(query.limit).getRawMany<ExtensionResourceOption>();
   }
 
-  /** Same assembly-before-definition lock order as inclusion edits and publication. */
   async freezeExtensionItems(serverId: string, keys: string[], manager: EntityManager): Promise<ContentDefinition[]> {
     if (!keys.length) return [];
     const tenantId = this.tenantCtx.requireTenantId();
@@ -146,7 +144,6 @@ export class CompositionItemRefRepository extends TenantScopedRepository<Composi
     });
   }
 
-  /** Shared with atomic create+bind. Lock assembly before touching definitions, like publication. */
   async ensureAndLock(manager: EntityManager, serverId: string): Promise<ServerComposition> {
     const tenantId = this.tenantCtx.requireTenantId();
     await this.requireServer(manager, serverId);

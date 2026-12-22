@@ -1,7 +1,6 @@
 import type { AttentionList } from "@apeyron-engineering/shared-types";
 import type { CountComparison } from "./platform-overview.types.ts";
 
-/** Attention lists are a to-do surface, not a report: each names at most this many, with the real total beside it. */
 export const ATTENTION_LIMIT = 20;
 
 export type AggregateRow = Record<string, string | number | null>;

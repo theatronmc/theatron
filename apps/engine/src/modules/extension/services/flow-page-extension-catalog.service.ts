@@ -10,12 +10,6 @@ import { ServerExtensionDesiredRepository } from "engine/modules/extension/datab
 import type { EntityManager } from "typeorm";
 import { isPageNodeCandidate, pageNodeCatalogItem } from "engine/modules/extension/domain/page-node-entries.ts";
 
-/**
- * The server's node catalog narrowed to what a Flow Page can run, one catalog page at a time under
- * the same selection digest and cursor. A page that holds no usable entry is skipped, so a page
- * only ends empty on the last one. Asked for entries, it reads on until it has found them all, or
- * the last page, and answers them in one page.
- */
 @Injectable()
 export class FlowPageExtensionCatalogService
   implements FlowPageExtensionCatalogProvider, OnModuleInit, OnModuleDestroy

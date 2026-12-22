@@ -1,18 +1,10 @@
 import { isRecord } from "../is-record";
-/**
- * The dialect-neutral record the converter reads: one per item in a Nexo or Oraxen file, with its
- * `template` / `injectId` already merged by plain object merge. Nothing here has been evaluated:
- * the fields are the YAML's own maps, and the converter decides key by key what they become.
- */
 export type ExternalItemDialect = "nexo" | "oraxen";
 
 export interface ExternalItemSource {
   dialect: ExternalItemDialect;
-  /** The YAML key of the item. */
   sourceId: string;
-  /** The merged item map, as the file spells it (`itemname`, `material`, `Pack`, `Mechanics`, …). */
   fields: Record<string, unknown>;
-  /** Top-level keys the merge inherited from a template, so the report can say where they came from. */
   inherited: string[];
 }
 
@@ -60,16 +52,12 @@ export function mergeTemplates(
   return resolved;
 }
 
-/** The items of a parsed file: every top-level map value keyed by a non-empty string, templates merged. */
 export function externalItemsOf(parsed: unknown, dialect: ExternalItemDialect): ExternalItemSource[] {
   if (!isRecord(parsed)) return [];
   const items: Record<string, Record<string, unknown>> = {};
   for (const [key, value] of Object.entries(parsed)) if (key && isRecord(value)) items[key] = value;
   const merged = mergeTemplates(items);
-  return (
-    Object.entries(items)
-      // A template-only entry (`injectable: true`, or nothing but a template body) is not an item.
-      .filter(([, fields]) => fields.injectable !== true)
-      .map(([id]) => ({ dialect, sourceId: id, fields: merged.get(id)!.fields, inherited: merged.get(id)!.inherited }))
-  );
+  return Object.entries(items)
+    .filter(([, fields]) => fields.injectable !== true)
+    .map(([id]) => ({ dialect, sourceId: id, fields: merged.get(id)!.fields, inherited: merged.get(id)!.inherited }));
 }

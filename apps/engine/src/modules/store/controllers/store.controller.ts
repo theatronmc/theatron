@@ -5,7 +5,6 @@ import { TenantContextService, TenantGuard } from "engine/modules/tenancy";
 import { StoreShelfDto } from "engine/modules/store/dtos/store-shelf.dto.ts";
 import { StoreSource } from "engine/modules/store/ports/store-source.ts";
 
-/** The store's shelf for any member of the workspace. With no store, every read but `status` is a 404. */
 @ApiTags("Store")
 @Controller("api/tenants/store")
 @UseGuards(TenantGuard)

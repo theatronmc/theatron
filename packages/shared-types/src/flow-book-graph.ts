@@ -80,7 +80,6 @@ interface InspectionState {
 
 type Budget = keyof InspectionState["budgets"];
 
-// A character page's interaction nodes need not carry a label.
 const nodeLabel = (node: FlowPageNode) => (typeof node.config.label === "string" ? node.config.label : node.nodeType);
 const compareNodesByLabel = (a: FlowPageNode, b: FlowPageNode) =>
   nodeLabel(a).localeCompare(nodeLabel(b)) || a.id.localeCompare(b.id);
@@ -101,7 +100,6 @@ function createInspectionState(
     externals: rowsOfKind("external-value"),
     result,
     questKeys: new Set<string>(),
-    // One aggregate budget: adding a family cannot change the containing page's allowance.
     budgets: {
       composition: {
         over: "The Flow Book exceeds",
@@ -117,7 +115,6 @@ function createInspectionState(
   };
 }
 
-/** Indexes a node; false, reported, once its budget passes its node limit. */
 function indexNode(state: InspectionState, budget: Budget, entry: BookPageEntry, node: FlowPageNode): boolean {
   const { budgets, book, issue } = state;
   state.result.nodeIndex.push({
@@ -134,13 +131,11 @@ function indexNode(state: InspectionState, budget: Budget, entry: BookPageEntry,
   return false;
 }
 
-/** Records a node's variable usages against its budget. */
 function recordUsages(state: InspectionState, budget: Budget, usages: FlowVariableUsage[]): void {
   state.result.variableUsages.push(...usages);
   state.budgets[budget].spentUsages += usages.length;
 }
 
-/** False, reported, once a budget passes its limit of variable usages. */
 function usagesWithinLimit(state: InspectionState, budget: Budget): boolean {
   const { budgets, issue } = state;
   if (budgets[budget].spentUsages <= budgets[budget].usages) return true;
@@ -164,7 +159,6 @@ export function inspectFlowBookGraph(
   return state.result;
 }
 
-/** False once a global limit stops the inspection early. */
 function inspectBookPages(state: InspectionState): boolean {
   for (const entry of state.book.pages) {
     const page = state.flowPages.find((candidate) => candidate.pageId === entry.id);
@@ -314,9 +308,7 @@ function reportConditionReferences(
         });
     const message = storyConditionTypeIssue(node.config.condition, variables, externals, null);
     if (message) issue("variable-incompatible", path, message, details);
-  } catch {
-    /* The structural diagnostic is already recorded above. */
-  }
+  } catch {}
 }
 
 function variableUsageMessage(
@@ -343,7 +335,6 @@ function reportVariableUsage(
   path: string,
   details: Record<string, unknown>,
 ): void {
-  // External reads were checked against their own typed registry above.
   if (usage.access === "read" && state.externals.has(usage.variableKey)) return;
   const body = state.variables.get(usage.variableKey);
   const message = variableUsageMessage(state, node, usage, body, path);
@@ -357,7 +348,6 @@ function reportVariableUsage(
 
 function reportStoryTextBooleans(state: InspectionState, entry: BookPageEntry, node: FlowPageNode): void {
   const { externals, issue, variables } = state;
-  // A sentence never prints a sì/no value: the author branches on it instead (ADR-0137 §4).
   for (const [field, text] of storyTextFieldsOf(node)) {
     for (const found of storyTextIssues(text, [], { variables, externals })) {
       if (found.code === "story-text.boolean-unsupported")
@@ -377,8 +367,6 @@ function reportStoryRead(
   node: FlowPageNode,
   usage: FlowVariableUsage,
 ): void {
-  // External Value reads are validated against the external registry above;
-  // never report them as missing Story Variables.
   if (state.externals.has(usage.variableKey) || usage.variableKey.startsWith("external:")) return;
   const path = `pages.${entry.id}.nodes.${node.id}.config`;
   const body = state.variables.get(usage.variableKey);
@@ -411,7 +399,6 @@ function reportStoryRead(
   }
 }
 
-/** False, reported, once the global reference limit is passed. */
 function collectNodeReferences(state: InspectionState, entry: BookPageEntry, node: FlowPageNode): boolean {
   const { issue, result } = state;
   for (const input of flowPageNodeSpec(node.nodeType)?.referenceInputs ?? []) {
@@ -445,10 +432,6 @@ function collectNodeReferences(state: InspectionState, entry: BookPageEntry, nod
   return true;
 }
 
-// A Quest is the stable navigation owner of its activation/completion Story
-// reads, even though the executable condition is authored by separate
-// comparison nodes. Keep the concrete node usages above and add one semantic
-// Quest-level reader so the simple editor can open the owning Quest directly.
 function addQuestReaderUsages(state: InspectionState): void {
   const { nodeIndex, variableUsages } = state.result;
   for (const page of state.flowPages) {
@@ -470,9 +453,7 @@ function questReaderKeys(flowPages: readonly FlowPageBody[], page: FlowPageBody,
     try {
       const analysis = analyzeStoryCondition(condition);
       for (const key of [...analysis.references, ...analysis.externalReferences]) keys.add(key);
-    } catch {
-      // The concrete condition node already owns the structural diagnostic.
-    }
+    } catch {}
   }
   return keys;
 }
@@ -542,7 +523,6 @@ function flowValueRefExpectedType(
   }
   if (typeof value === "string") {
     const token = `{variable:${variableKey}}`;
-    // Text interpolation formats every Story scalar; it is not a typed value binding.
     if (value.includes(token)) return null;
   }
   if (Array.isArray(value)) {
@@ -707,8 +687,6 @@ function sameConfigExceptLabel(left: Record<string, unknown>, right: Record<stri
 
 /**
  * A lossless, provider-neutral runtime projection of an Event rooted graph.
- * Page and Chapter navigation are authoring concerns; runtime only needs the
- * root, typed nodes, and the source/target ports on each local edge.
  */
 export interface CompiledGlobalGameplayFlowNode {
   id: string;
@@ -742,12 +720,6 @@ export interface GlobalGameplayFlowCompilation {
   diagnostics: AuthoringResourceDiagnostic[];
 }
 
-/**
- * Compile all valid global Event roots in a Flow Book. This is intentionally
- * a preparation seam: it does not execute actions or resolve provider objects.
- * Invalid pages remain capturable for authoring, while invalid Event roots are
- * reported as deployment diagnostics and omitted from the executable catalog.
- */
 export function compileGlobalGameplayFlowBook(
   book: FlowBookBody,
   pages: readonly FlowPageBody[],
@@ -776,9 +748,6 @@ export function compileGlobalGameplayFlowBook(
   reportWriterOverlaps(writers, issue);
   reportMissingExternalObjectiveWriters(externalObjectives, writers, issue);
 
-  // Inspection diagnostics are owned by the full graph validator. The optional
-  // inspection argument lets capture reuse that single pass and keeps this
-  // compiler focused on executable preparation diagnostics.
   if (!inspection) {
     for (const invalid of inspectFlowBookGraph(book, pages).diagnostics) diagnostics.push(invalid);
   }
@@ -868,9 +837,6 @@ function compileBookPage(state: GlobalCompilationState, entry: BookPageEntry, pa
   for (const root of page.nodes) compileEventRoot(state, entry, page, nodeById, edges, root);
 }
 
-// Obiettivi compatti mantengono writer built-in salvo espansione esplicita.
-// Include them in the ownership plan so a newly authored generic graph
-// cannot silently mutate the same Variable for the same occurrence.
 function registerSmartObjectiveWriters(state: GlobalCompilationState, page: FlowPageBody): void {
   for (const node of page.nodes) {
     const type = smartObjectiveType(node.nodeType);
@@ -919,9 +885,6 @@ function suppliesIncludedInput(
   );
 }
 
-// Execution follows only execution ports. Data and condition edges are
-// dependencies of an executable node and are pulled into the graph, but
-// never become branches themselves.
 function collectIncludedNodeIds(
   rootId: string,
   edges: readonly ResolvedPageEdge[],
@@ -944,10 +907,6 @@ function collectIncludedNodeIds(
   return included;
 }
 
-// Condition/data producers are compiled into gate predicates. They are
-// dependencies of the executable graph, not runtime nodes. Keeping them
-// published makes the Paper materializer reject valid generic Objective
-// and condition dependencies as unsupported nodes.
 function isRuntimeGraphNode(node: FlowPageNode): boolean {
   return (
     !!globalGameplayEventDescriptor(node.nodeType) ||
@@ -1200,7 +1159,6 @@ function compileGateCondition(scope: EventRootScope, node: FlowPageNode): void {
   }
 }
 
-// Local execution DAGs may still form a causal cycle through committed Variable events.
 function reportVariableCausationCycles(writers: readonly GlobalFlowWriter[], issue: IssueReporter): void {
   const variableWriters = writers.filter((writer) => writer.eventType === "story.variable-changed");
   for (const writer of variableWriters) {
@@ -1235,9 +1193,6 @@ function variableWritersReach(
     );
 }
 
-// Two subscriptions for the same event family may be intentional, but two
-// writers for one Variable are unsafe unless their filters are provably
-// disjoint. Distinct entity/item keys can still share a counter deliberately.
 function reportWriterOverlaps(writers: readonly GlobalFlowWriter[], issue: IssueReporter): void {
   for (let index = 0; index < writers.length; index++) {
     const left = writers[index];
@@ -1260,11 +1215,7 @@ function reportWriterOverlaps(writers: readonly GlobalFlowWriter[], issue: Issue
 }
 
 function writersOverlap(left: GlobalFlowWriter, right: GlobalFlowWriter): boolean {
-  // The compact Quest runtime already groups these by Variable and occurrence (ADR-0082).
   if (left.graphId.startsWith("smart-objective:") && right.graphId.startsWith("smart-objective:")) return false;
-  // Writers in one executable graph are already ordered and may be
-  // intentionally branch-exclusive (for example If/Else true/false
-  // writes). Overlap diagnostics protect independent subscriptions only.
   if (left.graphId === right.graphId || left.eventType !== right.eventType || left.variableKey !== right.variableKey)
     return false;
   return left.eventType === "extension.event"
@@ -1272,9 +1223,6 @@ function writersOverlap(left: GlobalFlowWriter, right: GlobalFlowWriter): boolea
     : eventFiltersMayOverlap(left.eventType, left.config, right.config);
 }
 
-// The external marker is only valid when the corresponding generated Global
-// Flow writer is present exactly once. This prevents a hand-authored marker
-// from silently disabling the compact Quest subscription.
 function reportMissingExternalObjectiveWriters(
   externalObjectives: readonly ExternalObjectiveWriter[],
   writers: readonly GlobalFlowWriter[],
@@ -1449,7 +1397,6 @@ function mutationDiagnostic(
 ): string | null {
   const ref = config.value;
   if (isFlowValueRef(ref) && ref.kind !== "literal") {
-    // Bound values are checked against their producer by qualified graph compilation.
     return config.operation === "add" && !["integer", "decimal"].includes(String(body.type))
       ? "Add needs a numeric Variable."
       : null;
@@ -1461,7 +1408,6 @@ function mutationDiagnostic(
   );
 }
 
-/** The player-facing text fields of one node that accept Story tokens (ADR-0137 §2). */
 function storyTextFieldsOf(node: FlowPageNode): Array<[string, string]> {
   const fields =
     node.nodeType === "quest"

@@ -12,13 +12,9 @@ import {
 import { catalogPageSchema, storeErrorSchema, storeKindsSchema } from "@apeyron-engineering/store-contract/schemas";
 import type { StoreSource } from "./ports/store-source.ts";
 
-/** How long one call to the store may take before the shelf says the store is unreachable. */
 export const TIMEOUT_MS = 8_000;
-/** After a failed call, further calls fail at once for this long: a retrying screen never storms the store. */
 const COOLDOWN_MS = 5_000;
-/** The longest a store's `retryAfterSeconds` pauses a route, whatever it asks. */
 const MAX_RETRY_AFTER_MS = 5 * 60_000;
-/** The largest body read: a full page of products is far below it. */
 const MAX_BODY_BYTES = 8 * 1024 * 1024;
 
 const FAILURE_STATUS: Record<StoreFailure, number> = {
@@ -28,7 +24,6 @@ const FAILURE_STATUS: Record<StoreFailure, number> = {
   STORE_REQUEST_INVALID: HttpStatus.BAD_GATEWAY,
 };
 
-/** What each failure says about the store `name`; Studio words its own copy from the code. */
 const FAILURE_MESSAGE: Record<StoreFailure, (name: string) => string> = {
   STORE_UNAVAILABLE: (name) => `${name} could not be reached.`,
   STORE_INCOMPATIBLE: (name) => `${name} answered something this version of Theatron does not understand.`,
@@ -36,7 +31,6 @@ const FAILURE_MESSAGE: Record<StoreFailure, (name: string) => string> = {
   STORE_REQUEST_INVALID: (name) => `${name} refused the request as malformed.`,
 };
 
-/** A store read that failed: the one place that builds every failure the engine reports. */
 export class StoreReadFailure extends HttpException {
   constructor(
     readonly failure: StoreFailure,
@@ -53,10 +47,6 @@ export class StoreReadFailure extends HttpException {
     );
   }
 
-  /**
-   * How long to answer from this failure without asking again. A store that is down or unreadable
-   * earns `cooldownMs`; one that rate limits earns the time it named; a bad request earns none.
-   */
   pauseMs(cooldownMs: number): number {
     if (this.failure === "STORE_UNAVAILABLE" || this.failure === "STORE_INCOMPATIBLE") return cooldownMs;
     return this.failure === "RATE_LIMITED" && this.retryAfterSeconds
@@ -65,16 +55,9 @@ export class StoreReadFailure extends HttpException {
   }
 }
 
-/**
- * The shelf of a remote store, read over HTTP with the store contract. The engine asks only when
- * someone opens the store: nothing runs at start-up or on a timer. Reads carry no account and no
- * workspace, so the store learns nothing about this installation but its address. A call that
- * fails is not retried here; the store being down is an answer Studio shows.
- */
 export class HttpStoreSource implements StoreSource {
   readonly name: string;
   private readonly base: URL;
-  /** Per route: until when to answer from its last failure. A failure on one route never pauses the other. */
   private readonly paused = new Map<string, { until: number; failure: StoreReadFailure }>();
 
   constructor(
@@ -86,7 +69,6 @@ export class HttpStoreSource implements StoreSource {
   }
 
   products(_workspaceId: string, query: StoreShelfQuery): Promise<StoreProductPage> {
-    // What depends on a workspace's holdings is not asked of a store that knows no workspace.
     return this.read("/v1/store/products", storeShelfSearch({ ...query, hideOwned: undefined }), catalogPageSchema);
   }
 
@@ -149,7 +131,6 @@ export class HttpStoreSource implements StoreSource {
   }
 }
 
-/** The body as text, refusing one past `MAX_BODY_BYTES` without holding it. */
 export async function boundedText(response: Response, name: string): Promise<string> {
   const declared = Number(response.headers.get("content-length"));
   const tooLarge = () => new StoreReadFailure("STORE_INCOMPATIBLE", name);

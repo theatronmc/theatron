@@ -4,11 +4,6 @@ import { useSyncExternalStore } from "react";
 
 const REDUCED_QUERY = "(prefers-reduced-motion: reduce)";
 
-/**
- * Whether the OS asks for reduced motion. The CSS clamp in `styles.css` already covers every CSS
- * transition and keyframe; this is for the time that lives in JavaScript — a cleanup `setTimeout`
- * after an exit animation, a React Flow `setViewport({ duration })`, a rAF tween.
- */
 export function prefersReducedMotion(): boolean {
   return typeof window !== "undefined" && window.matchMedia?.(REDUCED_QUERY).matches === true;
 }
@@ -24,14 +19,7 @@ export function usePrefersReducedMotion(): boolean {
   return useSyncExternalStore(subscribe, prefersReducedMotion, () => false);
 }
 
-/**
- * A motion token as milliseconds for JavaScript, read from the computed `:root` value so JS timing
- * stays in sync with the CSS scale. Returns 0 under reduced motion — the same promise the CSS clamp
- * makes. `fallback` covers SSR and a token that is not defined.
- *
- *   setTimeout(unmount, motionMs("--duration-quick", 150));
- *   instance.setViewport(v, { duration: motionMs("--duration-fast", 250) });
- */
+/** A motion token in milliseconds, read from the computed `:root` value; 0 under reduced motion. `fallback` covers SSR and an undefined token. */
 export function motionMs(token: string, fallback: number): number {
   if (typeof window === "undefined" || typeof getComputedStyle !== "function") return fallback;
   if (prefersReducedMotion()) return 0;

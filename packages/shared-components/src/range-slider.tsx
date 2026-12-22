@@ -3,7 +3,6 @@ import { cn } from "./utils";
 
 export type RangeSliderProps = Omit<InputHTMLAttributes<HTMLInputElement>, "type">;
 
-/** Shared platform range control. Labels and numeric inputs stay with owning field. */
 export const RangeSlider = forwardRef<HTMLInputElement, RangeSliderProps>(({ className, ...props }, ref) => (
   <input
     ref={ref}

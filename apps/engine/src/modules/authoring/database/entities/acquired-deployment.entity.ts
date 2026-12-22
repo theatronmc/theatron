@@ -54,7 +54,6 @@ export class AcquiredDeployment {
   @Column({ name: "publication_state", type: "jsonb", default: () => `'{"version":1,"slices":{}}'::jsonb` })
   publicationState: PublicationState;
 
-  /** Human-readable publication evidence remains in the tenant's cloud ledger, never in Paper payloads. */
   @Column({ name: "flow_book_review", type: "jsonb", nullable: true })
   flowBookReview: CapturedFlowBook | null;
 

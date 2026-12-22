@@ -9,19 +9,14 @@ import {
   type ScopedFlowNode,
 } from "@apeyron-engineering/shared-types";
 
-/** Where a validated flow is reported: its paths, the label its messages name, and its diagnostics' details. */
 export interface FlowSite {
-  /** What the flow may hold and read (Sprint 154e-3c-3): a placement's scope, or an NPC page's interaction. */
   vocabulary: FlowVocabulary;
   label: string;
   path: string;
-  /** The id its author knows a node by; none for a node capture added. */
   nodeId(id: string): string | undefined;
   nodePath(id: string): string;
   edgePath(edgeId: string): string;
-  /** What every diagnostic about the flow carries in its details. */
   details: Record<string, unknown>;
-  /** What a diagnostic naming the flow carries: a placement's label besides; for a page, `details`. */
   namedDetails: Record<string, unknown>;
 }
 
@@ -32,7 +27,6 @@ interface ScopedFlowOwner {
   flow: ScopedFlow;
 }
 
-/** Regions', points' and spawns' flows, each on its placement; NPC programs have their own owners (`candidate.npcPrograms`). */
 export function scopedFlowOwners(candidate: PublishCaptureCandidate): ScopedFlowOwner[] {
   const owners: ScopedFlowOwner[] = [];
   for (const placement of candidate.composition.placements) {
@@ -49,7 +43,6 @@ export function scopedFlowOwners(candidate: PublishCaptureCandidate): ScopedFlow
   return owners;
 }
 
-/** Where a placement's flow is reported: `placements.<scope>.<ownerKey>.flow`. */
 export function placementFlowSite(owner: ScopedFlowOwner): FlowSite {
   const path = `placements.${owner.scope}.${owner.ownerKey}.flow`;
   return {

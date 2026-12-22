@@ -33,7 +33,6 @@ async function libraryOf(admin: Session) {
   return answer.body as { reachable: boolean; link: string; products: Array<Record<string, unknown>> };
 }
 
-/** A sword bought and installed at version 1. */
 async function installedSword(app: NestExpressApplication, store: Store) {
   const admin = await linked(app, store);
   const sword = stubItem("sword");
@@ -63,7 +62,6 @@ test("a refund stops installs and updates; the installed copy stays, works offli
         }),
       ],
     });
-    // The engine keeps the refund: with the store down it still says so.
     store.outage.down = true;
     expect(await libraryOf(admin)).toEqual({
       reachable: false,
@@ -77,13 +75,11 @@ test("a refund stops installs and updates; the installed copy stays, works offli
         }),
       ],
     });
-    // The copy still reads, its official badge from the engine's own record.
     const read = await admin("GET", `/api/tenants/authoring/library-definitions/${copy.id}`);
     expect(read.status).toBe(200);
     expect(read.body).toMatchObject({ officialCopy: { platformItemSlug: "sword", version: 1 } });
     store.outage.down = false;
 
-    // A newer version is not offered, and an update is refused before anything is fetched.
     store.delivery.publish(stubItem("sword", { productId: sword.productId, version: 2, art: "sword-2" }));
     const served = store.delivery.served.length;
     const refused = await admin("POST", `/installs/${sword.productId}/update`);
@@ -92,7 +88,6 @@ test("a refund stops installs and updates; the installed copy stays, works offli
       expect.objectContaining({ refunded: true, updateAvailable: false, installedVersion: 1 }),
     ]);
 
-    // The workspace deletes the copy: nothing brings it back from the pinned version or the copied files.
     await db(app).query("DELETE FROM item_key_reservations WHERE definition_id = $1", [copy.id]);
     await db(app).query("DELETE FROM content_definitions WHERE id = $1", [copy.id]);
     expect((await admin("POST", "/installs")).body!.outcomes).toEqual([]);
@@ -100,7 +95,6 @@ test("a refund stops installs and updates; the installed copy stays, works offli
     expect(await copies(app)).toEqual([]);
     expect(await installedVersions(app, sword.productId)).toEqual([1]);
 
-    // Bought again: the purchase stands, the refund is forgotten, and the newer version is offered.
     store.delivery.sell(store.delivery.entitlements[0].item);
     expect((await libraryOf(admin)).products).toEqual([
       expect.objectContaining({ refunded: false, latestVersion: 2, updateAvailable: true }),
@@ -133,7 +127,6 @@ test("a pending withdrawal is not a refund: nothing is installed or updated unti
     store.delivery.publish(stubItem("sword", { productId: sword.productId, version: 2, art: "sword-2" }));
     const served = store.delivery.served.length;
 
-    // The library lists both, flagged, with no update offered; nothing is recorded as refunded.
     const sync = await admin("POST", "/installs");
     expect(sync.body!.outcomes).toEqual([]);
     expect(sync.body!.library.products).toEqual([
@@ -159,7 +152,6 @@ test("a pending withdrawal is not a refund: nothing is installed or updated unti
     expect(await copies(app)).toHaveLength(1);
     expect(await db(app).query("SELECT 1 FROM store_refunds")).toEqual([]);
 
-    // Settled as a refund: refunded then, the installed copy kept, the other no longer listed.
     store.delivery.refund(sold.id);
     store.delivery.refund(
       store.delivery.entitlements.find((entry) => entry.item.productId === shield.productId)!.entitlement.id,
@@ -184,7 +176,6 @@ test("an update is an administrator's choice, verified first; a failed one keeps
   withStore(async (app, store) => {
     const { admin, sword } = await installedSword(app, store);
     const [before] = await copies(app);
-    // The workspace renamed its copy; everything else of a copy is locked.
     await db(app).query(
       `UPDATE content_definitions SET name = 'Our Sword', body = jsonb_set(body, '{presentation,name}', '"Our Sword"') WHERE id = $1`,
       [before.id],
@@ -202,14 +193,12 @@ test("an update is an administrator's choice, verified first; a failed one keeps
       },
     });
     store.delivery.publish(two);
-    // Pulled on request only: listing shows the update and installs nothing.
     expect((await libraryOf(admin)).products).toEqual([
       expect.objectContaining({ state: "installed", installedVersion: 1, latestVersion: 2, updateAvailable: true }),
     ]);
     expect((await admin("POST", "/installs")).body!.outcomes).toEqual([]);
     expect(store.delivery.served).toHaveLength(1);
 
-    // A newer version that fails verification installs nothing; version 1 stays as it was.
     store.delivery.tamper = { signWith: generateKeyPairSync("ed25519").privateKey };
     const failed = await admin("POST", `/installs/${sword.productId}/update`);
     expect(failed.status).toBe(200);
@@ -239,7 +228,6 @@ test("an update is an administrator's choice, verified first; a failed one keeps
     ]);
     expect(updated.body!.library.products[0]).not.toHaveProperty("updateFailure");
     const [after] = await copies(app);
-    // The same copy and key, pinned to the new version, with the new texture; the workspace's name stays.
     expect(after).toMatchObject({
       id: before.id,
       key: before.key,
@@ -257,11 +245,9 @@ test("an update is an administrator's choice, verified first; a failed one keeps
       reason: null,
     });
 
-    // Up to date: asking again fetches nothing.
     const served = store.delivery.served.length;
     expect((await admin("POST", `/installs/${sword.productId}/update`)).body!.outcomes).toEqual([]);
     expect(store.delivery.served).toHaveLength(served);
-    // A product the store does not list for this workspace is refused; a bad id never reaches the store.
     const unknown = await admin("POST", `/installs/${crypto.randomUUID()}/update`);
     expect([unknown.status, unknown.body?.error?.code]).toEqual([409, "STORE_PRODUCT_NOT_OWNED"]);
     const bad = await admin("POST", "/installs/not%20an%20id/update");
@@ -295,7 +281,6 @@ const pinnedVersions = async (app: NestExpressApplication) =>
     (row: { version_id: string }) => row.version_id,
   );
 
-/** An editor's save of the copy, as the editor writes it: its name, and the lock version raised. */
 const editorSave = (app: NestExpressApplication, id: string, name: string) =>
   db(app).query(
     `UPDATE content_definitions SET name = $2::text, body = jsonb_set(body, '{presentation,name}', to_jsonb($2::text)), lock_version = lock_version + 1
@@ -312,7 +297,6 @@ test("an editor's save made while an update runs is kept; saves that never stop 
     };
     const two = stubItem("sword", { productId: sword.productId, version: 2, art: "sword-2", edit: lore(2) });
     store.delivery.publish(two);
-    // The update reads the version the copy was pinned to between reading the copy and writing it: the editor saves then.
     const versions = app.get(StoreItemVersionRepository);
     const read = versions.pinnedVersion.bind(versions);
     let saves = 0;
@@ -325,7 +309,6 @@ test("an editor's save made while an update runs is kept; saves that never stop 
       const updated = await admin("POST", `/installs/${sword.productId}/update`);
       expect(updated.body!.outcomes).toEqual([{ productId: sword.productId, version: 2, state: "installed" }]);
       const [after] = await copies(app);
-      // Read again and kept: the editor's name, the new version's lore; both writes counted.
       expect(after).toMatchObject({
         id: before.id,
         label: "Edited 1",
@@ -351,7 +334,6 @@ test("an editor's save made while an update runs is kept; saves that never stop 
         }),
       ]);
       const [kept] = await copies(app);
-      // Every save stands; nothing of version 3 was written, its pin included.
       expect(kept).toMatchObject({
         label: `Edited ${saves}`,
         platform_item_version_id: document(two).itemVersionId,
@@ -386,7 +368,6 @@ test("an update commits whole: one that dies before its receipt leaves the copy,
     expect(await pinnedVersions(app)).toEqual([document(sword).itemVersionId]);
     expect(await installedVersions(app, sword.productId)).toEqual([1]);
 
-    // Trying again does the whole update.
     expect((await admin("POST", `/installs/${sword.productId}/update`)).body!.outcomes).toEqual([
       { productId: sword.productId, version: 2, state: "installed" },
     ]);
@@ -431,7 +412,6 @@ test("the install's transaction makes no object-storage call: the copy's objects
       locked.mockRestore();
       watched.mockRestore();
     }
-    // The first texture, then the update's new one; never inside the transaction.
     expect(copied).toEqual([false, false]);
     expect([...objects.keys()].filter((key) => !key.startsWith("store-installs/"))).toHaveLength(2);
   }));
@@ -441,7 +421,6 @@ test("a delivery refused as refunded fails that attempt only: whether the produc
     const admin = await linked(app, store);
     const bow = stubItem("bow");
     const sold = store.delivery.sell(bow);
-    // The delivery says refunded while the list still has the purchase standing.
     const client = app.get(StoreClient);
     const refused = spyOn(client, "manifest").mockRejectedValue(new StoreDeliveryRefusal("ENTITLEMENT_REFUNDED"));
     try {
@@ -456,7 +435,6 @@ test("a delivery refused as refunded fails that attempt only: whether the produc
     } finally {
       refused.mockRestore();
     }
-    // The list says it: recorded then, and the product is no longer listed.
     store.delivery.refund(sold.id);
     expect((await libraryOf(admin)).products).toEqual([]);
     expect(await db(app).query("SELECT product_id FROM store_refunds")).toEqual([{ product_id: bow.productId }]);
@@ -488,7 +466,6 @@ test("disconnecting keeps what is installed; installing and updating need the li
       expect([path, refused.status, refused.body?.error?.code]).toEqual([path, 409, "STORE_NOT_LINKED"]);
     }
 
-    // Linked again (a new credential, the same store workspace): the update is offered and installs.
     await linked(app, store);
     expect((await libraryOf(admin)).products).toEqual([
       expect.objectContaining({ latestVersion: 2, updateAvailable: true }),
@@ -502,7 +479,6 @@ test("linked to another store workspace, what the first one bought stays install
   withStore(async (app, store) => {
     const { admin, sword } = await installedSword(app, store);
     expect((await admin("DELETE", "/link")).status).toBe(200);
-    // The other workspace owns something else; the store keeps the first one's purchases to it.
     const theirs = store.delivery.entitlements.splice(0);
     const bow = stubItem("bow");
     store.delivery.sell(bow);
@@ -558,7 +534,6 @@ test("with the store unreachable, installed items keep working and the library a
       const answer = await admin("POST", path);
       expect([path, answer.status, answer.body?.error?.code]).toEqual([path, 503, "STORE_UNAVAILABLE"]);
     }
-    // The rest of the workspace answers as before.
     expect((await admin("GET", `/api/tenants/authoring/library-definitions/${copy.id}`)).status).toBe(200);
     expect((await admin("GET", "/link")).body).toMatchObject({ state: "linked" });
     expect(await copies(app)).toEqual([copy]);
@@ -570,7 +545,6 @@ test("with the store unreachable, installed items keep working and the library a
 test("a credential the store no longer accepts reads as a link to connect again; installed items stay", () =>
   withStore(async (app, store) => {
     const { admin, sword } = await installedSword(app, store);
-    // The store's owner revoked the link from the store's side.
     store.latest().state = "revoked";
     expect(await libraryOf(admin)).toEqual({
       reachable: false,

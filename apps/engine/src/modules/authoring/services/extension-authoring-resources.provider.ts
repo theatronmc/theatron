@@ -5,7 +5,6 @@ import { ExtensionResourceRegistry } from "engine/modules/core";
 import { ServerCompositionRepository } from "engine/modules/authoring/database/repositories/server-composition.repository.ts";
 import { CompositionComponentRepository } from "engine/modules/authoring/database/repositories/composition-component.repository.ts";
 
-/** Authoring owns resource semantics; the extension validator sees only the public kind/key contract. */
 @Injectable()
 export class ExtensionAuthoringResourcesProvider implements OnModuleInit, OnModuleDestroy {
   private readonly unregister: Array<() => void> = [];

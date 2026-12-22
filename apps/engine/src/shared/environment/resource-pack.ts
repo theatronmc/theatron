@@ -1,9 +1,7 @@
 import { integerSetting } from "./integer-setting.ts";
 
-/** `RESOURCE_PACK_S3_PUBLIC_URL_BASE`: where browsers fetch the published packs, or `undefined`. */
 export const resourcePackPublicUrlBase = (): string | undefined => process.env.RESOURCE_PACK_S3_PUBLIC_URL_BASE;
 
-/** The variables of the object store that holds the published packs. A missing one is `undefined`. */
 export function resourcePackStorageSettings() {
   const { env } = process;
   return {
@@ -19,7 +17,6 @@ export function resourcePackStorageSettings() {
 
 export const resourcePackCompilerExecutable = (): string | undefined => process.env.RESOURCE_PACK_COMPILER_EXECUTABLE;
 
-/** The variables the compiler child process is given. Nothing else of the environment reaches it. */
 export function resourcePackCompilerEnvironment() {
   const { env } = process;
   return {
@@ -34,7 +31,6 @@ export function resourcePackCompilerEnvironment() {
   };
 }
 
-/** `fallbackMs` when `RESOURCE_PACK_COMPILER_TIMEOUT_MS` is unset or empty. */
 export const resourcePackCompilerTimeoutMs = (fallbackMs: number): number =>
   integerSetting("RESOURCE_PACK_COMPILER_TIMEOUT_MS", {
     fallback: fallbackMs,
@@ -63,7 +59,6 @@ export const resourcePackRedisEnqueueTimeoutMs = (): number =>
     error: "RESOURCE_PACK_REDIS_ENQUEUE_TIMEOUT_MS is invalid",
   });
 
-/** `RESOURCE_PACK_WORKER_CONCURRENCY`, or `undefined` when it is unset or empty. */
 export function resourcePackWorkerConcurrency(): number | undefined {
   if (!process.env.RESOURCE_PACK_WORKER_CONCURRENCY) return undefined;
   return integerSetting("RESOURCE_PACK_WORKER_CONCURRENCY", {
@@ -84,11 +79,6 @@ export const resourcePackReconcileSeconds = (): number =>
 export const resourcePackReconcileDeadlineSeconds = (): number =>
   integerSetting("RESOURCE_PACK_RECONCILE_DEADLINE_SECONDS", { fallback: 300, min: 1, max: 3_600, emptyIsUnset: true });
 
-/**
- * How long one job may hold a worker slot, claim included. Below the running lease by default, so
- * the worker requeues its own overdue build before the reconciler reclaims the lease. A healthy
- * build takes seconds; the compiler alone is bounded far lower (RESOURCE_PACK_COMPILER_TIMEOUT_MS).
- */
 export const resourcePackBuildDeadlineSeconds = (leaseSeconds: number): number =>
   integerSetting("RESOURCE_PACK_BUILD_DEADLINE_SECONDS", {
     fallback: Math.max(30, leaseSeconds - 60),
@@ -98,9 +88,5 @@ export const resourcePackBuildDeadlineSeconds = (leaseSeconds: number): number =
     error: "RESOURCE_PACK_BUILD_DEADLINE_SECONDS must be at least 1 and below RESOURCE_PACK_RUNNING_LEASE_SECONDS",
   });
 
-/**
- * How long a stopping worker lets its builds finish before releasing them. Keep the pod's
- * `terminationGracePeriodSeconds` above it, or the kill lands before the release.
- */
 export const resourcePackShutdownGraceSeconds = (): number =>
   integerSetting("RESOURCE_PACK_SHUTDOWN_GRACE_SECONDS", { fallback: 20, min: 0, max: 600, emptyIsUnset: true });

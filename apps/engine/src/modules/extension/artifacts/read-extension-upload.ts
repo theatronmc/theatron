@@ -11,7 +11,6 @@ const metadataSchema = z.strictObject({
   release: z.unknown(),
 });
 
-/** An extension upload's refusals: a body that does not decode is the same "malformed" as bad metadata. */
 const EXTENSION_UPLOAD_MESSAGES: UploadMessages = {
   ...ENGLISH_UPLOAD_MESSAGES,
   notMultipart: "Expected multipart file and metadata parts",

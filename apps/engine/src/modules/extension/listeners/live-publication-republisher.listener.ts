@@ -14,26 +14,9 @@ export const EXTENSION_LOCK_UPDATE: LiveRepublishReason = {
   actorUserId: PLATFORM_ACTOR_ID,
 };
 
-/**
- * Owner Q26: when the engine moves a server's extension lock (the first-party reconciler, ADR-0114), the live
- * publication follows it without the operator: its own published content, re-bound to the new lock, is recorded by
- * the platform and delivered. Triggered when the plugin reports it runs exactly that lock, not when the lock is
- * written: a running server loads changed jars only at a restart, and a deployment for code it has not loaded fails
- * for good (`extension-code-mismatch`), so delivering at the write would lose it exactly when a restart is needed.
- *
- * Idempotent and loop-free by construction: it compares states (live lock against the reported one, on the recording
- * transaction), records at most one republication per live baseline, never writes the lock, and acts only while the
- * live publication is the latest accepted one. A failure records nothing and changes nothing on the server.
- *
- * Retry: every ready report triggers it, and the plugin repeats its report while linked, so an attempt that threw (a
- * database error, serialization retries spent) or an engine restart is retried within a report interval. `settled`
- * only spares the work for a lock already decided in this process; losing it on a restart costs one more evaluation.
- * Whatever the outcome, the Publication Review derives the outdated-live advisory from stored state.
- */
 @Injectable()
 export class LivePublicationRepublisher {
   private readonly logger = new Logger(LivePublicationRepublisher.name);
-  /** Server ID → the lock (`generation:lockDigest`) whose republish was decided here. */
   private readonly settled = new Map<string, string>();
   private readonly running = new Set<string>();
 
@@ -42,7 +25,6 @@ export class LivePublicationRepublisher {
     private readonly publish: RuntimePublishService,
   ) {}
 
-  /** Never throws: it runs off the report path. Returns the outcome, `null` when nothing was decided. */
   @OnEvent(EXTENSION_RUNTIME_READY)
   async onReady(event: ExtensionRuntimeReadyEvent): Promise<LiveRepublishResult | null> {
     const lock = `${event.lock.generation}:${event.lock.lockDigest}`;

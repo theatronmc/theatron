@@ -1,7 +1,3 @@
-// The quality rules, as a block that a config applies to the areas it chooses. The baseline report
-// also turns them on to count what would fail where they are not applied yet. Recommended SonarJS
-// rules, minus the ones that are noise, need more than a source file or move to a later step, plus
-// three limits.
 import sonarjs from "eslint-plugin-sonarjs";
 
 const LEFT_OUT = [
@@ -18,7 +14,6 @@ const MAX_FUNCTION_LINES = 300;
 const rules = { ...sonarjs.configs.recommended.rules };
 for (const name of LEFT_OUT) delete rules[name];
 
-/** Flat config blocks for the planned quality rules. */
 export const plannedQuality = [
   {
     files: ["**/*.ts", "**/*.tsx"],

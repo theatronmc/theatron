@@ -1,7 +1,6 @@
 import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn, UpdateDateColumn } from "typeorm";
 import type { PermissionDraft, PermissionProviderState } from "@apeyron-engineering/shared-types";
 
-/** Server-scoped management switch and last authenticated provider observation. */
 @Entity("server_permission_states")
 @Index("UQ_server_permission_states_server", ["serverId"], { unique: true })
 @Index("IDX_server_permission_states_tenant", ["tenantId"])

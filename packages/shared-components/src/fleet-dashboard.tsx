@@ -12,10 +12,6 @@ import { DEFAULT_LINK_STATUS_LABELS, LinkStatus, relativeTime, type LinkStatusLa
 import { cn } from "./utils";
 import { Presence } from "./motion";
 
-/**
- * The fleet's words as data (the shared components hold no catalog): each client passes its own
- * language, and the English defaults render when it passes nothing.
- */
 export interface FleetStatLabels {
   playersOnline: string;
   serverOnline: string;
@@ -133,8 +129,6 @@ export function FleetToolbar<T extends string>({
         <h2 className="text-2xl font-semibold tracking-tight">{labels.title}</h2>
         <p className="text-muted-foreground mt-1 text-sm">
           {labels.serverCount(total)}
-          {/* Appears and leaves with the first and last online server instead of popping; already
-              there at first paint, so a loaded page does not play it. */}
           <Presence show={online > 0} as="span" enter="fade" initial={false}>
             <span aria-hidden> · </span>
             <span className="text-status-online whitespace-pre">{labels.onlineCount(online)}</span>
@@ -211,11 +205,6 @@ export interface FleetServerCardProps {
   lastSeenAt?: string | null;
   bannerSrc: string;
   index: number;
-  /**
-   * The card's actions: ONE overflow ("⋯") menu trigger, 44 square (`size-control-md`, the touch floor),
-   * never a row of icon buttons: a destructive action must not sit beside a frequent one. Always
-   * visible on a phone; from `sm` it fades in on hover or focus and stays while its menu is open.
-   */
   actions?: ReactNode;
   badge?: string;
   /** Pass the client's link or button; the card supplies its appearance and contents. */
@@ -313,7 +302,6 @@ export function NewServerCard({
   title,
   index,
 }: {
-  /** Its place in the grid's `stagger-children` entrance: the tile arrives after the cards. */
   index?: number;
   label?: string;
   onClick?: () => void;

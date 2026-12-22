@@ -1,9 +1,6 @@
 import { z } from "zod";
 import type { ModuleSpec } from "engine/modules/authoring/modules/module.ts";
 
-/**
- * MOVEMENT — modules that move players as a persistent Region capability.
- */
 export const movementModules: ModuleSpec[] = [
   {
     type: "launch-pad",

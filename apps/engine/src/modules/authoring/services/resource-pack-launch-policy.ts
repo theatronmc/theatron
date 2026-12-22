@@ -41,7 +41,6 @@ export function validateResourcePackLaunchShape(input: {
     if (issues.length < RESOURCE_PACK_LIMITS.diagnostics)
       issues.push({ path: path.slice(0, RESOURCE_PACK_LIMITS.diagnosticCharacters), code, message });
   };
-  // HUD packs and module pack contributions are not gameplay Items: their MVP sequencing stands.
   if (input.hudDefinitions?.length) add("hudDefinitions", "mvp-hud-deferred", "HUD packs remain deferred.");
   if (input.moduleContributions?.length)
     add("moduleContributions", "mvp-contributions-deferred", "Module pack contributions remain deferred.");
@@ -90,9 +89,6 @@ function validateItemHeader(item: LaunchItem, path: string, add: AddIssue): void
     add(`${path}.key`, "item-path", "Resource Key paths must contain no empty or relative segments.");
 }
 
-// Capabilities, recipes and persistent data publish through the shared Item validators, which also refuse
-// legacy mechanics with their own code. Tags and extensions reach no runtime contract, so publishing them
-// would drop authored data silently: they stay refused.
 function validateUnsupportedItemFields(body: LaunchItem["body"], path: string, add: AddIssue): void {
   if (Array.isArray(body.tags) && body.tags.length)
     add(`${path}.body.tags`, "item-tags-unsupported", "No runtime contract carries Item tags; remove them to publish.");
@@ -165,7 +161,6 @@ function validateItemAssets(
   path: string,
   add: AddIssue,
 ): void {
-  // Presentation Variants (ADR-0138): the list is bounded here; its rules are the shared validator's.
   if (
     presentation.variants !== undefined &&
     (!Array.isArray(presentation.variants) || presentation.variants.length > ITEM_VARIANT_LIMIT)
@@ -205,7 +200,6 @@ function validateItemAssets(
       add(`${path}.body.assets.${assetIndex}`, "item-field", "Unknown asset binding field.");
 }
 
-// Slots run layer0… per model: the base model's textures and each variant model's own set.
 function textureSlotsByModel(textures: unknown[]): Map<string, unknown[]> {
   const slotsByModel = new Map<string, unknown[]>();
   for (const asset of textures) {

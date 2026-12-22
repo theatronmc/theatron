@@ -45,14 +45,8 @@ import {
 import { isStoreUrlPath } from "@apeyron-engineering/store-contract/verify";
 import { boundedText, StoreReadFailure, TIMEOUT_MS } from "./http-store-source.ts";
 
-/** How long one file of a delivery may take to download. */
 const FILE_TIMEOUT_MS = 60_000;
 
-/**
- * The store contract's link, checkout and delivery, over HTTP. Each step is one call with the contract header, eight
- * seconds and no redirect; nothing is retried. The store's own refusals come back as
- * `StoreLinkRefusal`, everything else as the shelf's failures.
- */
 export class HttpStoreClient extends StoreClient {
   readonly origin: string;
   private readonly name: string;
@@ -116,7 +110,6 @@ export class HttpStoreClient extends StoreClient {
   }
 
   async file(instanceToken: string, url: string, maxBytes: number): Promise<Uint8Array> {
-    // A manifest's address is a path on the store: the credential never goes to another host.
     if (!isStoreUrlPath(url)) throw new StoreReadFailure("STORE_INCOMPATIBLE", this.name);
     let response: Response;
     try {
@@ -150,10 +143,6 @@ export class HttpStoreClient extends StoreClient {
     return Buffer.concat(parts);
   }
 
-  /**
-   * A page of the store's that a browser is sent to (approval, checkout): never another scheme than
-   * the store's, never plain HTTP for a store on HTTPS, never with credentials in it.
-   */
   private storePage(address: string) {
     const page = new URL(address);
     const secure = page.protocol === "https:" || (page.protocol === "http:" && this.origin.startsWith("http:"));
@@ -199,7 +188,6 @@ export class HttpStoreClient extends StoreClient {
     return this.refused(response, text);
   }
 
-  /** A store's refusal, by its code: the link's, the checkout's and the delivery's own, else a read failure. */
   private refused(response: Response, text: string): never {
     let parsedBody: unknown;
     try {
@@ -225,7 +213,6 @@ export class HttpStoreClient extends StoreClient {
   }
 }
 
-/** A file longer than the manifest said, or than the engine accepts: stopped as soon as it passed the limit. */
 export class FileTooLarge extends Error {
   constructor() {
     super("The file is larger than allowed");

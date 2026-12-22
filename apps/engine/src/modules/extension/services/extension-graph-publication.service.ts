@@ -167,16 +167,6 @@ export class ExtensionGraphPublicationService implements OnModuleInit, OnModuleD
     return { source: contributionSource(sealed.lockSha256, resources), resources };
   }
 
-  /**
-   * A published manifest's lock and graphs, bound to the server's current extension lock (owner Q26): the content
-   * stays what the operator approved, only the pins follow. A compiled graph is a pure function of its graph and the
-   * entries it uses, so when every used entry is still installed with the same revision and the same digest, the
-   * programs are exactly what compiling them again would give, and so are their configuration and Item checks; only
-   * the lock and the graphs' `lockSha256` change. An entry that vanished or changed needs the draft, hence a publish.
-   * `null` when the manifest carries no lock or already pins the server's lock. With `expectedLock`, the desired row is
-   * read with a share lock first: another installation is `superseded`, and one replaced after this SERIALIZABLE
-   * transaction's snapshot fails it (40001) instead of being read stale.
-   */
   rebind(
     serverId: string,
     manifest: RuntimeSnapshotManifest,

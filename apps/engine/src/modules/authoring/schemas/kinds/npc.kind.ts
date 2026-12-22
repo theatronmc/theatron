@@ -68,12 +68,6 @@ const npcV2Schema = z
     }
   });
 
-/**
- * Universal NPC Definition v2 (ADR-0058): one portable document composed from typed
- * capabilities. Placement remains outside this body, and what the NPC does lives on its page
- * (Sprint 154e-3d), while unknown namespaced extension data is preserved. The Studio receives the
- * same schema through the generic kind registry.
- */
 export const npcKind: ContentKindSpec = {
   kind: CONTENT_KIND.NPC,
   label: "NPC",

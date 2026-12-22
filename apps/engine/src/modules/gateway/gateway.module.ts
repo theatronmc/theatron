@@ -56,31 +56,6 @@ import { InMemoryDispatchBus, InMemorySessionRegistry } from "./adapters/in-memo
 import { DISPATCH_BUS, SESSION_REGISTRY } from "./ports/session-registry.port.ts";
 import { ENROLLMENT_ATTEMPTS_METRIC } from "./gateway.constants.ts";
 
-/**
- * The link between the engine and the servers running the Theatron plugin (sprint 01,
- * ADR-0010 / ADR-0018). See this folder's `README.md`.
- *
- * ## Why this is its own module and not part of MINECRAFT_MODULE
- *
- * `MINECRAFT_MODULE` is the PLAYER edge: a player in a game chat gets a browser session
- * for `/world`. This is the OPERATOR edge: a server proves it is one of ours and holds a
- * long-lived connection. They share a credential today only because sprint 01 is being
- * built in two steps — the pairing flow (ADR-0016) replaces that credential with one this
- * module mints itself, and then the import below goes away.
- *
- * That import is the one thing to watch: `MinecraftModule` is here for
- * `MinecraftTokenService` and nothing else. It points at the module being replaced, so it
- * is temporary by construction — if it ever grows a second reason, the split above has
- * stopped being true and something needs rethinking.
- *
- * ## Swapping in Redis
- *
- * The two `useClass` lines below are the whole change (ADR-0018). Nothing in
- * `LinkGatewayServer` names an adapter — it is injected `SESSION_REGISTRY` and
- * `DISPATCH_BUS` and cannot tell the difference. That is the difference between a port
- * and a "we'll refactor it later": the in-memory adapter is a deployment choice, not a
- * limitation baked into callers.
- */
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -103,7 +78,6 @@ import { ENROLLMENT_ATTEMPTS_METRIC } from "./gateway.constants.ts";
     ServerTokenRenewalController,
     InstallationDiagnosticsController,
     DeploymentDownloadController,
-    // The private dependency mirror's presigned-download seam, installation-proof-guarded.
     GatewayDependencyController,
   ],
   providers: [
@@ -118,10 +92,8 @@ import { ENROLLMENT_ATTEMPTS_METRIC } from "./gateway.constants.ts";
     ServerLinkService,
     HeadProxyService,
     LivePlayerService,
-    // Diagnostics Module reads (ADR-0129); exported for the MCP/Quentin tools.
     ServerDiagnosticsService,
     LinkGatewayServer,
-    // The server-link credential: enrollment/migration mint it, PoP-guarded server routes verify it.
     ServerTokenService,
     InstallationProofGuard,
     InstallationProofService,
@@ -139,25 +111,17 @@ import { ENROLLMENT_ATTEMPTS_METRIC } from "./gateway.constants.ts";
     DeploymentAvailableNoticeService,
     DeploymentAckService,
     ServerModulePlanRequirementsService,
-    // Drops a live link when CORE reports the server deactivated/removed (ADR-0035).
     ServerDeactivatedListener,
-    // Creates the installation-bound sealed-delivery ledger when AUTHORING accepts a publish.
     SealedDeliveryRequestedListener,
     SealedDeliveryReconcilerService,
     WorldCatalogQueryListener,
-    // Pushes plugin.update to eligible connected servers when a release is published (ADR-0039).
     PluginUpdatePushListener,
-    // Bedrock Support (ADR-0147): the targeted plan push, and heartbeat status as Set evidence.
     BedrockPlanPushListener,
     BedrockStatusListener,
     { provide: SESSION_REGISTRY, useClass: InMemorySessionRegistry },
     { provide: DISPATCH_BUS, useClass: InMemoryDispatchBus },
     { provide: DeploymentActivity, useExisting: SealedDeploymentDeliveryRepository },
   ],
-  // `ServerLinkService` is what the rest of the engine asks about link state — CORE's
-  // server listing decorates its rows with it. `LinkGatewayServer` is deliberately NOT
-  // exported: pushing to a plugin goes through `DISPATCH_BUS`, so no caller can acquire a
-  // reference to one replica's sockets and quietly become single-instance.
   exports: [
     ServerModulePlanRequirementsService,
     InstallationProofGuard,

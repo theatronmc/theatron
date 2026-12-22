@@ -38,7 +38,6 @@ import {
   type PublishedPlacePages,
 } from "engine/modules/authoring/domain/place-page-rows.ts";
 
-/** The key of a composition's one Flow Book component. */
 export const FLOW_BOOK_KEY = "server:flow-book";
 
 export interface FlowBookState {
@@ -46,13 +45,6 @@ export interface FlowBookState {
   graph: FlowBookGraphInspection;
 }
 
-/**
- * The Flow Book's integrity, checked inside a write's transaction after its mutations and before
- * it commits, so a failed write rolls back whole: the book names exactly its live pages, every
- * stored body is well formed, and the graph raises no diagnostic — reference diagnostics only when
- * the caller validates references. `null` while the composition has no Flow Book. Shared by the
- * save unit and chapter install.
- */
 export async function assertFlowBookIntegrity(
   manager: EntityManager,
   kinds: ContentKindRegistry,
@@ -117,17 +109,11 @@ export async function assertFlowBookIntegrity(
   const pointIndex = placeReferenceIndex([...storedPoints, ...places.rows]);
   const invalid = [
     ...graph.diagnostics.filter((issue) => validateFlowReferences || !issue.code.startsWith("flow-book.reference-")),
-    // An NPC page's rows meet the rules today's rows are saved by (Sprint 154b), and the dialogues it
-    // opens exist (Sprint 154c).
     ...npcPages.flatMap((page) => npcPageRowIssues(page, kinds)),
-    // Two NPC pages never share a key: capture would leave both out.
     ...npc.diagnostics,
     ...(npcPages.length
       ? npcPageConversationIssues(npcPages, await readStoredConversationIds(manager, tenantId, compositionId))
       : []),
-    // A place page's rows meet the rules today's rows are written by, and no other page — a place
-    // page, or an NPC page's placement — holds its keys (Sprint 155b). A stored row holding one
-    // leaves it out at capture, so the rows it stands for may stay until they are gone.
     ...places.diagnostics,
     ...(validateFlowReferences
       ? references
@@ -149,12 +135,6 @@ export async function assertFlowBookIntegrity(
   return { pages, graph };
 }
 
-/**
- * A composition's NPC pages as capture publishes them (Sprint 154b), for the readers that resolve NPCs
- * and dialogues by key outside a capture — the extension resource providers — admitted against the
- * stored rows by the rule capture applies (`admitNpcPages`). Read in the caller's transaction,
- * share-locked when `lock` (a publication's freeze).
- */
 export async function projectedNpcPages(
   manager: EntityManager,
   tenantId: string,
@@ -167,13 +147,6 @@ export async function projectedNpcPages(
   return admitNpcPages(pages, await readStoredNpcKeys(manager, tenantId, compositionId)).rows;
 }
 
-/**
- * A composition's place pages as capture publishes them (Sprint 155b) — their rows, and the Regions
- * admitted "Senza area" (155c) — for what resolves Regions and points by key outside a capture: the
- * extension readers, and the population bindings a save checks. By capture's own path
- * (`publishedPlacePages`): written as capture writes them, and admitted against the stored placements
- * and the NPC pages' admitted ones. Read in the caller's transaction, share-locked when `lock`.
- */
 export async function projectedPlacePages(
   manager: EntityManager,
   kinds: ContentKindRegistry,
@@ -201,7 +174,6 @@ export async function projectedPlacePages(
   return { rows, unplacedRegions };
 }
 
-/** A composition's NPC pages with their rows, read in the caller's transaction — share-locked when `lock`. */
 export function readNpcPages(
   manager: EntityManager,
   tenantId: string,
@@ -211,7 +183,6 @@ export function readNpcPages(
   return readCharacterPages(manager, tenantId, compositionId, lock, "npc");
 }
 
-/** A composition's place pages with their rows (Sprint 155b), read likewise. */
 export function readPlacePages(
   manager: EntityManager,
   tenantId: string,
@@ -223,11 +194,6 @@ export function readPlacePages(
 
 type BookPageOf<K extends BookPageView["kind"]> = Extract<BookPageView, { kind: K }>["page"];
 
-/**
- * A composition's character pages of one stem, `npc` or `place`. `characterPageKindOf` in SQL: the page
- * holds a character of one of the stem's kinds (a JSONB containment per character node type); then
- * `bookPage` tells each page's kind, a page holding an NPC being an NPC page.
- */
 async function readCharacterPages<K extends "npc" | "place">(
   manager: EntityManager,
   tenantId: string,
@@ -259,7 +225,6 @@ async function readCharacterPages<K extends "npc" | "place">(
   });
 }
 
-/** The stored dialogues' ids: each `conversation:<id>` component's, and the retired aggregate's. */
 export async function readStoredConversationIds(
   manager: EntityManager,
   tenantId: string,
@@ -284,10 +249,6 @@ export async function readStoredConversationIds(
   }).conversations;
 }
 
-/**
- * A stored dialogue an NPC page opens cannot be deleted while no NPC page holds one by its id —
- * the refusal the dialogue check would otherwise raise on the next save (Sprint 154c).
- */
 export async function assertConversationUnopened(
   manager: EntityManager,
   tenantId: string,
@@ -313,7 +274,6 @@ export async function assertConversationUnopened(
     });
 }
 
-/** What the composition's stored rows hold that an NPC page may collide with. */
 export async function readStoredNpcKeys(
   manager: EntityManager,
   tenantId: string,
@@ -337,7 +297,6 @@ export async function readStoredNpcKeys(
   });
 }
 
-/** The Quest keys latched in the advanced editor (ADR-0094), from the book's metadata. */
 export function advancedKeys(book: CompositionComponent | null): string[] {
   const keys = book?.authoringMetadata.advancedQuestKeys;
   return Array.isArray(keys) ? keys.filter((key): key is string => typeof key === "string") : [];
@@ -363,7 +322,6 @@ export function flowPageRowId(row: CompositionComponent): string | null {
   return pageId !== null && row.key === `flow-page:${pageId}` ? pageId : null;
 }
 
-/** A stored page body of any kind — which one is `bookPage`'s to tell. */
 export function requireBookPageBody(body: Record<string, unknown>): BookPageBody {
   if (!isBookPageBody(body)) throw new BadRequestException("The saved Flow Page body is not valid.");
   return body;
@@ -429,7 +387,6 @@ function isFlowPageNode(value: unknown): value is FlowPageNode {
   );
 }
 
-/** A gameplay edge names both ports; only a character page's may imply them or wait (the kind holds each page to its own). */
 function isBookPageEdge(value: unknown): value is CharacterPageEdge {
   return (
     isRecord(value) &&

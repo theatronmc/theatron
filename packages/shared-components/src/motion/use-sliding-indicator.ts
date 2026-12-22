@@ -17,11 +17,6 @@ const OBSERVED_ATTRIBUTES = ["data-state", "aria-selected", "aria-checked"];
  * list, give it `ref={indicatorRef}` and `style={style}`, and the hook writes its `transform`
  * (x and y), `width` and `height` from the active item's offsets, so it works for a vertical list
  * too. CSS owns the tween.
- *
- * The first paint, a resize and an item resizing are written WITHOUT a transition (suspended,
- * reflowed, restored), so the indicator snaps to place instead of growing in from the origin. A
- * change of the active item (an attribute flip on any descendant, or `deps`) animates. The
- * indicator stays invisible until it has measured an active item.
  */
 export function useSlidingIndicator<I extends HTMLElement = HTMLElement>(
   listRef: RefObject<HTMLElement | null>,
@@ -44,7 +39,6 @@ export function useSlidingIndicator<I extends HTMLElement = HTMLElement>(
         setReady(false);
         return;
       }
-      // The active item resizing (a label, a font swap) re-measures too, not only the list.
       if (observedItem.current !== active) {
         if (observedItem.current) resizes.current?.unobserve(observedItem.current);
         resizes.current?.observe(active);

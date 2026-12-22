@@ -1,13 +1,3 @@
-// Refuses a test file that no suite runs: such a test passes forever because nobody runs it.
-//
-//   bun scripts/checks/test-wiring.ts --root . --steps scripts/gate-steps.ts --ignore node_modules
-//
-// The gate declares what it runs as a list of steps (the `STEPS` export of the --steps module), each
-// a command and the folder it runs in. The check reads every `bun test` the steps run, directly or
-// through a package.json script, and takes the paths given to it as the suite roots. Every test file
-// (`*.test.ts`, `*.test.tsx` and the other JavaScript forms) must sit under a root, and every root
-// must hold a test file.
-//
 // Options (--root defaults to the current folder; every other path is relative to it):
 //   --steps <module>   a module that exports STEPS: { name, commands: string[][], cwd? }[]
 //   --ignore <path>    a folder name (`fixtures`) or a path from --root (`apps/plugin`) to leave out; may repeat
@@ -24,9 +14,7 @@ interface Step {
 
 interface Suite {
   step: string;
-  /** The folder the `bun test` ran in. */
   cwd: string;
-  /** The paths it was given, as written. Empty means every test under `cwd`. */
   paths: string[];
 }
 
@@ -63,7 +51,6 @@ function packageScript(dir: string, name: string): string | undefined {
   return scripts?.[name];
 }
 
-/** The suites a shell line runs. `cd` moves the folder for the commands after it. */
 function suitesInShell(line: string, cwd: string, step: string, depth: number): Suite[] {
   let here = cwd;
   const found: Suite[] = [];

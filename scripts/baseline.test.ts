@@ -111,7 +111,6 @@ const FIXTURE: Record<string, string> = {
     "}",
     "",
   ].join("\n"),
-  // The config uses the parser the repository already has, so the fixture needs no install.
   "eslint.config.mjs": [
     `import * as espree from ${JSON.stringify(import.meta.resolve("espree"))};`,
     "export default [",

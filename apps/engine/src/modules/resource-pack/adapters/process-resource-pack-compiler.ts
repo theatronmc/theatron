@@ -22,8 +22,6 @@ import {
 
 @Injectable()
 export class ProcessResourcePackCompiler implements ResourcePackCompiler {
-  // Optional so direct construction (e.g. in tests) still works with no DI container.
-  // Absent config, or an absent `gesture.sandbox` key, both mean OFF (ADR-0113).
   constructor(@Optional() private readonly config?: ConfigService) {}
 
   async compile(
@@ -33,8 +31,6 @@ export class ProcessResourcePackCompiler implements ResourcePackCompiler {
   ): Promise<ResourcePackCompilerResult> {
     const executable = resourcePackCompilerExecutable();
     if (!executable) throw new Error("RESOURCE_PACK_COMPILER_EXECUTABLE is required by the build worker");
-    // The gesture OS sandbox is opt-in via config; the flag reaches the spawned managed
-    // compiler as GESTURE_SANDBOX. Default OFF when the key (or config) is missing.
     const sandboxOn = this.config?.get<boolean>("gesture.sandbox") ?? false;
     const workspace = await mkdtemp(join(tmpdir(), "theatron-pack-"));
     const sourceDir = join(workspace, "sources");
@@ -64,7 +60,6 @@ export class ProcessResourcePackCompiler implements ResourcePackCompiler {
   }
 }
 
-/** How long a compiler asked to stop gets to kill its own children before it is SIGKILLed. */
 const STOP_GRACE_MS = 5_000;
 
 async function runCompiler(
@@ -80,7 +75,6 @@ async function runCompiler(
       ...resourcePackCompilerEnvironment(),
       GESTURE_SANDBOX: gestureSandbox,
     },
-    // Nothing reads stdout: a pipe would fill and block a chatty compiler until the timeout.
     stdout: "ignore",
     stderr: "pipe",
   });
@@ -91,13 +85,10 @@ async function runCompiler(
   const stop = (reason: "timeout" | "abort") => {
     if (stoppedBy) return;
     stoppedBy = reason;
-    // SIGTERM first: the managed compiler kills its JVM / Gesture children on it. SIGKILL
-    // straight away would orphan them, still holding memory while the next build starts.
     child.kill("SIGTERM");
     escalation = setTimeout(() => child.kill("SIGKILL"), STOP_GRACE_MS);
   };
   const timer = setTimeout(() => stop("timeout"), timeoutMs);
-  // A stopping worker aborts: the compile must not outlive the build it handed back.
   const onAbort = () => stop("abort");
   signal?.addEventListener("abort", onAbort, { once: true });
   try {
@@ -109,8 +100,6 @@ async function runCompiler(
       const envelope = decodeResourcePackCompilerFailure(detail);
       if (envelope && !envelope.transient)
         throw new ResourcePackCompilerFailure(envelope.code, envelope.path, envelope.message);
-      // A transient envelope (timeout, crash, OS error) stays a plain Error, so the worker
-      // retries the build; its step and code lead the message the build diagnostic keeps.
       if (envelope) throw new Error(`resource-pack compiler ${envelope.path} step failed: ${envelope.message}`);
       throw new Error(`resource-pack compiler exited ${exitCode}: ${detail}`);
     }
@@ -121,10 +110,8 @@ async function runCompiler(
   }
 }
 
-/** Staging, hashing and JVM start-up on top of the child processes' own budgets. */
 const STAGING_ALLOWANCE_MS = 40_000;
 
-/** Defaults above the managed compiler's own budgets; see RESOURCE_PACK_COMPILER_BUDGET_MS. */
 function boundedTimeout(): number {
   return resourcePackCompilerTimeoutMs(
     RESOURCE_PACK_COMPILER_BUDGET_MS.gesture + RESOURCE_PACK_COMPILER_BUDGET_MS.central + STAGING_ALLOWANCE_MS,

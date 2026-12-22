@@ -160,8 +160,6 @@ export class LibraryDefinitionService {
     const identities = dto.models.map((model) => normalizeImportModelId(model.modelId));
     if (new Set(identities).size !== dto.models.length)
       throw new BadRequestException("Each model in the batch must have a distinct modelId.");
-    // Server ids select tenant-owned resources. Resolve every selector before the
-    // per-model partial-result boundary so a foreign id remains a fail-closed 404.
     for (const serverId of new Set(dto.models.flatMap(({ item }) => (item.serverId ? [item.serverId] : []))))
       await this.itemKeys.assertServerOwnership(serverId);
     await this.validateImportSources(dto.sourceFiles);
@@ -206,9 +204,6 @@ export class LibraryDefinitionService {
     }
     const presetSelection = this.presetSelection(dto, dto.serverId);
     const dataComponents = this.baseAttackComponents(dto, dto.dataComponents ?? {});
-    // Validate the immutable template/catalog before opening the save transaction. The
-    // repository rechecks and holds the exact selection until insertion commits; only
-    // pure materialization runs after allocation, so no nested selection locks can wait.
     if (presetSelection)
       await this.itemPresets.materialize("custom:preset_preflight", [], dto.mechanicPresets!, presetSelection);
     if (dto.modelHash) await this.requireCustomItemAsset(dto.modelHash, "model");
@@ -226,7 +221,6 @@ export class LibraryDefinitionService {
       throw new BadRequestException("The Custom Item textures exceed 32 MiB in total.");
     const created = await this.itemKeys.createAllocatedDefinition(
       customItemPath(dto.name),
-      // Validated with its allocated key, so a refusal rolls the reservation back.
       async (key) => {
         const candidate = customItemDocument(key, {
           ...dto,
@@ -241,8 +235,6 @@ export class LibraryDefinitionService {
           label: dto.name,
           schemaVersion: this.requireKindAndVersion("item").schemaVersion,
           body: await this.validateDefinitionBody("item", candidate, key),
-          // Complete uploaded source stays immutable in the model asset binding. Runtime
-          // projection validates and rewrites it separately; no duplicate mutable pointer.
           authoringMetadata: importIdentity
             ? {
                 itemImport: {
@@ -302,9 +294,6 @@ export class LibraryDefinitionService {
       if (missing.length) throw new BadRequestException(`The new model needs assignments for: ${missing.join(", ")}.`);
       assignmentInput = references.map((reference) => ({ reference, textureHash: byReference.get(reference)! }));
     }
-    // A PATCH that names no texture and no model keeps the stored base bindings exactly — each `sourceRef` with
-    // its hash, by slot — as omitted variants are kept. Re-deriving them by position against the model's
-    // references would 400 forever on an item whose converter skipped an unresolved or oversized texture.
     const keepsStoredTextures =
       dto.textureAssignments === undefined &&
       dto.textureHashes === undefined &&
@@ -318,7 +307,6 @@ export class LibraryDefinitionService {
           dto.textureHashes ?? (!assignmentInput ? currentTextureHashes : undefined),
           assignmentInput,
         );
-    // Omission preserves the stored Presentation Variants exactly (ADR-0138); an explicit list replaces them.
     const variants = await this.resolveVariants(dto.variants ?? variantsFromBody(body));
     let textureBytes = 0;
     for (const { textureHash: hash } of [
@@ -356,7 +344,6 @@ export class LibraryDefinitionService {
               presetSelection,
             )
           : (dto.interactions ?? body.interactions),
-        // Omission preserves each stored list, legacy mechanics included: only an explicit empty list clears them.
         capabilities: dto.capabilities ?? body.capabilities,
         recipes: dto.recipes ?? body.recipes,
         persistentData: dto.persistentData ?? body.persistentData,
@@ -366,7 +353,6 @@ export class LibraryDefinitionService {
     const guided = dto.recipes?.find(isGuidedItemRecipe);
     if (guided && !dto.recipeServerId) throw new BadRequestException("Select the server to check the recipe.");
     const candidateBody = candidate.body as unknown as ContentDefinitionDocument;
-    // An Official Copy: only name, name style and recipes are the tenant's; 409 before anything is saved.
     await this.officialCopyLock.assertUpdateAllowed(current, candidateBody, dto);
     return this.updateDefinition(
       current,
@@ -457,7 +443,6 @@ export class LibraryDefinitionService {
     if (totalBytes > 64 * 1024 * 1024) throw new BadRequestException("Imported sources exceed 64 MiB in total.");
   }
 
-  /** Each variant model is checked like the base one and its textures resolved against its own references. */
   private async resolveVariants(variants: CustomItemVariantInput[] | undefined): Promise<CustomItemVariantInput[]> {
     const resolved: CustomItemVariantInput[] = [];
     for (const variant of variants ?? []) {
@@ -630,10 +615,8 @@ export class LibraryDefinitionService {
     kind: string,
     body: unknown,
     key: string,
-    /** The row's `platform_item_version_id`: a command is admissible only on an Official Copy. */
     platformItemVersionId: string | null = null,
   ): Promise<Record<string, unknown>> {
-    // Placements use the same kind with a different body; this boundary owns reusable definitions.
     if (kind === "item") {
       const result = validateContentDefinitionV2(body);
       if (!result.valid)
@@ -643,8 +626,6 @@ export class LibraryDefinitionService {
         });
       if ((body as { id: string }).id !== key)
         throw new UnprocessableEntityException("Item Resource Key and body.id must match; identity is immutable.");
-      // ADR-0138: an Item Command is admissible only on a platform-authored Item — here, an Official Copy
-      // pinned to a Platform Item Version (ADR-0139); every row created through this door is tenant-authored.
       const commandIssues = validateItemInteractionPolicy(body, {
         commandsAllowed: itemCommandsAllowed({ platformItemVersionId }),
       });
@@ -655,13 +636,7 @@ export class LibraryDefinitionService {
     return this.kinds.validate(kind, body);
   }
 
-  /**
-   * Gameplay fields go through the projection publication runs, so what the plugin would refuse is refused at
-   * save with the same code. Checks needing the exact target's registries or the rest of a publication stay there.
-   */
   private async validateGameplayFields(key: string, body: Record<string, unknown>): Promise<void> {
-    // Refused only when no lane accepts the whole Item: a material or ingredient newer than one lane is still an Item on the
-    // others, and publication checks the server's own lane. Lanes are tried in order, so a valid Item costs one projection.
     let issues: ReturnType<typeof gameplayIssues<{ path: string; code: string; message: string }>> | undefined;
     for (const target of RESOURCE_PACK_EXACT_TARGETS) {
       const result = await normalizeContentPublication(
@@ -762,7 +737,6 @@ function trimUnderscores(value: string): string {
   return value.slice(start, end);
 }
 
-/** An Item document before validation: `mechanics` carries what was sent, which the shared validator refuses unless empty. */
 type CustomItemCandidate = Omit<ContentDefinitionDocument, "mechanics"> & { mechanics: unknown[] };
 
 function customItemDocument(key: string, dto: CreateCustomItemInput): CustomItemCandidate {
@@ -823,7 +797,6 @@ function customItemDocument(key: string, dto: CreateCustomItemInput): CustomItem
             },
           ]
         : []),
-      // One model binding per variant, its textures bound to it by `forModel` (ADR-0138).
       ...(dto.variants ?? []).flatMap((variant) => {
         const model = itemVariantBindingId(variant);
         return [
@@ -871,7 +844,6 @@ function dataComponentsWithConvenience(
   return result;
 }
 
-/** The base model's or first base texture's hash: variant models and `forModel` textures are the variants' own. */
 function assetHash(body: ContentDefinitionDocument, kind: "texture" | "model"): string | undefined {
   const variantModels = itemVariantModelIds(body.presentation.variants);
   const asset = body.assets.find(
@@ -880,7 +852,6 @@ function assetHash(body: ContentDefinitionDocument, kind: "texture" | "model"): 
   return asset && typeof asset.sha256 === "string" ? asset.sha256 : undefined;
 }
 
-/** The stored variants as the API takes them, so an edit that omits `variants` writes them back byte for byte. */
 function variantsFromBody(body: ContentDefinitionDocument): CustomItemVariantInput[] {
   return (body.presentation.variants ?? []).map((variant) => {
     const model = body.assets.find((asset) => asset.kind === "model" && asset.id === variant.model);

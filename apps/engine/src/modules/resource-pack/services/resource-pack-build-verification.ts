@@ -29,7 +29,6 @@ export class ResourcePackBuildFailure extends Error {
   }
 }
 
-/** A job held its worker slot past the build deadline: whatever hung, the build is retried. */
 export class ResourcePackBuildDeadlineExceeded extends Error {
   readonly code = "worker.deadline";
 
@@ -85,10 +84,6 @@ export function verifyCompilerResult(
   }
 }
 
-/**
- * The Bedrock half of a Bedrock build, as far as its bytes prove it. It never fails the build
- * (ADR-0152 §5): output that does not match its files becomes a Bedrock failure.
- */
 export function verifiedBedrockOutput(
   input: Pick<ResourcePackBuildInput, "bedrock">,
   artifact: ResourcePackArtifact,

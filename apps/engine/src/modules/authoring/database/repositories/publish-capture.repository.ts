@@ -18,9 +18,7 @@ export interface PublishCaptureRows {
   itemRefs: CompositionItemRef[];
 }
 
-/** What capture reads of a component row: a stored one, or one an NPC page projects (Sprint 154b). */
 export type CaptureComponent = Pick<CompositionComponent, "kind" | "key" | "label" | "schemaVersion" | "body">;
-/** What capture reads of a placement row: a stored one, or one an NPC page projects. */
 export type CapturePlacement = Pick<Placement, "kind" | "key" | "label" | "schemaVersion" | "body" | "definitionId">;
 
 export type PublishDefinitionDependencyRows = Pick<PublishCaptureRows, "components" | "placements" | "definitions">;
@@ -42,7 +40,6 @@ export class PublishCaptureRepository {
     );
   }
 
-  /** Reuses an owning transaction after it has frozen the authoring rows for publication CAS. */
   async captureRowsInTransaction(
     manager: EntityManager,
     compositionId: string,

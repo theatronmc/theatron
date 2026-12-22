@@ -1,10 +1,6 @@
 import { z } from "zod";
 import type { ModuleSpec } from "engine/modules/authoring/modules/module.ts";
 
-/**
- * AMBIENCE — modules that set the mood without changing the rules: particles and ambient sound.
- * Cosmetic, but they are what makes a place feel authored. Intent only (ADR-0017).
- */
 export const ambienceModules: ModuleSpec[] = [
   {
     type: "ambient-particles",

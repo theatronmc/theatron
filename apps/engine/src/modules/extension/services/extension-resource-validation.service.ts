@@ -38,7 +38,6 @@ export class ExtensionResourceValidationService {
     const { references, kinds, diagnostics } = this.references(values);
     const identities: FrozenExtensionResource[] = [];
     if (diagnostics.length) return { diagnostics, identities };
-    // One transaction/connection and deterministic module order; never parallel row locks.
     for (const kind of [...kinds.keys()].sort(compareCodeUnits)) {
       const frozen = await this.resources.freeze(serverId, kind, [...kinds.get(kind)!], manager);
       for (const ref of references.filter((ref) => ref.kind === kind)) {

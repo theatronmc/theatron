@@ -2,17 +2,6 @@ import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, t
 import { Server } from "engine/modules/core";
 import { ServerInstallation } from "./server-installation.entity.ts";
 
-/**
- * One row per link session: the plugin connected at T, was last heard from at T', and
- * disconnected at T'' for this reason.
- *
- * This row owns durable current-session authorization across engine replicas as well as
- * connection history. Every accepted heartbeat updates its database-clock timestamp; a
- * process-local registry cannot authorize runtime requests received by another replica.
- *
- * Relations are declared for TypeORM metadata and schema clarity, but gateway writes pass
- * scalar ids only from socket lifecycle callbacks.
- */
 @Entity("server_sessions")
 @Index("UQ_server_sessions_current", ["serverId"], { unique: true, where: "disconnected_at IS NULL" })
 @Index("UQ_server_sessions_tenant_identity", ["tenantId", "id"], { unique: true })
@@ -48,14 +37,9 @@ export class ServerSession {
   @Column({ name: "connected_at", type: "timestamptz" })
   connectedAt: Date;
 
-  /** `null` while the session is open. The partial index is over exactly this predicate. */
   @Column({ name: "disconnected_at", type: "timestamptz", nullable: true })
   disconnectedAt?: Date | null;
 
-  /**
-   * The fine-grained liveness signal, kept here rather than on `servers` so a heartbeat
-   * never contends with the aggregate root every other table joins to.
-   */
   @Column({ name: "last_heartbeat_at", type: "timestamptz", nullable: true })
   lastHeartbeatAt?: Date | null;
 
@@ -65,7 +49,6 @@ export class ServerSession {
   @Column({ name: "plugin_target", type: "varchar", length: 96, nullable: true })
   pluginTarget?: string | null;
 
-  /** Authenticated hello evidence, readable across replicas only while this session is current. */
   @Column({ name: "runtime_capabilities", type: "jsonb", default: () => "'[]'::jsonb" })
   runtimeCapabilities: string[];
 
@@ -75,19 +58,12 @@ export class ServerSession {
   @Column({ name: "server_brand", type: "varchar", length: 64, nullable: true })
   serverBrand?: string | null;
 
-  /**
-   * The address the socket came from, for support and abuse triage. Behind a proxy this
-   * is only as trustworthy as `trust proxy` makes it — it is a diagnostic, never an
-   * authorization input.
-   */
   @Column({ name: "remote_ip", type: "varchar", length: 64, nullable: true })
   remoteIp?: string | null;
 
-  /** Which engine replica held the socket. Meaningless at one replica, essential at two. */
   @Column({ name: "node_id", type: "varchar", length: 64 })
   nodeId: string;
 
-  /** The WebSocket close code, so "why did it drop" survives the process that saw it. */
   @Column({ name: "close_code", type: "integer", nullable: true })
   closeCode?: number | null;
 

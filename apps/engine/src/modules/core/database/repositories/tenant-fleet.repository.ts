@@ -15,7 +15,6 @@ export interface TenantFleetServerRow {
 export class TenantFleetRepository {
   constructor(private readonly manager: EntityManager) {}
 
-  /** The subset of `tenantIds` that exist — unknown ids are simply absent from the directory. */
   async existing(tenantIds: string[]): Promise<Set<string>> {
     const rows = await this.manager.query<Array<{ id: string }>>("SELECT id FROM tenants WHERE id = ANY($1::uuid[])", [
       tenantIds,
@@ -23,7 +22,6 @@ export class TenantFleetRepository {
     return new Set(rows.map((row) => row.id));
   }
 
-  /** Servers of the given tenants in creation order. */
   servers(tenantIds: string[]): Promise<TenantFleetServerRow[]> {
     return this.manager.query<TenantFleetServerRow[]>(
       `
@@ -41,11 +39,6 @@ export class TenantFleetRepository {
     );
   }
 
-  /**
-   * Each tenant's oldest plugin build among its connected servers, in `theatron_semver_key` order —
-   * the ordering the fleet's outdated rule uses. Builds that are not valid semver sort last.
-   * A tenant with no connected build is absent.
-   */
   async oldestPluginVersions(tenantIds: string[]): Promise<Map<string, string>> {
     const rows = await this.manager.query<Array<{ tenantId: string; version: string }>>(
       `

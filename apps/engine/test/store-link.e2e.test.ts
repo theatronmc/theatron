@@ -42,7 +42,6 @@ async function session(app: NestExpressApplication, who: { email: string; passwo
   return { tenant, call, view };
 }
 
-/** A second person in the same workspace, with the MEMBER role. */
 async function addMember(app: NestExpressApplication) {
   const db = app.get(DataSource);
   const [{ id }] = await db.query(
@@ -70,7 +69,6 @@ async function withLinkedStore(
   }
 }
 
-/** Links the workspace the way a browser does: start, approve at the store, hand the code back. */
 async function link(admin: Awaited<ReturnType<typeof session>>, store: ReturnType<typeof stubLinkStore>) {
   await admin.view("POST");
   return admin.view("POST", "/complete", store.approve());
@@ -97,11 +95,8 @@ test("an administrator links, the store sees only Studio's origin and a challeng
     });
     expect(started.start.verifierChallenge).toHaveLength(43);
 
-    // Not approved yet: a check says only that it waits.
     expect(await admin.view("POST", "/check")).toEqual(pending);
 
-    // Approved at the store, but the status alone never finishes the link: it waits for the code,
-    // and says it was approved, so a browser that lost the code knows to start again.
     const returned = store.approve();
     expect(await admin.view("POST", "/check")).toEqual({ ...pending, approved: true });
     expect(await admin.view("GET")).toEqual(pending);
@@ -115,17 +110,14 @@ test("an administrator links, the store sees only Studio's origin and a challeng
     });
     expect(JSON.stringify(linked)).not.toContain(store.latest().token!);
 
-    // A repeat is harmless: no second exchange.
     expect(await admin.view("POST", "/complete", returned)).toEqual(linked);
     expect(exchanges(store)).toHaveLength(1);
     expect(await admin.view("GET")).toEqual(linked);
 
-    // The database holds neither the token nor the verifier in the clear.
     const [row] = await app.get(DataSource).query("SELECT secret::text AS secret, state FROM store_links");
     expect(row.state).toBe("linked");
     expect(row.secret).not.toContain(Buffer.from(store.latest().token!).toString("hex"));
 
-    // Linking again needs a disconnect first.
     const again = await admin.call("POST");
     expect(again.status).toBe(409);
     expect(await again.json()).toMatchObject({ error: { code: "STORE_ALREADY_LINKED" } });
@@ -136,8 +128,6 @@ test("a code for a link this workspace did not start is refused, and its own lin
     const admin = await session(app, owner);
     await admin.view("POST");
     const own = store.latest().linkId;
-    // Someone else starts a link naming this installation's address, gets it approved, and the
-    // browser lands here with that link's code.
     const forged = await fetch(store.origin + "/v1/store/links", {
       method: "POST",
       headers: { "theatron-store-contract": "1", "content-type": "application/json" },
@@ -194,7 +184,6 @@ test("disconnect revokes the credential at the store, which then refuses it, and
     expect(await admin.view("GET")).toEqual({ state: "unlinked" });
     expect(await app.get(DataSource).query("SELECT 1 FROM store_links")).toEqual([]);
 
-    // The store refuses the revoked credential.
     const reuse = await fetch(store.origin + "/v1/store/links/revoke", {
       method: "POST",
       headers: { "theatron-store-contract": "1", authorization: `Bearer ${token}`, "content-type": "application/json" },

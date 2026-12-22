@@ -22,12 +22,10 @@ import type { CompositionComponentPageInput } from "engine/modules/authoring/por
 
 const WORLD_POINT_KIND = "world-point";
 
-/** A place as a focused read lists it (Sprint 155d): a stored row, or the row a place page stands for. */
 export interface PlaceEntry {
   key: string;
   label: string;
   body: Record<string, unknown>;
-  /** The row a revision and a compatibility check read: the placement, or the place page's row. */
   source: Placement | CompositionComponent;
 }
 
@@ -56,20 +54,15 @@ export type NpcProfileFocusRows =
       region: Placement;
       moduleId: string;
       inhabitantIndex: number;
-      /** The population page owning the module's crowd (Sprint 154e-3b), when there is one. */
       page: CompositionComponent | null;
-      /** The Flow Book the sheet adds the population's page to, while no page owns the crowd. */
       book: CompositionComponent | null;
     }
   | null;
 
 export interface NpcProfileProjectionRows {
   composition: ServerComposition;
-  /** The composition's NPC pages (Sprint 154d): every NPC the character sheet edits. */
   npcPages: Array<{ row: CompositionComponent; page: NpcPageBody }>;
-  /** The world's stored Regions: the population roster's and focus's, until the sheet edits Region pages (155d-2). */
   regions: Placement[];
-  /** The world's Region pages that stand on the map (Sprint 155d), patrolled as the stored ones are. */
   pageRegions: PlaceEntry[];
   patrolPoints: PlaceEntry[];
   focus: NpcProfileFocusRows;
@@ -112,10 +105,6 @@ export interface FlowVariableCatalogRows {
   variables: CompositionComponent[];
 }
 
-/**
- * Why a dialogue has no `conversation:<id>` row: moved onto an NPC page (Sprint 154d), where its
- * author now edits it — the 404 names the page, so the dialogue screen can send them there — or gone.
- */
 async function conversationElsewhere(
   manager: EntityManager,
   tenantId: string,
@@ -273,8 +262,6 @@ export class FocusedAuthoringRepository extends TenantScopedRepository<ServerCom
     return this.readInComposition(compositionId, async (manager, composition, tenantId) => {
       const { book, pages, storyResources } = await flowBookContents(manager, tenantId, compositionId);
       const pageEntries = book && Array.isArray(book.body.pages) ? book.body.pages : [];
-      // No page asked for, no page opened. The Flow Book used to answer with its first page, so the
-      // editor opened on whatever sorted first and treated it as the page the author had chosen.
       const selectedPageId = requestedPageId;
       if (requestedPageId && !pageEntries.some((entry) => flowPageId(entry) === requestedPageId)) {
         throw new NotFoundException("Flow Page not found");
@@ -285,7 +272,6 @@ export class FocusedAuthoringRepository extends TenantScopedRepository<ServerCom
     });
   }
 
-  /** The whole Flow Book — the book, every page and the Story resources — as chapter export reads it. */
   readFlowBookContents(compositionId: string): Promise<FlowBookContentsRows> {
     return this.readInComposition(compositionId, async (manager, composition, tenantId) => ({
       composition,
@@ -443,8 +429,6 @@ async function resolveNpcProfileFocus(
   if (!moduleId || !Number.isSafeInteger(inhabitantIndex) || inhabitantIndex < 0) return null;
   const region = regions.find((row) => populationModule(row, moduleId, inhabitantIndex));
   if (!region) return null;
-  // The page owning the module's crowd, when its binding is one capture honours: the sheet then edits
-  // the inhabitant on it. Without one, the sheet's first save adds the page to the Flow Book.
   const binding = { region: regionRuntimeKey(region), module: moduleId };
   const owner = populationBindingIssue(binding, regions)
     ? undefined
@@ -485,7 +469,6 @@ async function findFlowOwner(
     .getOne();
 }
 
-/** A scoped flow's owner: a Region, a point or a spawn. A page NPC's interaction lives on its page (Sprint 154d). */
 function supportedFlowOwner(row: Placement): boolean {
   return (
     row.kind === CONTENT_KIND.REGION ||
@@ -493,11 +476,6 @@ function supportedFlowOwner(row: Placement): boolean {
   );
 }
 
-/**
- * Why a scoped flow's owner has no row: it is a place page (Sprint 155d), whose triggers are its
- * flow — the 404 names the page, as a dialogue's on an NPC page does — or it is none. A page answers
- * to `page:<pageId>`, its key and its row key, as its row did.
- */
 function flowOwnerElsewhere(
   placePages: ReadonlyArray<{ page: PlacePageBody }>,
   ownerHandle: string,
@@ -519,10 +497,6 @@ function flowOwnerElsewhere(
   return new NotFoundException("Flow owner not found");
 }
 
-/**
- * A world's places of `kind` — every world's when `worldKey` is null — by key: the stored rows, and
- * the rows the place pages stand for (Sprint 155d).
- */
 async function worldPlaces(
   manager: EntityManager,
   tenantId: string,
@@ -541,10 +515,6 @@ async function worldPlaces(
   ].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
 }
 
-/**
- * The rows place pages stand for, of `kind` and in `worldKey` (every world's when null), each by its
- * page's own projection. A Region "Senza area" stands for none.
- */
 function placePageEntries(
   placePages: ReadonlyArray<{ row: CompositionComponent; page: PlacePageBody }>,
   kind: string,
@@ -559,7 +529,6 @@ function placePageEntries(
   });
 }
 
-/** A place's world, as the rows' query reads it. */
 function placeWorld(body: Record<string, unknown>): string {
   return typeof body.worldKey === "string" ? body.worldKey : typeof body.world === "string" ? body.world : "world";
 }

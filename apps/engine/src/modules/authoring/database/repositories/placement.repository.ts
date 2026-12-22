@@ -18,17 +18,14 @@ export class PlacementRepository extends TenantScopedRepository<Placement> imple
     return this.findOne({ where: { id }, withDeleted });
   }
 
-  /** Renames the placement without touching its body or its lock version. */
   async relabel(id: string, label: string): Promise<void> {
     await this.update({ id }, { label });
   }
 
-  /** Replaces the authoring metadata. The number of rows changed, 0 when the placement is missing. */
   replaceAuthoringMetadata(id: string, authoringMetadata: Placement["authoringMetadata"]): Promise<number> {
     return this.update({ id }, { authoringMetadata } as QueryDeepPartialEntity<Placement>);
   }
 
-  /** Hides the placement. Its row stays and is still readable with `withDeleted`. */
   async softDeleteById(id: string): Promise<void> {
     await this.softDelete({ id });
   }
@@ -41,10 +38,6 @@ export class PlacementRepository extends TenantScopedRepository<Placement> imple
     });
   }
 
-  /**
-   * A picker slice of a composition's live rows after `after`, by byte order of the lower-cased label,
-   * then id as text: the pickers' own order (`pickerOrder`), so place pages merge into the same keyset.
-   */
   async findPageByComposition(input: PlacementPageInput): Promise<Placement[]> {
     const query = this.scopedQueryBuilder("placement")
       .andWhere("placement.compositionId = :compositionId", { compositionId: input.compositionId })
@@ -91,7 +84,6 @@ export class PlacementRepository extends TenantScopedRepository<Placement> imple
     return this.findOne({ where: { compositionId, key }, withDeleted });
   }
 
-  /** A composition's new placement, holding the place keys `given` (`writeGivingPlaceKeys`). */
   createGivingPlaceKeys(
     compositionId: string,
     row: DeepPartial<Placement>,
@@ -102,7 +94,6 @@ export class PlacementRepository extends TenantScopedRepository<Placement> imple
     );
   }
 
-  /** A deleted placement back, taking back the place keys `given` (`writeGivingPlaceKeys`). */
   async restore(row: Placement, given: readonly PlaceKeyHolding[]): Promise<void> {
     const restored = { deletedAt: null } as QueryDeepPartialEntity<Placement>;
     if (!row.compositionId) {
@@ -126,10 +117,6 @@ export class PlacementRepository extends TenantScopedRepository<Placement> imple
     return this.findOne({ where: { scenarioDraftId, key }, withDeleted });
   }
 
-  /**
-   * A placement's update at `expectedLockVersion`, holding the place keys `given`
-   * (`writeGivingPlaceKeys`); false when its lock moved. A row outside a composition holds none.
-   */
   async updateSemantic(
     row: Placement,
     expectedLockVersion: number,
@@ -148,11 +135,6 @@ export class PlacementRepository extends TenantScopedRepository<Placement> imple
     );
   }
 
-  /**
-   * `write` under the composition's authoring lock, as the save units write (Sprint 155c, decision 4):
-   * the place keys it gives are first found held by no live row or place page but the `written` row's,
-   * in the same transaction, so no concurrent save or API write takes one in between.
-   */
   private writeGivingPlaceKeys<R>(
     compositionId: string,
     written: string | null,

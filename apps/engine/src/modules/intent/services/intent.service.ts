@@ -48,29 +48,6 @@ function isControlIntentType(type: string): type is ControlIntentType {
   return Object.hasOwn(INTENT_CATALOG, type);
 }
 
-/**
- * The dispatcher and the ledger's writer — the minimal ADR-0011 control plane, sized to
- * operator single-party moderation (ADR-0033).
- *
- * ## The order is the contract (ADR-0011)
- *
- * `create` writes the audit row BEFORE it dispatches. Recording first means the worst case is a
- * row with no outcome — a question we can investigate — never an effect with no row. A target on
- * an OFFLINE server is written `rejected` and NEVER dispatched (its terminal state), mirroring
- * the `region-deploy` template's "false = offline" handling and B1's own rule.
- *
- * ## Type-keyed, never type-branched
- *
- * `create` looks the type up in `INTENT_CATALOG` and calls its `validate` / `buildPayload`. There
- * is no `switch (type)` here — adding a fifth type is a catalog entry (ADR-0011 DoD).
- *
- * ## Self-authorising, v1 (ADR-0033)
- *
- * A human tenant-`ADMIN` acting on their own tenant's server IS the grant: the row is born
- * `dispatched`, no separate approval. Server File Changes (ADR-0130) are the exception: only an
- * approval decision creates them, born `approved`. Authz is the caller's — the `TenantAdminGuard`
- * on the controller, or the approval route — and this service assumes a resolved tenant frame.
- */
 @Injectable()
 export class IntentService {
   private readonly logger = new Logger(IntentService.name);
@@ -85,26 +62,15 @@ export class IntentService {
     private readonly tenants: TenantService,
   ) {}
 
-  /**
-   * Validate, audit, dispatch. Returns the row summary the web hook consumes: `{ id, status }`.
-   *
-   * Ownership is the tenant seam: `ServerService.findById` is tenant-scoped, so a foreign
-   * server id resolves to `null` and this throws NotFound → 404, never 403 (the property the
-   * isolation fence holds — a 403 would confirm the id exists).
-   */
   async create(dto: CreateIntentDto): Promise<{ id: string; status: IntentStatus }> {
-    // 0) A type the catalog flags as person-bound is refused in Tenant Support Mode, like
-    //    `TenantSupportWriteGuard` refuses a route. Keyed by the flag, never by the type name.
     const def = INTENT_CATALOG[dto.type];
     if (def.refusedInSupportMode && this.ctx.isSupport()) {
       throw new ForbiddenException("This action is unavailable in Tenant Support Mode.");
     }
 
-    // 1) Ownership FIRST — a foreign/absent id is a 404 before anything else runs.
     const server = await this.servers.findById(dto.serverId);
     if (!server) throw new NotFoundException("Server not found");
 
-    // 2) Per-type param validation (400 on bad params), producing the snapshot to persist.
     const params = def.validate(dto.params ?? {});
     if (def.target === "player" && !dto.targetUuid) {
       throw new BadRequestException("targetUuid is required for player intents.");
@@ -113,8 +79,6 @@ export class IntentService {
       throw new BadRequestException("targetUuid is not allowed for map intents.");
     }
 
-    // 3) Online with the module that owns this action? Decided BEFORE the write so the row's
-    //    status is truthful: `dispatched` only when the runtime can consume the frame.
     const session = await this.registry.get(dto.serverId);
     const online = session !== null;
     const moduleAvailable = session?.moduleHealth?.loaded.includes(def.requiredModule) === true;
@@ -127,13 +91,9 @@ export class IntentService {
 
     const actorUserId = this.ctx.getUserId();
     if (!actorUserId) {
-      // The guard guarantees an authenticated principal; a missing user id here is a wiring
-      // bug, not a client error. A 500 (never a 404) keeps it distinct from the foreign-server
-      // 404 above, so it cannot be mistaken for "bad server id" while debugging.
       throw new InternalServerErrorException("No acting principal resolved for this request");
     }
 
-    // 4) Write the audit row BEFORE dispatch (ADR-0011). `save` stamps the tenant from scope.
     const row = await this.intents.record({
       serverId: dto.serverId,
       actorUserId,
@@ -152,15 +112,10 @@ export class IntentService {
       settledAt: dispatchable ? null : new Date(),
     });
 
-    // 5) Dispatch only when the link and owning module are available. The frame TYPE equals the
-    //    intent type; the catalog built the payload — no per-type branch here.
     if (dispatchable) {
       const payload = def.buildPayload(row);
       const delivered = await this.bus.publish(dto.serverId, gatewayFrame(row.type as GatewayFrameType, payload));
       if (!delivered) {
-        // Raced: the socket dropped between the registry read and the publish. The row stays
-        // `dispatched` and will be settled `failed` by the disconnect sweep — a hanging row is
-        // the one thing ADR-0011 rules out.
         this.logger.warn(
           `Intent ${row.id} (${row.type}) was not delivered to server ${dto.serverId}; ` +
             "the link dropped mid-dispatch. Awaiting the disconnect sweep.",
@@ -176,17 +131,6 @@ export class IntentService {
     return { id: row.id, status: row.status };
   }
 
-  /**
-   * Record and dispatch one approved Server File Change (ADR-0130). The caller is the approval
-   * decision, which has already authorized `actorUserId` as tenant ADMIN; call inside that
-   * tenant's frame. A foreign server is 404, a malformed change 400, and a workspace with the
-   * switch off 403 with no row.
-   *
-   * The row is written `approved`, then moved to `dispatched` before the frame goes out, so the
-   * worst case is a dispatched row the disconnect sweep fails. `params` is the content-free
-   * projection; the change itself travels only in the frame. A server that cannot take the change
-   * gets a `rejected` row: `server-offline`, `module-unavailable` or `capability-unavailable`.
-   */
   async dispatchApprovedFileChange(
     serverId: string,
     actorUserId: string,
@@ -230,10 +174,6 @@ export class IntentService {
     return { id: row.id, status: "dispatched" };
   }
 
-  /**
-   * Settle a dispatched Server File Change from `diagnostics.change.result`: `applied` acks it,
-   * any other outcome fails it. Scoped to the reporting server and the file-change types, once.
-   */
   async settleFileChange(serverId: string, report: DiagnosticsChangeResult): Promise<void> {
     const applied = report.outcome === "applied";
     const affected = await this.intents.settleDispatched(
@@ -252,10 +192,6 @@ export class IntentService {
     if (affected > 0) this.logger.log(`Intent ${report.intentId} settled ${report.outcome}.`);
   }
 
-  /**
-   * The intent's state once it leaves `approved`/`dispatched`, or as it stands after `timeoutMs`
-   * (capped at {@link MAX_SETTLE_WAIT_MS}). Call inside the intent's tenant frame.
-   */
   async awaitSettled(intentId: string, timeoutMs: number): ReturnType<IntentService["getResult"]> {
     const deadline = Date.now() + Math.min(Math.max(timeoutMs, 0), MAX_SETTLE_WAIT_MS);
     for (;;) {
@@ -276,7 +212,6 @@ export class IntentService {
     return { id: row.id, status: row.status, result: row.result ?? null };
   }
 
-  /** Immutable dispatch context for module listeners reacting to an acknowledged intent. */
   async findDispatchContext(intentId: string): Promise<{
     serverId: string;
     type: ControlIntentType;
@@ -288,17 +223,6 @@ export class IntentService {
     return { serverId: row.serverId, type: row.type, targetUuid: row.targetUuid, params: row.params };
   }
 
-  /**
-   * Settle a `dispatched` row from the plugin's `player.moderate.result` ack (via the
-   * `intent.result` event). Flips it to `acked`/`failed` and stamps `result` + `settledAt` —
-   * the trigger permits exactly this outcome-only update.
-   *
-   * Idempotent and guarded IN ONE STATEMENT: the `status = 'dispatched'` predicate on the update
-   * settles a row at most once — a redelivered ack, an already-settled/`rejected`/unknown row all
-   * match zero rows and change nothing. No pre-read: the update's affected count is the whole answer,
-   * and skipping the read removes both a query and the read→update race. The `serverId` predicate
-   * means only the server the intent was dispatched to can settle it.
-   */
   async settle(
     serverId: string,
     intentId: string,
@@ -326,11 +250,6 @@ export class IntentService {
     }
   }
 
-  /**
-   * Settle every still-in-flight intent for a server as `failed` — consumed on
-   * `server.disconnected`. An intent dispatched down a link that then closes unacked would
-   * otherwise hang forever; the sprint DoD requires it reach a terminal state.
-   */
   async failInFlight(serverId: string): Promise<void> {
     const affected = await this.intents.failDispatchedOnServer(serverId);
     if (affected > 0) {

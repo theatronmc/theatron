@@ -2,7 +2,6 @@ import { Injectable, type OnModuleInit, type OnModuleDestroy } from "@nestjs/com
 import { RuntimeHostCapabilitiesRegistry } from "engine/modules/authoring";
 import { ServerSessionRepository } from "engine/modules/gateway/database/repositories/server-session.repository.ts";
 
-/** Current, fresh, tenant-owned installation/session evidence, shared by every engine replica. */
 @Injectable()
 export class RuntimeHostCapabilitiesService implements OnModuleInit, OnModuleDestroy {
   private unregister?: () => void;

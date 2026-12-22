@@ -239,13 +239,8 @@ function compileClips(
   return { clip: assembleClipV1(clips), diagnostics };
 }
 
-/** Most clips one ClipV1 may hold, whether from one bundle or merged from several. */
 export const CLIP_V1_MAX_CLIPS = MAX_CLIPS;
 
-/**
- * Orders clips by id and derives the content hash. A single-bundle compile and a merged clip set
- * both go through here, so identical clips always produce identical ClipV1 bytes.
- */
 export function assembleClipV1(clips: readonly ClipV1Clip[]): ClipV1 {
   const ordered = [...clips].sort((a, b) => compare(a.id, b.id));
   return {

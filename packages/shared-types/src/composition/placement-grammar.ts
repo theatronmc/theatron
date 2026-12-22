@@ -1,17 +1,12 @@
 import { validPropertyValue } from "../npc-definition-v2";
 import { integerPolygon } from "../region-polygon-exact";
 
-/** A config issue at a path — how every node family reports what its grammar refuses. */
 export interface FamilyIssue {
   path: string;
   message: string;
 }
 
 export type Check = (value: unknown, path: string) => FamilyIssue[];
-
-// The grammars of the nodes that stand somewhere — NPC placements, Region areas, points and spawns —
-// follow the shapes the engine stores; what a converter normalizes on the way in is listed in its
-// sprint (154: specs/sprints/154-npc-pages.md; 155: specs/sprints/155-region-point-spawn-pages.md).
 
 /** Minecraft's world border, for positions; Region vertices keep the engine's int32 grid. */
 const WORLD_BORDER = 30_000_000;
@@ -29,7 +24,6 @@ export const onlyFields = (value: Record<string, unknown>, allowed: readonly str
     .filter((key) => !allowed.includes(key))
     .flatMap((key) => issue(`${prefix}${key}`, "Unexpected field"));
 
-/** A node's name on the canvas. */
 export const label: Check = (value, path) =>
   typeof value === "string" && value.trim().length > 0 && value.length <= 160
     ? []
@@ -85,7 +79,6 @@ export const orientation: Check = (value, path) =>
 
 const gridValue = (value: unknown): boolean => Number.isSafeInteger(value) && Math.abs(value as number) <= INT32_MAX;
 
-/** A Region polygon on the engine's integer grid; its self-intersection check stays with the Region kind. */
 const vertices: Check = (value, path) => {
   if (!Array.isArray(value) || value.length < 3 || value.length > MAX_AREA_VERTICES)
     return issue(path, `A polygon of 3–${MAX_AREA_VERTICES} vertices`);
@@ -106,7 +99,6 @@ const vertices: Check = (value, path) => {
 const unsetHeight: Check = (value, path) =>
   value === null || value === undefined ? [] : issue(path, "Regions have no height limits");
 
-/** A Region's shape as the Region kind stores it: its polygon, its heights unset. */
 export const regionShape: Check = (value, path) =>
   record(value)
     ? [
@@ -117,7 +109,6 @@ export const regionShape: Check = (value, path) =>
       ]
     : issue(path, "A shape { vertices, yMin, yMax }");
 
-/** Typed property values by namespaced key — an NPC placement's overrides (scale bounds stay with the engine's kind). */
 export const properties: Check = (value, path) =>
   record(value)
     ? Object.entries(value).flatMap(([key, property]) =>

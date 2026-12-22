@@ -11,9 +11,6 @@ import type { BedrockUpstreamArtifacts } from "engine/modules/core/ports/bedrock
 import { BedrockPlanService } from "engine/modules/core/services/bedrock-plan.service.ts";
 import { PluginReleaseService } from "engine/modules/core/services/plugin-release.service.ts";
 
-// Builders for code that runs outside the Nest container, such as a release script that opens its
-// own data source.
-
 /** @public */
 export function bedrockProviderSetsOn(dataSource: DataSource): BedrockProviderSets {
   return new BedrockProviderSetRepository(dataSource);
@@ -24,11 +21,7 @@ export function bedrockUpstreamArtifactsOn(dataSource: DataSource): BedrockUpstr
   return new BedrockUpstreamArtifactRepository(dataSource);
 }
 
-/**
- * The plugin release service over `dataSource`, with the Bedrock plan it resolves releases against.
- *
- * @public
- */
+/** @public */
 export function pluginReleaseServiceOn(dataSource: DataSource, storage: S3Service): PluginReleaseService {
   const servers = new ServerRepository(dataSource, new TenantContextService());
   return new PluginReleaseService(

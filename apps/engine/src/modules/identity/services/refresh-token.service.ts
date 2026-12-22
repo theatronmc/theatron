@@ -3,7 +3,6 @@ import { ConfigService } from "@nestjs/config";
 import { createHash, randomBytes } from "node:crypto";
 import { RefreshTokenRepository } from "engine/modules/identity/database/repositories/refresh-token.repository.ts";
 
-/** Issued grant: the opaque secret to hand to the client + when it dies. */
 export interface IssuedRefreshToken {
   token: string;
   expiresAt: Date;
@@ -14,10 +13,6 @@ export interface GrantContext {
   userAgent?: string | null;
 }
 
-/**
- * Parse a `<n><unit>` TTL ("30d", "12h", "15m", "90s") or a plain seconds count into ms.
- * Mirrors the subset of the `ms` syntax the config.yml `auth.*Ttl` values use.
- */
 export function ttlToMs(ttl: string, fallbackMs: number): number {
   const m = /^(\d+)\s*(ms|s|m|h|d)?$/.exec(ttl.trim());
   if (!m) return fallbackMs;
@@ -82,7 +77,6 @@ export class RefreshTokenService {
     return this.tokens.revoke(sha256(presented));
   }
 
-  /** Revoke every live grant for a user (password reset, admin action). */
   revokeAllForUser(userId: string): Promise<number> {
     return this.tokens.revokeAllForUser(userId);
   }

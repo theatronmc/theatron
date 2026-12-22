@@ -6,12 +6,9 @@ import { HttpStoreClient, HttpStoreSource } from "engine/modules/store";
 import { S3Service } from "engine/modules/s3";
 import { stubLinkStore } from "./store-stub.ts";
 
-/** A Community engine bound to a stub store, as the store install and lifecycle tests drive it. */
-
 const panel = "https://panel.example.test";
 export type Store = ReturnType<typeof stubLinkStore>;
 
-/** Object storage in memory: what the engine staged and copied, and what is left. */
 export function memoryStorage(app: NestExpressApplication) {
   const objects = new Map<string, Uint8Array>();
   const s3 = app.get(S3Service);
@@ -31,7 +28,6 @@ export function memoryStorage(app: NestExpressApplication) {
   return objects;
 }
 
-/** The JSON a store route answered: the fields the tests read, and whatever else it carries. */
 interface StoreBody {
   error?: { code?: string };
   sessionId: string;
@@ -56,7 +52,6 @@ export async function session(app: NestExpressApplication, who: { email: string;
     .map((value) => value.split(";")[0])
     .join("; ");
   const [{ id: first }] = await app.get(DataSource).query("SELECT id FROM tenants ORDER BY created_at LIMIT 1");
-  /** A call as this person, to a store path (`/installs`) or any API path (`/api/…`). */
   return async (method: string, path: string, body?: unknown) => {
     const response = await fetch(url + (path.startsWith("/api/") ? path : "/api/tenants/store" + path), {
       method,

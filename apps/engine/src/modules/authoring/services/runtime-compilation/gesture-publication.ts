@@ -13,16 +13,11 @@ const PLAYER_ENTITY_TYPE = "minecraft:player";
 
 interface GestureUse {
   page: CapturedNpcProgram;
-  /** The "NPC gesture" node, or the "Open dialogue" node opening a Conversation that has a Gesture. */
   nodeId: string;
   entityType: unknown;
   conversation?: { id: string; title: string };
 }
 
-/**
- * What publication can check about an "NPC gesture" (ADR-0111): the NPC must be player-shaped, or
- * the Gesture can never play (refused). Its skin is read at runtime, whatever it is (ADR-0112).
- */
 export function gestureNpcDiagnostics(candidate: PublishCaptureCandidate): AuthoringResourceDiagnostic[] {
   return gestureUses(candidate)
     .filter((use) => use.entityType !== PLAYER_ENTITY_TYPE)
@@ -45,7 +40,6 @@ export function gestureNpcDiagnostics(candidate: PublishCaptureCandidate): Autho
     });
 }
 
-/** Reachable "NPC gesture" nodes of NPC pages' interactions, once per page, with the entity type of the NPC performing them. */
 function gestureUses(candidate: PublishCaptureCandidate): GestureUse[] {
   const definitions = new Map(
     candidate.composition.components
@@ -55,8 +49,6 @@ function gestureUses(candidate: PublishCaptureCandidate): GestureUse[] {
   const conversations = authoredConversations(candidate.composition.components);
   const uses: GestureUse[] = [];
   for (const page of candidate.npcPrograms.programs) {
-    // An NPC's entity type lives on its definition. Population inhabitants have none: they are always
-    // player-shaped.
     const entityType =
       page.definitionKey === null ? PLAYER_ENTITY_TYPE : definitions.get(page.definitionKey)?.entityType;
     const flow = normalizeScopedFlow("npc-page", page.flow);
@@ -68,7 +60,6 @@ function gestureUses(candidate: PublishCaptureCandidate): GestureUse[] {
       if (!reachable.has(node.id)) continue;
       const use = { page, nodeId: node.id, entityType };
       if (node.nodeType === "action.npc-gesture") uses.push(use);
-      // A shared Conversation is checked against every NPC that opens it, on its "Open dialogue" node.
       const conversation =
         node.nodeType === "action.conversation"
           ? conversations.get(String(node.config.conversationId ?? ""))

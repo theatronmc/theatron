@@ -11,7 +11,6 @@ import { TenantService } from "engine/modules/tenancy";
 import { LinkSecrets, linkBinding } from "./link-secrets.ts";
 import { StoreLinkRepository, type StoreLinkRow } from "./store-link.repository.ts";
 
-/** Who this installation is to a store: Studio's origin (the only return address) and its stable id. */
 export abstract class StoreLinkInstance {
   abstract readonly origin: string;
   abstract readonly instanceId: string;
@@ -19,7 +18,6 @@ export abstract class StoreLinkInstance {
 
 type LinkedRow = Extract<StoreLinkRow, { state: "linked" }>;
 
-/** A PKCE verifier (RFC 7636): 32 random bytes, 43 unreserved characters. */
 function newVerifier(): { verifier: string; challenge: string } {
   const verifier = randomBytes(32).toString("base64url");
   return { verifier, challenge: createHash("sha256").update(verifier, "ascii").digest("base64url") };
@@ -40,10 +38,6 @@ function view(row: StoreLinkRow | null, ended?: StoreLinkEnding): StoreLinkView 
       };
 }
 
-/**
- * How a store's refusal of an exchange ends the attempt, or null when it does not: a link not
- * approved yet, or a wrong code, keeps waiting, so whoever hands over a bad code cannot cancel it.
- */
 function endingOf(refusal: StoreLinkRefusal): StoreLinkEnding | null {
   switch (refusal.code) {
     case "LINK_PENDING":
@@ -58,14 +52,6 @@ function endingOf(refusal: StoreLinkRefusal): StoreLinkEnding | null {
   }
 }
 
-/**
- * A workspace's link to its store. The engine starts it with a verifier challenge, a person
- * approves it on the store's own page, and the store sends the browser back here with a one-time
- * code; the engine exchanges the verifier and that code once for a credential that it keeps sealed
- * and never hands to Studio. The return address is Studio's origin, set here from the
- * installation's settings; nothing a browser sends changes it, and a code only finishes the link
- * this engine started.
- */
 @Injectable()
 export class StoreLinkService {
   private readonly logger = new Logger(StoreLinkService.name);
@@ -104,12 +90,6 @@ export class StoreLinkService {
     return view(await this.links.find(tenantId));
   }
 
-  /**
-   * Finishes the pending link with the code the store sent the browser back with. The code must be
-   * for the link this engine started: one for another link (a link someone else started naming
-   * this installation's address) is refused and changes nothing. Safe to repeat: one request at a
-   * time finishes a link, and another meanwhile sees it still pending.
-   */
   async complete(tenantId: string, { linkId, code }: StoreLinkCompletion): Promise<StoreLinkView> {
     const store = this.requireStore();
     const ended = await this.links.whilePending(tenantId, async (row, tx): Promise<StoreLinkEnding | null> => {
@@ -144,11 +124,6 @@ export class StoreLinkService {
     return this.after(tenantId, ended);
   }
 
-  /**
-   * Asks the store how the pending link stands, and forgets it once it expired or was declined.
-   * An approved link waits for its code: the status alone never finishes it, and the answer says it
-   * was approved, so a browser that lost the code can start again.
-   */
   async check(tenantId: string): Promise<StoreLinkView> {
     const store = this.requireStore();
     let approved = false;
@@ -163,11 +138,6 @@ export class StoreLinkService {
     return approved && now.state === "pending" ? { ...now, approved: true } : now;
   }
 
-  /**
-   * Revokes the credential at the store, then forgets it. When the store cannot be told, the
-   * credential is forgotten anyway and the answer says so: linking the same workspace again from
-   * the same Studio address replaces it at the store.
-   */
   async disconnect(tenantId: string): Promise<StoreUnlinkResult> {
     const row = await this.links.find(tenantId);
     if (!row) return { revokedAtStore: true };
@@ -182,7 +152,6 @@ export class StoreLinkService {
         await this.store.revoke(row.linkId, token);
         revokedAtStore = true;
       } catch (error) {
-        // Already revoked there (by the owner, say): the store no longer accepts it either way.
         if (error instanceof StoreLinkRefusal && ["CREDENTIAL_INVALID", "LINK_REVOKED"].includes(error.code))
           revokedAtStore = true;
         else this.logger.warn(`The store could not revoke link ${row.linkId}; forgetting it locally`);
@@ -192,10 +161,6 @@ export class StoreLinkService {
     return { revokedAtStore };
   }
 
-  /**
-   * The workspace's credential, for the calls a linked workspace makes to its store (opening a
-   * checkout); null when not linked or unreadable.
-   */
   async credential(tenantId: string): Promise<string | null> {
     const row = await this.links.find(tenantId);
     return row?.state === "linked" ? this.openCredential(tenantId, row) : null;
@@ -205,7 +170,6 @@ export class StoreLinkService {
     return this.secrets.open(row.secret, linkBinding(tenantId, row.linkId, "linked"));
   }
 
-  /** The state after a finishing step: the row as it now stands, or how the attempt ended. */
   private async after(tenantId: string, ended: StoreLinkEnding | null): Promise<StoreLinkView> {
     const now = await this.links.find(tenantId);
     return now || !ended ? view(now) : view(null, ended);

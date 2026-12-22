@@ -11,7 +11,6 @@ import {
   SealedDeploymentDelivery,
 } from "engine/modules/gateway/database/entities/sealed-deployment-delivery.entity.ts";
 
-/** The runtime kinds an NPC compiles to (the same set `publication-review.ts` treats as an NPC). */
 const NPC_RUNTIME_KINDS = ["npc", "theatron:npc", "marketplace-npc"];
 
 const ACTIONABLE_STATUSES = [
@@ -46,7 +45,6 @@ export class SealedDeploymentDeliveryRepository
     super(dataSource.getRepository(SealedDeploymentDelivery), tenantCtx);
   }
 
-  /** A replacement installation gets its own attempt without rewriting applied history. */
   forInstallationRebind(serverId: string, installationId: string): Promise<DeploymentDelivery | null> {
     const tenantId = this.tenantCtx.requireTenantId();
     return this.dataSource.transaction(async (manager) => {
@@ -237,29 +235,26 @@ export class SealedDeploymentDeliveryRepository
     if (!this.tenantCtx.isPlatform() || this.tenantCtx.getTenantIdOrPlatform() !== null) {
       throw new Error("Sealed-delivery reconciliation requires a system tenant frame");
     }
-    return (
-      this.unscoped()
-        .createQueryBuilder("delivery")
-        .innerJoin("delivery.acquiredDeployment", "acquisition")
-        .leftJoin("acquisition.resourcePackBuild", "build")
-        // Only a delivery the ledger still owes: a failed or superseded one is never pushed.
-        .innerJoin("delivery.deploymentDelivery", "ledger")
-        .where("delivery.sealStatus = :status", {
-          status: SEALED_DEPLOYMENT_DELIVERY_STATUS.PENDING_SEAL,
-        })
-        .andWhere("ledger.status IN (:...owed)", { owed: ["pending", "delivering", "delivered", "staged"] })
-        .andWhere("delivery.installationId IS NOT NULL")
-        .andWhere(
-          `(acquisition.resourcePackBuildId IS NULL OR (
+    return this.unscoped()
+      .createQueryBuilder("delivery")
+      .innerJoin("delivery.acquiredDeployment", "acquisition")
+      .leftJoin("acquisition.resourcePackBuild", "build")
+      .innerJoin("delivery.deploymentDelivery", "ledger")
+      .where("delivery.sealStatus = :status", {
+        status: SEALED_DEPLOYMENT_DELIVERY_STATUS.PENDING_SEAL,
+      })
+      .andWhere("ledger.status IN (:...owed)", { owed: ["pending", "delivering", "delivered", "staged"] })
+      .andWhere("delivery.installationId IS NOT NULL")
+      .andWhere(
+        `(acquisition.resourcePackBuildId IS NULL OR (
           build.status = 'succeeded'
           AND build.artifactId IS NOT NULL
           AND "acquisition"."resource_pack_artifact_id" = "build"."artifact_id"
         ))`,
-        )
-        .orderBy("delivery.requestedAt", "ASC")
-        .limit(Math.min(Math.max(limit, 1), 1_000))
-        .getMany()
-    );
+      )
+      .orderBy("delivery.requestedAt", "ASC")
+      .limit(Math.min(Math.max(limit, 1), 1_000))
+      .getMany();
   }
 
   async acknowledge(input: {
@@ -272,7 +267,6 @@ export class SealedDeploymentDeliveryRepository
   }): Promise<boolean> {
     const tenantId = this.tenantCtx.requireTenantId();
     return this.dataSource.transaction(async (manager) => {
-      // Publication and acknowledgements share the server lock. Both ledgers commit together.
       const server = await manager.findOne(Server, {
         where: { id: input.serverId, tenantId },
         lock: { mode: "pessimistic_write" },
@@ -337,11 +331,6 @@ export class SealedDeploymentDeliveryRepository
     });
   }
 
-  /**
-   * Distinct servers of the frame's tenant with at least one `applied` delivery: a plugin
-   * acknowledged the content as running. A server
-   * enrolled but never deployed does not count.
-   */
   async countServersWithAppliedDelivery(): Promise<number> {
     const row = await this.scopedQueryBuilder("delivery")
       .select("COUNT(DISTINCT delivery.serverId)", "count")
@@ -350,13 +339,6 @@ export class SealedDeploymentDeliveryRepository
     return Number(row?.count ?? 0);
   }
 
-  /**
-   * Distinct servers of the frame's tenant with an `applied` delivery whose runtime snapshot holds
-   * an NPC placement node. The snapshot is the
-   * exact content the plugin acknowledged; an NPC placement compiles to a resource of an NPC kind
-   * keyed `…placement/<key>` (`runtimeKey("direct", "placement", key)`), which is how publication
-   * review finds an NPC's owner too. A definition alone (`…component/…`) runs nothing.
-   */
   async countServersWithAppliedNpcPlacement(): Promise<number> {
     const row = await this.scopedQueryBuilder("delivery")
       .innerJoin("delivery.acquiredDeployment", "deployment")

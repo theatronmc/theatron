@@ -17,11 +17,9 @@ export interface QuestCompletionProgram {
   graph: ExtensionGraph;
   root: string;
   requiresOnline: boolean;
-  /** Original authored identity for one effect receipt across converging execution paths. */
   actions: Record<string, string>;
 }
 
-/** Stable semantic identity, also used when freezing the Quest resource before graph qualification. */
 export function questCompletionInvocation(plan: QuestCompletionPlan) {
   const needsPlayer = (value: unknown): boolean => {
     if (typeof value === "string") return /\{(?:player(?:\.name)?|world|x|y|z)}/.test(value);
@@ -151,7 +149,6 @@ function questActionEntry({
   return entry;
 }
 
-/** Compile the semantic Quest editor into the same typed entry graph used by installed extensions. */
 export function compileQuestCompletionGraph(
   plan: QuestCompletionPlan,
   variables: Types,

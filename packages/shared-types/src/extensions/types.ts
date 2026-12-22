@@ -2,7 +2,6 @@ import type { extensionStandardSchema } from "./standard-schema";
 
 type Definitions = typeof extensionStandardSchema.$defs;
 type RequiredKeys<S> = S extends { required: readonly (infer K)[] } ? K : never;
-/** Infer the public DTOs from the same grammar exported to JVM tooling. */
 type Infer<S> = S extends { $ref: `#/$defs/${infer N extends keyof Definitions}` }
   ? Infer<Definitions[N]>
   : S extends { const: infer V }

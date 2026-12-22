@@ -2,11 +2,8 @@ import type { DataSource, EntityManager } from "typeorm";
 
 /**
  * Runs `fn` while holding a session-level PostgreSQL advisory lock, or reports that another
- * session holds it. The lock lives on ONE dedicated connection for its whole life — `pg_advisory_
- * lock` is bound to the session, so acquiring and releasing through a pool could land on two
- * different sessions and never release. Reserve distinct key ranges for each feature.
- * Meant for fleet-wide jobs (one per replica); per-tenant request work uses lease rows instead,
- * which hold no connection.
+ * session holds it. The lock lives on one dedicated connection: `pg_advisory_lock` is bound to
+ * the session, so acquiring and releasing through a pool could land on two different sessions.
  *
  * @public
  */
@@ -32,20 +29,10 @@ export async function withTryAdvisoryLock<T>(
   }
 }
 
-/**
- * Takes a transaction-scoped advisory lock on a text key inside `manager`'s transaction; it is
- * released at COMMIT or ROLLBACK. The key is hashed by Postgres, so callers namespace it
- * (`product-version:<id>`, `tenant-limits:<id>`) and two features never collide by accident.
- */
 export async function xactLock(manager: EntityManager, key: string): Promise<void> {
   await manager.query("SELECT pg_advisory_xact_lock(hashtext($1))", [key]);
 }
 
-/**
- * The per-tenant lock every count-then-insert gated by a plan limit takes (ADR-0116 §5): two
- * parallel server creates, or a member add racing a reactivation, serialize here so both cannot
- * pass the same count. Grant writes take it too, so a limit cannot change under a check.
- */
 export function xactLockTenantLimits(manager: EntityManager, tenantId: string): Promise<void> {
   return xactLock(manager, `tenant-limits:${tenantId}`);
 }

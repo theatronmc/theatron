@@ -11,16 +11,14 @@ import type { GestureBundleDiagnostic } from "./preflight.ts";
 import type { RigV1, RigV1Artifact } from "./rig-v1.ts";
 
 /**
- * Names how a pack's clip set was built: several source bundles, one clip set (ADR-0111).
+ * Names how a pack's clip set was built: several source bundles, one clip set.
  * The rig and clip artifacts themselves keep their `gesture-compiler-v1` format.
  * Must equal `GESTURE_SET_COMPILER_VERSION` in shared-types.
  */
 export const GESTURE_SET_COMPILER_VERSION = "gesture-compiler-v2" as const;
 
 export interface GestureSetDiagnostic extends GestureBundleDiagnostic {
-  /** Index of the offending bundle in the input list; absent for set-wide diagnostics. */
   bundle?: number;
-  /** SHA-256 of that bundle archive. */
   bundleSha256?: string;
 }
 

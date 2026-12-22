@@ -13,7 +13,6 @@ export function SidebarRail({
 }: {
   children: ReactNode;
   className?: string;
-  /** The landmark's accessible name, in the reader's language. */
   label?: string;
 }) {
   return (
@@ -28,7 +27,6 @@ export function SidebarRail({
     </aside>
   );
 }
-/** Scrollable item column with a 10px inset and 4px gaps. */
 export function RailNav({ className, ...props }: ComponentProps<"nav">) {
   return <nav className={cn("flex flex-1 flex-col items-center gap-1 overflow-y-auto p-2.5", className)} {...props} />;
 }
@@ -50,7 +48,6 @@ export function RailBrand({ asChild = false, className, ...props }: ComponentPro
     />
   );
 }
-/** Context back control, shared by web Studio and the local launcher. */
 export function RailBack({
   asChild = false,
   className,
@@ -91,7 +88,6 @@ export function RailItem({
   label: string;
   active: boolean;
   indicator?: boolean;
-  /** What the indicator dot says to a screen reader, in the reader's language. */
   indicatorLabel?: string;
   /** `warning` for a problem the item points at; `primary` for saved work waiting. */
   indicatorTone?: "primary" | "warning";
@@ -108,7 +104,6 @@ export function RailItem({
       <span className="relative">
         <Icon className={cn("size-7 shrink-0", iconClassName)} aria-hidden />
         {iconBadge}
-        {/* Always mounted, so the dot can close as well as open (a `NotificationBadge`). */}
         <NotificationBadge show={indicator} className="-top-1 -right-1">
           {indicator ? (
             <span
@@ -120,8 +115,6 @@ export function RailItem({
             />
           ) : null}
         </NotificationBadge>
-        {/* A description, not part of the name: the item stays "Settings" for assistive tech and
-            for tests, and the dot's meaning is read after it. Hidden ids still describe. */}
         {indicator && (
           <span id={indicatorId} hidden>
             {indicatorLabel}
@@ -154,7 +147,6 @@ export function RailItem({
     </Comp>
   );
 }
-// A slot keeps the client's navigation semantics while sharing the complete visual content.
 import { cloneElement, isValidElement, useId } from "react";
 function slotContent(children: ReactNode, content: ReactNode) {
   if (!isValidElement<{ children?: ReactNode }>(children))
@@ -213,7 +205,6 @@ export function RailAccount({
       className={cn(
         "relative rounded-full outline-none transition-[box-shadow,transform] duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)] hover:scale-105",
         badge && "mb-2",
-        // An open account menu (Radix sets data-state) lights the ring in the primary colour.
         badge
           ? "shadow-[0_0_0_2px_var(--surface),0_0_0_4px_var(--rail-badge-ring)] data-[state=open]:shadow-[0_0_0_2px_var(--surface),0_0_0_4px_var(--primary)]"
           : "data-[state=open]:ring-primary data-[state=open]:ring-2 data-[state=open]:ring-offset-2 data-[state=open]:ring-offset-surface",

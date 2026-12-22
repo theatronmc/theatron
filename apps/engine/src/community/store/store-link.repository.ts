@@ -39,10 +39,6 @@ function row(raw: Raw): StoreLinkRow {
       };
 }
 
-/**
- * A workspace's one store link. Every change after the start names the link it expects, so two
- * tabs finishing the same link, or a disconnect racing a new start, never overwrite each other.
- */
 @Injectable()
 export class StoreLinkRepository {
   constructor(private readonly db: DataSource) {}
@@ -52,7 +48,6 @@ export class StoreLinkRepository {
     return found ? row(found) : null;
   }
 
-  /** A new pending link, replacing a pending one; false when the workspace is already linked. */
   async startPending(
     tenantId: string,
     link: { linkId: string; secret: SealedSecret; approveUrl: string; expiresAt: Date },
@@ -79,10 +74,6 @@ export class StoreLinkRepository {
     return rows.length === 1;
   }
 
-  /**
-   * Runs `work` on the workspace's pending link while holding its row, so only one request at a
-   * time finishes a link. Null when there is no pending link or another request holds it.
-   */
   async whilePending<T>(
     tenantId: string,
     work: (row: Extract<StoreLinkRow, { state: "pending" }>, tx: EntityManager) => Promise<T>,
@@ -103,7 +94,6 @@ export class StoreLinkRepository {
     });
   }
 
-  /** The pending link becomes linked; false when it is no longer the pending one. */
   async markLinked(
     tx: EntityManager,
     tenantId: string,
@@ -132,7 +122,6 @@ export class StoreLinkRepository {
     return rows.length === 1;
   }
 
-  /** Forgets this link, in whatever state, if it is still the workspace's. */
   async remove(tenantId: string, linkId: string, tx: EntityManager = this.db.manager): Promise<void> {
     await tx.query("DELETE FROM store_links WHERE tenant_id = $1 AND link_id = $2", [tenantId, linkId]);
   }

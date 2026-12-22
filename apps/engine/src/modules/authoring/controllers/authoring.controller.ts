@@ -82,25 +82,6 @@ import {
   UpdateCustomItemDto,
 } from "engine/modules/authoring/dtos/custom-item.dto.ts";
 
-/**
- * The authoring surface — `api/tenants/authoring/*` (ADR-0014, sprint 02).
- *
- * ## The route that makes the whole model work
- *
- * `GET .../kinds` publishes every registered content kind as JSON Schema. The web app builds
- * a form from it, so a kind added on the engine appears in the UI on the next page load with
- * no frontend code. It carries no tenant data — it is the same for everyone — so for the
- * isolation fence it is a `COLLECTION_ROUTE`, not a probed resource.
- *
- * ## Guards, mirroring the rest of the tenant surface
- *
- * `TenantGuard` refuses a caller with no resolved tenant; every route — read and write —
- * is then open to any member of the tenant unless a route adds a stricter guard. Existing
- * general content authoring remains operational tenant work; the focused projection routes
- * added for narrow editor sessions use `TenantAdminGuard` because they expose coherent
- * authoring-owner state rather than the general member surface.
- * No route accepts a tenant id in its body — scope comes from the frame (ADR-0007).
- */
 @ApiTags("Authoring")
 @Controller("api/tenants/authoring")
 @UseGuards(TenantGuard)
@@ -128,34 +109,20 @@ export class AuthoringController {
     private readonly unlocks: CatalogUnlockService,
   ) {}
 
-  // ---- the registries ----------------------------------------------------
-
   @Get("kinds")
   listKinds() {
     return this.kinds.describe();
   }
 
-  /**
-   * The module palette — every registered behaviour, as JSON Schema. Like `kinds`, it is the
-   * same for every tenant and carries no tenant data, so the isolation fence treats it as a
-   * `COLLECTION_ROUTE`, not a probed resource. This is what makes "moduli illimitati" real: a
-   * module registered on the engine appears in the web palette on the next load, no UI code.
-   */
   @Get("modules")
   listModules() {
     return this.modules.describe();
   }
 
-  /**
-   * Every Gesture clip with the packs that lock it for the frame's tenant (Sprint 150): the picker
-   * lists a locked clip beside its pack instead of hiding it. Id-less, like the registries.
-   */
   @Get("gesture-clips")
   listGestureClips() {
     return this.unlocks.gestureClips();
   }
-
-  // ---- scenarios ---------------------------------------------------------
 
   @Get("scenarios")
   listScenarios() {
@@ -189,8 +156,6 @@ export class AuthoringController {
     await this.scenarios.delete(id);
     return { deleted: true };
   }
-
-  // ---- definitions -------------------------------------------------------
 
   @Get("servers/:serverId/composition")
   getServerComposition(@Param("serverId", ParseUUIDPipe) serverId: string) {
@@ -591,8 +556,6 @@ export class AuthoringController {
     return { deleted: true };
   }
 
-  // ---- assets ------------------------------------------------------------
-
   @Get("assets")
   listAssets() {
     return this.assets.list();
@@ -610,7 +573,6 @@ export class AuthoringController {
   @Post("assets")
   @HttpCode(201)
   uploadAsset(@Req() req: Request) {
-    // Multipart body; no DTO, the service validates. Same shape as CORE's UploadController.
     return this.assets.uploadFromRequest(req);
   }
 }

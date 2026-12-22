@@ -1,6 +1,5 @@
 import type { BedrockProtocolAdapter } from "@apeyron-engineering/shared-types";
 
-/** The member columns of a Bedrock Provider Set: what makes two Sets on one lane the same Set. */
 export interface BedrockSetMemberIds {
   geyserArtifactId: string;
   floodgateArtifactId: string;
@@ -9,7 +8,6 @@ export interface BedrockSetMemberIds {
   viabackwardsArtifactId: string | null;
 }
 
-/** The Set's member artifact ids, Geyser first, the Via members only when present. */
 export function setMemberIds(set: BedrockSetMemberIds): string[] {
   return [set.geyserArtifactId, set.floodgateArtifactId, set.viaversionArtifactId, set.viabackwardsArtifactId].filter(
     (id): id is string => id !== null,

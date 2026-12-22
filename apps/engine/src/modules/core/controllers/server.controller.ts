@@ -7,18 +7,6 @@ import { SetServerToolsDto } from "engine/modules/core/dtos/server-tool.dto.ts";
 import { ListQueryDto } from "engine/modules/core/dtos/list-query.dto.ts";
 import { TenantAdminGuard, TenantGuard } from "engine/modules/tenancy";
 
-/**
- * Servers and everything addressed through one.
- *
- * `TenantGuard` sits on the whole controller: no handler here is reachable without a
- * resolved tenant frame, so the 403 happens at the edge rather than deep in a service.
- * Authentication is already global (`JwtAuthGuard` as an APP_GUARD) — do not add it here.
- *
- * Reads are open to any member of the tenant; every mutation additionally carries
- * `TenantAdminGuard`. There is no `:tenantId` in any path: the tenant comes from the
- * frame, which was authorized once in the middleware, and a path id would be one more
- * client-supplied identifier to re-authorize on every handler.
- */
 @Controller("api/tenants/servers")
 @UseGuards(TenantGuard)
 export class ServerController {
@@ -57,8 +45,6 @@ export class ServerController {
     return { deleted: true };
   }
 
-  // ---- things owned by a server ------------------------------------------
-
   @Get(":id/content/capabilities")
   getContentCapabilities(@Param("id", ParseUUIDPipe) id: string) {
     return this.servers.getContentCapabilities(id);
@@ -74,17 +60,11 @@ export class ServerController {
     return this.tools.listGrants(id);
   }
 
-  /**
-   * The per-server plugin state (sprint 19). Tenant-scoped read of the caller's own server —
-   * a foreign id 404s (the service resolves through the tenant seam), never 403. The full
-   * 'Plugin' screen renders this in sprint 20.
-   */
   @Get(":id/plugin")
   getPluginState(@Param("id", ParseUUIDPipe) id: string) {
     return this.pluginReleases.resolveServerPluginState(id);
   }
 
-  /** Whole-set replacement — see `SetServerToolsDto` for why it is not add/remove. */
   @Patch(":id/tools")
   @UseGuards(TenantAdminGuard)
   setTools(@Param("id", ParseUUIDPipe) id: string, @Body() dto: SetServerToolsDto) {

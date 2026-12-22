@@ -67,8 +67,6 @@ export class ExtensionRuntimeService {
         report,
       ),
     );
-    // Every ready report, not only a session's first: the plugin repeats it periodically, which is what retries a
-    // republish that failed or was lost with an engine restart. Not awaited: it never delays or fails the report.
     if (report.state === "ready")
       this.events.emit(EXTENSION_RUNTIME_READY, {
         tenantId: installation.tenantId,
@@ -78,7 +76,6 @@ export class ExtensionRuntimeService {
     return accepted;
   }
 
-  /** Untrusted: the engine learns what a server found in its local folder and grants it nothing. */
   reportLocal(installation: ServerInstallation, report: LocalExtensionSync) {
     return this.context.runAs(installation.tenantId, undefined, () =>
       this.runtime.observeLocal(

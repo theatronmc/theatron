@@ -4,7 +4,6 @@ import { ExtensionResourceRegistry } from "engine/modules/core";
 import { SpatialExtensionResourceRepository } from "engine/modules/authoring/database/repositories/spatial-extension-resource.repository.ts";
 import { regionSpatialSchema } from "engine/modules/authoring/schemas/region-spatial.schema.ts";
 
-/** Region resource semantics remain Authoring-owned; no extension code is loaded here. */
 @Injectable()
 export class ExtensionRegionResourcesProvider implements OnModuleInit, OnModuleDestroy {
   private unregister?: () => void;
@@ -36,8 +35,6 @@ export class ExtensionRegionResourcesProvider implements OnModuleInit, OnModuleD
             const parsed = regionSpatialSchema.safeParse(row.body);
             if (!parsed.success)
               throw new UnprocessableEntityException(`The Region "${row.label}" has no publishable geometry.`);
-            // Mutable authoring passes through the same canonical schema as compilation.
-            // Scenario resources are already compiled: validate, then retain their sealed vertex order.
             const body = row.origin === "direct" ? parsed.data : (row.body as unknown as RegionSpatialSource["body"]);
             if (typeof body.world !== "string" || !Array.isArray(body.shape?.vertices))
               throw new UnprocessableEntityException(

@@ -11,7 +11,6 @@ export interface CompiledConversationAction {
   rewardPolicy?: RuntimeRewardPolicy;
 }
 
-/** Compiles the dedicated editor's semantic actions; Paper receives only standard entry bindings. */
 export function compileConversationActionGraph(
   node: ConversationActionNode,
   variables: ReadonlyMap<string, StoryVariableBody>,
@@ -66,8 +65,6 @@ export function compileConversationActionGraph(
       });
     case "action.player-teleport": {
       const destination = node.config.destination;
-      // Dialogue actions currently take their event location at the action itself. Preserve that
-      // meaning without issuing a redundant teleport to the player's current position.
       if (destination.kind === "event-player") return { graph };
       return action("theatron:player.teleport-point", {
         point: {
@@ -77,8 +74,6 @@ export function compileConversationActionGraph(
       });
     }
     case "action.npc-gesture": {
-      // The session speaker arrives from the Conversation's speaker start entry, the way an NPC
-      // Flow receives its owner. A Conversation Gesture is always private to its player (ADR-0111).
       graph.nodes[0] = {
         id: "called",
         entryId: "theatron:conversation.speaker-called",

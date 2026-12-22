@@ -35,7 +35,6 @@ export interface ResourcePackObjectStore {
 
 export type ResourcePackPublicFetch = (input: string, init?: RequestInit) => Promise<Response>;
 
-/** One immutable public object: its key and everything its delivery headers and bytes must match. */
 interface ImmutableObject {
   objectKey: string;
   sha256: string;
@@ -75,7 +74,6 @@ export class ImmutableResourcePackPublisher implements ResourcePackArtifactStora
       contentType: "application/zip",
       contentDisposition: `attachment; filename="${prefix}.mcpack"`,
     });
-    // Packs whose art differs can share one mappings file: it is named after its own bytes only.
     const mappings = await this.publishObject(files.mappings, {
       objectKey: `resource-packs/v1/${exactTarget}/bedrock/mappings/${pack.mappingsSha256}.json`,
       sha256: pack.mappingsSha256,
@@ -157,10 +155,6 @@ function verifyDigest(
   }
 }
 
-/**
- * Hashes the anonymous download as it streams. Buffering it would hold a second copy of a pack
- * of up to 128 MB beside the one just uploaded, for every build running at once.
- */
 async function digestBounded(
   response: Response,
   expectedBytes: number,

@@ -5,11 +5,6 @@ import { ServerRepository } from "engine/modules/core/database/repositories/serv
 import type { Tool } from "engine/modules/core/database/entities/tool.entity.ts";
 import type { ServerTool } from "engine/modules/core/database/entities/server-tool.entity.ts";
 
-/**
- * Two levels, mirroring the item catalog: the PLATFORM list of capabilities the plugin
- * build implements (`tools`, read-only to tenants, synced from the plugin) and the GRANTS
- * a tenant makes to its own servers (`server_tools`, tenant-scoped).
- */
 @Injectable()
 export class ToolService {
   private readonly logger = new Logger(ToolService.name);
@@ -20,7 +15,6 @@ export class ToolService {
     private readonly servers: ServerRepository,
   ) {}
 
-  /** The platform catalog. Same answer for every tenant. */
   listCatalog(): Promise<Tool[]> {
     return this.tools.findAllOrdered();
   }
@@ -30,14 +24,6 @@ export class ToolService {
     return this.grants.findByServer(serverId);
   }
 
-  /**
-   * Replaces a server's grants with exactly `toolIds`.
-   *
-   * Sent whole rather than one at a time so the plugin never observes a half-applied set.
-   * Revoking a grant detaches it from every NPC that used it, because `npc_server_tools`
-   * cascades from `server_tools` — that is the intended behaviour, not a side effect:
-   * an NPC must not keep a capability its server no longer has.
-   */
   async setGrants(serverId: string, toolIds: string[]): Promise<ServerTool[]> {
     await this.assertServer(serverId);
 

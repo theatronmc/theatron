@@ -1,9 +1,3 @@
-/**
- * What each native force does to a placed custom block: one explicit policy per force on the profile's `physics`, shared by
- * authoring, projection and the runtime contract; the plugin repeats it (`ContentBlockPhysicsPolicy`) and checks what only the
- * target knows (whether the backing burns). Every default keeps the instance as placed except `blastResistant`, false by default
- * as in the reference and vanilla. Every other removal or native change is an opt-in, only where the backing undergoes it.
- */
 export const BLOCK_PHYSICS_FIELDS = ["immovable", "fluids", "blastResistant", "flammable", "redstone"] as const;
 export const BLOCK_PHYSICS_FLUIDS = ["resist", "break", "waterlog"] as const;
 export const BLOCK_PHYSICS_REDSTONE = ["deny", "allow"] as const;
@@ -17,7 +11,6 @@ export interface BlockPhysicsRule {
   redstone: readonly string[];
 }
 
-/** One row per shape; `BLOCK_SHAPE_RULES` (block-profile.ts) has the same keys. */
 export const BLOCK_PHYSICS_RULES: Readonly<Record<string, BlockPhysicsRule>> = {
   full: { fluids: ["resist"], redstone: ["deny"] },
   string: { pistonDestroys: true, fluids: ["resist", "break"], redstone: ["deny"] },
@@ -97,7 +90,6 @@ export function validateBlockPhysics(
   }
 }
 
-/** The published `physics` of a valid authored profile, every default spelled out for its shape. */
 export function normalizeBlockPhysics(config: Record<string, unknown>): Record<string, unknown> {
   const physics = isRecord(config.physics) ? config.physics : {};
   const rule = BLOCK_PHYSICS_RULES[String(config.shape)];

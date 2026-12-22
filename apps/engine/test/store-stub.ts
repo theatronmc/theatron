@@ -56,7 +56,6 @@ interface Seen {
   tenant: string | null;
 }
 
-/** A store that answers with `reply` and records what it was asked. */
 export function stubStoreServer(reply: (request: Request) => Response | Promise<Response>) {
   const seen: Seen[] = [];
   const server = Bun.serve({
@@ -82,23 +81,19 @@ interface StubLink {
   linkId: string;
   start: InstanceLinkStartRequest;
   state: "pending" | "approved" | "exchanged" | "revoked" | "expired";
-  /** The one-time approval code, set when a person approves. */
   code?: string;
   token?: string;
 }
 
 interface StubSession {
   id: string;
-  /** The credential that opened it: only that one reads it. */
   token: string;
   request: CheckoutSessionRequest;
   state: Order["state"] | "expired";
   createdAt: string;
 }
 
-/** A product the stub store no longer sells. */
 export const OFF_SALE = "0b7c3d1e-0000-4000-8000-00000000dead";
-/** A product the stub store says the workspace already owns. */
 export const ALREADY_OWNED = "0b7c3d1e-0000-4000-8000-0000000000ed";
 
 const refuse = (code: string, status: number) => Response.json({ error: { code, message: code } }, { status });
@@ -109,11 +104,9 @@ interface StubStoreState {
   links: Map<string, StubLink>;
   sessions: Map<string, StubSession>;
   delivery: Delivery;
-  /** The checkout page the next session answers, when a test needs another one. */
   checkout: { page: ((id: string) => string) | null };
 }
 
-/** A route answers a request it owns and returns nothing for any other. */
 type StubRoute = (
   request: Request,
   pathname: string,
@@ -130,7 +123,6 @@ const credentialOf = ({ links }: StubStoreState, request: Request) => {
 function servedFile(delivery: Delivery, file: StubFile): Response {
   const bytes = delivery.tamper.file?.(file.path, file.bytes) ?? file.bytes;
   if (delivery.tamper.breakOff === file.path) {
-    // Sends half the file, then fails the connection.
     const half = bytes.subarray(0, Math.floor(bytes.length / 2));
     return new Response(
       new ReadableStream({
@@ -145,7 +137,6 @@ function servedFile(delivery: Delivery, file: StubFile): Response {
   return new Response(bytes, { headers: { "content-type": "application/octet-stream" } });
 }
 
-/** The delivery half: what the linked workspace owns, signed manifests and their files. */
 function deliver(delivery: Delivery, pathname: string): Response {
   if (pathname === ENTITLEMENTS_PATH)
     return Response.json({ entitlements: delivery.entitlements.map((sold) => sold.entitlement) });
@@ -208,7 +199,6 @@ const readCheckout: StubRoute = (request, pathname, state) => {
     waiverAcceptedAt: settled ? session.createdAt : null,
     createdAt: session.createdAt,
     updatedAt: new Date().toISOString(),
-    // Something a later contract adds: the engine passes on only what it knows.
     payoutReference: "po_123",
   } satisfies Order & { payoutReference: string });
 };
@@ -285,12 +275,6 @@ const STUB_ROUTES: StubRoute[] = [
   revokeLink,
 ];
 
-/**
- * A store that speaks the link and checkout halves of the contract in memory: start, status, a
- * one-time exchange checked against the S256 challenge, revoke with the credential, and checkout
- * sessions opened and read with it. A test approves, declines or expires a link, and pays or lets
- * a session expire, as the person on the store's page and the payment provider would.
- */
 export function stubLinkStore() {
   const state: StubStoreState = {
     links: new Map<string, StubLink>(),
@@ -299,7 +283,6 @@ export function stubLinkStore() {
     checkout: { page: null },
   };
   const { links, sessions, delivery } = state;
-  /** While true, the store answers nothing but `STORE_UNAVAILABLE`, as one that is down. */
   const outage = { down: false };
   const server = stubStoreServer(async (request) => {
     const { pathname } = new URL(request.url);
@@ -319,9 +302,7 @@ export function stubLinkStore() {
   return {
     ...server,
     links,
-    /** The newest link, as the store recorded it. */
     latest: only,
-    /** A person approves the newest link; the answer is the code their browser carries back. */
     approve: () => {
       const link = only();
       link.state = "approved";
@@ -334,34 +315,29 @@ export function stubLinkStore() {
     expire: () => {
       only().state = "expired";
     },
-    /** The newest checkout session, as the store recorded it. */
     session: () => {
       const [session] = [...sessions.values()].slice(-1);
       if (!session) throw new Error("No checkout was opened");
       return session;
     },
-    /** The provider confirms, or refuses, the newest session's payment; or its window closes. */
     settle: (next: StubSession["state"]) => {
       const [session] = [...sessions.values()].slice(-1);
       session.state = next;
     },
     delivery,
     outage,
-    /** The next sessions answer this checkout page instead of the store's. */
     checkoutPageIs: (page: (id: string) => string) => {
       state.checkout.page = page;
     },
   };
 }
 
-/** One file of a stub item, as the store keeps it. */
 export interface StubFile {
   path: string;
   bytes: Uint8Array;
   sha256: string;
 }
 
-/** An item version the stub store delivers. */
 export interface StubItem {
   productId: string;
   version: number;
@@ -372,14 +348,8 @@ export interface StubItem {
 const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
 const fileOf = (path: string, bytes: Uint8Array): StubFile => ({ path, bytes, sha256: sha(bytes) });
 
-/** A small PNG-like texture: the engine checks size and digest, not pixels. */
 export const texture = (seed: string) => new TextEncoder().encode(`\x89PNG synthetic texture ${seed}`);
 
-/**
- * A synthetic item as a store would deliver it: a valid content definition that binds one texture,
- * its document at `item.json`, the texture at its asset path. Change it with `edit` (the document
- * before it is written).
- */
 export function stubItem(
   slug: string,
   {
@@ -423,15 +393,10 @@ export function stubItem(
 
 interface Sold {
   entitlement: Entitlement;
-  /** The newest version, and the earlier ones the owner may still pull. */
   item: StubItem;
   older?: StubItem[];
 }
 
-/**
- * The stub store's delivery: an Ed25519 key generated per run (never stored), what the linked
- * workspace owns, and ways to tamper with what it sends, as a broken or hostile store would.
- */
 function stubDelivery() {
   const { publicKey, privateKey } = generateKeyPairSync("ed25519");
   const raw = (key: KeyObject) => key.export({ type: "spki", format: "der" }).subarray(12).toString("base64url");
@@ -441,28 +406,18 @@ function stubDelivery() {
   const state = {
     keys,
     entitlements: [] as Sold[],
-    /** Entitlements listed but refused as another workspace's. */
     foreign: new Set<string>(),
-    /** The manifests served, and the files, by path, in order. */
     served: [] as Record<string, unknown>[],
     downloads: [] as string[],
     tamper: {} as {
-      /** Changes the manifest after it is signed (a forged or altered manifest). */
       afterSigning?: (manifest: Record<string, unknown>) => Record<string, unknown>;
-      /** Signs with this key instead, under the same key id. */
       signWith?: KeyObject;
-      /** Names this key id instead of the published one. */
       keyId?: string;
-      /** Changes a manifest file entry before signing. */
       entry?: (file: ManifestFile) => ManifestFile;
-      /** Changes a file's bytes as sent. */
       file?: (path: string, bytes: Uint8Array) => Uint8Array;
-      /** Breaks the connection half-way through this file. */
       breakOff?: string;
-      /** Signs a manifest for this product instead. */
       productId?: string;
     },
-    /** The workspace now owns `item` (bought alone, or in `bundleId`). */
     sell(item: StubItem, { bundleId, orderId = crypto.randomUUID() }: { bundleId?: string; orderId?: string } = {}) {
       const entitlement: Entitlement = {
         id: crypto.randomUUID(),
@@ -477,7 +432,6 @@ function stubDelivery() {
       state.entitlements.push({ entitlement, item });
       return entitlement;
     },
-    /** The store publishes a newer version of an item: every owner's entitlement now names it. */
     publish(next: StubItem) {
       for (const sold of state.entitlements) {
         if (sold.item.productId !== next.productId) continue;
@@ -492,7 +446,6 @@ function stubDelivery() {
       delete entitlement.withdrawalPending;
       sold.entitlement = { ...entitlement, state: "refunded", refundedAt: new Date().toISOString() };
     },
-    /** The buyer asks to withdraw: the purchase still stands, but nothing of it is served until settled. */
     withdraw(entitlementId: string) {
       const sold = state.entitlements.find((entry) => entry.entitlement.id === entitlementId)!;
       sold.entitlement = { ...sold.entitlement, withdrawalPending: true };

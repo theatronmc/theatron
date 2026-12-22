@@ -28,7 +28,6 @@ export interface GlobalFlowProgram extends GameplayProgramPolicies {
   trigger: { id: string; nodeType: string; config: Record<string, unknown> };
 }
 
-/** Reads are allocated only when a chosen authoring control actually uses an event value. */
 class EventInputs extends Map<string, GraphSource> {
   constructor(
     private readonly graph: ExtensionGraph,
@@ -238,7 +237,6 @@ function extensionEventBridge(
     ],
     edges: [],
   };
-  // Each emitted execution output selects its own branch of the callable graph.
   for (const [index, port] of executionPorts.entries()) {
     if (!edges.some((edge) => edge.source === source.nodeId && edge.sourcePort === port.id)) continue;
     const id = `forward${index}`;

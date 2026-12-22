@@ -4,20 +4,10 @@ import type { BedrockObservationCounts } from "@apeyron-engineering/shared-types
 
 export type { BedrockObservationCounts };
 
-/**
- * Per server, per Set, the last Bedrock outcome the heartbeat reported (ADR-0147 §5). Platform
- * data keyed by server id; never read through a tenant route.
- */
 @Injectable()
 export class BedrockSetObservationRepository {
   constructor(private readonly dataSource: DataSource) {}
 
-  /**
-   * Upserts the server's outcome on `setId` and reports whether a row was written: an unchanged
-   * outcome writes nothing, so a steady heartbeat costs one statement and no rollback check. "Healthy
-   * on the previous Set" reads the server's IMMEDIATELY previous Set — the highest-seq Set of the
-   * lane below this one that it reported on — and is true only if it was healthy there.
-   */
   async record(input: { serverId: string; setId: string; outcome: "healthy" | "failed" }): Promise<boolean> {
     const rows = await this.dataSource.query<unknown[]>(
       `WITH target AS (SELECT "id", "lane", "seq" FROM "bedrock_provider_sets" WHERE "id" = $2),

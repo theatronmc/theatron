@@ -1,19 +1,3 @@
-// Keeps the message files of two locales in step, and keeps every message in use.
-//
-//   bun scripts/checks/message-parity.ts --root . --pair src/en.json:src/it.json --src src
-//
-// Per pair, the check refuses
-//   - a key that one file has and the other lacks,
-//   - a message whose placeholders ({name}, <b> tags) differ between the two locales,
-//   - a key in the first file that no source file reads.
-// Source files read messages through next-intl: `const t = useTranslations("Namespace")` (or
-// `await getTranslations(...)`) and then `t("key")`, `t.rich("key")`, `t.raw("key")`, `t.has("key")`.
-// A translator passed around as a parameter typed `ReturnType<typeof useTranslations<"Namespace">>`
-// is followed too. A key built from a template (`t(`kind.${kind}.title`)`) counts every key that fits
-// the template. For a call whose key the check cannot see (`t(label)`), every string in the same file
-// that names a key of that namespace counts as read. Keys that are still unused and are read in a way
-// the check cannot follow go into a dynamic entry, with the reason.
-//
 // Options (every path is relative to --root; --pair, --src, --dynamic and --external may repeat):
 //   --pair <a>:<b>      two message files, the first one is the reference
 //   --src <dir>         a source folder to read for message calls (test files are skipped)
@@ -39,22 +23,16 @@ interface Reference {
 }
 
 interface Usage {
-  /** Full key paths read literally. */
   keys: Set<string>;
-  /** Patterns for keys built from a template. */
   patterns: RegExp[];
-  /** Keys read through a translator of an unknown namespace: any key that ends with one is read. */
   loose: Set<string>;
   loosePatterns: RegExp[];
-  /** Namespaces some translator is bound to. A loose read can only reach a key under one of them. */
   bound: Set<string>;
-  /** Literal keys with the place that reads them. A translator may be one of several namespaces, so a read lists each full key it could be. */
   reads: (Reference & { candidates: string[] })[];
 }
 
 const SOURCE = /\.(tsx?|mts)$/;
 const HOOK = String.raw`(?:useTranslations|getTranslations)`;
-/** Stands for "a namespace the check cannot see". */
 const ANY_NAMESPACE = "*";
 
 function flatten(value: unknown, prefix: string, into: Messages): void {
@@ -71,7 +49,6 @@ function load(root: string, file: string): Messages {
   return messages;
 }
 
-/** Parses the message from `start` up to its closing brace (or the end), adding what it names. */
 function scanMessage(text: string, start: number, found: Set<string>): number {
   let i = start;
   while (i < text.length) {
@@ -109,7 +86,6 @@ function scanArgument(text: string, start: number, found: Set<string>): number {
   return i + 1;
 }
 
-/** The index after the brace that closes the argument `i` is inside. */
 function skipBraces(text: string, start: number): number {
   let depth = 1;
   for (let i = start; i < text.length; i += 1) {
@@ -145,7 +121,6 @@ function checkPair(root: string, first: string, second: string, problems: string
   return a;
 }
 
-/** The end of the first argument that starts at `start`, and the text of it. */
 function firstArgument(text: string, start: number): string {
   let depth = 0;
   let quote = "";
@@ -168,7 +143,6 @@ function firstArgument(text: string, start: number): string {
   return text.slice(start);
 }
 
-/** The index of the top-level `?` and `:` of a ternary, if the expression is one. */
 function ternary(expression: string): [number, number] | undefined {
   let depth = 0;
   let quote = "";
@@ -202,7 +176,6 @@ function escapeRegex(text: string): string {
 
 type Resolved = { key: string } | { pattern: RegExp } | undefined;
 
-/** What key an argument names: a literal, a template that fits a pattern, or nothing the check can see. */
 function resolveArgument(argument: string): Resolved[] {
   const text = argument
     .trim()
@@ -242,7 +215,6 @@ function namespaceOf(argument: string): string {
   return /^\s*["'`]([\w.]+)["'`]\s*$/.exec(argument)?.[1] ?? "";
 }
 
-/** Every alias of a translator type in the sources: `type EditorT = ReturnType<typeof useTranslations<"Ns">>`. */
 function collectAliases(texts: string[]): Map<string, Set<string>> {
   const aliases = new Map<string, Set<string>>();
   const pattern = new RegExp(
@@ -258,7 +230,6 @@ function collectAliases(texts: string[]): Map<string, Set<string>> {
   return aliases;
 }
 
-/** The translator variables of one file, with the namespaces each may read. */
 function bindings(text: string, aliases: Map<string, Set<string>>): Map<string, Set<string>> {
   const bound = new Map<string, Set<string>>();
   const add = (name: string, namespace: string) => bound.set(name, (bound.get(name) ?? new Set()).add(namespace));
@@ -313,8 +284,6 @@ function readUsage(root: string, sources: string[], problems: string[]): Usage {
     const bound = perFile[index] ?? new Map<string, Set<string>>();
     const unseen = new Set<string>();
     for (const name of translatorNames) {
-      // A translator that arrives as a parameter, a prop or a destructured value has no namespace the
-      // check can see here, so what it reads counts for any namespace.
       const namespaces = bound.get(name) ?? new Set([ANY_NAMESPACE]);
       const call = new RegExp(
         String.raw`(?:(?<![\w$.])|(?<=[\w$)\]])\.)${escapeRegex(name)}(?:\.(rich|raw|markup|has))?\(`,
@@ -386,7 +355,6 @@ function under(key: string, prefix: string): boolean {
   return key === prefix || key.startsWith(`${prefix}.`);
 }
 
-/** Reports the unused keys no dynamic entry covers, and returns the entries that covered a key. */
 function reportUnused(
   first: string,
   messages: Messages,

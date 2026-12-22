@@ -80,47 +80,18 @@ const periodicHungerPolicy = z.discriminatedUnion("mode", [
     .loose(),
 ]);
 
-/**
- * `region` — a place on the map with turnkey flags and attached modules.
- *
- * ## The shape
- *
- * A simple polygon in world X/Z. WorldGuard extrudes it through the world's complete vertical
- * range; authored Y bounds remain deliberately unavailable until the map gains a vertical mode.
- *
- * ## Flags are authored here and projected to WorldGuard
- *
- * pvp / build / entry / entryTitle / exitTitle are translated by the WorldGuard provider.
- * `inherit` means
- * "leave the WorldGuard flag unset" and is the default, so a fresh region changes nothing until
- * an author opts in. WorldGuard is mandatory for protected Region behavior; Theatron no longer
- * maintains a second protection engine.
- *
- * ## Modules are the open axis
- *
- * `modules` is where "in this region you can do whatever you want" lives. Each entry is an
- * instance of a registered {@link ModuleSpec} (the n8n idea: unlimited pluggable behaviours).
- * The region schema only checks the SHAPE of an instance — id, type, config-as-object; the
- * real gate is the {@link ModuleRegistry}, run by the service, which validates each `config`
- * against its module's own schema and stamps its version. Keeping the per-module gate out of
- * here is what stops the region kind from having to know what a module does.
- */
 export const regionKind: ContentKindSpec = {
   kind: CONTENT_KIND.REGION,
   label: "Region",
   hint: "An area on the map: flags (pvp, build…) and modules that give it behavior",
   schemaVersion: REGION_SCHEMA_VERSION,
-  // The region itself renders nothing; its modules declare what they need. Capabilities are
-  // computed from the attached modules at package time, never typed here.
   requiredCapabilities: [...REGION_CAPABILITIES],
   schema: z
     .object({
       key: z.string().min(1).max(129).optional(),
       label: z.string().min(1).max(160).optional(),
       ...regionSpatialSchema.shape,
-      /** Higher wins where nested regions disagree on a flag. */
       priority: z.number().int().min(0).max(1000).default(0),
-      /** Portable authored key of the optional parent Region. Resolved at snapshot compile time. */
       parentKey: z.string().trim().min(1).max(129).nullable().default(null),
       flags: z
         .object({
@@ -140,11 +111,6 @@ export const regionKind: ContentKindSpec = {
         })
         .loose()
         .default(DEFAULT_REGION_POLICY as never),
-      /**
-       * Attached behaviours. Only the shape is checked here; the ModuleRegistry validates each
-       * `config` and stamps `schemaVersion`. `config` is a free object so a module the region
-       * schema never heard of still round-trips.
-       */
       modules: z
         .array(
           z

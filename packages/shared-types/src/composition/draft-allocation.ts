@@ -39,11 +39,6 @@ function candidateResourceAliases(candidates: readonly DraftNode[], aliases: Rea
   return resourceAliases;
 }
 
-/**
- * Convert new local canvas identities into temporary command names. Existing identities (including
- * replacements) remain stable. Quest-owned state still uses its complete transition save adapter.
- * Do not use for inter-page moves: those deliberately preserve existing node identities.
- */
 export function pageDraftAllocationCommands(before: BookPageBody, after: BookPageBody): PageNodeCommand[] {
   const commands = pageNodeCommandsBetween(before, after);
   const existing = new Set(before.nodes.map((node) => node.id));

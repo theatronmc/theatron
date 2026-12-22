@@ -65,7 +65,6 @@ function indexCompatibilityGraph(pages: readonly SemanticFlowPage[]): Compatibil
   };
 }
 
-/** Recognize the actual guided template, independently of completeness and authoring latch. */
 export function classifyFlowQuests(pages: readonly SemanticFlowPage[]): QuestCompatibility[] {
   const graph = indexCompatibilityGraph(pages);
   return graph.locations
@@ -202,7 +201,6 @@ function checkObjectiveMembership(
   }
 }
 
-/** Keep raw authored topology for an advanced summary, including unsupported branches. */
 function includedAuthoredNodeIds(
   graph: CompatibilityGraph,
   quest: CompatibilityNode,
@@ -292,9 +290,6 @@ export function questAdvancedTransitions(
     const oldGraph = semanticGraph(oldQuest);
     const newGraph = semanticGraph(newQuest);
     if (JSON.stringify(canonical(oldGraph)) === JSON.stringify(canonical(newGraph))) return [];
-    // A current advanced edit always has a new advanced projection. The persistent
-    // Book latch handles subsequent edits and deletion/recreation, so there is no
-    // historical unlatched graph fallback here.
     if (!newQuest || newQuest.status !== "advanced") return [];
     const quest = newQuest;
     const value = JSON.stringify(canonical([oldGraph, newGraph]));

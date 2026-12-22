@@ -5,22 +5,6 @@ import { IntentService } from "engine/modules/intent/services/intent.service.ts"
 import type { IntentStatus } from "engine/modules/intent/database/entities/intent.entity.ts";
 import { CreateIntentDto } from "engine/modules/intent/dtos/create-intent.dto.ts";
 
-/**
- * `POST /api/tenants/intents` — dispatch a typed, audited moderation action (ADR-0011 / 0033).
- *
- * ## Guards
- *
- * `TenantGuard` at the class (a resolved tenant frame is required) and `TenantAdminGuard` on the
- * write (tenant `ADMIN` or better — a MEMBER may see the world but not moderate it), exactly as
- * `RegionDeployController` gates its deploy verbs. Authz is role-based for v1; the per-actor
- * `capability_grants` matrix is deferred to B1 (ADR-0033).
- *
- * ## Its own base, not a sub-route of `servers/:id`
- *
- * Like `RegionDeployController`, it lives under its OWN base rather than `api/tenants/servers/:id`:
- * dispatching goes through `DISPATCH_BUS`, which only GATEWAY holds, and the server id travels in
- * the body so the ownership seam (404 on a foreign id) stays a service concern, not a route shape.
- */
 @ApiTags("Intents")
 @Controller("api/tenants/intents")
 @UseGuards(TenantGuard)

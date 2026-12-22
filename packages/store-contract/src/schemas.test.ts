@@ -149,7 +149,6 @@ test("a link status carries a state and never a token", () => {
     expect(instanceLinkStatusSchema.safeParse({ linkId: "l", state, at }).success).toBe(true);
   }
   expect(instanceLinkStatusSchema.safeParse({ linkId: "l", state: "linked", at }).success).toBe(false);
-  // A reader never keeps a credential a status should not carry.
   expect(instanceLinkStatusSchema.parse({ linkId: "l", state: "approved", at, instanceToken: "t" })).toEqual({
     linkId: "l",
     state: "approved",
@@ -162,7 +161,6 @@ test("the exchange takes a linkId and verifier and returns the credential and wo
   expect(instanceLinkExchangeRequestSchema.safeParse({ linkId: "l", verifier: "v".repeat(43), code }).success).toBe(
     true,
   );
-  // The approval code is required: an approved status alone never exchanges.
   expect(instanceLinkExchangeRequestSchema.safeParse({ linkId: "l", verifier: "v".repeat(43) }).success).toBe(false);
   expect(
     instanceLinkExchangeRequestSchema.safeParse({ linkId: "l", verifier: "v".repeat(43), code: "short" }).success,

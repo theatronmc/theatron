@@ -2,17 +2,8 @@ import { ConflictException, Injectable } from "@nestjs/common";
 import { DataSource, type EntityManager, Repository } from "typeorm";
 import type { InterfaceLanguage } from "@apeyron-engineering/shared-types";
 import { User } from "engine/modules/identity/database/entities/user.entity.ts";
-/** Postgres unique-violation SQLSTATE. */
 const UNIQUE_VIOLATION = "23505";
 
-/**
- * Query logic lives here (services never touch Repository/DataSource directly).
- *
- * Every write is a NARROW, named mutation — `update({ id }, patch)`, never a whole-entity
- * read-modify-write. A `save(user)` of an entity loaded seconds earlier rewrites every
- * column, so a password reset would silently clobber a concurrent role change or
- * deactivation.
- */
 @Injectable()
 export class UserRepository extends Repository<User> {
   constructor(dataSource: DataSource) {
@@ -27,11 +18,6 @@ export class UserRepository extends Repository<User> {
     return this.findOne({ where: { id } });
   }
 
-  /**
-   * Insert a user, mapping the unique-email race to a 409 instead of letting the driver
-   * error surface as a 500: two simultaneous registrations of the same address both pass
-   * the pre-check, and exactly one wins the index.
-   */
   async createUser(data: Partial<User>, manager: EntityManager = this.manager): Promise<User> {
     try {
       return await manager.save(this.create({ ...data, email: data.email?.toLowerCase() }));
@@ -43,10 +29,6 @@ export class UserRepository extends Repository<User> {
     }
   }
 
-  /**
-   * Set a new password hash and stamp `passwordChangedAt` — which invalidates every
-   * outstanding reset token for this user. Also clears the set-password gate.
-   */
   async updatePassword(id: string, passwordHash: string): Promise<void> {
     await this.update({ id }, { passwordHash, mustSetPassword: false, passwordChangedAt: new Date() });
   }
@@ -71,26 +53,18 @@ export class UserRepository extends Repository<User> {
     return result.affected === 1;
   }
 
-  /** Change the display name (also what seeds the personal tenant title at signup). */
   async updateName(id: string, name: string): Promise<void> {
     await this.update({ id }, { name });
   }
 
-  /** Set or clear (null) the avatar URL. Validation that the URL is ours lives in the service. */
   async updateAvatarUrl(id: string, avatarUrl: string | null): Promise<void> {
     await this.update({ id }, { avatarUrl });
   }
 
-  /** A language the person chose (or registered in): stamped, so detection never replaces it. */
   async setLocale(id: string, locale: InterfaceLanguage): Promise<void> {
     await this.update({ id }, { locale, localeSetAt: new Date() });
   }
 
-  /**
-   * A detected language, written only while the account still carries the migration's default
-   * (ADR-0155 §9). One conditional UPDATE, so two devices signing in at once cannot both write.
-   * Returns the language the account speaks afterwards.
-   */
   async setDetectedLocale(id: string, locale: InterfaceLanguage): Promise<InterfaceLanguage | null> {
     await this.createQueryBuilder()
       .update(User)
@@ -109,7 +83,6 @@ export class UserRepository extends Repository<User> {
     await this.update({ id }, { active });
   }
 
-  /** Bump the failed-login counter, locking the account once the threshold is hit. */
   async recordFailedLogin(id: string, maxAttempts: number, lockoutMs: number): Promise<void> {
     const current = await this.findOne({
       where: { id },
@@ -129,18 +102,10 @@ export class UserRepository extends Repository<User> {
     await this.update({ id }, { failedLoginAttempts: 0, lockedUntil: null });
   }
 
-  /**
-   * Delete a user row by id. Used to roll back a just-created OAuth account when its tenant
-   * provisioning fails, so a retry is not auto-linked into a tenantless session.
-   */
   async deleteById(id: string): Promise<void> {
     await this.delete({ id });
   }
 
-  /**
-   * Preserve references to the account while scrubbing identifiers and disabling sign-in.
-   * A unique .invalid address keeps the email constraint intact.
-   */
   async anonymize(id: string): Promise<void> {
     await this.update(
       { id },

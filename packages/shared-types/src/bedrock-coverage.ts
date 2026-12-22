@@ -1,9 +1,3 @@
-/**
- * Bedrock Coverage (ADR-0152 §6, Sprint 199): what a Bedrock player gets of one Custom Item, decided from
- * the Item's own definition. Rules are written per piece the Item carries; the Item's level is the worst
- * piece and its reasons are all of theirs, deduplicated. The constants the compiler also acts on are
- * pinned in `fixtures/bedrock-coverage/contract.json`, which the compiler's tests read too.
- */
 import type { ContentPropertyValue } from "./content-definition-v2";
 import type { ExtensionGraph } from "./extensions/types";
 import type { SupportedItemModel } from "./item-presentation";
@@ -24,10 +18,8 @@ export interface BedrockCoverage {
   reasons: string[];
 }
 
-/** Presentation Variants a Bedrock Item Mapping can select (`damage`, `fishing_rod_cast`, `charge_type`). */
 export const BEDROCK_MAPPED_VARIANTS: readonly ItemVariantState[] = ["cast", "charged", "damaged", "firework"];
 
-/** Data components Geyser translates onto a mapped Bedrock item; the compiler copies exactly these. */
 export const BEDROCK_TRANSLATED_COMPONENTS = [
   "minecraft:consumable",
   "minecraft:enchantable",
@@ -41,7 +33,6 @@ export const BEDROCK_TRANSLATED_COMPONENTS = [
   "minecraft:use_cooldown",
 ] as const;
 
-/** The equipment slots a Bedrock item can be worn in; a hand or `any` slot is dropped. */
 export const BEDROCK_WORN_SLOTS = ["body", "chest", "feet", "head", "legs"] as const;
 
 export const BEDROCK_COVERAGE_REASONS = {
@@ -96,7 +87,6 @@ export function bedrockCoverage(
   return coverageOf(reasons);
 }
 
-/** Several Items' Coverage as one, a bundle's: the worst level and every reason once. */
 export function mergeBedrockCoverage(coverages: readonly BedrockCoverage[]): BedrockCoverage {
   const merged = coverageOf(new Set(coverages.flatMap((coverage) => coverage.reasons)));
   const worst = Math.max(...[merged, ...coverages].map((coverage) => BEDROCK_COVERAGE_LEVELS.indexOf(coverage.level)));
@@ -114,7 +104,6 @@ function coverageOf(reasons: ReadonlySet<string>): BedrockCoverage {
   return { level, reasons: [...reasons] };
 }
 
-/** The model bindings a Bedrock player holds: the base model (`assets[]` id `model`) and each mapped variant's. */
 export function bedrockHeldModelBindings<T extends { id: string; kind: string }>(item: {
   presentation: { variants?: readonly ItemPresentationVariant[] };
   assets: readonly T[];
@@ -135,7 +124,6 @@ export function bedrockWearable(item: Pick<BedrockCoverageItem, "carrier" | "dat
   return damagedCarrierAllowed(item.carrier.material, item.dataComponents);
 }
 
-/** The Bedrock item keeps its equippable: a worn slot, on an Item that is wearable. */
 export function bedrockWorn(item: Pick<BedrockCoverageItem, "carrier" | "dataComponents">): boolean {
   const equippable = item.dataComponents["minecraft:equippable"];
   if (equippable?.type !== "object" || !isRecord(equippable.value)) return false;

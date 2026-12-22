@@ -12,12 +12,8 @@ import type { BrowsePresetSkinsDto } from "engine/modules/authoring/dtos/browse-
 import { CatalogUnlockService } from "./catalog-unlock.service.ts";
 
 /**
- * Appended to a skin's source URL. The bucket sends CORS headers only to a request with an Origin
- * and caches the file as immutable, so a browser that once fetched it without CORS keeps a copy
- * every WebGL preview then fails on. A new URL is a new cache entry. Not `cors`: S3 reads that as
- * the bucket's CORS subresource and refuses it. Change the value to force a fresh copy again:
- * `v=app` since the move to `app.theatronmc.com` (2026-09-26), whose origin the bucket refused
- * until then, so every `v=cors` copy cached from the new origin failed.
+ * Cache-busting parameter: the bucket sends CORS headers only to a request with an Origin and
+ * caches the file as immutable. Not `cors`: S3 reads that as the CORS subresource and refuses it.
  */
 export const PRESET_SKIN_SOURCE_CACHE_BUST = "v=app";
 
@@ -29,10 +25,6 @@ export class PresetSkinCatalogService {
     private readonly unlocks: CatalogUnlockService,
   ) {}
 
-  /**
-   * Only the skins the workspace holds are its to browse (ADR-0125 §5) — an empty catalogue until
-   * it buys or claims some; an operator browses them all. `get` still resolves any key, for a draft.
-   */
   async browse(query: BrowsePresetSkinsDto): Promise<PresetSkinPage> {
     const limit = query.limit ?? 24;
     const offset = query.offset ?? 0;

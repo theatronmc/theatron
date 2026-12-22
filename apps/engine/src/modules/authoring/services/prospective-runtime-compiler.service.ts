@@ -44,15 +44,11 @@ export class ProspectiveRuntimeCompilerService {
     exactTarget: ResourcePackExactTarget;
     presentationInputHash: string;
     resourcePackBuildInput: ResourcePackBuildInput | null;
-    /** The tenant's `resource-pack.max-bytes` the estimate used; the build is held to it too. */
     resourcePackMaxArtifactBytes: number;
-    /** `resource-pack.plan-size` when the pack's input already exceeds the plan. */
     packDiagnostics: AuthoringResourceDiagnostic[];
     clipIds: string[];
   }> {
     const base = await this.runtime.compile(candidate);
-    // Every pack carries the Gesture clips the tenant may use (ADR-0112, Sprint 150) — always Talk —
-    // whose runtime bundle only the Gesture module materializes, so every publication requires it.
     const { gesture, clipIds } = await this.gestures.capture((await this.unlocks.tenantLocks()).clips);
     const requiredCapabilities = [...new Set([...base.requiredCapabilities, "gesture"])];
     const contracts = runtimePublicationContracts(base.resources);
@@ -80,7 +76,6 @@ export class ProspectiveRuntimeCompilerService {
       targetRegistries: await this.targetRegistries(serverId, plan.exactTarget),
       capturedGesture: gesture,
     });
-    // The tenant's own values: an operator publishing for a tenant is held to its plan too.
     const features = await this.limits.workspaceValues();
     const resourcePackMaxArtifactBytes = features["resource-pack.max-bytes"];
     if (resourcePackBuildInput.requirement === "none" && plan.contributions.length === 0) {
@@ -94,7 +89,6 @@ export class ProspectiveRuntimeCompilerService {
         clipIds: [],
       };
     }
-    // Reported beside the manifest, not thrown: the review still shows every other change.
     const planSize = resourcePackPlanSizeDiagnostic(resourcePackBuildInput, resourcePackMaxArtifactBytes);
     const playerEmotes = playerEmotesAllowed(features);
     const manifest = await finalizeRuntimeSnapshot({
@@ -105,9 +99,6 @@ export class ProspectiveRuntimeCompilerService {
         ...(resourcePackBuildInput.gesture
           ? [
               {
-                // One resource for the whole Bundled Gesture Catalog the pack carries (ADR-0111), with
-                // the plan's player-emote decision frozen into it (ADR-0116 §6). Not part of the pack
-                // identity: the flag changes the snapshot, never the built pack.
                 kind: "theatron:gesture.bundle",
                 key: "theatron:gestures",
                 schemaVersion: 1,
@@ -146,7 +137,6 @@ export class ProspectiveRuntimeCompilerService {
     };
   }
 
-  /** `manager`: the recording transaction's, so the tenant's holdings are read inside it. */
   async matchesPresentationBinding(
     serverId: string,
     candidate: PublishCaptureCandidate,
@@ -193,14 +183,6 @@ export class ProspectiveRuntimeCompilerService {
       : undefined;
   }
 
-  /**
-   * Resolve the pack target without compiling the complete Working Draft. `baseline` is the
-   * latest accepted Runtime Snapshot manifest — its required capabilities and module contracts
-   * stand in for a full recompile, so this stays comparable to the plan a full publish would
-   * have resolved (and to a `buildInput` inherited from that baseline via `replaceBasePack`).
-   * Passing empty capabilities/contracts here would permanently disagree with any inherited
-   * `modulePlanHash` once the server needs any capability (e.g. `content`, `hud`).
-   */
   async resolveScopedResourcePackPlan(serverId: string, baseline: RuntimeSnapshotManifest | null) {
     return this.resolveResourcePackPlan(
       serverId,
@@ -221,7 +203,6 @@ export class ProspectiveRuntimeCompilerService {
   }
 }
 
-/** Content resources are emitted by pack normalization after the module plan is resolved. */
 function presentationCapabilities(base: string[], candidate: PublishCaptureCandidate): string[] {
   return [
     ...new Set([

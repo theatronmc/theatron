@@ -1,5 +1,3 @@
-/** Typed Content behavior shared by the current authoring schema and Flow. */
-
 import {
   RECIPE_COOKING_STATIONS,
   RECIPE_PERMISSION_PATTERN,
@@ -20,7 +18,7 @@ export interface ContentPresentation {
   modelAssetId?: string;
   glint?: boolean;
   tooltip?: boolean;
-  /** Presentation Variants (ADR-0138): one model per client-side state, at most 16; the compiler owns the selector tree. */
+  /** Presentation Variants: one model per client-side state, at most 16; the compiler owns the selector tree. */
   variants?: ItemPresentationVariant[];
 }
 
@@ -67,12 +65,10 @@ export interface ContentValidationResult {
   issues: ContentValidationIssue[];
 }
 
-/** Lightweight structural validation shared by browser and engine. Security limits are deliberate. */
 export function validateContentBehavior(value: { mechanics: unknown; recipes: unknown }): ContentValidationResult {
   const issues: ContentValidationIssue[] = [];
   const issue = (path: string, code: string, message: string) => issues.push({ path, code, message });
   if (!Array.isArray(value.mechanics)) issue("mechanics", "type", "Mechanics must be an array");
-  // Legacy mechanics are retired (Sprint 133): an Item's behaviour is canonical Item Extension programs.
   else if (value.mechanics.length > 0)
     issue(
       "mechanics",

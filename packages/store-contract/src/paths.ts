@@ -4,7 +4,6 @@ const STORE_URL_PATH = /^\/(?!\/)[^\\\0\s]*$/;
 
 /** The longest path, in UTF-16 code units, a manifest may name. */
 export const MANIFEST_PATH_MAX = 512;
-/** The longest file address a manifest may carry. */
 export const MANIFEST_URL_MAX = 2048;
 
 /**

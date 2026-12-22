@@ -14,7 +14,6 @@ export type StoryCondition =
   | { op: "and" | "or"; conditions: StoryCondition[] }
   | { op: "not"; condition: StoryCondition };
 
-/** Ordered, portable completion effects owned by a Quest definition. */
 export type QuestReward = QuestItemReward | QuestExperienceReward;
 
 export interface QuestItemReward {
@@ -92,7 +91,6 @@ export function analyzeStoryCondition(value: unknown): StoryConditionAnalysis {
   return { depth, operands, references, externalReferences };
 }
 
-/** Flow Book's strict authored envelope; legacy/scoped condition acceptance stays unchanged. */
 export function isStrictStoryCondition(value: unknown): boolean {
   try {
     analyzeStoryCondition(value);

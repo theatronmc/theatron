@@ -28,7 +28,6 @@ export function scopedFlowReferenceDiagnostic(
   const dynamic = scopedFlowDynamicReferenceDiagnostic(candidate, site, node);
   if (dynamic) return dynamic;
   const nodePath = site.nodePath(node.id);
-  // ADR-0137 / ADR-0083: printing an External Value reads PlaceholderAPI, which the hot-path flows never do.
   if (!flowAllowsExternalValues(site.vocabulary)) {
     const field = flowActionTextFields(node.nodeType).find(
       (name) => storyTextKeys(node.config[name]).externalKeys.length > 0,

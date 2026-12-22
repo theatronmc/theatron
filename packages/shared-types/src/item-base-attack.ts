@@ -42,7 +42,6 @@ export function validateItemBaseAttack(value: unknown): ItemBaseAttackIssue[] {
   step("attackSpeed", 0.1, 4, 10);
   return issues;
 }
-/** Both native attribute overrides are explicit: do not accidentally keep a material's attack speed when changing damage. */
 function modifiers(value: ItemBaseAttack) {
   return [
     {
@@ -92,7 +91,6 @@ export function inspectItemBaseAttack(dataComponents: unknown): {
       value = candidate;
   }
   const others = entries.filter((entry) => !owned.includes(entry));
-  // Never override an advanced attack definition or reinterpret a foreign use of our keys.
   const conflict =
     (owned.length > 0 && !value) ||
     others.some((entry) => !record(entry) || attributes.includes(String(entry.attribute)));

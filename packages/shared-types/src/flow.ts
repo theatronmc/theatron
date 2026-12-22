@@ -54,7 +54,6 @@ export {
   RUNTIME_MODULE_PLAN_CAPABILITIES,
 } from "./flow-capabilities";
 
-/** Stable authored reference: runtime provider ids (for example Citizens ids) never enter a flow. */
 export type PopulationInhabitantRef = {
   kind: "population-inhabitant";
   regionKey: string;
@@ -89,7 +88,6 @@ export function populationInhabitantRuntimeKey(ref: PopulationInhabitantRef): st
   );
 }
 
-/** Portable authoring key. Unlike the hashed runtime key, this may be stored in a draft. */
 export function populationInhabitantAuthoringKey(ref: PopulationInhabitantRef): string {
   if (!ref.regionKey) throw new TypeError("Population Inhabitant regionKey is required");
   if (!ref.moduleId) throw new TypeError("Population Inhabitant moduleId is required");
@@ -114,9 +112,6 @@ export type FlowActionRecoveryClass = "durable-idempotent" | "durable-at-most-on
 export type FlowValueType =
   | "flow"
   | "player"
-  // Composition graph values (ADR-0117/0118): an NPC, a Region or a Point, handed along
-  // a port from the node that is it — never typed in or read from Story state. In the extension
-  // standard they are the references `theatron:npc`, `theatron:region` and `theatron:world-point`.
   | "npc"
   | "region"
   | "point"
@@ -135,13 +130,7 @@ export type FlowValueType =
   | "variable-key"
   | "story-value"
   | "any";
-/** The placement flows: a Region's, a point's and a spawn's, each holding its scope's start nodes. */
 export type FlowScope = "region" | "point" | "spawn";
-/**
- * What a flow may hold and read: a placement flow's, by its scope, or an NPC
- * page's interaction. Node specs list the vocabularies that offer them; the compiler and the editor
- * read a flow's context keys and whether it may read External Values from it.
- */
 export type FlowVocabulary = FlowScope | "npc-page";
 export type FlowActionScope = FlowVocabulary | "global";
 export type ScopedFlowActionGroup = "player" | "npc" | "dialog";
@@ -184,10 +173,6 @@ export interface ScopedPlayerActionConfigByType {
   "action.player-sound": { soundKey: string; volume: number; pitch: number };
 }
 
-/**
- * Actions a Conversation may run: the Player Actions plus "NPC gesture", which plays on the
- * Conversation's speaker and is always private to its player (ADR-0111).
- */
 export const CONVERSATION_ACTION_TYPES = [...SCOPED_PLAYER_ACTION_TYPES, "action.npc-gesture"] as const;
 export type ConversationActionType = (typeof CONVERSATION_ACTION_TYPES)[number];
 export interface ConversationActionConfigByType extends ScopedPlayerActionConfigByType {
@@ -200,13 +185,10 @@ export interface FlowPortSpec {
   direction: "input" | "output";
   kind: FlowPortKind;
   valueType: FlowValueType;
-  /** The exact type of a reference or structure represented as any in the canvas. */
   extensionType?: ExtensionDataType;
   required?: boolean;
   multiple?: boolean;
-  /** If true, a condition output may share this execution input (If / Else). */
   acceptsCondition?: boolean;
-  /** Semantic context key when the port is supplied by a normalized Event. */
   contextKey?: string;
 }
 
@@ -216,20 +198,15 @@ export interface FlowNodeSpec {
   hint: string;
   category: FlowNodeCategory;
   ports: FlowPortSpec[];
-  /** Optional engine-owned catalog the dashboard resolves for a resource selector. */
   resourceInputs?: Array<{ configKey: string; resourceKind: "gui" | "conversation" | "command" }>;
   /** Which owner-scoped flow editors may offer this node. Omitted means legacy/global only. */
   scopes?: FlowActionScope[];
-  /** Advanced nodes stay searchable but are visually separated from common actions. */
   advanced?: boolean;
   /** Operations this node may expose in scoped Flow UI/runtime. Omitted means no operation switch. */
   supportedOperations?: readonly string[];
-  /** Author-facing subject grouping for scoped action pickers. */
   actionGroup?: ScopedFlowActionGroup;
   referenceInputs?: readonly FlowNodeReferenceInput[];
-  /** Capabilities needed when this node belongs to an executable runtime graph. */
   requiredCapabilities?: readonly string[];
-  /** Fixed engine-owned recovery semantics; never an author-configurable policy. */
   recoveryClass?: FlowActionRecoveryClass;
 }
 
@@ -243,7 +220,6 @@ export interface FlowNodeReferenceInput {
   local?: boolean;
 }
 
-/** Typed node vocabulary admitted by the Flow Book. */
 export interface FlowPageNodeSpec extends FlowNodeSpec {
   defaultConfig: Record<string, unknown>;
   variableAccess?: "condition" | "mutation";
@@ -332,7 +308,6 @@ export const FLOW_PAGE_NODE_SPECS: readonly FlowPageNodeSpec[] = [
       ? ("durable-at-most-once" as const)
       : ("ephemeral" as const),
     ports: type === "action.command" ? commandPorts() : actionPorts(),
-    // The dialogue it opens is one of this server's components, so the node cannot leave the server.
     ...(type === "action.conversation"
       ? { resourceInputs: [{ configKey: "conversationId", resourceKind: "conversation" as const }] }
       : {}),
@@ -444,7 +419,6 @@ export interface FlowPageBody extends Record<string, unknown> {
   viewport: FlowPageViewport;
 }
 
-/** Data and condition dependencies do not carry the execution that started the page. */
 export function isFlowPageExecutionEdge(edge: FlowPageEdge, source?: FlowPageNode, target?: FlowPageNode): boolean {
   if (!source || !target) return false;
   const sourcePort = edge.sourcePort ?? "out";
@@ -481,7 +455,6 @@ export interface FlowPageGraphIssue {
   message: string;
 }
 
-/** Incomplete text is allowed only for local keystroke updates, never persisted validation. */
 export function validateFlowPageGraph(
   page: FlowPageBody,
   options: { allowIncompleteText?: boolean } = {},
@@ -504,7 +477,6 @@ export function validateFlowPageGraph(
         (candidate) => candidate.id === id && candidate.direction === direction,
       );
       if (port) return port;
-      // Removed with the saved condition-port conversion; the generic validator has no aliases.
       if (
         id === "condition" &&
         ((direction === "output" && type.startsWith("condition.")) ||
@@ -541,7 +513,6 @@ export function validatePageValueReferences(
       if (seen.has(id)) return;
       const nextSeen = new Set(seen).add(id);
       if (nodes.get(id)?.nodeType === "quest") {
-        // Completion belongs to a persisted player occurrence, even when dispatched after restart.
         paths.push({ keys: new Map([...keys, ["questKey", "string"]]), playerGuaranteed: guaranteed });
         return;
       }
@@ -659,7 +630,6 @@ export function flowActionConfigValueType(path: string, nodeType?: string): Flow
   return "any";
 }
 
-/** Empty text is an editable draft. Executable actions still require text at publication. */
 function actionTextIsValid(value: unknown): boolean {
   return value === "" || flowTextReferenceIssues(value).length === 0;
 }
@@ -848,7 +818,6 @@ function validReferenceInputs(nodeType: string, config: Record<string, unknown>)
   return true;
 }
 
-/** One node's config against its type: the Flow Page validation, and a Flow node family's schema. */
 export function validFlowPageNodeConfig(
   nodeType: string,
   config: Record<string, unknown>,
@@ -879,7 +848,6 @@ export function validFlowPageNodeConfig(
   return keys.join(",") === "label";
 }
 
-/** Registry-owned extraction shared by the catalog, deletion guard and Capture. */
 export function extractFlowNodeVariableUsages(
   node: FlowPageNode,
 ): Array<{ variableKey: string; access: "read" | "write" }> {
@@ -972,12 +940,10 @@ export interface ScopedFlowDraftIssue {
   message: string;
 }
 
-/** An event's one output: the execution it starts. Scoped starts and an NPC page's triggers share it. */
 export const EVENT_OUTPUT_PORTS: FlowPortSpec[] = [
   { id: "out", label: "Event", direction: "output", kind: "execution", valueType: "flow", multiple: true },
 ];
 
-/** The operations each NPC action offers: the ones the runtime implements. */
 export const NPC_ACTION_OPERATIONS = {
   "action.npc-presence": ["show", "hide", "rename"],
   "action.npc-movement": ["reach-player", "follow-player", "teleport", "stop"],
@@ -1292,7 +1258,6 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     ],
   },
   {
-    // A Presentation Action (ADR-0111): it continues at once and never fails the branch.
     type: "action.npc-gesture",
     label: "NPC gesture",
     hint: "Makes the Flow's NPC perform an animated gesture from the catalog, visible with the resource pack.",
@@ -1437,30 +1402,16 @@ function playerActionSpecs(): FlowNodeSpec[] {
   ];
 }
 
-/**
- * The built-in nodes that list a vocabulary: a placement flow's starts and actions, or an NPC page's
- * actions without its triggers, which are the trigger table's. A flow's whole palette is
- * `flowVocabularySpecs`; this only builds it and `NPC_INTERACTION_SPECS`.
- */
 export function flowNodeSpecsFor(vocabulary: FlowVocabulary): FlowNodeSpec[] {
   return [...SCOPED_FLOW_EVENT_NODES, ...BUILTIN_FLOW_NODES].filter(
     (node) => node.scopes?.includes(vocabulary) ?? false,
   );
 }
 
-/**
- * Whether a flow's conditions may read External Values: an NPC's interaction may, while placement
- * flows run on the hot paths of movement — in a Region, near a point, at a spawn.
- */
 export function flowAllowsExternalValues(vocabulary: FlowVocabulary): boolean {
   return vocabulary === "npc-page";
 }
 
-/**
- * The context a flow's text and values may name: the player's and the world's, then
- * its owner — the NPC, the Region, or the point a point's or a spawn's flow runs at. The compiler
- * holds a flow to them, and the editor offers them as placeholders.
- */
 export function flowContextKeys(vocabulary: FlowVocabulary): readonly string[] {
   const owner = vocabulary === "npc-page" ? "npc" : vocabulary === "region" ? "region" : "point";
   return [...GLOBAL_FLOW_VALUE_CONTEXT_KEYS, owner];
@@ -1486,11 +1437,6 @@ export function ensureScopedFlowStartNodes(scope: FlowScope, flow: ScopedFlow | 
   };
 }
 
-/**
- * Normalize a flow while preserving authored command actions. Region behaviours (`module:*` nodes)
- * stay first-class in a Region's flow; every other flow, an NPC's interaction included, drops them
- * with their edges.
- */
 export function normalizeScopedFlow(vocabulary: FlowVocabulary, flow: ScopedFlow | null | undefined): ScopedFlow {
   const source = flow ?? { schemaVersion: 1, nodes: [], edges: [] };
   const removed = new Set(
@@ -1890,7 +1836,6 @@ function npcOperationIssues(
   return [];
 }
 
-/** One bounded NPC action grammar for page admission and runtime compilation. */
 export function npcActionConfigIssues(
   nodeType: string,
   config: Record<string, unknown>,
@@ -2009,7 +1954,6 @@ function boundedNumber(value: unknown, min: number, max: number, integer: boolea
   );
 }
 
-/** Same predicate compiler as Global Flow. Runtime keeps the existing Story AST contract. */
 export function resolveScopedFlowGate(flow: ScopedFlow, node: ScopedFlowNode): ScopedFlowNode {
   if (node.nodeType !== "condition.gate") return node;
   const page = {

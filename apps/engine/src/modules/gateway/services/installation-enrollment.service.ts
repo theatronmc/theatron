@@ -56,7 +56,6 @@ export class InstallationEnrollmentService {
       .catch(async (err: unknown) => {
         if (err instanceof EnrollmentRefusedError) {
           this.attempts.inc({ outcome: err.refusal.reason });
-          // Diagnostic only: the plugin's 401 must survive a failed write.
           await this.installations
             .recordEnrollmentFailureAcrossTenants(err.refusal)
             .catch((writeErr: Error) =>

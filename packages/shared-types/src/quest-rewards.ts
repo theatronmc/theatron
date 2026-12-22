@@ -14,7 +14,6 @@ export function questRewardAmountRange<T extends { type: unknown; mode?: unknown
 ): { minimum: number; maximum: number } {
   return { minimum: 1, maximum: reward.type === "item" ? 64 : reward.mode === "levels" ? 100 : 10_000 };
 }
-/** One reward contract for normalized Quest runtime bodies and Flow compilation. */
 export function questRewardValidationIssues(value: unknown): QuestRewardValidationIssue[] {
   const issue = (field: string, message: string): QuestRewardValidationIssue => ({
     path: field ? [field] : [],
@@ -39,7 +38,6 @@ export function questRewardValidationIssues(value: unknown): QuestRewardValidati
   return issues;
 }
 
-/** A reward delivers a vanilla item or a published custom item, and custom items are always allocated in the engine namespace. */
 function isSupportedItemKey(value: string): boolean {
   if (!/^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/.test(value)) return false;
   return value.startsWith(`${CUSTOM_ITEM_NAMESPACE}:`) || VANILLA_FLOW_ITEM_KEYS_SET.has(value);

@@ -15,18 +15,8 @@ import type { ContentKindRegistry } from "engine/modules/authoring/schemas/conte
 import { admitPages, type PageClashes } from "./page-admission.ts";
 import type { RegionRow } from "./region-population.ts";
 
-// Place pages beside the rows they stand for (Sprint 155b): the rules their rows are written by, and
-// the one path capture, the save's checks and the readers share.
-
-/** What a composition's rows hold that a place page may collide with, by namespace (decision 3). */
 export type StoredPlaceKeys = Readonly<Record<PlaceKeyNamespace, ReadonlySet<string>>>;
 
-/**
- * What placement rows hold, as a place page may collide with it: every row key — one namespace
- * across kinds, NPC pages' placements included (`UQ_placements_composition_key`) — and the Regions'
- * and world points' runtime keys, by which population bindings, Quest targets and teleports address
- * them (a Point and a Spawn share one).
- */
 export function storedPlaceKeys(
   placements: ReadonlyArray<{ kind: string; key: string; body: Record<string, unknown> }>,
 ): StoredPlaceKeys {
@@ -39,22 +29,11 @@ export function storedPlaceKeys(
   };
 }
 
-/** Place pages as capture publishes them: their written rows, and the Regions admitted without an area. */
 export interface PublishedPlacePages {
   rows: PlacePageRow[];
-  /**
-   * Each admitted Region page without an area, by its Region (`placePageRegion`): no row stands for
-   * it, and the populations it holds wait for its area (Sprint 155c).
-   */
   unplacedRegions: RegionRow[];
 }
 
-/**
- * Place pages as capture publishes them, the one path capture, the save's integrity check and the
- * save-time readers share: each page projected once; its rows written as a stored row was
- * (`writtenCandidate`) — a page whose rows break those rules left out, each refusal on its node; the
- * rest admitted against what `stored` holds (`admitPlacePages`). The rows are the written ones.
- */
 export function publishedPlacePages(
   pages: readonly PlacePageBody[],
   stored: StoredPlaceKeys,
@@ -72,10 +51,6 @@ export function publishedPlacePages(
   };
 }
 
-/**
- * Every Region node as population rules read it: its stable key and Behaviours,
- * whether or not it has an Area. Page membership does not determine Region identity.
- */
 export function placePageRegions(page: BookPageBody): Array<RegionRow & { subjectNodeId: string }> {
   return page.nodes
     .filter((node) => node.nodeType === "region")
@@ -85,12 +60,6 @@ export function placePageRegions(page: BookPageBody): Array<RegionRow & { subjec
     });
 }
 
-/**
- * A Region page's Behaviours a save may not add or edit, as the `region-behaviors` unit refuses them
- * (Sprint 155b): a module its registry does not offer for authoring, unless the page held the same
- * module, identical, under its id before the save. Capture publishes what stands; an unknown module is
- * the row rules' to refuse.
- */
 export function unavailableBehaviourIssues(
   page: PlacePageBody,
   previous: BookPageBody | undefined,
@@ -117,14 +86,12 @@ export function unavailableBehaviourIssues(
   });
 }
 
-/** A place page projected on its own: its rows and the keys it claims. */
 interface PlacePageCandidate {
   page: PlacePageBody;
   rows: PlacePageRow[];
   claims: PlacePageClaim[];
 }
 
-/** Each page projected once. A page that breaks its own rules has none: the `flow-page` kind refuses it at save and capture. */
 function candidates(pages: readonly PlacePageBody[]): PlacePageCandidate[] {
   return pages.flatMap((page) => {
     const projection = projectPlaceNodes([page]);
@@ -132,17 +99,8 @@ function candidates(pages: readonly PlacePageBody[]): PlacePageCandidate[] {
   });
 }
 
-/** A Region's fields its area holds; every other field is its character node's. */
 const AREA_FIELDS = new Set(["world", "shape"]);
 
-/**
- * A place page's rows held to the rules today's rows are saved by (decision 2), and written as a
- * stored row was: a Region's Behaviours stamped by their modules (as `ModuleRegistry.validateAll`
- * stamps them for the `region-behaviors` unit), then each body through its kind's parse and
- * `normalize` — flag defaults and the Region policy, priority and heights, module configs, the
- * canonical vertex order; a world point's height and settings. One diagnostic per offending field, on
- * the node holding it: a Region's world and shape on its area.
- */
 function writtenCandidate(
   candidate: PlacePageCandidate,
   kinds: ContentKindRegistry,
@@ -165,7 +123,6 @@ function writtenCandidate(
     refuse(row.subjectNodeId, written.issues);
     return row;
   });
-  // A Region without an area writes no row, yet its Behaviours stand as its row's will once its area is drawn.
   const placedSubjects = new Set(rows.map((row) => row.subjectNodeId));
   for (const unplaced of placePageRegions(page).filter((region) => !placedSubjects.has(region.subjectNodeId))) {
     const stamped = modules.safeValidateAll(unplaced.body.modules as unknown[]);
@@ -180,7 +137,6 @@ function writtenBody(
   modules: ModuleRegistry,
 ): { ok: true; body: Record<string, unknown> } | { ok: false; issues: Array<{ path: string; message: string }> } {
   if (row.kind !== CONTENT_KIND.REGION) return kinds.safeValidate(row.kind, row.body);
-  // The Region family holds each Behaviour to an id, a type and a config; the registry knows the types.
   const stamped = modules.safeValidateAll(row.body.modules as unknown[]);
   return stamped.ok ? kinds.safeValidate(row.kind, { ...row.body, modules: stamped.modules }) : stamped;
 }
@@ -196,11 +152,6 @@ const PLACE_PAGE_CLASHES: PageClashes = {
   },
 };
 
-/**
- * Projected place pages admitted by the rule NPC pages follow (`admitPages`): a page any of whose keys
- * — its row key, its Region's key (a Region without an area included) or its point's key — a stored row
- * holds or another page claims contributes nothing, each clash reported on it.
- */
 function admitPlacePages(
   pages: readonly PlacePageCandidate[],
   stored: StoredPlaceKeys,
@@ -216,7 +167,6 @@ function admitPlacePages(
   const { admitted, diagnostics } = admitPages(claimed, PLACE_PAGE_CLASHES);
   return {
     rows: admitted.flatMap(({ rows }) => rows),
-    // Unplaced Region nodes still participate in population and key validation.
     unplacedRegions: admitted.flatMap(({ page, rows }) => {
       const placedSubjects = new Set(rows.map((row) => row.subjectNodeId));
       return placePageRegions(page).filter((region) => !placedSubjects.has(region.subjectNodeId));
@@ -225,7 +175,6 @@ function admitPlacePages(
   };
 }
 
-/** The page node holding a row field: a Region's world and shape are its area's, the rest its character's. */
 function holderIndex(page: PlacePageBody, subjectNodeId: string, field: string): number {
   if (AREA_FIELDS.has(field.split(".", 1)[0] ?? "")) {
     const areaIds = new Set(
@@ -241,7 +190,6 @@ function holderIndex(page: PlacePageBody, subjectNodeId: string, field: string):
   return page.nodes.findIndex((node) => node.id === subjectNodeId);
 }
 
-/** A Region node's Behaviours, as its family holds them (an id, a type, a config). */
 function behavioursOf(config: Record<string, unknown> | undefined): Array<{ id: string; type: string }> {
   return Array.isArray(config?.modules) ? (config.modules as Array<{ id: string; type: string }>) : [];
 }

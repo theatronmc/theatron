@@ -7,11 +7,6 @@ import type {
   NewBedrockUpstreamArtifact,
 } from "engine/modules/core/ports/bedrock-upstream-artifacts.ts";
 
-/**
- * The verified upstream builds (ADR-0147 §2). A PLAIN repository — platform catalog, no tenant —
- * and append-only: it wraps TypeORM's instead of extending it, so inserting and reading are the
- * only things a caller can do.
- */
 @Injectable()
 export class BedrockUpstreamArtifactRepository implements BedrockUpstreamArtifacts {
   private readonly repo: Repository<BedrockUpstreamArtifact>;
@@ -34,7 +29,6 @@ export class BedrockUpstreamArtifactRepository implements BedrockUpstreamArtifac
     return this.repo.findOne({ where: { project, upstreamBuild } });
   }
 
-  /** Inserts once per (project, build); a concurrent pass that got there first wins silently. */
   async record(row: NewBedrockUpstreamArtifact): Promise<void> {
     await this.repo.createQueryBuilder().insert().into(BedrockUpstreamArtifact).values(row).orIgnore().execute();
   }
@@ -43,7 +37,6 @@ export class BedrockUpstreamArtifactRepository implements BedrockUpstreamArtifac
     return this.repo.exists({ where: { project } });
   }
 
-  /** The highest recorded GeyserMC build number of `project` (numbered across versions), or `null`. */
   async newestBuildNumber(project: "geyser" | "floodgate"): Promise<number | null> {
     const row = await this.repo
       .createQueryBuilder("artifact")
@@ -53,13 +46,11 @@ export class BedrockUpstreamArtifactRepository implements BedrockUpstreamArtifac
     return row?.newest ?? null;
   }
 
-  /** Upstream's publish time of the newest recorded build of `project`, usable or not. */
   async newestRecordedAt(project: BedrockUpstreamProject): Promise<Date | null> {
     const row = await this.repo.findOne({ where: { project }, order: { upstreamPublishedAt: "DESC" } });
     return row?.upstreamPublishedAt ?? null;
   }
 
-  /** The newest build of `project` a Set may use: parseable, ordered by upstream's publish time. */
   newestUsable(project: BedrockUpstreamProject): Promise<BedrockUpstreamArtifact | null> {
     return this.repo.findOne({
       where: { project, parseable: true },

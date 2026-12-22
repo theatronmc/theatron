@@ -44,7 +44,6 @@ import { PlatformOverview } from "./ports/platform-overview.ts";
 import { ServerReports } from "./ports/server-reports.ts";
 import { BedrockRelayPorts } from "./ports/bedrock-relay-ports.ts";
 
-/** Transitional fleet infrastructure. Authored content belongs to modules/authoring. */
 @Module({
   imports: [
     TypeOrmModule.forFeature([
@@ -78,7 +77,6 @@ import { BedrockRelayPorts } from "./ports/bedrock-relay-ports.ts";
     ExtensionResourceRegistry,
     ItemMechanicCatalogRegistry,
     TenantFleetService,
-    // Reconciles a tenant's active servers to its new `servers.max` on `workspace.policy.changed`.
     ServerCapacityReconciler,
     BedrockUpstreamArtifactRepository,
     BedrockProviderSetRepository,
@@ -96,9 +94,7 @@ import { BedrockRelayPorts } from "./ports/bedrock-relay-ports.ts";
     TenantFleetService,
     ServerService,
     ToolService,
-    // Exported for sprint 20's link resolution (GATEWAY consumes it to notify servers).
     PluginReleaseService,
-    // GATEWAY: the link state's Bedrock status, and the heartbeat's Bedrock evidence (ADR-0147).
     BedrockPlanService,
     BedrockRolloutService,
     ServerModuleRequirementsRegistry,
@@ -106,10 +102,6 @@ import { BedrockRelayPorts } from "./ports/bedrock-relay-ports.ts";
     ItemMechanicCatalogRegistry,
     ServerReports,
     BedrockRelayPorts,
-    // ADR-0024: `WorldUploadController` injects it for `api/world/uploads`. It moved here
-    // from MINECRAFT_MODULE when the dashboard gained the same authoring screens —
-    // MINECRAFT may import CORE, never the reverse, so CORE is the only place one
-    // implementation can serve both surfaces.
     AssetUploadService,
   ],
 })

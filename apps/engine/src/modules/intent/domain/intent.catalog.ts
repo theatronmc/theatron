@@ -17,27 +17,8 @@ import {
 } from "@apeyron-engineering/shared-types";
 import type { Intent } from "engine/modules/intent/database/entities/intent.entity.ts";
 
-/**
- * THE TYPE-KEYED CATALOG (ADR-0011).
- *
- * Each intent type is `{ validate, buildPayload }`. The dispatcher (`IntentService.create`)
- * looks an entry up by key and calls it — **it never branches on the type**. Adding a fifth
- * type is one entry here plus a plugin executor; it is NOT an `if (type === …)` in the
- * dispatch path, and an `if` appearing there is the regression ADR-0011 forbids. `player.kick`
- * is exactly B1's seed, so B1 inherits this catalog rather than forking a second control path.
- *
- * The four moderation types ship for v1 (ADR-0033). Their frame TYPE equals their intent type
- * (`player.kick` → the `player.kick` frame), so the dispatcher wraps the payload built here in
- * `gatewayFrame(intent.type, payload)` with no per-type knowledge.
- */
 export const MODERATION_INTENT_TYPES = ["player.kick", "player.ban", "player.mute", "player.gamemode"] as const;
 
-/**
- * Control intents = moderation plus `player.teleport` (map-driven, sprint 18). Teleport is not
- * a moderation verb but rides the identical audited path (catalog entry + `DISPATCH_BUS` frame +
- * plugin executor, no dispatcher branch), so it lives in the same catalog rather than forking a
- * second control plane. The DTO and the entity key off THIS superset.
- */
 export const MAP_CONTROL_INTENT_TYPES = [
   "map.render.full.start",
   "map.render.full.resume",
@@ -46,10 +27,6 @@ export const MAP_CONTROL_INTENT_TYPES = [
   "map.rendering.resume",
 ] as const;
 
-/**
- * Story State control (ADR-0132): an operator resets the live Story State of the server's ACTIVE
- * namespace. Owned by the plugin's Quest module; the frame type equals the intent type.
- */
 export const STORY_CONTROL_INTENT_TYPES = ["story.variables.reset"] as const;
 
 export const CONTROL_INTENT_TYPES = [
@@ -65,10 +42,6 @@ export const CONTROL_INTENT_TYPES = [
 
 export type ControlIntentType = (typeof CONTROL_INTENT_TYPES)[number];
 
-/**
- * Validate and normalize params before saving the intent. Include its ID in the
- * gateway payload so the plugin result settles the same row.
- */
 export interface IntentTypeDef {
   validate(raw: Record<string, unknown>): Record<string, unknown>;
   buildPayload(
@@ -86,10 +59,6 @@ export interface IntentTypeDef {
     | StoryVariablesReset;
   target: "player" | "world" | "server";
   requiredModule: "map" | "moderation" | "regions" | "permissions" | "quest";
-  /**
-   * Tenant Support Mode may not issue this type (403, same refusal as `TenantSupportWriteGuard`).
-   * Checked generically by the dispatcher from this flag — never by type name.
-   */
   refusedInSupportMode?: true;
 }
 
@@ -118,10 +87,8 @@ function worldParams(raw: Record<string, unknown>): { worldKey: string } {
   return { worldKey: raw.worldKey };
 }
 
-/** The Story/resource key grammar the authoring kinds enforce (`namespace:path`), ≤128 chars. */
 const STORY_KEY = /^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/;
 
-/** `{}` resets every Variable; `{ variableKey }` resets one. Anything else is a 400. */
 function storyResetParams(raw: Record<string, unknown>): { variableKey?: string } {
   const extra = Object.keys(raw).filter((key) => key !== "variableKey");
   if (extra.length > 0) {
@@ -140,14 +107,8 @@ function noParams(raw: Record<string, unknown>): Record<string, never> {
   return {};
 }
 
-/** Minecraft's hard world-border limit (blocks). A teleport target beyond it is nonsensical. */
 const WORLD_COORD_LIMIT = 30_000_000;
 
-/**
- * A finite, in-bounds world coordinate — used for teleport x/z. Rejects NaN/Infinity, non-numbers,
- * and values past the world border, so an absurd coordinate is refused at the API rather than
- * reaching the plugin and forcing a giant chunk generation on the main thread.
- */
 function worldCoordinate(value: unknown, field: string): number {
   if (typeof value !== "number" || !Number.isFinite(value)) {
     throw new BadRequestException(`params.${field} must be a finite number.`);
@@ -158,7 +119,6 @@ function worldCoordinate(value: unknown, field: string): number {
   return value;
 }
 
-/** A reason string, when present, is a bounded human string. Shared by kick/ban/mute. */
 function validateReason(raw: Record<string, unknown>): { reason?: string } {
   const { reason } = raw;
   if (reason === undefined || reason === null) return {};
@@ -233,7 +193,6 @@ export const INTENT_CATALOG: Record<ControlIntentType, IntentTypeDef> = {
       if (typeof raw.world !== "string" || raw.world.length === 0 || raw.world.length > 64) {
         throw new BadRequestException("params.world must be a non-empty string (≤64 chars).");
       }
-      // Only x/z: the map is top-down and the plugin keeps the player's current height (ADR-0011).
       return {
         world: raw.world,
         x: worldCoordinate(raw.x, "x"),
@@ -342,13 +301,6 @@ export const INTENT_CATALOG: Record<ControlIntentType, IntentTypeDef> = {
   },
 };
 
-/**
- * Server File Change Intents (ADR-0130). Kept OUT of {@link CONTROL_INTENT_TYPES} on purpose:
- * the public `POST api/tenants/intents` validates against that list, and these are created only
- * by an approval decision (`IntentService.dispatchApprovedFileChange`). Their frame is always
- * `diagnostics.change.request` and carries content the ledger never stores, so the payload is
- * built from the approved change, not from the row.
- */
 export const SERVER_FILE_INTENT_TYPES = [
   "server.file.edit",
   "server.file.create",
@@ -365,10 +317,6 @@ export function serverFileIntentType(op: DiagnosticsChangeOp): ServerFileIntentT
   return `server.file.${op}`;
 }
 
-/**
- * What the ledger keeps of an approved change: operation, path(s), expected hash, backup id, and
- * sizes — never content or replacement text (ADR-0130).
- */
 export function serverFileIntentParams(change: DiagnosticsChange): Record<string, unknown> {
   switch (change.op) {
     case "edit":

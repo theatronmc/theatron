@@ -3,11 +3,6 @@ export type CaptchaAction = "login" | "register" | "forgot_password" | "resend_v
 export type CaptchaRejectReason =
   "missing_token" | "refused_by_google" | "action_mismatch" | "hostname_mismatch" | "low_score";
 
-/**
- * `unavailable` is deliberately NOT a refusal: Google being down, slow, over quota or handed a
- * wrong secret is the deployment's problem, not the visitor's. The request goes on and the rate
- * limits and the login lockout stay in force.
- */
 export type CaptchaOutcome =
   { kind: "pass" } | { kind: "reject"; reason: CaptchaRejectReason } | { kind: "unavailable" };
 

@@ -1,16 +1,7 @@
-/**
- * The `theatron:block` profile's states, light and binding transitions, shared by authoring, projection and the runtime contract;
- * the plugin repeats them (`ContentBlockStates`). At most 16 states, exactly one initial; an override names only `open` (a
- * trapdoor whose native use and redstone are denied) or `lit` (a bulb or redstone lamp); a door's or slab's states change only
- * their light. A state's `light` (0-15) replaces the profile's; omitted is not 0. Two transitions answering one click are
- * refused. The published form writes only what was stated, so a profile without them keeps its revision.
- */
 export const BLOCK_STATE_LIMITS = { states: 16, light: 15 } as const;
 
-/** A state's id: the plugin's `CustomBlockEventsContract.STATE_ID`. */
 export const BLOCK_STATE_ID = /^[a-z0-9][a-z0-9_.-]{0,31}$/;
 
-/** The native properties a state may override (where the declared state names them), with the values it may place. */
 export const BLOCK_STATEFUL_PROPERTIES: Readonly<Record<string, readonly string[]>> = {
   lit: ["false", "true"],
   open: ["false", "true"],
@@ -65,7 +56,6 @@ export function validateBlockStatesConfig(config: Record<string, unknown>, path:
         for (const [property, value] of Object.entries(raw.state)) {
           const values = hasOwn(BLOCK_STATEFUL_PROPERTIES, property) ? BLOCK_STATEFUL_PROPERTIES[property] : undefined;
           if (config.shape === "door" || config.shape === "slab") {
-            // A door or slab declares no state: its states change only their light.
             add(
               `${at}.state.${property}`,
               "state-property",
@@ -88,7 +78,6 @@ export function validateBlockStatesConfig(config: Record<string, unknown>, path:
               "The backing's native use already opens and closes it: deny it to change open with states.",
             );
           } else if (property === "open" && isRecord(config.physics) && config.physics.redstone === "allow") {
-            // Redstone the physics allows opens it too; a bulb's lit is not this (its redstone stays native).
             add(
               `${at}.state.${property}`,
               "state-redstone",
@@ -168,7 +157,6 @@ function validateTransitions(
   }
 }
 
-/** The published fields of a valid authored profile's states and light: sorted, and only what was stated. */
 export function normalizeBlockStates(config: Record<string, unknown>): Record<string, unknown> {
   const states = Array.isArray(config.states) ? config.states.filter(isRecord) : [];
   return {
@@ -194,7 +182,6 @@ export function normalizeBlockStates(config: Record<string, unknown>): Record<st
   };
 }
 
-/** A binding's transition as published: only the one it states. */
 export function normalizeBindingTransition(binding: Record<string, unknown>): Record<string, unknown> {
   if (binding.set !== undefined) return { set: binding.set };
   if (binding.toggle !== undefined) return { toggle: binding.toggle };

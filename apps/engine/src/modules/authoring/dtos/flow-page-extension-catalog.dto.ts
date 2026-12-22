@@ -4,7 +4,6 @@ import { extensionStandardSchema } from "@apeyron-engineering/shared-types/exten
 
 const entryRules = extensionStandardSchema.$defs.entry.properties;
 
-/** The most entries one filtered request names: the ids travel in the query string. */
 const ENTRY_IDS_MAX = 64;
 
 export class FlowPageExtensionCatalogQueryDto {
@@ -14,7 +13,6 @@ export class FlowPageExtensionCatalogQueryDto {
   @Matches(new RegExp(entryRules.id.pattern))
   cursor?: string;
 
-  /** Narrows the catalog to these entries, wherever the server now provides them; repeated or comma-separated. */
   @IsOptional()
   @Transform(({ value }) =>
     (Array.isArray(value) ? value : [value])

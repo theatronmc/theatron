@@ -99,7 +99,6 @@ export interface GlobalGameplayAmountFilter {
   value: number;
 }
 
-/** Strict authoring shapes for the initial event palette. Optional filters mean "all". */
 export type GlobalGameplayEventNodeConfig =
   | GlobalGameplayEventBaseConfig<"player.join">
   | GlobalGameplayEventBaseConfig<"player.respawn">
@@ -140,7 +139,6 @@ export type ExpandedGlobalGameplayEventNodeConfig = GlobalGameplayEventBaseConfi
 
 export type GameplayEventPrimitive = string | number | boolean | null;
 
-/** Event-time values are intentionally a bounded primitive map. */
 export interface NormalizedGameplayEventOccurrence<
   EventType extends GlobalGameplayEventType = GlobalGameplayEventType,
 > {
@@ -148,11 +146,8 @@ export interface NormalizedGameplayEventOccurrence<
   eventType: EventType;
   playerUuid: string | null;
   context: Readonly<Record<string, GameplayEventPrimitive>>;
-  /** Values used by the subscriber index; this is never an arbitrary object path. */
   filterKeys: Readonly<Record<string, GameplayEventPrimitive>>;
-  /** Capability that captured this occurrence; used for diagnostics and source ownership. */
   sourceCapability?: string;
-  /** Optional source-owned causation identity used for deduplication and diagnostics. */
   causationId?: string;
   occurredAt?: string;
 }
@@ -205,8 +200,6 @@ function contextPort(key: string, label: string, valueType: FlowValueType, requi
 }
 
 function eventPorts(): FlowPortSpec[] {
-  // Event context belongs to occurrence matching and downstream runtime state.
-  // Creators configure filters on this node; player/item/quantity are not wires.
   return [executionOutput];
 }
 
@@ -429,9 +422,6 @@ function p0RequiredCapabilities(eventType: GlobalGameplayEventType): readonly st
     ].includes(eventType)
   )
     return ["flow", "quest-runtime", "player"];
-  // Vanilla Paper listeners provide these occurrences directly. Content remains
-  // an optional contributor for custom item/projectile semantics, not a runtime
-  // prerequisite for native triggers.
   if (
     ["item.consume", "item.equip", "item.unequip", "projectile.hit-block", "projectile.hit-entity"].includes(eventType)
   )
@@ -584,8 +574,6 @@ export const GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS: readonly GlobalGameplayEventDesc
   ...P0_GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS,
 ];
 
-// Quest completion is authored and compiled by the durable Quest completion plan.
-// Keep its occurrence schema for runtime normalization, without claiming a generic Flow node.
 const globalFlowEventDescriptors = GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS.filter(
   (descriptor) => descriptor.eventType !== "quest.completed",
 );
@@ -627,7 +615,6 @@ export function globalGameplayEventNodeSpec(nodeType: string): FlowPageNodeSpec 
   return GLOBAL_GAMEPLAY_EVENT_NODE_SPECS.find((spec) => spec.type === nodeType);
 }
 
-/** Generic condition gate used by event rooted graphs. */
 export const GLOBAL_GAMEPLAY_CONDITION_NODE_SPECS: readonly FlowPageNodeSpec[] = [
   {
     type: "condition.gate",
@@ -678,7 +665,6 @@ function validFilterValue(filter: GameplayEventFilterSpec, value: unknown): bool
   return validSemanticKey(value);
 }
 
-/** Detailed config diagnostics used by Flow Book capture and the editor. */
 export function globalGameplayEventConfigIssues(
   nodeType: string,
   config: Record<string, unknown>,
@@ -741,7 +727,6 @@ export function globalGameplayEventConfigIssues(
   return issues;
 }
 
-/** Returns undefined for non-global nodes so the legacy Flow validator can delegate safely. */
 export function validGlobalGameplayEventNodeConfig(
   nodeType: string,
   config: Record<string, unknown>,
@@ -839,7 +824,6 @@ function filterValueEquals(actual: GameplayEventPrimitive | undefined, expected:
   return actual === expected;
 }
 
-/** Runtime subscriber matching is deliberately restricted to descriptor filters. */
 export function gameplayEventMatchesConfig(
   occurrence: NormalizedGameplayEventOccurrence,
   nodeType: string,

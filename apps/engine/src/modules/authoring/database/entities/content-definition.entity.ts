@@ -34,19 +34,15 @@ export class ContentDefinition {
   @Column({ name: "archived_at", type: "timestamptz", nullable: true })
   archivedAt: Date | null;
 
-  /** The product version a bought item was copied from (Sprint 152). Provenance only. */
   @Column({ name: "origin_product_version_id", type: "uuid", nullable: true })
   originProductVersionId: string | null;
 
-  /** The fulfillment that made the copy: one copy per bought line, however often it is retried. */
   @Column({ name: "origin_source_ref", type: "varchar", length: 200, nullable: true })
   originSourceRef: string | null;
 
-  /** The Platform Item Version an Official Copy is pinned to (Sprint 183); set with `officialCopyLock`. */
   @Column({ name: "platform_item_version_id", type: "uuid", nullable: true })
   platformItemVersionId: string | null;
 
-  /** `locked`: only name, name style and recipes are the tenant's (ADR-0139 §5). */
   @Column({ name: "official_copy_lock", type: "varchar", length: 16, nullable: true })
   officialCopyLock: "locked" | null;
 

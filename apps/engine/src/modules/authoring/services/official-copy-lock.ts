@@ -12,17 +12,10 @@ import { findLockedChange, rewriteItemKey } from "engine/modules/authoring/domai
 const officialCopyLocked = (path: string) =>
   new ConflictException({ code: "official-copy.locked", path, message: `Official item: "${path}" cannot be edited` });
 
-/**
- * The Official Copy lock (ADR-0139 §5), in one place: on an Official Copy an update is accepted only
- * if every path of the next body except `presentation.name`, `presentation.nameStyle` and `recipes`
- * deep-equals the pinned version's body under canonical JSON; the mechanic-preset endpoints and the
- * batch import answer the same code before touching the row. There is no route that releases it.
- */
 @Injectable()
 export class OfficialCopyLock {
   constructor(private readonly versions: OfficialCopySource) {}
 
-  /** 409 `official-copy.locked` when an Official Copy is asked for anything but its own three fields. */
   async assertUpdateAllowed(
     current: ContentDefinition,
     next: ContentDefinitionDocument,
@@ -35,14 +28,12 @@ export class OfficialCopyLock {
     if (path) throw officialCopyLocked(path);
   }
 
-  /** What the workspace shows under the badge: the version and the Platform Item's slug, or undefined for a native item. */
   async describe(row: ContentDefinition): Promise<OfficialCopyInfo | undefined> {
     if (!row.platformItemVersionId) return undefined;
     const found = await this.versions.pinnedVersion(row.platformItemVersionId);
     return found?.info;
   }
 
-  /** A catalogue page's Official Copies and the Coverage their versions were sold with, by row id. */
   async bedrockCoverages(rows: ContentDefinition[]): Promise<Map<string, BedrockCoverage | null>> {
     const coverages = await this.versions.coverageByIds(
       rows.flatMap((row) => (row.platformItemVersionId ? [row.platformItemVersionId] : [])),
@@ -52,7 +43,6 @@ export class OfficialCopyLock {
     );
   }
 
-  /** A preset preflight or a batch import aimed at an Official Copy: refused before any graph is compiled. */
   assertNotOfficialCopy(row: ContentDefinition | null | undefined, path = "interactions"): void {
     if (row?.platformItemVersionId) throw officialCopyLocked(path);
   }

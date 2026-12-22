@@ -1,6 +1,5 @@
 import type { FlowValueType } from "./flow";
 
-/** A bounded, provider-neutral value reference used by Flow payloads. */
 export type FlowValueRef =
   | { kind: "literal"; value: string | number | boolean }
   | { kind: "context"; key: string }
@@ -89,7 +88,6 @@ export function flowValueRefIssues(
   if (keyIssues.length > 0) return keyIssues;
   if (ref.kind === "story-variable" && expected === "variable-key")
     return ["story variable reference cannot be used as a variable key"];
-  // An NPC, Region or Point comes from the node that is it, along a port.
   if (["npc", "region", "point"].includes(expected) && (ref.kind === "literal" || ref.kind === "story-variable"))
     return [`${expected} comes only from a node's port`];
   if (expected === "any" || expected === "story-value" || expected === "flow" || expected === "interaction-context")
@@ -172,7 +170,6 @@ function flowValueTypesCompatible(actual: FlowValueType, expected: FlowValueType
   return false;
 }
 
-/** Return placeholders in authored text. Unknown syntax is rejected by validators. */
 export function flowTextReferences(text: unknown): string[] {
   if (typeof text !== "string" || text.length > FLOW_VALUE_LIMITS.text || hasControlCharacters(text)) return [];
   const refs: string[] = [];

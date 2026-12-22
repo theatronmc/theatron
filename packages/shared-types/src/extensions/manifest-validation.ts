@@ -267,7 +267,6 @@ function comparePluginVersions(left: string, right: string): number {
   return 0;
 }
 
-/** Whether a grammar-valid provider version range admits at least one version. */
 function admitsSomeVersion(range: string): boolean {
   const [min, max] = range.split("..") as [string, string];
   if (!max) return true;

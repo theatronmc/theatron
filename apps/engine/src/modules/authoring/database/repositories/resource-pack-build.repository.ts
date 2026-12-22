@@ -25,12 +25,6 @@ export class ResourcePackBuildRepository
     super(dataSource.getRepository(ResourcePackBuild), tenantContext);
   }
 
-  /**
-   * Runs `work` only if no other process is reconciling: every worker replica runs the reconciler,
-   * and N of them re-enqueueing the same pending builds each minute multiplies Redis load for
-   * nothing. A session-level advisory lock on one pinned connection, so a crashed holder releases
-   * it with its connection. Returns null when another process holds it.
-   */
   async withReconciliationLock<T>(work: () => Promise<T>): Promise<T | null> {
     const runner = this.dataSource.createQueryRunner();
     await runner.connect();
@@ -163,11 +157,6 @@ export class ResourcePackBuildRepository
     );
   }
 
-  /**
-   * Hands a build a stopping worker could not finish back to the queue, returning the attempt its
-   * claim consumed: the worker was interrupted, the build did not fail. The attempt check makes it
-   * a no-op once the build has settled or another worker has taken the lease over.
-   */
   async releaseInterrupted(input: { id: string; attempt: number }): Promise<boolean> {
     return (
       (await this.update(

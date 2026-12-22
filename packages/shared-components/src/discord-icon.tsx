@@ -1,6 +1,5 @@
 import { cn } from "./utils";
 
-/** Discord's official Clyde mark. Decorative when rendered beside a visible Discord label. */
 export function DiscordIcon({ className }: { readonly className?: string }) {
   return (
     <svg className={cn("size-4", className)} viewBox="0 0 24 18" aria-hidden focusable="false">

@@ -2,7 +2,6 @@ import type { ExtensionGraph } from "@apeyron-engineering/shared-types/extension
 import type { GameplayGraphInputs } from "./gameplay-graph-inputs.ts";
 import { type VariableTypes, type GraphSource } from "./gameplay-graph-inputs.ts";
 
-/** The guided editor owns semantics; installed entries own execution. */
 export function compileGameplayAction(
   graph: ExtensionGraph,
   inputs: GameplayGraphInputs,
@@ -147,7 +146,6 @@ export function compileGameplayAction(
       entry = "theatron:npc.animation";
       configuration.operation = config.operation;
       break;
-    // A Presentation Action: the Gesture contract reports success once the intent is valid (ADR-0111).
     case "action.npc-gesture":
       entry = "theatron:gesture.play";
       configuration.clip = config.clipId;

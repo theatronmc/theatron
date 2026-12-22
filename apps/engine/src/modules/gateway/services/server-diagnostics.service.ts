@@ -29,40 +29,27 @@ export interface DiagnosticsLogLimits {
   maxBytes: number;
 }
 
-/** Hard ceiling on any Server Log Snapshot the engine asks for; the link parser drops larger replies. */
 export const DIAGNOSTICS_LOG_MAX_LIMITS: DiagnosticsLogLimits = { maxLines: 500, maxBytes: 262_144 };
-/**
- * What an AI tool asks for: shorter, so a model's context stays focused.
- *
- * @public
- */
+/** @public */
 export const DIAGNOSTICS_ASSISTANT_LOG_LIMITS: DiagnosticsLogLimits = { maxLines: 200, maxBytes: 65_536 };
 
 export const DIAGNOSTICS_PATH_MAX_LENGTH = 512;
 export const DIAGNOSTICS_CURSOR_MAX_LENGTH = 128;
 
-/**
- * A folder the engine is willing to ask about: relative to the server root (`""` is the root),
- * no leading `/`, no `..` segment, no backslash or control character. The plugin kernel enforces
- * its own, stricter rules; this keeps an obviously hostile path from ever becoming a frame.
- */
 export function isDiagnosticsPath(path: string): boolean {
   if (path.length > DIAGNOSTICS_PATH_MAX_LENGTH) return false;
   if (path.startsWith("/")) return false;
   for (let i = 0; i < path.length; i++) {
     const code = path.charCodeAt(i);
-    // C0 controls, DEL, C1 controls, backslash.
     if (code <= 0x1f || (code >= 0x7f && code <= 0x9f) || code === 0x5c) return false;
   }
   return !path.split("/").includes("..");
 }
 
-/** Text a Server File Change may carry: 256 KB of UTF-8, the plugin's own ceiling (ADR-0130). */
 export const DIAGNOSTICS_CHANGE_CONTENT_MAX_BYTES = 262_144;
 export const DIAGNOSTICS_CHANGE_MAX_REPLACEMENTS = 20;
 export const DIAGNOSTICS_BACKUP_ID_MAX_LENGTH = 128;
 
-/** A file, not the server root: a Diagnostics path that names something. */
 function isDiagnosticsFilePath(path: unknown): path is string {
   return typeof path === "string" && path.length > 0 && isDiagnosticsPath(path);
 }
@@ -89,10 +76,6 @@ function requireText(value: unknown, field: string, allowEmpty: boolean): string
   return value;
 }
 
-/**
- * Validate an untrusted Server File Change and rebuild it with only its contract fields, in a fixed
- * key order, so the same change always serializes the same way. Throws 400 on anything else.
- */
 export function parseDiagnosticsChange(raw: unknown): DiagnosticsChange {
   if (typeof raw !== "object" || raw === null) throw new BadRequestException("change must be an object");
   const change = raw as Record<string, unknown>;
@@ -165,10 +148,6 @@ export function parseDiagnosticsChange(raw: unknown): DiagnosticsChange {
   }
 }
 
-/**
- * Whether a live link can take a Server File Change (ADR-0130): online, the Diagnostics Module
- * loaded, and the kernel declaring {@link SERVER_FILE_CHANGES_CAPABILITY} in its hello.
- */
 export function serverFileChangesAvailability(
   session: LinkSession | null,
 ): "available" | "offline" | "module_missing" | "unsupported" {
@@ -180,15 +159,6 @@ export function serverFileChangesAvailability(
 
 type ServiceState = DiagnosticsSlotState | { status: "offline" } | { status: "module_missing" };
 
-/**
- * The Diagnostics Module reads: Server Log Snapshot and Server File Listing (ADR-0129), shared by
- * the tenant support routes and the MCP/Quentin tools; and the Server File Change reads — masked
- * file content, backup list, change preview (ADR-0130) — which also need the kernel capability.
- *
- * Call inside a tenant frame: the server lookup is on the tenant seam, so a foreign server is
- * 404. Every call is request-and-read: the first call for a `requestId` publishes the request
- * frame, later calls with the same id only read the held state. Nothing is persisted.
- */
 @Injectable()
 export class ServerDiagnosticsService {
   constructor(
@@ -230,7 +200,6 @@ export class ServerDiagnosticsService {
     return { status: "ready", result: state.result };
   }
 
-  /** One text file with secrets masked on the server (ADR-0130). */
   async readFileContent(
     serverId: string,
     requestId: string,
@@ -243,7 +212,6 @@ export class ServerDiagnosticsService {
     return { status: "ready", result: state.result };
   }
 
-  /** The Server File Backups the module keeps for one path (ADR-0130). */
   async listBackups(
     serverId: string,
     requestId: string,
@@ -256,7 +224,6 @@ export class ServerDiagnosticsService {
     return { status: "ready", result: state.result };
   }
 
-  /** The plugin's dry run of one Server File Change, for its approval card (ADR-0130). */
   async previewChange(
     serverId: string,
     requestId: string,
@@ -276,8 +243,6 @@ export class ServerDiagnosticsService {
     const session = await this.registry.get(serverId);
     if (!session) return { status: "offline" };
     const availability = serverFileChangesAvailability(session);
-    // An older plugin, or a Diagnostics Module that refused to enable: nothing would answer. The
-    // file-change reads also need a kernel that declares the capability.
     if (availability === "module_missing") return { status: "module_missing" };
     if (availability === "unsupported" && FILE_CHANGE_SLOTS.has(slot.kind)) return { status: "module_missing" };
 

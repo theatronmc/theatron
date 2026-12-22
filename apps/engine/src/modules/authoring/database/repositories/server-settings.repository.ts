@@ -11,7 +11,6 @@ import { TenantContextService } from "engine/modules/tenancy";
 import { CompositionComponent } from "engine/modules/authoring/database/entities/composition-component.entity.ts";
 import { ServerComposition } from "engine/modules/authoring/database/entities/server-composition.entity.ts";
 
-/** Atomic compatibility seam between the Server API and normalized Server Settings authoring. */
 @Injectable()
 export class ServerSettingsRepository implements ServerSettingsWriter {
   constructor(
@@ -57,12 +56,6 @@ export class ServerSettingsRepository implements ServerSettingsWriter {
     return server;
   }
 
-  /**
-   * Writes only the settings projection. The uploaded base pack is NOT touched here: it is
-   * owned by the `server:resource-pack` component, saved through its own Authoring Save Unit.
-   * This used to rewrite that component on every settings save, which fought the Save Unit
-   * for the same row.
-   */
   private async writeSettingsComponent(
     manager: EntityManager,
     tenantId: string,
@@ -116,8 +109,6 @@ export class ServerSettingsRepository implements ServerSettingsWriter {
       operationalSettings: server.operationalSettings ?? undefined,
     });
     const body: Record<string, unknown> = { ...component.body, ...projection };
-    // Pre-sprint-136 bodies carried the archive inline; the conversion migration stripped it,
-    // and any row that predates it converges here.
     delete body.resourcePackArchive;
     if (component.deletedAt === null && canonicalJson(body) === canonicalJson(component.body)) {
       return projection;

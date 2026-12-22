@@ -17,7 +17,6 @@ import type {
 } from "@apeyron-engineering/shared-types";
 import { PluginRelease } from "./plugin-release.entity.ts";
 
-/** Immutable executable build for one exact Minecraft/Paper lane. */
 @Entity("plugin_release_targets")
 @Index("UQ_plugin_release_targets_release_minecraft", ["releaseId", "minecraftVersion"], {
   unique: true,

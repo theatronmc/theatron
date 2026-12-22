@@ -46,7 +46,6 @@ class StoryTextGraph {
     const key = placeholder.slice(placeholder.indexOf(":") + 1),
       definition = (external ? this.externals : this.variables).get(key);
     if (!definition) throw new Error(`Missing Story text ${external ? "External Value" : "variable"}: ${key}`);
-    // ADR-0137 §4: a sentence never prints a yes/no value; publication diagnostics say so first.
     if (definition.type === "boolean") throw new Error(`Story text cannot print the boolean ${key}`);
     let source = this.reads.get(placeholder);
     if (!source) {
@@ -67,7 +66,6 @@ class StoryTextGraph {
     return source;
   }
 
-  // A balanced composition keeps long authored messages from creating deep evaluator chains.
   combine(parts: Array<string | Source>): CompiledStoryText {
     if (parts.length === 1) {
       const [only] = parts;
@@ -90,7 +88,6 @@ class StoryTextGraph {
   }
 }
 
-/** Resolve semantic editor placeholders into explicit, typed graph inputs. */
 export function compileStoryText(
   graph: ExtensionGraph,
   text: string,

@@ -10,10 +10,6 @@ import {
   ResourcePackBuildLedger,
 } from "engine/modules/authoring/ports/resource-pack-build-ledger.ts";
 
-/**
- * The resource pack build ledger: its four repositories and the ports bound to them. The authoring
- * module and the resource pack worker both provide it, so the two always bind the same ports.
- */
 export const resourcePackLedgerProviders: Provider[] = [
   ResourcePackBuildRepository,
   ResourcePackArtifactRepository,

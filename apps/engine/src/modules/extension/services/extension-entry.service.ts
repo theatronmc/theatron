@@ -49,8 +49,6 @@ export class ExtensionEntryService {
         path: "$.scope",
         message: "Entry does not support this execution scope",
       });
-    // Reference providers read their own repositories outside the catalog transaction. Do
-    // not return an old selection as current after those asynchronous reads complete.
     const current = await this.desired.selectedEntry(serverId, input.expectedLockDigest, input.entryId);
     if (current.generation !== resolved.generation)
       throw new ConflictException("Extension selection changed during validation");

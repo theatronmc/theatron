@@ -12,7 +12,6 @@ import {
   Min,
 } from "class-validator";
 
-/** Validated, cursor-based query for the Quest NPC and Region pickers. */
 export class PlacementPageQueryDto {
   @IsOptional()
   @IsIn(["npc", "region"])

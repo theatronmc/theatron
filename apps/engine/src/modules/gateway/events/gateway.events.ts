@@ -5,30 +5,6 @@ import type {
   StoryVariablesResetOutcome,
 } from "@apeyron-engineering/shared-types";
 
-/**
- * Domain events the link gateway announces about its own domain — facts about the socket a
- * plugin holds, emitted for whoever cares.
- *
- * ## Why events and not a call into INTENT
- *
- * The append-only intents ledger lives in `modules/intent`, and the settle-on-ack /
- * fail-on-disconnect logic must reach it. GATEWAY calling INTENT would be the wrong edge:
- * `eslint.config.mjs` lists `GATEWAY: ["CORE", "TENANCY", "MINECRAFT"]` and INTENT is not on
- * it — a server's link exists whether or not any control plane is listening, exactly as CORE's
- * `npc.events` explains for the NPC case. So GATEWAY states a fact (*a plugin reported a
- * moderation result*, *a server's link closed*) and INTENT, which is allowed to import GATEWAY,
- * decides what it means for the ledger. Delete INTENT tomorrow and GATEWAY still compiles.
- *
- * ## Why the payload carries the tenant
- *
- * The listener runs with NO request behind it — a socket callback has no ambient tenant frame —
- * so it must open its own with `runAs(tenantId, …)` before touching a tenant-scoped repository.
- * The tenant is on the event because only the gateway (which authenticated the socket) knows it;
- * a listener that re-derived it would be doing a scoped read with no scope. Same self-sufficiency
- * rule as `npc.events`.
- */
-
-/** A plugin reported the outcome of one moderation intent (`player.moderate.result`). */
 export const GATEWAY_MODERATE_RESULT = "gateway.moderate.result";
 
 export interface GatewayModerateResultEvent {
@@ -42,10 +18,6 @@ export interface GatewayModerateResultEvent {
   to?: string;
 }
 
-/**
- * A Diagnostics Module reported the outcome of one approved Server File Change Intent
- * (`diagnostics.change.result`, ADR-0130). Carries no file content.
- */
 export const GATEWAY_DIAGNOSTICS_CHANGE_RESULT = "gateway.diagnostics.change_result";
 
 export interface GatewayDiagnosticsChangeResultEvent {
@@ -54,11 +26,6 @@ export interface GatewayDiagnosticsChangeResultEvent {
   result: DiagnosticsChangeResult;
 }
 
-/**
- * A server's link CLOSED (the active one, not a superseded socket). Consumed to settle any
- * still-in-flight (`dispatched`, unacked) intent for that server as `failed` rather than
- * leaving it hanging (sprint 13 DoD: an offline/disconnected target reaches a terminal state).
- */
 export const GATEWAY_SERVER_DISCONNECTED = "gateway.server.disconnected";
 
 export interface GatewayServerDisconnectedEvent {
@@ -66,9 +33,6 @@ export interface GatewayServerDisconnectedEvent {
   serverId: string;
 }
 
-/**
- * Emitted after every durable link, including reconnects. Listeners must be idempotent.
- */
 export const GATEWAY_SERVER_LINKED = "gateway.server.linked";
 
 export interface GatewayServerLinkedEvent {
@@ -77,10 +41,6 @@ export interface GatewayServerLinkedEvent {
   installationId: string;
 }
 
-/**
- * A `link.hello` or `link.heartbeat` carried the `bedrock` module's status (ADR-0147 §5). The
- * listener turns it into Set evidence for automatic rollback; the socket path never waits on it.
- */
 export const GATEWAY_BEDROCK_STATUS_REPORTED = "gateway.bedrock.status_reported";
 
 export interface GatewayBedrockStatusReportedEvent {
@@ -89,13 +49,6 @@ export interface GatewayBedrockStatusReportedEvent {
   status: BedrockRuntimeStatus;
 }
 
-/**
- * A server's durable session is open and `link.ready` has NOT been sent yet. Emitted with
- * `emitAsync` and awaited (bounded, fail-silent) so a listener can settle desired state the
- * runtime reads right after `link.ready` — pre-launch, the first-party extension installation
- * (ADR-0114). Fires on every connect and reconnect outside local development: listeners must be
- * idempotent and must not throw.
- */
 export const GATEWAY_SERVER_LINK_OPENING = "gateway.server.link_opening";
 
 export interface GatewayServerLinkOpeningEvent {

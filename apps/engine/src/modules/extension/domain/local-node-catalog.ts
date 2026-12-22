@@ -3,10 +3,6 @@ import type { ServerLocalExtension } from "engine/modules/extension/database/ent
 
 export const NODE_CATALOG_PAGE_SIZE = 50;
 
-/**
- * Merges the entries of active local extensions into a page of release entries, in the entry-id order the cursor
- * follows. `overflow` is the first release entry after the page.
- */
 export function mergeLocalEntries(
   page: { entries: ExtensionNodeSummary[]; overflow: ExtensionNodeSummary | null },
   local: ServerLocalExtension[],

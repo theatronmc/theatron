@@ -4,7 +4,6 @@ import { stubStoreServer, sword } from "./store-stub.ts";
 
 const stubs: Array<{ stop(): unknown }> = [];
 afterAll(() => {
-  // Not awaited: a stub that never answers holds its connection open.
   for (const stub of stubs) void stub.stop();
 });
 
@@ -69,7 +68,6 @@ test("a store that cannot be reached is a store-level error, and the next read w
   const second = await failureOf(source.kinds());
   expect(second).toEqual(first);
 
-  // Once the cooldown passes it asks again, and recovers when the store is back.
   const back = Bun.serve({ port: Number(new URL(origin).port), hostname: "127.0.0.1", fetch: answers });
   try {
     expect(await failureOf(source.kinds())).toEqual(first);
@@ -154,7 +152,6 @@ test("a store that rate limits says so, and that route waits the time it named w
   const first = await failureOf(source.kinds());
   expect(first).toMatchObject({ status: 429, body: { code: "RATE_LIMITED", retryAfterSeconds: 30 } });
   limited = false;
-  // Within the named time it answers from the pause, without calling the store; the other route is free.
   clock += 29_000;
   expect(await failureOf(source.kinds())).toEqual(first);
   expect((await source.products("workspace-1", {})).total).toBe(1);

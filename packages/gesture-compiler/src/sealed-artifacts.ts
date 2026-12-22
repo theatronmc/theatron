@@ -7,7 +7,6 @@ import {
 } from "@apeyron-engineering/shared-types/plugin-targets.ts";
 import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
-/** Every exact plugin lane seals Gestures; the list is the one shared-types keeps with targets.json. */
 export type GestureExactTarget = PluginExactTargetName;
 
 export interface GestureArtifactManifest {
@@ -25,10 +24,7 @@ export interface GestureArtifactManifest {
   }>;
 }
 
-/**
- * Verifies each source bundle against its expected digest (same order), compiles the set and seals
- * the rig, clip set and provenance under one manifest.
- */
+/** Verifies each source bundle against its expected digest, matched in the same order. */
 export function sealGestureArtifacts(
   sources: readonly Uint8Array[],
   expected: {
@@ -50,7 +46,6 @@ export function sealGestureArtifacts(
   if (!compiled.ok || !compiled.rigArtifact || !compiled.clipArtifact || !compiled.provenanceArtifact) {
     throw new Error(`gesture.invalid-source: ${JSON.stringify(compiled.diagnostics).slice(0, 1024)}`);
   }
-  // The skin-independent pixel models are ordinary pack files; their skin index is sealed.
   const materials = buildGestureSkinMaterials(compiled.rig!);
   const files: Record<string, Uint8Array> = { ...materials.files };
   const artifacts: GestureArtifactManifest["artifacts"] = [];

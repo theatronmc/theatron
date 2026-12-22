@@ -13,17 +13,6 @@ import {
   type RegionRow,
 } from "engine/modules/authoring/domain/region-population.ts";
 
-/**
- * Population pages written onto the Regions they bind (Sprint 154e-3), in the shape capture reads a
- * Region today: the crowd's fields over its module's config, as authored — a Region keeps its module
- * configs as written, and the page's crowd passed the module's schema at save. Each inhabitant below
- * the module's `count` is an owner of its page's programs (Sprint 154e-3c).
- * A page whose binding breaks `populationBindingIssue` — against every Region holding its key, placed
- * or "Senza area", as the save units check it — is left out and reported, its Region left as stored.
- * The save units refuse such a binding when they write it; this is the backstop for older data. A
- * sound page bound to a Region "Senza area" (`unplacedRegions`) is inert, as an NPC off the map: no
- * crowd, no inhabitant, no report, until its area is drawn (Sprint 155c).
- */
 export function withPopulationPages(
   placements: readonly CapturePlacement[],
   populations: readonly PopulationCaptureRow[],
@@ -56,7 +45,6 @@ export function withPopulationPages(
   };
 }
 
-/** A Region with its bound pages' crowds, and its inhabitants below each module's `count`. */
 function populated(
   placement: CapturePlacement,
   region: string,

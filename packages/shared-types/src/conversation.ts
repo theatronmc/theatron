@@ -11,7 +11,7 @@ export const CONVERSATION_MAX_REPLY_TEXT_LENGTH = 120;
 export const CONVERSATION_MAX_TEXT_SEGMENTS = 64;
 export const CONVERSATION_MAX_LINE_BREAKS = 24;
 export const CONVERSATION_MAX_LIST_ITEMS = 8;
-/** The closed Conversation Placeholder vocabulary (ADR-0110). Same `{name}` syntax as Flow text. */
+/** The closed Conversation Placeholder vocabulary. Same `{name}` syntax as Flow text. */
 export const CONVERSATION_PLACEHOLDERS = ["player", "npc"] as const;
 export type ConversationPlaceholder = (typeof CONVERSATION_PLACEHOLDERS)[number];
 const PLACEHOLDER_TOKEN = /\{([^{}]+)\}/g;
@@ -76,7 +76,6 @@ export interface ConversationConditionNode extends ConversationNodeBase {
   condition?: StoryCondition;
 }
 
-/** Pure authoring predicate; compilation folds it into its connected gate. */
 export interface ConversationPredicateNode extends ConversationNodeBase {
   kind: "predicate";
   condition?: StoryCondition;
@@ -482,7 +481,6 @@ function conditionPortEdgeIsInvalid(
 function allowedNodeFields(node: ConversationNode): Set<string> {
   if (node.kind === "condition" || node.kind === "predicate") return new Set(["id", "kind", "condition", "pos"]);
   if (node.kind === "message") return new Set(["id", "kind", "text", "pos"]);
-  // Legacy field is accepted but never evaluated or compiled.
   if (node.kind === "reply") return new Set(["id", "kind", "text", "visibleWhen", "pos"]);
   return new Set(["id", "kind", "actionType", "config", "pos"]);
 }
@@ -754,7 +752,6 @@ export function canConnectConversationNodes(source: ConversationNodeKind, target
   return target === "message" || target === "action" || target === "condition";
 }
 
-/** Project previously saved inline gates as explicit condition inputs without losing their predicate. */
 export function withConversationConditionInputs(conversation: ConversationDefinition): ConversationDefinition {
   const nodes = [...conversation.nodes];
   const edges = [...conversation.edges];
@@ -778,10 +775,7 @@ export function withConversationConditionInputs(conversation: ConversationDefini
   return nodes.length === conversation.nodes.length ? conversation : { ...conversation, nodes, edges };
 }
 
-/**
- * Runtime Conversation Text (resource schema v4): authored text with every Conversation
- * Placeholder compiled into a typed value segment that keeps the surrounding formatting.
- */
+/** Runtime Conversation Text (resource schema v4): every Conversation Placeholder is compiled into a typed value segment. */
 export type ConversationRuntimeTextInlineSegment =
   | ConversationTextInlineSegment
   | {
@@ -791,7 +785,7 @@ export type ConversationRuntimeTextInlineSegment =
       paint?: ConversationTextPaint;
     }
   | {
-      /** A Story Variable or External Value, resolved for the conversing player (ADR-0137). */
+      /** A Story Variable or External Value, resolved for the conversing player. */
       kind: "variable" | "external";
       key: string;
       decorations?: ConversationTextDecorations;
@@ -816,7 +810,6 @@ export function isConversationPlaceholder(name: string): name is ConversationPla
   return (CONVERSATION_PLACEHOLDERS as readonly string[]).includes(name);
 }
 
-/** A `{variable:<key>}` / `{external:<key>}` token a Message or Reply may print (ADR-0137). */
 function storyToken(name: string): { kind: "variable" | "external"; key: string } | undefined {
   const [token] = storyTextTokens(`{${name}}`);
   return token &&
@@ -826,7 +819,6 @@ function storyToken(name: string): { kind: "variable" | "external"; key: string 
     : undefined;
 }
 
-/** The Variable and External keys a compiled Conversation prints, for diagnostics and capabilities. */
 export function conversationStoryTextKeys(nodes: readonly ConversationNode[]): {
   variableKeys: string[];
   externalKeys: string[];
@@ -888,7 +880,7 @@ export function conversationPlaceholderIssues(node: ConversationTextNode): Conve
   return issues;
 }
 
-/** Compiles validated authored Message text into runtime text; an unknown token is a bug and throws. */
+/** Throws on an unknown placeholder token, which validation must have rejected. */
 export function compileConversationText(text: ConversationText): ConversationRuntimeText {
   return {
     segments: normalizeConversationText(text).segments.flatMap((segment): ConversationRuntimeTextSegment[] =>
@@ -905,7 +897,6 @@ export function compileConversationText(text: ConversationText): ConversationRun
   };
 }
 
-/** Compiles validated Reply text into ordered text and value parts. */
 export function compileConversationReplyText(text: string): ConversationRuntimeReplyPart[] {
   const parts: ConversationRuntimeReplyPart[] = [];
   let offset = 0;
@@ -938,10 +929,6 @@ function placeholderTokens(text: string): Array<{ name: string; start: number; e
   }));
 }
 
-/**
- * Inline prose a token could span: the top-level inline segments between lists, and each list
- * item. A line break stays inside its group, so a token broken across lines reads as split.
- */
 function placeholderGroups(text: ConversationText): Array<Array<{ text: string; field: string }>> {
   const groups: Array<Array<{ text: string; field: string }>> = [];
   let current: Array<{ text: string; field: string }> = [];

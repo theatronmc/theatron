@@ -57,7 +57,6 @@ export class GraphPublicationRepository
     return manager ? read(manager) : this.unscoped().manager.transaction(read);
   }
 
-  /** The dialogues stored as components and those NPC pages hold (Sprint 154b), in `authoredConversations`' shape. */
   async captureDialogues<T>(
     serverId: string,
     reader: (rows: ReadonlyArray<{ key: string; body: Record<string, unknown> }>) => T,
@@ -131,7 +130,6 @@ export class GraphPublicationRepository
         ]),
     );
   }
-  /** Bound by the authored Book limit; the transaction also freezes membership and page edits. */
   async captureBook<T>(
     serverId: string,
     reader: (rows: CompositionComponent[], storyNamespace: string) => T,

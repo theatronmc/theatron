@@ -17,32 +17,21 @@ import {
 } from "./block-support-shapes";
 import { TOOL_CLASS_KEY } from "./tool-class";
 
-/**
- * The `theatron:block` capability's configuration: a Custom Item placeable as a custom block backed by an ordinary native block.
- * One function validates it for every TypeScript layer (authoring, projection, the runtime contract), as `vanilla-policy.ts`
- * does; the plugin checks what only the exact target knows.
- */
 export const BLOCK_PROFILE_CAPABILITY = "theatron:block";
 
-/** Every shape a profile may name, each a row of `BLOCK_SHAPE_RULES`. */
 export const BLOCK_SHAPES = ["full", "string", "chorus", "stair", "slab", "door", "trapdoor", "grate", "bulb"] as const;
 
-/** How a placement orients the block: not at all, along the clicked face, by the player's facing, or by where they look. */
 export const BLOCK_ORIENTATIONS = ["fixed", "axis", "horizontal", "facing"] as const;
 
 export interface BlockShapeRule {
   /** The orientations the shape is placed with; the first is the default when a Creator names none. */
   orientations: readonly string[];
-  /** The native properties its declared state names, exactly (a string or chorus: only what `SUPPORT_BLOCK_SHAPES` allows). */
   state: readonly string[];
-  /** The name every backing of the shape carries; a full block's backing carries none of them. */
   suffix?: string;
   /** The backing has a hand use a profile may allow (trapdoor, door); elsewhere `nativeUse: "allow"` is refused. */
   nativeUse?: true;
 }
 
-/** One row per placeable shape: what the names alone can say; the plugin checks the backing against the exact target. String
- * and chorus rules are block-support-shapes.ts's, slab and door rules block-door-slab-shapes.ts's. */
 export const BLOCK_SHAPE_RULES: Readonly<Record<string, BlockShapeRule>> = {
   full: { orientations: ["fixed", "axis", "horizontal", "facing"], state: [] },
   string: { orientations: ["fixed"], state: [] },
@@ -70,15 +59,12 @@ export const DECLARED_STATE_VALUES: Readonly<Record<string, readonly string[]>> 
   lit: ["false", "true"],
 };
 
-/** The older world forms a block Item cannot also be (`theatron:placeable` is retired outright: retired-capabilities.ts). */
 export const BLOCK_PROFILE_EXCLUSIVE_CAPABILITIES = ["theatron:furniture", "theatron:backpack"] as const;
 
 export const BLOCK_PROFILE_LIMITS = {
   supportFilters: 8,
   stateProperties: 16,
-  /** Break rules per profile, plus one optional fallback. */
   breakRules: 16,
-  /** Drop entries across every rule and the fallback of one profile. */
   dropEntries: 32,
   /** Units one rule may drop before Fortune; the plugin clamps the Fortune-scaled total to the same number. */
   dropUnits: 256,
@@ -86,7 +72,6 @@ export const BLOCK_PROFILE_LIMITS = {
   /** Break hardness in vanilla destroy-time units; 0 breaks at once. Obsidian is 50. */
   hardness: 100,
   toolDamage: 10_000,
-  /** Interaction bindings per profile. */
   interactions: 32,
   /** Cells one instance owns (a door two); see `BLOCK_SHAPE_FOOTPRINT`. */
   footprint: 8,
@@ -96,12 +81,10 @@ export const BLOCK_PROFILE_LIMITS = {
 export const BLOCK_NATIVE_USES = ["allow", "deny"] as const;
 export const DEFAULT_BLOCK_NATIVE_USE = "deny";
 
-/** Which click an interaction binding answers. */
 export const BLOCK_INTERACTION_CLICKS = ["left", "right", "any"] as const;
 export const BLOCK_INTERACTION_SNEAKING = ["any", "sneaking", "standing"] as const;
 export const DEFAULT_BLOCK_INTERACTION_SNEAKING = "any";
 
-/** An interaction binding's id: the same spelling as an Item interaction binding's (the plugin's contract checks it too). */
 export const BLOCK_INTERACTION_ID = /^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,63}$/;
 
 /** How a break rule names a tool, most specific first: selection tries every class rule, then materials, then tags. */
@@ -152,7 +135,6 @@ const FIELDS: ReadonlySet<string> = new Set([
   "states",
   "initialState",
 ]);
-/** A binding's `set` or `toggle` is block-states.ts's. */
 const INTERACTION_FIELDS: ReadonlySet<string> = new Set(["id", "click", "sneaking", "set", "toggle"]);
 const FILTER_FIELDS: ReadonlySet<string> = new Set(["effect", "block", "tag"]);
 const RULE_FIELDS: ReadonlySet<string> = new Set(["tool", "hardness", "toolDamage", "silkTouch", "drops"]);
@@ -183,9 +165,7 @@ export interface BlockProfileIssue {
 export interface BlockProfileRegistries {
   blocks?: ReadonlySet<string>;
   blockTags?: ReadonlySet<string>;
-  /** `minecraft:item`: tool materials and dropped native materials. */
   items?: ReadonlySet<string>;
-  /** `minecraft:item_tag`: tool tags. */
   itemTags?: ReadonlySet<string>;
 }
 
@@ -221,7 +201,6 @@ function validateOrientationField(
 }
 
 function validateShapedBacking(backing: string, shape: unknown, rule: BlockShapeRule, path: string, add: Add): void {
-  // A shaped backing's name says which shape it is (every stair is *_stairs); the plugin checks its native data.
   const owner = Object.entries(BLOCK_SHAPE_RULES).find(
     ([, other]) => other.suffix !== undefined && backing.endsWith(other.suffix),
   )?.[0];
@@ -293,7 +272,6 @@ function validateDeclaredShapeState(
   path: string,
   add: Add,
 ): void {
-  // A six-way block's redstone flag; a fixed full block's lit, which only a redstone lamp has (the plugin checks).
   const optional = optionalFullBlockState(shape, placedOrientation);
   for (const [property, value] of Object.entries(state)) {
     if (!rule.state.includes(property) && !optional.includes(property)) {
@@ -347,12 +325,9 @@ function validateStateField(
     else if (typeof value !== "string" || !PROPERTY.test(value))
       add(`${path}.state.${property}`, "type", `Native state "${property}" needs a value such as "true" or "north".`);
   }
-  // Each shape declares exactly its own properties; what the placement orients or connects is never declared, so a full
-  // block's state is {} (a six-way one may add a redstone flag) and a string declares only `disarmed`.
   if (rule && issues.length === before && isSupportBlockShape(shape)) {
     validateSupportShapeState(shape, state, path, add);
   } else if (rule && issues.length === before && isDoorSlabShape(shape)) {
-    // A door or slab declares nothing; block-door-slab-shapes.ts says what sets each property.
     validateDoorSlabState(shape, state, path, add);
   } else if (rule && issues.length === before) {
     validateDeclaredShapeState(shape, state, rule, placedOrientation, path, add);
@@ -378,12 +353,6 @@ function validateFacesField(faces: unknown, form: "authored" | "published", path
   }
 }
 
-/**
- * `authored` is what a Creator writes and projection reads: `faces`, `supportFilters`, break rules and the fallback may be
- * omitted, `shape`, `backing` and `state` never (the native state is chosen, not inferred). `published` is what projection emits
- * and the plugin reads: every field required. Both refuse an unknown field. Break fields sit on the config itself, not a wrapper:
- * the runtime contract bounds nesting at eight levels, and a drop's fields are already at the eighth. Sampling is the plugin's.
- */
 export function validateBlockProfileConfig(
   config: Record<string, unknown>,
   path: string,
@@ -410,27 +379,19 @@ export function validateBlockProfileConfig(
 
   validateSupportFilters(config.supportFilters, `${path}.supportFilters`, form, registries, add);
   validateBreaking(config, path, form, registries, add);
-  // A string or chorus block's backing, floor face, declared support and (string) instant break.
   if (isSupportBlockShape(shape)) {
     validateSupportShapeConfig(shape, config, path, add, !issues.some((issue) => issue.path === `${path}.backing`));
   }
-  // A door's faces and the slab's own option (mergeable); a door's hand use is its `nativeUse`, below.
   if (isDoorSlabShape(shape)) validateDoorSlabShapeConfig(shape, config, path, add);
   validateBlockShapeOptions(shape, config, path, form, add);
   validateInteractions(config, path, form, rule, add);
-  // One explicit policy per native force (block-physics.ts), each qualified by the shape.
   validateBlockPhysics(shape, config, path, form, add);
-  // States, light and binding transitions; a state never overrides what the physics lets redstone change.
   validateBlockStatesConfig(config, path, add);
   return issues;
 }
 
 type Add = (at: string, code: string, message: string) => void;
 
-/**
- * At most 8 support filters `{effect, block}` or `{effect, tag}`, one per block or tag, each a native key and, when registries
- * are given, on the target. Shared with the furniture profile, whose support is the block it is placed against too.
- */
 export function validateSupportFilters(
   filters: unknown,
   path: string,
@@ -477,7 +438,6 @@ export function validateSupportFilters(
       );
       return;
     }
-    // One filter per block or tag: a block both allowed and denied has no single reading.
     if (seen.has(`${kind}:${target}`))
       add(`${at}.${kind}`, "duplicate", `Support ${kind} "${target}" is filtered twice.`);
     seen.add(`${kind}:${target}`);
@@ -496,7 +456,6 @@ export function validateSupportFilters(
   });
 }
 
-/** Support filters in their published form: each `{effect, block}` or `{effect, tag}`, sorted by kind and key. */
 export function normalizeSupportFilters(filters: unknown): Array<Record<string, unknown>> {
   const list = Array.isArray(filters) ? filters.filter(isRecord) : [];
   const key = (filter: Record<string, unknown>) =>
@@ -510,7 +469,6 @@ export function normalizeSupportFilters(filters: unknown): Array<Record<string, 
     .sort((left, right) => (key(left) < key(right) ? -1 : key(left) > key(right) ? 1 : 0));
 }
 
-/** At most 32 bindings `{id, click, sneaking}`, each id once, and `nativeUse`, `allow` only where the shape has a hand use. */
 function validateInteractions(
   config: Record<string, unknown>,
   path: string,
@@ -606,7 +564,6 @@ function validateBreaking(
         if (!RULE_FIELDS.has(field)) add(`${at}.${field}`, "unsupported", `A break rule has no "${field}" field.`);
       }
       const matcher = validateTool(rule.tool, `${at}.tool`, registries, add);
-      // Same kind, same key: two rules of equal specificity that always match the same tool.
       if (matcher) {
         if (seen.has(matcher))
           add(
@@ -640,7 +597,6 @@ function validateBreaking(
   }
 }
 
-/** The matcher's `kind|key` when valid, so equal matchers can be found; undefined otherwise. */
 function validateTool(
   tool: unknown,
   path: string,
@@ -729,7 +685,6 @@ function validateDropTarget(
   }
 }
 
-/** Returns the worst-case amount the drop adds (0 when its amounts are invalid). */
 function validateDropAmounts(drop: Record<string, unknown>, at: string, add: Add): number {
   const amountMin = drop.amountMin;
   const amountMax = drop.amountMax;
@@ -760,7 +715,6 @@ function validateDropAmounts(drop: Record<string, unknown>, at: string, add: Add
     add(`${at}.amountMax`, "range", "A drop's maximum amount cannot be less than its minimum.");
     return 0;
   }
-  // The worst case before Fortune: the runtime clamp (never the validator) bounds a Fortune-scaled total.
   return amountMax;
 }
 
@@ -785,7 +739,6 @@ function validateDropFlags(drop: Record<string, unknown>, at: string, form: "aut
   }
 }
 
-/** Returns the worst-case amount one drop adds to the break's unit total. */
 function validateDrop(
   drop: unknown,
   at: string,
@@ -806,7 +759,6 @@ function validateDrop(
   return units;
 }
 
-/** A rule's or the fallback's hardness, tool damage, own `silkTouch` flag and drops; returns how many drop entries it holds. */
 function validateOutcome(
   outcome: Record<string, unknown>,
   path: string,
@@ -861,7 +813,6 @@ function validateOutcome(
   return drops.length;
 }
 
-/** Every Custom Item a profile's break rules drop, with its path: projection checks the publication, the plugin the plan. */
 export function blockProfileItemDrops(config: Record<string, unknown>): Array<{ path: string; item: string }> {
   const outcomes: Array<[string, unknown]> = [];
   if (Array.isArray(config.breakRules))
@@ -878,7 +829,6 @@ export function blockProfileItemDrops(config: Record<string, unknown>): Array<{ 
   return found;
 }
 
-/** Refuses a block profile on an Item that is already furniture or a backpack. */
 export function validateBlockProfileCoexistence(capabilityIds: readonly unknown[], path: string): BlockProfileIssue[] {
   if (!capabilityIds.includes(BLOCK_PROFILE_CAPABILITY)) return [];
   const conflicting = BLOCK_PROFILE_EXCLUSIVE_CAPABILITIES.filter((id) => capabilityIds.includes(id));
@@ -895,7 +845,6 @@ export function validateBlockProfileCoexistence(capabilityIds: readonly unknown[
 
 function normalizeBlockFaces(config: Record<string, unknown>): Record<string, unknown> {
   const faces = isRecord(config.faces) ? config.faces : {};
-  // A shape that depends on its support: the floor face only; a door's: the floor and a wall's side.
   return Object.fromEntries(
     BLOCK_FACES.map((face) => [
       face,
@@ -920,7 +869,6 @@ function normalizeBlockInteractions(config: Record<string, unknown>) {
     .sort((left, right) => (String(left.id) < String(right.id) ? -1 : String(left.id) > String(right.id) ? 1 : 0));
 }
 
-/** The published form of a valid authored profile: every default spelled out, sets in one canonical order. */
 export function normalizeBlockProfileConfig(config: Record<string, unknown>): Record<string, unknown> {
   const faces = normalizeBlockFaces(config);
   return {
@@ -935,18 +883,14 @@ export function normalizeBlockProfileConfig(config: Record<string, unknown>): Re
     faces,
     supportFilters: normalizeSupportFilters(config.supportFilters),
     ...normalizeBreaking(config),
-    // Bindings spelled out and in id order; native use denied unless allowed.
     interactions: normalizeBlockInteractions(config),
     nativeUse: config.nativeUse ?? DEFAULT_BLOCK_NATIVE_USE,
     ...normalizeBlockShapeOptions(config),
-    // Every physics policy spelled out, each defaulting to the instance staying as placed.
     physics: normalizeBlockPhysics(config),
-    // Only what was stated, so a profile without states or light publishes as before.
     ...normalizeBlockStates(config),
   };
 }
 
-/** Rules in one canonical order (class, material, tag, then key), tool damage and drops spelled out; drops keep their order. */
 function normalizeBreaking(config: Record<string, unknown>): Record<string, unknown> {
   const rules = Array.isArray(config.breakRules) ? config.breakRules.filter(isRecord) : [];
   const matcher = (tool: unknown): Record<string, unknown> => {

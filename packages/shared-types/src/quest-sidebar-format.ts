@@ -11,7 +11,6 @@ export interface QuestSidebarFormat {
   active: QuestSidebarTextStyle;
   completed: QuestSidebarTextStyle;
   progress: QuestSidebarTextStyle;
-  /** Blank scoreboard rows; omitted values preserve the original compact layout. */
   titleGap?: number;
   objectiveGap?: number;
   bossBar?: { mode: "objective" | "quest"; color: "green" | "blue" | "red" | "purple" | "pink" | "white" };
@@ -76,7 +75,6 @@ export function isQuestSidebarFormat(value: unknown): value is QuestSidebarForma
   });
 }
 
-/** Native scoreboard layout, including a reserved overflow row when needed. */
 export function questSidebarLayout(count: number, format: QuestSidebarFormat) {
   const titleGap = count > 0 ? (format.titleGap ?? 0) : 0;
   const objectiveGap = format.objectiveGap ?? 0;

@@ -45,14 +45,6 @@ export class InstallationProofService {
     return this.verifyWith(input, (raw) => this.tokens.verifyServerToken(raw));
   }
 
-  /**
-   * The same proof check as {@link verify}, except that the server token may be expired (within
-   * `SERVER_TOKEN_RENEWAL_GRACE_MS`). Only the token renewal route may call this: there the
-   * Ed25519 proof from the installation's own key is the authentication and the token is just the
-   * selector naming which installation signs. Everything else stays exactly as strict — the row
-   * must still be the ACTIVE installation for that tenant/server/fingerprint, and the nonce is
-   * consumed like any other proof.
-   */
   verifyForRenewal(input: InstallationProofRequestInput): Promise<VerifiedInstallationProof> {
     return this.verifyWith(input, (raw) => this.tokens.verifyServerTokenForRenewal(raw));
   }

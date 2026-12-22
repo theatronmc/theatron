@@ -15,8 +15,6 @@ export function isRegionPolygonContained(parent: RegionPolygonVertex[], child: R
     const end = inner[(index + 1) % inner.length];
     if (!end) return false;
     const cuts = boundaryParameters(start, end, outer);
-    // Containment cannot change between consecutive boundary intersections. Sampling
-    // each exact interval also handles tangencies, shared edges and concave notches.
     return cuts.slice(1).every((right, index) => {
       const left = cuts[index];
       if (!left) return false;

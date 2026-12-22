@@ -144,7 +144,6 @@ class StoryBranchCompiler {
   }
 }
 
-/** Keep authored short-circuit behavior: later predicates are read only on the chosen path. */
 export function compileStoryBranch(
   graph: ExtensionGraph,
   condition: StoryCondition,

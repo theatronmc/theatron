@@ -12,7 +12,6 @@ export interface PermissionGrant {
 
 export interface PermissionMetaValue {
   value: string;
-  /** Additive portable visual model. Absent on legacy drafts and runtime resources. */
   style?: PermissionStyledText;
   /** Exact imported provider serialization. Cleared by the first authored edit. */
   source?: PermissionMetaSource;
@@ -108,7 +107,6 @@ export type PermissionPresentationKind = "command" | "capability" | "parent";
 
 export type PermissionPresentationRisk = "standard" | "staff" | "advanced" | "critical";
 
-/** Curated, non-authoritative display metadata for one exact permission node. */
 export interface PermissionNodePresentation {
   /** Normalized exact lookup identity; never replaces the observed node spelling. */
   node: string;
@@ -121,7 +119,6 @@ export interface PermissionNodePresentation {
   searchTerms: string[];
 }
 
-/** A server-observed or configured permission node decorated with optional curated metadata. */
 export interface PermissionCatalogItemView {
   node: string;
   provenance: string;
@@ -140,7 +137,6 @@ export interface PermissionCatalogView {
 export type PermissionProviderState =
   "absent" | "provisioned_compatible" | "operator_compatible" | "incompatible" | "unavailable";
 
-/** Authenticated plugin observation; provider-specific names stay out of authored resources. */
 export interface PermissionProviderStatusReport {
   state: PermissionProviderState;
   providerVersion: string | null;

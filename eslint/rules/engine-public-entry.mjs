@@ -2,11 +2,6 @@ import { ENGINE_SRC, moduleOf, repoPath, targetOf } from "./engine-paths.mjs";
 
 const ENGINE_ROOT = "apps/engine";
 
-/**
- * Files that assemble the application and may reach into any module: the process bootstrap, the
- * module registry, the ORM entity list and the resource-pack worker providers. Paths are
- * relative to the repository root.
- */
 export const COMPOSITION_ROOT = [
   `${ENGINE_SRC}/bootstrap.ts`,
   `${ENGINE_SRC}/module-ports.module.ts`,
@@ -15,7 +10,6 @@ export const COMPOSITION_ROOT = [
   `${ENGINE_SRC}/resource-pack-worker.providers.ts`,
 ];
 
-/** Engine tests (`apps/engine/test/`, `*.test.ts`) read module internals to test them. */
 const isEngineTest = (file) => file.startsWith(`${ENGINE_ROOT}/test/`) || file.endsWith(".test.ts");
 
 const isEntry = (inside) => inside === "" || inside === "index" || inside === "index.ts";

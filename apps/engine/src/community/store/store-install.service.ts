@@ -27,10 +27,8 @@ import { StoreItemVersionRepository } from "./store-item-version.repository.ts";
 import { isRefunded, isWithdrawalPending, libraryOf, refundsOf, toInstall, type Wanted } from "./store-library.ts";
 import { StoreLinkService } from "./store-link.service.ts";
 
-/** Whether an attempt makes the copy, or moves the copy already installed to a newer version. */
 type Operation = "install" | "update";
 
-/** An attempt that installs nothing, for `reason`. */
 class Refused extends Error {
   constructor(
     readonly reason: StoreInstallFailure,
@@ -69,44 +67,11 @@ function withdrawalPending() {
   });
 }
 
-/** Where an item's copy is made from: one copy per product per workspace, however often it is delivered. */
 export const storeSourceRef = (productId: string) => `store-item:${productId}`;
 
-/**
- * Installs what a workspace bought from its store, verified before anything is installed. Pulled on
- * demand, never pushed: the engine lists the workspace's entitlements, and for each item owned and
- * not installed reads the signed manifest of its newest version, checks it against the store's
- * published keys, downloads each file within its size limit into a private temporary folder and
- * checks its size and SHA-256, and only then installs the item through `ItemProductCopyService`: an
- * official copy, pinned to its version and locked.
- *
- * Nothing is installed from a version that fails any check; the receipt records why. A broken
- * download leaves only the temporary folder, which is removed. Installing twice changes nothing:
- * an installed product is skipped, and the copy is keyed by product. An installed copy keeps
- * working with the store unreachable or the workspace disconnected; installing again needs the link.
- *
- * Updates are an administrator's choice, one product at a time (`update`): the newer version goes
- * through the same checks and moves the copy in place, and a version that fails them leaves the
- * installed one as it was. Each install or update commits whole: its pin, its copy and its receipt
- * are written in one transaction, which holds no object-storage call (the copy's objects are
- * copied just before it; an install that then finds nothing to do leaves them, addressed by hash).
- *
- * Every read of the store's list records what it says about refunds (`store_refunds`, by
- * `isRefunded`), the library's read included: a refunded product is never installed or updated
- * again, and nothing of it is rebuilt from what the engine keeps (its pinned versions, its copied
- * files); a copy already installed stays and keeps working. A product bought again stands again.
- * A withdrawal the store reports pending (`isWithdrawalPending`) is not a refund and is not
- * recorded as one, but nothing of that product is installed or updated until the store settles it.
- */
 @Injectable()
 export class StoreInstallService {
   private readonly logger = new Logger(StoreInstallService.name);
-  /**
-   * One run per workspace (and per product, for an update) at a time in this process: a second
-   * request gets the running one's answer. Across processes, each product's install holds the
-   * database's lock (`StoreInstallRepository.withInstallLock`), so a concurrent run elsewhere
-   * downloads again but never installs twice.
-   */
   private readonly running = new Map<string, Promise<StoreInstallOutcome[]>>();
 
   constructor(
@@ -117,11 +82,6 @@ export class StoreInstallService {
     @Optional() @Inject(StoreClient) private readonly store: StoreClient | null,
   ) {}
 
-  /**
-   * What the workspace owns and what of it is installed; the refunds the store lists are recorded
-   * as it is read. With the store unreachable, the link refused or the workspace disconnected, the
-   * local record answers: what is installed, and the refunds the store reported before.
-   */
   async library(tenantId: string): Promise<StoreLibrary> {
     const receipts = await this.receipts.receipts();
     const token = this.store ? await this.links.credential(tenantId) : null;
@@ -132,7 +92,6 @@ export class StoreInstallService {
         owned = (await this.store.entitlements(token)).entitlements;
         await this.noteRefunds(owned);
       } catch (error) {
-        // The store's own answers (unreachable, a refused credential): the local record still answers.
         if (!(error instanceof HttpException)) throw error;
         if (error instanceof StoreLinkRefusal) link = "refused";
         this.logger.warn(`The store could not list what workspace ${tenantId} owns: ${String(error)}`);
@@ -141,17 +100,10 @@ export class StoreInstallService {
     return { reachable: owned !== null, link, products: libraryOf(owned, receipts, await this.receipts.refunded()) };
   }
 
-  /** Installs every item the workspace owns and has not installed. Needs the link. */
   sync(tenantId: string): Promise<StoreInstallOutcome[]> {
     return this.once(tenantId, () => this.syncOnce(tenantId));
   }
 
-  /**
-   * Brings one product to the newest version the store offers the workspace, through the same
-   * checks as an install; installs it when it is not installed. Nothing when it is up to date.
-   * Refused when the store does not list it for the workspace, or every purchase of it was
-   * refunded. Needs the link.
-   */
   update(tenantId: string, productId: string): Promise<StoreInstallOutcome[]> {
     return this.once(`${tenantId}:${productId}`, () => this.updateOnce(tenantId, productId));
   }
@@ -188,7 +140,6 @@ export class StoreInstallService {
     return [await this.attempt(store, token, await store.keys(), wanted)];
   }
 
-  /** The store's list of what the workspace owns, its refunds recorded. Needs the link. */
   private async entitled(
     tenantId: string,
   ): Promise<{ store: StoreClient; token: string; entitlements: Entitlement[] }> {
@@ -198,7 +149,6 @@ export class StoreInstallService {
     return { store, token, entitlements };
   }
 
-  /** The store and the workspace's credential; refused when either is missing. */
   private async linked(tenantId: string): Promise<{ store: StoreClient; token: string }> {
     if (!this.store)
       throw new ConflictException({ code: "STORE_OFF", message: "This engine has no store to install from." });
@@ -207,22 +157,15 @@ export class StoreInstallService {
     return { store: this.store, token };
   }
 
-  /** How an unreadable credential reads: a link that needs connecting again, else no link. */
   private async unlinked(tenantId: string): Promise<StoreLibraryLink> {
     return (await this.links.view(tenantId)).state === "linked" ? "refused" : "unlinked";
   }
 
-  /** Records which products the store now says are refunded, and which stand again. */
   private noteRefunds(entitlements: readonly Entitlement[]): Promise<void> {
     const { refunded, standing } = refundsOf(entitlements);
     return this.receipts.noteRefunds(refunded, standing);
   }
 
-  /**
-   * One version installed, or its failure recorded. A delivery the store refuses as refunded is
-   * recorded as this attempt's failure only: whether the product is refunded is the list's to say,
-   * on its next read.
-   */
   private async attempt(
     store: StoreClient,
     token: string,
@@ -265,7 +208,6 @@ export class StoreInstallService {
 
     const folder = await mkdtemp(join(tmpdir(), "theatron-store-"));
     try {
-      // Every file lands in the private folder and is checked before any of it is used.
       for (const [index, file] of manifest.files.entries()) {
         const bytes = await fetched(
           () => store.file(token, file.url, Math.min(file.size, fileLimit(file.path)!)),
@@ -289,10 +231,8 @@ export class StoreInstallService {
         bytes: () => readFile(join(folder, asset.sha256)),
       }));
       await this.installer.stage("store-installs", files, async (assets) => {
-        // Object storage stays out of the transaction: the objects are copied first, the records in it.
         await this.installer.copyAssets(assets);
         await this.receipts.withInstallLock(productId, async (manager) => {
-          // Another process installed this version (or a newer one) while this one downloaded: its receipt stands.
           const installed = await this.receipts.installedVersion(productId, manager);
           if (installed !== null && installed >= wanted.version) return;
           const copy = await this.copy(item, assets, wanted, installed === null ? "install" : "update", manager);
@@ -311,18 +251,12 @@ export class StoreInstallService {
       });
     } catch (error) {
       if (error instanceof Refused) throw error;
-      // A file that answered past its size broke off: nothing of it is kept.
       throw error instanceof FileTooLarge ? new Refused("size-mismatch", digest) : error;
     } finally {
       await rm(folder, { recursive: true, force: true });
     }
   }
 
-  /**
-   * The official copy, pinned to the delivered item version (`OfficialCopyInstaller`): made, or,
-   * for an update, moved in place from the version it was pinned to. Pin and copy are written on
-   * `manager`, the install's transaction.
-   */
   private async copy(
     { item, body, coverage }: DeliveredItem,
     assets: OfficialItemCopy["assets"],
@@ -363,22 +297,15 @@ export class StoreInstallService {
             )
           : await this.installer.installPinned(copy, pin, { manager, assetsCopied: true });
     } catch (error) {
-      // Someone kept saving the copy while it updated: their edits stand, the update waits.
       if (error instanceof CopyEditedMeanwhile) throw new Refused("copy-edited");
-      // The kind's own validation refused what the store delivered.
       if ((error as { status?: number }).status === 400) throw new Refused("content-invalid");
       throw error;
     }
-    // The same item version was pinned before with other content.
     if (!row) throw new Refused("content-invalid");
     return row.id;
   }
 }
 
-/**
- * The store's answers that end one attempt with a reason: a refusal of this delivery, or a store
- * that could not be reached mid-way. Anything else is the engine's own failure.
- */
 async function fetched<T>(read: () => Promise<T>, digest?: string): Promise<T> {
   try {
     return await read();

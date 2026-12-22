@@ -21,9 +21,7 @@ export interface ExtensionRuntimeObservation {
     releaseId: string;
     plugin: string;
     state: "missing" | "incompatible";
-    /** The plugin's reported version, when it is installed but outside the range. */
     foundVersion?: string;
-    /** The declared version range, if any. */
     required?: string;
   }[];
   /** Published graphs that do not run because they use a blocked extension's entries; present only on a ready or blocked report. At most 32. */

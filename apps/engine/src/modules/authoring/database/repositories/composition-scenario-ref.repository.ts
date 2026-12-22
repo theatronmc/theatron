@@ -24,12 +24,10 @@ export class CompositionScenarioRefRepository extends TenantScopedRepository<Com
     });
   }
 
-  /** Links a scenario version to the composition. */
   link(compositionId: string, scenarioVersionId: string): Promise<CompositionScenarioRef> {
     return this.save({ compositionId, scenarioVersionId });
   }
 
-  /** Removes the link. The number of links removed, 0 when it does not exist. */
   unlink(id: string): Promise<number> {
     return this.delete({ id });
   }

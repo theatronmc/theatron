@@ -89,10 +89,6 @@ const frameSchema: z.ZodType<InboundGatewayFrame> = z.object({
   payload: z.custom<unknown>((value) => value !== undefined, "Required"),
 });
 
-/**
- * The `bedrock` module's live status (ADR-0147, `BedrockRuntimeStatus`). Bounded like `providers`:
- * a heartbeat field, never a plan input, and never allowed to grow without limit.
- */
 const bedrockRuntimeStatusSchema = z.object({
   state: z.enum(["active", "restart-pending", "degraded"]),
   setId: z.uuid().optional(),
@@ -138,8 +134,6 @@ const moduleHealthSchema = z.object({
   failed: z.record(z.string(), z.string().max(500)),
   quarantined: z.record(z.string(), z.string().max(500)),
   providers: z.array(providerHealthSchema).max(32).optional(),
-  // A module bug must never cut the server's link: an invalid status is dropped (read as absent)
-  // and the rest of the frame is accepted. `invalidBedrockStatus` lets the gateway log the drop.
   bedrock: bedrockRuntimeStatusSchema.optional().catch(undefined),
 });
 
@@ -260,11 +254,6 @@ const placeholderSuggestionsPageSchema: z.ZodType<PlaceholderSuggestionsPage> =
 const placeholderSuggestionsUnavailableSchema: z.ZodType<PlaceholderSuggestionsUnavailable> =
   placeholderSuggestionIdentitySchema;
 
-/**
- * Diagnostics Module replies (ADR-0129). Bounds match what the engine asks for at most — 500 lines,
- * each cut at 4 KB by the module, and 1000 entries per listing page — so an oversized or malformed
- * reply is dropped rather than held.
- */
 const diagnosticsLogSnapshotSchema: z.ZodType<DiagnosticsLogSnapshot> = z.object({
   requestId: z.uuid(),
   lines: z.array(z.string().max(4096)).max(500),
@@ -291,11 +280,6 @@ const diagnosticsUnavailableSchema: z.ZodType<DiagnosticsUnavailable> = z.object
   reason: z.enum(["not_found", "busy", "failed"]),
 });
 
-/**
- * Server File Change replies (ADR-0130). A file read is text of at most 256 KB and 20 000 lines;
- * a preview carries at most 200 hunks whose lines and bytes total at most twice that; a backup list at most
- * 100 entries. Anything larger, or an outcome outside the contract, is dropped.
- */
 const DIAGNOSTICS_CONTENT_MAX_BYTES = 262_144;
 const DIAGNOSTICS_CONTENT_MAX_LINES = 20_000;
 const DIAGNOSTICS_CHANGE_OUTCOMES = [
@@ -503,10 +487,6 @@ const playerModerateResultSchema: z.ZodType<PlayerModerateResult> = z.object({
 });
 const mapRenderResultSchema: z.ZodType<MapRenderResult> = playerModerateResultSchema;
 
-/**
- * `story.variables.reset.result` (ADR-0132), strict: success carries the outcome and no error, a
- * failure carries a known error and no outcome. Anything else is dropped unsettled.
- */
 const storyVariablesResetResultSchema: z.ZodType<StoryVariablesResetResult> = z.discriminatedUnion("ok", [
   z
     .object({
@@ -590,7 +570,6 @@ const permissionCatalogSchema = z.object({
   items: z
     .array(
       permissionCatalogItemSchema.extend({
-        // Legacy peers may still include children. The revisioned protocol never does.
         children: z.array(z.string().max(200)).max(4096).optional(),
       }),
     )
@@ -628,10 +607,6 @@ export function describePayloadParseError(schemaName: string, input: unknown): s
     .join("; ");
 }
 
-/**
- * Why a hello/heartbeat's `moduleHealth.bedrock` was dropped by the parser, or `null` when it was
- * absent or valid. Read off the raw payload: the parsed frame no longer carries the bad value.
- */
 export function invalidBedrockStatus(payload: unknown): string | null {
   const bedrock = (payload as { moduleHealth?: { bedrock?: unknown } } | null)?.moduleHealth?.bedrock;
   if (bedrock === undefined) return null;

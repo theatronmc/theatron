@@ -35,10 +35,8 @@ export class ItemMechanicPresetService {
       baseAttack?: ItemBaseAttack | null;
     },
   ) {
-    // Resolve all tenant selectors before returning configuration diagnostics.
     const item = input.itemId ? await this.definitions.findById(input.itemId) : null;
     if (input.itemId && (!item || item.kind !== "item")) throw new NotFoundException("Item not found.");
-    // An Official Copy's behaviours are locked: refused before any graph is compiled.
     this.officialCopyLock.assertNotOfficialCopy(item);
     const selection = { serverId, lockDigest: input.expectedExtensionLockDigest };
     const catalog = await this.catalog(serverId, selection.lockDigest);

@@ -13,24 +13,16 @@ export interface ServerRuntimeContribution {
   diagnostics?: AuthoringResourceDiagnostic[];
 }
 
-/** One extension installation of a server: its desired generation and the digest of its lock. */
 export interface ExtensionLockRef {
   generation: number;
   lockDigest: string;
 }
 
 export interface ServerRuntimeRebindOptions {
-  /** Read on this transaction; without it the contributor opens its own. */
   manager?: EntityManager;
-  /** The installation the re-bind must target; another one found on `manager` means `superseded`. */
   expectedLock?: ExtensionLockRef;
 }
 
-/**
- * A contributor's resources of an already published manifest, bound again to the server's current state: the
- * replacements by resource key and the contribution's new `source` (as `capture` reports it), why they cannot be, or
- * `superseded` when the server's state is no longer the expected one. `null` when its resources need no change.
- */
 export type ServerRuntimeRebind =
   | { status: "rebound"; resources: RuntimeResource[]; source: unknown }
   | { status: "failed"; diagnostics: AuthoringResourceDiagnostic[] }
@@ -49,7 +41,6 @@ export interface ServerRuntimeContributor {
     manager?: EntityManager,
     source?: PublishCaptureCandidate,
   ): Promise<ServerRuntimeContribution | null>;
-  /** Optional: re-binds what this contributor put in a published manifest, from that manifest alone (never the draft). */
   rebind?(
     serverId: string,
     manifest: RuntimeSnapshotManifest,
@@ -81,11 +72,6 @@ export class ServerRuntimeContributorRegistry {
     return out;
   }
 
-  /**
-   * The published manifest's resources with every contributor's replacements applied, in the manifest's order, and
-   * the replaced contributions' sources. `current` when no contributor had anything to replace; any diagnostic means
-   * nothing may be recorded, and so does a contributor that found another state than `expectedLock`.
-   */
   async rebind(
     serverId: string,
     manifest: RuntimeSnapshotManifest,

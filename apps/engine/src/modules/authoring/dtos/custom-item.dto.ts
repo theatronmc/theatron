@@ -56,7 +56,6 @@ class CustomItemTextureAssignmentDto implements CustomItemTextureAssignment {
   textureHash: string;
 }
 
-/** A Presentation Variant (ADR-0138): the state rules are the shared validator's, reported with their own codes. */
 class CustomItemVariantDto implements CustomItemVariantInput {
   @IsIn(ITEM_VARIANT_STATES)
   state: ItemVariantState;
@@ -79,10 +78,6 @@ class CustomItemVariantDto implements CustomItemVariantInput {
   textureAssignments: CustomItemTextureAssignmentDto[];
 }
 
-/**
- * Gameplay fields. Their rules belong to the shared Item validators, which report each refusal with its own
- * code; this bounds only the request size, above every domain limit, so the domain code reaches the caller.
- */
 class CustomItemGameplayDto {
   @ValidateIf((_object, value) => value !== undefined)
   @IsInt()
@@ -128,7 +123,6 @@ class CustomItemGameplayDto {
   @Type(() => Object)
   persistentData?: Exclude<CreateCustomItemInput["persistentData"], undefined>;
 
-  /** Accepted only so a legacy list is refused with its own code; an empty list clears a legacy Item's. */
   @ValidateIf((_object, value) => value !== undefined)
   @IsArray()
   @ArrayMaxSize(64)
@@ -136,7 +130,6 @@ class CustomItemGameplayDto {
   mechanics?: Exclude<CreateCustomItemInput["mechanics"], undefined>;
 }
 
-/** Semantic authoring input. Persistence identity remains Engine-owned. */
 export class CreateCustomItemDto extends CustomItemGameplayDto implements CreateCustomItemInput {
   @ValidateIf((_object, value) => value !== undefined)
   @IsArray()

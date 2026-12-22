@@ -34,7 +34,6 @@ export function launcherInstance(settings: LauncherInstance): LauncherInstance {
   return settings;
 }
 
-// UUIDv8 from the persistent root, independent of domain and signing key changes.
 export function instanceId(fingerprint: string) {
   const bytes = Buffer.from(fingerprint, "hex").subarray(0, 16);
   bytes[6] = 0x80 | ((bytes[6] ?? 0) & 0x0f);

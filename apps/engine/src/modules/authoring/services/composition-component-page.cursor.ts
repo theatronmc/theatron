@@ -7,12 +7,10 @@ export interface CompositionComponentCursor {
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
-/** Encodes the keyset position without exposing a query representation to callers. */
 export function encodeCompositionComponentCursor(value: CompositionComponentCursor): string {
   return Buffer.from(JSON.stringify({ v: 1, label: value.label, id: value.id }), "utf8").toString("base64url");
 }
 
-/** Decodes only the current cursor version and validates every value used in SQL. */
 export function decodeCompositionComponentCursor(value?: string): CompositionComponentCursor | null {
   if (!value) return null;
 

@@ -6,11 +6,6 @@ import {
   type GatewayBedrockStatusReportedEvent,
 } from "engine/modules/gateway/events/gateway.events.ts";
 
-/**
- * Turns the `bedrock` module's reported status into Set evidence (ADR-0147 §5): CORE records the
- * outcome and decides whether a Set is rolled back. A failure here is logged and dropped — the next
- * heartbeat carries the same status again.
- */
 @Injectable()
 export class BedrockStatusListener {
   private readonly logger = new Logger(BedrockStatusListener.name);

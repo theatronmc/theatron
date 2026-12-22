@@ -9,7 +9,6 @@ import { TenantContextService, TenantScopedRepository } from "engine/modules/ten
 import type { RuntimeSessionIdentity, ServerSessions } from "engine/modules/gateway/ports/server-sessions.ts";
 import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
-/** One row per server per UTC day it was seen online (Sprint 190.3); a second write that day is a no-op. */
 const RECORD_ONLINE_DAY = `INSERT INTO "server_online_days" ("server_id", "day", "tenant_id")
   VALUES ($1, ($2::timestamptz AT TIME ZONE 'UTC')::date, $3) ON CONFLICT DO NOTHING`;
 
@@ -21,7 +20,6 @@ export class ServerSessionRepository extends TenantScopedRepository<ServerSessio
     super(dataSource.getRepository(ServerSession), tenantCtx);
   }
 
-  /** Distinct servers of the frame's tenant that ever connected. */
   async countLinkedServers(): Promise<number> {
     const row = await this.scopedQueryBuilder("session")
       .select("COUNT(DISTINCT session.serverId)", "count")
@@ -29,7 +27,6 @@ export class ServerSessionRepository extends TenantScopedRepository<ServerSessio
     return Number(row?.count ?? 0);
   }
 
-  /** Closes the session if it is still open, with how it ended. A session already closed is left as it is. */
   async closeOpen(
     id: string,
     ending: { at: Date; closeCode: number | null; closeReason: string | null },
@@ -40,7 +37,6 @@ export class ServerSessionRepository extends TenantScopedRepository<ServerSessio
     );
   }
 
-  /** A server row lock serializes competing connections on different engine replicas. */
   async openCurrent(input: {
     serverId: string;
     installationId: string;
@@ -106,15 +102,11 @@ export class ServerSessionRepository extends TenantScopedRepository<ServerSessio
           ...(server.firstLinkedAt ? {} : { firstLinkedAt: at }),
         },
       );
-      // The online-day record (Sprint 190.3), on every open: insert-if-absent, so reconnecting all
-      // day long still leaves one row. Not gated on the stored `last_seen_at` — the CLOSE stamps
-      // it too, so a link closed just after midnight would have hidden that day's first open.
       await manager.query(RECORD_ONLINE_DAY, [input.serverId, at, tenantId]);
       return session.id;
     });
   }
 
-  /** Public gateway seam for installation-bound work in a caller-owned transaction. */
   async lockCurrentRuntime(manager: EntityManager, input: RuntimeSessionIdentity): Promise<ServerSession> {
     const tenantId = this.tenantCtx.requireTenantId();
     const server = await manager
@@ -175,16 +167,6 @@ export class ServerSessionRepository extends TenantScopedRepository<ServerSessio
       .getOne();
   }
 
-  /**
-   * Liveness uses the shared database clock, independent of engine replica clock skew.
-   *
-   * The same UPDATE also answers whether the heartbeat as it stood BEFORE it (the self-join reads
-   * the pre-update row) was on an earlier UTC day: only then is `server_online_days` (Sprint
-   * 190.3) written, for a server that stays linked across midnight — one extra statement per
-   * session per day, none per ordinary beat. That insert is its own statement AFTER the heartbeat
-   * committed and its failure is logged, never thrown: a lost online day must not cost a server
-   * its current-session authorization.
-   */
   async touchCurrent(sessionId: string): Promise<void> {
     const tenantId = this.tenantCtx.requireTenantId();
     const [rows] = await this.unscoped().query<[Array<{ serverId: string; nowAt: Date; newDay: boolean }>, number]>(
@@ -205,10 +187,6 @@ export class ServerSessionRepository extends TenantScopedRepository<ServerSessio
     }
   }
 
-  /**
-   * Distinct UTC days `d`, `day(from) <= d < day(to)`, on which any of the current tenant's servers
-   * was seen online (`server_online_days`, Sprint 190.3). One indexed count on `(tenant_id, day)`.
-   */
   async countOnlineDaysBetween(from: Date, to: Date): Promise<number> {
     const tenantId = this.tenantCtx.requireTenantId();
     const [row] = await this.unscoped().query<Array<{ days: number }>>(
@@ -221,7 +199,6 @@ export class ServerSessionRepository extends TenantScopedRepository<ServerSessio
     return row?.days ?? 0;
   }
 
-  /** The link history for one server, newest first — what the covering index is for. */
   recentForServer(serverId: string, limit = 20): Promise<ServerSession[]> {
     return this.find({
       where: { serverId },

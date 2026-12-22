@@ -25,7 +25,6 @@ export interface PublicationReviewToken {
   candidateContentHash: string | null;
   activeContentHash: string | null;
   activeDeploymentId: string | null;
-  /** Omitted by legacy callers: full publication remains the default. */
   scope?: PublicationScope;
   /** Source identity of the selected scope, required for scoped acceptance. */
   scopeSourceHash?: string;
@@ -45,7 +44,6 @@ export interface PublicationChange {
   label: string;
   summary: string;
   fields: PublicationFieldChange[];
-  /** Related semantic changes rendered below this product resource. */
   children?: PublicationChange[];
   /** False for a recognizable unchanged owner introduced only as a hierarchy container. */
   counted?: boolean;
@@ -63,7 +61,6 @@ export interface PublicationReviewDiff {
   groups: PublicationChangeGroup[];
 }
 
-/** Product-facing, non-blocking guidance discovered while reviewing a valid publication. */
 export interface PublicationReviewAdvisory {
   code: string;
   path: string;
@@ -71,7 +68,6 @@ export interface PublicationReviewAdvisory {
   details?: Record<string, unknown>;
 }
 
-/** Runtime-facing summary shown before publication of Global/Scoped Flow content. */
 export interface PublicationFlowRuntimeSummary {
   eventFamilies: string[];
   actionTypes: string[];
@@ -149,10 +145,6 @@ const GROUPS: Array<{ id: PublicationGroupId; label: string }> = [
   { id: "permissions", label: "Permissions" },
 ];
 
-/**
- * Product-language diff over compiled gameplay. Scenario-prefixed resources remain excluded;
- * each available surface registers an explicit presentation instead of a raw-JSON fallback.
- */
 export function buildPublicationReviewDiff(
   active: RuntimeSnapshotManifest | null,
   candidate: RuntimeSnapshotManifest,
@@ -267,7 +259,6 @@ function nestProductChanges(
     .sort((a, b) => a.label.localeCompare(b.label, "en"));
 }
 
-/** Cloud-only authoring evidence; never changes or serializes the executable manifest. */
 function withBookReview(manifest: RuntimeSnapshotManifest, book?: CapturedFlowBook | null): RuntimeSnapshotManifest {
   const resources = manifest.resources.filter((resource) => resource.kind !== "theatron:flow.book");
   if (book) {
@@ -461,8 +452,6 @@ function indexed(resources: RuntimeResource[]): Map<string, RuntimeResource> {
 
 function semanticBytes(resource: RuntimeResource): string {
   if (resource.kind === "theatron:content.item") {
-    // This marker describes the whole pack, so adding another item changes it too.
-    // Review compares this item's own behavior and assets rather than that shared marker.
     const body = { ...resource.body };
     delete body.presentationInputHash;
     return canonicalJson({
@@ -473,7 +462,6 @@ function semanticBytes(resource: RuntimeResource): string {
     });
   }
   if (resource.kind === "theatron:gesture.bundle") {
-    // Same shared pack marker: the clip set is modified by its sources or compiler only.
     const body = { ...resource.body };
     delete body.presentationInputHash;
     return canonicalJson({ kind: resource.kind, schemaVersion: resource.schemaVersion, body });
@@ -502,7 +490,6 @@ interface PublicationPresentationContribution {
   resolve: (resource: RuntimeResource) => ResolvedPublicationPresentation;
 }
 
-/** Registration seam parallel to runtime compilation: no generic presentation fallback exists. */
 export class PublicationPresentationRegistry {
   private readonly contributions: PublicationPresentationContribution[] = [];
 
@@ -630,10 +617,6 @@ const publicationPresentations = new PublicationPresentationRegistry()
       group: "npcs",
       category: "NPC animations",
       noun: "animation",
-      // The clip sources and compiler are digests: report that they changed without printing
-      // artifact hashes, like Extension revisions. The shared pack hash is deliberately not a
-      // field, so another item's texture edit does not mark the clips modified. The player-emote
-      // decision the plan freezes into each publication (ADR-0116 §6) is a plain value.
       fieldChanges: (before, after) => [
         ...extensionRevisionChanges({ compilerVersion: "Compiler", sources: "Sources" })(before, after),
         ...valueChanges({ playerEmotes: "Player emotes" })(before, after),
@@ -748,7 +731,6 @@ export function publicationResourceHasPresentation(resource: RuntimeResource): b
   return presentationFor(resource) !== null;
 }
 
-/** Review identifies semantic changes without exposing artifact hashes or compiler internals. */
 function extensionRevisionChanges(labels: Record<string, string>) {
   return (before: Record<string, unknown> | null, after: Record<string, unknown> | null): PublicationFieldChange[] =>
     Object.entries(labels)
@@ -764,7 +746,6 @@ function extensionRevisionChanges(labels: Record<string, string>) {
       }));
 }
 
-/** Labelled plain values that changed, with no "Content" fallback: for values listed beside digests. */
 function valueChanges(labels: Record<string, string>) {
   return (before: Record<string, unknown> | null, after: Record<string, unknown> | null): PublicationFieldChange[] =>
     Object.entries(labels)
@@ -787,9 +768,6 @@ function fieldChanges(
 ): PublicationFieldChange[] {
   const out: PublicationFieldChange[] = [];
   for (const [field, label] of Object.entries(labels)) {
-    // Presentation strings intentionally collapse arrays and objects to a short summary.
-    // Compare their canonical semantic values first so same-shaped edits (for example a
-    // different Story condition or Objective body) still appear as a field-level change.
     if (canonicalJson(fieldSemanticValue(before?.[field])) === canonicalJson(fieldSemanticValue(after?.[field])))
       continue;
     const previous = displayValue(before?.[field]);

@@ -17,9 +17,6 @@ export interface SuccessCheckProps {
  * hide it, unmount it or turn `play` off (it snaps back to invisible). Decorative and
  * `aria-hidden`; the status text beside it is what assistive tech reads. Colour is
  * `currentColor`.
- *
- * Until the effect runs (server render, first paint) the check is invisible, as in the snippet.
- * Under reduced motion CSS shows it at once.
  */
 export function SuccessCheck({ play = true, size = 48, className }: SuccessCheckProps) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -34,7 +31,6 @@ export function SuccessCheck({ play = true, size = 48, className }: SuccessCheck
     }
     const path = el.querySelector("path");
     if (path) el.style.setProperty("--check-path-len", String(Math.ceil(path.getTotalLength()) + 1));
-    // Reset, reflow, then play, so a replay restarts the keyframes from offset 0.
     el.setAttribute("data-state", "out");
     el.getBoundingClientRect();
     el.setAttribute("data-state", "in");

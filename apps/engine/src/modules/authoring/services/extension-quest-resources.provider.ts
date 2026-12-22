@@ -7,7 +7,6 @@ import { ContentKindRegistry } from "engine/modules/authoring/schemas/content-ki
 import { captureFlowBook } from "./flow-book-capture.ts";
 import { compiledQuestComponents } from "./quest-flow-compilation.ts";
 
-/** Quests belong to authored Flow Pages, never to a parallel writable component catalog. */
 @Injectable()
 export class ExtensionQuestResourcesProvider implements OnModuleInit, OnModuleDestroy {
   private unregister?: () => void;

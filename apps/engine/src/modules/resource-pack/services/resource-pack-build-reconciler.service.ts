@@ -30,10 +30,6 @@ export class ResourcePackBuildReconcilerService implements OnApplicationShutdown
     if (this.timer) clearInterval(this.timer);
   }
 
-  /**
-   * Returns the builds re-enqueued, or 0 when another worker replica (or this one's `ready`
-   * handler racing the interval) is already reconciling.
-   */
   async reconcile(queue: ResourcePackBuildQueue): Promise<number> {
     const enqueued = await this.builds.withReconciliationLock(() => this.reconcileExclusively(queue));
     return enqueued ?? 0;
@@ -64,10 +60,6 @@ export class ResourcePackBuildReconcilerService implements OnApplicationShutdown
     return pending.length;
   }
 
-  /**
-   * One pass at a time, and never one that hangs: a pass stuck on a query would otherwise keep
-   * `reconciling` set and silently end reconciliation for the life of the process.
-   */
   private async reconcileSafely(queue: ResourcePackBuildQueue): Promise<void> {
     if (this.reconciling) return;
     this.reconciling = true;

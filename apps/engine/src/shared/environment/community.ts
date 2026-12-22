@@ -1,10 +1,7 @@
-/** `COMMUNITY_OPERATOR_ID`, or `undefined` when the operator did not name this installation. */
 export const communityOperatorId = (): string | undefined => process.env.COMMUNITY_OPERATOR_ID;
 
-/** `COMMUNITY_REPORTING`, or `undefined` when it is not set. */
 export const communityReporting = (): string | undefined => process.env.COMMUNITY_REPORTING;
 
-/** The `COMMUNITY_*` variables that set the limits and the feature tiers of a local workspace. */
 export function communityPolicySettings(): Record<string, string | undefined> {
   const { env } = process;
   return {

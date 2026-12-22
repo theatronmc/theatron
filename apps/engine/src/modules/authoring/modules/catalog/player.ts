@@ -1,11 +1,6 @@
 import { z } from "zod";
 import type { ModuleSpec } from "engine/modules/authoring/modules/module.ts";
 
-/**
- * PLAYER — modules that change what happens TO a player while they are in the region: effects,
- * flight, game mode, healing, hazards. Intent only (ADR-0017); a `player`/`effects` capability
- * applies it.
- */
 export const playerModules: ModuleSpec[] = [
   {
     type: "potion-effects",
@@ -41,7 +36,6 @@ export const playerModules: ModuleSpec[] = [
     schemaVersion: 1,
     requiredCapabilities: ["player"],
     targets: ["region"],
-    // Presence is the setting: removing the module disables flight.
     schema: z.object({}),
   },
 ];

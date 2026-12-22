@@ -53,11 +53,6 @@ export class PublicationReviewService {
     private readonly contributors: ServerRuntimeContributorRegistry,
   ) {}
 
-  /**
-   * What blocks a resource-pack-only publication: the draft's pack diagnostics, except its plan
-   * size, which is measured on the pack this scope actually builds (`scopedBuildInput`, shared with
-   * the publish) — a heavy unpublished draft neither blocks the pack nor hides an oversized one.
-   */
   private async resourcePackScopeDiagnostics(
     serverId: string,
     latest: AcquiredDeployment | null,
@@ -101,12 +96,6 @@ export class PublicationReviewService {
     }
   }
 
-  /**
-   * Whether the live publication pins the extension installation the server now has (owner Q26), derived from the
-   * stored publications and the desired lock alone, so it shows whatever happened to the automatic republish (a lost
-   * trigger, a crash, a newer publication in the way). Same check the republish runs. Silent when the newest accepted
-   * publication already pins the server's installation: that one goes live next.
-   */
   private async liveLockAdvisories(
     serverId: string,
     active: AcquiredDeployment,
@@ -115,7 +104,6 @@ export class PublicationReviewService {
     const live = await this.contributors.rebind(serverId, active.runtimeSnapshot.manifest);
     if (live.status !== "rebound" && live.status !== "failed") return [];
     if (latest && latest.id !== active.id) {
-      // The newer publication replaces the live one; a republication waits for it, so only its own pins matter.
       const next = await this.contributors.rebind(serverId, latest.runtimeSnapshot.manifest);
       if (next.status !== "rebound" && next.status !== "failed") return [];
       return [
@@ -185,13 +173,10 @@ export class PublicationReviewService {
         ...regionBehaviorPolicyAdvisories(manifest.resources),
       ];
     } catch (error) {
-      // An unpublishable candidate makes the compiler re-throw its capture diagnostics verbatim.
       if (error instanceof RuntimeCompilationError)
         diagnostics = uniqueDiagnostics([...diagnostics, ...error.diagnostics]);
       else throw error;
     }
-    // The plan gate and the catalog unlocks read the draft: a locked node, skin or clip is refused
-    // whether or not the compiler got that far, and the snapshot never carries plan data (ADR-0116 §6).
     diagnostics = uniqueDiagnostics([
       ...diagnostics,
       ...(await lockedFeatureDiagnostics(candidate, () => this.limits.gatedValues())),
@@ -220,8 +205,6 @@ export class PublicationReviewService {
       ? await this.capabilities.check(serverId, manifest.requiredCapabilities)
       : null;
     const semanticChangeCount = diff.counts.added + diff.counts.modified + diff.counts.removed;
-    // The live pack was built with Bedrock Support in another state, by another compiler, or sealed
-    // without its Bedrock Pack: the same content needs another build (ADR-0152 §1).
     const activeBuild = active?.resourcePackBuild ?? null;
     const presentationChanged =
       presentationInputHash !== null &&
@@ -496,7 +479,6 @@ function hasUnsettledDelivery(deployment: AcquiredDeployment): boolean {
   );
 }
 
-/** Message stays in the key: distinct placements can share a code and a path like "definition". */
 function uniqueDiagnostics(diagnostics: AuthoringResourceDiagnostic[]): AuthoringResourceDiagnostic[] {
   const seen = new Set<string>();
   return diagnostics.filter((diagnostic) => {

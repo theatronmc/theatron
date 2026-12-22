@@ -1394,7 +1394,6 @@ const FIRST_LANE: readonly string[] = [
   "minecraft:zombie_villager_spawn_egg",
   "minecraft:zombified_piglin_spawn_egg",
 ];
-/** Each later lane against the one before it, in lane order. */
 const LANE_CHANGES: ReadonlyArray<{
   target: PluginExactTargetName;
   added: readonly string[];
@@ -1556,15 +1555,12 @@ for (const change of LANE_CHANGES) {
 }
 const known = new Set([...byLane.values()].flatMap((lane) => [...lane]));
 
-/** Every inventory item of at least one supported lane, sorted: what a picker offers and a save accepts. */
 export const ITEM_MATERIAL_KEYS: readonly string[] = [...known].sort(compareCodeUnits);
 
-/** An inventory item on at least one supported lane; each lane is then checked on its own ({@link isItemMaterialOn}). */
 export function isItemMaterial(value: unknown): value is `minecraft:${string}` {
   return typeof value === "string" && known.has(value);
 }
 
-/** An inventory item on this exact lane. */
 export function isItemMaterialOn(target: PluginExactTargetName, value: unknown): value is `minecraft:${string}` {
   return typeof value === "string" && (byLane.get(target)?.has(value) ?? false);
 }

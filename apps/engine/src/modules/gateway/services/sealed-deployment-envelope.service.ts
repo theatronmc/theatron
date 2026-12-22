@@ -195,9 +195,6 @@ export class SealedDeploymentEnvelopeService {
     signing: DeploymentSigningKeys;
   }): Promise<DeploymentAssetEnvelopeRef[]> {
     const refs: DeploymentAssetEnvelopeRef[] = [];
-    // One envelope per content hash: a texture shared by an Item's base and variant models is
-    // listed once per binding, but the plugin stores assets by hash and a sealed row already
-    // exists only once per hash. Repeats would cost a download and an S3 read each.
     const sealedHashes = new Set<string>();
     for (const assetRef of input.assets) {
       if (sealedHashes.has(assetRef.hash)) continue;

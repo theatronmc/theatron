@@ -65,21 +65,15 @@ export class ResourcePackBuild {
   @Column({ name: "build_input", type: "jsonb" })
   buildInput: ResourcePackBuildInput;
 
-  /**
-   * The plan's `resource-pack.max-bytes` when the build was requested (Sprint 148): the worker
-   * refuses a built pack above it. Part of the build identity. Null only for older builds.
-   */
   @Column({ name: "max_artifact_bytes", type: "bigint", nullable: true })
   maxArtifactBytes: string | null;
 
   @Column({ name: "artifact_id", type: "uuid", nullable: true })
   artifactId: string | null;
 
-  /** Only on a succeeded Bedrock build whose Bedrock Pack was built and published (ADR-0152). */
   @Column({ name: "bedrock_artifact_id", type: "uuid", nullable: true })
   bedrockArtifactId: string | null;
 
-  /** What the Bedrock half did per Item and why it failed, on a succeeded Bedrock build. */
   @Column({ name: "bedrock_outcome", type: "jsonb", nullable: true })
   bedrockOutcome: ResourcePackBedrockOutcome | null;
 

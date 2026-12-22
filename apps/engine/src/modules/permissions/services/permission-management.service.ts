@@ -432,7 +432,6 @@ function catalogExactSearchValues(item: PermissionCatalogItemView): string[] {
     .map(normalizeCatalogSearchText);
 }
 
-/** Exact values rank before prefixes, then substrings; callers discard null non-matches. */
 function catalogSearchRank(item: PermissionCatalogItemView, needle: string): 0 | 1 | 2 | null {
   if (!needle) return 0;
   if (catalogExactSearchValues(item).includes(needle)) return 0;

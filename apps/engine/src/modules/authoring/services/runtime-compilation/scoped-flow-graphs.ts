@@ -14,11 +14,9 @@ export interface ScopedFlowProgram {
   ownerLabel: string;
   trigger: { id: string; nodeType: string; config: Record<string, unknown> };
   rewards: Record<string, { actionKey: string; cooldownSeconds: number }>;
-  /** The runtime its trigger needs: an NPC page's triggers beyond right-click (Sprint 154e); others none. */
   requiredCapabilities: readonly string[];
 }
 
-/** Each start has its own captured values; rewards retain their shared authored action identity. */
 export function compileScopedFlowGraphs(
   candidate: PublishCaptureCandidate,
   variables: VariableTypes,
@@ -31,7 +29,6 @@ export function compileScopedFlowGraphs(
       flow: normalizeScopedFlow(owner.scope, owner.flow),
       entryId: "theatron:gameplay.called",
     })),
-    // Every NPC program owner compiles its page's interaction in the runtime's `npc` scope (Sprint 154e-3c).
     ...candidate.npcPrograms.owners.map((owner) => ({
       scope: NPC_PROGRAM_SCOPE,
       ownerKey: owner.ownerKey,

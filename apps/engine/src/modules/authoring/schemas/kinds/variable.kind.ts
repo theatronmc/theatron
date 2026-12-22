@@ -89,7 +89,6 @@ const decimalVariable = z
   })
   .strict()
   .superRefine((value, context) => {
-    // Field validation has already reported malformed strings; never feed them to BigInt.
     if (
       ![value.initialValue, value.constraints.min, value.constraints.max].every((part) =>
         STORY_DECIMAL_PATTERN.test(part),

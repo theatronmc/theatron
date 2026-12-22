@@ -5,7 +5,6 @@ import { communityEntities } from "./entities.ts";
 
 const HISTORY = "community_migrations";
 const schemaTables = new Set([...Object.keys(communityEntities), "server_online_days", HISTORY]);
-/** Tables a later migration adds, by how many migrations have run once they exist. */
 const laterTables: Record<string, number> = {
   community_reporting: 2,
   store_links: 3,

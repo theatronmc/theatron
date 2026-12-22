@@ -8,11 +8,6 @@ import {
 import { S3Service } from "engine/modules/s3";
 import { RuntimeCompilationError } from "./runtime-kind-compiler.registry.ts";
 
-/**
- * Bounded byte verification before publication takes any database acceptance locks. Every model asset is
- * inspected — the base model and each Presentation Variant's model alike (ADR-0138) — against the Item's
- * presentation key, the same normalization the compiler applies to each of them.
- */
 @Injectable()
 export class ItemModelPreflightService {
   constructor(private readonly s3: S3Service) {}

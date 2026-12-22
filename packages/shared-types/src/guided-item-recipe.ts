@@ -37,7 +37,6 @@ export interface GuidedItemRecipeCandidate {
   recipes: ContentRecipe[];
 }
 
-/** Pure Working Draft check shared by Engine preflight and transactional save guards. */
 export function evaluateGuidedItemRecipe(
   items: readonly GuidedItemRecipeCandidate[],
   input: GuidedItemRecipePreflightInput,
@@ -109,7 +108,6 @@ export function guidedItemRecipeMaxStackSize(components: Record<string, unknown>
     : 1;
 }
 
-/** Guided editor accepts one normal shaped recipe and keeps its technical identity hidden. */
 export function validateGuidedItemRecipe(
   recipe: ContentRecipe | null,
   maxStackSize: number,
@@ -179,7 +177,6 @@ export function validateGuidedItemRecipe(
   return diagnostics;
 }
 
-/** Offset, symbol names and horizontal mirror carry no identity in Minecraft shaped matching. */
 export function canonicalGuidedRecipeSignature(
   recipe: GuidedItemRecipe,
   contentIdentity?: (contentId: string) => string,
@@ -190,7 +187,6 @@ export function canonicalGuidedRecipeSignature(
   });
 }
 
-/** Shared by guided preflight and publication: trim outer blanks, ignore symbols, accept mirror. */
 export function canonicalShapedRecipeSignature(
   shape: readonly string[],
   ingredientAt: (symbol: string) => string | undefined,
@@ -203,7 +199,6 @@ export function canonicalShapedRecipeSignature(
   return `shaped|${direct < mirror ? direct : mirror}`;
 }
 
-/** Persist smallest rectangular shape while preserving exact ingredient identities. */
 export function normalizeGuidedItemRecipe(recipe: GuidedItemRecipe): GuidedItemRecipe {
   const grid = trimGrid(recipe.shape.map((row) => row.split("")));
   const symbols = new Map<string, string>();

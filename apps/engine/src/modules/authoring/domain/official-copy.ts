@@ -1,7 +1,6 @@
 import { type ContentDefinitionDocument, type ContentRecipe } from "@apeyron-engineering/shared-types";
 import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
-/** Canonical JSON: sorted keys, no whitespace, `undefined` members omitted — so two bodies compare by bytes. */
 export function canonicalDocumentJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalDocumentJson).join(",")}]`;
   if (value && typeof value === "object") {
@@ -14,13 +13,8 @@ export function canonicalDocumentJson(value: unknown): string {
   return JSON.stringify(value) ?? "null";
 }
 
-/** The three places a locked copy may differ from its pinned version (ADR-0139 §5). */
 export const EDITABLE_PATHS = ["presentation.name", "presentation.nameStyle", "recipes"] as const;
 
-/**
- * Replaces every reference to the Platform Item's own key with the copy's: a Platform Item's graphs name
- * `theatron:<slug>` as their item; the copy names the key the buyer's tenant allocated.
- */
 export function rewriteItemKey<T>(value: T, from: string, to: string): T {
   if (from === to) return value;
   if (Array.isArray(value)) return value.map((entry) => rewriteItemKey(entry, from, to)) as T;
@@ -34,7 +28,6 @@ export function rewriteItemKey<T>(value: T, from: string, to: string): T {
   return value;
 }
 
-/** A copy keeps a recipe only when every ingredient is vanilla: a material or a tag. */
 export function splitCopyRecipes(recipes: ContentRecipe[]): {
   kept: ContentRecipe[];
   dropped: Array<{ recipeId: string; missingIngredient: string }>;
@@ -59,17 +52,11 @@ export function splitCopyRecipes(recipes: ContentRecipe[]): {
   return { kept, dropped };
 }
 
-/**
- * The first path where `next` departs from the pinned body outside the editable ones, or null.
- * Both are compared under canonical JSON with the Platform Item's key rewritten to the copy's, so an
- * asset differs by its sha256 and a graph by its nodes, never by key spelling.
- */
 export function findLockedChange(pinned: ContentDefinitionDocument, next: ContentDefinitionDocument): string | null {
   const strip = (document: ContentDefinitionDocument): Record<string, unknown> => {
     let rest: Record<string, unknown> = { ...(document as unknown as Record<string, unknown>) };
     delete rest.id;
     for (const path of EDITABLE_PATHS) rest = withValueAt(rest, path, undefined);
-    // Bindings are a set keyed by id: the editor writes them in its own order; each must still match by sha256, slot, sourceRef, forModel.
     if (Array.isArray(rest.assets))
       rest.assets = Object.fromEntries((rest.assets as Array<{ id: string }>).map((asset) => [asset.id, asset]));
     return rest;
@@ -77,7 +64,6 @@ export function findLockedChange(pinned: ContentDefinitionDocument, next: Conten
   return firstDifference(strip(pinned), strip(next), "");
 }
 
-/** The value at a dotted path of a body (`presentation.name`), or undefined. */
 export function valueAt(body: Record<string, unknown>, path: string): unknown {
   return path
     .split(".")
@@ -87,7 +73,6 @@ export function valueAt(body: Record<string, unknown>, path: string): unknown {
     );
 }
 
-/** A copy of `body` with `value` at a dotted path, or that path removed when `value` is undefined. */
 export function withValueAt(body: Record<string, unknown>, path: string, value: unknown): Record<string, unknown> {
   const dot = path.indexOf(".");
   const next = { ...body };
@@ -101,11 +86,6 @@ export function withValueAt(body: Record<string, unknown>, path: string, value: 
   return next;
 }
 
-/**
- * `next` (the version a copy moves to), with each editable path the workspace changed taken from
- * `current` (the copy as it is): changed means it differs from `before`, the version the copy was
- * pinned to. Without `before`, every editable path is the workspace's.
- */
 export function keepWorkspaceEdits(
   current: Record<string, unknown>,
   before: Record<string, unknown> | null,
@@ -120,7 +100,6 @@ export function keepWorkspaceEdits(
   return merged;
 }
 
-/** An absent list and an empty one say the same thing; the tenant editor omits what the converter may write as `[]`. */
 function presentValue(value: unknown): unknown {
   return Array.isArray(value) && value.length === 0 ? undefined : value;
 }
@@ -129,7 +108,6 @@ function firstDifference(rawPinned: unknown, rawNext: unknown, path: string): st
   const pinned = presentValue(rawPinned);
   const next = presentValue(rawNext);
   if (canonicalDocumentJson(pinned) === canonicalDocumentJson(next)) return null;
-  // A list is named whole (`presentation.lore`, `interactions`): the tenant reads the field, not an index.
   if (Array.isArray(pinned) || Array.isArray(next)) return path || "body";
   if (
     pinned &&

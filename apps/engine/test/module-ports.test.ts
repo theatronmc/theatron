@@ -10,7 +10,6 @@ import { ServerSettingsRepository } from "engine/modules/authoring/database/repo
 import { ModulePortsModule } from "engine/module-ports.module.ts";
 import { workspaceModules } from "engine/registered-modules.ts";
 
-/** Boots a container that holds `providers` only, the way the application boots its modules. */
 function boot(providers: Provider[]) {
   class Container {}
   Module({ providers })(Container);

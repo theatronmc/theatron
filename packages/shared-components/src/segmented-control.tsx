@@ -9,18 +9,12 @@ export interface SegmentedOption<T extends string = string> {
   value: T;
   label: React.ReactNode;
   icon?: React.ReactNode;
-  /** A number shown as a chip after the label. */
   count?: React.ReactNode;
   disabled?: boolean;
   title?: string;
   "aria-label"?: string;
 }
 
-/**
- * An options-driven radio group for choosing a value. It shares the accent pills of
- * TabsList and TabsTrigger. The glass variant wraps naturally for the Studio Map tools.
- * Roving focus and the arrow, Home and End keys keep selection usable from the keyboard.
- */
 export function SegmentedControl<T extends string>({
   value,
   onValueChange,
@@ -59,7 +53,6 @@ export function SegmentedControl<T extends string>({
         : step === "last"
           ? enabled[enabled.length - 1]
           : enabled[(at + step + enabled.length) % enabled.length];
-    // -1 stands for "no target": no option sits at that index, so the move ends here.
     const target = next ?? -1;
     const option = options[target];
     if (!option) return;

@@ -4,7 +4,6 @@ import { CONTENT_KIND, scanStoryVariableUsages, type FlowVariableUsage } from "@
 import { PublishCaptureRepository } from "./publish-capture.repository.ts";
 import { ContentKindRegistry } from "engine/modules/authoring/schemas/content-kind.registry.ts";
 
-/** Same saved, tenant-scoped reference inventory powers the catalog and transactional deletion. */
 @Injectable()
 export class SavedVariableUsageRepository {
   constructor(

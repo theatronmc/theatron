@@ -1,9 +1,7 @@
-/** An item's `minecraft:rarity`, which both catalogues show as a tier. */
 export type ItemRarity = "common" | "uncommon" | "rare" | "epic";
 
 export const ITEM_RARITIES: readonly ItemRarity[] = ["common", "uncommon", "rare", "epic"];
 
-/** The rarity a document's `minecraft:rarity` component names, or `null`. */
 export function itemRarityOf(components: Record<string, unknown> | undefined): ItemRarity | null {
   const value = components?.["minecraft:rarity"] as { type?: string; value?: unknown } | undefined;
   const rarity =

@@ -23,10 +23,6 @@ export class ServerPermissionStateRepository extends TenantScopedRepository<Serv
     });
   }
 
-  /**
-   * Turns Permissions on or off for the server, keeping what the provider last reported. Creates
-   * the row when `current` is `null`.
-   */
   saveEnabled(
     serverId: string,
     enabled: boolean,
@@ -45,7 +41,6 @@ export class ServerPermissionStateRepository extends TenantScopedRepository<Serv
     });
   }
 
-  /** The first draft of a server that has no state yet, enabled, at lock version 1. */
   createWithDraft(
     serverId: string,
     draft: PermissionDraft,
@@ -64,12 +59,10 @@ export class ServerPermissionStateRepository extends TenantScopedRepository<Serv
     });
   }
 
-  /** Records whether the LuckPerms import was accepted or declined. */
   async recordImportDecision(serverId: string, decision: "accepted" | "declined"): Promise<void> {
     await this.update({ serverId }, { importDecision: decision });
   }
 
-  /** Flags the server for repair and forgets its active deployment, after a failed compensation. */
   async markRepairRequired(serverId: string): Promise<void> {
     await this.update({ serverId }, { repairRequired: true, activeDeploymentId: null });
   }
@@ -83,7 +76,6 @@ export class ServerPermissionStateRepository extends TenantScopedRepository<Serv
     return this.updateDraftAlong(serverId, expectedLockVersion, { draft, sourceHash });
   }
 
-  /** Replaces the draft and records the role retirement that came with it. */
   updateDraftWithRetirement(
     serverId: string,
     expectedLockVersion: number,
@@ -92,7 +84,6 @@ export class ServerPermissionStateRepository extends TenantScopedRepository<Serv
     return this.updateDraftAlong(serverId, expectedLockVersion, change);
   }
 
-  /** Replaces the draft and keeps the conflicts that are still open. */
   updateDraftWithConflicts(
     serverId: string,
     expectedLockVersion: number,

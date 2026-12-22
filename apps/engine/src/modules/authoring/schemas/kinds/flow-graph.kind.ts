@@ -17,7 +17,6 @@ export const flowGraphKind: ContentKindSpec = {
     })
     .strict()
     .superRefine((body, context) => {
-      // Generated standard is authoritative. Saving a draft does not claim it can execute.
       for (const issue of validateExtensionGrammar(body.graph, "graph"))
         context.addIssue({ code: "custom", path: ["graph", issue.path], message: issue.message });
     }),
