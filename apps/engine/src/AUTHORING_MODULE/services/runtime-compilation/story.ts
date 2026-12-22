@@ -21,7 +21,7 @@ export function validateVariableEvolutionReferences(candidate: PublishCaptureCan
   );
   const diagnostics: AuthoringResourceDiagnostic[] = [];
   for (const [key, variable] of variables) {
-    const body = variable.body as Record<string, unknown>;
+    const body = variable.body;
     const evolution = asRecord(body.evolution);
     if (evolution.mode !== "rename" && evolution.mode !== "migrate" && evolution.mode !== "retain") continue;
     const fromKey = evolution.fromKey;
@@ -85,7 +85,7 @@ export function withQuestIdentity(
       },
     ]);
   return resources.map((resource) => {
-    const body = resource.body as Record<string, unknown>;
+    const body = resource.body;
     if (Array.isArray(body.rewards))
       throw new RuntimeCompilationError([
         {
@@ -155,9 +155,7 @@ export function validateQuestReferences(candidate: PublishCaptureCandidate): voi
     (component) => component.kind === CONTENT_KIND.VARIABLE,
   );
   const variables = new Set(variableComponents.map((component) => component.key));
-  const variableByKey = new Map(
-    variableComponents.map((component) => [component.key, component.body as Record<string, unknown>]),
-  );
+  const variableByKey = new Map(variableComponents.map((component) => [component.key, component.body]));
   const externalValues = new Set(
     candidate.composition.components
       .filter((component) => component.kind === CONTENT_KIND.EXTERNAL_VALUE)
@@ -166,14 +164,14 @@ export function validateQuestReferences(candidate: PublishCaptureCandidate): voi
   const externalByKey = new Map(
     candidate.composition.components
       .filter((component) => component.kind === CONTENT_KIND.EXTERNAL_VALUE)
-      .map((component) => [component.key, component.body as Record<string, unknown>]),
+      .map((component) => [component.key, component.body]),
   );
   const semanticPlacements = new Map(candidate.composition.placements.map((placement) => [placement.key, placement]));
   const diagnostics: AuthoringResourceDiagnostic[] = [];
   const questAliases = new Set<string>();
   const completionPlans = new Map((candidate.flowBook?.completionPlans ?? []).map((plan) => [plan.planId, plan]));
   for (const quest of candidate.composition.components.filter((component) => component.kind === CONTENT_KIND.QUEST)) {
-    const body = quest.body as Record<string, unknown>;
+    const body = quest.body;
     const planRef = asRecord(body.completionPlan);
     const plan = typeof planRef.planId === "string" ? completionPlans.get(planRef.planId) : undefined;
     if (!plan || plan.questKey !== quest.key || planRef.schemaVersion !== plan.schemaVersion)
@@ -456,5 +454,5 @@ export function storyMutationDiagnostic(
       path: `${path}.variableKey`,
       message: `The variable "${key}" is updated by Kill Objective events and cannot be changed by a Story action.`,
     };
-  return storyMutationValueDiagnostic(variable.body as Record<string, unknown>, config, path, code);
+  return storyMutationValueDiagnostic(variable.body, config, path, code);
 }

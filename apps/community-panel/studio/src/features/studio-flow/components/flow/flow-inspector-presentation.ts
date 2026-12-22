@@ -155,7 +155,9 @@ export function flowNodeSummary(node: Pick<FlowPageNode, "nodeType" | "config">,
     if (config.blockKey)
       return t("summary.block", { name: minecraftBlockName(String(config.blockKey).replace(/^minecraft:/, "")) });
     if (config.itemKey) return t("summary.item", { item });
-    const filters = event.filters.filter((filter) => config[filter.configKey] != null).length;
+    const filters = event.filters.filter(
+      (filter) => config[filter.configKey] !== null && config[filter.configKey] !== undefined,
+    ).length;
     return event.filters.length
       ? filters
         ? t("summary.activeFilters", { count: filters })

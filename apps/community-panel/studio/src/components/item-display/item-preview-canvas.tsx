@@ -91,7 +91,7 @@ export function ItemPreview({
     /** Half the visible height at zoom 1: the fitted model plus a margin, set once the model is in. */
     let halfHeight = 1;
     const normalized =
-      model == null
+      model === null || model === undefined
         ? {
             parent: "minecraft:item/generated" as const,
             textures: { layer0: "theatron:preview" },
@@ -123,7 +123,7 @@ export function ItemPreview({
       visible = !!entry?.isIntersecting;
       if (visible && !loading) {
         loading = true;
-        load();
+        void load();
       }
       render();
     });
@@ -155,7 +155,7 @@ export function ItemPreview({
           }
           try {
             group = blockbenchJsonToThreeGroup(
-              normalized.elements ? normalized : spriteModel(textures.layer0!.image as HTMLImageElement),
+              normalized.elements ? normalized : spriteModel(textures.layer0.image as HTMLImageElement),
               textures,
             );
             // Display transforms rotate about Minecraft's [8,8,8] item origin.
@@ -257,7 +257,7 @@ function spriteModel(image: HTMLImageElement) {
   ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
   const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const opaque = (x: number, y: number) =>
-    x >= 0 && y >= 0 && x < width && y < height && data[(y * width + x) * 4 + 3]! > 25;
+    x >= 0 && y >= 0 && x < width && y < height && data[(y * width + x) * 4 + 3] > 25;
   const elements: unknown[] = [
     {
       from: [0, 0, 7.5],

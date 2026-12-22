@@ -123,8 +123,8 @@ export function preflightGestureBundle(
     .map((path) => ({
       path,
       mediaType: mediaType(path),
-      size: extracted[path]!.byteLength,
-      sha256: sha256(extracted[path]!),
+      size: extracted[path].byteLength,
+      sha256: sha256(extracted[path]),
     }));
   const inventory: GestureBundleInventory = {
     schemaVersion: 1,
@@ -150,7 +150,7 @@ export function preflightGestureBundle(
   if (modelPaths.length !== 1) {
     diagnostics.push(error("bbmodel_count", "Bundle must contain exactly one .bbmodel source"));
   } else {
-    const modelPath = modelPaths[0]!;
+    const modelPath = modelPaths[0];
     const modelBytes = extracted[modelPath];
     if (modelBytes) {
       try {
@@ -319,7 +319,7 @@ function validateJsonTree(
     if (current.value && typeof current.value === "object") {
       const entries = Object.entries(current.value as Record<string, unknown>);
       for (let index = entries.length - 1; index >= 0; index -= 1) {
-        const [key, child] = entries[index]!;
+        const [key, child] = entries[index];
         if (encoder.encode(key).byteLength > limits.stringBytes) {
           diagnostics.push(error("string_size_limit", `JSON key exceeds the byte limit at ${current.jsonPath}`, path));
         }
@@ -649,7 +649,7 @@ function scanModel(
     if (current.value && typeof current.value === "object") {
       const entries = Object.entries(current.value as Record<string, unknown>);
       for (let index = entries.length - 1; index >= 0; index -= 1) {
-        const [key, child] = entries[index]!;
+        const [key, child] = entries[index];
         const jsonPath = `${current.jsonPath}.${key}`;
         if (/^(?:script|scripts|command|commands|javascript|molang|expression|expressions)$/i.test(key)) {
           diagnostics.push(error("executable_content", `Executable field is forbidden at ${jsonPath}`, modelPath));

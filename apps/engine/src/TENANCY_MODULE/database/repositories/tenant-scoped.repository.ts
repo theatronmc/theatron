@@ -125,7 +125,7 @@ export abstract class TenantScopedRepository<T extends TenantScoped> {
       );
     }
     const row = this.repo.create({ ...entity, tenantId } as DeepPartial<T>);
-    await this.repo.insert(row as never);
+    await this.repo.insert(row);
     return row;
   }
 

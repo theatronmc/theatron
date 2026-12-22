@@ -3,7 +3,6 @@ import {
   type RegionPeriodicHealth,
   type RegionPeriodicHunger,
   type RegionPolicy,
-  type RegionPolicyMessage,
 } from "@apeyron-engineering/shared-types";
 import {
   REGION_POLICY_EXTRA_HELP,
@@ -147,7 +146,7 @@ export function RegionPolicyExtraControl({
           label={label}
           help={help}
           fullRow={fullRow}
-          value={policy[field] as RegionPolicyMessage}
+          value={policy[field]}
           parentLabel={parentLabel}
           onChange={(message) => onChange({ ...policy, [field]: message })}
         />

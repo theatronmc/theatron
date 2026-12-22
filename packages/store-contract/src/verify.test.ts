@@ -121,7 +121,7 @@ describe("verifyManifest", () => {
 
   test("rejects a tampered file list", () => {
     const manifest = signed();
-    const files = [{ ...manifest.files[0]!, sha256: sha("evil") }, manifest.files[1]!];
+    const files = [{ ...manifest.files[0], sha256: sha("evil") }, manifest.files[1]];
     expect(verifyManifest({ ...manifest, files }, keys.list)).toEqual({ ok: false, reason: "digest-mismatch" });
   });
 
@@ -133,7 +133,7 @@ describe("verifyManifest", () => {
 
   test("a tampered file list with a recomputed digest still fails the signature", () => {
     const manifest = signed();
-    const files = [{ ...manifest.files[0]!, sha256: sha("evil") }, manifest.files[1]!];
+    const files = [{ ...manifest.files[0], sha256: sha("evil") }, manifest.files[1]];
     const forged = { ...manifest, files, digest: manifestDigest({ ...manifest, files }) };
     expect(verifyManifest(forged, keys.list)).toEqual({ ok: false, reason: "signature-invalid" });
   });
@@ -185,16 +185,16 @@ describe("verifyManifest", () => {
   test("rejects unsafe paths and addresses even when signed", () => {
     for (const path of ["../x", "/abs", "a\\b", "C:/x", "a//b", "con.txt", "a/./b"]) {
       const doc = document();
-      doc.files[0]!.path = path;
+      doc.files[0].path = path;
       expect(verifyManifest(signed(doc), keys.list)).toEqual({ ok: false, reason: "malformed" });
     }
     for (const url of ["https://evil.test/x", "//evil.test/x", "x", "/a b"]) {
       const doc = document();
-      doc.files[0]!.url = url;
+      doc.files[0].url = url;
       expect(verifyManifest(signed(doc), keys.list)).toEqual({ ok: false, reason: "malformed" });
     }
     const doc = document();
-    doc.files[1]!.path = "MODELS/sword.json";
+    doc.files[1].path = "MODELS/sword.json";
     expect(verifyManifest(signed(doc), keys.list)).toEqual({ ok: false, reason: "malformed" });
   });
 

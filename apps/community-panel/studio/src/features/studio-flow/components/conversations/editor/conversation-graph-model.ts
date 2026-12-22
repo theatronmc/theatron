@@ -1,4 +1,4 @@
-import { useTranslations } from "next-intl";
+import type { useTranslations } from "next-intl";
 import { type Edge, type Node } from "@xyflow/react";
 import {
   CONVERSATION_MAX_REPLIES_PER_MESSAGE,

@@ -100,7 +100,7 @@ function CarouselStage({
 }) {
   const t = useTranslations("Store.product");
   const labels = useStoreLabels();
-  const current = slides[index]!;
+  const current = slides[index];
   const many = slides.length > 1;
   return (
     <>

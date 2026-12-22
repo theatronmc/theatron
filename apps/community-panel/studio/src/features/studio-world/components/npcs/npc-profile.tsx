@@ -282,7 +282,7 @@ export function NpcProfile({
   const movementOptions = useMemo(
     () => [
       { value: "inherit", label: t("inherit") },
-      ...MOVEMENTS.map((m) => ({ value: m as string, label: terms.movement(m) })),
+      ...MOVEMENTS.map((m) => ({ value: m, label: terms.movement(m) })),
     ],
     [t, terms],
   );
@@ -562,7 +562,7 @@ export function NpcProfile({
                               onChange={(v) => onPatch({ speed: v === "inherit" ? null : v })}
                               options={[
                                 { value: "inherit", label: t("inherit") },
-                                ...SPEEDS.map((s) => ({ value: s as string, label: terms.speed(s) })),
+                                ...SPEEDS.map((s) => ({ value: s, label: terms.speed(s) })),
                               ]}
                             />
                           </Field>
@@ -593,7 +593,7 @@ export function NpcProfile({
                       onChange={(v) => onPatch({ character: v === "mixed" ? null : v })}
                       options={[
                         { value: "mixed", label: terms.character("mixed") },
-                        ...CHARACTERS.map((c) => ({ value: c as string, label: terms.character(c) })),
+                        ...CHARACTERS.map((c) => ({ value: c, label: terms.character(c) })),
                       ]}
                     />
                   </Field>

@@ -156,12 +156,11 @@ function validateTransitions(
     const other = changing
       .slice(0, second)
       .find(
-        (first) =>
-          overlaps(first.click, changing[second]!.click) && overlaps(first.sneaking, changing[second]!.sneaking),
+        (first) => overlaps(first.click, changing[second].click) && overlaps(first.sneaking, changing[second].sneaking),
       );
     if (other) {
       add(
-        `${path}.interactions.${changing[second]!.index}`,
+        `${path}.interactions.${changing[second].index}`,
         "transition-ambiguous",
         `Binding "${String(other.id)}" already changes the block's state on the same click.`,
       );

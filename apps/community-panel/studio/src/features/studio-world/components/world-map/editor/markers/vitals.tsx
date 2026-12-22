@@ -28,7 +28,7 @@ export function Vitals({
   const barX = x0 + iconS + gap;
 
   const hasHealth = typeof health === "number" && typeof maxHealth === "number" && maxHealth > 0;
-  const hRatio = hasHealth ? Math.max(0, Math.min(1, health! / maxHealth!)) : 0;
+  const hRatio = hasHealth ? Math.max(0, Math.min(1, health / maxHealth)) : 0;
   const hColor = hRatio > 0.6 ? "var(--primary)" : hRatio > 0.3 ? "var(--status-warning)" : "var(--destructive)";
 
   const hasArmor = (typeof armor === "number" && armor > 0) || !!chestplate;

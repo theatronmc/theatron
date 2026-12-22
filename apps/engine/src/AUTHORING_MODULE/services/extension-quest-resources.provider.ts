@@ -22,7 +22,7 @@ export class ExtensionQuestResourcesProvider implements OnModuleInit, OnModuleDe
       this.graphs.captureBook(serverId, (rows) => {
         const books = rows.filter((row) => row.kind === CONTENT_KIND.FLOW_BOOK && row.key === "server:flow-book");
         if (books.length !== 1) return [];
-        const book = books[0]!.body as unknown as FlowBookBody;
+        const book = books[0].body as unknown as FlowBookBody;
         const members = new Set(book.pages.map((page) => page.id));
         const found = new Map<string, string>();
         const duplicates = new Set<string>();

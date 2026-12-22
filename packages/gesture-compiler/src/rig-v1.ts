@@ -302,7 +302,7 @@ function compileModel(
   const compiledBones: RigV1Bone[] = [];
 
   for (let index = 0; index < BONES.length; index += 1) {
-    const contract = BONES[index]!;
+    const contract = BONES[index];
     const group = groups.get(contract.id);
     if (!group) {
       diagnostics.push(
@@ -365,7 +365,7 @@ function compileModel(
         ),
       );
     const bounds = boundsFor(contract, boneCubes, sourcePath, diagnostics);
-    const parent = contract.parent === null ? null : BONES[indexById.get(contract.parent)!]!;
+    const parent = contract.parent === null ? null : BONES[indexById.get(contract.parent)!];
     compiledBones.push({
       index,
       id: contract.id,
@@ -603,7 +603,7 @@ function boundsFor(
       );
     const from = vec3(cube.from);
     const to = vec3(cube.to);
-    if (from === null || to === null || from.some((value, axis) => value > to[axis]!)) {
+    if (from === null || to === null || from.some((value, axis) => value > to[axis])) {
       diagnostics.push(
         diagnostic(
           "geometry_bounds_invalid",
@@ -615,8 +615,8 @@ function boundsFor(
       );
       continue;
     }
-    min = min.map((value, axis) => Math.min(value, from[axis]!)) as Vec3;
-    max = max.map((value, axis) => Math.max(value, to[axis]!)) as Vec3;
+    min = min.map((value, axis) => Math.min(value, from[axis])) as Vec3;
+    max = max.map((value, axis) => Math.max(value, to[axis])) as Vec3;
   }
   if (!Number.isFinite(min[0])) return { min: [0, 0, 0], max: [0, 0, 0] };
   return {
@@ -646,7 +646,7 @@ export function decodeRigV1(bytes: Uint8Array): RigV1 {
     if (
       !isRecord(bone) ||
       bone.index !== index ||
-      bone.id !== BONES[index]!.id ||
+      bone.id !== BONES[index].id ||
       !Number.isInteger(bone.parentIndex) ||
       !isRecord(bone.bind) ||
       vec3(bone.bind.translation) === null ||

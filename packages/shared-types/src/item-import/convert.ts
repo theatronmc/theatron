@@ -112,7 +112,7 @@ export function convertExternalItemFile(
       dialect,
       items: items.map((item) => ({ sourceId: item.sourceId, name: displayNameOf(item.fields) ?? item.sourceId })),
     };
-  return { kind: "item", item: convertExternalItem(items[0]!, { ...options, dialect }) };
+  return { kind: "item", item: convertExternalItem(items[0], { ...options, dialect }) };
 }
 
 export class ExternalItemNotFound extends Error {
@@ -191,7 +191,7 @@ class Report {
   /** Withdraws what a section claimed to map once the section as a whole is refused; its dropped and refused lines stay. */
   retract(prefix: string) {
     for (let index = this.lines.length - 1; index >= 0; index -= 1) {
-      const line = this.lines[index]!;
+      const line = this.lines[index];
       if (
         (line.key === prefix || line.key.startsWith(`${prefix}.`)) &&
         (line.status === "mapped" || line.status === "approximated")
@@ -529,12 +529,12 @@ function convertPack(
     const dropped = variants.splice(ITEM_VARIANT_LIMIT);
     const droppedModels = new Set(dropped.map((variant) => variant.model));
     for (let index = assets.length - 1; index >= 0; index -= 1) {
-      const asset = assets[index]!;
+      const asset = assets[index];
       if (droppedModels.has(asset.id) || (asset.forModel !== undefined && droppedModels.has(asset.forModel)))
         assets.splice(index, 1);
     }
     for (let index = plan.length - 1; index >= 0; index -= 1) {
-      const entry = plan[index]!;
+      const entry = plan[index];
       if (
         (entry.forModel !== undefined && droppedModels.has(entry.forModel)) ||
         (entry.role === "model" && !assets.some((asset) => asset.kind === "model" && asset.sha256 === entry.hash))
@@ -589,7 +589,7 @@ function convertOpenModel(
       ? ["no-storage", "Open model without furniture storage (Mechanics.furniture.storage): ignored."]
       : null;
   if (skip) {
-    for (const entry of entries) report.dropped(entry.key, skip[0]!, skip[1]!);
+    for (const entry of entries) report.dropped(entry.key, skip[0], skip[1]);
     return;
   }
   if (variants.length) {
@@ -601,13 +601,12 @@ function convertOpenModel(
   for (const extra of rest)
     report.dropped(extra.key, "one-model", "The open storage shows a single model: the first one.");
   const bindingId = itemVariantBindingId({ state: FURNITURE_STORAGE_OPEN_VARIANT });
-  const json =
-    entry!.role === "texture" ? { parent: "minecraft:item/generated", textures: { layer0: entry!.ref } } : {};
+  const json = entry.role === "texture" ? { parent: "minecraft:item/generated", textures: { layer0: entry.ref } } : {};
   if (
     !bindModel(
-      entry!.key,
+      entry.key,
       bindingId,
-      entry!.role === "model" ? entry!.ref : null,
+      entry.role === "model" ? entry.ref : null,
       json,
       bindingId,
       assets,
@@ -620,9 +619,9 @@ function convertOpenModel(
   )
     return;
   variants.push({ state: FURNITURE_STORAGE_OPEN_VARIANT, model: bindingId });
-  const line = report.lines.find((candidate) => candidate.key === entry!.key && candidate.status === "mapped");
+  const line = report.lines.find((candidate) => candidate.key === entry.key && candidate.status === "mapped");
   if (line)
-    line.detail = `${entry!.ref}: the lid opens while the storage is in use and closes again when the last player closes it.`;
+    line.detail = `${entry.ref}: the lid opens while the storage is in use and closes again when the last player closes it.`;
 }
 
 function variantEntries(
@@ -1054,7 +1053,7 @@ function durationSeconds(raw: unknown): number | undefined {
   const match = typeof raw === "string" ? /^\s*(\d+(?:\.\d+)?)\s*([tsm]?)\s*$/i.exec(raw) : null;
   if (!match) return undefined;
   const amount = Number(match[1]);
-  const unit = match[2]!.toLowerCase();
+  const unit = match[2].toLowerCase();
   return unit === "t" ? amount / 20 : unit === "m" ? amount * 60 : amount;
 }
 
@@ -1304,7 +1303,7 @@ function convertMechanics(
   const num = (value: unknown, fallback: number) =>
     typeof value === "number" && Number.isFinite(value) ? value : fallback;
   const seconds = (config: Record<string, unknown>, ...keys: string[]) => {
-    for (const key of keys) if (typeof config[key] === "number") return config[key] as number;
+    for (const key of keys) if (typeof config[key] === "number") return config[key];
     return 0;
   };
   for (const [name, raw] of Object.entries(mechanics)) {
@@ -1666,7 +1665,7 @@ function convertMechanics(
     for (let index = bindings.length - 1; index >= 0; index -= 1)
       if (itemBindingPlacedRoot(bindings[index]) !== undefined) bindings.splice(index, 1);
     report.retract("Mechanics.furniture");
-    report.refused("Mechanics.furniture", "furniture-stateful", `Furniture removed: ${coexistence[0]!.message}`);
+    report.refused("Mechanics.furniture", "furniture-stateful", `Furniture removed: ${coexistence[0].message}`);
   }
   if (bindings.length) document.interactions = bindings;
   else delete document.interactions;
@@ -1741,8 +1740,8 @@ function convertActions(
       report.refused(actionKey, "unknown-action", `Unrecognized action: ${line.slice(0, 80)}`);
       return;
     }
-    const type = match[1]!.toLowerCase();
-    const text = match[2]!;
+    const type = match[1].toLowerCase();
+    const text = match[2];
     if (type === "message") {
       builder.action("theatron:player.message", { message: hasLegacyCodes(text) ? legacyToMiniMessage(text) : text });
       report.mapped(actionKey, "theatron:player.message.");

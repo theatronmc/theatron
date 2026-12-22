@@ -5,7 +5,6 @@ import { UserService } from "../services/user.service.ts";
 import type { Principal } from "../types/auth.types.ts";
 
 declare global {
-  // eslint-disable-next-line @typescript-eslint/no-namespace
   namespace Express {
     interface Request {
       principal?: Principal;

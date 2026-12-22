@@ -49,7 +49,7 @@ function LinkCell({ link }: { link: ServerLinkRow | undefined }) {
       <TooltipTrigger asChild>
         <span className="inline-flex items-center gap-3">
           <LinkStatus status={link.status} label={statusLabel(link.status)} />
-          {link.onlinePlayers != null && (
+          {link.onlinePlayers !== null && link.onlinePlayers !== undefined && (
             <span className="text-muted-foreground inline-flex items-center gap-1 font-mono text-xs tabular-nums">
               <Users className="size-3" aria-hidden />
               {link.onlinePlayers}
@@ -137,7 +137,7 @@ function ServerRowIdentity({
   authoring: boolean;
   t: ColumnsT;
 }) {
-  const type = server.type as ServerType;
+  const type = server.type;
   const inactive = !(server.active ?? true);
   const identity = (
     <span className="flex min-w-0 items-center gap-3">
@@ -254,7 +254,7 @@ function buildServerMobileCard(
                   <span className="inline-flex items-center gap-2 text-sm">
                     <LinkStatusDot status={link.status} />
                     {statusLabel(link.status)}
-                    {link.onlinePlayers != null && (
+                    {link.onlinePlayers !== null && link.onlinePlayers !== undefined && (
                       <span className="text-muted-foreground inline-flex items-center gap-1 font-mono text-xs tabular-nums">
                         <Users className="size-3" aria-hidden />
                         {link.onlinePlayers}

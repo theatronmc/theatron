@@ -3,11 +3,7 @@ import { Plus, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { FlowSelect } from "@/features/studio-flow/components/flow/flow-select";
-import type {
-  StoryVariableBody,
-  StoryValueScope,
-  StoryValueType,
-} from "@/features/studio-flow/components/story/story-authoring-model";
+import type { StoryVariableBody, StoryValueType } from "@/features/studio-flow/components/story/story-authoring-model";
 import { defaultStoryVariableBody } from "@/features/studio-flow/components/story/story-authoring-model";
 import { ExternalVariableForm } from "@/features/studio-flow/components/flow/external-variable-form";
 import {
@@ -56,14 +52,14 @@ export function VariableForm({
         onCancel={onCancel}
       />
     );
-  const type = draft.body.type as StoryValueType;
-  const scope = draft.body.scope as StoryValueScope;
+  const type = draft.body.type;
+  const scope = draft.body.scope;
   const constraints = variableConstraints(draft.body);
   const errors = validateVariableDraft(draft, t);
   const updateBody = (key: string, value: unknown) =>
     onChange({
       ...draft,
-      body: { ...draft.body, [key]: value } as StoryVariableBody,
+      body: { ...draft.body, [key]: value },
     });
   const updateConstraint = (key: string, value: unknown) => updateBody("constraints", { ...constraints, [key]: value });
   const enumValues = Array.isArray(constraints.values)

@@ -121,5 +121,5 @@ export function validateNpcPlacementBody(body: unknown): Record<string, unknown>
       })),
     });
   }
-  return result.data as Record<string, unknown>;
+  return result.data;
 }

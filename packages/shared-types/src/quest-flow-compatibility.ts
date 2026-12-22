@@ -90,7 +90,7 @@ export function classifyFlowQuests(pages: readonly SemanticFlowPage[]): QuestCom
       const completion = incoming(quest.id, "completedWhen");
       if (!objectives.length) conditionPort(quest.id, "completedWhen");
       else if (completion.length) {
-        const group = completion.length === 1 ? byId.get(completion[0]!.edge.source)?.node : undefined;
+        const group = completion.length === 1 ? byId.get(completion[0].edge.source)?.node : undefined;
         if (!group || group.nodeType !== "condition.all")
           issue(quest.id, "The completion is not the guided conjunction of the Objectives.");
         else {

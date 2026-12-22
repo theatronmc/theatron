@@ -47,14 +47,14 @@ function modifiers(value: ItemBaseAttack) {
   return [
     {
       key: DAMAGE,
-      attribute: attributes[0]!,
+      attribute: attributes[0],
       amount: value.damageHearts * 2 - 1,
       operation: "add-value",
       slot: "main-hand",
     },
     {
       key: SPEED,
-      attribute: attributes[1]!,
+      attribute: attributes[1],
       amount: Math.round((value.attackSpeed - 4) * 10) / 10,
       operation: "add-value",
       slot: "main-hand",

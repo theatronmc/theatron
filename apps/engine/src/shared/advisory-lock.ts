@@ -47,9 +47,10 @@ export async function xactLock(manager: EntityManager, key: string): Promise<voi
  * `withTryAdvisoryLock`.
  */
 export async function tryXactLock(manager: EntityManager, key: number): Promise<boolean> {
-  const [{ locked }] = (await manager.query("SELECT pg_try_advisory_xact_lock($1) AS locked", [key])) as Array<{
-    locked: boolean;
-  }>;
+  const [{ locked }] = await manager.query<Array<{ locked: boolean }>>(
+    "SELECT pg_try_advisory_xact_lock($1) AS locked",
+    [key],
+  );
   return locked;
 }
 

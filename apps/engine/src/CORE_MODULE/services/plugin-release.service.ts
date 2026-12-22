@@ -163,7 +163,7 @@ export class PluginReleaseService {
       version: row.version,
       channel: row.channel,
       minecraftVersions: row.targets
-        .filter((target) => target.withdrawnAt == null)
+        .filter((target) => target.withdrawnAt === null || target.withdrawnAt === undefined)
         .map((target) => target.minecraftVersion),
     } satisfies PluginReleasePublishedEvent);
   }
@@ -702,7 +702,9 @@ export class PluginReleaseService {
       );
     }
 
-    const withdrawn = existing.targets.filter((target) => target.withdrawnAt != null);
+    const withdrawn = existing.targets.filter(
+      (target) => target.withdrawnAt !== null && target.withdrawnAt !== undefined,
+    );
     let reactivated = 0;
     if (withdrawn.length > 0) {
       reactivated = await this.releases.reactivateTargets(existing.id);
@@ -802,7 +804,7 @@ export class PluginReleaseService {
           requiredJavaVersion: target.requiredJavaVersion,
           certificationKind: target.certificationKind,
           certifiedAt: target.certifiedAt?.toISOString() ?? null,
-          withdrawn: target.withdrawnAt != null,
+          withdrawn: target.withdrawnAt !== null && target.withdrawnAt !== undefined,
         })),
       changelog: row.changelog ?? null,
       featured: row.featured,

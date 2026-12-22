@@ -1,5 +1,6 @@
 import { type NpcPosition } from "@apeyron-engineering/shared-types";
-import { readNpcPoint, liveNpcHeadSource, useResolvedNpcHead } from "@/features/authoring-kernel/public";
+import type { readNpcPoint } from "@/features/authoring-kernel/public";
+import { liveNpcHeadSource, useResolvedNpcHead } from "@/features/authoring-kernel/public";
 import { liveNpcKey } from "@/features/studio-world/components/world-map/map-legend/legend-model";
 import { SelectionRing } from "@/features/studio-world/components/world-map/editor/markers/selection-ring";
 import { HeadFace } from "@/features/studio-world/components/world-map/editor/markers/head-face";
@@ -40,7 +41,7 @@ export function NpcLiveMarker({
         interactive
           ? (e) => {
               e.stopPropagation();
-              onOpen!(liveNpcKey(npc));
+              onOpen(liveNpcKey(npc));
             }
           : undefined
       }

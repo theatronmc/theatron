@@ -125,7 +125,7 @@ export function parseGltfContainer(input: unknown): { gltf: Gltf; bin?: Uint8Arr
     return parseGltfContainer(new TextDecoder().decode(bytes));
   }
   if (typeof input === "string") return { gltf: JSON.parse(input) as Gltf };
-  if (input && typeof input === "object") return { gltf: input as Gltf };
+  if (input && typeof input === "object") return { gltf: input };
   throw new GltfItemModelError("Unreadable glTF input.");
 }
 
@@ -158,7 +158,7 @@ function readAccessor(
   const size = COMPONENT_BYTES[accessor.componentType];
   if (!width || !size) throw new GltfItemModelError(`Accessor format not supported (${index}).`);
   if (accessor.bufferView === undefined) return Array.from({ length: accessor.count }, () => new Array(width).fill(0));
-  const bufferView = gltf.bufferViews![accessor.bufferView]!;
+  const bufferView = gltf.bufferViews![accessor.bufferView];
   const bytes = bufferBytes(gltf, bufferView.buffer, bin, resources);
   const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
   const stride = bufferView.byteStride ?? width * size;
@@ -191,7 +191,7 @@ const IDENTITY4: Mat4 = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1];
 function multiply4(a: Mat4, b: Mat4): Mat4 {
   const out = new Array(16).fill(0);
   for (let c = 0; c < 4; c++)
-    for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) out[c * 4 + r] += a[k * 4 + r]! * b[c * 4 + k]!;
+    for (let r = 0; r < 4; r++) for (let k = 0; k < 4; k++) out[c * 4 + r] += a[k * 4 + r] * b[c * 4 + k];
   return out;
 }
 function nodeMatrix(node: GltfNode): Mat4 {
@@ -219,17 +219,15 @@ function nodeMatrix(node: GltfNode): Mat4 {
   ];
 }
 const apply4 = (m: Mat4, [x, y, z]: number[]): Vec3 => [
-  m[0]! * x! + m[4]! * y! + m[8]! * z! + m[12]!,
-  m[1]! * x! + m[5]! * y! + m[9]! * z! + m[13]!,
-  m[2]! * x! + m[6]! * y! + m[10]! * z! + m[14]!,
+  m[0] * x + m[4] * y + m[8] * z + m[12],
+  m[1] * x + m[5] * y + m[9] * z + m[13],
+  m[2] * x + m[6] * y + m[10] * z + m[14],
 ];
 const det3of4 = (m: Mat4) =>
-  m[0]! * (m[5]! * m[10]! - m[9]! * m[6]!) -
-  m[4]! * (m[1]! * m[10]! - m[9]! * m[2]!) +
-  m[8]! * (m[1]! * m[6]! - m[5]! * m[2]!);
+  m[0] * (m[5] * m[10] - m[9] * m[6]) - m[4] * (m[1] * m[10] - m[9] * m[2]) + m[8] * (m[1] * m[6] - m[5] * m[2]);
 
 const mul3 = (a: Mat3, b: Mat3): Mat3 =>
-  a.map((row) => [0, 1, 2].map((j) => row[0] * b[0][j]! + row[1] * b[1][j]! + row[2] * b[2][j]!)) as Mat3;
+  a.map((row) => [0, 1, 2].map((j) => row[0] * b[0][j] + row[1] * b[1][j] + row[2] * b[2][j])) as Mat3;
 const apply3 = (m: Mat3, v: Vec3): Vec3 => m.map((row) => row[0] * v[0] + row[1] * v[1] + row[2] * v[2]) as Vec3;
 const sub = (a: Vec3, b: Vec3): Vec3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const add = (a: Vec3, b: Vec3): Vec3 => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
@@ -272,14 +270,14 @@ const ELEMENT_ROTATIONS: Array<{ axis: 0 | 1 | 2; angle: number } | null> = [
 /** ±45° boxes also fit ∓45°; try the rotation closest to the node's own first so faces keep their names. */
 function rotationCandidates(world: Mat4) {
   const columns = [0, 1, 2].map((c) => {
-    const v = [world[c * 4]!, world[c * 4 + 1]!, world[c * 4 + 2]!];
+    const v = [world[c * 4], world[c * 4 + 1], world[c * 4 + 2]];
     const length = Math.hypot(...v) || 1;
     return v.map((x) => x / length);
   });
   const distance = (candidate: (typeof ELEMENT_ROTATIONS)[number]) => {
     const q = candidate ? axisRotation(candidate.axis, candidate.angle) : axisRotation(0, 0);
     let sum = 0;
-    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) sum += (q[r]![c]! - columns[c]![r]!) ** 2;
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) sum += (q[r][c] - columns[c][r]) ** 2;
     return sum;
   };
   return [...ELEMENT_ROTATIONS].sort((a, b) => distance(a) - distance(b));
@@ -292,13 +290,13 @@ function orientMatrix(orient: string | undefined): Mat4 {
     const match = /^([+-]?)([xyz])$/.exec(p);
     if (!match) return null;
     const row = [0, 0, 0];
-    row["xyz".indexOf(match[2]!)] = match[1] === "-" ? -1 : 1;
+    row["xyz".indexOf(match[2])] = match[1] === "-" ? -1 : 1;
     return row;
   });
   if (rows.length !== 3 || rows.some((r) => !r) || new Set(parts.map((p) => p.replace(/^[+-]/, ""))).size !== 3)
     throw new GltfItemModelError(`Invalid orient "${orient}": use three signed axes, e.g. "-z,-y,-x".`);
   const [a, b, c] = rows as number[][];
-  return [a![0]!, b![0]!, c![0]!, 0, a![1]!, b![1]!, c![1]!, 0, a![2]!, b![2]!, c![2]!, 0, 0, 0, 0, 1];
+  return [a[0], b[0], c[0], 0, a[1], b[1], c[1], 0, a[2], b[2], c[2], 0, 0, 0, 0, 1];
 }
 
 // ---- faces --------------------------------------------------------------------------------------
@@ -332,7 +330,7 @@ function solveFaceUv(
   corners: Array<[number, number]>,
 ): { uv: [number, number, number, number]; rotation: number } | null {
   for (let r = 0; r < 4; r++) {
-    const f = (j: number) => corners[(j - r + 4) % 4]!;
+    const f = (j: number) => corners[(j - r + 4) % 4];
     const same = (a: number, b: number) => Math.abs(a - b) < EPS;
     if (same(f(0)[0], f(1)[0]) && same(f(2)[0], f(3)[0]) && same(f(0)[1], f(3)[1]) && same(f(1)[1], f(2)[1]))
       return {
@@ -417,14 +415,14 @@ export function convertGltfToItemModel(input: unknown, options: GltfItemModelOpt
       const material = imageKeyFor(primitive.material, label);
       if (!material) {
         worldPoints.push(
-          ...readAccessor(gltf, primitive.attributes.POSITION!, bin, resources).map(
+          ...readAccessor(gltf, primitive.attributes.POSITION, bin, resources).map(
             (p) => apply4(world, p).map((c) => c * pixelsPerUnit + 8) as Vec3,
           ),
         );
         hiddenFaces += Math.floor(
           (primitive.indices === undefined
-            ? gltf.accessors![primitive.attributes.POSITION!]!.count
-            : gltf.accessors![primitive.indices]!.count) / 6,
+            ? gltf.accessors![primitive.attributes.POSITION].count
+            : gltf.accessors![primitive.indices].count) / 6,
         );
         continue;
       }
@@ -436,19 +434,17 @@ export function convertGltfToItemModel(input: unknown, options: GltfItemModelOpt
       const positions = readAccessor(gltf, primitive.attributes.POSITION, bin, resources).map(
         (p) => apply4(world, p).map((c) => c * pixelsPerUnit + 8) as Vec3,
       );
-      const uvs = readAccessor(gltf, uvAccessor, bin, resources).map(
-        ([u, v]) => [u! * 16, v! * 16] as [number, number],
-      );
+      const uvs = readAccessor(gltf, uvAccessor, bin, resources).map(([u, v]) => [u * 16, v * 16] as [number, number]);
       const indices =
         primitive.indices === undefined
           ? positions.map((_p, i) => i)
-          : readAccessor(gltf, primitive.indices, bin, resources).map(([i]) => i!);
+          : readAccessor(gltf, primitive.indices, bin, resources).map(([i]) => i);
       worldPoints.push(...positions);
       for (let t = 0; t + 2 < indices.length; t += 3) {
-        const ids = [indices[t]!, indices[t + 1]!, indices[t + 2]!];
+        const ids = [indices[t], indices[t + 1], indices[t + 2]];
         triangles.push({
-          points: ids.map((i) => positions[i]!) as Tri["points"],
-          uvs: ids.map((i) => uvs[i]!),
+          points: ids.map((i) => positions[i]) as Tri["points"],
+          uvs: ids.map((i) => uvs[i]),
           texture: key,
         });
       }
@@ -462,9 +458,9 @@ export function convertGltfToItemModel(input: unknown, options: GltfItemModelOpt
       const undo = candidate ? axisRotation(candidate.axis, -candidate.angle) : null;
       const local = (p: Vec3) => (undo ? add(apply3(undo, sub(p, center)), center) : p);
       const points = worldPoints.map(local);
-      const min = [0, 1, 2].map((a) => Math.min(...points.map((p) => p[a]!))) as Vec3;
-      const max = [0, 1, 2].map((a) => Math.max(...points.map((p) => p[a]!))) as Vec3;
-      const onBox = points.every((p) => p.every((c, a) => Math.abs(c - min[a]!) < EPS || Math.abs(c - max[a]!) < EPS));
+      const min = [0, 1, 2].map((a) => Math.min(...points.map((p) => p[a]))) as Vec3;
+      const max = [0, 1, 2].map((a) => Math.max(...points.map((p) => p[a]))) as Vec3;
+      const onBox = points.every((p) => p.every((c, a) => Math.abs(c - min[a]) < EPS || Math.abs(c - max[a]) < EPS));
       if (!onBox) continue;
 
       const corners = new Map<Direction, Map<string, { point: Vec3; uv: [number, number]; texture: string }>>();
@@ -481,9 +477,9 @@ export function convertGltfToItemModel(input: unknown, options: GltfItemModelOpt
         const bucket = corners.get(direction) ?? new Map();
         corners.set(direction, bucket);
         p.forEach((point, i) =>
-          bucket.set(`${point.map((c) => c.toFixed(3)).join(",")}|${tri.uvs[i]!.map((c) => c.toFixed(3)).join(",")}`, {
+          bucket.set(`${point.map((c) => c.toFixed(3)).join(",")}|${tri.uvs[i].map((c) => c.toFixed(3)).join(",")}`, {
             point,
-            uv: tri.uvs[i]!,
+            uv: tri.uvs[i],
             texture: tri.texture,
           }),
         );
@@ -499,9 +495,9 @@ export function convertGltfToItemModel(input: unknown, options: GltfItemModelOpt
         if (!bucket) continue;
         const face = FACES[direction];
         const entries = [...bucket.values()];
-        const onPlane = (plane: number) => entries.every((e) => Math.abs(e.point[face.axis]! - plane) <= EPS);
-        const outward = face.max ? max[face.axis]! : min[face.axis]!;
-        const opposite = face.max ? min[face.axis]! : max[face.axis]!;
+        const onPlane = (plane: number) => entries.every((e) => Math.abs(e.point[face.axis] - plane) <= EPS);
+        const outward = face.max ? max[face.axis] : min[face.axis];
+        const opposite = face.max ? min[face.axis] : max[face.axis];
         const inverted = !onPlane(outward) && onPlane(opposite);
         if (
           entries.length !== 4 ||
@@ -512,9 +508,9 @@ export function convertGltfToItemModel(input: unknown, options: GltfItemModelOpt
           break;
         }
         const along = ([axis, sign]: [number, 1 | -1], point: Vec3) => {
-          const size = max[axis]! - min[axis]!;
+          const size = max[axis] - min[axis];
           if (size < EPS) return null;
-          return Math.round(sign > 0 ? (point[axis]! - min[axis]!) / size : (max[axis]! - point[axis]!) / size);
+          return Math.round(sign > 0 ? (point[axis] - min[axis]) / size : (max[axis] - point[axis]) / size);
         };
         const ordered: Array<[number, number] | undefined> = new Array(4);
         for (const entry of entries) {
@@ -535,7 +531,7 @@ export function convertGltfToItemModel(input: unknown, options: GltfItemModelOpt
         }
         const converted = {
           uv: solved.uv,
-          texture: `#${entries[0]!.texture}`,
+          texture: `#${entries[0].texture}`,
           ...(solved.rotation ? { rotation: solved.rotation } : {}),
         };
         if (inverted) inward.push({ direction, plane: opposite, face: converted });
@@ -586,12 +582,12 @@ export function convertGltfToItemModel(input: unknown, options: GltfItemModelOpt
           if (primitive.attributes.POSITION === undefined) continue;
           for (const p of readAccessor(gltf, primitive.attributes.POSITION, bin, resources))
             apply4(world, p).forEach((c, a) => {
-              min[a] = Math.min(min[a]!, c);
-              max[a] = Math.max(max[a]!, c);
+              min[a] = Math.min(min[a], c);
+              max[a] = Math.max(max[a], c);
             });
         }
       });
-    if (Math.max(...max.map((m, a) => m - min[a]!)) > 4) {
+    if (Math.max(...max.map((m, a) => m - min[a])) > 4) {
       pixelsPerUnit = 1;
       warnings.push("glTF units read as pixels (model wider than 4 units).");
     }
@@ -652,7 +648,7 @@ function imageBytes(gltf: Gltf, index: number, bin: Uint8Array | undefined, reso
   if (!image) throw new GltfItemModelError(`Missing image ${index}.`);
   let bytes: Uint8Array;
   if (image.bufferView !== undefined) {
-    const view = gltf.bufferViews![image.bufferView]!;
+    const view = gltf.bufferViews![image.bufferView];
     const buffer = bufferBytes(gltf, view.buffer, bin, resources);
     bytes = buffer.slice(view.byteOffset ?? 0, (view.byteOffset ?? 0) + view.byteLength);
   } else if (image.uri?.startsWith("data:")) {
@@ -686,16 +682,16 @@ function boundsOf(elements: Element[], rendered = true) {
       });
   const raw = elements.flatMap((e) => [e.from, e.to, ...(e.rotation ? [e.rotation.origin] : [])]);
   const all = [...points, ...raw];
-  const min = [0, 1, 2].map((a) => Math.min(...all.map((p) => p[a]!))) as Vec3;
-  const max = [0, 1, 2].map((a) => Math.max(...all.map((p) => p[a]!))) as Vec3;
-  return { min, max, center: min.map((m, a) => (m + max[a]!) / 2) as Vec3 };
+  const min = [0, 1, 2].map((a) => Math.min(...all.map((p) => p[a]))) as Vec3;
+  const max = [0, 1, 2].map((a) => Math.max(...all.map((p) => p[a]))) as Vec3;
+  return { min, max, center: min.map((m, a) => (m + max[a]) / 2) as Vec3 };
 }
 
 /** Left-hand transforms are applied mirrored: x translation and y/z rotation negated. */
 const isLeft = (context: string) => context.endsWith("_lefthand");
 function effective(context: string, t: DisplayTransform) {
-  const r = (t.rotation ?? [0, 0, 0]) as Vec3;
-  const tr = (t.translation ?? [0, 0, 0]) as Vec3;
+  const r = t.rotation ?? [0, 0, 0];
+  const tr = t.translation ?? [0, 0, 0];
   return isLeft(context) ? { r: [r[0], -r[1], -r[2]] as Vec3, t: [-tr[0], tr[1], tr[2]] as Vec3 } : { r, t: tr };
 }
 
@@ -739,7 +735,7 @@ function handheldDisplay(
     const rotation = displayRotation(r);
     const measured = measureRotated ? corners.map((c) => apply3(rotation, c)) : hand ? tilted : corners;
     const extent = Math.max(
-      ...axes.map((a) => Math.max(...measured.map((o) => o[a]!)) - Math.min(...measured.map((o) => o[a]!))),
+      ...axes.map((a) => Math.max(...measured.map((o) => o[a])) - Math.min(...measured.map((o) => o[a]))),
     );
     const s = preset.scale * Math.min(1, target / Math.max(extent, EPS));
     const next = sub(t, apply3(rotation, sub(bounds.center, [8, 8, 8]).map((c) => c * s) as Vec3));
@@ -792,11 +788,11 @@ function handheldDisplay(
  */
 function fitIntoRange(elements: Element[], display: Record<string, DisplayTransform> | undefined, warnings: string[]) {
   const { min, max, center } = boundsOf(elements, false);
-  const span = Math.max(...max.map((m, a) => m - min[a]!));
+  const span = Math.max(...max.map((m, a) => m - min[a]));
   const k = span > RANGE.max - RANGE.min ? ((RANGE.max - RANGE.min) / span) * 0.999 : 1;
   const d = [0, 1, 2].map((a) => {
-    const lo = center[a]! + (min[a]! - center[a]!) * k;
-    const hi = center[a]! + (max[a]! - center[a]!) * k;
+    const lo = center[a] + (min[a] - center[a]) * k;
+    const hi = center[a] + (max[a] - center[a]) * k;
     return lo < RANGE.min ? RANGE.min - lo : hi > RANGE.max ? RANGE.max - hi : 0;
   }) as Vec3;
   if (k === 1 && d.every((c) => c === 0)) return display;
@@ -808,7 +804,7 @@ function fitIntoRange(elements: Element[], display: Record<string, DisplayTransf
     warnings.push(
       `Model outside the [-16, 32] range: moved by [${d.map(round).join(", ")}] px; the display compensates.`,
     );
-  const move = (p: Vec3) => add(center.map((c, a) => c + (p[a]! - c) * k) as Vec3, d).map(round) as Vec3;
+  const move = (p: Vec3) => add(center.map((c, a) => c + (p[a] - c) * k) as Vec3, d).map(round) as Vec3;
   for (const e of elements) {
     e.from = move(e.from);
     e.to = move(e.to);
@@ -820,12 +816,12 @@ function fitIntoRange(elements: Element[], display: Record<string, DisplayTransf
   }
   const out: Record<string, DisplayTransform> = {};
   for (const [context, transform] of Object.entries(display)) {
-    const s = (transform.scale ?? [1, 1, 1]) as Vec3;
+    const s = transform.scale ?? [1, 1, 1];
     const { r, t } = effective(context, transform);
     const rot = displayRotation(r);
     // T' = T + R·S·(c − 8) − R·(S/k)·(c + d − 8)
-    const before = apply3(rot, sub(center, [8, 8, 8]).map((c, a) => c * s[a]!) as Vec3);
-    const after = apply3(rot, sub(add(center, d), [8, 8, 8]).map((c, a) => (c * s[a]!) / k) as Vec3);
+    const before = apply3(rot, sub(center, [8, 8, 8]).map((c, a) => c * s[a]) as Vec3);
+    const after = apply3(rot, sub(add(center, d), [8, 8, 8]).map((c, a) => (c * s[a]) / k) as Vec3);
     const next = sub(add(t, before), after);
     const scale = s.map((c) => round(Math.max(-4, Math.min(4, c / k)))) as Vec3;
     const translation = (isLeft(context) ? [-next[0], next[1], next[2]] : next).map((c) =>
@@ -877,12 +873,12 @@ export function pngIsFullyTransparent(bytes: Uint8Array): boolean {
   const stride = width * channels;
   let previous = new Uint8Array(stride);
   for (let y = 0; y < height; y++) {
-    const filter = raw[y * (stride + 1)]!;
+    const filter = raw[y * (stride + 1)];
     const line = raw.slice(y * (stride + 1) + 1, (y + 1) * (stride + 1));
     for (let i = 0; i < stride; i++) {
-      const a = i >= channels ? line[i - channels]! : 0,
-        b = previous[i]!,
-        c = i >= channels ? previous[i - channels]! : 0;
+      const a = i >= channels ? line[i - channels] : 0,
+        b = previous[i],
+        c = i >= channels ? previous[i - channels] : 0;
       const p = a + b - c,
         pa = Math.abs(p - a),
         pb = Math.abs(p - b),
@@ -901,27 +897,27 @@ export function pngIsFullyTransparent(bytes: Uint8Array): boolean {
                     ? b
                     : c
                 : 0;
-      line[i] = (line[i]! + predictor) & 0xff;
+      line[i] = (line[i] + predictor) & 0xff;
     }
     for (let x = 0; x < width; x++) {
       const px = line.subarray(x * channels, (x + 1) * channels);
       const alpha =
         color === 6
-          ? px[3]!
+          ? px[3]
           : color === 4
-            ? px[1]!
+            ? px[1]
             : color === 3
-              ? trns && px[0]! < trns.length
-                ? trns[px[0]!]!
+              ? trns && px[0] < trns.length
+                ? trns[px[0]]
                 : 255
               : color === 0
-                ? trns && ((trns[0]! << 8) | trns[1]!) === px[0]!
+                ? trns && ((trns[0] << 8) | trns[1]) === px[0]
                   ? 0
                   : 255
                 : trns &&
-                    ((trns[0]! << 8) | trns[1]!) === px[0]! &&
-                    ((trns[2]! << 8) | trns[3]!) === px[1]! &&
-                    ((trns[4]! << 8) | trns[5]!) === px[2]!
+                    ((trns[0] << 8) | trns[1]) === px[0] &&
+                    ((trns[2] << 8) | trns[3]) === px[1] &&
+                    ((trns[4] << 8) | trns[5]) === px[2]
                   ? 0
                   : 255;
       if (alpha !== 0) return false;

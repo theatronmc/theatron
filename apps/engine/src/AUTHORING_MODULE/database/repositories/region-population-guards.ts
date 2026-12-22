@@ -249,5 +249,5 @@ export async function assertPopulationBindings(
     return [{ ...issue, path: `pages.${page.pageId}`, details: { pageId: page.pageId, ...binding } }];
   });
   if (issues.length)
-    throw new UnprocessableEntityException({ code: issues[0]!.code, message: issues[0]!.message, diagnostics: issues });
+    throw new UnprocessableEntityException({ code: issues[0].code, message: issues[0].message, diagnostics: issues });
 }

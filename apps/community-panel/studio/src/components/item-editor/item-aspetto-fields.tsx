@@ -33,7 +33,7 @@ export function TextureAssignmentWorkspace({
   const t = useTranslations("ItemTextures");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const safeIndex = Math.min(selectedIndex, assignments.length - 1);
-  const selected = assignments[safeIndex]!;
+  const selected = assignments[safeIndex];
   const previewUrl = usePreviewUrl(selected);
   const selectedState = selected.file ? t("modified") : selected.hash ? t("saved") : t("required");
 

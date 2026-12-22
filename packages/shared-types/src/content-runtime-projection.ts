@@ -577,7 +577,7 @@ function prepareItem(
   );
   if (issues.length > issueCount) return null;
 
-  const namespace = normalized.id.split(":", 1)[0]!;
+  const namespace = normalized.id.split(":", 1)[0];
   const dataComponents = normalizeComponents(normalized.dataComponents, normalized.id);
   // Content admits held-Item bindings only; a binding on a placed block or furniture is a subscribed graph with no admission.
   const admitted = admissionBindings(normalized.interactions);
@@ -974,7 +974,7 @@ function rejectMissingBlockDrops(items: PreparedItem[], issues: ResourcePackCont
   items.forEach((item, index) =>
     item.body.capabilities.forEach((capability, capabilityIndex) => {
       if (capability.id !== BLOCK_PROFILE_CAPABILITY) return;
-      for (const drop of blockProfileItemDrops(capability.config as Record<string, unknown>)) {
+      for (const drop of blockProfileItemDrops(capability.config)) {
         if (!keys.has(drop.item)) {
           issues.push(
             issue(
@@ -1376,8 +1376,8 @@ function normalizeRecipe(recipe: ContentDefinitionV2["recipes"][number], namespa
 function trimShapeBorders(shape: string[]): string[] {
   let firstRow = 0;
   let lastRow = shape.length - 1;
-  while (firstRow <= lastRow && shape[firstRow]!.trim().length === 0) firstRow += 1;
-  while (lastRow >= firstRow && shape[lastRow]!.trim().length === 0) lastRow -= 1;
+  while (firstRow <= lastRow && shape[firstRow].trim().length === 0) firstRow += 1;
+  while (lastRow >= firstRow && shape[lastRow].trim().length === 0) lastRow -= 1;
   const rows = shape.slice(firstRow, lastRow + 1);
   if (rows.length === 0) return shape;
   const width = Math.max(...rows.map((row) => row.length));

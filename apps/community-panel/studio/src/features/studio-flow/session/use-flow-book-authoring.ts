@@ -100,7 +100,7 @@ export function useFlowBookAuthoring(serverId: string, pageId?: string, stagedPa
                 ),
               ),
             );
-            return [snapshots[0]!, snapshots[1]!];
+            return [snapshots[0], snapshots[1]];
           },
           load: async (explicitPageId) => {
             if (!compositionId) throw new FlowBookSessionError("compositionNotFound", "Composition not found.");

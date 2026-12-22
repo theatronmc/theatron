@@ -19,8 +19,8 @@ export function CopyCommand({ command, label }: CopyCommandProps) {
     try {
       await navigator.clipboard.writeText(command);
       flashCopied();
-    } catch (err) {
-      console.error("Failed to copy:", err);
+    } catch {
+      // A refused clipboard write leaves the button without its "Copied" flash.
     }
   }
 

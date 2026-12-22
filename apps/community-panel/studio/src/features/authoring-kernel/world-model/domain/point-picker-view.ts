@@ -49,7 +49,15 @@ export function initialPickerCenter(candidates: ReadonlyArray<{ x?: unknown; z?:
   for (const candidate of candidates) {
     const x = Number(candidate?.x);
     const z = Number(candidate?.z);
-    if (candidate && candidate.x != null && candidate.z != null && Number.isFinite(x) && Number.isFinite(z))
+    if (
+      candidate &&
+      candidate.x !== null &&
+      candidate.x !== undefined &&
+      candidate.z !== null &&
+      candidate.z !== undefined &&
+      Number.isFinite(x) &&
+      Number.isFinite(z)
+    )
       return { x, z };
   }
   return { x: 0, z: 0 };

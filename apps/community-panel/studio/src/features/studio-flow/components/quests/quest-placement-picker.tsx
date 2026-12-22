@@ -258,10 +258,8 @@ function RemotePlacementCombobox({
         setOpen(nextOpen);
         if (!nextOpen) setSearch("");
       }}
-      renderItem={(item) => <PlacementPickerRow item={item as QuestPlacementItem} serverId={serverId} />}
-      renderSelectedItem={(item) => (
-        <PlacementPickerRow item={item as QuestPlacementItem} serverId={serverId} compact />
-      )}
+      renderItem={(item) => <PlacementPickerRow item={item} serverId={serverId} />}
+      renderSelectedItem={(item) => <PlacementPickerRow item={item} serverId={serverId} compact />}
       errorMessage={page.isError ? t("loadError") : undefined}
       onRetry={page.isError ? () => void page.refetch() : undefined}
     />

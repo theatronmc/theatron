@@ -29,8 +29,8 @@ export function ServerDeleteDialog({ open, onOpenChange, server }: Props) {
     try {
       await deleteServer.mutateAsync({ id: server.id, tenantId });
       toast.success(t("removed"));
-    } catch (error) {
-      console.error("Error while deleting:", error);
+    } catch {
+      // The global mutation handler already toasted the failure.
       return false;
     }
   }
@@ -40,8 +40,8 @@ export function ServerDeleteDialog({ open, onOpenChange, server }: Props) {
     try {
       await updateServer.mutateAsync({ id: server.id, input: { active: false }, tenantId });
       toast.success(t("deactivated"));
-    } catch (error) {
-      console.error("Error while deactivating:", error);
+    } catch {
+      // The global mutation handler already toasted the failure.
       return false;
     }
   }

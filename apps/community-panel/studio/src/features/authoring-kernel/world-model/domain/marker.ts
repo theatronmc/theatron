@@ -19,6 +19,7 @@ import {
 } from "./inhabitant";
 import { readNpcSkinSource, type NpcSkinSource } from "@apeyron-engineering/shared-types";
 import type { MapMarker } from "./model";
+import type { NamespacedKey, ContentPropertyValue } from "@apeyron-engineering/shared-types";
 
 export interface SpawnSettings {
   /** Facing in degrees. 0 is due south, the game's own convention. */
@@ -102,10 +103,7 @@ export interface NpcPointSettings {
   nameplate: Nameplate;
   /** An active patrol route takes precedence over random roaming. */
   patrol: PatrolRoute | null;
-  properties: Record<
-    import("@apeyron-engineering/shared-types").NamespacedKey,
-    import("@apeyron-engineering/shared-types").ContentPropertyValue
-  >;
+  properties: Record<NamespacedKey, ContentPropertyValue>;
 }
 
 export const DEFAULT_NPC_POINT: NpcPointSettings = {
@@ -131,10 +129,7 @@ export function readNpcPoint(raw: unknown): NpcPointSettings {
   const movement = NPC_MOVEMENTS.includes(s.movement as NpcMovement)
     ? (s.movement as NpcMovement)
     : DEFAULT_NPC_POINT.movement;
-  const speed =
-    s.speed === "slow" || s.speed === "fast" || s.speed === "normal"
-      ? (s.speed as NpcPointSettings["speed"])
-      : "normal";
+  const speed = s.speed === "slow" || s.speed === "fast" || s.speed === "normal" ? s.speed : "normal";
   return {
     name: typeof s.name === "string" && s.name ? s.name : null,
     skin: typeof s.skin === "string" && s.skin ? s.skin : null,

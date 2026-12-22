@@ -98,7 +98,7 @@ export function allocateNodeCommands(
           nodeType: type,
           field: reference.path,
         });
-      return configPathValue(target.config, identity.fields[0]!) as string;
+      return configPathValue(target.config, identity.fields[0]) as string;
     });
   const mapped = groups.map((commands) =>
     commands.map((original): PageNodeCommand => {

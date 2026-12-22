@@ -57,7 +57,7 @@ export function PlaceholderSuggestionInput({
       const start = suggestion.placeholder.indexOf(markers[0]);
       requestAnimationFrame(() => {
         inputRef.current?.focus();
-        inputRef.current?.setSelectionRange(start, start + markers[0]!.length);
+        inputRef.current?.setSelectionRange(start, start + markers[0].length);
       });
     }
   };

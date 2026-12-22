@@ -100,7 +100,7 @@ export function bedrockCoverage(
 export function mergeBedrockCoverage(coverages: readonly BedrockCoverage[]): BedrockCoverage {
   const merged = coverageOf(new Set(coverages.flatMap((coverage) => coverage.reasons)));
   const worst = Math.max(...[merged, ...coverages].map((coverage) => BEDROCK_COVERAGE_LEVELS.indexOf(coverage.level)));
-  return { level: BEDROCK_COVERAGE_LEVELS[worst]!, reasons: merged.reasons };
+  return { level: BEDROCK_COVERAGE_LEVELS[worst], reasons: merged.reasons };
 }
 
 const UNSUPPORTED_REASONS: ReadonlySet<string> = new Set([BEDROCK_COVERAGE_REASONS.furniture]);

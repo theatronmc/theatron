@@ -1,4 +1,5 @@
 import { canonicalJson } from "./runtime-snapshot";
+import type { ResourcePackExactTarget, RuntimeResourcePackProjection } from "./resource-pack-contract";
 
 export const DEPLOYMENT_ENVELOPE_FORMAT_VERSION = 2;
 export const DEPLOYMENT_ASSET_ENVELOPE_FORMAT_VERSION = 1;
@@ -37,9 +38,9 @@ interface DeploymentEnvelopeMetadataBase {
 export interface DeploymentEnvelopeMetadata extends DeploymentEnvelopeMetadataBase {
   formatVersion: typeof DEPLOYMENT_ENVELOPE_FORMAT_VERSION;
   type: "runtime-snapshot";
-  exactTarget: import("./resource-pack-contract").ResourcePackExactTarget;
+  exactTarget: ResourcePackExactTarget;
   presentationInputHash: string;
-  resourcePack: import("./resource-pack-contract").RuntimeResourcePackProjection;
+  resourcePack: RuntimeResourcePackProjection;
 }
 
 export interface DeploymentAssetEnvelopeMetadata {

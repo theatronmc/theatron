@@ -412,7 +412,7 @@ function projection(value: unknown, path: string, add: AddIssue, approvedOrigin:
     return;
   }
   if (value.type !== "manifest") return add(`${path}.type`, "enum", "Projection type is unsupported.");
-  const manifest = value as Record<string, unknown>;
+  const manifest = value;
   rejectUnknown(manifest, RESOURCE_PACK_MANIFEST_FIELDS, path, add);
   if (typeof manifest.uuid !== "string" || !UUID.test(manifest.uuid)) add(`${path}.uuid`, "format", "UUID is invalid.");
   resourcePackUri(manifest.uri, `${path}.uri`, add, approvedOrigin);
@@ -433,7 +433,7 @@ function projection(value: unknown, path: string, add: AddIssue, approvedOrigin:
   );
   if (Array.isArray(manifest.presentationKeys)) {
     const keys = manifest.presentationKeys.filter((entry): entry is string => typeof entry === "string");
-    if (new Set(keys).size !== keys.length || keys.some((entry, index) => index > 0 && keys[index - 1]! >= entry)) {
+    if (new Set(keys).size !== keys.length || keys.some((entry, index) => index > 0 && keys[index - 1] >= entry)) {
       add(`${path}.presentationKeys`, "canonical", "Presentation keys must be sorted and unique.");
     }
   }

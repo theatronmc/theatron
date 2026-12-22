@@ -8,7 +8,6 @@ import {
   type FlowPageBody,
   type FlowPageNode,
   type NpcOrientation,
-  type NpcPageBody,
 } from "@apeyron-engineering/shared-types";
 import Link from "@/components/navigation/guarded-link";
 import { Input } from "@/components/ui/input";
@@ -39,13 +38,13 @@ export function NpcNodePanel({
   const NpcPointMovementControls = useNpcPointMovementControls();
   const nameId = useId();
   const marker = useMemo(
-    () => npcPageMarker({ id: "", key: "", label: "", body: page as NpcPageBody }, null, node.id),
+    () => npcPageMarker({ id: "", key: "", label: "", body: page }, null, node.id),
     [page, node.id],
   );
   const npc = readNpcPoint(marker.npc);
   const [name, setName] = useState(marker.label);
   const save = (patch: Partial<MapMarker>) =>
-    onChange(withPageCharacter(page as NpcPageBody, { ...marker, ...patch }) as FlowPageBody);
+    onChange(withPageCharacter(page, { ...marker, ...patch }) as FlowPageBody);
 
   return (
     <div className="space-y-4">
@@ -108,7 +107,7 @@ export function PlacementNodePanel({
   const authored = node.config.orientation as { yaw?: number; pitch?: number } | undefined;
   const hasOrientation = authored !== undefined && (authored.yaw !== undefined || authored.pitch !== undefined);
   const orientation: NpcOrientation = { ...DEFAULT_NPC_ORIENTATION, ...(hasOrientation ? authored : {}) };
-  const subject = npcPlacementSubject(page as NpcPageBody, node.id);
+  const subject = npcPlacementSubject(page, node.id);
   const npc = useMemo(
     () =>
       npcPointSettings(
@@ -122,7 +121,12 @@ export function PlacementNodePanel({
     .map((entry) => (entry.config.position ?? {}) as Point)
     .filter(
       (point) =>
-        point.x != null && point.z != null && Number.isFinite(Number(point.x)) && Number.isFinite(Number(point.z)),
+        point.x !== null &&
+        point.x !== undefined &&
+        point.z !== null &&
+        point.z !== undefined &&
+        Number.isFinite(Number(point.x)) &&
+        Number.isFinite(Number(point.z)),
     )
     .map((point) => ({ x: Number(point.x), z: Number(point.z) }));
   const configure = (config: Record<string, unknown>) =>

@@ -13,6 +13,7 @@ import type {
   StoreStatus,
   StoreUnlinkResult,
 } from "@apeyron-engineering/store-contract";
+import type { WorkspaceScopeValue as WorkspaceScope } from "@/lib/workspace-scope";
 
 const { document, window } = parseHTML("<!doctype html><html><body></body></html>");
 /** This tab's session storage, which linkedom lacks. */
@@ -77,7 +78,7 @@ const sent: Record<string, unknown> = {};
 const realClient = { ...(await import("@/lib/api-client")) };
 const { ApiError } = await import("@/lib/api-transport");
 let stubbing = true;
-mock.module("@/lib/api-client", () => ({
+await mock.module("@/lib/api-client", () => ({
   ...realClient,
   useApi: () => (stubbing ? stubApi : realClient.useApi()),
 }));
@@ -97,8 +98,8 @@ let updateReply: StoreInstallResult | { status: number; code: string } | "hang" 
 let admin = true;
 let search = "";
 const replaced: string[] = [];
-mock.module("@/components/auth/authorization", () => ({ useAuthorization: () => ({ isWorkspaceAdmin: admin }) }));
-mock.module("next/navigation", () => ({
+await mock.module("@/components/auth/authorization", () => ({ useAuthorization: () => ({ isWorkspaceAdmin: admin }) }));
+await mock.module("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams(search),
   usePathname: () => "/workspace/store",
   useRouter: () => ({ replace: (to: string) => replaced.push(to) }),
@@ -169,7 +170,6 @@ const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query
 const { NextIntlClientProvider } = await import("next-intl");
 const { createRoot } = await import("react-dom/client");
 const { WorkspaceScopeContext } = await import("@/lib/workspace-scope");
-type WorkspaceScope = import("@/lib/workspace-scope").WorkspaceScopeValue;
 const { StoreBuy, StoreCheckoutReturn, StoreConnection, StoreScreen, useStoreHolding, useStoreNavItem } =
   await import("./public");
 // The shared dialogs' own copy too, which Disconnect's confirmation renders: the test supplies
@@ -227,7 +227,7 @@ const scope: WorkspaceScope = {
 async function mount(element: ReactNode, workspace = scope) {
   const host = document.createElement("div");
   document.body.append(host);
-  const root = createRoot(host as unknown as Element);
+  const root = createRoot(host);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   await act(async () =>
     root.render(

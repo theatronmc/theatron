@@ -60,7 +60,7 @@ await withCommunity(
       assert.equal(await page.getByRole("button", { name: "Allow access" }).count(), 0);
       console.log("Desktop sign-in, cancellation and callback rejection passed");
     } finally {
-      listener.stop(true);
+      await listener.stop(true);
       await browser.close();
     }
   },

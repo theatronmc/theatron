@@ -126,7 +126,7 @@ export function stubLinkStore() {
     const route = /^\/v1\/store\/entitlements\/([^/]+)\/versions\/([0-9]+)\/(manifest|files\/([0-9a-f]{64}))$/.exec(
       pathname,
     );
-    const sold = route && delivery.entitlements.find((entry) => entry.entitlement.id === decodeURIComponent(route[1]!));
+    const sold = route && delivery.entitlements.find((entry) => entry.entitlement.id === decodeURIComponent(route[1]));
     if (!route || !sold || delivery.foreign.has(sold.entitlement.id)) return refuse("ENTITLEMENT_NOT_FOUND", 404);
     if (sold.entitlement.state === "refunded" || sold.entitlement.withdrawalPending)
       return refuse("ENTITLEMENT_REFUNDED", 410);
@@ -281,7 +281,7 @@ export function stubLinkStore() {
     /** The provider confirms, or refuses, the newest session's payment; or its window closes. */
     settle: (state: StubSession["state"]) => {
       const [session] = [...sessions.values()].slice(-1);
-      session!.state = state;
+      session.state = state;
     },
     delivery,
     outage,

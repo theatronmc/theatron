@@ -80,11 +80,11 @@ export const AuthoringInspectorPanel = memo(function AuthoringInspectorPanel({
                 onClose={onClose}
                 marker={shown.marker}
                 onPatch={(patch) => {
-                  if ("label" in patch || "npc" in patch) onMarkNpcProfileDirty(shown.marker!.id);
-                  onPatchMarker(shown.marker!.id, patch);
+                  if ("label" in patch || "npc" in patch) onMarkNpcProfileDirty(shown.marker.id);
+                  onPatchMarker(shown.marker.id, patch);
                 }}
                 onDelete={() => {
-                  onClearNpcProfileDirty(shown.marker!.id);
+                  onClearNpcProfileDirty(shown.marker.id);
                   onDelete();
                 }}
                 npcSheetHref={
@@ -92,10 +92,10 @@ export const AuthoringInspectorPanel = memo(function AuthoringInspectorPanel({
                     ? npcSheetPath(serverId, selectedWorldKey ?? "world", shown.marker.npcPage)
                     : undefined
                 }
-                onOpenNpcPatrol={shown.marker.kind === "npc" ? () => onOpenNpcPatrol(shown.marker!.id) : undefined}
+                onOpenNpcPatrol={shown.marker.kind === "npc" ? () => onOpenNpcPatrol(shown.marker.id) : undefined}
                 onOpenFlow={
                   (shown.marker.kind === "poi" || shown.marker.kind === "spawn") && shown.marker.placementId
-                    ? () => void onOpenMarkerFlow(shown.marker!.id)
+                    ? () => void onOpenMarkerFlow(shown.marker.id)
                     : undefined
                 }
                 flowOpening={openingAuthoring?.type === "marker" && openingAuthoring.id === shown.marker.id}

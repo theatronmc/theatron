@@ -524,7 +524,7 @@ export function createFlowBookAuthoringSession(input: {
       const index = state.book.chapters.findIndex((entry) => entry.id === chapterId);
       if (index < 0) return false;
       const chapters = [...state.book.chapters];
-      chapters[index] = { ...chapters[index]!, label };
+      chapters[index] = { ...chapters[index], label };
       dirtyUnit = "book";
       set({
         book: { ...state.book, chapters },
@@ -536,9 +536,9 @@ export function createFlowBookAuthoringSession(input: {
     setChapterStyle(chapterId, style) {
       if (!canEditBook() || !state.book) return false;
       const index = state.book.chapters.findIndex((entry) => entry.id === chapterId);
-      if (index < 0 || state.book.chapters[index]!.reserved) return false;
+      if (index < 0 || state.book.chapters[index].reserved) return false;
       const chapters = withChapterColors(state.book.chapters);
-      chapters[index] = { ...chapters[index]!, ...style };
+      chapters[index] = { ...chapters[index], ...style };
       dirtyUnit = "book";
       set({ book: { ...state.book, chapters }, lifecycle: "dirty", dirty: true });
       return true;
@@ -549,7 +549,7 @@ export function createFlowBookAuthoringSession(input: {
       if (current < 0) return false;
       const chapters = [...state.book.chapters];
       const [chapter] = chapters.splice(current, 1);
-      chapters.splice(Math.max(0, Math.min(index, chapters.length)), 0, chapter!);
+      chapters.splice(Math.max(0, Math.min(index, chapters.length)), 0, chapter);
       dirtyUnit = "book";
       set({
         book: { ...state.book, chapters },
@@ -562,9 +562,9 @@ export function createFlowBookAuthoringSession(input: {
       if (!canEditBook() || !state.book || !label.trim()) return false;
       const index = state.book.pages.findIndex((entry) => entry.id === pageId);
       if (index < 0) return false;
-      if (state.book.pages[index]!.label === label) return true;
+      if (state.book.pages[index].label === label) return true;
       const pages = [...state.book.pages];
-      pages[index] = { ...pages[index]!, label };
+      pages[index] = { ...pages[index], label };
       if (state.snapshot?.book?.body.pages.find((entry) => entry.id === pageId)?.label === label)
         renamedPageIds.delete(pageId);
       else renamedPageIds.add(pageId);

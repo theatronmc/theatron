@@ -2,6 +2,8 @@ import type { StoryTextSegment } from "./story-text";
 import type { RuntimeResource } from "./runtime-snapshot";
 import { PLUGIN_EXACT_TARGET_NAMES, PLUGIN_EXACT_TARGETS } from "./plugin-targets";
 import { BEDROCK_TRANSLATED_COMPONENTS } from "./bedrock-coverage";
+import type { ItemInteractionBinding } from "./item-interactions";
+import type { ItemPresentationVariant } from "./item-presentation-variants";
 
 export const RESOURCE_PACK_CONTRACT_VERSION = 1 as const;
 /**
@@ -130,17 +132,14 @@ export interface RuntimeContentItemBody {
   /** Canonical authoring identity sealed by Engine; absent on older non-referenceable snapshots. */
   definitionSha256?: Sha256Hex;
   /** Graphs are separately compiled Extension resources; Content owns only admission policy. */
-  interactions?: Omit<
-    import("./item-interactions").ItemInteractionBinding,
-    "program" | "presetType" | "presetVersion"
-  >[];
+  interactions?: Omit<ItemInteractionBinding, "program" | "presetType" | "presetVersion">[];
   presentationInputHash: Sha256Hex;
   presentation: {
     key: NamespacedResourceKey;
     name: string;
     lore?: string[];
     /** Presentation Variants (ADR-0138): the compiler builds the carrier family's selector tree from them. */
-    variants?: import("./item-presentation-variants").ItemPresentationVariant[];
+    variants?: ItemPresentationVariant[];
   };
   carrier: { material: NamespacedResourceKey };
   dataComponents: Record<NamespacedResourceKey, RuntimeContentComponent>;
@@ -356,7 +355,9 @@ export async function resourcePackBuildIdentity(
 ): Promise<Sha256Hex> {
   const canonical = canonicalBuildIdentity(input);
   const subject =
-    options.maxArtifactBytes == null ? canonical : { build: canonical, maxArtifactBytes: options.maxArtifactBytes };
+    options.maxArtifactBytes === null || options.maxArtifactBytes === undefined
+      ? canonical
+      : { build: canonical, maxArtifactBytes: options.maxArtifactBytes };
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(subject)));
   return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }

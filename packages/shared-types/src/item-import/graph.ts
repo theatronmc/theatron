@@ -165,9 +165,9 @@ export function splitCommandPlaceholders(line: string): CommandSegment[] {
     const token = match[0].toLowerCase();
     const kind = NAME_PLACEHOLDERS.has(token) ? "name" : UUID_PLACEHOLDERS.has(token) ? "uuid" : null;
     if (!kind) continue;
-    if (match.index! > cursor) segments.push({ kind: "literal", text: line.slice(cursor, match.index) });
+    if (match.index > cursor) segments.push({ kind: "literal", text: line.slice(cursor, match.index) });
     segments.push({ kind });
-    cursor = match.index! + match[0].length;
+    cursor = match.index + match[0].length;
   }
   if (cursor < line.length || !segments.length) segments.push({ kind: "literal", text: line.slice(cursor) });
   return segments;

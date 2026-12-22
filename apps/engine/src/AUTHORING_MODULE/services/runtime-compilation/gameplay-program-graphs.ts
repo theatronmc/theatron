@@ -12,7 +12,8 @@ import {
 } from "@apeyron-engineering/shared-types";
 import type { ExtensionGraph } from "@apeyron-engineering/shared-types/extensions";
 import { compileGameplayAction } from "./gameplay-action-graphs.ts";
-import { GameplayGraphInputs, type GraphSource, type VariableTypes } from "./gameplay-graph-inputs.ts";
+import type { GameplayGraphInputs } from "./gameplay-graph-inputs.ts";
+import { type GraphSource, type VariableTypes } from "./gameplay-graph-inputs.ts";
 import { compileBranch, compileStoryBranch } from "./story-branch-graphs.ts";
 
 export interface GameplayProgramPolicies {

@@ -89,7 +89,7 @@ function questStoryTexts(body: {
   ] as const) {
     if (typeof record[field] === "string")
       texts.push({
-        text: record[field] as string,
+        text: record[field],
         surface: "quest-title",
         set: (template) => {
           record[target] = template;
@@ -259,7 +259,7 @@ export function validObjectiveConfig(nodeType: string, config: Record<string, un
     return false;
   if (generic) return true;
   for (const field of ["progressVariableKey", "completionVariableKey", "npcKey"])
-    if (config[field] !== undefined && (typeof config[field] !== "string" || !keyPattern.test(config[field] as string)))
+    if (config[field] !== undefined && (typeof config[field] !== "string" || !keyPattern.test(config[field])))
       return false;
   if (
     config.entityType !== undefined &&

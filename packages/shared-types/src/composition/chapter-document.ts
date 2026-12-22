@@ -318,7 +318,7 @@ export function installChapter(document: PortableChapterDocument, target: Chapte
   // `remapped` keeps the document's order, so each original node's copy sits at the same place.
   const copies = new Map(
     document.pages.flatMap((page, pageIndex) =>
-      page.nodes.map((node, nodeIndex) => [node.id, remapped[pageIndex]!.nodes[nodeIndex]!] as const),
+      page.nodes.map((node, nodeIndex) => [node.id, remapped[pageIndex].nodes[nodeIndex]] as const),
     ),
   );
   const pages = document.pages.map((page, index) => {
@@ -329,8 +329,8 @@ export function installChapter(document: PortableChapterDocument, target: Chapte
       body: {
         schemaVersion: 1 as const,
         pageId,
-        nodes: remapped[index]!.nodes,
-        edges: remapped[index]!.edges,
+        nodes: remapped[index].nodes,
+        edges: remapped[index].edges,
         viewport: { x: 0, y: 0, zoom: 1 },
       },
       ...(quest ? { authoringMetadata: { generatedName: true as const, questNodeId: quest.id } } : {}),
@@ -421,7 +421,7 @@ function progressVariableCopies(
       const key = generatedProgressKey(original);
       const variable = key ? byKey.get(key) : undefined;
       if (!key || !variable || renames.has(key)) return;
-      const copy = remapped[pageIndex]!.nodes[nodeIndex]!;
+      const copy = remapped[pageIndex].nodes[nodeIndex];
       const questNodeId = copy.config.questRef as string;
       const next = questProgressVariableKey(questNodeId, copy.id);
       renames.set(key, next);

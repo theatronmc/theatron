@@ -151,7 +151,7 @@ export function publicationBlockers(
   t: PublicationReviewT,
 ): PublicationBlocker[] {
   const blockers: PublicationBlocker[] = groupPublicationDiagnostics(data.diagnostics).map((group) => {
-    const diagnostic = group.diagnostics[0]!;
+    const diagnostic = group.diagnostics[0];
     const grouped = group.diagnostics.length > 1;
     const address = publicationDiagnosticAddress(diagnostic);
     return {

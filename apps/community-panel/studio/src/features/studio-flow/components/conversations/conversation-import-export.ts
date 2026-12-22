@@ -285,9 +285,7 @@ export function importConversationExport(
     ...imported,
     rootMessageId: nodeIdMap.get(imported.rootMessageId)!,
     nodes: imported.nodes.map((node): ConversationNode =>
-      node.kind === "action"
-        ? ({ ...node, id: nodeIdMap.get(node.id)! } as ConversationActionNode)
-        : { ...node, id: nodeIdMap.get(node.id)! },
+      node.kind === "action" ? { ...node, id: nodeIdMap.get(node.id)! } : { ...node, id: nodeIdMap.get(node.id)! },
     ),
     edges: imported.edges.map((edge) => ({
       ...(edge.targetPort ? { targetPort: edge.targetPort } : {}),

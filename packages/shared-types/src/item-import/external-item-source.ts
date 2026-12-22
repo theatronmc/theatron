@@ -69,7 +69,7 @@ export function externalItemsOf(parsed: unknown, dialect: ExternalItemDialect): 
   return (
     Object.keys(items)
       // A template-only entry (`injectable: true`, or nothing but a template body) is not an item.
-      .filter((id) => items[id]!.injectable !== true)
+      .filter((id) => items[id].injectable !== true)
       .map((id) => ({ dialect, sourceId: id, fields: merged.get(id)!.fields, inherited: merged.get(id)!.inherited }))
   );
 }

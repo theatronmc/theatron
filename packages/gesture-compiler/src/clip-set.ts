@@ -63,7 +63,7 @@ export function compileGestureBundles(archives: readonly Uint8Array[]): GestureS
   );
   if (bundles.some((bundle) => !bundle.compiled.ok)) return refused(diagnostics);
 
-  const rigSha256 = bundles[0]!.compiled.rigArtifact!.sha256;
+  const rigSha256 = bundles[0].compiled.rigArtifact!.sha256;
   const owners = new Map<string, number>();
   let total = 0;
   for (const bundle of bundles) {
@@ -99,13 +99,13 @@ export function compileGestureBundles(archives: readonly Uint8Array[]): GestureS
           new TextDecoder().decode(bundle.compiled.preflight.artifacts.provenance.bytes),
         ) as unknown,
       }))
-      .sort((a, b) => compare(a.clipIds[0]!, b.clipIds[0]!)),
+      .sort((a, b) => compare(a.clipIds[0], b.clipIds[0])),
   };
   const provenanceBytes = new TextEncoder().encode(`${JSON.stringify(provenance)}\n`);
   return {
     ok: true,
-    rig: bundles[0]!.compiled.rig,
-    rigArtifact: bundles[0]!.compiled.rigArtifact,
+    rig: bundles[0].compiled.rig,
+    rigArtifact: bundles[0].compiled.rigArtifact,
     clip,
     clipArtifact: encodeClipV1(clip),
     provenanceArtifact: {

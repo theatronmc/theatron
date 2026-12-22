@@ -41,7 +41,7 @@ export function NumberSubtle({ value, format = defaultFormat, fallback = "—", 
       value: next,
       text,
       change: animate
-        ? { prev: settled.text, dir: next! >= settled.value! ? 1 : -1, id: (settled.change?.id ?? 0) + 1 }
+        ? { prev: settled.text, dir: next >= settled.value! ? 1 : -1, id: (settled.change?.id ?? 0) + 1 }
         : null,
     };
     setSettled(state);
@@ -53,12 +53,12 @@ export function NumberSubtle({ value, format = defaultFormat, fallback = "—", 
   const prev = change?.prev ?? null;
   const sameLength = prev !== null && prev.length === text.length;
   const parts = [...text].map((ch, i) => {
-    if (!change || (sameLength && prev![i] === ch)) return ch;
+    if (!change || (sameLength && prev[i] === ch)) return ch;
     return (
       <span key={`${change.id}:${i}`} className="t-subtle-slot">
         {sameLength && (
           <span className="t-subtle-old" aria-hidden="true">
-            {prev![i]}
+            {prev[i]}
           </span>
         )}
         <span className="t-subtle-new">{ch}</span>

@@ -83,7 +83,7 @@ export function questFlowDeleteInput(selection: QuestFlowSelection): Composition
     }
   }
   const ownerPages = pages.filter((entry) => entry.nodes.some((candidate) => owned.has(candidate.id)));
-  if (ownerPages.length !== 1 || ownerPages[0]!.pageId !== pageId)
+  if (ownerPages.length !== 1 || ownerPages[0].pageId !== pageId)
     throw new QuestFlowSaveError(
       "spreadAcrossPages",
       "The Quest uses nodes spread across several Pages. Remove it from the Flow to keep the references intact.",
@@ -186,14 +186,14 @@ export function questFlowSaveInput(selection: QuestFlowSelection, body: FlowQues
       body: book,
     });
   const createdPage = createQuestFlowPage({ pageId, nodeId, questKey, body });
-  const edited = updateQuestFlowPages([createdPage], nodeId, projectFlowQuests([createdPage])[0]!.body);
+  const edited = updateQuestFlowPages([createdPage], nodeId, projectFlowQuests([createdPage])[0].body);
   input.createComponents.push({
     kind: "flow-page",
     key: `flow-page:${pageId}`,
     label,
     schemaVersion: 1,
     authoringMetadata: { questNodeId: nodeId, generatedName: true },
-    body: edited.pages[0]!,
+    body: edited.pages[0],
   });
   includeGeneratedVariables(input, projection, edited.generatedVariables);
   return input;

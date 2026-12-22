@@ -217,10 +217,11 @@ export class PageNodeCommandRepository extends TenantScopedRepository<NodeComman
       }
       const organizedBook = organizationResult.book;
       const createdChapterId = (id: string | null | undefined) =>
-        id == null ? null : organizationResult.resolveChapter(id);
+        id === null || id === undefined ? null : organizationResult.resolveChapter(id);
       for (const entry of creates)
         if (
-          entry.chapterId != null &&
+          entry.chapterId !== null &&
+          entry.chapterId !== undefined &&
           !organizedBook.chapters.some((chapter) => chapter.id === createdChapterId(entry.chapterId))
         )
           throw new NotFoundException("Chapter not found");
@@ -292,12 +293,12 @@ export class PageNodeCommandRepository extends TenantScopedRepository<NodeComman
       }
       const createdPages = creates.map((entry) => ({ temporaryId: entry.temporaryId, pageId: randomUUID() }));
       for (const [index, entry] of creates.entries()) {
-        const pageId = createdPages[index]!.pageId;
+        const pageId = createdPages[index].pageId;
         let next: BookPageBody;
         try {
           next = applyPageNodeCommands(
             { schemaVersion: 1, pageId, viewport: { x: 0, y: 0, zoom: 1 }, nodes: [], edges: [] },
-            allocation.groups[batches.length + index]!,
+            allocation.groups[batches.length + index],
           );
         } catch (error) {
           if (!(error instanceof NodeCommandError)) throw error;
@@ -329,8 +330,8 @@ export class PageNodeCommandRepository extends TenantScopedRepository<NodeComman
           ),
           ...createdPages.map((entry, index) => ({
             id: entry.pageId,
-            label: creates[index]!.label.trim(),
-            chapterId: createdChapterId(creates[index]!.chapterId),
+            label: creates[index].label.trim(),
+            chapterId: createdChapterId(creates[index].chapterId),
           })),
         ],
       };
@@ -388,7 +389,7 @@ export class PageNodeCommandRepository extends TenantScopedRepository<NodeComman
               changedRows: saved.changedRows,
               ...(allocation.identities.length ? { allocatedNodes: allocation.identities } : {}),
               ...(allocation.edges.length ? { allocatedEdges: allocation.edges } : {}),
-              ...revisions[0]!,
+              ...revisions[0],
             };
       await manager.insert(NodeCommandReceipt, {
         tenantId,

@@ -221,7 +221,7 @@ export const INTENT_CATALOG: Record<ControlIntentType, IntentTypeDef> = {
       if (!SERVER_GAME_MODES.includes(raw.mode as ServerGameMode)) {
         throw new BadRequestException(`params.mode must be one of: ${SERVER_GAME_MODES.join(", ")}.`);
       }
-      return { mode: raw.mode as ServerGameMode };
+      return { mode: raw.mode };
     },
     buildPayload: (intent): PlayerGamemode => ({
       intentId: intent.id,

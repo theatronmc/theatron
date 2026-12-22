@@ -390,8 +390,8 @@ function PageCanvas({
     const speaker =
       characters.length === 1
         ? String(
-            (characters[0]!.config.definition as { name?: unknown } | undefined)?.name ??
-              characters[0]!.config.label ??
+            (characters[0].config.definition as { name?: unknown } | undefined)?.name ??
+              characters[0].config.label ??
               "",
           )
         : "";
@@ -541,7 +541,7 @@ function PageCanvas({
         }}
         title={
           pendingRemoval?.dialogues.length === 1
-            ? t("alsoDeleteOne", { name: String(pendingRemoval.dialogues[0]!.config.label ?? t("dialogue")) })
+            ? t("alsoDeleteOne", { name: String(pendingRemoval.dialogues[0].config.label ?? t("dialogue")) })
             : t("alsoDeleteMany")
         }
         description={t("alsoDeleteDescription", { opener: kindLabel("action.conversation", "Open dialogue") })}
@@ -1145,7 +1145,7 @@ function PageCanvas({
               setPickerOpen(true);
             }}
             onSelectionChange={({ nodes: selectedNodes }) => {
-              const nextId = selectedNodes.length === 1 ? selectedNodes[0]!.id : "";
+              const nextId = selectedNodes.length === 1 ? selectedNodes[0].id : "";
               setSelectedId(nextId);
               if (!nextId || window.innerWidth < INSPECTOR_SHRINKS_CANVAS_MIN_WIDTH_PX) return;
               const target = page.nodes.find((node) => node.id === nextId);

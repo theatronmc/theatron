@@ -175,7 +175,7 @@ function parseStyledText(input: unknown, path: string): PermissionStyledText {
     return normalizePermissionStyledText({
       text: text(value.text, `${path}.text`, 512),
       paint: kind === "rainbow" ? { kind } : { kind, color: text(paintValue.color, `${path}.paint.color`, 7) },
-      ...(decorationsValue ? { decorations: decorationsValue as PermissionStyledText["decorations"] } : {}),
+      ...(decorationsValue ? { decorations: decorationsValue } : {}),
     });
   } catch (error) {
     fail(error instanceof Error ? error.message : `${path} is invalid.`);

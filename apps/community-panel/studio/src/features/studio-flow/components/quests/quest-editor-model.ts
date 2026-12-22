@@ -99,7 +99,7 @@ export function moveReward(quest: QuestDraft, index: number, offset: number): Qu
   const destination = index + offset;
   if (index < 0 || index >= rewards.length || destination < 0 || destination >= rewards.length) return quest;
   const [reward] = rewards.splice(index, 1);
-  rewards.splice(destination, 0, reward!);
+  rewards.splice(destination, 0, reward);
   return { ...quest, rewards };
 }
 

@@ -9,14 +9,12 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import type { StoreProductPage, StoreShelfQuery, StoreStatus } from "@apeyron-engineering/store-contract";
 import {
   STORE_FAILURES,
   storeShelfSearch,
   type ProductKind,
   type StoreFailure,
-  StoreProductPage,
-  StoreShelfQuery,
-  StoreStatus,
   type CheckoutSessionRequest,
   type CheckoutSessionResponse,
   type Order,

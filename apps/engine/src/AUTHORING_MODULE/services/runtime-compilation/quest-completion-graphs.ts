@@ -98,7 +98,7 @@ export function compileQuestCompletionGraph(
     const children = plan.edges
       .filter((edge) => edge.target === id && edge.targetPort === port)
       .map((edge) => predicate(edge.source, next));
-    if (node.nodeType === "condition.not" && children.length === 1) return { op: "not", condition: children[0]! };
+    if (node.nodeType === "condition.not" && children.length === 1) return { op: "not", condition: children[0] };
     if ((node.nodeType === "condition.all" || node.nodeType === "condition.any") && children.length)
       return { op: node.nodeType === "condition.all" ? "and" : "or", conditions: children };
     throw new Error("Incomplete Quest condition");

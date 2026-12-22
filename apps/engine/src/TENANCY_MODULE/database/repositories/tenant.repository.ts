@@ -54,13 +54,13 @@ export class TenantRepository extends Repository<Tenant> {
    * `PATCH /api/tenants/current/time-zone`), so nothing calls this today.
    */
   async changeTimeZoneAfterCooldown(id: string, timeZone: string, cooldownDays: number): Promise<boolean> {
-    const [, count] = (await this.query(
+    const [, count] = await this.query<[unknown[], number]>(
       `UPDATE "tenants" SET "time_zone" = $2, "time_zone_changed_at" = now(), "updated_at" = now()
        WHERE "id" = $1
          AND ("time_zone_changed_at" IS NULL OR "time_zone_changed_at" < now() - make_interval(days => $3))
        RETURNING "id"`,
       [id, timeZone, cooldownDays],
-    )) as [unknown[], number];
+    );
     return count > 0;
   }
 

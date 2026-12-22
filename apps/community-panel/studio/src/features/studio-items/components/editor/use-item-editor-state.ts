@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import { normalizeItemModel, replaceItemMechanicPresets } from "@apeyron-engineering/shared-types";
-import type { ItemNameStyle } from "@apeyron-engineering/shared-types";
+import { replaceItemMechanicPresets } from "@apeyron-engineering/shared-types";
+import type { ItemNameStyle, normalizeItemModel } from "@apeyron-engineering/shared-types";
 import { aspettoControlState } from "@/features/studio-items/components/official-copy-editor";
 import { draftBedrockCoverage, heldVariantModelHashes } from "@/components/item-display/bedrock-coverage";
 import { useAuthoringAssetJsons } from "@/features/authoring-kernel/public";

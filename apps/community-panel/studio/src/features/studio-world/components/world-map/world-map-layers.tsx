@@ -530,7 +530,7 @@ export const SelectionHandlesLayer = memo(function SelectionHandlesLayer({
     <WorldMapRenderBoundary name="selection-handles">
       <g aria-label={t("editVertices", { region: zone.label })}>
         {vertices.map((vertex, index) => {
-          const next = vertices[(index + 1) % vertices.length]!;
+          const next = vertices[(index + 1) % vertices.length];
           return (
             <circle
               key={`midpoint-${zone.id}-${index}`}

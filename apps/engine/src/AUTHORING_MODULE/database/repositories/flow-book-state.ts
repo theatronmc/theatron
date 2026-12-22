@@ -70,7 +70,7 @@ export async function assertFlowBookIntegrity(
       })
     : [];
   if (books.length === 0 && pages.length === 0) return null;
-  const referencedPageIds = books.length === 1 ? flowBookPageIds(books[0]!.body) : null;
+  const referencedPageIds = books.length === 1 ? flowBookPageIds(books[0].body) : null;
   const storedPageIds = pages.map(flowPageRowId);
   const consistent =
     referencedPageIds !== null &&
@@ -82,7 +82,7 @@ export async function assertFlowBookIntegrity(
     requireBookPageBody(kinds.projectStored(page.kind, page.schemaVersion, page.body).body),
   );
   const graph = inspectFlowBookGraph(
-    requireFlowBookBody(books[0]!.body),
+    requireFlowBookBody(books[0].body),
     bodies,
     validateFlowReferences ? storyResources : undefined,
   );
@@ -135,7 +135,7 @@ export async function assertFlowBookIntegrity(
           }))
       : []),
   ];
-  if (invalid.length) throw new UnprocessableEntityException({ message: invalid[0]!.message, diagnostics: invalid });
+  if (invalid.length) throw new UnprocessableEntityException({ message: invalid[0].message, diagnostics: invalid });
   return { pages, graph };
 }
 

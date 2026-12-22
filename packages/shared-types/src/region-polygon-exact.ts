@@ -25,9 +25,9 @@ export function integerPolygon(vertices: RegionPolygonVertex[]): Point[] | null 
 // No epsilon or rounded division determines a boundary result.
 function decimal(value: number): Fraction {
   const [mantissa, exponent = "0"] = value.toString().split("e");
-  const [whole, part = ""] = mantissa!.split(".");
+  const [whole, part = ""] = mantissa.split(".");
   const scale = part.length - Number(exponent);
-  const digits = BigInt(whole! + part);
+  const digits = BigInt(whole + part);
   return scale >= 0
     ? { numerator: digits, denominator: 10n ** BigInt(scale) }
     : { numerator: digits * 10n ** BigInt(-scale), denominator: 1n };
@@ -55,8 +55,8 @@ export function containsExactPoint(point: ExactPoint, polygon: Point[]): boolean
   let inside = false;
   const scale = point.denominator;
   for (let index = 0; index < polygon.length; index++) {
-    const a = polygon[index]!,
-      b = polygon[(index + 1) % polygon.length]!;
+    const a = polygon[index],
+      b = polygon[(index + 1) % polygon.length];
     const offset = { x: point.x - a.x * scale, z: point.z - a.z * scale };
     const side = cross(subtract(b, a), offset);
     if (side === 0n && between(point.x, a.x * scale, b.x * scale) && between(point.z, a.z * scale, b.z * scale))
@@ -88,8 +88,8 @@ export function boundaryParameters(start: Point, end: Point, polygon: Point[]): 
   const direction = subtract(end, start);
   if (direction.x === 0n && direction.z === 0n) return cuts;
   for (let index = 0; index < polygon.length; index++) {
-    const a = polygon[index]!,
-      b = polygon[(index + 1) % polygon.length]!;
+    const a = polygon[index],
+      b = polygon[(index + 1) % polygon.length];
     const boundary = subtract(b, a),
       offset = subtract(a, start);
     const determinant = cross(direction, boundary);
@@ -107,5 +107,5 @@ export function boundaryParameters(start: Point, end: Point, polygon: Point[]): 
     }
   }
   cuts.sort(compare);
-  return cuts.filter((value, index) => index === 0 || compare(value, cuts[index - 1]!) !== 0);
+  return cuts.filter((value, index) => index === 0 || compare(value, cuts[index - 1]) !== 0);
 }

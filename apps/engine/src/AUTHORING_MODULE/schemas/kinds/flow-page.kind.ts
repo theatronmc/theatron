@@ -55,7 +55,7 @@ const schema = z
   })
   .strict()
   .superRefine((page, context) => {
-    for (const issue of pageIssues(page as BookPageBody)) {
+    for (const issue of pageIssues(page)) {
       context.addIssue({
         code: "custom",
         path: issue.path.split("."),

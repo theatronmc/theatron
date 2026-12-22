@@ -96,7 +96,7 @@ export function buildPublicationFlowRuntimeSummary(
     if (!value || typeof value !== "object") {
       if (typeof value === "string") {
         const matches = value.matchAll(/\{variable:([^{}]+)\}/g);
-        for (const match of matches) story.add(match[1]!);
+        for (const match of matches) story.add(match[1]);
       }
       return;
     }
@@ -1007,7 +1007,7 @@ function regionPolicyChanges(
     if (left !== right)
       changes.push({
         field: `flags.${field}`,
-        label: REGION_POLICY_LABELS[field]!,
+        label: REGION_POLICY_LABELS[field],
         before: left,
         after: right,
       });
@@ -1040,7 +1040,7 @@ function regionBehaviorChanges(
         ? module.label
         : type
             .split("-")
-            .map((part) => (part ? `${part[0]!.toUpperCase()}${part.slice(1)}` : part))
+            .map((part) => (part ? `${part[0].toUpperCase()}${part.slice(1)}` : part))
             .join(" ");
     changes.push({
       field: `modules.${id}`,
@@ -1306,7 +1306,7 @@ function recordValue(value: unknown): Record<string, unknown> {
 function displayValue(value: unknown): string | null {
   if (value === undefined || value === null || value === "") return null;
   if (Array.isArray(value)) return `${value.length}`;
-  if (typeof value === "object") return `${Object.keys(value as Record<string, unknown>).length} fields`;
+  if (typeof value === "object") return `${Object.keys(value).length} fields`;
   if (typeof value === "boolean") return value ? "On" : "Off";
   return String(value).slice(0, 120);
 }

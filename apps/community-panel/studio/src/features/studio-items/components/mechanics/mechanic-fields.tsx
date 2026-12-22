@@ -1,5 +1,5 @@
 import { useTranslations } from "next-intl";
-import { Zap } from "lucide-react";
+import type { Zap } from "lucide-react";
 import { RangeSlider } from "@/components/ui/range-slider";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/components/ui/utils";

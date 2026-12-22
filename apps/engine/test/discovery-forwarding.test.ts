@@ -20,7 +20,7 @@ test("a shared origin cannot send Studio through a second discovery hop", async 
     expect(response.status).toBe(502);
     expect(calls).toBe(1);
   } finally {
-    server.stop(true);
+    await server.stop(true);
     if (previous === undefined) delete process.env.NEXT_PUBLIC_API_URL;
     else process.env.NEXT_PUBLIC_API_URL = previous;
   }

@@ -139,7 +139,7 @@ function TabsTrigger({
     >
       {icon}
       {children}
-      {count != null && <SegmentCount>{count}</SegmentCount>}
+      {count !== null && count !== undefined && <SegmentCount>{count}</SegmentCount>}
     </TabsPrimitive.Trigger>
   );
 }

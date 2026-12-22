@@ -14,7 +14,7 @@ export function normalizeNpcScaleProperties<T extends Record<string, unknown>>(p
   return {
     ...properties,
     [NPC_APPEARANCE_SCALE_PROPERTY]: { ...property, value },
-  } as T;
+  };
 }
 
 function isObjectProperty(value: unknown): value is { type: "object"; value: unknown } {

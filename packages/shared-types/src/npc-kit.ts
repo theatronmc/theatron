@@ -65,14 +65,14 @@ export function readEquipment(raw: unknown): Equipment {
   const src = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const out = { ...EMPTY_EQUIPMENT };
   for (const slot of EQUIP_SLOTS) {
-    out[slot] = typeof src[slot] === "string" && src[slot] ? (src[slot] as string) : null;
+    out[slot] = typeof src[slot] === "string" && src[slot] ? src[slot] : null;
   }
   return out;
 }
 
 /** Whether any slot is filled. An all-empty equipment is not a customisation. */
 export function hasEquipment(equipment: Equipment | null | undefined): boolean {
-  return !!equipment && EQUIP_SLOTS.some((s) => equipment[s] != null);
+  return !!equipment && EQUIP_SLOTS.some((s) => equipment[s] !== null && equipment[s] !== undefined);
 }
 
 /* ------------------------------------------------------------------ *
@@ -233,17 +233,17 @@ export function readPatrolRoute(raw: unknown): PatrolRoute | null {
         .map((point) => {
           const x = finiteNumber(point.x);
           const z = finiteNumber(point.z);
-          if (x == null || z == null) return null;
+          if (x === null || x === undefined || z === null || z === undefined) return null;
           return { x, y: finiteNumber(point.y), z } satisfies PatrolPoint;
         })
-        .filter((point): point is PatrolPoint => point != null)
+        .filter((point): point is PatrolPoint => point !== null && point !== undefined)
         .slice(0, 24)
     : [];
   const pause = finiteNumber(route.pauseSeconds);
   return {
     enabled: route.enabled === true,
     points,
-    pauseSeconds: pause == null ? 2 : Math.max(0, Math.min(120, Math.floor(pause))),
+    pauseSeconds: pause === null || pause === undefined ? 2 : Math.max(0, Math.min(120, Math.floor(pause))),
   };
 }
 

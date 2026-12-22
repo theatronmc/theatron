@@ -286,7 +286,7 @@ async function run(
   if (interruptedBy && stage !== "cleanup")
     throw new TransientCompilerError("compiler", `compiler.interrupted: ${interruptedBy}`);
   await new Promise<void>((resolve, reject) => {
-    const child = spawn(command[0]!, command.slice(1), {
+    const child = spawn(command[0], command.slice(1), {
       env: { PATH: process.env.PATH, NODE_ENV: "production", ...env },
       stdio: ["ignore", "ignore", "pipe"],
     });
@@ -297,7 +297,7 @@ async function run(
       timedOut = true;
       child.kill("SIGKILL");
     }, timeoutMs);
-    child.stderr!.on("data", (chunk: Buffer) => {
+    child.stderr.on("data", (chunk: Buffer) => {
       stderr = (stderr + chunk.toString()).slice(0, 2048);
     });
     child.once("error", (error) => {

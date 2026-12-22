@@ -2,7 +2,8 @@
 
 import { memo, type ComponentType, type RefObject } from "react";
 import type { MapTile, NpcPosition, PlayerPosition, RegionCatalogItem } from "@apeyron-engineering/shared-types";
-import { readNpcPoint, type MapMarker, type MapZone, type Tool } from "@/features/authoring-kernel/public";
+import type { readNpcPoint } from "@/features/authoring-kernel/public";
+import { type MapMarker, type MapZone, type Tool } from "@/features/authoring-kernel/public";
 import {
   AuthoredMarkerReachLayer,
   AuthoredMarkersLayer,

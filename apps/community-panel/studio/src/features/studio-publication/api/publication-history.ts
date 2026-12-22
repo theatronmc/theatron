@@ -43,8 +43,8 @@ export function useRetryPublicationDelivery(config?: MutationConfig<typeof retry
   const { onSuccess, ...rest } = config ?? {};
   return useMutation({
     onSuccess: andThen((_data, vars) => {
-      queryClient.invalidateQueries({ queryKey: queryKeys.publicationReview.detail(vars.serverId) });
-      queryClient.invalidateQueries({ queryKey: queryKeys.runtimePublish.detail(vars.serverId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.publicationReview.detail(vars.serverId) });
+      void queryClient.invalidateQueries({ queryKey: queryKeys.runtimePublish.detail(vars.serverId) });
     }, onSuccess),
     ...rest,
     mutationFn: (variables: RetryPublicationDeliveryVariables) => retryPublicationDelivery(api, variables),

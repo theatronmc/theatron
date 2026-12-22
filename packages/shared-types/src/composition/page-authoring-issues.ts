@@ -126,5 +126,5 @@ function diagnosticLocation(
     };
   }
   const match = /^pages\.([^.]+)\.nodes\.([^.]+)(?:\.(.+))?$/.exec(diagnostic.path);
-  return match ? { pageId: match[1]!, nodeId: match[2]!, field: match[3] ?? "" } : null;
+  return match ? { pageId: match[1], nodeId: match[2], field: match[3] ?? "" } : null;
 }

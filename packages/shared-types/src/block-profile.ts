@@ -324,7 +324,7 @@ export function validateBlockProfileConfig(
             "shape-state",
             `A ${String(shape)} block does not declare "${property}": its backing, its orientation or its neighbours set it.`,
           );
-        } else if (!DECLARED_STATE_VALUES[property]!.includes(value as string)) {
+        } else if (!DECLARED_STATE_VALUES[property].includes(value as string)) {
           add(
             `${path}.state.${property}`,
             "shape-state",
@@ -609,7 +609,7 @@ function validateTool(
     add(path, "combination", "A break rule names exactly one tool class, material or tag.");
     return undefined;
   }
-  const kind = kinds[0]!;
+  const kind = kinds[0];
   const key = tool[kind];
   if (kind === "class") {
     if (typeof key !== "string" || !TOOL_CLASS_KEY.test(key)) {
@@ -749,11 +749,11 @@ function validateOutcome(
         `A drop's maximum amount must be an integer between 1 and ${BLOCK_PROFILE_LIMITS.dropAmount}.`,
       );
     if (validMin && validMax) {
-      if ((amountMax as number) < (amountMin as number)) {
+      if (amountMax < amountMin) {
         add(`${at}.amountMax`, "range", "A drop's maximum amount cannot be less than its minimum.");
       } else {
         // The worst case before Fortune: the runtime clamp (never the validator) bounds a Fortune-scaled total.
-        units += amountMax as number;
+        units += amountMax;
       }
     }
     const chance = drop.chance;

@@ -302,10 +302,12 @@ function ScalarValue({ value, baseline, format }: { value: unknown; baseline: un
   const changed = !same(value, baseline);
   return (
     <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
-      {changed && baseline != null && <span className="text-muted-foreground line-through">{previous}</span>}
+      {changed && baseline !== null && baseline !== undefined && (
+        <span className="text-muted-foreground line-through">{previous}</span>
+      )}
       {changed && (
-        <span className={value == null ? "text-destructive-text" : "text-primary"}>
-          {value == null ? t("removed") : current}
+        <span className={value === null || value === undefined ? "text-destructive-text" : "text-primary"}>
+          {value === null || value === undefined ? t("removed") : current}
         </span>
       )}
       {!changed && <span>{current}</span>}
@@ -375,12 +377,12 @@ function conflictName(
 }
 
 function roleName(value: unknown, roleNames: Map<string, string>, t: ConflictT): string {
-  if (value == null) return t("none");
+  if (value === null || value === undefined) return t("none");
   return roleNames.get(String(value)) ?? t("role");
 }
 
 function displayScalar(value: unknown, format: FieldFormat, t: ConflictT): string {
-  if (value == null || value === "") return format === "weight" ? t("notSet") : t("none");
+  if (value === null || value === undefined || value === "") return format === "weight" ? t("notSet") : t("none");
   return String(value);
 }
 

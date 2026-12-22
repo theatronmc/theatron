@@ -34,8 +34,8 @@ export function ServerStatusDialog({ open, onOpenChange, server }: Props) {
         tenantId,
       });
       toast.success(server.active ? t("deactivated") : t("activated"));
-    } catch (error) {
-      console.error("Error while updating the status:", error);
+    } catch {
+      // The global mutation handler already toasted the failure.
       return false;
     }
   }

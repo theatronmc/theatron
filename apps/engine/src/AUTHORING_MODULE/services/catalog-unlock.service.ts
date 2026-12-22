@@ -49,7 +49,7 @@ export class CatalogUnlockService {
   async assertBaseline(state: PublicationState, manager: EntityManager) {
     const diagnostics = await this.baselineDiagnostics(state, manager);
     if (diagnostics.length) {
-      throw new UnprocessableEntityException({ message: diagnostics[0]!.message, diagnostics });
+      throw new UnprocessableEntityException({ message: diagnostics[0].message, diagnostics });
     }
   }
 

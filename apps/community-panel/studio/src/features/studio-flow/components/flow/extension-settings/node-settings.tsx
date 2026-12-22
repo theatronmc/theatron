@@ -115,7 +115,7 @@ export function NodeSettings({
         ) : null;
       const suggested = Object.hasOwn(suggestions, field.key)
         ? suggestions[field.key]
-        : currentValue == null
+        : currentValue === null || currentValue === undefined
           ? child.default
           : undefined;
       const content = (
@@ -230,7 +230,9 @@ export function NodeSettings({
             helpId={helpId}
             disabled={disabled}
             value={variant?.key ?? null}
-            placeholder={current != null && !variant ? t("savedOptionUnavailable") : t("chooseOption")}
+            placeholder={
+              current !== null && current !== undefined && !variant ? t("savedOptionUnavailable") : t("chooseOption")
+            }
             options={schema.variants.map((row, index) => ({
               value: row.key,
               label:
@@ -295,7 +297,9 @@ export function NodeSettings({
           {clearInput && <div className="absolute right-2 top-1/2 -translate-y-1/2">{clearInput}</div>}
         </div>
         {hint}
-        {inlineObject && current == null && renderSuggestion(schema, schema.default, label, change)}
+        {inlineObject &&
+          (current === null || current === undefined) &&
+          renderSuggestion(schema, schema.default, label, change)}
       </div>
     );
   }

@@ -19,7 +19,7 @@ function paginationItems(currentPage: number, totalPages: number): PaginationIte
   const sorted = [...pages].sort((a, b) => a - b);
   return sorted.flatMap((page, index) => {
     const previous = sorted[index - 1] ?? page;
-    return index > 0 && page - previous > 1 ? ["ellipsis", page as PaginationItem] : [page as PaginationItem];
+    return index > 0 && page - previous > 1 ? ["ellipsis", page] : [page];
   });
 }
 

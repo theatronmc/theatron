@@ -208,10 +208,11 @@ export function applyPageNodeCommands(page: BookPageBody, commands: readonly Pag
     } else {
       const at = result.nodes.findIndex((node) => node.id === command.nodeId);
       if (at < 0) fail(index, "node-missing", "The node does not exist on the page.");
-      const node = result.nodes[at]!;
+      const node = result.nodes[at];
       if (command.type === "node.configure") result.nodes[at] = { ...node, config: structuredClone(command.config) };
       else if (command.type === "node.metadata") {
-        if (command.authoringMetadata == null) delete node.authoringMetadata;
+        if (command.authoringMetadata === null || command.authoringMetadata === undefined)
+          delete node.authoringMetadata;
         else node.authoringMetadata = structuredClone(command.authoringMetadata);
       } else if (command.type === "node.position") result.nodes[at] = { ...node, x: command.x, y: command.y };
       else {

@@ -243,14 +243,14 @@ function trimGrid<T>(input: T[][]): T[][] {
   const blank = (value: T) => value === "" || value === " ";
   let firstRow = 0;
   let lastRow = input.length - 1;
-  while (firstRow <= lastRow && input[firstRow]!.every(blank)) firstRow += 1;
-  while (lastRow >= firstRow && input[lastRow]!.every(blank)) lastRow -= 1;
+  while (firstRow <= lastRow && input[firstRow].every(blank)) firstRow += 1;
+  while (lastRow >= firstRow && input[lastRow].every(blank)) lastRow -= 1;
   const rows = input.slice(firstRow, lastRow + 1);
   if (!rows.length) return input;
   let first = 0;
   let last = Math.max(...rows.map((row) => row.length)) - 1;
-  while (first <= last && rows.every((row) => blank(row[first]!))) first += 1;
-  while (last >= first && rows.every((row) => blank(row[last]!))) last -= 1;
+  while (first <= last && rows.every((row) => blank(row[first]))) first += 1;
+  while (last >= first && rows.every((row) => blank(row[last]))) last -= 1;
   return rows.map((row) => row.slice(first, last + 1));
 }
 

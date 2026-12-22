@@ -208,7 +208,7 @@ export function validateCharacterPage<C extends string>(
   const characters = page.nodes.filter((node) => kind.subject.families.includes(node.nodeType));
   if (characters.length !== 1) issues.push(issue("character-count", "nodes", kind.characterCount));
   const character = characters[0];
-  const characterType = character?.nodeType ?? kind.subject.families[0]!;
+  const characterType = character?.nodeType ?? kind.subject.families[0];
   for (const entry of pageTriggerIssues(page, kind.triggers, characterType))
     issues.push(issue(TRIGGER_RULES[entry.rule], entry.path, entry.message));
   if (
@@ -508,7 +508,7 @@ export function newCharacterPage(
     return {
       id: newId(),
       nodeType: entry.spec.type,
-      config: structuredClone(entry.defaultConfig) as Record<string, unknown>,
+      config: structuredClone(entry.defaultConfig),
       x,
       y,
     };
@@ -554,7 +554,7 @@ export function isCharacterPageMapEdit(
     current.nodes.filter((node) => node.nodeType === standing?.nodeType && !kept.has(node.id)).map((node) => node.id),
   );
   const added = next.nodes.filter((node) => !stored.has(node.id));
-  if (added.length && (added.length > 1 || !isDrawnStanding(current, next, added[0]!, kind))) return false;
+  if (added.length && (added.length > 1 || !isDrawnStanding(current, next, added[0], kind))) return false;
   const unowned = (page: CharacterPageBody, dropped: ReadonlySet<string>) =>
     canonicalJson({
       ...page,
@@ -589,7 +589,7 @@ function isDrawnStanding(
   return (
     canonicalJson(withoutFields(node.config, kind.map.fields[node.nodeType] ?? [])) === canonicalJson(drawn.drawn) &&
     edges.length === 1 &&
-    canonicalJson(withoutFields({ ...edges[0]! }, ["id"])) === canonicalJson(standingEdge(kind, character.id, node.id))
+    canonicalJson(withoutFields({ ...edges[0] }, ["id"])) === canonicalJson(standingEdge(kind, character.id, node.id))
   );
 }
 

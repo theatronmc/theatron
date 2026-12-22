@@ -126,9 +126,7 @@ export class RefreshTokenRepository extends Repository<RefreshToken> {
    * losing the race is a no-op.
    */
   async tryMaintenanceLock(key: number): Promise<boolean> {
-    const rows = (await this.manager.query("SELECT pg_try_advisory_lock($1) AS locked", [key])) as {
-      locked: boolean;
-    }[];
+    const rows = await this.manager.query<{ locked: boolean }[]>("SELECT pg_try_advisory_lock($1) AS locked", [key]);
     return rows[0]?.locked === true;
   }
 

@@ -15,7 +15,6 @@ import {
   STANCES,
   isArmed,
   type Goal,
-  type Stance,
 } from "@/features/authoring-kernel/world-model/domain/inhabitant";
 
 const AQUATIC_MOBS = new Set([
@@ -112,14 +111,14 @@ export function NpcGoalPanel({
             value={effective.stance}
             columns={3}
             onChange={(v) => {
-              const stance = v as Stance;
+              const stance = v;
               onChange({
                 ...effective,
                 stance,
                 targets: effective.targets,
               });
             }}
-            options={STANCES.map((s) => ({ value: s as string, label: t(`stances.${s}`) }))}
+            options={STANCES.map((s) => ({ value: s, label: t(`stances.${s}`) }))}
           />
         </Field>
 

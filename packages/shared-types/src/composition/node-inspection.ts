@@ -26,7 +26,7 @@ export function summarizeCompositionNode(node: FlowPageNode) {
 export function inspectCompositionNode(page: BookPageBody, nodeId: string) {
   const index = page.nodes.findIndex((node) => node.id === nodeId);
   if (index < 0) return null;
-  const node = page.nodes[index]!;
+  const node = page.nodes[index];
   const family = nodeFamily(node.nodeType);
   const incident = page.edges.flatMap((edge, index) =>
     edge.source === nodeId || edge.target === nodeId ? [{ edge, index }] : [],

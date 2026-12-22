@@ -1,7 +1,6 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import {
   CONTENT_KIND,
-  type ContentKind,
   type CompositionComponentPage,
   type CompositionComponentDetail,
   type CompositionComponentSummary,
@@ -113,7 +112,7 @@ export class CompositionComponentService {
     const current = await this.getRow(id);
     this.assertNotRetired(current.key);
     this.assertExplicitSaveUnitKind(current.kind);
-    this.kinds.assertOwner(current.kind as ContentKind, "component");
+    this.kinds.assertOwner(current.kind, "component");
     const spec = this.requireKindAndVersion(current.kind, dto.schemaVersion);
     if (dto.body === undefined) {
       if (dto.label !== undefined) {
@@ -151,7 +150,7 @@ export class CompositionComponentService {
     const current = await this.getRow(id);
     this.assertNotRetired(current.key);
     this.assertExplicitSaveUnitKind(current.kind);
-    this.kinds.assertOwner(current.kind as ContentKind, "component");
+    this.kinds.assertOwner(current.kind, "component");
     const affected = await this.components.update({ id }, {
       authoringMetadata: dto.authoringMetadata,
     } as Parameters<typeof this.components.update>[1]);
@@ -162,7 +161,7 @@ export class CompositionComponentService {
   async delete(id: string): Promise<CompositionComponentDetail> {
     const row = await this.getRow(id);
     this.assertExplicitSaveUnitKind(row.kind);
-    this.kinds.assertOwner(row.kind as ContentKind, "component");
+    this.kinds.assertOwner(row.kind, "component");
     // What others may still use is deleted under the composition lock, and refused while in use.
     if (
       row.kind === CONTENT_KIND.VARIABLE ||
@@ -181,8 +180,8 @@ export class CompositionComponentService {
     if (!row) throw new NotFoundException("Component not found");
     this.assertNotRetired(row.key);
     this.assertExplicitSaveUnitKind(row.kind);
-    this.kinds.assertOwner(row.kind as ContentKind, "component");
-    await this.components.update({ id }, { deletedAt: null } as Parameters<typeof this.components.update>[1]);
+    this.kinds.assertOwner(row.kind, "component");
+    await this.components.update({ id }, { deletedAt: null });
     return this.get(id);
   }
 

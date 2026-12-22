@@ -88,7 +88,7 @@ function packLine(pack: ResourcePackBedrockOutcome, t: BedrockSupportT): string 
 
 export function bedrockVersionRange(versions: string[] | undefined): string | null {
   if (!versions || versions.length === 0) return null;
-  const first = versions[0]!;
-  const last = versions[versions.length - 1]!;
+  const first = versions[0];
+  const last = versions[versions.length - 1];
   return first === last ? first : `${first}–${last}`;
 }

@@ -161,7 +161,7 @@ export function compileQuestCompletionPlans(
       const queue = [...seeds];
       const edgesForPage = (pageId: string) => byPageId.get(pageId)?.edges ?? [];
       for (let cursor = 0; cursor < queue.length; cursor++) {
-        const nodeId = queue[cursor]!;
+        const nodeId = queue[cursor];
         const location = byNodeId.get(nodeId);
         if (!location) continue;
         const nodeSpec = flowPageNodeSpec(location.node.nodeType);
@@ -205,7 +205,7 @@ export function compileQuestCompletionPlans(
       const selectedPages = [...new Map(selectedLocations.map(({ page }) => [page.pageId, page])).values()];
       const selectedEdges = selectedPages
         .flatMap((page) =>
-          (page.edges as FlowPageEdge[])
+          page.edges
             .filter((edge) => selectedIds.has(edge.source) && selectedIds.has(edge.target))
             .map((edge) => ({ ...edge, sourcePageId: page.pageId, targetPageId: page.pageId })),
         )
@@ -270,7 +270,7 @@ export function compileQuestCompletionPlans(
       }
       const topo = [...indegree.entries()].filter(([, degree]) => degree === 0).map(([id]) => id);
       for (let cursor = 0; cursor < topo.length; cursor++) {
-        for (const target of outgoing.get(topo[cursor]!) ?? []) {
+        for (const target of outgoing.get(topo[cursor]) ?? []) {
           indegree.set(target, indegree.get(target)! - 1);
           if (indegree.get(target) === 0) topo.push(target);
         }

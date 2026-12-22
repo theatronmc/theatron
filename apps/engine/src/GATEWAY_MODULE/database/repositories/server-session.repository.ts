@@ -58,7 +58,7 @@ export class ServerSessionRepository extends TenantScopedRepository<ServerSessio
         .setLock("pessimistic_read")
         .getOne();
       if (!installation) throw new NotFoundException("Runtime installation is no longer active");
-      const [{ at }] = (await manager.query("SELECT clock_timestamp() AS at")) as { at: Date }[];
+      const [{ at }] = await manager.query<{ at: Date }[]>("SELECT clock_timestamp() AS at");
       const repo = manager.getRepository(ServerSession);
       await repo.update(
         { tenantId, serverId: input.serverId, disconnectedAt: IsNull() },
@@ -176,7 +176,7 @@ export class ServerSessionRepository extends TenantScopedRepository<ServerSessio
    */
   async touchCurrent(sessionId: string): Promise<void> {
     const tenantId = this.tenantCtx.requireTenantId();
-    const [rows] = (await this.unscoped().query(
+    const [rows] = await this.unscoped().query<[Array<{ serverId: string; nowAt: Date; newDay: boolean }>, number]>(
       `UPDATE "server_sessions" s SET "last_heartbeat_at" = clock_timestamp()
        FROM "server_sessions" prev
        WHERE prev."id" = s."id" AND s."id" = $1 AND s."tenant_id" = $2 AND s."disconnected_at" IS NULL
@@ -184,7 +184,7 @@ export class ServerSessionRepository extends TenantScopedRepository<ServerSessio
          (prev."last_heartbeat_at" IS NULL
            OR (prev."last_heartbeat_at" AT TIME ZONE 'UTC')::date <> (s."last_heartbeat_at" AT TIME ZONE 'UTC')::date) AS "newDay"`,
       [sessionId, tenantId],
-    )) as [Array<{ serverId: string; nowAt: Date; newDay: boolean }>, number];
+    );
     const beat = rows[0];
     if (!beat?.newDay) return;
     try {
@@ -200,13 +200,13 @@ export class ServerSessionRepository extends TenantScopedRepository<ServerSessio
    */
   async countOnlineDaysBetween(from: Date, to: Date): Promise<number> {
     const tenantId = this.tenantCtx.requireTenantId();
-    const [row] = (await this.unscoped().query(
+    const [row] = await this.unscoped().query<Array<{ days: number }>>(
       `SELECT COUNT(DISTINCT "day")::int AS "days" FROM "server_online_days"
        WHERE "tenant_id" = $1
          AND "day" >= ($2::timestamptz AT TIME ZONE 'UTC')::date
          AND "day" < ($3::timestamptz AT TIME ZONE 'UTC')::date`,
       [tenantId, from, to],
-    )) as Array<{ days: number }>;
+    );
     return row?.days ?? 0;
   }
 

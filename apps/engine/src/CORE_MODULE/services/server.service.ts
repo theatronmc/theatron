@@ -238,7 +238,7 @@ export class ServerService {
 
 /** Never let the legacy credential — or the creation receipt — ride along on an ordinary read. */
 function stripLicenseKey(server: Server): Server {
-  return { ...server, licenseKey: undefined, creationRequestId: undefined, creationPayloadHash: undefined } as Server;
+  return { ...server, licenseKey: undefined, creationRequestId: undefined, creationPayloadHash: undefined };
 }
 
 function pinnedPaper1214Catalog(): ContentCapabilityCatalog {

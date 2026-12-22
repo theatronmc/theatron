@@ -22,7 +22,7 @@ const installedVersions = async (app: NestExpressApplication, productId: string)
       [productId],
     )
   ).map((row: { version: number }) => row.version);
-const document = (item: StubItem) => JSON.parse(new TextDecoder().decode(item.files[0]!.bytes));
+const document = (item: StubItem) => JSON.parse(new TextDecoder().decode(item.files[0].bytes));
 
 type Session = Awaited<ReturnType<typeof linked>>;
 
@@ -100,7 +100,7 @@ test("a refund stops installs and updates; the installed copy stays, works offli
     expect(await installedVersions(app, sword.productId)).toEqual([1]);
 
     // Bought again: the purchase stands, the refund is forgotten, and the newer version is offered.
-    store.delivery.sell(store.delivery.entitlements[0]!.item);
+    store.delivery.sell(store.delivery.entitlements[0].item);
     expect((await libraryOf(admin)).products).toEqual([
       expect.objectContaining({ refunded: false, latestVersion: 2, updateAvailable: true }),
     ]);
@@ -246,7 +246,7 @@ test("an update is an administrator's choice, verified first; a failed one keeps
     });
     expect(after.lock_version).toBe(before.lock_version + 1);
     expect(after.body.presentation).toMatchObject({ name: "Our Sword", lore: ["Forged again"] });
-    expect(after.body.assets).toEqual([expect.objectContaining({ sha256: two.files[1]!.sha256 })]);
+    expect(after.body.assets).toEqual([expect.objectContaining({ sha256: two.files[1].sha256 })]);
     expect(await installedVersions(app, sword.productId)).toEqual([1, 2]);
     const [receipt] = await db(app).query("SELECT * FROM store_installs WHERE version = 2");
     expect(receipt).toMatchObject({

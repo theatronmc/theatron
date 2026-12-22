@@ -3,11 +3,7 @@ import type {
   FlowVariableSummary,
   ExternalValueBody,
 } from "@apeyron-engineering/shared-types";
-import type {
-  StoryVariableBody,
-  StoryValueScope,
-  StoryValueType,
-} from "@/features/studio-flow/components/story/story-authoring-model";
+import type { StoryVariableBody } from "@/features/studio-flow/components/story/story-authoring-model";
 import { defaultStoryVariableBody } from "@/features/studio-flow/components/story/story-authoring-model";
 import {
   externalVariableFieldErrors,
@@ -76,8 +72,8 @@ export function validateVariableDraft(draft: VariableDraft, t: FlowVariablesT): 
   if (draft.kind === "external-value") return externalVariableFieldErrors(draft.label, draft.body, t);
   const errors: VariableFieldErrors = {};
   if (!draft.label.trim()) errors.name = t("errors.nameRequired");
-  const type = draft.body.type as StoryValueType;
-  const scope = draft.body.scope as StoryValueScope;
+  const type = draft.body.type;
+  const scope = draft.body.scope;
   if (!["boolean", "integer", "decimal", "enum"].includes(type)) {
     errors.type = t("errors.invalidType");
     return errors;
@@ -109,7 +105,7 @@ export function validateVariableDraft(draft: VariableDraft, t: FlowVariablesT): 
       errors.min = t("errors.minAboveMax");
       return errors;
     }
-    if ((initial as number) < (min as number) || (initial as number) > (max as number)) {
+    if (initial < (min as number) || initial > (max as number)) {
       errors.initialValue = t("errors.initialOutside");
     }
     return errors;
@@ -133,7 +129,7 @@ export function validateVariableDraft(draft: VariableDraft, t: FlowVariablesT): 
       errors.scale = t("errors.precisionRange");
     }
     if (hasVariableErrors(errors)) return errors;
-    if (decimalPlaces(initial as string) > (scale as number)) {
+    if (decimalPlaces(initial) > (scale as number)) {
       errors.initialValue = t("errors.precisionLow");
     }
     if (decimalPlaces(min as string) > (scale as number)) {
@@ -147,10 +143,7 @@ export function validateVariableDraft(draft: VariableDraft, t: FlowVariablesT): 
       errors.min = t("errors.minAboveMax");
       return errors;
     }
-    if (
-      compareDecimalStrings(initial as string, min as string) < 0 ||
-      compareDecimalStrings(initial as string, max as string) > 0
-    ) {
+    if (compareDecimalStrings(initial, min as string) < 0 || compareDecimalStrings(initial, max as string) > 0) {
       errors.initialValue = t("errors.initialOutside");
     }
     return errors;

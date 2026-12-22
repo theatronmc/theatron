@@ -456,13 +456,13 @@ export function createQuestFlowPage(input: {
     edges: [],
     viewport: { x: 0, y: 0, zoom: 1 },
   };
-  if (input.body.sidebarFormat) page.nodes[0]!.config.sidebarFormat = structuredClone(input.body.sidebarFormat);
+  if (input.body.sidebarFormat) page.nodes[0].config.sidebarFormat = structuredClone(input.body.sidebarFormat);
   return updateQuestFlowPage(page, input.nodeId, input.body);
 }
 
 /** Single-Page convenience. The multi-Page command also returns generated Variable creates. */
 export function updateQuestFlowPage(source: FlowPageBody, nodeId: string, body: FlowQuestDraft): FlowPageBody {
-  return updateQuestFlowPages([source], nodeId, body).pages[0]!;
+  return updateQuestFlowPages([source], nodeId, body).pages[0];
 }
 
 export interface QuestFlowEditResult {
@@ -658,7 +658,7 @@ export function updateQuestFlowPages(
     completionEdges.length === 1
       ? rootPage.nodes.find(
           (node) =>
-            node.id === completionEdges[0]!.source &&
+            node.id === completionEdges[0].source &&
             node.nodeType === "condition.all" &&
             (previousObjectives.length > 0 || node.config.managedQuestRef === nodeId),
         )
@@ -694,7 +694,7 @@ export function updateQuestFlowPages(
       const source = pages.flatMap((page) => page.nodes).find((node) => node.id === edge.source);
       if (
         source?.nodeType === "condition.objective-completed" &&
-        rootPage.edges.some((candidate) => candidate.source === source.id && candidate.target !== managed!.id)
+        rootPage.edges.some((candidate) => candidate.source === source.id && candidate.target !== managed.id)
       )
         throw new Error("The Objective reference is shared: edit it in the Flow.");
     }
@@ -851,7 +851,7 @@ function replaceCondition(
     .map((edge) => edge.source);
   page.edges = page.edges.filter((edge) => !(edge.target === nodeId && edge.targetPort === port));
   for (let index = 0; index < remove.length; index++) {
-    const id = remove[index]!;
+    const id = remove[index];
     if (page.edges.some((edge) => edge.source === id)) continue;
     const removing = page.nodes.find((node) => node.id === id);
     if (

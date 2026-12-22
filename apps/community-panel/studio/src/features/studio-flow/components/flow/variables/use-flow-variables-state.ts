@@ -4,7 +4,6 @@ import { useTranslations } from "next-intl";
 import { useServerNavigationGuard, useServerSave } from "@/components/navigation/server-save-guard";
 import { ApiError } from "@/lib/api-transport";
 import { buildPendingStoryResource } from "@/features/studio-flow/components/story/story-node-state-creator";
-import type { StoryValueScope, StoryValueType } from "@/features/studio-flow/components/story/story-authoring-model";
 import type { VariableStateResetTarget } from "@/features/studio-flow/components/flow/variables/variable-state-reset";
 import type { FlowVariablesWorkspaceProps } from "@/features/studio-flow/components/flow/variables/flow-variables-workspace";
 import {
@@ -118,8 +117,8 @@ export function useFlowVariablesState({
     }
     const pending = buildPendingStoryResource(
       createDraft.label,
-      createDraft.body.type as StoryValueType,
-      createDraft.body.scope as StoryValueScope,
+      createDraft.body.type,
+      createDraft.body.scope,
       resources,
     );
     setBusy(true);

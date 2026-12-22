@@ -35,6 +35,6 @@ export function mergeLocalEntries(
   const entries = merged.slice(0, NODE_CATALOG_PAGE_SIZE);
   return {
     entries,
-    nextCursor: merged.length > NODE_CATALOG_PAGE_SIZE ? entries[NODE_CATALOG_PAGE_SIZE - 1]!.entryId : null,
+    nextCursor: merged.length > NODE_CATALOG_PAGE_SIZE ? entries[NODE_CATALOG_PAGE_SIZE - 1].entryId : null,
   };
 }

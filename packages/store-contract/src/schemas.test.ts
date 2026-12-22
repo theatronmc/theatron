@@ -236,7 +236,7 @@ test("an entitlement points to its product and bundle; a list holds many", () =>
 
 test("a signed manifest parses; files need sha256 and a store-relative url", () => {
   expect(signedManifestSchema.parse(manifest)).toEqual(manifest);
-  const file = manifest.files[0]!;
+  const file = manifest.files[0];
   const withFile = (extra: object) => ({ ...manifest, files: [{ ...file, ...extra }] });
   const { sha256: _s, ...noSha } = file;
   expect(signedManifestSchema.safeParse({ ...manifest, files: [noSha] }).success).toBe(false);
@@ -248,7 +248,7 @@ test("a signed manifest parses; files need sha256 and a store-relative url", () 
 });
 
 test("manifest paths reject traversal, drive prefixes, backslashes and NUL", () => {
-  const file = manifest.files[0]!;
+  const file = manifest.files[0];
   for (const path of [
     "../a.json",
     "/a.json",
@@ -272,7 +272,7 @@ test("manifest paths reject traversal, drive prefixes, backslashes and NUL", () 
 });
 
 test("a manifest rejects duplicate paths, also ignoring case", () => {
-  const file = manifest.files[0]!;
+  const file = manifest.files[0];
   const other = { ...file, path: "Models/Sword.json" };
   expect(signedManifestSchema.safeParse({ ...manifest, files: [file, { ...file }] }).success).toBe(false);
   expect(signedManifestSchema.safeParse({ ...manifest, files: [file, other] }).success).toBe(false);

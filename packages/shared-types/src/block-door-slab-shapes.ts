@@ -24,7 +24,7 @@ export function isDoorSlabShape(shape: unknown): shape is DoorSlabShape {
 }
 
 export function blockShapeFootprint(shape: string): number {
-  return Object.prototype.hasOwnProperty.call(BLOCK_SHAPE_FOOTPRINT, shape) ? BLOCK_SHAPE_FOOTPRINT[shape]! : 1;
+  return Object.prototype.hasOwnProperty.call(BLOCK_SHAPE_FOOTPRINT, shape) ? BLOCK_SHAPE_FOOTPRINT[shape] : 1;
 }
 
 /** A well-formed native state (each property already checked by the caller): a door's or a slab's is always `{}`. */

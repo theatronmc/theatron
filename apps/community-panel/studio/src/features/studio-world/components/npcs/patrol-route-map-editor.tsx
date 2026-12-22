@@ -184,7 +184,11 @@ export function PatrolRouteMapEditor({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
-      if ((event.key === "Backspace" || event.key === "Delete") && selectedIndex != null) {
+      if (
+        (event.key === "Backspace" || event.key === "Delete") &&
+        selectedIndex !== null &&
+        selectedIndex !== undefined
+      ) {
         const target = event.target as HTMLElement;
         if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
         event.preventDefault();
@@ -300,7 +304,7 @@ export function PatrolRouteMapEditor({
 
   const onListDrop = (event: React.DragEvent<HTMLButtonElement>, targetIndex: number) => {
     event.preventDefault();
-    if (draggingListPoint == null) return;
+    if (draggingListPoint === null || draggingListPoint === undefined) return;
     const next = reorderPatrolPoint(route, draggingListPoint, targetIndex);
     onChange(next);
     setSelectedIndex(targetIndex);
@@ -505,9 +509,9 @@ export function PatrolRouteMapEditor({
             variant="outline"
             size="sm"
             className="h-8 text-xs"
-            disabled={selectedIndex == null}
+            disabled={selectedIndex === null || selectedIndex === undefined}
             onClick={() => {
-              if (selectedIndex != null) deletePoint(selectedIndex);
+              if (selectedIndex !== null && selectedIndex !== undefined) deletePoint(selectedIndex);
             }}
           >
             <Trash2 className="mr-1.5 size-3.5" />

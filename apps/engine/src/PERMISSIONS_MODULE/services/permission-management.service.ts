@@ -24,6 +24,7 @@ import {
   permissionPresentationFor,
   presentPermissionCatalogItem,
 } from "../domain/permission-node-presentations.ts";
+import type { PermissionOperation } from "../database/entities/permission-operation.entity.ts";
 
 const UNOBSERVED_REASON = "The server has not reported a permission provider yet.";
 
@@ -99,7 +100,7 @@ export class PermissionManagementService {
     }
     const affected = await this.states.updateDraft(serverId, dto.expectedLockVersion, draft, sourceHash);
     if (affected === 0) throw staleDraft();
-    return this.response((await this.states.findByServer(serverId))!);
+    return this.response(await this.states.findByServer(serverId));
   }
 
   async decideImport(serverId: string, decision: "accepted" | "declined") {
@@ -395,10 +396,7 @@ export class PermissionManagementService {
     if (!(await this.servers.findById(serverId))) throw new NotFoundException("Server not found");
   }
 
-  private response(
-    state: ServerPermissionState | null,
-    operation: import("../database/entities/permission-operation.entity.ts").PermissionOperation | null = null,
-  ) {
+  private response(state: ServerPermissionState | null, operation: PermissionOperation | null = null) {
     const permissionPresentations = [
       ...new Set(
         (state?.draft?.roles ?? []).flatMap((role) =>

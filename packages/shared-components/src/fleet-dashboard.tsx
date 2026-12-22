@@ -263,7 +263,7 @@ export function FleetServerCard({
           <FleetStat label="Minecraft" value={minecraftVersion ?? "—"} />
           <FleetStat
             label={labels.players}
-            value={status === "online" && players != null ? String(players) : "—"}
+            value={status === "online" && players !== null && players !== undefined ? String(players) : "—"}
             tone={status === "online" && players ? "online" : "default"}
           />
           <FleetStat

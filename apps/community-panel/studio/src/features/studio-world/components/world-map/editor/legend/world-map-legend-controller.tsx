@@ -1,7 +1,8 @@
 import { memo, useCallback, useEffect, useMemo, type MutableRefObject } from "react";
 import { type NpcPosition, type PlayerPosition } from "@apeyron-engineering/shared-types";
-import { EMPTY_MAP, readPoi, FOCUS_MAP_VIEWPORT_SPAN } from "@/features/authoring-kernel/public";
-import { useSound } from "@/components/ui/sound";
+import type { EMPTY_MAP } from "@/features/authoring-kernel/public";
+import { readPoi, FOCUS_MAP_VIEWPORT_SPAN } from "@/features/authoring-kernel/public";
+import type { useSound } from "@/components/ui/sound";
 import {
   buildCategories,
   liveNpcKey,

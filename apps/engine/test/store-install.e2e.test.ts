@@ -32,7 +32,7 @@ test("a bought item installs once, verified, as an official copy with a receipt;
     const first = await admin("POST", "/installs");
     expect(first.status).toBe(200);
     expect(first.body!.outcomes).toEqual([{ productId: sword.productId, version: 1, state: "installed" }]);
-    const document = JSON.parse(new TextDecoder().decode(sword.files[0]!.bytes));
+    const document = JSON.parse(new TextDecoder().decode(sword.files[0].bytes));
     expect(await copies(app)).toEqual([
       {
         key: "theatron:sword",
@@ -42,7 +42,7 @@ test("a bought item installs once, verified, as an official copy with a receipt;
       },
     ]);
     const [tenant] = await db(app).query("SELECT id FROM tenants");
-    const art = sword.files[1]!;
+    const art = sword.files[1];
     expect(objects.get(`tenants/${tenant.id}/assets/${art.sha256}`)).toEqual(art.bytes);
     // Staging is cleared once the copy is made.
     expect([...objects.keys()].filter((key) => key.startsWith("store-installs/"))).toEqual([]);
@@ -53,7 +53,7 @@ test("a bought item installs once, verified, as an official copy with a receipt;
       version: 1,
       state: "installed",
       order_id: alone.orderId,
-      manifest_digest: manifest!.digest,
+      manifest_digest: manifest.digest,
       reason: null,
       at: expect.any(Date),
     });
@@ -157,7 +157,7 @@ test("a download broken off half-way leaves nothing behind", () =>
     const admin = await linked(app, store);
     const item = stubItem("bow");
     store.delivery.sell(item);
-    store.delivery.tamper = { breakOff: item.files[1]!.path };
+    store.delivery.tamper = { breakOff: item.files[1].path };
     const before = (await readdir(tmpdir())).filter((name) => name.startsWith("theatron-store-"));
     const { body } = await admin("POST", "/installs");
     expect(body!.outcomes).toEqual([

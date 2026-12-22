@@ -86,10 +86,7 @@ export class RuntimeKindCompilerRegistry {
     const assetHashes = spec.usesAsset ? collectAssetHashes(body) : [];
     // A Quest needs modules that understand every optional Objective feature it uses; an older
     // module then becomes a module-plan conflict instead of a refusal at activation.
-    const questCapabilities =
-      input.resource.kind === CONTENT_KIND.QUEST
-        ? questBodyRequiredCapabilities(body as { objectiveMode?: unknown; objectives?: unknown[] })
-        : [];
+    const questCapabilities = input.resource.kind === CONTENT_KIND.QUEST ? questBodyRequiredCapabilities(body) : [];
     if (input.resource.kind === CONTENT_KIND.QUEST) body = compileQuestStoryTexts(body);
     const requiredCapabilities = questCapabilities.length
       ? [...spec.requiredCapabilities, ...questCapabilities]

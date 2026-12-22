@@ -77,7 +77,7 @@ export function parseAcceptLanguage(header: string | null | undefined): string[]
 
 /** `it-CH` → `it`, `EN_us` → `en`. */
 function primarySubtag(tag: string): string {
-  return tag.trim().split(/[-_]/)[0]!.toLowerCase();
+  return tag.trim().split(/[-_]/)[0].toLowerCase();
 }
 
 /**

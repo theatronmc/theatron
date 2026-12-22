@@ -21,7 +21,7 @@ export function useConversationNavigation({
       const target = nodes.find((node) => node.id === nodeId);
       setSelectedId(nodeId);
       if (target && reactFlow) {
-        reactFlow.setCenter(target.position.x + 160, target.position.y + 70, {
+        void reactFlow.setCenter(target.position.x + 160, target.position.y + 70, {
           duration: motionMs("--duration-fast", 250),
           zoom: 0.92,
         });

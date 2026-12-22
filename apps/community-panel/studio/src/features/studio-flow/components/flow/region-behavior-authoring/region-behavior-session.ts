@@ -64,7 +64,7 @@ function descriptorCatalogEqual(left: ModuleDescriptor[], right: ModuleDescripto
   const rightRegionDescriptors = regionBehaviorDescriptors(right);
   return (
     leftRegionDescriptors.length === rightRegionDescriptors.length &&
-    leftRegionDescriptors.every((descriptor, index) => descriptorEqual(descriptor, rightRegionDescriptors[index]!))
+    leftRegionDescriptors.every((descriptor, index) => descriptorEqual(descriptor, rightRegionDescriptors[index]))
   );
 }
 

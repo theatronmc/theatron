@@ -162,7 +162,7 @@ export function ConversationNodeInspector({
                       <FlowNodeLockGate nodeType={editingNode.actionType}>
                         <NpcGestureFields
                           conversation
-                          config={editingNode.config as unknown as Record<string, unknown>}
+                          config={editingNode.config}
                           onChange={(config) =>
                             onChange(updateConversationAction(conversation, editingNode.id, config))
                           }

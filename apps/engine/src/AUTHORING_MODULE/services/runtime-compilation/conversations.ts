@@ -164,7 +164,7 @@ export function compileConversationResources(candidate: PublishCaptureCandidate)
       kind: "conversation",
       // v4: Message and Reply text carry typed Conversation Placeholder segments (ADR-0110).
       schemaVersion: 4,
-      body: { ...compiled, schemaVersion: 4, nodes: runtimeNodes } as unknown as Record<string, unknown>,
+      body: { ...compiled, schemaVersion: 4, nodes: runtimeNodes },
       ...(conversation.nodes.some((node) => node.kind === "action") ||
       conversation.nodes.some((node) => node.kind === "condition") ||
       printsStory
@@ -205,12 +205,12 @@ function conversationStoryReferenceDiagnostics(
   const variableBodies = new Map(
     candidate.composition.components
       .filter((component) => component.kind === CONTENT_KIND.VARIABLE)
-      .map((component) => [component.key, component.body as Record<string, unknown>]),
+      .map((component) => [component.key, component.body]),
   );
   const externalBodies = new Map(
     candidate.composition.components
       .filter((component) => component.kind === CONTENT_KIND.EXTERNAL_VALUE)
-      .map((component) => [component.key, component.body as Record<string, unknown>]),
+      .map((component) => [component.key, component.body]),
   );
   for (const node of conversation.nodes) {
     // ADR-0137: a line prints only existing, non-boolean Story values.

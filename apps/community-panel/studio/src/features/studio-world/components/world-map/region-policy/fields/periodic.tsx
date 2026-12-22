@@ -31,7 +31,7 @@ export function PeriodicField({
   const t = useTranslations("MapRegionPolicy");
   const active = !["inherit", "disabled"].includes(value.mode);
   const patch = (field: "amount" | "intervalSeconds" | "threshold", raw: string) =>
-    onChange({ ...value, [field]: Number(raw) } as RegionPeriodicHealth | RegionPeriodicHunger);
+    onChange({ ...value, [field]: Number(raw) });
   return (
     <div className="min-w-0 space-y-2">
       <ValueSelect

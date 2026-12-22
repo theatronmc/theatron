@@ -21,6 +21,9 @@ import type {
   PlaceholderSuggestionsPage,
   PlaceholderSuggestionsRequest,
   WorldCatalog,
+  RegionCatalogSnapshot,
+  RegionCatalogUnavailable,
+  RegionCatalogNotModified,
 } from "@apeyron-engineering/shared-types";
 import type {
   DiagnosticsRequestSlot,
@@ -360,11 +363,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
     return Promise.resolve(true);
   }
 
-  setRegionCatalog(
-    serverId: string,
-    connectionId: string,
-    catalog: import("@apeyron-engineering/shared-types").RegionCatalogSnapshot,
-  ): Promise<boolean> {
+  setRegionCatalog(serverId: string, connectionId: string, catalog: RegionCatalogSnapshot): Promise<boolean> {
     const existing = this.sessions.get(serverId);
     if (!existing || existing.connectionId !== connectionId) return Promise.resolve(false);
     const request = existing.regionCatalogRequest;
@@ -387,7 +386,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
   setRegionCatalogUnavailable(
     serverId: string,
     connectionId: string,
-    unavailable: import("@apeyron-engineering/shared-types").RegionCatalogUnavailable,
+    unavailable: RegionCatalogUnavailable,
   ): Promise<boolean> {
     const existing = this.sessions.get(serverId);
     if (!existing || existing.connectionId !== connectionId) return Promise.resolve(false);
@@ -410,7 +409,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
   settleRegionCatalogNotModified(
     serverId: string,
     connectionId: string,
-    unchanged: import("@apeyron-engineering/shared-types").RegionCatalogNotModified,
+    unchanged: RegionCatalogNotModified,
   ): Promise<boolean> {
     const existing = this.sessions.get(serverId);
     if (!existing || existing.connectionId !== connectionId) return Promise.resolve(false);
@@ -433,8 +432,8 @@ export class InMemorySessionRegistry implements SessionRegistry {
     connectionId: string,
     world: string,
   ): Promise<{
-    snapshot: import("@apeyron-engineering/shared-types").RegionCatalogSnapshot | null;
-    unavailable: import("@apeyron-engineering/shared-types").RegionCatalogUnavailable | null;
+    snapshot: RegionCatalogSnapshot | null;
+    unavailable: RegionCatalogUnavailable | null;
   }> {
     const existing = this.sessions.get(serverId);
     if (!existing || existing.connectionId !== connectionId) {

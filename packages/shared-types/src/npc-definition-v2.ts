@@ -923,8 +923,7 @@ export function validateNpcDefinitionV2(value: unknown): { valid: boolean; issue
   else
     for (const [key, property] of Object.entries(value.properties)) {
       if (!namespaced(key)) issue(`properties.${key}`, "key", "Property keys must be namespaced");
-      else if (!known.has(key as NamespacedKey))
-        issue(`properties.${key}`, "unknown", "Unknown properties belong in extensions");
+      else if (!known.has(key)) issue(`properties.${key}`, "unknown", "Unknown properties belong in extensions");
       if (!validPropertyValue(property)) issue(`properties.${key}`, "value", "Invalid typed property value");
     }
   if (record(value.properties)) {

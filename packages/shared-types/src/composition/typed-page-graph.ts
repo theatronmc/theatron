@@ -118,7 +118,7 @@ export function validateTypedPageGraph(
   const queue = [...incoming.keys()].filter((id) => incoming.get(id) === 0);
   const depths = new Map(queue.map((id) => [id, 1]));
   for (let cursor = 0; cursor < queue.length; cursor++) {
-    const id = queue[cursor]!;
+    const id = queue[cursor];
     for (const edge of outgoing.get(id) ?? []) {
       const depth = depths.get(id)! + 1;
       if (depth > FLOW_BOOK_CANVAS_LIMITS.graphDepth) {

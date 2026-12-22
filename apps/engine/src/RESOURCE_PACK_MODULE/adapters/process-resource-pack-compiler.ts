@@ -70,7 +70,7 @@ async function runCompiler(
 ): Promise<void> {
   if (signal?.aborted) throw new Error("resource-pack compiler stopped before it started");
   const child = Bun.spawn([executable, ...args], {
-    cwd: dirname(args[0]!),
+    cwd: dirname(args[0]),
     env: {
       PATH: process.env.PATH,
       JAVA_HOME: process.env.JAVA_HOME,

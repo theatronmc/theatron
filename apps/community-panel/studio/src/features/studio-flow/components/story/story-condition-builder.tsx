@@ -217,7 +217,7 @@ function ConditionBranch({
                     kind: "literal",
                     value: selected?.enumValues?.[0] ?? initialStoryValue(selected?.type ?? "boolean"),
                   }
-                : operandFor(rightResources[0] ?? selected!),
+                : operandFor(rightResources[0] ?? selected),
           })
         }
       >

@@ -608,7 +608,7 @@ export function globalGameplayEventDescriptor(nodeType: string): GlobalGameplayE
 export const globalGameplayEventDescriptorForNodeType = globalGameplayEventDescriptor;
 
 export function globalGameplayEventDescriptorForType(eventType: string): GlobalGameplayEventDescriptor | undefined {
-  return descriptorByEventType.get(eventType as GlobalGameplayEventType);
+  return descriptorByEventType.get(eventType);
 }
 
 function globalEventDefaultConfig(descriptor: GlobalGameplayEventDescriptor): Record<string, unknown> {

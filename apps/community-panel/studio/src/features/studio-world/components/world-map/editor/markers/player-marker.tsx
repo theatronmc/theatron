@@ -72,7 +72,7 @@ export function PlayerMarker({
       timerRef.current = setTimeout(() => {
         timerRef.current = null;
         draggingRef.current = true;
-        onDragStart!(playerKey(player), toWorld!(px, py));
+        onDragStart(playerKey(player), toWorld(px, py));
       }, LONG_PRESS_MS);
     }
   }

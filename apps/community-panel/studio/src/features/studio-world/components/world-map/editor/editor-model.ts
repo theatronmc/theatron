@@ -12,9 +12,8 @@ import {
   normalizeRegionPolicy,
   regionPolicyValidationIssues,
 } from "@apeyron-engineering/shared-types";
+import type { useServerWorldCatalog, EMPTY_MAP } from "@/features/authoring-kernel/public";
 import {
-  useServerWorldCatalog,
-  EMPTY_MAP,
   type MapMarker,
   type MapZone,
   type Tool,

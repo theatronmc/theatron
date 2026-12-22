@@ -156,7 +156,9 @@ export function applyPointPatch(settings: NpcPointSettings, patch: OverridePatch
     ...(patch.roamRadius !== undefined
       ? {
           roamRadius:
-            patch.roamRadius == null ? DEFAULT_NPC_POINT.roamRadius : Math.max(1, Math.min(128, patch.roamRadius)),
+            patch.roamRadius === null || patch.roamRadius === undefined
+              ? DEFAULT_NPC_POINT.roamRadius
+              : Math.max(1, Math.min(128, patch.roamRadius)),
         }
       : {}),
     ...(patch.speed !== undefined

@@ -79,7 +79,7 @@ export function buildCategories(
     return {
       id: m.id,
       label: m.label,
-      ref: { kind: "marker", id: m.id } as TargetRef,
+      ref: { kind: "marker", id: m.id },
       avatar: source ?? undefined,
     };
   };

@@ -328,8 +328,8 @@ export const FLOW_PAGE_NODE_SPECS: readonly FlowPageNodeSpec[] = [
       "action.player-give-experience",
       "action.player-teleport",
     ].includes(type)
-      ? ("durable-at-most-once" as FlowActionRecoveryClass)
-      : ("ephemeral" as FlowActionRecoveryClass),
+      ? ("durable-at-most-once" as const)
+      : ("ephemeral" as const),
     ports: type === "action.command" ? commandPorts() : actionPorts(),
     // The dialogue it opens is one of this server's components, so the node cannot leave the server.
     ...(type === "action.conversation"
@@ -527,7 +527,7 @@ export function validatePageValueReferences(
   const incoming = new Map<string, string[]>();
   for (const [source, edges] of outgoing) {
     for (const edge of edges) {
-      if (isFlowPageExecutionEdge(page.edges[edge.index]!, nodes.get(source), nodes.get(edge.target)))
+      if (isFlowPageExecutionEdge(page.edges[edge.index], nodes.get(source), nodes.get(edge.target)))
         incoming.set(edge.target, [...(incoming.get(edge.target) ?? []), source]);
     }
   }
@@ -563,7 +563,7 @@ export function validatePageValueReferences(
   const eventKeysFor = (nodeId: string): Map<string, FlowValueType> => {
     const paths = upstreamEventPaths(nodeId);
     if (paths.length === 0) return new Map();
-    const keys = new Map(paths[0]!.keys);
+    const keys = new Map(paths[0].keys);
     for (const [key, type] of keys) {
       if (paths.some((path) => path.keys.get(key) !== type)) keys.delete(key);
     }
@@ -640,7 +640,7 @@ export function validatePageValueReferences(
 }
 
 export function flowActionConfigValueType(path: string, nodeType?: string): FlowValueType {
-  const key = path.split(".", 1)[0]!;
+  const key = path.split(".", 1)[0];
   if (["volume", "pitch", "x", "y", "z"].includes(key)) return "number";
   if (key === "amount")
     return ["action.player-give-item", "action.player-give-experience", "action.player-take-item"].includes(
@@ -873,7 +873,7 @@ export function extractFlowNodeVariableUsages(
     ];
   }
   const access = flowPageNodeSpec(node.nodeType)?.variableAccess;
-  if (access === "condition" && node.config.condition != null) {
+  if (access === "condition" && node.config.condition !== null && node.config.condition !== undefined) {
     try {
       const analysis = analyzeStoryCondition(node.config.condition);
       return [...new Set([...analysis.references, ...analysis.externalReferences])].map((variableKey) => ({
@@ -1790,7 +1790,7 @@ export function npcActionConfigIssues(
     if (
       !keys.length ||
       Object.keys(value).some((key) => !keys.includes(key)) ||
-      keys.slice(1).some((key) => typeof value[key] !== "string" || !isNamespacedFlowKey(value[key] as string))
+      keys.slice(1).some((key) => typeof value[key] !== "string" || !isNamespacedFlowKey(value[key]))
     )
       return issue("invalid", "destination", "Invalid destination.");
   }

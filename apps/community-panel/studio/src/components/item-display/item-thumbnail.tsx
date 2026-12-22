@@ -77,7 +77,7 @@ export function ItemThumbnailProvider({ children }: { children: ReactNode }) {
         cache.current.set(key, null);
       }
       while (cache.current.size > MAX_CACHED_THUMBNAILS) {
-        const oldest = cache.current.keys().next().value as string | undefined;
+        const oldest = cache.current.keys().next().value;
         if (!oldest) break;
         const evicted = cache.current.get(oldest);
         cache.current.delete(oldest);

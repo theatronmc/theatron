@@ -80,10 +80,10 @@ export function conversationPlaceholderRuns(text: string): Array<{ text: string;
   const runs: Array<{ text: string; placeholder: boolean }> = [];
   let offset = 0;
   for (const match of text.matchAll(/\{([^{}]+)\}/g)) {
-    if (!isConversationPlaceholder(match[1]!)) continue;
-    if (match.index! > offset) runs.push({ text: text.slice(offset, match.index), placeholder: false });
+    if (!isConversationPlaceholder(match[1])) continue;
+    if (match.index > offset) runs.push({ text: text.slice(offset, match.index), placeholder: false });
     runs.push({ text: match[0], placeholder: true });
-    offset = match.index! + match[0].length;
+    offset = match.index + match[0].length;
   }
   if (offset < text.length) runs.push({ text: text.slice(offset), placeholder: false });
   return runs;

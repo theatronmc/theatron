@@ -38,7 +38,7 @@ export function deriveFleetView<T extends { id: string; name: string; active?: b
     if (!(server.active ?? true)) continue;
     const players = link?.onlinePlayers ?? 0;
     playersOnline += players;
-    if (link?.tps != null) {
+    if (link?.tps !== null && link?.tps !== undefined) {
       tpsSum += link.tps;
       tpsCount += 1;
     }

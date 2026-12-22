@@ -42,8 +42,8 @@ export function StoryContextResourceCreator({
   const permittedTypes = request?.allowedTypes ?? (["boolean", "integer", "decimal", "enum"] as const);
   const permittedScopes = request?.allowedScopes ?? (["player", "server"] as const);
   const externalPermitted = allowExternal && (request?.allowExternal ?? true);
-  const effectiveType = permittedTypes.includes(type) ? type : permittedTypes[0]!;
-  const effectiveScope = permittedScopes.includes(scope) ? scope : permittedScopes[0]!;
+  const effectiveType = permittedTypes.includes(type) ? type : permittedTypes[0];
+  const effectiveScope = permittedScopes.includes(scope) ? scope : permittedScopes[0];
   useEffect(() => {
     if (!externalPermitted) setExternal(false);
     setType(effectiveType);

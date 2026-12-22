@@ -11,10 +11,10 @@ import {
 export function runtimePublicationContracts(resources: RuntimeResource[]): ExtensionContractPin[] {
   const locks = resources.filter((resource) => resource.kind === EXTENSION_LOCK_RESOURCE_KIND);
   if (!locks.length && !resources.some((resource) => resource.kind === EXTENSION_GRAPH_RESOURCE_KIND)) return [];
-  if (locks.length !== 1 || locks[0]!.key !== "server:extension-lock" || locks[0]!.schemaVersion !== 1) {
+  if (locks.length !== 1 || locks[0].key !== "server:extension-lock" || locks[0].schemaVersion !== 1) {
     throw new ConflictException("Published graph module requirements have no valid lock");
   }
-  const lock = validateExtensionPublicationWire(locks[0]!.body, "publicationLock");
+  const lock = validateExtensionPublicationWire(locks[0].body, "publicationLock");
   if (!lock.valid) throw new ConflictException("Published graph module requirements failed integrity validation");
   return lock.value.dependencyLock.modules;
 }

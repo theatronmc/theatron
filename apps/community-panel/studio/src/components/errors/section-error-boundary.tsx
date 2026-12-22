@@ -23,10 +23,6 @@ export class SectionErrorBoundary extends Component<
     return { failed: true, reloadPage: error instanceof Error && error.name === "ChunkLoadError" };
   }
 
-  componentDidCatch(error: Error) {
-    console.error(`Error rendering ${this.props.name}`, error);
-  }
-
   private reset = () => {
     this.props.onReset?.();
     this.setState({ failed: false, reloadPage: false });

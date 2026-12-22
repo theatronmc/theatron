@@ -99,12 +99,12 @@ export function scopedFlowReferenceDiagnostic(
     const variablesByKey = new Map(
       candidate.composition.components
         .filter((component) => component.kind === CONTENT_KIND.VARIABLE)
-        .map((component) => [component.key, component.body as Record<string, unknown>]),
+        .map((component) => [component.key, component.body]),
     );
     const externalsByKey = new Map(
       candidate.composition.components
         .filter((component) => component.kind === CONTENT_KIND.EXTERNAL_VALUE)
-        .map((component) => [component.key, component.body as Record<string, unknown>]),
+        .map((component) => [component.key, component.body]),
     );
     const typeIssue = storyConditionTypeIssue(node.config.condition, variablesByKey, externalsByKey);
     return typeIssue
@@ -139,7 +139,7 @@ function scopedFlowDynamicReferenceDiagnostic(
   const variables = new Map(
     candidate.composition.components
       .filter((component) => component.kind === CONTENT_KIND.VARIABLE)
-      .map((component) => [component.key, component.body as Record<string, unknown>]),
+      .map((component) => [component.key, component.body]),
   );
   let diagnostic: AuthoringResourceDiagnostic | null = null;
   const pathFor = (path: string) => site.nodePath(node.id) + (path ? "." + path : "");

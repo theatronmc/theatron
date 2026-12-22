@@ -66,8 +66,8 @@ const SEMANTIC_KEY = /^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/;
 /** Every `{…}` token in authored text, in order. Unbalanced braces are left to `storyTextIssues`. */
 export function storyTextTokens(text: string): StoryTextToken[] {
   return [...text.matchAll(TOKEN)].map((match) => {
-    const body = match[1]!;
-    const start = match.index!;
+    const body = match[1];
+    const start = match.index;
     const token = { raw: match[0], start, end: start + match[0].length };
     if (body.startsWith("variable:"))
       return { ...token, kind: "variable" as const, name: body.slice("variable:".length) };

@@ -77,7 +77,7 @@ export type TenantMembersParams = PageQuery & { tenantId?: string };
 
 export const getTenantMembers = (api: Api, params?: TenantMembersParams) => {
   const { tenantId, ...query } = params ?? {};
-  return api.get<MemberPage>(membersPath(tenantId) + toSearch(query as QueryParams));
+  return api.get<MemberPage>(membersPath(tenantId) + toSearch(query));
 };
 
 export const tenantMembersQueryOptions = (api: Api, params?: TenantMembersParams) =>

@@ -113,7 +113,7 @@ export class ServerLocalExtensionRepository extends TenantScopedRepository<Serve
     }
     const refusal = (id: string) =>
       inReservedNamespace(id) || shadowing.has(id) ? ("reserved_id" as const) : refusals.get(id);
-    const [{ at }] = (await manager.query("SELECT clock_timestamp() AS at")) as { at: Date }[];
+    const [{ at }] = await manager.query<{ at: Date }[]>("SELECT clock_timestamp() AS at");
     const repo = manager.getRepository(ServerLocalExtension);
     const current = await repo.findBy({ tenantId, serverId });
     const byId = new Map(current.map((row) => [row.extensionId, row]));

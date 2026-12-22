@@ -31,7 +31,7 @@ export function blockbenchJsonToThreeGroup(json: unknown, texture: THREE.Texture
   const textureForReference = (reference: string): THREE.Texture => {
     const key = reference.startsWith("#") ? reference.slice(1) : reference;
     const sourceIndex = sourceKeys.indexOf(key);
-    return textures[`layer${sourceIndex >= 0 ? sourceIndex : 0}`] ?? textures.layer0 ?? Object.values(textures)[0]!;
+    return textures[`layer${sourceIndex >= 0 ? sourceIndex : 0}`] ?? textures.layer0 ?? Object.values(textures)[0];
   };
 
   // Minecraft art is pixel-art: nearest filtering, no mipmaps. `flipY=false` keeps the image's

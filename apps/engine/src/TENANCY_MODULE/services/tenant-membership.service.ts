@@ -60,7 +60,7 @@ export class TenantMembershipService {
       return { tenantId: match.tenantId, role: match.role };
     }
     if (memberships.length === 1) {
-      const only = memberships[0]!;
+      const only = memberships[0];
       return { tenantId: only.tenantId, role: only.role };
     }
     // Zero memberships, or several with no choice expressed: no frame. A default pick

@@ -1,5 +1,5 @@
 import { HttpException, HttpStatus } from "@nestjs/common";
-import { z } from "zod";
+import type { z } from "zod";
 import {
   STORE_CONTRACT_HEADER,
   STORE_CONTRACT_VERSION,

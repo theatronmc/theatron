@@ -7,9 +7,11 @@ import {
   expandedShapelessSlots,
   hasEqualWidthRows,
 } from "./recipe-rules";
+import type { ItemNameStyle } from "./item-name-style";
+import type { ItemPresentationVariant } from "./item-presentation-variants";
 
 export interface ContentPresentation {
-  nameStyle?: import("./item-name-style").ItemNameStyle;
+  nameStyle?: ItemNameStyle;
   /** Editorial catalog copy, not rendered as Minecraft lore. */
   description?: string;
   name: string;
@@ -19,7 +21,7 @@ export interface ContentPresentation {
   glint?: boolean;
   tooltip?: boolean;
   /** Presentation Variants (ADR-0138): one model per client-side state, at most 16; the compiler owns the selector tree. */
-  variants?: import("./item-presentation-variants").ItemPresentationVariant[];
+  variants?: ItemPresentationVariant[];
 }
 
 export type RecipeIngredient =

@@ -29,7 +29,7 @@ export function useFlowBookNavigation({
     if (pageId === selectedPageId && !nodeId) return;
     setPendingNodeId(nodeId);
     if (state.dirty) setPendingPageId(pageId);
-    else navigate(pageId, nodeId);
+    else void navigate(pageId, nodeId);
   };
   const navigate = async (pageId: string, nodeId?: string) => {
     await onSelectPage?.(pageId, nodeId ? { nodeId } : undefined);

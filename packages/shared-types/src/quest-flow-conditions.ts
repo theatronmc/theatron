@@ -79,7 +79,7 @@ export function flowConditionForPort(
       issue(id, input, "Connect an explicit condition.");
       return;
     }
-    return read(edges[0]!.source, depth, visiting);
+    return read(edges[0].source, depth, visiting);
   };
   const read = (id: string, depth: number, visiting: Set<string>): StoryCondition | undefined => {
     if (--budget < 0 || depth > STORY_CONDITION_LIMITS.depth || visiting.has(id)) {
@@ -150,7 +150,7 @@ export function flowConditionForPort(
       children.push(child);
     }
     return node.nodeType === "condition.not"
-      ? { op: "not", condition: children[0]! }
+      ? { op: "not", condition: children[0] }
       : { op: node.nodeType === "condition.all" ? "and" : "or", conditions: children };
   };
   const root = byId.get(nodeId)?.node;

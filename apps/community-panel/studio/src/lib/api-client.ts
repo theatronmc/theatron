@@ -37,7 +37,7 @@ export function withVerbs(call: <T>(path: string, init?: RequestInit) => Promise
     post: withBody("POST"),
     patch: withBody("PATCH"),
     delete: <T>(path: string, init?: ApiInit) => call<T>(path, { ...init, method: "DELETE" }),
-  }) as Api;
+  });
 }
 
 /** Bind the provider-independent transport to the current workspace and auth session. */

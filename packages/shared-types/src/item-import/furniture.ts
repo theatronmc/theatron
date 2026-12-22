@@ -1,4 +1,4 @@
-import type { ContentCapabilityV2, NamespacedKey } from "../content-definition-v2";
+import type { ContentCapabilityV2 } from "../content-definition-v2";
 import {
   DEFAULT_FURNITURE_HITBOX,
   FURNITURE_CAPABILITY,
@@ -323,7 +323,7 @@ export function convertFurniture(
         { into },
         false,
       );
-      builder.action("theatron:player.sound", { soundKey: soundKey(door[sound] as string) });
+      builder.action("theatron:player.sound", { soundKey: soundKey(door[sound]) });
       bindings.push(builder.build());
       report.mapped(`${key}.door.${sound}`, `theatron:player.sound on entering ${into}.`);
     }
@@ -372,7 +372,7 @@ export function convertFurniture(
     `theatron:furniture v2: ${footprint.length} celle, ${hitboxes.length} hitbox, rotazione ${rotation}.`,
   );
   return {
-    capability: { id: FURNITURE_CAPABILITY as NamespacedKey, version: FURNITURE_PROFILE_VERSION, config: profile },
+    capability: { id: FURNITURE_CAPABILITY, version: FURNITURE_PROFILE_VERSION, config: profile },
     bindings,
     clickActions,
   };
@@ -409,8 +409,8 @@ function parseHitbox(raw: unknown): Hitbox | null {
     .replace(/\s*,\s*/g, ",")
     .split(/\s+/);
   if (parts.length !== 2) return null;
-  const offset = parts[0]!.split(",").map(Number),
-    size = parts[1]!.split(",").map(Number);
+  const offset = parts[0].split(",").map(Number),
+    size = parts[1].split(",").map(Number);
   if (
     offset.length !== 3 ||
     size.length !== 2 ||
@@ -418,7 +418,7 @@ function parseHitbox(raw: unknown): Hitbox | null {
     size.some((v) => v <= 0)
   )
     return null;
-  return { x: offset[0]!, y: offset[1]!, z: offset[2]!, width: size[0]!, height: size[1]! };
+  return { x: offset[0], y: offset[1], z: offset[2], width: size[0], height: size[1] };
 }
 
 /** "x,y,z [yaw]", or Oraxen's legacy `{ height, yaw }` whose seat sits at height − 1, as Oraxen places it. */
@@ -433,11 +433,11 @@ function parseSeat(raw: unknown): Seat | null {
     .replace(/\s*,\s*/g, ",")
     .split(/\s+/);
   if (parts.length < 1 || parts.length > 2) return null;
-  const offset = parts[0]!.split(",").map(Number);
+  const offset = parts[0].split(",").map(Number);
   if (offset.length !== 3 || offset.some((v) => !Number.isFinite(v))) return null;
   const yaw = parts[1] === undefined ? undefined : Number(parts[1]);
   if (yaw !== undefined && !Number.isFinite(yaw)) return null;
-  return { x: offset[0]!, y: offset[1]!, z: offset[2]!, facing: facing(yaw) };
+  return { x: offset[0], y: offset[1], z: offset[2], facing: facing(yaw) };
 }
 
 /** A yaw in degrees, from the furniture's own facing, to the nearest eighth of a turn. */
@@ -459,7 +459,7 @@ function parseBed(
     .replace(/\s*,\s*/g, ",")
     .split(/\s+/);
   if (parts.length < 1 || parts.length > 3) return null;
-  const offset = parts[0]!.split(",").map(Number);
+  const offset = parts[0].split(",").map(Number);
   if (offset.length !== 3 || offset.some((v) => !Number.isFinite(v))) return null;
   const flags: boolean[] = [];
   for (const part of parts.slice(1)) {
@@ -467,7 +467,7 @@ function parseBed(
     else if (part === "false") flags.push(false);
     else return null;
   }
-  const point = { x: offset[0]!, y: offset[1]!, z: offset[2]! };
+  const point = { x: offset[0], y: offset[1], z: offset[2] };
   const cell = seatCell(point);
   return {
     cell,

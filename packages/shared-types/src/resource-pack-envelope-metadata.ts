@@ -113,5 +113,5 @@ function presentationKeys(input: ResourcePackBuildInput): `${string}:${string}`[
         ...resource.body.glyphs.map((glyph) => glyph.key),
       ]),
     ]),
-  ].sort() as `${string}:${string}`[];
+  ].sort();
 }

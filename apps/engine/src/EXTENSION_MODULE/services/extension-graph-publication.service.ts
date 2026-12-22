@@ -416,7 +416,7 @@ export class ExtensionGraphPublicationService implements OnModuleInit, OnModuleD
           owners.set(key, [...(owners.get(key) ?? []), program]);
         }
         for (const [key, programs] of owners) {
-          const owner = programs[0]!;
+          const owner = programs[0];
           resources.push({
             key,
             kind: "theatron:flow.scoped",

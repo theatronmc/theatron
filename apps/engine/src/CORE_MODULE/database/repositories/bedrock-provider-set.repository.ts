@@ -79,13 +79,13 @@ export class BedrockProviderSetRepository {
    * server keeps while its lane has nothing to serve (ADR-0147 §3).
    */
   async lastRunningFor(serverId: string, lane: string): Promise<BedrockProviderSet | null> {
-    const rows = (await this.dataSource.query(
+    const rows = await this.dataSource.query<Array<{ id: string }>>(
       `SELECT s."id" FROM "bedrock_set_observations" o
          JOIN "bedrock_provider_sets" s ON s."id" = o."set_id"
         WHERE o."server_id" = $1 AND s."lane" = $2
         ORDER BY o."reported_at" DESC LIMIT 1`,
       [serverId, lane],
-    )) as Array<{ id: string }>;
+    );
     if (rows.length === 0) return null;
     const set = await this.findById(rows[0].id);
     return set && set.state !== "blocked" ? set : null;

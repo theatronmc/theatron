@@ -255,8 +255,8 @@ function pixelQuads(
   if (overlay) {
     const inflate = boneId === "head" ? 0.5 : 0.25;
     for (const axis of [0, 2]) {
-      from[axis]! -= inflate;
-      to[axis]! += inflate;
+      from[axis] -= inflate;
+      to[axis] += inflate;
     }
     if (slot.offset === 0) to[1] += inflate;
     if (slot.offset + slot.length === slot.height) from[1] -= inflate;
@@ -279,7 +279,7 @@ function pixelQuads(
       last: number,
       pixel: number,
     ): [number, number] => {
-      const [start, end] = fromMax ? [max[axis]!, min[axis]!] : [min[axis]!, max[axis]!];
+      const [start, end] = fromMax ? [max[axis], min[axis]] : [min[axis], max[axis]];
       const [a, b] = [pixel, pixel + 1].map((edge) => start + ((end - start) * (edge - first)) / (last - first)) as [
         number,
         number,
@@ -291,7 +291,7 @@ function pixelQuads(
         const quadFrom = [...min] as Vec3;
         const quadTo = [...max] as Vec3;
         const [planeAxis, side] = axes.plane;
-        quadFrom[planeAxis] = quadTo[planeAxis] = side === "min" ? min[planeAxis]! : max[planeAxis]!;
+        quadFrom[planeAxis] = quadTo[planeAxis] = side === "min" ? min[planeAxis] : max[planeAxis];
         [quadFrom[axes.u[0]], quadTo[axes.u[0]]] = along(axes.u, u1, u2, u);
         [quadFrom[axes.v[0]], quadTo[axes.v[0]]] = along(axes.v, v1, v2, v);
         quads.push({ pixel: [u, v], face, from: quadFrom, to: quadTo });

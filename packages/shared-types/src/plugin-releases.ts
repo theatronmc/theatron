@@ -1,4 +1,5 @@
 import type { ExtensionContractPin } from "./extensions/contract-pins";
+import type { BedrockPlanSection } from "./bedrock";
 // The plugin release catalog contract (CORE_MODULE, sprint 19, ADR-0038).
 //
 // The catalog is platform-global: a release row is published once and is identical for
@@ -193,7 +194,7 @@ export interface ServerModulePlanReady {
   modules: PluginModuleRelease[];
   dependencies: PluginDependency[];
   /** The Bedrock Provider Set section when Bedrock Support is on and certified (ADR-0147). */
-  bedrock?: import("./bedrock").BedrockPlanSection;
+  bedrock?: BedrockPlanSection;
 }
 
 export interface ServerModulePlanConflict {

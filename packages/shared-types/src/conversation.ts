@@ -834,7 +834,7 @@ export function conversationPlaceholderIssues(node: ConversationTextNode): Conve
     const partAt = (offset: number) => starts.findLastIndex((start) => start <= offset);
     for (const token of placeholderTokens(joined)) {
       const first = partAt(token.start);
-      const field = group[first]!.field;
+      const field = group[first].field;
       if (first !== partAt(token.end - 1)) {
         issues.push(placeholderIssue("placeholder-split", node.id, field, token.name));
       } else if (!isConversationPlaceholder(token.name) && !storyToken(token.name)) {
@@ -889,9 +889,9 @@ function compileInlineSegment(segment: ConversationTextInlineSegment): Conversat
 
 function placeholderTokens(text: string): Array<{ name: string; start: number; end: number }> {
   return [...text.matchAll(PLACEHOLDER_TOKEN)].map((match) => ({
-    name: match[1]!,
-    start: match.index!,
-    end: match.index! + match[0].length,
+    name: match[1],
+    start: match.index,
+    end: match.index + match[0].length,
   }));
 }
 

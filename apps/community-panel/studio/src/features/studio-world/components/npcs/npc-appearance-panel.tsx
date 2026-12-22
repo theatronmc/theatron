@@ -75,8 +75,8 @@ export function NpcAppearancePanel({
         <Segmented
           value={pose ?? "stand"}
           columns={3}
-          onChange={(v) => onPatch({ pose: v as Pose })}
-          options={POSES.map((p) => ({ value: p as string, label: t(`poses.${p}`) }))}
+          onChange={(v) => onPatch({ pose: v })}
+          options={POSES.map((p) => ({ value: p, label: t(`poses.${p}`) }))}
         />
         {(pose ?? "stand") !== "stand" ? (
           <p className="text-muted-foreground mt-1 text-[11px]">{t("posedNoWalk")}</p>
@@ -141,7 +141,7 @@ export function NpcAppearancePanel({
               onPatch({
                 nameplate: {
                   ...np,
-                  lines: [...np.lines, { text: "", color: "white" as NameplateColor }],
+                  lines: [...np.lines, { text: "", color: "white" }],
                 },
               })
             }

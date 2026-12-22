@@ -79,7 +79,7 @@ export function resolveServerModulePlan(
       };
     // One provider must serve every pin of the contract: two pins of one major resolve to its
     // newer minor, pins of two majors can never both be served and stay a conflict.
-    if (!candidates[0]!.extensionContracts!.some((provided) => contractServes(provided, contract))) {
+    if (!candidates[0].extensionContracts!.some((provided) => contractServes(provided, contract))) {
       return {
         state: "conflict",
         code: "version-conflict",

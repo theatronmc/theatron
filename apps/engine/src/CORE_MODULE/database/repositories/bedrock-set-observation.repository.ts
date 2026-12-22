@@ -19,7 +19,7 @@ export class BedrockSetObservationRepository {
    * lane below this one that it reported on — and is true only if it was healthy there.
    */
   async record(input: { serverId: string; setId: string; outcome: "healthy" | "failed" }): Promise<boolean> {
-    const rows = (await this.dataSource.query(
+    const rows = await this.dataSource.query<unknown[]>(
       `WITH target AS (SELECT "id", "lane", "seq" FROM "bedrock_provider_sets" WHERE "id" = $2),
             previous AS (
               SELECT COALESCE((
@@ -38,13 +38,13 @@ export class BedrockSetObservationRepository {
          WHERE "bedrock_set_observations"."outcome" IS DISTINCT FROM EXCLUDED."outcome"
        RETURNING "id"`,
       [input.serverId, input.setId, input.outcome],
-    )) as unknown[];
+    );
     return rows.length > 0;
   }
 
   async countsFor(setIds: string[]): Promise<Map<string, BedrockObservationCounts>> {
     if (setIds.length === 0) return new Map();
-    const rows = (await this.dataSource.query(
+    const rows = await this.dataSource.query<Array<BedrockObservationCounts & { set_id: string }>>(
       `SELECT "set_id",
               COUNT(*)::int AS "reported",
               COUNT(*) FILTER (WHERE "outcome" = 'healthy')::int AS "healthy",
@@ -52,7 +52,7 @@ export class BedrockSetObservationRepository {
               COUNT(*) FILTER (WHERE "outcome" = 'failed' AND "healthy_on_previous")::int AS "failedAfterHealthy"
          FROM "bedrock_set_observations" WHERE "set_id" = ANY($1::uuid[]) GROUP BY "set_id"`,
       [setIds],
-    )) as Array<BedrockObservationCounts & { set_id: string }>;
+    );
     return new Map(rows.map(({ set_id, ...counts }) => [set_id, counts]));
   }
 }

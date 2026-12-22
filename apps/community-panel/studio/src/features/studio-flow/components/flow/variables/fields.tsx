@@ -79,8 +79,8 @@ export function StoryTokenCopyButton({ variable }: { variable: FlowVariableSumma
     try {
       await navigator.clipboard.writeText(token);
       flashCopied();
-    } catch (err) {
-      console.error("Failed to copy:", err);
+    } catch {
+      // A refused clipboard write leaves the button without its "Copied" flash.
     }
   }
   // A wrapper keeps the tooltip reachable when the copy button is disabled.

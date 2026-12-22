@@ -60,7 +60,7 @@ export class NodeInspectionService {
           code: "node-inspection.stale",
           message: "The page has changed. Restart the search.",
         });
-      after = cursor.after as string;
+      after = cursor.after;
     }
     const nodes = body.nodes
       .map(summarizeCompositionNode)

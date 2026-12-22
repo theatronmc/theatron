@@ -1,8 +1,9 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type * as PrettierModule from "prettier";
 import type { SourceFileEntry } from "./types.ts";
 
-type Prettier = typeof import("prettier");
+type Prettier = typeof PrettierModule;
 
 async function isUnformatted(prettier: Prettier, path: string, ignorePath: string | undefined): Promise<boolean> {
   const info = await prettier.getFileInfo(path, { ignorePath });

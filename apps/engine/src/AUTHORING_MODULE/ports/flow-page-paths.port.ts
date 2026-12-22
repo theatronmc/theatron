@@ -29,6 +29,6 @@ export function globalFlowPageNode(nodes: ExtensionPageNodes | undefined, graphN
 
 export function flowPageGraphPath(key: string, path: string, nodes?: ExtensionPageNodes): string {
   const match = /^nodes\.([^.]+)(.*)$/.exec(path);
-  const source = match && globalFlowPageNode(nodes, match[1]!);
+  const source = match && globalFlowPageNode(nodes, match[1]);
   return source ? `${flowPageNodePath(source)}${match[2]}` : `${key}.${path}`;
 }

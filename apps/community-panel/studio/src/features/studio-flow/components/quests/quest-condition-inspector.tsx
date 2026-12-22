@@ -113,7 +113,7 @@ function isGuidedComparison(condition: StoryCondition): condition is GuidedCompa
 function guidedGroup(condition: StoryCondition): { op: "and" | "or"; items: GuidedComparison[] } | undefined {
   if (condition.op !== "and" && condition.op !== "or") return undefined;
   if (condition.conditions.length < 2 || !condition.conditions.every(isGuidedComparison)) return undefined;
-  return { op: condition.op, items: condition.conditions as GuidedComparison[] };
+  return { op: condition.op, items: condition.conditions };
 }
 
 function comparisonKey(comparison: GuidedComparison): string {

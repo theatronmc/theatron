@@ -113,17 +113,17 @@ export function VitalsMeters({
       {hasHealth ? (
         <Meter
           icon={Heart}
-          ratio={health! / maxHealth!}
-          text={`${Math.round(health!)} / ${Math.round(maxHealth!)}`}
+          ratio={health / maxHealth}
+          text={`${Math.round(health)} / ${Math.round(maxHealth)}`}
           tone="health"
           label={t("health")}
         />
       ) : null}
       {hasArmor ? (
-        <Meter icon={Shield} ratio={armor! / 20} text={`${Math.round(armor!)} / 20`} tone="armor" label={t("armor")} />
+        <Meter icon={Shield} ratio={armor / 20} text={`${Math.round(armor)} / 20`} tone="armor" label={t("armor")} />
       ) : null}
       {hasFood ? (
-        <Meter icon={Drumstick} ratio={foodLevel! / 20} text={`${foodLevel} / 20`} tone="food" label={t("hunger")} />
+        <Meter icon={Drumstick} ratio={foodLevel / 20} text={`${foodLevel} / 20`} tone="food" label={t("hunger")} />
       ) : null}
     </div>
   );

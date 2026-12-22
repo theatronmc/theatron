@@ -45,6 +45,6 @@ export class TheatronIoAdapter extends IoAdapter {
     return super.createIOServer(port, {
       ...options,
       destroyUpgrade: false,
-    } as ServerOptions);
+    });
   }
 }

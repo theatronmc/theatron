@@ -64,14 +64,14 @@ export function applyBookCommands(input: FlowBookBody, commands: readonly BookCo
       const group = (id: string | null) =>
         id === chapterId ? target : remaining.filter((page) => page.chapterId === id);
       book.pages = [...group(null), ...book.chapters.flatMap((chapter) => group(chapter.id))];
-    } else if (command.type === "chapter.rename") book.chapters[chapterIndex]!.label = command.label.trim();
+    } else if (command.type === "chapter.rename") book.chapters[chapterIndex].label = command.label.trim();
     else if (command.type === "chapter.style") {
-      const chapter = book.chapters[chapterIndex]!;
+      const chapter = book.chapters[chapterIndex];
       if (chapter.reserved) fail("chapter-reserved", "A reserved chapter has a fixed colour and icon.");
       Object.assign(chapter, chapterStyleOf(command));
     } else if (command.type === "chapter.move") {
       const [chapter] = book.chapters.splice(chapterIndex, 1);
-      book.chapters.splice(Math.min(command.index, book.chapters.length), 0, chapter!);
+      book.chapters.splice(Math.min(command.index, book.chapters.length), 0, chapter);
     } else {
       if (book.pages.some((page) => page.chapterId === chapterId))
         fail("chapter-not-empty", "Move the pages before deleting the chapter.");

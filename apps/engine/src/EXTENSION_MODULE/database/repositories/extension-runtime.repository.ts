@@ -166,7 +166,7 @@ export class ExtensionRuntimeRepository extends TenantScopedRepository<ServerExt
         if (report.sequence <= current.sequence)
           throw new ConflictException("Runtime observation is stale or conflicts with an accepted sequence");
       }
-      const [{ at }] = (await manager.query("SELECT clock_timestamp() AS at")) as { at: Date }[];
+      const [{ at }] = await manager.query<{ at: Date }[]>("SELECT clock_timestamp() AS at");
       // The gateway's parent lock serializes first insert and all reports for this server.
       await repo.save(
         repo.create({

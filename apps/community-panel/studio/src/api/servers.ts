@@ -3,7 +3,7 @@
 import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { ListQuery, PagedResult, ServerSummary, UpdateServerInput } from "@apeyron-engineering/shared-types";
 import { useApi, type Api } from "@/lib/api-client";
-import { scopedPath, toSearch, type QueryParams } from "@/lib/api-paths";
+import { scopedPath, toSearch } from "@/lib/api-paths";
 import { queryKeys } from "@/lib/query-keys";
 import { andThen, type MutationConfig, type QueryConfig } from "@/lib/react-query";
 
@@ -11,7 +11,7 @@ export type ServersParams = ListQuery & { tenantId?: string };
 
 export const getServers = (api: Api, params?: ServersParams) => {
   const { tenantId, ...query } = params ?? {};
-  return api.get<PagedResult<ServerSummary>>(scopedPath("servers", tenantId) + toSearch(query as QueryParams));
+  return api.get<PagedResult<ServerSummary>>(scopedPath("servers", tenantId) + toSearch(query));
 };
 
 export const serversQueryOptions = (api: Api, params?: ServersParams) =>

@@ -36,7 +36,7 @@ async function session(app: NestExpressApplication, who: { email: string; passwo
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    return { status: response.status, body: (await response.json().catch(() => null)) as Record<string, any> | null };
+    return { status: response.status, body: await response.json().catch(() => null) };
   };
 }
 

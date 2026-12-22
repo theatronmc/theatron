@@ -56,7 +56,7 @@ export interface CompositionItemRefSummary {
 }
 
 export interface CustomItemSummary {
-  nameStyle?: import("./item-name-style").ItemNameStyle;
+  nameStyle?: ItemNameStyle;
   id: string;
   key: string;
   name: string;
@@ -69,11 +69,11 @@ export interface CustomItemSummary {
   textureAssignments: CustomItemTextureAssignment[];
   modelHash: string | null;
   /** The item's `minecraft:rarity`, shown on its catalogue card as a tier; `null` when unset. */
-  rarity: import("./item-rarity").ItemRarity | null;
+  rarity: ItemRarity | null;
   /** An Official Copy redeemed from the platform catalogue, not one of the workspace's own items. */
   official: boolean;
   /** An Official Copy's Bedrock Coverage as its version was sold (ADR-0152 §6); `null` for the workspace's own items, which do not store one yet. */
-  bedrockCoverage: import("./bedrock-coverage").BedrockCoverage | null;
+  bedrockCoverage: BedrockCoverage | null;
   lockVersion: number;
   createdAt: string;
   updatedAt: string;
@@ -121,7 +121,7 @@ export const CUSTOM_ITEM_ORIGINS: readonly CustomItemOrigin[] = ["created", "red
 export type CustomItemPageQuery = {
   search?: string;
   origin?: CustomItemOrigin;
-  rarity?: import("./item-rarity").ItemRarity;
+  rarity?: ItemRarity;
   limit: number;
   offset: number;
 };
@@ -139,7 +139,7 @@ export interface CustomItemPage {
  * model binding and its `forModel` texture bindings.
  */
 export interface CustomItemVariantInput {
-  state: import("./item-presentation-variants").ItemVariantState;
+  state: ItemVariantState;
   index?: number;
   modelHash: string;
   textureAssignments: CustomItemTextureAssignment[];
@@ -147,13 +147,13 @@ export interface CustomItemVariantInput {
 
 export interface CreateCustomItemInput {
   /** Omitted preserves; null restores the previous non-guided attributes. */
-  baseAttack?: import("./item-base-attack").ItemBaseAttack | null;
+  baseAttack?: ItemBaseAttack | null;
   /** Guided stack capacity convenience; persisted as minecraft:max_stack_size. */
   maxStackSize?: number;
-  mechanicPresets?: import("./item-mechanic-presets").ItemMechanicPreset[];
+  mechanicPresets?: ItemMechanicPreset[];
   expectedExtensionLockDigest?: string;
-  interactions?: import("./item-interactions").ItemInteractionBinding[];
-  nameStyle?: import("./item-name-style").ItemNameStyle;
+  interactions?: ItemInteractionBinding[];
+  nameStyle?: ItemNameStyle;
 
   /** Optional explicit destination; creation and binding commit atomically. */
   serverId?: string;
@@ -173,20 +173,20 @@ export interface CreateCustomItemInput {
   rarity?: "common" | "uncommon" | "rare" | "epic";
   glint?: boolean;
   /** Canonical Paper data components; target validation remains a publication concern. */
-  dataComponents?: Record<string, import("./content-definition-v2").ContentPropertyValue>;
+  dataComponents?: Record<string, ContentPropertyValue>;
   /** Gameplay capabilities; the shared Item validators refuse at save what the plugin would refuse. */
-  capabilities?: import("./content-definition-v2").ContentCapabilityV2[];
-  recipes?: import("./content-definition").ContentRecipe[];
-  persistentData?: import("./content-definition-v2").ContentPersistentEntry[];
+  capabilities?: ContentCapabilityV2[];
+  recipes?: ContentRecipe[];
+  persistentData?: ContentPersistentEntry[];
   /** Retired: only an empty list is accepted, which clears a legacy Item's mechanics. */
   mechanics?: unknown[];
 }
 
 export interface UpdateCustomItemInput {
-  baseAttack?: import("./item-base-attack").ItemBaseAttack | null;
+  baseAttack?: ItemBaseAttack | null;
   /** Guided stack capacity convenience; omission preserves current capacity. */
   maxStackSize?: number;
-  mechanicPresets?: import("./item-mechanic-presets").ItemMechanicPreset[];
+  mechanicPresets?: ItemMechanicPreset[];
   expectedExtensionLockDigest?: string;
   presetServerId?: string;
   /** Server whose Working Draft authoritatively validates an explicit guided recipe change. */
@@ -197,8 +197,8 @@ export interface UpdateCustomItemInput {
   persistentData?: CreateCustomItemInput["persistentData"];
   mechanics?: CreateCustomItemInput["mechanics"];
   /** Omission preserves bindings; an empty array clears them atomically with the Item. */
-  interactions?: import("./item-interactions").ItemInteractionBinding[];
-  nameStyle?: import("./item-name-style").ItemNameStyle | null;
+  interactions?: ItemInteractionBinding[];
+  nameStyle?: ItemNameStyle | null;
 
   expectedLockVersion: number;
   description?: string | null;
@@ -217,7 +217,7 @@ export interface UpdateCustomItemInput {
   rarity?: CreateCustomItemInput["rarity"] | null;
   glint?: boolean | null;
   /** Omission preserves the current map; an empty map explicitly clears it. */
-  dataComponents?: Record<string, import("./content-definition-v2").ContentPropertyValue>;
+  dataComponents?: Record<string, ContentPropertyValue>;
 }
 
 /**
@@ -401,7 +401,7 @@ export interface ContentKindDescriptor {
   /** First-class references this kind can contain. */
   dependencies: ContentDependencyDescriptor[];
   /** Optional atomic publication scope; omitted kinds remain full-publication-only. */
-  publicationScope?: import("./publication-scope").PublicationScope;
+  publicationScope?: PublicationScope;
 }
 
 export type ContentReferenceScope = "same-scenario" | "same-composition" | "tenant-library";
@@ -485,7 +485,7 @@ export interface OfficialCopyInfo {
   version: number;
   platformItemSlug: string;
   /** The Coverage the bought version was sold with (ADR-0152 §6); `null` on a version published before it existed. */
-  bedrockCoverage: import("./bedrock-coverage").BedrockCoverage | null;
+  bedrockCoverage: BedrockCoverage | null;
 }
 
 /** A reusable Definition with its semantic body and editor-only metadata. */
@@ -937,6 +937,19 @@ import type { FlowPageBody, ScopedFlow } from "./flow";
 import type { BookPageBody } from "./composition/book-pages";
 import type { CharacterPageBody } from "./composition/character-page";
 import type { NpcPageBody } from "./composition/npc-page";
+import type { ItemNameStyle } from "./item-name-style";
+import type { ItemRarity } from "./item-rarity";
+import type { BedrockCoverage } from "./bedrock-coverage";
+import type { ItemVariantState } from "./item-presentation-variants";
+import type { ItemBaseAttack } from "./item-base-attack";
+import type { ItemMechanicPreset } from "./item-mechanic-presets";
+import type { ItemInteractionBinding } from "./item-interactions";
+import type { ContentPropertyValue, ContentCapabilityV2, ContentPersistentEntry } from "./content-definition-v2";
+import type { ContentRecipe } from "./content-definition";
+import type { PublicationScope, PublicationSlice } from "./publication-scope";
+import type { FlowBookReferenceUsage, CompiledGlobalGameplayEntryGraph } from "./flow-book-graph";
+import type { RuntimeResource } from "./runtime-snapshot";
+import type { QuestCompletionPlan } from "./quest-completion-plan";
 
 export interface FlowBookComponentDetail extends Omit<CompositionComponentDetail, "kind" | "body"> {
   kind: "flow-book";
@@ -970,7 +983,7 @@ export interface FlowBookAuthoringProjection extends FocusedAuthoringProjectionB
   page: BookPageComponentDetail | null;
   nodeIndex: FlowBookNodeIndexEntry[];
   referenceDiagnostics: AuthoringResourceDiagnostic[];
-  nodeReferences: import("./flow-book-graph").FlowBookReferenceUsage[];
+  nodeReferences: FlowBookReferenceUsage[];
   storyResources?: StoryAuthoringResourceSummary[];
 }
 
@@ -1187,12 +1200,12 @@ export interface CapturedNpcPrograms {
 export interface PublishCaptureCandidate {
   sourceHash: string;
   /** Stable source identities for independently publishable slices. */
-  publicationSlices?: import("./publication-scope").PublicationSlice[];
+  publicationSlices?: PublicationSlice[];
   /** Complete saved foundation, portable and deliberately non-executable. */
   flowBook?: CapturedFlowBook;
   npcPrograms: CapturedNpcPrograms;
   /** Server-scoped module resources captured alongside composition authoring. */
-  contributedResources?: import("./runtime-snapshot").RuntimeResource[];
+  contributedResources?: RuntimeResource[];
   composition: {
     /** Stable semantic identity for server-local Story State; not a storage or deployment id. */
     storyNamespace?: string;
@@ -1231,9 +1244,9 @@ export interface CapturedFlowBook extends Record<string, unknown> {
     body: Record<string, unknown>;
   }>;
   /** Prepared Sprint 96 global graphs; absent when the Book has no global Event root. */
-  compiledGraphs?: import("./flow-book-graph").CompiledGlobalGameplayEntryGraph[];
+  compiledGraphs?: CompiledGlobalGameplayEntryGraph[];
   /** Prepared Sprint 97 plans, including explicit cross-Page On Quest Completed entries. */
-  completionPlans?: import("./quest-completion-plan").QuestCompletionPlan[];
+  completionPlans?: QuestCompletionPlan[];
   /** Capability ids required by all prepared executable graphs and plans. */
   requiredCapabilities?: string[];
 }

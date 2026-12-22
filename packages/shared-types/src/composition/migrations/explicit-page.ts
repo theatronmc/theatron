@@ -53,7 +53,8 @@ export function convertExplicitPage(source: BookPageBody): PageConversion {
   }
   // A gate with two authored sources has no safe automatic interpretation.
   for (const [index, node] of [...page.nodes].entries()) {
-    if (node.nodeType !== "condition.gate" || node.config.condition == null) continue;
+    if (node.nodeType !== "condition.gate" || node.config.condition === null || node.config.condition === undefined)
+      continue;
     const connected = page.edges.some(
       (edge) =>
         edge.target === node.id &&

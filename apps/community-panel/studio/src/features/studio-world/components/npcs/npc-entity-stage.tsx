@@ -17,7 +17,7 @@ function entityName(modelKey: NamespacedKey): string {
 }
 
 export function npcEntityUsesBedrockGeometry(modelKey: NamespacedKey): boolean {
-  return Object.hasOwn(entities as Record<string, unknown>, entityName(modelKey));
+  return Object.hasOwn(entities, entityName(modelKey));
 }
 
 export function npcEntityTextureSource(modelKey: NamespacedKey): string | null {
@@ -117,8 +117,8 @@ function frameEntity(camera: THREE.PerspectiveCamera, object: THREE.Object3D, co
   const box = new THREE.Box3().setFromObject(object);
   if (box.isEmpty()) return;
   const frame = entityCameraFrameForBounds({
-    min: box.min.toArray() as [number, number, number],
-    max: box.max.toArray() as [number, number, number],
+    min: box.min.toArray(),
+    max: box.max.toArray(),
     fovDegrees: camera.fov,
     aspect: camera.aspect,
   });
@@ -202,8 +202,7 @@ export function NpcEntityStage({
       frameEntity(camera, entity.mesh, controls);
       setStatus("ready");
       statusCb.current?.("ready");
-    } catch (error) {
-      console.error(error);
+    } catch {
       setStatus("failed");
       statusCb.current?.("failed");
     }

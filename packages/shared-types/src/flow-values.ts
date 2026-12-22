@@ -84,9 +84,8 @@ export function flowValueRefIssues(
   availableEventTypes?: Readonly<Record<string, FlowValueType>>,
 ): string[] {
   if (!isFlowValueRef(value)) return ["value must be a FlowValueRef"];
-  const ref = value as FlowValueRef;
-  if (ref.kind === "context" && !availableContext.includes(ref.key as (typeof availableContext)[number]))
-    return [`unknown context key: ${ref.key}`];
+  const ref = value;
+  if (ref.kind === "context" && !availableContext.includes(ref.key)) return [`unknown context key: ${ref.key}`];
   if (
     ref.kind === "event" &&
     (!contextKey.test(ref.key) || (availableEventKeys !== undefined && !availableEventKeys.includes(ref.key)))
@@ -168,7 +167,7 @@ export function flowTextReferences(text: unknown): string[] {
   let match: RegExpExecArray | null;
   placeholder.lastIndex = 0;
   while ((match = placeholder.exec(text)) !== null) {
-    refs.push(match[1]!);
+    refs.push(match[1]);
   }
   return refs;
 }
@@ -185,7 +184,7 @@ export function flowTextReferenceIssues(
   if (refs.length > FLOW_VALUE_LIMITS.refs) return ["too many value references"];
   const issues: string[] = [];
   for (const ref of refs) {
-    if (availableContext.includes(ref as (typeof availableContext)[number])) continue;
+    if (availableContext.includes(ref)) continue;
     if (
       ref.startsWith("event.") &&
       contextKey.test(ref.slice("event.".length)) &&

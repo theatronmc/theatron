@@ -163,7 +163,7 @@ export function npcPlacementSubject(page: BookPageBody, placementNodeId: string)
   const bindings = page.edges.filter(
     (edge) => edge.target === placementNodeId && edge.targetPort === "subject" && edge.sourcePort === "npc",
   );
-  return bindings.length === 1 ? npcDefinitionNode(page, bindings[0]!.source) : undefined;
+  return bindings.length === 1 ? npcDefinitionNode(page, bindings[0].source) : undefined;
 }
 
 export function npcPageName(page: { nodes: readonly FlowPageNode[] }): string | null {
@@ -417,7 +417,7 @@ export function projectNpcNodes(pages: readonly BookPageBody[]): NpcPageProjecti
         const bindings = page.edges.filter(
           (edge) => edge.target === node.id && edge.targetPort === "subject" && edge.sourcePort === "npc",
         );
-        const character = bindings.length === 1 ? characters.get(bindings[0]!.source) : undefined;
+        const character = bindings.length === 1 ? characters.get(bindings[0].source) : undefined;
         const expected = node.nodeType === "placement" ? "npc" : "crowd";
         if (!character || character.nodeType !== expected) {
           issues.push({
@@ -610,10 +610,10 @@ export function populationSubject(
   );
   if (populations.length !== 1) return undefined;
   const edges = page.edges.filter(
-    (edge) => edge.target === populations[0]!.id && edge.targetPort === "subject" && edge.sourcePort === "npc",
+    (edge) => edge.target === populations[0].id && edge.targetPort === "subject" && edge.sourcePort === "npc",
   );
   if (edges.length !== 1) return undefined;
-  return page.nodes.find((node) => node.id === edges[0]!.source && node.nodeType === "crowd");
+  return page.nodes.find((node) => node.id === edges[0].source && node.nodeType === "crowd");
 }
 
 export function withCrowdInhabitant(
@@ -632,7 +632,7 @@ export function withCrowdInhabitant(
   return {
     ...page,
     nodes: page.nodes.map((node) => {
-      if (node.id !== crowds[0]!.id) return node;
+      if (node.id !== crowds[0].id) return node;
       const stored = Array.isArray(node.config.inhabitants) ? node.config.inhabitants : undefined;
       const others = (stored ?? []).filter((entry) => indexOf(entry) !== index);
       const inhabitants = (profile ? [...others, { ...profile, index }] : others).sort(

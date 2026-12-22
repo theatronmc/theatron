@@ -23,7 +23,7 @@ export type BookPageView =
  */
 export function bookPage(page: BookPageBody): BookPageView {
   const kind = characterPageKindOf(page);
-  return kind ? { kind: kind.stem, page: page as CharacterPageBody } : { kind: "gameplay", page: page as FlowPageBody };
+  return kind ? { kind: kind.stem, page: page } : { kind: "gameplay", page: page as FlowPageBody };
 }
 
 /** Module inputs may overlap: a page can contribute to every module it contains. */
@@ -36,10 +36,10 @@ export function partitionBookPages(pages: readonly BookPageBody[]): {
     flowPages: [...pages] as FlowPageBody[],
     npcPages: pages.filter((page) =>
       page.nodes.some((node) => ["npc", "crowd", "placement", "population", "dialogue"].includes(node.nodeType)),
-    ) as NpcPageBody[],
+    ),
     placePages: pages.filter((page) =>
       page.nodes.some((node) => ["region", "area", "point", "spawn"].includes(node.nodeType)),
-    ) as PlacePageBody[],
+    ),
   };
 }
 

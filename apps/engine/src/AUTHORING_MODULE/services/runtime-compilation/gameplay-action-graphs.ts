@@ -1,5 +1,6 @@
 import type { ExtensionGraph } from "@apeyron-engineering/shared-types/extensions";
-import { GameplayGraphInputs, type VariableTypes, type GraphSource } from "./gameplay-graph-inputs.ts";
+import type { GameplayGraphInputs } from "./gameplay-graph-inputs.ts";
+import { type VariableTypes, type GraphSource } from "./gameplay-graph-inputs.ts";
 
 /** The guided editor owns semantics; installed entries own execution. */
 export function compileGameplayAction(

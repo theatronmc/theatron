@@ -68,7 +68,7 @@ function asArray(v: unknown): unknown[] {
 }
 
 function unwrapNullable(raw: JsonSchema): { inner: JsonSchema; nullable: boolean } {
-  const union = (raw.anyOf ?? raw.oneOf) as unknown;
+  const union = raw.anyOf ?? raw.oneOf;
   const branches = asArray(union) as JsonSchema[];
   if (branches.length === 0) return { inner: raw, nullable: false };
 
@@ -229,7 +229,8 @@ export function buildInitialValue(schema: JsonSchema): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const f of modelSchema(schema)) {
     if (f.base === "object" && f.properties) {
-      out[f.key] = f.hasDefault && f.default != null ? f.default : buildInitialValue(rawOf(f));
+      out[f.key] =
+        f.hasDefault && f.default !== null && f.default !== undefined ? f.default : buildInitialValue(rawOf(f));
     } else if (f.hasDefault) {
       out[f.key] = f.default;
     }

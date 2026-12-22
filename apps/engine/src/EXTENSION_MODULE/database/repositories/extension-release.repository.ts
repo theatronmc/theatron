@@ -107,7 +107,7 @@ export class ExtensionReleaseRepository extends Repository<ExtensionRelease> {
     );
     return {
       entries: rows.slice(0, NODE_CATALOG_PAGE_SIZE),
-      nextCursor: rows.length > NODE_CATALOG_PAGE_SIZE ? rows[NODE_CATALOG_PAGE_SIZE - 1]!.entryId : null,
+      nextCursor: rows.length > NODE_CATALOG_PAGE_SIZE ? rows[NODE_CATALOG_PAGE_SIZE - 1].entryId : null,
       overflow: rows[NODE_CATALOG_PAGE_SIZE] ?? null,
     };
   }

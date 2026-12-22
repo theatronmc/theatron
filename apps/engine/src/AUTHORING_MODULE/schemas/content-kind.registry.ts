@@ -83,7 +83,7 @@ export class ContentKindRegistry {
       label: spec.label,
       hint: spec.hint,
       schemaVersion: spec.schemaVersion,
-      jsonSchema: z.toJSONSchema(spec.schema) as Record<string, unknown>,
+      jsonSchema: z.toJSONSchema(spec.schema),
       requiredCapabilities: spec.requiredCapabilities,
       singleton: spec.singleton ?? false,
       usesAsset: spec.usesAsset ?? false,

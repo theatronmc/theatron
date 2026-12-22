@@ -115,7 +115,7 @@ function createViewportActions(store: StoreApi<WorldMapViewportState>): WorldMap
   };
 
   const cancelAnimation = () => {
-    if (animationFrame == null) return;
+    if (animationFrame === null || animationFrame === undefined) return;
     cancelAnimationFrame(animationFrame);
     animationFrame = null;
   };
@@ -198,7 +198,7 @@ function createViewportActions(store: StoreApi<WorldMapViewportState>): WorldMap
       following = next;
     },
     isFollowing: () => following,
-    isAnimating: () => animationFrame != null,
+    isAnimating: () => animationFrame !== null && animationFrame !== undefined,
     notifySettledView: () => {
       for (const listener of settledViewListeners) {
         listener(store.getState().view);
@@ -236,7 +236,7 @@ function createViewportActions(store: StoreApi<WorldMapViewportState>): WorldMap
     },
     touchPair: () => {
       const points = [...touchPointers.values()];
-      return points.length >= 2 ? [points[0]!, points[1]!] : null;
+      return points.length >= 2 ? [points[0], points[1]] : null;
     },
     beginPinch: (input) => {
       pinch = { ...input, startView: { ...store.getState().view } };

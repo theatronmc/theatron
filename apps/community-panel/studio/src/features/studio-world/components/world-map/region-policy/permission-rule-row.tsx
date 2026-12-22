@@ -46,7 +46,7 @@ export function PermissionRuleRow({
           if (mode === "roles") {
             onChange({ mode, roleIds: [] });
           } else {
-            onChange({ mode: mode as "inherit" | "everyone" | "nobody" });
+            onChange({ mode: mode });
           }
         }}
       />

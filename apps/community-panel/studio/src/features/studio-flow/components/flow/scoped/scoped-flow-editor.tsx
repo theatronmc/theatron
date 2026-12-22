@@ -151,7 +151,7 @@ function ScopedFlowCanvas({
       setNodes(nextNodes);
       setEdges(nextEdges);
       persist(nextNodes, nextEdges);
-      setSelectedId(pasted.nodes.length === 1 ? pasted.nodes[0]!.id : "");
+      setSelectedId(pasted.nodes.length === 1 ? pasted.nodes[0].id : "");
     } catch (error) {
       event.preventDefault();
       toast.error(
@@ -193,7 +193,7 @@ function ScopedFlowCanvas({
             setSelectedId(node.id);
           }}
           onSelectionChange={({ nodes: selectedNodes }) => {
-            const only = selectedNodes.length === 1 ? selectedNodes[0]! : null;
+            const only = selectedNodes.length === 1 ? selectedNodes[0] : null;
             setSelectedId(only?.id ?? "");
             if (!only) setStoryResourceCreation(null);
             else revealBesideInspector(only);

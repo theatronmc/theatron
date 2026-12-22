@@ -136,7 +136,7 @@ export function QuestStudioScreen() {
   useEffect(() => {
     if (!selected) return;
     if (dirtyRef.current) return;
-    setDraft(normalizeQuestDraft(selected.body as QuestDraft));
+    setDraft(normalizeQuestDraft(selected.body));
     if (projection) setSelectionSnapshot(selectionForSave(projection, selected, null));
     setNewIdentity(null);
     setDirty(false);
@@ -173,7 +173,7 @@ export function QuestStudioScreen() {
       const next = projection?.quests.find((quest) => quest.nodeId === navigation.id);
       setSelectionSnapshot(next && projection ? selectionForSave(projection, next, null) : null);
       setSelectedId(navigation.id);
-      setDraft(next ? normalizeQuestDraft(next.body as QuestDraft) : null);
+      setDraft(next ? normalizeQuestDraft(next.body) : null);
       setNewIdentity(null);
       return;
     }
@@ -209,7 +209,7 @@ export function QuestStudioScreen() {
     if (refreshed.error) return;
     const next = selectedId ? refreshed.data?.quests.find((quest) => quest.nodeId === selectedId) : undefined;
     if (!next || !refreshed.data) return;
-    setDraft(normalizeQuestDraft(next.body as QuestDraft));
+    setDraft(normalizeQuestDraft(next.body));
     setSelectionSnapshot(selectionForSave(refreshed.data, next, null));
     setSelectedId(next.nodeId);
     setNewIdentity(null);
@@ -320,7 +320,7 @@ export function QuestStudioScreen() {
   const openObjective = (index: number, event: MouseEvent<HTMLButtonElement>) => {
     if (!draft) return;
     setInspectorTrigger(event.currentTarget);
-    setInspector(openObjectiveSession(index, draft.objectives[index]!));
+    setInspector(openObjectiveSession(index, draft.objectives[index]));
     setInspectorSession((session) => session + 1);
     setInspectorOpen(true);
   };
@@ -328,7 +328,7 @@ export function QuestStudioScreen() {
     if (!draft || index + offset < 0 || index + offset >= draft.objectives.length) return;
     const objectives = [...draft.objectives];
     const [item] = objectives.splice(index, 1);
-    objectives.splice(index + offset, 0, item!);
+    objectives.splice(index + offset, 0, item);
     change({ ...draft, objectives });
   };
   const openNewReward = (event: MouseEvent<HTMLButtonElement>) => {

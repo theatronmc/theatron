@@ -197,7 +197,8 @@ export class RuntimePublicationRepository {
     const tenantId = this.tenantCtx.requireTenantId();
     const { baseline } = input;
     const build = baseline.resourcePackBuild ?? null;
-    const maxArtifactBytes = build?.maxArtifactBytes == null ? null : Number(build.maxArtifactBytes);
+    const maxArtifactBytes =
+      build?.maxArtifactBytes === null || build?.maxArtifactBytes === undefined ? null : Number(build.maxArtifactBytes);
     const buildIdentity = build ? await resourcePackBuildIdentity(build.buildInput, { maxArtifactBytes }) : null;
     for (let attempt = 1; attempt <= MAX_SERIALIZATION_ATTEMPTS; attempt++) {
       try {

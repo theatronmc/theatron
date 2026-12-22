@@ -115,7 +115,7 @@ export function SegmentedControl<T extends string>({
           >
             {option.icon}
             {option.label}
-            {option.count != null && <SegmentCount>{option.count}</SegmentCount>}
+            {option.count !== null && option.count !== undefined && <SegmentCount>{option.count}</SegmentCount>}
           </button>
         );
       })}

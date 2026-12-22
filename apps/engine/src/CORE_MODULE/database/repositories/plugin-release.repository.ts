@@ -124,15 +124,15 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
        WHERE t."release_id" = r."id" AND t."withdrawn_at" IS NULL${extra})`;
     const where = `($1::varchar IS NULL OR r."channel" = $1) AND ${liveTarget("")}
       AND ($2::text IS NULL OR r."version" ILIKE $2 OR ${liveTarget(` AND t."minecraft_version" ILIKE $2`)})`;
-    const [counted] = (await this.query(
+    const [counted] = await this.query<Array<{ total: number }>>(
       `SELECT count(*)::int AS "total" FROM "plugin_releases" r WHERE ${where}`,
       params,
-    )) as Array<{ total: number }>;
-    const rows = (await this.query(
+    );
+    const rows = await this.query<Array<{ id: string }>>(
       `SELECT r."id" FROM "plugin_releases" r WHERE ${where}
         ORDER BY theatron_semver_key(r."version") DESC NULLS LAST, r."id" LIMIT $3 OFFSET $4`,
       [...params, query.limit, query.offset],
-    )) as Array<{ id: string }>;
+    );
     const found = rows.length
       ? await this.find({ where: { id: In(rows.map((row) => row.id)) }, relations: { targets: true } })
       : [];

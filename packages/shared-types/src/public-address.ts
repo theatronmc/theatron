@@ -16,7 +16,7 @@ export function publicAddressLabel(serverId: string): string {
   let label = "";
   for (let i = 0; i < PUBLIC_ADDRESS_LABEL_LENGTH; i++) {
     let index = 0;
-    for (let bit = i * 5; bit < i * 5 + 5; bit++) index = (index << 1) | ((digest[bit >> 3]! >> (7 - (bit & 7))) & 1);
+    for (let bit = i * 5; bit < i * 5 + 5; bit++) index = (index << 1) | ((digest[bit >> 3] >> (7 - (bit & 7))) & 1);
     label += PUBLIC_ADDRESS_ALPHABET[index];
   }
   return label;
@@ -93,7 +93,7 @@ export class DatagramReader {
     const datagrams: Uint8Array[] = [];
     let offset = 0;
     while (joined.length - offset >= 2) {
-      const length = (joined[offset]! << 8) | joined[offset + 1]!;
+      const length = (joined[offset] << 8) | joined[offset + 1];
       if (length > RELAY_MAX_DATAGRAM_BYTES) throw new Error("Datagram too large");
       if (joined.length - offset - 2 < length) break;
       datagrams.push(joined.slice(offset + 2, offset + 2 + length));

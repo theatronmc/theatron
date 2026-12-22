@@ -288,7 +288,7 @@ export function normalizeItemModel(value: unknown, presentationKey: string): Sup
           return null;
         const layer = resolveLayer(face.texture);
         if (!layer) return null;
-        faces[direction] = { ...face, texture: `#${layer}` } as ItemModelFace;
+        faces[direction] = { ...face, texture: `#${layer}` };
       }
       const geometry = { ...element };
       delete geometry.name;

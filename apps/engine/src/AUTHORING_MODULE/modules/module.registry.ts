@@ -142,7 +142,7 @@ export class ModuleRegistry {
       hint: spec.hint,
       category: spec.category,
       schemaVersion: spec.schemaVersion,
-      jsonSchema: z.toJSONSchema(spec.authoredSchema ?? spec.schema) as Record<string, unknown>,
+      jsonSchema: z.toJSONSchema(spec.authoredSchema ?? spec.schema),
       requiredCapabilities: spec.requiredCapabilities,
       targets: spec.targets,
       ownerKind: "region",

@@ -60,12 +60,12 @@ export function pasteFlowSelection(
     x: Math.min(...source.nodes.map((node) => node.x)),
     y: Math.min(...source.nodes.map((node) => node.y)),
   };
-  const nodes = copy!.nodes.map((node) => ({
+  const nodes = copy.nodes.map((node) => ({
     ...node,
     x: node.x + position.x - origin.x,
     y: node.y + position.y - origin.y,
   }));
-  const next = { ...page, nodes: [...page.nodes, ...nodes], edges: [...page.edges, ...copy!.edges] };
+  const next = { ...page, nodes: [...page.nodes, ...nodes], edges: [...page.edges, ...copy.edges] };
   const issue = validateFlowPageGraph(next)[0];
   if (issue) throw new FlowClipboardError("graph", issue.message);
   return next;

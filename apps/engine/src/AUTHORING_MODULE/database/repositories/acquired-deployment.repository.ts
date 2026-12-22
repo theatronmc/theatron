@@ -110,7 +110,7 @@ export class AcquiredDeploymentRepository extends TenantScopedRepository<Acquire
    */
   async failDeliveriesWaitingOnBuild(buildId: string, lastError: { code: string; message: string }): Promise<number> {
     const tenantId = this.tenantCtx.requireTenantId();
-    const rows = (await this.unscoped().query(
+    const rows = await this.unscoped().query<unknown[]>(
       `UPDATE "deployment_deliveries" AS delivery
           SET "status" = 'failed', "last_error" = $3::jsonb, "updated_at" = now()
          FROM "acquired_deployments" AS acquisition
@@ -122,7 +122,7 @@ export class AcquiredDeploymentRepository extends TenantScopedRepository<Acquire
           AND delivery."status" = 'pending'
         RETURNING delivery."id"`,
       [tenantId, buildId, JSON.stringify(lastError)],
-    )) as unknown[];
+    );
     return rows.length;
   }
 
@@ -136,7 +136,7 @@ export class AcquiredDeploymentRepository extends TenantScopedRepository<Acquire
     if (!this.tenantCtx.isPlatform() || this.tenantCtx.getTenantIdOrPlatform() !== null) {
       throw new Error("The failed-build delivery sweep requires a system tenant frame");
     }
-    const rows = (await this.unscoped().query(
+    const rows = await this.unscoped().query<unknown[]>(
       `UPDATE "deployment_deliveries" AS delivery
           SET "status" = 'failed', "updated_at" = now(),
               "last_error" = jsonb_build_object(
@@ -157,7 +157,7 @@ export class AcquiredDeploymentRepository extends TenantScopedRepository<Acquire
           AND (build."failure_code" = $1 OR build."attempt_count" >= build."max_attempts")
         RETURNING delivery."id"`,
       [PLAN_SIZE_FAILURE, GENERIC_BUILD_FAILURE_MESSAGE],
-    )) as unknown[];
+    );
     return rows.length;
   }
 
@@ -165,7 +165,7 @@ export class AcquiredDeploymentRepository extends TenantScopedRepository<Acquire
     if (!this.tenantCtx.isPlatform() || this.tenantCtx.getTenantIdOrPlatform() !== null) {
       throw new Error("Resource-pack artifact link repair requires a system tenant frame");
     }
-    const rows = (await this.unscoped().query(`
+    const rows = await this.unscoped().query<unknown[]>(`
       UPDATE "acquired_deployments" AS acquisition
       SET "resource_pack_artifact_id" = build."artifact_id"
       FROM "resource_pack_builds" AS build
@@ -175,7 +175,7 @@ export class AcquiredDeploymentRepository extends TenantScopedRepository<Acquire
         AND build."status" = 'succeeded'
         AND build."artifact_id" IS NOT NULL
       RETURNING acquisition."id"
-    `)) as unknown[];
+    `);
     return rows.length;
   }
 }

@@ -57,19 +57,19 @@ export function legacyToMiniMessage(text: string): string {
     while (open.length) out += `</${open.pop()}>`;
   };
   for (let index = 0; index < text.length; index += 1) {
-    const char = text[index]!;
+    const char = text[index];
     if ((char === "&" || char === "§") && index + 1 < text.length) {
-      const code = text[index + 1]!.toLowerCase();
+      const code = text[index + 1].toLowerCase();
       if (LEGACY_COLORS[code]) {
         closeAll();
         out += `<${LEGACY_COLORS[code]}>`;
-        open.push(LEGACY_COLORS[code]!);
+        open.push(LEGACY_COLORS[code]);
         index += 1;
         continue;
       }
       if (LEGACY_DECORATIONS[code]) {
         out += `<${LEGACY_DECORATIONS[code]}>`;
-        open.push(LEGACY_DECORATIONS[code]!);
+        open.push(LEGACY_DECORATIONS[code]);
         index += 1;
         continue;
       }
@@ -130,7 +130,7 @@ export function splitLeadingStyle(name: string): { name: string; nameStyle?: Ite
       }
       return "";
     }
-    const decoration = DECORATION_TAGS[head!];
+    const decoration = DECORATION_TAGS[head];
     if (decoration) decorations[decoration] = true;
     else approximated = true;
     return "";

@@ -30,6 +30,8 @@ import type {
   RegionCatalogSnapshot,
   RegionCatalogUnavailable,
   WorldCatalog,
+  LinkHello,
+  RegionCatalogNotModified,
 } from "@apeyron-engineering/shared-types";
 
 /**
@@ -64,7 +66,7 @@ export interface LinkSession {
   runtimeCapabilities?: string[];
   /** Engine-authorized, volatile local-checkout authority. Never copied from hello directly. */
   localDevelopment?: boolean;
-  moduleHealth?: import("@apeyron-engineering/shared-types").LinkHello["moduleHealth"];
+  moduleHealth?: LinkHello["moduleHealth"];
 
   /**
    * PRESENCE, NOT TELEMETRY — and the distinction is the whole reason these are allowed
@@ -200,7 +202,7 @@ export interface MapViewportAssembly {
 export interface LinkMetrics {
   onlinePlayers?: number;
   tps?: number;
-  moduleHealth?: import("@apeyron-engineering/shared-types").LinkHello["moduleHealth"];
+  moduleHealth?: LinkHello["moduleHealth"];
 }
 
 export const SESSION_REGISTRY = Symbol("SESSION_REGISTRY");
@@ -296,7 +298,7 @@ export interface SessionRegistry {
   settleRegionCatalogNotModified(
     serverId: string,
     connectionId: string,
-    unchanged: import("@apeyron-engineering/shared-types").RegionCatalogNotModified,
+    unchanged: RegionCatalogNotModified,
   ): Promise<boolean>;
 
   consumeRegionCatalog(

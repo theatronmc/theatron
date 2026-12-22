@@ -406,7 +406,7 @@ function compileSegments(
     for (const [channel, channelKeys] of byChannel) {
       channelKeys.sort((a, b) => a.timeMs - b.timeMs || a.sourceIndex - b.sourceIndex);
       for (let index = 1; index < channelKeys.length; index += 1)
-        if (channelKeys[index]!.timeMs <= channelKeys[index - 1]!.timeMs)
+        if (channelKeys[index].timeMs <= channelKeys[index - 1].timeMs)
           diagnostics.push(
             diag(
               "keyframe_order_invalid",
@@ -414,7 +414,7 @@ function compileSegments(
               `${path}#/animations`,
               clip,
               BONE_IDS[bone],
-              channelKeys[index]!.sourceIndex,
+              channelKeys[index].sourceIndex,
               "clip-v1.keyframe-order",
             ),
           );
@@ -442,12 +442,12 @@ function segmentKeys(keys: Key[], bone: number, channel: number): Segment[] {
     let end = index + 1;
     while (
       end + 1 < keys.length &&
-      keys[end + 1]!.timeMs - keys[index]!.timeMs <= MAX_SEGMENT_MS &&
+      keys[end + 1].timeMs - keys[index].timeMs <= MAX_SEGMENT_MS &&
       withinError(keys, index, end + 1, channel)
     )
       end += 1;
-    const from = keys[index]!;
-    const to = keys[end]!;
+    const from = keys[index];
+    const to = keys[end];
     const parts = Math.max(1, Math.ceil((to.timeMs - from.timeMs) / MAX_SEGMENT_MS));
     for (let part = 0; part < parts; part += 1) {
       const a = part / parts;
@@ -467,16 +467,16 @@ function segmentKeys(keys: Key[], bone: number, channel: number): Segment[] {
 }
 
 function withinError(keys: Key[], start: number, end: number, channel: number): boolean {
-  const first = keys[start]!;
-  const last = keys[end]!;
+  const first = keys[start];
+  const last = keys[end];
   for (let index = start + 1; index < end; index += 1) {
-    const key = keys[index]!;
+    const key = keys[index];
     const ratio = (key.timeMs - first.timeMs) / (last.timeMs - first.timeMs);
     const expected = interpolate(first.value, last.value, ratio, channel);
     const error =
       channel === 1
         ? (2 * Math.acos(Math.min(1, Math.abs(dot(expected, key.value)))) * 180) / Math.PI
-        : Math.max(...expected.map((value, component) => Math.abs(value - key.value[component]!)));
+        : Math.max(...expected.map((value, component) => Math.abs(value - key.value[component])));
     if (error > (channel === 1 ? 0.25 : 1 / 1024)) return false;
   }
   return true;
@@ -612,21 +612,21 @@ export function evaluateClipV1(
     if (
       clip.segmentBoneIndices[index] === boneIndex &&
       clip.segmentChannelCodes[index] === channelCode &&
-      timeMs >= clip.segmentStartMs[index]! &&
-      timeMs <= clip.segmentEndMs[index]!
+      timeMs >= clip.segmentStartMs[index] &&
+      timeMs <= clip.segmentEndMs[index]
     ) {
-      const start = clip.segmentValueOffsets[index]!;
-      const end = clip.segmentValueOffsets[index + 1]!;
+      const start = clip.segmentValueOffsets[index];
+      const end = clip.segmentValueOffsets[index + 1];
       const ratio =
         clip.segmentEndMs[index] === clip.segmentStartMs[index]
           ? 0
-          : (timeMs - clip.segmentStartMs[index]!) / (clip.segmentEndMs[index]! - clip.segmentStartMs[index]!);
+          : (timeMs - clip.segmentStartMs[index]) / (clip.segmentEndMs[index] - clip.segmentStartMs[index]);
       output.length = end - start;
       let lengthSquared = 0;
       for (let component = start; component < end; component += 1) {
         const value =
-          clip.segmentFromValues[component]! +
-          (clip.segmentToValues[component]! - clip.segmentFromValues[component]!) * ratio;
+          clip.segmentFromValues[component] +
+          (clip.segmentToValues[component] - clip.segmentFromValues[component]) * ratio;
         output[component - start] = value;
         lengthSquared += value * value;
       }
@@ -666,22 +666,22 @@ function vector(value: Record<string, unknown>): Vec | null {
 function eulerQuaternion(v: Vec): Vec {
   const [x, y, z] = v.map((item) => (item * Math.PI) / 360);
   const q = [
-    Math.sin(x!) * Math.cos(y!) * Math.cos(z!) - Math.cos(x!) * Math.sin(y!) * Math.sin(z!),
-    Math.cos(x!) * Math.sin(y!) * Math.cos(z!) + Math.sin(x!) * Math.cos(y!) * Math.sin(z!),
-    Math.cos(x!) * Math.cos(y!) * Math.sin(z!) - Math.sin(x!) * Math.sin(y!) * Math.cos(z!),
-    Math.cos(x!) * Math.cos(y!) * Math.cos(z!) + Math.sin(x!) * Math.sin(y!) * Math.sin(z!),
+    Math.sin(x) * Math.cos(y) * Math.cos(z) - Math.cos(x) * Math.sin(y) * Math.sin(z),
+    Math.cos(x) * Math.sin(y) * Math.cos(z) + Math.sin(x) * Math.cos(y) * Math.sin(z),
+    Math.cos(x) * Math.cos(y) * Math.sin(z) - Math.sin(x) * Math.sin(y) * Math.cos(z),
+    Math.cos(x) * Math.cos(y) * Math.cos(z) + Math.sin(x) * Math.sin(y) * Math.sin(z),
   ];
   const length = Math.hypot(...q);
   return q.map((item) => item / length);
 }
 function interpolate(a: Vec, b: Vec, t: number, channel: number): Vec {
-  const mixed = a.map((value, index) => value + (b[index]! - value) * t);
+  const mixed = a.map((value, index) => value + (b[index] - value) * t);
   if (channel !== 1) return mixed;
   const length = Math.hypot(...mixed);
   return mixed.map((value) => value / length);
 }
 function dot(a: Vec, b: Vec): number {
-  return a.reduce((sum, value, index) => sum + value * b[index]!, 0);
+  return a.reduce((sum, value, index) => sum + value * b[index], 0);
 }
 function offsets(lengths: number[]): number[] {
   const result = [0];

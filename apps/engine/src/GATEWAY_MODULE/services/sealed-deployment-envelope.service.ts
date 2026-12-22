@@ -375,5 +375,5 @@ function pemToArrayBuffer(pem: string): ArrayBuffer {
     .replace(/-----END [^-]+-----/g, "")
     .replace(/\s/g, "");
   const bytes = Uint8Array.from(atob(base64), (char) => char.charCodeAt(0));
-  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+  return bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength);
 }

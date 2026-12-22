@@ -116,12 +116,12 @@ export function resolveBundleAsset(
   const ext = role === "texture" ? "png" : "json";
   const suffix = `/assets/${namespace}/${folder}/${path}.${ext}`;
   const nested = [...bundle.keys()].filter((candidate) => candidate.endsWith(suffix));
-  if (nested.length === 1) return { path: nested[0]!, file: bundle.get(nested[0]!)!, byName: false };
+  if (nested.length === 1) return { path: nested[0], file: bundle.get(nested[0])!, byName: false };
   const name = `${path.split("/").pop()}.${ext}`.toLocaleLowerCase("en-US");
   const byName = [...bundle.keys()].filter(
     (candidate) => candidate.split("/").pop()!.toLocaleLowerCase("en-US") === name,
   );
-  if (byName.length === 1) return { path: byName[0]!, file: bundle.get(byName[0]!)!, byName: true };
+  if (byName.length === 1) return { path: byName[0], file: bundle.get(byName[0])!, byName: true };
   return null;
 }
 

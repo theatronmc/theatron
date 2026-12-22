@@ -196,6 +196,10 @@ Keep API calls outside view components. Keep database queries inside
 repositories. If a change affects stored data, include an explicit
 migration under `migrations/community` and explain the upgrade path.
 
+Run `bun run format` before committing; CI checks it with `bun run format:check`.
+To make `git blame` skip the formatting commit, run
+`git config blame.ignoreRevsFile .git-blame-ignore-revs`.
+
 Use invented accounts and server names in examples. Omit keys, cookies,
 database exports and player data from commits, screenshots and issues.
 

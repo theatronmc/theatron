@@ -79,7 +79,7 @@ export class ExtensionResourceRegistry {
           typeof row.label !== "string" ||
           [...row.label].length < 1 ||
           [...row.label].length > 160 ||
-          (index > 0 && row.key <= rows[index - 1]!.key) ||
+          (index > 0 && row.key <= rows[index - 1].key) ||
           (request.after !== undefined && row.key <= request.after) ||
           (selected && !selected.has(row.key)),
       )

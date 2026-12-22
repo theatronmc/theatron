@@ -40,7 +40,6 @@ import {
   type MapMarker,
   type MapZone,
   type RegionBehaviorLayout,
-  type RegionFlags,
   type WorldMap,
 } from "@/features/authoring-kernel/world-model/domain/model";
 import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/save-units/contract";
@@ -577,7 +576,7 @@ function zoneFromPlacement(placement: PlacementDetail): MapZone {
   const flags = normalizeRegionPolicy({
     ...DEFAULT_FLAGS,
     ...storedFlags,
-  }) as RegionFlags;
+  });
   const storedVertices = Array.isArray(shape.vertices)
     ? shape.vertices.flatMap((candidate) => {
         if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) return [];

@@ -107,5 +107,5 @@ export function assertObjectStorageConfigured(messages: UploadMessages): void {
 
 /** A part's declared content type, without parameters, lowercased. */
 export function declaredType(file: File): string {
-  return (file.type || "").split(";")[0]!.trim().toLowerCase();
+  return (file.type || "").split(";")[0].trim().toLowerCase();
 }

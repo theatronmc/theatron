@@ -31,7 +31,7 @@ const isDigit = (ch: string | undefined) => ch !== undefined && /\d/.test(ch);
  * The visual digit nodes are `aria-hidden`; one `sr-only` span carries the full value.
  */
 export function NumberPop({ value, format = defaultFormat, fallback = "—", className }: NumberPopProps) {
-  const text = value == null ? null : format(value);
+  const text = value === null || value === undefined ? null : format(value);
   const [settled, setSettled] = useState<Settled>({ text, change: null });
 
   let state = settled;

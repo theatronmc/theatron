@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { useTranslations } from "next-intl";
+import type { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 
 export type SettingsT = ReturnType<typeof useTranslations<"ExtGraphSettings">>;

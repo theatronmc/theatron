@@ -6,7 +6,7 @@ import {
   type RuntimeResource,
 } from "@apeyron-engineering/shared-types";
 import { RuntimeCompilationError } from "../runtime-kind-compiler.registry.ts";
-import { ModuleRegistry } from "../../modules/module.registry.ts";
+import type { ModuleRegistry } from "../../modules/module.registry.ts";
 import { asRecord } from "./resources.ts";
 
 export function resolveRegionPermissionRoles(resources: RuntimeResource[]): RuntimeResource[] {

@@ -41,6 +41,7 @@ import {
   globalGameplayEventDescriptorForType,
   type GlobalGameplayEventType,
 } from "./global-gameplay-events";
+import type { FlowValueType } from "./flow";
 
 export interface FlowBookReferenceUsage {
   sourcePageId: string;
@@ -148,7 +149,7 @@ export function inspectFlowBookGraph(
             usage,
           ]),
         ).values(),
-      ].map((usage) => ({ ...nodeIndex[nodeIndex.length - 1]!, ...usage }));
+      ].map((usage) => ({ ...nodeIndex[nodeIndex.length - 1], ...usage }));
       record("composition", usages);
       const objectiveType = smartObjectiveType(node.nodeType);
       if (storyResources && objectiveType && objectiveType !== "condition") {
@@ -190,7 +191,9 @@ export function inspectFlowBookGraph(
           page.edges.some((edge) => edge.target === node.id && isFlowGateConditionEdge(page, edge));
         if (
           (access === "mutation" && usages.length === 0) ||
-          (access === "condition" && node.config.condition == null && !connectedGate)
+          (access === "condition" &&
+            (node.config.condition === null || node.config.condition === undefined) &&
+            !connectedGate)
         )
           issue(
             "variable-missing",
@@ -200,7 +203,7 @@ export function inspectFlowBookGraph(
               : "Choose a Variable for the node.",
             details,
           );
-        if (access === "condition" && node.config.condition != null) {
+        if (access === "condition" && node.config.condition !== null && node.config.condition !== undefined) {
           try {
             const analysis = analyzeStoryCondition(node.config.condition);
             for (const key of analysis.externalReferences)
@@ -382,7 +385,7 @@ export function inspectFlowBookGraph(
         { ...reference },
       );
     else if (
-      !input?.acceptsNodeTypes.includes(targets[0]!.nodeType) ||
+      !input?.acceptsNodeTypes.includes(targets[0].nodeType) ||
       (!input.allowSelf && reference.sourceNodeId === reference.targetNodeId)
     )
       issue(
@@ -401,7 +404,7 @@ function flowValueRefExpectedType(
   variableKey: string,
   path = "",
   nodeType?: string,
-): import("./flow").FlowValueType | null {
+): FlowValueType | null {
   if (value && typeof value === "object" && !Array.isArray(value)) {
     const ref = value as Record<string, unknown>;
     if (ref.kind === "story-variable" && ref.variableKey === variableKey)
@@ -425,7 +428,7 @@ function flowValueRefExpectedType(
   return null;
 }
 
-function storyTypeCompatible(actual: unknown, expected: import("./flow").FlowValueType): boolean {
+function storyTypeCompatible(actual: unknown, expected: FlowValueType): boolean {
   if (expected === "any" || expected === "story-value") return true;
   if (expected === "string") return actual === "string" || actual === "enum";
   if (expected === "integer") return actual === "integer";
@@ -474,9 +477,9 @@ function validateExpandedObjectiveProvenance(
       continue;
     }
     const expected = expandedObjectiveWriter(objectiveType, objective.config);
-    const event = generatedEvent[0]!.node;
-    const gate = generatedGates[0]!.node;
-    const action = generatedActions[0]!.node;
+    const event = generatedEvent[0].node;
+    const gate = generatedGates[0].node;
+    const action = generatedActions[0].node;
     const chain =
       page.edges.some(
         (edge) =>
@@ -707,7 +710,7 @@ export function compileGlobalGameplayFlowBook(
       const included = new Set<string>([root.id]);
       const queue = [root.id];
       for (let cursor = 0; cursor < queue.length; cursor++) {
-        const nodeId = queue[cursor]!;
+        const nodeId = queue[cursor];
         for (const edge of edges) {
           const followsExecution =
             edge.source === nodeId &&
@@ -920,7 +923,9 @@ export function compileGlobalGameplayFlowBook(
       .some((writer) =>
         variableWriters.some(
           (subscriber) =>
-            (subscriber.config.variableKey == null || subscriber.config.variableKey === writer.variableKey) &&
+            (subscriber.config.variableKey === null ||
+              subscriber.config.variableKey === undefined ||
+              subscriber.config.variableKey === writer.variableKey) &&
             (subscriber.graphId === target || reaches(subscriber.graphId, target, visited)),
         ),
       );
@@ -939,7 +944,7 @@ export function compileGlobalGameplayFlowBook(
   // writers for one Variable are unsafe unless their filters are provably
   // disjoint. Distinct entity/item keys can still share a counter deliberately.
   for (let index = 0; index < writers.length; index++) {
-    const left = writers[index]!;
+    const left = writers[index];
     for (const right of writers.slice(index + 1)) {
       // The compact Quest runtime already groups these by Variable and occurrence (ADR-0082).
       if (left.graphId.startsWith("smart-objective:") && right.graphId.startsWith("smart-objective:")) continue;
@@ -1195,6 +1200,6 @@ function storyTextFieldsOf(node: FlowPageNode): Array<[string, string]> {
         ? ["display"]
         : flowActionTextFields(node.nodeType);
   return fields.flatMap((field) =>
-    typeof node.config[field] === "string" ? [[field, node.config[field] as string] as [string, string]] : [],
+    typeof node.config[field] === "string" ? [[field, node.config[field]] as [string, string]] : [],
   );
 }

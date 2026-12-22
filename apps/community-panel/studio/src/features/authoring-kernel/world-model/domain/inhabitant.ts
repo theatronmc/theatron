@@ -141,19 +141,19 @@ export function readOverrides(raw: unknown): Override[] {
 export function isCustomised(o: Override | undefined): boolean {
   return (
     !!o &&
-    (o.name != null ||
-      o.skin != null ||
-      o.skinSource != null ||
-      o.character != null ||
-      o.movement != null ||
-      o.speed != null ||
-      o.pauseSeconds != null ||
+    ((o.name !== null && o.name !== undefined) ||
+      (o.skin !== null && o.skin !== undefined) ||
+      (o.skinSource !== null && o.skinSource !== undefined) ||
+      (o.character !== null && o.character !== undefined) ||
+      (o.movement !== null && o.movement !== undefined) ||
+      (o.speed !== null && o.speed !== undefined) ||
+      (o.pauseSeconds !== null && o.pauseSeconds !== undefined) ||
       hasEquipment(o.equipment) ||
-      o.goal != null ||
+      (o.goal !== null && o.goal !== undefined) ||
       (o.inventory?.length ?? 0) > 0 ||
-      o.lookClose != null ||
-      (o.pose != null && o.pose !== "stand") ||
-      (o.nameplate != null && (!o.nameplate.visible || o.nameplate.lines.length > 0)) ||
+      (o.lookClose !== null && o.lookClose !== undefined) ||
+      (o.pose !== null && o.pose !== undefined && o.pose !== "stand") ||
+      (o.nameplate !== null && o.nameplate !== undefined && (!o.nameplate.visible || o.nameplate.lines.length > 0)) ||
       isPatrolling(o.patrol) ||
       Object.keys(o.properties ?? {}).length > 0)
   );

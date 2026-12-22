@@ -2,7 +2,6 @@ import {
   npcPageName,
   npcDefinitionNode,
   npcPlacementSubject,
-  type ContentPropertyValue,
   type FlowBookBody,
   type FlowPageNode,
   type NamespacedKey,
@@ -167,11 +166,11 @@ export function npcPointSettings(
             "theatron:npc.identity.entity-type": {
               type: "namespaced-key",
               value: entityType as NamespacedKey,
-            } as ContentPropertyValue,
+            },
           }
         : {}),
       ...overrides,
-    } as NonNullable<MapMarker["npc"]>["properties"],
+    },
   };
 }
 

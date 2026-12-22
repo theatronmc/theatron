@@ -307,7 +307,7 @@ export function matchTexture(reference: string, pngs: ImportFile[]): TextureMatc
   return {
     reference,
     candidates,
-    selectedPath: candidates.length === 1 ? candidates[0]!.path : null,
+    selectedPath: candidates.length === 1 ? candidates[0].path : null,
     status: candidates.length === 1 ? "matched" : candidates.length ? "ambiguous" : "missing",
   };
 }

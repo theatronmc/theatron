@@ -41,7 +41,7 @@ export function captureFlowBook(
       details,
     });
   if (books.length === 0 && pageRows.length === 0) return { npcPages: [], placePages: [], diagnostics };
-  if (books.length !== 1 || books[0]!.key !== "server:flow-book") {
+  if (books.length !== 1 || books[0].key !== "server:flow-book") {
     issue("flowBook", "The Composition must contain exactly one Flow Book.");
     return { npcPages: [], placePages: [], diagnostics };
   }
@@ -77,7 +77,7 @@ export function captureFlowBook(
     }
     return result.data;
   };
-  const book = parse(books[0]!) as FlowBookBody | null;
+  const book = parse(books[0]) as FlowBookBody | null;
   if (!book) return { npcPages: [], placePages: [], diagnostics };
   const pages: BookPageBody[] = [];
   const labels = new Map<string, string>();

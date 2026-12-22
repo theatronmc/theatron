@@ -66,7 +66,7 @@ export function npcDefinitionBodyForMarker(marker: MapMarker, definitionKey: str
   };
   properties["theatron:npc.appearance.nameplate"] = {
     type: "object",
-    value: { ...(npc.nameplate ?? DEFAULT_NAMEPLATE) } as Record<string, unknown>,
+    value: { ...(npc.nameplate ?? DEFAULT_NAMEPLATE) },
   };
   properties["theatron:npc.equipment.armor"] = {
     type: "object",
@@ -90,7 +90,7 @@ export function npcDefinitionBodyForMarker(marker: MapMarker, definitionKey: str
   };
   properties["theatron:npc.combat.target"] = {
     type: "object",
-    value: { ...(npc.goal ?? DEFAULT_GOAL) } as Record<string, unknown>,
+    value: { ...(npc.goal ?? DEFAULT_GOAL) },
   };
   if (npc.movement === "patrol") {
     const patrol = npc.patrol ?? { ...DEFAULT_PATROL_ROUTE, enabled: true };

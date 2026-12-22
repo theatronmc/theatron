@@ -21,9 +21,7 @@ import {
   readNpcPoint,
   readPoi,
   readSpawn,
-  type PoiDisplay,
   type PoiSettings,
-  type PoiSound,
   type SpawnSettings,
   type MapMarker,
 } from "@/features/authoring-kernel/public";
@@ -193,8 +191,8 @@ function PoiFields({ value, onChange }: { value: PoiSettings; onChange: (next: P
         <InspectorSegmented
           value={value.display}
           columns={3}
-          onChange={(v) => set("display", v as PoiDisplay)}
-          options={POI_DISPLAYS.map((d) => ({ value: d as string, label: t(`display.${d}`) }))}
+          onChange={(v) => set("display", v)}
+          options={POI_DISPLAYS.map((d) => ({ value: d, label: t(`display.${d}`) }))}
         />
       </InspectorField>
 
@@ -202,8 +200,8 @@ function PoiFields({ value, onChange }: { value: PoiSettings; onChange: (next: P
         <InspectorSegmented
           value={value.sound}
           columns={3}
-          onChange={(v) => set("sound", v as PoiSound)}
-          options={POI_SOUNDS.map((s) => ({ value: s as string, label: t(`sound.${s}`) }))}
+          onChange={(v) => set("sound", v)}
+          options={POI_SOUNDS.map((s) => ({ value: s, label: t(`sound.${s}`) }))}
         />
       </InspectorField>
 

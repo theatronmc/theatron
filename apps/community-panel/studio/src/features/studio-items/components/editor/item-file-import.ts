@@ -170,8 +170,8 @@ export function itemFileImportActions(isEditing: boolean, state: ItemEditorState
     const files = [...(event.dataTransfer.files ?? [])];
     if (!files.length) return;
     if (target === "texture") void selectTextures(files);
-    else if (target === "model") void selectModel(files[0]!);
-    else selectArchive(files[0]!);
+    else if (target === "model") void selectModel(files[0]);
+    else selectArchive(files[0]);
   }
 
   return {

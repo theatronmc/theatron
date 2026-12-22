@@ -260,7 +260,7 @@ export const OWNED_FIELDS: Record<string, readonly (keyof RegionPolicy)[]> = {
 
 export function resetRegionPolicyFields(policy: RegionPolicy, fields: readonly (keyof RegionPolicy)[]): RegionPolicy {
   const next = { ...policy };
-  for (const field of fields) next[field] = DEFAULT_REGION_POLICY[field] as never;
+  for (const field of fields) next[field] = DEFAULT_REGION_POLICY[field];
   return next;
 }
 
@@ -284,7 +284,7 @@ export function resetAllCuratedRegionPolicy(policy: RegionPolicy): RegionPolicy 
 
 /** Count each changed setting once, including compound permission settings. */
 export function countRegionPolicyChanges(saved: RegionPolicy, edited: RegionPolicy): number {
-  const keys = new Set([...Object.keys(saved), ...Object.keys(edited)]) as Set<keyof RegionPolicy>;
+  const keys = new Set([...Object.keys(saved), ...Object.keys(edited)]);
   let changes = 0;
   for (const key of keys) {
     if (JSON.stringify(saved[key]) !== JSON.stringify(edited[key])) changes += 1;

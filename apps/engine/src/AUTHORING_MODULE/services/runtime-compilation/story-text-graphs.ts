@@ -26,8 +26,8 @@ export function compileStoryText(
   const segments: Array<string | Source> = [];
   const reads = new Map<string, Source>();
   for (const match of matches) {
-    if (match.index! > offset) segments.push(text.slice(offset, match.index));
-    const placeholder = match[1]!;
+    if (match.index > offset) segments.push(text.slice(offset, match.index));
+    const placeholder = match[1];
     let source = context.get(placeholder);
     if (source?.type && source.type !== "string") {
       const formatted = node(`theatron:text.${source.type}`, {});
@@ -61,12 +61,12 @@ export function compileStoryText(
     }
     if (!source) throw new Error(`Unavailable Story text placeholder: ${placeholder}`);
     segments.push(source);
-    offset = match.index! + match[0].length;
+    offset = match.index + match[0].length;
   }
   if (offset < text.length) segments.push(text.slice(offset));
   // A balanced composition keeps long authored messages from creating deep evaluator chains.
   const combine = (parts: Array<string | Source>): string | Source => {
-    if (parts.length === 1) return parts[0]!;
+    if (parts.length === 1) return parts[0];
     const middle = Math.floor(parts.length / 2),
       first = combine(parts.slice(0, middle)),
       second = combine(parts.slice(middle));

@@ -53,7 +53,7 @@ export function flowBookReviewChanges(
       old?.nodes ?? [],
       current?.nodes ?? [],
       "Node",
-      (node) => String((node.config as Record<string, unknown>).label),
+      (node) => String(node.config.label),
       (a, b) =>
         fieldList(
           {
@@ -132,7 +132,7 @@ export function flowBookReviewChanges(
       (previous?.chapters ?? []).map((row, order) => ({ ...row, order })),
       (next?.chapters ?? []).map((row, order) => ({ ...row, order })),
       "Chapter",
-      (row) => row.label!,
+      (row) => row.label,
       (a, b) => fieldList(a ?? {}, b ?? {}, { label: "Name", order: "Order" }),
     ),
     ...pages,
@@ -258,7 +258,7 @@ function fieldList(
   );
 }
 function describe(value: unknown): string | null {
-  if (value == null) return null;
+  if (value === null || value === undefined) return null;
   if (Array.isArray(value)) return value.map(describe).join(", ");
   if (typeof value === "object")
     return Object.entries(value)

@@ -168,14 +168,14 @@ export function normalizeRegionPolicy(value: unknown): RegionPolicy {
   const normalized: RegionPolicy = {
     ...DEFAULT_REGION_POLICY,
     ...stored,
-  } as RegionPolicy;
+  };
   for (const field of REGION_POLICY_STATE_FIELDS) {
     const value = stored[field];
     if (isRegionPermissionField(field)) {
       normalized[field] = normalizePermissionRule(value);
       continue;
     }
-    normalized[field] = normalizeState(value) as never;
+    normalized[field] = normalizeState(value);
   }
   for (const field of [
     "denyMessage",

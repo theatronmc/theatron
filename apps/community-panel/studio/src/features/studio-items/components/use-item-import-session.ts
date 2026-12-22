@@ -153,11 +153,11 @@ export function useItemImportSession(serverId: string) {
             serverId,
             name: model.name.trim(),
             material: model.material,
-            textureHash: textureHashes[0]!,
+            textureHash: textureHashes[0],
             textureHashes,
             textureAssignments: model.textures.map(({ reference }, index) => ({
               reference,
-              textureHash: textureHashes[index]!,
+              textureHash: textureHashes[index],
             })),
             modelHash: uploaded.current.get(model.file)!,
           },

@@ -62,7 +62,7 @@ export function projectQuestRewardChain(
       issue(source, port, "Rewards need a local chain without branches.");
       break;
     }
-    const edge = edges[0]!;
+    const edge = edges[0];
     const node = page.nodes.find((node) => node.id === edge.target);
     if (!node || edge.targetPort !== "in" || !isQuestRewardNode(node.nodeType)) {
       issue(source, port, "This Action is not a supported Quest reward.");
@@ -88,7 +88,7 @@ export function projectQuestRewardChain(
   }
   for (const error of questRewardBundleIssues(rewards)) {
     const index = typeof error.path[0] === "number" ? error.path[0] : undefined;
-    const nodeId = index === undefined ? questId : nodeIds[index]!;
+    const nodeId = index === undefined ? questId : nodeIds[index];
     const field =
       index === undefined ? "completed" : `config${error.path.length > 1 ? `.${error.path.slice(1).join(".")}` : ""}`;
     diagnostics.push({
@@ -111,7 +111,7 @@ export function updateQuestRewardChain(
   if (JSON.stringify(current.rewards) === JSON.stringify(rewards)) return;
   if (current.diagnostics.length) throw new Error("The reward chain was customized: continue in the Flow.");
   const errors = questRewardBundleIssues(rewards);
-  if (errors.length) throw new Error(errors[0]!.message);
+  if (errors.length) throw new Error(errors[0].message);
   const page = pages.find((page) => page.pageId === pageId)!;
   const quest = page.nodes.find((node) => node.id === questId)!;
   const owned = new Set(current.nodeIds);

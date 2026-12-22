@@ -27,7 +27,14 @@
 import type { RegionPolicy } from "./region-policy";
 
 import type { ServerGameMode } from "./server-rules";
-import type { PluginDependency, PluginModuleRelease } from "./plugin-releases";
+import type {
+  PluginDependency,
+  PluginModuleRelease,
+  ProviderCapabilityId,
+  ProviderResolutionState,
+  ServerModulePlan,
+} from "./plugin-releases";
+import type { BedrockRuntimeStatus, BedrockPlanStatus } from "./bedrock";
 
 /**
  * The protocol version carried in every frame's `v`.
@@ -415,8 +422,8 @@ export interface DiagnosticsFilesResult {
 
 /** Bounded live evidence about one provider contract; never part of a certified plan hash. */
 export interface ProviderHealth {
-  capability: import("./plugin-releases").ProviderCapabilityId;
-  state: import("./plugin-releases").ProviderResolutionState;
+  capability: ProviderCapabilityId;
+  state: ProviderResolutionState;
   selectedPlugin?: string;
   reportedVersion?: string;
   /** Twelve lowercase hex characters; complete provider digests never enter diagnostics. */
@@ -465,7 +472,7 @@ export interface LinkHello {
     /** Volatile provider observations, omitted by kernels predating provider capabilities. */
     providers?: ProviderHealth[];
     /** Reported by the `bedrock` module while it is loaded (ADR-0147). */
-    bedrock?: import("./bedrock").BedrockRuntimeStatus;
+    bedrock?: BedrockRuntimeStatus;
   };
 }
 
@@ -507,9 +514,9 @@ export interface PluginUpdateNotice {
   /** Complete desired first-party module set for this release and Minecraft version. */
   modules?: PluginModuleRelease[];
   /** Exact desired runtime composition. A conflict intentionally omits the legacy artifact arrays. */
-  modulePlan?: import("./plugin-releases").ServerModulePlan;
+  modulePlan?: ServerModulePlan;
   /** Bedrock Support for this server (ADR-0147); absent from engines predating it. */
-  bedrock?: import("./bedrock").BedrockPlanStatus;
+  bedrock?: BedrockPlanStatus;
 }
 
 export interface DeploymentAvailableNotice {
@@ -1317,5 +1324,5 @@ export interface ServerLinkState {
    * link: `unavailable` when the lane has no certified Provider Set. Absent from engines
    * predating it. The live side is `moduleHealth.bedrock`.
    */
-  bedrock?: import("./bedrock").BedrockPlanStatus;
+  bedrock?: BedrockPlanStatus;
 }

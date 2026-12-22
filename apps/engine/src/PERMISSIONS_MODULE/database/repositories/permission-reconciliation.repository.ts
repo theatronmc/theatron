@@ -17,6 +17,7 @@ import { validatePermissionDraft } from "../../domain/permission-draft.validator
 import { DeploymentDelivery } from "../../../AUTHORING_MODULE/database/entities/deployment-delivery.entity.ts";
 import { PermissionOperationRepository } from "./permission-operation.repository.ts";
 import { ServerPermissionPlayerRepository } from "./server-permission-player.repository.ts";
+import type { EntityManager } from "typeorm";
 
 export class PermissionStructuralBusyError extends Error {}
 
@@ -37,14 +38,14 @@ export class PermissionReconciliationRepository {
     return this.operations.findActive(serverId);
   }
 
-  findActiveIn(manager: import("typeorm").EntityManager, serverId: string): Promise<PermissionOperation | null> {
+  findActiveIn(manager: EntityManager, serverId: string): Promise<PermissionOperation | null> {
     return manager.findOne(PermissionOperation, {
       where: { tenantId: this.tenants.requireTenantId(), serverId, status: In(["waiting", "players"]) },
       order: { createdAt: "DESC" },
     });
   }
 
-  async lockStructural(manager: import("typeorm").EntityManager, serverId: string): Promise<void> {
+  async lockStructural(manager: EntityManager, serverId: string): Promise<void> {
     await manager.query(`SELECT pg_advisory_xact_lock(hashtext($1))`, [serverId]);
   }
 
@@ -63,12 +64,7 @@ export class PermissionReconciliationRepository {
     return this.players.countWithProviderRole(serverId, providerKey);
   }
 
-  playerUuidsWithProviderRole(
-    serverId: string,
-    providerKey: string,
-    limit: number,
-    manager?: import("typeorm").EntityManager,
-  ) {
+  playerUuidsWithProviderRole(serverId: string, providerKey: string, limit: number, manager?: EntityManager) {
     return this.players.uuidsWithProviderRole(serverId, providerKey, limit, manager);
   }
 
@@ -313,7 +309,7 @@ export class PermissionReconciliationRepository {
 }
 
 async function normalizeProviderDraft(
-  manager: import("typeorm").EntityManager,
+  manager: EntityManager,
   tenantId: string,
   serverId: string,
   provider: Record<string, unknown>,
