@@ -126,11 +126,45 @@
       "disconnectedLocally": "Disconnected here, but {name} couldn't be reached. Revoke the connection in {name} too.",
       "failed": "Couldn't reach {name}. Try again in a moment.",
       "rateLimited": "{name} is getting too many requests from this engine. Try again in a moment.",
+      "lostCode": "{name} approved this connection, but the code it sent back didn't reach this page (signing in on the way loses it). Start again to finish connecting.",
+      "restart": "Start again",
       "ended": {
         "expired": "The connection request expired. Connect again to start over.",
         "declined": "The connection was declined in {name}.",
         "refused": "{name} didn't accept this connection. Connect again to start over."
       }
+    },
+    "buy": {
+      "buy": "Buy",
+      "paysOn": "You'll pay on {name}'s own page.",
+      "connectFirst": "Connect this workspace to {name} to buy.",
+      "askAdminToConnect": "An administrator can connect this workspace to {name} to buy.",
+      "finishConnecting": "Finish connecting to {name} to buy.",
+      "connect": "Connect to {name}",
+      "adminsOnly": "Only administrators can buy for this workspace.",
+      "noLongerOnSale": "This product is no longer on sale.",
+      "connectAgain": "{name} no longer accepts this workspace's connection. Disconnect and connect again.",
+      "rateLimited": "{name} is getting too many requests from this engine. Try again in a moment.",
+      "failed": "Couldn't reach {name}. Try again in a moment."
+    },
+    "checkout": {
+      "title": "Purchase",
+      "theStore": "the store",
+      "backToStore": "Back to the store",
+      "pendingTitle": "Waiting for {name} to confirm the payment",
+      "pendingBody": "{products}. This page updates by itself; the purchase counts once the payment is confirmed.",
+      "paidTitle": "Purchase complete",
+      "paidBody": "{products}, paid on {name}.",
+      "failedTitle": "The payment didn't go through",
+      "failedBody": "Nothing was bought. You can try again from the store; {name} keeps the order's details.",
+      "refundedTitle": "This purchase was refunded",
+      "refundedBody": "{products}.",
+      "expiredTitle": "This checkout expired",
+      "expiredBody": "It wasn't paid in time, so nothing was bought. Start again from the store.",
+      "unknownTitle": "We can't find this purchase",
+      "unknownBody": "It may belong to another workspace, or this workspace was connected again since. Start again from the store.",
+      "loadFailed": "Couldn't reach {name} to check this purchase.",
+      "tryAgain": "Try again"
     }
   }
 }

@@ -1,7 +1,7 @@
 import { createHash, randomBytes } from "node:crypto";
 import { ConflictException, Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import type { StoreLinkCompletion, StoreLinkEnding, StoreLinkView, StoreUnlinkResult } from "@apeyron-engineering/store-contract";
-import { StoreLinkClient, StoreLinkRefusal } from "../../STORE_MODULE/ports/store-link.ts";
+import { StoreClient, StoreLinkRefusal } from "../../STORE_MODULE/ports/store-client.ts";
 import { TenantRepository } from "../../TENANCY_MODULE/database/repositories/tenant.repository.ts";
 import { LinkSecrets, linkBinding } from "./link-secrets.ts";
 import { StoreLinkRepository, type StoreLinkRow } from "./store-link.repository.ts";
@@ -66,7 +66,7 @@ export class StoreLinkService {
     private readonly tenants: TenantRepository,
     private readonly secrets: LinkSecrets,
     private readonly instance: StoreLinkInstance,
-    @Optional() @Inject(StoreLinkClient) private readonly store: StoreLinkClient | null,
+    @Optional() @Inject(StoreClient) private readonly store: StoreClient | null,
   ) {}
 
   async view(tenantId: string): Promise<StoreLinkView> {
@@ -134,17 +134,21 @@ export class StoreLinkService {
 
   /**
    * Asks the store how the pending link stands, and forgets it once it expired or was declined.
-   * An approved link waits for its code: the status alone never finishes it.
+   * An approved link waits for its code: the status alone never finishes it, and the answer says it
+   * was approved, so a browser that lost the code can start again.
    */
   async check(tenantId: string): Promise<StoreLinkView> {
     const store = this.requireStore();
+    let approved = false;
     const ended = await this.links.whilePending(tenantId, async (row, tx): Promise<StoreLinkEnding | null> => {
       const status = await store.status(row.linkId);
-      if (status.state === "pending" || status.state === "approved") return null;
+      approved = status.state === "approved";
+      if (status.state === "pending" || approved) return null;
       await this.links.remove(tenantId, row.linkId, tx);
       return status.state === "expired" ? "expired" : "declined";
     });
-    return this.after(tenantId, ended);
+    const now = await this.after(tenantId, ended);
+    return approved && now.state === "pending" ? { ...now, approved: true } : now;
   }
 
   /**
@@ -193,7 +197,7 @@ export class StoreLinkService {
     return now || !ended ? view(now) : view(null, ended);
   }
 
-  private requireStore(): StoreLinkClient {
+  private requireStore(): StoreClient {
     if (!this.store) throw new ConflictException({ code: "STORE_OFF", message: "This engine has no store to link to." });
     return this.store;
   }

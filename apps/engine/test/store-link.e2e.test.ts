@@ -3,7 +3,7 @@ import type { NestExpressApplication } from "@nestjs/platform-express";
 import type { StoreLinkView } from "@apeyron-engineering/store-contract";
 import { DataSource } from "typeorm";
 import { owner, withCommunity } from "./community.ts";
-import { HttpStoreLink } from "../src/STORE_MODULE/http-store-link.ts";
+import { HttpStoreClient } from "../src/STORE_MODULE/http-store-client.ts";
 import { HttpStoreSource } from "../src/STORE_MODULE/http-store-source.ts";
 import { hashPassword } from "../src/IDENTITY_MODULE/security/password.util.ts";
 import { stubLinkStore } from "./store-stub.ts";
@@ -48,7 +48,7 @@ async function addMember(app: NestExpressApplication) {
 async function withLinkedStore(check: (app: NestExpressApplication, store: ReturnType<typeof stubLinkStore>) => Promise<void>) {
   const store = stubLinkStore();
   try {
-    await withCommunity(app => check(app, store), undefined, new HttpStoreSource(store.origin), new HttpStoreLink(store.origin));
+    await withCommunity(app => check(app, store), undefined, new HttpStoreSource(store.origin), new HttpStoreClient(store.origin));
   } finally {
     await store.stop();
   }
@@ -73,9 +73,14 @@ test("an administrator links, the store sees only Studio's origin and a challeng
     expect(started.start).toMatchObject({ instanceOrigin: panel, instanceName: "Studio", instanceId: expect.any(String) });
     expect(started.start.verifierChallenge).toHaveLength(43);
 
-    // Approved at the store, but the status alone never finishes the link: it waits for the code.
+    // Not approved yet: a check says only that it waits.
+    expect(await admin.view("POST", "/check")).toEqual(pending);
+
+    // Approved at the store, but the status alone never finishes the link: it waits for the code,
+    // and says it was approved, so a browser that lost the code knows to start again.
     const returned = store.approve();
-    expect(await admin.view("POST", "/check")).toMatchObject({ state: "pending" });
+    expect(await admin.view("POST", "/check")).toEqual({ ...pending, approved: true });
+    expect(await admin.view("GET")).toEqual(pending);
     expect(exchanges(store)).toEqual([]);
 
     const linked = await admin.view("POST", "/complete", returned);

@@ -186,7 +186,16 @@ export type StoreLinkEnding = (typeof STORE_LINK_ENDINGS)[number];
 export type StoreLinkView =
   | { state: "unavailable" }
   | { state: "unlinked"; ended?: StoreLinkEnding }
-  | { state: "pending"; approveUrl: string; expiresAt: string }
+  | {
+    state: "pending";
+    approveUrl: string;
+    expiresAt: string;
+    /**
+     * Set by a check when the store reports the link approved: it now waits only for the one-time
+     * code the browser carried back. A browser that lost that code can only start again.
+     */
+    approved?: true;
+  }
   | { state: "linked"; workspace: { id: string; name: string }; linkedAt: string };
 
 /** What disconnecting did: the local credential is always gone; `revokedAtStore` is false when the store could not be told. */

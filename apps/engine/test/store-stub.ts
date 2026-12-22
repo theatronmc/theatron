@@ -1,6 +1,14 @@
 import { createHash, randomBytes } from "node:crypto";
-import { STORE_CONTRACT_HEADER, type InstanceLinkStartRequest, type StoreProduct } from "@apeyron-engineering/store-contract";
 import {
+  STORE_CONTRACT_HEADER,
+  type CheckoutSessionRequest,
+  type InstanceLinkStartRequest,
+  type Order,
+  type StoreProduct,
+} from "@apeyron-engineering/store-contract";
+import {
+  CHECKOUT_SESSION_PATH,
+  checkoutSessionRequestSchema,
   INSTANCE_LINK_EXCHANGE_PATH,
   INSTANCE_LINK_PATH,
   INSTANCE_LINK_REVOKE_PATH,
@@ -71,18 +79,73 @@ interface StubLink {
   token?: string;
 }
 
+interface StubSession {
+  id: string;
+  /** The credential that opened it: only that one reads it. */
+  token: string;
+  request: CheckoutSessionRequest;
+  state: Order["state"] | "expired";
+  createdAt: string;
+}
+
+/** A product the stub store no longer sells. */
+export const OFF_SALE = "0b7c3d1e-0000-4000-8000-00000000dead";
+
 const refuse = (code: string, status: number) => Response.json({ error: { code, message: code } }, { status });
 
 /**
- * A store that speaks the link half of the contract in memory: start, status, a one-time exchange
- * checked against the S256 challenge, and revoke with the credential. A test approves, declines or
- * expires a link as the person on the store's page would.
+ * A store that speaks the link and checkout halves of the contract in memory: start, status, a
+ * one-time exchange checked against the S256 challenge, revoke with the credential, and checkout
+ * sessions opened and read with it. A test approves, declines or expires a link, and pays or lets
+ * a session expire, as the person on the store's page and the payment provider would.
  */
 export function stubLinkStore() {
   const links = new Map<string, StubLink>();
+  const sessions = new Map<string, StubSession>();
+  /** The checkout page the next session answers, when a test needs another one. */
+  let checkoutPage: ((id: string) => string) | null = null;
+  const credentialOf = (request: Request) => {
+    const token = request.headers.get("authorization")?.replace(/^Bearer /, "");
+    return [...links.values()].some(link => link.state === "exchanged" && link.token === token) ? token! : null;
+  };
   const server = stubStoreServer(async request => {
     const { pathname } = new URL(request.url);
     if (request.headers.get(STORE_CONTRACT_HEADER) !== "1") return refuse("CONTRACT_VERSION_UNSUPPORTED", 400);
+    if (request.method === "POST" && pathname === CHECKOUT_SESSION_PATH) {
+      const token = credentialOf(request);
+      if (!token) return refuse("CREDENTIAL_INVALID", 401);
+      const body = checkoutSessionRequestSchema.safeParse(await request.json());
+      if (!body.success) return refuse("CHECKOUT_INVALID", 400);
+      if (body.data.lines.some(line => line.ref.id === OFF_SALE)) return refuse("PRODUCT_NOT_SELLABLE", 422);
+      const id = "cs_" + randomBytes(24).toString("base64url");
+      sessions.set(id, { id, token, request: body.data, state: "pending", createdAt: new Date().toISOString() });
+      return Response.json({
+        sessionId: id,
+        checkoutUrl: checkoutPage?.(id) ?? `https://store.example.test/checkout/${id}`,
+        expiresAt: new Date(Date.now() + 1_800_000).toISOString(),
+      }, { status: 201 });
+    }
+    if (request.method === "GET" && pathname.startsWith(CHECKOUT_SESSION_PATH + "/")) {
+      const token = credentialOf(request);
+      if (!token) return refuse("CREDENTIAL_INVALID", 401);
+      const session = sessions.get(decodeURIComponent(pathname.slice(CHECKOUT_SESSION_PATH.length + 1)));
+      if (!session || session.token !== token) return refuse("ORDER_NOT_FOUND", 404);
+      if (session.state === "expired") return refuse("CHECKOUT_EXPIRED", 410);
+      const settled = session.state === "paid" || session.state === "refunded";
+      return Response.json({
+        id: session.id,
+        sessionId: session.id,
+        state: session.state,
+        lines: session.request.lines.map(line => ({ ref: line.ref, quantity: line.quantity, title: "Sword" })),
+        total: settled ? { currency: "EUR", unitAmount: 499 } : null,
+        waiverVersion: settled ? "3" : null,
+        waiverAcceptedAt: settled ? session.createdAt : null,
+        createdAt: session.createdAt,
+        updatedAt: new Date().toISOString(),
+        // Something a later contract adds: the engine passes on only what it knows.
+        payoutReference: "po_123",
+      } satisfies Order & { payoutReference: string });
+    }
     if (request.method === "POST" && pathname === INSTANCE_LINK_PATH) {
       const start = instanceLinkStartRequestSchema.safeParse(await request.json());
       if (!start.success) return refuse("STORE_REQUEST_INVALID", 400);
@@ -144,5 +207,18 @@ export function stubLinkStore() {
     },
     decline: () => void (only().state = "revoked"),
     expire: () => void (only().state = "expired"),
+    /** The newest checkout session, as the store recorded it. */
+    session: () => {
+      const [session] = [...sessions.values()].slice(-1);
+      if (!session) throw new Error("No checkout was opened");
+      return session;
+    },
+    /** The provider confirms, or refuses, the newest session's payment; or its window closes. */
+    settle: (state: StubSession["state"]) => {
+      const [session] = [...sessions.values()].slice(-1);
+      session!.state = state;
+    },
+    /** The next sessions answer this checkout page instead of the store's. */
+    checkoutPageIs: (page: (id: string) => string) => void (checkoutPage = page),
   };
 }

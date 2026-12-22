@@ -258,6 +258,7 @@ export const queryKeys = {
     shelf: (tenantId: string | null, query: object) => ["store", tenantId, "shelf", query] as const,
     kinds: (tenantId: string | null) => ["store", tenantId, "kinds"] as const,
     link: (tenantId: string | null) => ["store", tenantId, "link"] as const,
+    order: (tenantId: string | null, sessionId: string) => ["store", tenantId, "order", sessionId] as const,
   },
   // A tenant asset's bytes, per tenant and content hash. `hash` is nullable because the hook keys
   // before a hash is known (the query is then disabled).

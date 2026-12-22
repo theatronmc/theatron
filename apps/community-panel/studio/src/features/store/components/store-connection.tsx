@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { StoreLinkCompletion } from "@apeyron-engineering/store-contract";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { ExternalLink, Link2, Unplug } from "lucide-react";
+import { ExternalLink, Link2, RotateCcw, Unplug } from "lucide-react";
 import type { StoreLinkView } from "@apeyron-engineering/store-contract";
 import { LINK_CODE_QUERY, LINK_RETURN_QUERY } from "@apeyron-engineering/store-contract/schemas";
 import { storeFailure, useStoreLink, useStoreLinkActions } from "@/api/store";
@@ -12,6 +12,8 @@ import { useAuthorization } from "@/components/auth/authorization";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DestructiveConfirmButton } from "@/components/ui/destructive-confirm-button";
+import { connectToStore } from "../connect";
+import { forgetLinkCodes, takeLinkCode } from "../link-code";
 
 type Actions = ReturnType<typeof useStoreLinkActions>;
 type Shown = Exclude<StoreLinkView, { state: "unavailable" }>;
@@ -21,7 +23,9 @@ type Shown = Exclude<StoreLinkView, { state: "unavailable" }>;
  * wait for approval, and the linked workspace with Disconnect. A member sees the state only. When
  * the store sends the browser back, the query is dropped from the address at once, whoever is
  * looking; for an administrator with a pending link, the link is then finished (with the store's
- * code) or checked (after a decline, which carries no code) once.
+ * code) or checked (after a decline, which carries no code) once. The code comes from the address
+ * or, after a sign-in on the way, from the tab's session storage (`link-code.ts`). A link the store
+ * approved whose code was lost can only start again, which the header offers.
  */
 export function StoreConnection({ storeName }: { storeName: string }) {
   const t = useTranslations("Store.link");
@@ -38,11 +42,24 @@ export function StoreConnection({ storeName }: { storeName: string }) {
   const [returned, setReturned] = useState<{ linkId: string; code: string | null } | null>(null);
   const finished = useRef(false);
 
+  // The kept code is taken once: a second effect run (Strict Mode) reads this, not the storage.
+  const taken = useRef<{ linkId: string; code: string | null } | null>(null);
+
   useEffect(() => {
     if (returnedLink === null || returned) return;
-    setReturned({ linkId: returnedLink, code: returnedCode });
+    if (taken.current?.linkId !== returnedLink) {
+      const kept = takeLinkCode(returnedLink);
+      taken.current = { linkId: returnedLink, code: returnedCode ?? kept };
+    }
+    setReturned(taken.current);
     router.replace(pathname);
   }, [returnedLink, returnedCode, returned, router, pathname]);
+
+  // A finished, ended or disconnected link needs no code any more.
+  const state = link.data?.state;
+  useEffect(() => {
+    if (state === "linked" || state === "unlinked") forgetLinkCodes();
+  }, [state]);
 
   useEffect(() => {
     if (!returned || !isWorkspaceAdmin || link.data?.state !== "pending" || finished.current) return;
@@ -78,6 +95,7 @@ function noticeOf(
 ): { text: string; role: "alert" | "status" } | null {
   if (failed) return { role: "alert", text: t(storeFailure(failed) === "RATE_LIMITED" ? "rateLimited" : "failed", { name }) };
   if (link?.state === "unlinked" && link.ended) return { role: "status", text: t(`ended.${link.ended}`, { name }) };
+  if (link?.state === "pending" && link.approved) return { role: "status", text: t("lostCode", { name }) };
   if (disconnect.data && !disconnect.data.revokedAtStore) return { role: "status", text: t("disconnectedLocally", { name }) };
   return null;
 }
@@ -107,6 +125,24 @@ function LinkState({ state, storeName, admin, actions }: { state: Shown; storeNa
         </>
       );
     case "pending":
+      if (state.approved) {
+        return (
+          <>
+            <Badge tone="warning">{t("pending", { name: storeName })}</Badge>
+            {admin ? (
+              <>
+                <Button variant="ghost" size="sm" disabled={busy} onClick={() => disconnect.mutate()}>
+                  {t("cancel")}
+                </Button>
+                <Button size="sm" disabled={busy} loading={start.isPending} onClick={() => void restart(actions)}>
+                  <RotateCcw aria-hidden />
+                  {t("restart")}
+                </Button>
+              </>
+            ) : null}
+          </>
+        );
+      }
       return (
         <>
           <Badge tone="warning">{t("pending", { name: storeName })}</Badge>
@@ -131,21 +167,23 @@ function LinkState({ state, storeName, admin, actions }: { state: Shown; storeNa
     case "unlinked":
       if (!admin) return null;
       return (
-        <Button
-          size="sm"
-          disabled={busy}
-          loading={start.isPending}
-          onClick={() =>
-            start.mutate(undefined, {
-              onSuccess: (next) => {
-                if (next.state === "pending") window.location.assign(next.approveUrl);
-              },
-            })
-          }
-        >
+        <Button size="sm" disabled={busy} loading={start.isPending} onClick={() => connectToStore(start)}>
           <Link2 aria-hidden />
           {t("connect", { name: storeName })}
         </Button>
       );
   }
+}
+
+/**
+ * Starts over a link the store approved but whose code never came back: the pending attempt is
+ * dropped here, then a new one starts. A failure shows in the header's notice.
+ */
+async function restart(actions: Actions) {
+  try {
+    await actions.disconnect.mutateAsync();
+  } catch {
+    return;
+  }
+  connectToStore(actions.start);
 }

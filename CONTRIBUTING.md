@@ -240,7 +240,19 @@ sealed in the database with a key derived from the JWT private key, and
 Studio never receives it. Replacing that key makes a saved link unreadable:
 disconnect and link again. Disconnect revokes the credential at the store and
 forgets it here, even when the store cannot be reached. The store never calls
-the installation.
+the installation. A signed-out administrator returning from the approval
+signs in first; the code waits in the tab's session storage meanwhile.
+
+Once linked, an administrator buys from a product's details. The engine opens
+a checkout session at the store with the credential, sending only product
+references, the shelf's price and quantities, and Studio sends the browser to
+the store's own checkout page, where the person signs in to the store, accepts
+the withdrawal waiver and pays. No payment detail is ever entered in Studio.
+The store returns the browser to `/store/checkout/return?session=<id>`, which
+goes on to the workspace's purchase page; it reads the order from the store
+through the engine, asking again while it is pending, and shows it paid only
+once the store has the payment provider's confirmation. Members see prices but
+cannot buy, and an unlinked workspace is offered Connect instead.
 
 ### Desktop sign-in
 

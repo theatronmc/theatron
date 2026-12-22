@@ -189,9 +189,30 @@ export const MAX_LINE_QUANTITY = 99;
  * instance was linked) plus this path, with `?session=<sessionId>`. A request names no return address.
  */
 export const CHECKOUT_RETURN_PATH = "/store/checkout/return";
+/** The return address's query naming the checkout session. */
+export const CHECKOUT_RETURN_QUERY = "session";
 
+/**
+ * Where a linked engine opens a checkout session (`POST`, with the credential) and reads the
+ * session's order (`GET <path>/<sessionId>`, with the same credential). A session belongs to the
+ * link that opened it: any other credential reads it as `ORDER_NOT_FOUND`.
+ */
+export const CHECKOUT_SESSION_PATH = "/v1/store/checkout/sessions";
+/**
+ * A checkout session's id where it travels in an address (`<CHECKOUT_SESSION_PATH>/<id>`, the
+ * return query): URL-safe characters only, so it can never step out of its path segment.
+ */
+export const checkoutSessionIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/);
+
+/**
+ * One line: a product, optionally the shelf price the buyer saw, and a quantity. The store prices
+ * every line itself when the buyer pays; `priceId` only picks among the product's prices, and a
+ * price the store no longer offers is `PRODUCT_NOT_SELLABLE`. Without it the store takes the
+ * product's price in euros.
+ */
 export const checkoutLineSchema = z.strictObject({
   ref: productRefSchema,
+  priceId: id.optional(),
   quantity: z.int().min(1).max(MAX_LINE_QUANTITY),
 });
 export type CheckoutLine = z.infer<typeof checkoutLineSchema>;
@@ -201,6 +222,11 @@ export const checkoutSessionRequestSchema = z.strictObject({
 });
 export type CheckoutSessionRequest = z.infer<typeof checkoutSessionRequestSchema>;
 
+/**
+ * `checkoutUrl` is the store's own page, where a person signed in to the store accepts the
+ * withdrawal waiver and pays; no payment field ever appears on the instance. `expiresAt` bounds
+ * how long the session waits for that person to start paying (`CHECKOUT_EXPIRED` after it).
+ */
 export const checkoutSessionResponseSchema = z.object({
   sessionId: id,
   checkoutUrl: z.url(),
@@ -220,6 +246,12 @@ export const orderLineSchema = z.object({
 });
 export type OrderLine = z.infer<typeof orderLineSchema>;
 
+/**
+ * A checkout session's order, as the engine that opened the session reads it. `id` is the store's
+ * order once the buyer has started paying, and the session's id until then. A payment counts only
+ * after the payment provider's signed confirmation reaches the store: `paid` never comes from the
+ * browser's return alone.
+ */
 export const orderSchema = z.object({
   id,
   sessionId: id,
@@ -227,7 +259,7 @@ export const orderSchema = z.object({
   lines: z.array(orderLineSchema).min(1).max(MAX_CHECKOUT_LINES),
   /** Null until the order is priced. */
   total: moneySchema.nullable(),
-  /** The withdrawal waiver the buyer accepted; both are null until the order is paid. */
+  /** The withdrawal waiver the buyer accepted before paying; both are null until they accept it. */
   waiverVersion: z.string().min(1).max(64).nullable(),
   waiverAcceptedAt: timestamp.nullable(),
   createdAt: timestamp,

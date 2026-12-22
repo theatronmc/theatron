@@ -14,18 +14,18 @@ import type { InstallationTrust } from "./trust.ts";
 import { reportingOff } from "./reporting/environment.ts";
 import { LocalServicesModule } from "./local-services.module.ts";
 import type { StoreSource } from "../STORE_MODULE/ports/store-source.ts";
-import type { StoreLinkClient } from "../STORE_MODULE/ports/store-link.ts";
+import type { StoreClient } from "../STORE_MODULE/ports/store-client.ts";
 
 @Module({})
 export class CommunityApplication {
-  static forRoot({ url, panelOrigin, trust, apiOrigin, store, storeLink }: {
+  static forRoot({ url, panelOrigin, trust, apiOrigin, store, storeClient }: {
     url: string;
     panelOrigin: string;
     trust: InstallationTrust;
     apiOrigin?: string;
     store?: StoreSource;
     /** The remote store's link client; a workspace can link only when it is set. */
-    storeLink?: StoreLinkClient;
+    storeClient?: StoreClient;
   }): DynamicModule {
     return {
       module: CommunityApplication,
@@ -68,7 +68,7 @@ export class CommunityApplication {
         // Studio's origin is the only address a store returns a browser to.
         LocalServicesModule.withTrust(trust, store, {
           instance: { origin: panelOrigin, instanceId: instanceId(trust.rootFingerprint) },
-          client: storeLink,
+          client: storeClient,
         }),
         ...workspaceModules,
       ],

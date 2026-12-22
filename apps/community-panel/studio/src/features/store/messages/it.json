@@ -126,11 +126,45 @@
       "disconnectedLocally": "Scollegato qui, ma {name} non era raggiungibile. Revoca il collegamento anche su {name}.",
       "failed": "Impossibile raggiungere {name}. Riprova tra poco.",
       "rateLimited": "{name} sta ricevendo troppe richieste da questo engine. Riprova tra poco.",
+      "lostCode": "{name} ha approvato questo collegamento, ma il codice che ha rimandato non è arrivato a questa pagina (si perde se accedi nel frattempo). Ricomincia per completare il collegamento.",
+      "restart": "Ricomincia",
       "ended": {
         "expired": "La richiesta di collegamento è scaduta. Collega di nuovo per ricominciare.",
         "declined": "Il collegamento è stato rifiutato su {name}.",
         "refused": "{name} non ha accettato questo collegamento. Collega di nuovo per ricominciare."
       }
+    },
+    "buy": {
+      "buy": "Acquista",
+      "paysOn": "Pagherai sulla pagina di {name}.",
+      "connectFirst": "Collega questo workspace a {name} per acquistare.",
+      "askAdminToConnect": "Un amministratore può collegare questo workspace a {name} per acquistare.",
+      "finishConnecting": "Completa il collegamento a {name} per acquistare.",
+      "connect": "Collega a {name}",
+      "adminsOnly": "Solo gli amministratori possono acquistare per questo workspace.",
+      "noLongerOnSale": "Questo prodotto non è più in vendita.",
+      "connectAgain": "{name} non accetta più il collegamento di questo workspace. Scollega e collega di nuovo.",
+      "rateLimited": "{name} sta ricevendo troppe richieste da questo engine. Riprova tra poco.",
+      "failed": "Impossibile raggiungere {name}. Riprova tra poco."
+    },
+    "checkout": {
+      "title": "Acquisto",
+      "theStore": "il negozio",
+      "backToStore": "Torna al negozio",
+      "pendingTitle": "In attesa che {name} confermi il pagamento",
+      "pendingBody": "{products}. Questa pagina si aggiorna da sola; l’acquisto vale quando il pagamento è confermato.",
+      "paidTitle": "Acquisto completato",
+      "paidBody": "{products}, pagato su {name}.",
+      "failedTitle": "Il pagamento non è andato a buon fine",
+      "failedBody": "Non è stato acquistato nulla. Puoi riprovare dal negozio; {name} conserva i dettagli dell’ordine.",
+      "refundedTitle": "Questo acquisto è stato rimborsato",
+      "refundedBody": "{products}.",
+      "expiredTitle": "Questo checkout è scaduto",
+      "expiredBody": "Non è stato pagato in tempo, quindi non è stato acquistato nulla. Ricomincia dal negozio.",
+      "unknownTitle": "Non troviamo questo acquisto",
+      "unknownBody": "Potrebbe appartenere a un altro workspace, oppure questo workspace è stato ricollegato nel frattempo. Ricomincia dal negozio.",
+      "loadFailed": "Impossibile raggiungere {name} per controllare questo acquisto.",
+      "tryAgain": "Riprova"
     }
   }
 }

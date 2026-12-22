@@ -1,6 +1,6 @@
 import { expect, test } from "bun:test";
 import {
-  catalogPageSchema, checkoutSessionRequestSchema, checkoutSessionResponseSchema, entitlementListSchema,
+  catalogPageSchema, checkoutSessionIdSchema, checkoutSessionRequestSchema, checkoutSessionResponseSchema, entitlementListSchema,
   entitlementSchema, instanceLinkExchangeRequestSchema, instanceLinkExchangeResponseSchema,
   instanceLinkRevokeRequestSchema, instanceLinkStartRequestSchema, instanceLinkStatusSchema, orderSchema,
   signedManifestSchema, storeErrorSchema, storeKeysSchema, storeKindsSchema, STORE_ERROR_CODES,
@@ -34,10 +34,11 @@ test("a checkout of items and bundles parses and takes no return address", () =>
   const body = {
     lines: [
       { ref: { type: "item" as const, id: "sword" }, quantity: 2 },
-      { ref: { type: "bundle" as const, id: "kit" }, quantity: 1 },
+      { ref: { type: "bundle" as const, id: "kit" }, priceId: "price-1", quantity: 1 },
     ],
   };
   expect(checkoutSessionRequestSchema.parse(body)).toEqual(body);
+  expect(checkoutSessionRequestSchema.safeParse({ lines: [{ ...body.lines[1], priceId: "" }] }).success).toBe(false);
   expect(checkoutSessionRequestSchema.safeParse({ ...body, successUrl: "https://a.example.test/" }).success).toBe(false);
   expect(checkoutSessionResponseSchema.safeParse({
     sessionId: "cs_1", checkoutUrl: "https://pay.example.test/cs_1", expiresAt: at,
@@ -70,6 +71,7 @@ test("a checkout rejects a plan line, a zero quantity, no lines and extra fields
     [{ ...ok, quantity: 1.5 }],
     [],
     [{ ...ok, price: 1 }],
+    [{ ...ok, unitAmount: 100 }],
   ]) expect(checkoutSessionRequestSchema.safeParse({ lines }).success).toBe(false);
 });
 
@@ -225,4 +227,11 @@ test("Studio hands its engine only a link's id and code", () => {
   expect(storeLinkCompletionSchema.safeParse({ linkId: "l", code }).success).toBe(true);
   expect(storeLinkCompletionSchema.safeParse({ linkId: "l" }).success).toBe(false);
   expect(storeLinkCompletionSchema.safeParse({ linkId: "l", code, returnUrl: "https://evil.example.test" }).success).toBe(false);
+});
+
+test("a checkout session id stays inside its path segment", () => {
+  expect(checkoutSessionIdSchema.safeParse("cs_" + "A".repeat(32)).success).toBe(true);
+  for (const bad of ["", "../links", "cs%2F1", "cs 1", "x".repeat(129)]) {
+    expect([bad, checkoutSessionIdSchema.safeParse(bad).success]).toEqual([bad, false]);
+  }
 });

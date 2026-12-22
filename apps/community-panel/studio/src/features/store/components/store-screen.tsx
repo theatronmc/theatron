@@ -14,6 +14,8 @@ import { StoreShelf } from "./store-shelf";
 export interface StoreScreenProps {
   /** A control for one product, e.g. a buy button, on its card and in its details. */
   action?: (product: StoreProduct) => ReactNode;
+  /** A control in a product's details only (instead of `action` there), e.g. Buy; gets the store's name too. */
+  detailsAction?: (product: StoreProduct, store: { name: string }) => ReactNode;
   /** Beside the title, e.g. a cart button; a function gets the store's name as Studio shows it. */
   aside?: ReactNode | ((store: { name: string }) => ReactNode);
 }
@@ -22,13 +24,14 @@ export interface StoreScreenProps {
  * The workspace's store, read from this engine. Without a store bound it says so calmly; without
  * `action` it shows prices and what the workspace holds, and nothing writes.
  */
-export function StoreScreen({ action, aside }: StoreScreenProps) {
+export function StoreScreen({ action, detailsAction, aside }: StoreScreenProps) {
   const t = useTranslations("Store");
   const { tenantId } = useWorkspaceScope();
   const status = useStoreStatus();
   const store = status.data;
   // A store that names itself is shown by that name; otherwise by its address (the status's name).
   const [givenName, setGivenName] = useState<string | null>(null);
+  const shownName = givenName ?? (store?.enabled ? store.name : "");
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
@@ -43,7 +46,11 @@ export function StoreScreen({ action, aside }: StoreScreenProps) {
       ) : status.isError ? (
         <EmptyState tone="error" title={t("loadFailed")} onRetry={() => void status.refetch()} retryLabel={t("tryAgain")} />
       ) : status.data.enabled ? (
-        <StoreShelf action={action} onStoreName={setGivenName} />
+        <StoreShelf
+          action={action}
+          detailsAction={detailsAction && ((product) => detailsAction(product, { name: shownName }))}
+          onStoreName={setGivenName}
+        />
       ) : (
         <EmptyState icon={Store} title={t("off.title")} description={t("off.description")} />
       )}

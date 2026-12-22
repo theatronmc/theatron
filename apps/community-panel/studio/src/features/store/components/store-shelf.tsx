@@ -38,8 +38,10 @@ function shelfGrid(panelOpen: boolean): string {
  * The shelf: search, order and filters, every one applied by the store, never here. A filter change
  * dims the products already shown until the store answers; more load on request.
  */
-export function StoreShelf({ action, onStoreName }: {
+export function StoreShelf({ action, detailsAction, onStoreName }: {
   action?: (product: StoreProduct) => ReactNode;
+  /** The details' control instead of `action`, when given. */
+  detailsAction?: (product: StoreProduct) => ReactNode;
   /** The name the store gave itself in the page shown, or null; the screen words its header with it. */
   onStoreName?: (name: string | null) => void;
 }) {
@@ -237,7 +239,7 @@ export function StoreShelf({ action, onStoreName }: {
         <StoreProductDialog
           product={openedProduct}
           owned={openedProduct.owned}
-          action={action?.(openedProduct)}
+          action={(detailsAction ?? action)?.(openedProduct)}
           open={opened!.open}
           onOpenChange={(open) => setOpened((current) => current && { ...current, open })}
         />

@@ -17,10 +17,15 @@ import {
   StoreProductPage,
   StoreShelfQuery,
   StoreStatus,
+  type CheckoutSessionRequest,
+  type CheckoutSessionResponse,
+  type Order,
+  type StoreErrorCode,
   type StoreLinkCompletion,
   type StoreLinkView,
   type StoreUnlinkResult,
 } from "@apeyron-engineering/store-contract";
+import { STORE_ERROR_CODES } from "@apeyron-engineering/store-contract/schemas";
 import { useApi, type Api } from "@/lib/api-client";
 import { ApiError } from "@/lib/api-transport";
 import { queryKeys } from "@/lib/query-keys";
@@ -34,14 +39,29 @@ export const getStoreProducts = (api: Api, query: StoreShelfQuery) =>
   api.get<StoreProductPage>(`/api/tenants/store/products${storeShelfSearch(query)}`);
 export const getStoreKinds = (api: Api) => api.get<ProductKind[]>("/api/tenants/store/kinds");
 
+/** The code an engine refusal carries (`{ error: { code } }`), or null. */
+export function errorCode(error: unknown): string | null {
+  if (!(error instanceof ApiError)) return null;
+  const code = (error.details as { error?: { code?: unknown } } | null)?.error?.code;
+  return typeof code === "string" ? code : null;
+}
+
 /**
  * Why the engine could not read its store, by the code it reports. Anything else (a bad query, a
  * lost session) is not the store's.
  */
 export function storeFailure(error: unknown): StoreFailure | null {
-  if (!(error instanceof ApiError)) return null;
-  const code = (error.details as { error?: { code?: string } } | null)?.error?.code;
+  const code = errorCode(error);
   return STORE_FAILURES.find((failure) => failure === code) ?? null;
+}
+
+/**
+ * The store contract's code on a refusal the engine passed on (an off-sale product, an expired
+ * session, a connection the store no longer accepts), or null for anything else.
+ */
+export function storeRefusal(error: unknown): StoreErrorCode | null {
+  const code = errorCode(error);
+  return STORE_ERROR_CODES.find((known) => known === code) ?? null;
 }
 
 /** Whether this engine has a store. A distribution binds it at boot, so one answer lasts the session. */
@@ -133,4 +153,39 @@ export function useStoreLinkActions() {
       onSuccess: () => settle({ state: "unlinked" }),
     }),
   };
+}
+
+const CHECKOUT = "/api/tenants/store/checkout";
+
+/**
+ * Opens a checkout at the linked store. Studio sends product references, the shelf's price and
+ * quantities only; the engine answers the store's checkout page, where the person pays.
+ */
+export function useStoreCheckout() {
+  const api = useApi();
+  return useMutation({
+    meta: { silentError: true },
+    mutationFn: (request: CheckoutSessionRequest) => api.post<CheckoutSessionResponse>(CHECKOUT, request),
+  });
+}
+
+/** How often the return page asks again while the store waits for the payment's confirmation. */
+export const STORE_ORDER_POLL_MS = 3000;
+
+/** A checkout session's order, read again while it is pending. */
+export function useStoreOrder(sessionId: string) {
+  const api = useApi();
+  const { tenantId } = useWorkspaceScope();
+  return useQuery(
+    queryOptions({
+      queryKey: queryKeys.store.order(tenantId, sessionId),
+      queryFn: () => api.get<Order>(`${CHECKOUT}/${encodeURIComponent(sessionId)}`),
+      enabled: Boolean(tenantId && sessionId),
+      meta: { silentError: true },
+      retry: false,
+      // Until the store settles it; a refusal (expired, unknown) ends the wait too.
+      refetchInterval: (query) =>
+        query.state.status !== "error" && query.state.data?.state === "pending" ? STORE_ORDER_POLL_MS : false,
+    }),
+  );
 }

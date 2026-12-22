@@ -2,6 +2,8 @@ import { afterAll, afterEach, expect, mock, test } from "bun:test";
 import { act, type ReactNode } from "react";
 import { parseHTML } from "linkedom";
 import type {
+  CheckoutSessionResponse,
+  Order,
   ProductKind,
   StoreLinkView,
   StoreProduct,
@@ -11,6 +13,20 @@ import type {
 } from "@apeyron-engineering/store-contract";
 
 const { document, window } = parseHTML("<!doctype html><html><body></body></html>");
+/** This tab's session storage, which linkedom lacks. */
+const tabStorage = new Map<string, string>();
+const sessionStorage = {
+  get length() {
+    return tabStorage.size;
+  },
+  key: (index: number) => [...tabStorage.keys()][index] ?? null,
+  getItem: (key: string) => tabStorage.get(key) ?? null,
+  setItem: (key: string, value: string) => void tabStorage.set(key, value),
+  removeItem: (key: string) => void tabStorage.delete(key),
+};
+/** Where the page sent the browser. */
+const assigned: string[] = [];
+Object.defineProperty(window, "location", { configurable: true, value: { assign: (to: string) => assigned.push(to) } });
 const globals: Record<string, unknown> = {
   window,
   document,
@@ -37,6 +53,7 @@ const globals: Record<string, unknown> = {
   getComputedStyle: () => ({ animationName: "none", display: "block" }),
   matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
   IS_REACT_ACT_ENVIRONMENT: true,
+  sessionStorage,
 };
 const previous = new Map(Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
 for (const [key, value] of Object.entries(globals)) {
@@ -59,6 +76,9 @@ mock.module("@/lib/api-client", () => ({
 /** The engine's link answers, per test: what a read returns, and each write's next state. */
 let linkState: StoreLinkView = { state: "unlinked" };
 let linkReplies: Partial<Record<string, StoreLinkView | StoreUnlinkResult>> = {};
+/** The engine's checkout answers: opening one, and the session's order (or the store's refusal). */
+let checkoutReply: CheckoutSessionResponse | { status: number; code: string } | undefined;
+let orderReply: Order | { status: number; code: string } | undefined;
 let admin = true;
 let search = "";
 const replaced: string[] = [];
@@ -80,6 +100,15 @@ const stubApi = realClient.withVerbs(async <T,>(path: string, init?: RequestInit
     if (!reply) throw new ApiError(503, "down", { statusCode: 503, error: { code: "STORE_UNAVAILABLE", message: "down" } });
     return reply as T;
   }
+  if (route.startsWith("/api/tenants/store/checkout")) {
+    if (init?.body) sent[`${method} ${route}`] = JSON.parse(String(init.body));
+    const reply = method === "POST" ? checkoutReply : orderReply;
+    if (!reply || "code" in reply) {
+      const { status, code } = reply ?? { status: 503, code: "STORE_UNAVAILABLE" };
+      throw new ApiError(status, code, { statusCode: status, error: { code, message: code } });
+    }
+    return reply as T;
+  }
   if (route === "/api/tenants/store/status") return engine.status as T;
   if (engine.failure && route !== "/api/tenants/store/status") {
     const { status, code } = engine.failure;
@@ -97,7 +126,7 @@ const { NextIntlClientProvider } = await import("next-intl");
 const { createRoot } = await import("react-dom/client");
 const { WorkspaceScopeContext } = await import("@/lib/workspace-scope");
 type WorkspaceScope = import("@/lib/workspace-scope").WorkspaceScopeValue;
-const { StoreConnection, StoreScreen, useStoreNavItem } = await import("./public");
+const { StoreBuy, StoreCheckoutReturn, StoreConnection, StoreScreen, useStoreNavItem } = await import("./public");
 // The shared dialogs' own copy too, which Disconnect's confirmation renders: the test supplies
 // it itself instead of reading the app's catalog.
 const en = {
@@ -125,6 +154,10 @@ afterEach(async () => {
   linkReplies = {};
   admin = true;
   search = "";
+  tabStorage.clear();
+  assigned.length = 0;
+  checkoutReply = undefined;
+  orderReply = undefined;
 });
 
 const scope: WorkspaceScope = {
@@ -426,6 +459,46 @@ test("back from the store without a code (declined), the link is only checked; C
   expect(requested).not.toContain(`POST ${LINK}/complete`);
 });
 
+test("after signing in on the way back, the code kept in the tab finishes the link once and is then gone", async () => {
+  linkState = { state: "pending", approveUrl: "https://store.example.test/connect?link=l1", expiresAt: "2026-01-01T00:10:00.000Z" };
+  linkReplies = { [`POST ${LINK}/complete`]: { state: "linked", workspace: { id: "w", name: "Synthetic Studio" }, linkedAt: "2026-01-01T00:01:00.000Z" } };
+  // What the return page kept; sign-in brought back only the link's id.
+  tabStorage.set("theatron.store.link-code.l1", "c1");
+  tabStorage.set("theatron.store.link-code.old", "stale");
+  search = "link=l1";
+  const host = await mount(<StoreConnection storeName="Theatron" />);
+  await until(() => expect(host.textContent).toContain("Connected to Synthetic Studio"));
+  expect(sent).toEqual({ [`POST ${LINK}/complete`]: { linkId: "l1", code: "c1" } });
+  expect(requested).not.toContain(`POST ${LINK}/check`);
+  expect(replaced).toEqual(["/workspace/store"]);
+  // Read once, and nothing is kept once the link is final.
+  expect([...tabStorage.keys()]).toEqual([]);
+});
+
+test("a link the store approved whose code was lost says so and starts again in one click", async () => {
+  const approveUrl = "https://store.example.test/connect?link=l1";
+  const fresh = "https://store.example.test/connect?link=l2";
+  linkState = { state: "pending", approveUrl, expiresAt: "2026-01-01T00:10:00.000Z" };
+  linkReplies = {
+    [`POST ${LINK}/check`]: { state: "pending", approveUrl, expiresAt: "2026-01-01T00:10:00.000Z", approved: true },
+    [`DELETE ${LINK}`]: { revokedAtStore: true },
+    [`POST ${LINK}`]: { state: "pending", approveUrl: fresh, expiresAt: "2026-01-01T00:20:00.000Z" },
+  };
+  search = "link=l1";
+  const host = await mount(<StoreConnection storeName="Theatron" />);
+  await until(() =>
+    expect(host.querySelector("[role=status]")?.textContent).toBe(
+      "Theatron approved this connection, but the code it sent back didn't reach this page (signing in on the way loses it). Start again to finish connecting.",
+    ),
+  );
+  expect(requested.filter((call) => call.startsWith("POST"))).toEqual([`POST ${LINK}/check`]);
+  expect(buttons(host)).toEqual(["Cancel", "Start again"]);
+  const restart = [...host.querySelectorAll("button")].find((node) => node.textContent?.includes("Start again"))!;
+  await act(async () => restart.dispatchEvent(new window.Event("click", { bubbles: true })));
+  await until(() => expect(assigned).toEqual([fresh]));
+  expect(requested.filter((call) => !call.startsWith("/")).slice(1)).toEqual([`DELETE ${LINK}`, `POST ${LINK}`]);
+});
+
 test("a linked workspace shows its store workspace; a member cannot disconnect", async () => {
   linkState = { state: "linked", workspace: { id: "w", name: "Synthetic Studio" }, linkedAt: "2026-01-01T00:01:00.000Z" };
   admin = false;
@@ -448,4 +521,123 @@ test("the link is unavailable on an engine whose store does not link, and nothin
   const host = await mount(<StoreConnection storeName="Theatron" />);
   await until(() => expect(requested).toContain(LINK));
   expect(host.textContent).toBe("");
+});
+
+const sword = product({
+  id: "sword-1",
+  title: "Sword",
+  kind: "item",
+  prices: [{ id: "price-sword", currency: "EUR", unitAmount: 499, listAmount: 499, promotion: null, kind: "one_time", interval: null }],
+});
+const linkedState: StoreLinkView = { state: "linked", workspace: { id: "w", name: "Synthetic Studio" }, linkedAt: "2026-01-01T00:01:00.000Z" };
+const click = async (host: Element, label: string) => {
+  const button = [...host.querySelectorAll("button")].find((node) => node.textContent?.includes(label));
+  if (!button) throw new Error(`No ${label} button`);
+  await act(async () => button.dispatchEvent(new window.Event("click", { bubbles: true })));
+};
+
+test("Buy is for a product's details only: a card offers nothing to buy", async () => {
+  engine = { status: { enabled: true, name: "Theatron" }, kinds: ["item"], products: [sword] };
+  const host = await mount(
+    <StoreScreen detailsAction={(item, store) => <button type="button">Buy {item.title} from {store.name}</button>} />,
+  );
+  await until(() => expect(card(host, "Sword")).not.toBeNull());
+  // The details dialog (Radix) does not open under linkedom; the Playwright pictures show it there.
+  expect(card(host, "Sword")!.textContent).not.toContain("Buy");
+});
+
+test("an administrator of a linked workspace buys: refs, the shelf's price and a quantity go out, the store's page comes back", async () => {
+  linkState = linkedState;
+  checkoutReply = { sessionId: "cs_1", checkoutUrl: "https://store.example.test/checkout/cs_1", expiresAt: "2026-01-01T00:30:00.000Z" };
+  const host = await mount(<StoreBuy product={sword} storeName="Theatron" />);
+  await until(() => expect(buttons(host)).toEqual(["Buy"]));
+  expect(host.textContent).toContain("You'll pay on Theatron's own page.");
+  await click(host, "Buy");
+  await until(() => expect(assigned).toEqual(["https://store.example.test/checkout/cs_1"]));
+  expect(sent).toEqual({
+    [`POST /api/tenants/store/checkout`]: { lines: [{ ref: { type: "item", id: "sword-1" }, priceId: "price-sword", quantity: 1 }] },
+  });
+});
+
+test("a product the store stopped selling says so, and nothing is bought", async () => {
+  linkState = linkedState;
+  checkoutReply = { status: 422, code: "PRODUCT_NOT_SELLABLE" };
+  const host = await mount(<StoreBuy product={sword} storeName="Theatron" />);
+  await until(() => expect(buttons(host)).toEqual(["Buy"]));
+  await click(host, "Buy");
+  await until(() => expect(host.querySelector("[role=alert]")?.textContent).toBe("This product is no longer on sale."));
+  expect(assigned).toEqual([]);
+});
+
+test("an unlinked workspace is offered Connect instead of Buy; a member is told an administrator connects", async () => {
+  linkReplies = { [`POST ${LINK}`]: { state: "pending", approveUrl: "https://store.example.test/connect?link=l1", expiresAt: "2026-01-01T00:10:00.000Z" } };
+  const host = await mount(<StoreBuy product={sword} storeName="Theatron" />);
+  await until(() => expect(buttons(host)).toEqual(["Connect to Theatron"]));
+  expect(host.textContent).toContain("Connect this workspace to Theatron to buy.");
+  await click(host, "Connect to Theatron");
+  await until(() => expect(assigned).toEqual(["https://store.example.test/connect?link=l1"]));
+  expect(requested).not.toContain("POST /api/tenants/store/checkout");
+  await unmount?.();
+  admin = false;
+  const member = await mount(<StoreBuy product={sword} storeName="Theatron" />);
+  await until(() => expect(member.textContent).toBe("An administrator can connect this workspace to Theatron to buy."));
+  expect(buttons(member)).toEqual([]);
+});
+
+test("a member of a linked workspace sees that only administrators buy; an owned product offers nothing", async () => {
+  linkState = linkedState;
+  admin = false;
+  const host = await mount(<StoreBuy product={sword} storeName="Theatron" />);
+  await until(() => expect(host.textContent).toBe("Only administrators can buy for this workspace."));
+  await unmount?.();
+  admin = true;
+  const owned = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
+  await until(() => expect(requested).toContain(LINK));
+  expect(owned.textContent).toBe("");
+});
+
+function order(state: Order["state"]): Order {
+  const settled = state === "paid" || state === "refunded";
+  return {
+    id: "cs_1",
+    sessionId: "cs_1",
+    state,
+    lines: [{ ref: { type: "item", id: "sword-1" }, quantity: 1, title: "Sword" }],
+    total: settled ? { currency: "EUR", unitAmount: 499 } : null,
+    waiverVersion: settled ? "3" : null,
+    waiverAcceptedAt: settled ? "2026-01-01T00:02:00.000Z" : null,
+    createdAt: "2026-01-01T00:01:00.000Z",
+    updatedAt: "2026-01-01T00:02:00.000Z",
+  };
+}
+
+test("back from the store's checkout, the purchase shows as the store reports it: pending, paid, failed", async () => {
+  engine = { status: { enabled: true, name: "Theatron" }, kinds: [], products: [] };
+  search = "session=cs_1";
+  for (const [state, text] of [
+    ["pending", "Waiting for Theatron to confirm the payment"],
+    ["paid", "Purchase complete"],
+    ["failed", "The payment didn't go through"],
+  ] as const) {
+    orderReply = order(state);
+    const host = await mount(<StoreCheckoutReturn />);
+    await until(() => expect(host.querySelector(`[data-testid=checkout-${state}]`)?.textContent).toContain(text));
+    if (state !== "failed") expect(host.textContent).toContain("Sword");
+    expect(requested).toContain("/api/tenants/store/checkout/cs_1");
+    await unmount?.();
+  }
+});
+
+test("an expired checkout says nothing was bought; an address without a session asks the engine nothing", async () => {
+  engine = { status: { enabled: true, name: "Theatron" }, kinds: [], products: [] };
+  search = "session=cs_1";
+  orderReply = { status: 410, code: "CHECKOUT_EXPIRED" };
+  const host = await mount(<StoreCheckoutReturn />);
+  await until(() => expect(host.textContent).toContain("This checkout expired"));
+  await unmount?.();
+  requested.length = 0;
+  search = "session=..%2Flink";
+  const bad = await mount(<StoreCheckoutReturn />);
+  await until(() => expect(bad.textContent).toContain("We can't find this purchase"));
+  expect(requested.filter((call) => call.includes("checkout"))).toEqual([]);
 });

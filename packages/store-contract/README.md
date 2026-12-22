@@ -29,10 +29,20 @@ zod's types but loads no zod; the runtime schemas are in `@apeyron-engineering/s
   `instanceOrigin` plus `CHECKOUT_RETURN_PATH` with `?session=<id>`. Paths: `INSTANCE_LINK_PATH` (start,
   and `/<linkId>` for the state), `INSTANCE_LINK_EXCHANGE_PATH` and `INSTANCE_LINK_REVOKE_PATH` (with
   `Authorization: Bearer <instanceToken>`). An engine tells Studio a workspace's link as a
-  `StoreLinkView`, never with the credential.
-- **Checkout.** Lines name an item or a bundle and a quantity, never a plan. An order has a state, a
-  total and the withdrawal waiver version and time (null until paid). Amounts share one shape,
-  `currency` and `unitAmount` in the smallest unit, like a shelf price.
+  `StoreLinkView`, never with the credential. The approval code appears in the access logs of the
+  return address; it is single-use and useless without the engine's verifier.
+- **Checkout.** A linked engine opens a session at `CHECKOUT_SESSION_PATH` with its credential.
+  Lines name an item or a bundle, optionally the shelf price shown, and a quantity, never a plan or
+  an amount: the store prices every line itself. The browser goes to the session's `checkoutUrl`,
+  the store's own page, where a person signed in to the store accepts the withdrawal waiver and
+  pays; no payment field appears on the instance. The store then returns the browser to
+  `instanceOrigin` plus `CHECKOUT_RETURN_PATH` with `?session=<id>` (`CHECKOUT_RETURN_QUERY`), and
+  the engine reads the session's order at `CHECKOUT_SESSION_PATH/<id>` with the same credential;
+  another link's session is `ORDER_NOT_FOUND`, and a session nobody started paying before
+  `expiresAt` is `CHECKOUT_EXPIRED`. An order is `paid` only once the payment provider's signed
+  confirmation reached the store. It carries a state, a total and the withdrawal waiver version and
+  time (null until accepted, always set once paid). Amounts share one shape, `currency` and
+  `unitAmount` in the smallest unit, like a shelf price.
 - **Entitlements.** One per product, with the bundle line it came from when bought in a bundle, its
   state and the newest version the owner may pull.
 - **Manifest.** Each file has `path`, `size`, `sha256` and a `url` that is a path on the store API
