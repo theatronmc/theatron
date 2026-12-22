@@ -218,7 +218,7 @@ export function FlowRepeatability({ value, onChange }: { value: unknown; onChang
               onChange({
                 ...policy,
                 unit,
-                duration: Math.min(Number(policy.duration) || 1, 2592000 / multiplier[unit]),
+                duration: Math.min(Number(policy.duration) || 1, 2592000 / (multiplier[unit] ?? 60)),
               })
             }
           />

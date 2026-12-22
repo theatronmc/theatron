@@ -39,7 +39,9 @@ export function StoryNodeStateCreator({
   const options = TYPE_OPTIONS.filter(
     (option) => (option.type === "boolean" || option.type === "integer") && request.allowedTypes.includes(option.type),
   );
-  const [type, setType] = useState<StoryValueType | null>(() => (options.length === 1 ? options[0].type : null));
+  const [type, setType] = useState<StoryValueType | null>(() =>
+    options.length === 1 ? (options[0]?.type ?? null) : null,
+  );
   const [name, setName] = useState("");
   const [scope, setScope] = useState<StoryValueScope>(() => request.allowedScopes[0] ?? "player");
 

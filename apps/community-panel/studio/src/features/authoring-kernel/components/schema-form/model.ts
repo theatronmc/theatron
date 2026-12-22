@@ -75,7 +75,8 @@ function unwrapNullable(raw: JsonSchema): { inner: JsonSchema; nullable: boolean
   const nullBranch = branches.some((b) => b?.type === "null" || (b && "const" in b && b.const === null));
   const rest = branches.filter((b) => b?.type !== "null" && !(b && "const" in b && b.const === null));
   // Preserve the union's default when unwrapping its single non-null branch.
-  const inner = rest.length === 1 ? { ...rest[0], default: raw.default ?? rest[0].default } : raw;
+  const [only] = rest;
+  const inner = rest.length === 1 && only ? { ...only, default: raw.default ?? only.default } : raw;
   return { inner, nullable: nullBranch };
 }
 

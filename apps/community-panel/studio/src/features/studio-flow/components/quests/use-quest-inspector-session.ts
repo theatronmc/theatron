@@ -40,7 +40,8 @@ export function useQuestInspectorSession(draft: QuestDraft | null) {
     },
     addObjective: (event: ButtonClick) => show("new-objective", event),
     editObjective: (index: number, event: ButtonClick) => {
-      if (draft) show(openObjectiveSession(index, draft.objectives[index]), event);
+      const objective = draft?.objectives[index];
+      if (objective) show(openObjectiveSession(index, objective), event);
     },
     addReward: (event: ButtonClick) => show("new-reward", event),
     editReward: (index: number, event: ButtonClick) => {

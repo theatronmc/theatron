@@ -236,7 +236,8 @@ function createViewportActions(store: StoreApi<WorldMapViewportState>): WorldMap
     },
     touchPair: () => {
       const points = [...touchPointers.values()];
-      return points.length >= 2 ? [points[0], points[1]] : null;
+      const [first, second] = points;
+      return first && second ? [first, second] : null;
     },
     beginPinch: (input) => {
       pinch = { ...input, startView: { ...store.getState().view } };

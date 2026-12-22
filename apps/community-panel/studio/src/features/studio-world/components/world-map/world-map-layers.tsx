@@ -531,6 +531,7 @@ export const SelectionHandlesLayer = memo(function SelectionHandlesLayer({
       <g aria-label={t("editVertices", { region: zone.label })}>
         {vertices.map((vertex, index) => {
           const next = vertices[(index + 1) % vertices.length];
+          if (!next) return null;
           return (
             <circle
               key={`midpoint-${zone.id}-${index}`}

@@ -8,7 +8,7 @@ import { owner } from "./community.ts";
 import { hashPassword } from "engine/modules/identity";
 import { StoreInstallRepository } from "engine/community/store/store-install.repository.ts";
 import { StoreInstallService } from "engine/community/store/store-install.service.ts";
-import { stubItem, texture } from "./store-stub.ts";
+import { present, stubItem, texture } from "./store-stub.ts";
 import { linked, session, withStore } from "./store-engine.ts";
 
 const member = { email: "member@example.test", password: crypto.randomUUID() };
@@ -31,7 +31,7 @@ test("a bought item installs once, verified, as an official copy with a receipt;
     const first = await admin("POST", "/installs");
     expect(first.status).toBe(200);
     expect(first.body!.outcomes).toEqual([{ productId: sword.productId, version: 1, state: "installed" }]);
-    const document = JSON.parse(new TextDecoder().decode(sword.files[0].bytes));
+    const document = JSON.parse(new TextDecoder().decode(present(sword.files[0], "item document").bytes));
     expect(await copies(app)).toEqual([
       {
         key: "theatron:sword",
@@ -41,11 +41,11 @@ test("a bought item installs once, verified, as an official copy with a receipt;
       },
     ]);
     const [tenant] = await db(app).query("SELECT id FROM tenants");
-    const art = sword.files[1];
+    const art = present(sword.files[1], "art file");
     expect(objects.get(`tenants/${tenant.id}/assets/${art.sha256}`)).toEqual(art.bytes);
     expect([...objects.keys()].filter((key) => key.startsWith("store-installs/"))).toEqual([]);
     const [receipt] = await receipts(app);
-    const [manifest] = store.delivery.served;
+    const manifest = present(store.delivery.served[0], "served manifest");
     expect(receipt).toMatchObject({
       product_id: sword.productId,
       version: 1,
@@ -154,7 +154,7 @@ test("a download broken off half-way leaves nothing behind", () =>
     const admin = await linked(app, store);
     const item = stubItem("bow");
     store.delivery.sell(item);
-    store.delivery.tamper = { breakOff: item.files[1].path };
+    store.delivery.tamper = { breakOff: present(item.files[1], "second file").path };
     const before = (await readdir(tmpdir())).filter((name) => name.startsWith("theatron-store-"));
     const { body } = await admin("POST", "/installs");
     expect(body!.outcomes).toEqual([

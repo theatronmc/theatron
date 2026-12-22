@@ -181,9 +181,10 @@ export function WorldMapPointPicker({
             ArrowUp: [0, step],
             ArrowDown: [0, -step],
           };
-          if (moves[event.key]) {
+          const move = moves[event.key];
+          if (move) {
             event.preventDefault();
-            const [dx, dz] = moves[event.key];
+            const [dx, dz] = move;
             setView((current) => panPointPickerView(current, dx, dz));
           } else if (event.key === "+" || event.key === "=") {
             event.preventDefault();

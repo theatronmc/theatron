@@ -98,8 +98,8 @@ export function moveReward(quest: QuestDraft, index: number, offset: number): Qu
   const rewards = [...(quest.rewards ?? [])];
   const destination = index + offset;
   if (index < 0 || index >= rewards.length || destination < 0 || destination >= rewards.length) return quest;
-  const [reward] = rewards.splice(index, 1);
-  rewards.splice(destination, 0, reward);
+  const removed = rewards.splice(index, 1);
+  rewards.splice(destination, 0, ...removed);
   return { ...quest, rewards };
 }
 

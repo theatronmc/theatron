@@ -151,7 +151,8 @@ function ScopedFlowCanvas({
       setNodes(nextNodes);
       setEdges(nextEdges);
       persist(nextNodes, nextEdges);
-      setSelectedId(pasted.nodes.length === 1 ? pasted.nodes[0].id : "");
+      const [onlyPasted] = pasted.nodes;
+      setSelectedId(pasted.nodes.length === 1 && onlyPasted ? onlyPasted.id : "");
     } catch (error) {
       event.preventDefault();
       toast.error(

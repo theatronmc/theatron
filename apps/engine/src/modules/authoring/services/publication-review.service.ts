@@ -413,9 +413,9 @@ function duplicatesBehavior(behavior: RegionBehaviorSource, actionType: string, 
       actionType === "action.player-effect" &&
       stringValue(actionConfig.effectKey) === `minecraft:${stringValue(behavior.config.effect)}`
     );
+  const soundKey = AMBIENT_SOUND_KEYS[stringValue(behavior.config.sound) ?? ""];
   return (
-    actionType === "action.player-sound" &&
-    stringValue(actionConfig.soundKey) === AMBIENT_SOUND_KEYS[stringValue(behavior.config.sound) ?? ""]
+    actionType === "action.player-sound" && soundKey !== undefined && stringValue(actionConfig.soundKey) === soundKey
   );
 }
 

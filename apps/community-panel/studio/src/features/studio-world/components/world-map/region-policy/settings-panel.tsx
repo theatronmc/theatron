@@ -49,6 +49,10 @@ const SECTION_ICONS: Record<string, LucideIcon> = {
   messages: MessageSquareText,
 };
 
+function sectionIcon(id: string): LucideIcon {
+  return SECTION_ICONS[id] ?? Info;
+}
+
 type SectionId = "permissions" | "actions" | "combat" | "creatures" | "environment" | "status" | "messages";
 
 interface RegionPolicySettingsPanelProps {
@@ -105,15 +109,17 @@ function RegionPolicySettingsView({
   changeCount: number;
 }) {
   const t = useTranslations("MapRegionPolicy");
-  const [activeSectionId, setActiveSectionId] = useState(SECTIONS[0].id);
+  const [activeSectionId, setActiveSectionId] = useState<string | undefined>(SECTIONS[0]?.id);
   const activeSection = SECTIONS.find((section) => section.id === activeSectionId) ?? SECTIONS[0];
+  if (!activeSection) return null;
   const activeSectionIndex = SECTIONS.indexOf(activeSection);
-  const groups = REGION_POLICY_GROUPS[activeSection.id];
-  const ActiveIcon = SECTION_ICONS[activeSection.id];
+  const groups = REGION_POLICY_GROUPS[activeSection.id] ?? [];
+  const ActiveIcon = sectionIcon(activeSection.id);
 
   const selectAdjacentSection = (offset: number) => {
     const nextIndex = (activeSectionIndex + offset + SECTIONS.length) % SECTIONS.length;
-    setActiveSectionId(SECTIONS[nextIndex].id);
+    const next = SECTIONS[nextIndex];
+    if (next) setActiveSectionId(next.id);
   };
 
   return (
@@ -125,7 +131,7 @@ function RegionPolicySettingsView({
       >
         {SECTIONS.map((section) => {
           const selected = section.id === activeSection.id;
-          const Icon = SECTION_ICONS[section.id];
+          const Icon = sectionIcon(section.id);
           return (
             <button
               key={section.id}

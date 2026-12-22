@@ -97,8 +97,8 @@ export function npcTemplateAt(page: FlowPageBody, x: number, y: number, label: s
 /** The name of the page's only character, which titles a new dialogue. */
 export function lonelySpeaker(page: FlowPageBody): string {
   const characters = page.nodes.filter((entry) => entry.nodeType === "npc");
-  if (characters.length !== 1) return "";
   const [character] = characters;
+  if (characters.length !== 1 || !character) return "";
   return String((character.config.definition as { name?: unknown } | undefined)?.name ?? character.config.label ?? "");
 }
 

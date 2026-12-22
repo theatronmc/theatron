@@ -173,7 +173,7 @@ function answerCatalog(route: string): unknown {
 const stubApi = realClient.withVerbs(async <T,>(path: string, init?: RequestInit) => {
   const method = init?.method ?? "GET";
   requested.push(method === "GET" ? path : `${method} ${path}`);
-  const route = path.split("?")[0];
+  const route = path.split("?")[0] ?? path;
   if (route.startsWith("/api/tenants/store/link")) return answerLink(method, route, init) as T;
   if (route.startsWith("/api/tenants/store/checkout")) return answerCheckout(method, route, init) as T;
   if (/^\/api\/tenants\/store\/installs\/[^/]+\/update$/.test(route)) return answerUpdate() as T;

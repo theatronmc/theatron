@@ -49,7 +49,7 @@ test("Launcher and manual enrollment share one grant and the same retry identity
       if (first === "launcher") {
         for (const offset of [0, 64]) {
           const changed = Buffer.from(bytes);
-          changed[offset] ^= 1;
+          changed[offset] = (changed[offset] ?? 0) ^ 1;
           expect((await enroll("th1_" + changed.toString("base64url"))).status).toBe(401);
         }
         expect((await enroll(code + "=")).status).toBe(401);

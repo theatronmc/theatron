@@ -86,7 +86,7 @@ export function useMapPointerInteraction({
         return;
       }
       const first = drawing.vertices[0];
-      const closeDistance = Math.hypot(vertex.x - first.x, vertex.z - first.z);
+      const closeDistance = first ? Math.hypot(vertex.x - first.x, vertex.z - first.z) : Number.POSITIVE_INFINITY;
       if (drawing.vertices.length >= 3 && closeDistance <= worldPerPx * 14) {
         completePolygon();
         return;

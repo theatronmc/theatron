@@ -7,7 +7,7 @@ export type DesktopRequest = {
 export function desktopRequest(query: URLSearchParams): DesktopRequest | null {
   const read = (key: string) => {
     const values = query.getAll("desktop_" + key);
-    return values.length === 1 ? values[0] : "";
+    return values.length === 1 ? (values[0] ?? "") : "";
   };
   const redirectUri = read("redirect_uri");
   const codeChallenge = read("code_challenge");

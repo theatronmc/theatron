@@ -96,10 +96,11 @@ export function createFlowBookPageCommands(store: FlowBookSessionStore, createPa
       const { state } = store;
       if (!store.canEditBook() || !state.book || !label.trim()) return false;
       const index = state.book.pages.findIndex((entry) => entry.id === pageId);
-      if (index < 0) return false;
-      if (state.book.pages[index].label === label) return true;
+      const page = state.book.pages[index];
+      if (!page) return false;
+      if (page.label === label) return true;
       const pages = [...state.book.pages];
-      pages[index] = { ...pages[index], label };
+      pages[index] = { ...page, label };
       if (state.snapshot?.book?.body.pages.find((entry) => entry.id === pageId)?.label === label)
         store.renamedPageIds.delete(pageId);
       else store.renamedPageIds.add(pageId);

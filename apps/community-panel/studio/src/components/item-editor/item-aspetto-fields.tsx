@@ -35,8 +35,6 @@ export function TextureAssignmentWorkspace({
   const [selectedIndex, setSelectedIndex] = useState(0);
   const safeIndex = Math.min(selectedIndex, assignments.length - 1);
   const selected = assignments[safeIndex];
-  const previewUrl = usePreviewUrl(selected);
-  const selectedState = selected.file ? t("modified") : selected.hash ? t("saved") : t("required");
 
   return (
     <section
@@ -92,68 +90,97 @@ export function TextureAssignmentWorkspace({
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
-        <div className="flex flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0">
-            <p className="truncate text-base font-semibold" title={selected.reference}>
-              {textureReferenceName(selected.reference)}
-            </p>
-            <code className="block truncate text-xs text-muted-foreground" title={selected.reference}>
-              {selected.reference}
-            </code>
-          </div>
-          <span
-            className={cn(
-              "rounded-full px-3 py-1 text-xs font-medium",
-              selected.hash || selected.file
-                ? "bg-status-success/10 text-status-success"
-                : "bg-status-warning/10 text-status-warning",
-            )}
-          >
-            {selectedState}
-          </span>
-        </div>
-
-        <div className="grid flex-1 items-stretch gap-4 sm:grid-cols-[140px_minmax(0,1fr)]">
-          <div className="grid min-h-36 place-items-center overflow-hidden rounded-md bg-surface p-4">
-            {previewUrl ? (
-              <RawImage
-                src={previewUrl}
-                alt={t("preview", { name: textureReferenceName(selected.reference) })}
-                className="size-full object-contain"
-                style={{ imageRendering: "pixelated" }}
-              />
-            ) : (
-              <FileImage className="size-10 text-muted-foreground/50" aria-hidden />
-            )}
-          </div>
-          <label
-            className={cn(
-              "flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-md bg-surface p-5 text-center transition-colors hover:bg-overlay",
-              disabled && "pointer-events-none opacity-60",
-            )}
-          >
-            <span className="grid size-10 place-items-center rounded-full bg-primary/10 text-primary">
-              <Upload className="size-5" />
-            </span>
-            <span className="text-sm font-medium">{t("replace")}</span>
-            <span className="text-xs text-muted-foreground">{t("pngLimit")}</span>
-            <Input
-              type="file"
-              accept="image/png,.png"
-              disabled={disabled}
-              className="sr-only"
-              aria-label={t("replaceAria", { reference: selected.reference })}
-              onChange={(event) => {
-                const file = event.target.files?.[0];
-                if (file) onSelect(safeIndex, file);
-                event.target.value = "";
-              }}
-            />
-          </label>
-        </div>
-      </div>
+      {selected && (
+        <SelectedTexturePane
+          selected={selected}
+          index={safeIndex}
+          disabled={disabled}
+          onSelect={onSelect}
+          usePreviewUrl={usePreviewUrl}
+        />
+      )}
     </section>
+  );
+}
+
+function SelectedTexturePane({
+  selected,
+  index,
+  disabled,
+  onSelect,
+  usePreviewUrl,
+}: {
+  selected: EditableTextureAssignment;
+  index: number;
+  disabled: boolean;
+  onSelect: (index: number, file: File) => void;
+  usePreviewUrl: (assignment: EditableTextureAssignment) => string | undefined;
+}) {
+  const t = useTranslations("ItemTextures");
+  const previewUrl = usePreviewUrl(selected);
+  const selectedState = selected.file ? t("modified") : selected.hash ? t("saved") : t("required");
+  return (
+    <div className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="truncate text-base font-semibold" title={selected.reference}>
+            {textureReferenceName(selected.reference)}
+          </p>
+          <code className="block truncate text-xs text-muted-foreground" title={selected.reference}>
+            {selected.reference}
+          </code>
+        </div>
+        <span
+          className={cn(
+            "rounded-full px-3 py-1 text-xs font-medium",
+            selected.hash || selected.file
+              ? "bg-status-success/10 text-status-success"
+              : "bg-status-warning/10 text-status-warning",
+          )}
+        >
+          {selectedState}
+        </span>
+      </div>
+
+      <div className="grid flex-1 items-stretch gap-4 sm:grid-cols-[140px_minmax(0,1fr)]">
+        <div className="grid min-h-36 place-items-center overflow-hidden rounded-md bg-surface p-4">
+          {previewUrl ? (
+            <RawImage
+              src={previewUrl}
+              alt={t("preview", { name: textureReferenceName(selected.reference) })}
+              className="size-full object-contain"
+              style={{ imageRendering: "pixelated" }}
+            />
+          ) : (
+            <FileImage className="size-10 text-muted-foreground/50" aria-hidden />
+          )}
+        </div>
+        <label
+          className={cn(
+            "flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-md bg-surface p-5 text-center transition-colors hover:bg-overlay",
+            disabled && "pointer-events-none opacity-60",
+          )}
+        >
+          <span className="grid size-10 place-items-center rounded-full bg-primary/10 text-primary">
+            <Upload className="size-5" />
+          </span>
+          <span className="text-sm font-medium">{t("replace")}</span>
+          <span className="text-xs text-muted-foreground">{t("pngLimit")}</span>
+          <Input
+            type="file"
+            accept="image/png,.png"
+            disabled={disabled}
+            className="sr-only"
+            aria-label={t("replaceAria", { reference: selected.reference })}
+            onChange={(event) => {
+              const file = event.target.files?.[0];
+              if (file) onSelect(index, file);
+              event.target.value = "";
+            }}
+          />
+        </label>
+      </div>
+    </div>
   );
 }
 

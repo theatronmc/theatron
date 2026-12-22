@@ -112,17 +112,16 @@ export function ExtensionNodeFields({
       />
       {inputs.map(({ port, wires, options, source }) => {
         if (!wires.length && !source && !options.length) return null;
+        const [wire] = wires;
         const eventKeys = source && !options.includes(source.key) ? [...options, source.key] : options;
         return (
           <div key={port.id} className="space-y-2">
             <p className="text-sm font-medium">{port.label}</p>
-            {wires.length ? (
+            {wire ? (
               <>
                 <p className="text-sm text-muted-foreground">
                   {t("connected", {
-                    node: String(
-                      page.nodes.find((entry) => entry.id === wires[0].source)?.config.label ?? wires[0].source,
-                    ),
+                    node: String(page.nodes.find((entry) => entry.id === wire.source)?.config.label ?? wire.source),
                   })}
                 </p>
                 <Button

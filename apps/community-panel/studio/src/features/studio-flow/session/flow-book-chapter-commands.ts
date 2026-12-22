@@ -81,9 +81,10 @@ export function createFlowBookChapterCommands(
       const { book } = store.state;
       if (!store.canEditBook() || !book || !label.trim()) return false;
       const index = book.chapters.findIndex((entry) => entry.id === chapterId);
-      if (index < 0) return false;
+      const chapter = book.chapters[index];
+      if (!chapter) return false;
       const chapters = [...book.chapters];
-      chapters[index] = { ...chapters[index], label };
+      chapters[index] = { ...chapter, label };
       store.stageBookEdit({ book: { ...book, chapters } });
       return true;
     },
@@ -91,9 +92,12 @@ export function createFlowBookChapterCommands(
       const { book } = store.state;
       if (!store.canEditBook() || !book) return false;
       const index = book.chapters.findIndex((entry) => entry.id === chapterId);
-      if (index < 0 || book.chapters[index].reserved) return false;
+      const target = book.chapters[index];
+      if (!target || target.reserved) return false;
       const chapters = withChapterColors(book.chapters);
-      chapters[index] = { ...chapters[index], ...style };
+      const colored = chapters[index];
+      if (!colored) return false;
+      chapters[index] = { ...colored, ...style };
       store.stageBookEdit({ book: { ...book, chapters } });
       return true;
     },
@@ -103,8 +107,8 @@ export function createFlowBookChapterCommands(
       const current = book.chapters.findIndex((entry) => entry.id === chapterId);
       if (current < 0) return false;
       const chapters = [...book.chapters];
-      const [chapter] = chapters.splice(current, 1);
-      chapters.splice(Math.max(0, Math.min(index, chapters.length)), 0, chapter);
+      const removed = chapters.splice(current, 1);
+      chapters.splice(Math.max(0, Math.min(index, chapters.length)), 0, ...removed);
       store.stageBookEdit({ book: { ...book, chapters } });
       return true;
     },

@@ -56,7 +56,7 @@ function parseCamera(value: string | null): WorldMapUrlCamera | null {
   const values = value.split(",");
   if (values.length !== 3 || values.some((part) => part.length === 0)) return null;
 
-  const [cx, cz, span] = values.map(Number);
+  const [cx = Number.NaN, cz = Number.NaN, span = Number.NaN] = values.map(Number);
   if (
     !Number.isFinite(cx) ||
     !Number.isFinite(cz) ||

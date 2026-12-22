@@ -53,11 +53,12 @@ export function PlaceholderSuggestionInput({
     onTemplatePendingChange?.(markers.length > 0);
     onChange(suggestion.placeholder);
     setOpen(false);
-    if (markers[0]) {
-      const start = suggestion.placeholder.indexOf(markers[0]);
+    const [marker] = markers;
+    if (marker) {
+      const start = suggestion.placeholder.indexOf(marker);
       requestAnimationFrame(() => {
         inputRef.current?.focus();
-        inputRef.current?.setSelectionRange(start, start + markers[0].length);
+        inputRef.current?.setSelectionRange(start, start + marker.length);
       });
     }
   };

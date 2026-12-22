@@ -110,7 +110,8 @@ export function usePageCanvasFlowEvents({
       setPickerOpen(true);
     },
     onSelectionChange: ({ nodes: selectedNodes }: OnSelectionChangeParams<PageCanvasNode, Edge>) => {
-      const nextId = selectedNodes.length === 1 ? selectedNodes[0].id : "";
+      const [only] = selectedNodes;
+      const nextId = selectedNodes.length === 1 && only ? only.id : "";
       setSelectedId(nextId);
       if (!nextId || window.innerWidth < INSPECTOR_SHRINKS_CANVAS_MIN_WIDTH_PX) return;
       const target = page.nodes.find((node) => node.id === nextId);

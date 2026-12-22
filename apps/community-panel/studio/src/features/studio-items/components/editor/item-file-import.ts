@@ -168,10 +168,11 @@ export function itemFileImportActions(isEditing: boolean, state: ItemEditorState
     event.preventDefault();
     setDragging(null);
     const files = [...(event.dataTransfer.files ?? [])];
-    if (!files.length) return;
+    const [first] = files;
+    if (!first) return;
     if (target === "texture") void selectTextures(files);
-    else if (target === "model") void selectModel(files[0]);
-    else selectArchive(files[0]);
+    else if (target === "model") void selectModel(first);
+    else selectArchive(first);
   }
 
   return {

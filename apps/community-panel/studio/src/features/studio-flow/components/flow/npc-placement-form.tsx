@@ -123,9 +123,10 @@ export function NpcPlacementForm({
               position: config.position,
             });
         const bindings = page.edges.filter((edge) => edge.target === nodeId && edge.targetPort === "subject");
+        const [binding] = bindings;
         if (
           placement &&
-          (bindings.length !== 1 || bindings[0].source !== subject || bindings[0].sourcePort !== "npc")
+          (bindings.length !== 1 || !binding || binding.source !== subject || binding.sourcePort !== "npc")
         ) {
           commands.push(...bindings.map((edge): PageNodeCommand => ({ type: "edge.remove", edgeId: edge.id })), {
             type: "edge.connect",

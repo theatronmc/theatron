@@ -74,7 +74,7 @@ export function useLegendNav({
     const index = count > 0 ? indexIn(cat) : -1;
     return {
       id: cat.id,
-      item: index >= 0 ? cat.items[index] : null,
+      item: index >= 0 ? (cat.items[index] ?? null) : null,
       index,
       count,
       active: count > 0 && cat.id === effectiveActiveId,
@@ -86,7 +86,7 @@ export function useLegendNav({
 
   const activeCategory = nonEmpty.find((c) => c.id === effectiveActiveId) ?? null;
   const activeIndex = activeCategory ? indexIn(activeCategory) : -1;
-  const activeItem = activeCategory ? activeCategory.items[activeIndex] : null;
+  const activeItem = activeCategory ? (activeCategory.items[activeIndex] ?? null) : null;
 
   const remember = useCallback((catId: string, itemId: string | null) => {
     setItemIdByCategory((s) => (s[catId] === itemId ? s : { ...s, [catId]: itemId }));
@@ -97,6 +97,7 @@ export function useLegendNav({
       if (nonEmpty.length === 0 || !activeCategory) return;
       const from = nonEmpty.findIndex((c) => c.id === activeCategory.id);
       const cat = nonEmpty[(from + dir + nonEmpty.length) % nonEmpty.length];
+      if (!cat) return;
       const remembered = itemIdByCategory[cat.id];
       const idx = Math.max(
         0,
@@ -118,6 +119,7 @@ export function useLegendNav({
       const next = activeIndex + dir;
       if (next < 0 || next >= items.length) return;
       const item = items[next];
+      if (!item) return;
       remember(activeCategory.id, item.id);
       onTarget(item);
       play("hover");
@@ -173,11 +175,12 @@ export function useLegendNav({
   useEffect(() => {
     if (didInit.current) return;
     const first = categories.find((c) => c.items.length > 0);
-    if (!first) return;
+    const firstItem = first?.items[0];
+    if (!first || !firstItem) return;
     didInit.current = true;
     setActiveCategoryId(first.id);
-    remember(first.id, first.items[0].id);
-    if (autoTargetOnInit) onTarget(first.items[0]);
+    remember(first.id, firstItem.id);
+    if (autoTargetOnInit) onTarget(firstItem);
   }, [categories, onTarget, remember, autoTargetOnInit]);
 
   const handleKeyDown = useCallback(

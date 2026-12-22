@@ -56,6 +56,7 @@ export function pasteFlowSelection(
     throw new FlowClipboardError("otherServer", "Paste the nodes into the server they came from.");
   // Fresh identities by the same remap a chapter install uses (Sprint 153), anchored at the cursor.
   const [copy] = remapFlowNodes([source], () => crypto.randomUUID());
+  if (!copy) throw new FlowClipboardError("invalidSelection", "The copied selection is not valid.");
   const origin = {
     x: Math.min(...source.nodes.map((node) => node.x)),
     y: Math.min(...source.nodes.map((node) => node.y)),

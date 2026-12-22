@@ -298,11 +298,12 @@ export function matchTexture(reference: string, pngs: ImportFile[]): TextureMatc
             .pop()!
             .toLocaleLowerCase("en-US") === basename,
       );
+  const only = candidates.length === 1 ? candidates[0] : undefined;
   return {
     reference,
     candidates,
-    selectedPath: candidates.length === 1 ? candidates[0].path : null,
-    status: candidates.length === 1 ? "matched" : candidates.length ? "ambiguous" : "missing",
+    selectedPath: only?.path ?? null,
+    status: only ? "matched" : candidates.length ? "ambiguous" : "missing",
   };
 }
 

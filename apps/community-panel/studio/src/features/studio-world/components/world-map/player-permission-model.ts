@@ -26,9 +26,9 @@ export function playerRoleTrackControls(
   roleId: string,
 ): { trackId: string; canDemote: boolean; canPromote: boolean } | null {
   const matchingTracks = value.tracks.filter((track) => track.currentRoleId === roleId);
-  if (matchingTracks.length !== 1) return null;
+  const [track] = matchingTracks;
+  if (matchingTracks.length !== 1 || !track) return null;
 
-  const track = matchingTracks[0];
   const currentIndex = track.roles.findIndex((role) => role.id === roleId);
   if (currentIndex < 0) return null;
 

@@ -40,7 +40,7 @@ export function guidedRewardActionChainMatches(
     actions.length === rewards.length &&
     actions.every((action, index) => {
       const reward = rewards[index];
-      return action.key === reward.key && JSON.stringify(action.reward) === JSON.stringify(reward);
+      return !!reward && action.key === reward.key && JSON.stringify(action.reward) === JSON.stringify(reward);
     })
   );
 }

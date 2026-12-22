@@ -192,7 +192,8 @@ export function NpcRosterScreen() {
   const step = (delta: number) => {
     if (!profileReady || allKeys.length === 0) return;
     const base = pos < 0 ? 0 : pos;
-    selectNpc(allKeys[(base + delta + allKeys.length) % allKeys.length]);
+    const key = allKeys[(base + delta + allKeys.length) % allKeys.length];
+    if (key) selectNpc(key);
   };
 
   if (map === null || (selected !== null && displayedSelected === null)) {

@@ -141,20 +141,23 @@ export function publicationBlockers(
   serverId: string,
   t: PublicationReviewT,
 ): PublicationBlocker[] {
-  const blockers: PublicationBlocker[] = groupPublicationDiagnostics(data.diagnostics).map((group) => {
+  const blockers: PublicationBlocker[] = groupPublicationDiagnostics(data.diagnostics).flatMap((group) => {
     const diagnostic = group.diagnostics[0];
+    if (!diagnostic) return [];
     const grouped = group.diagnostics.length > 1;
     const address = publicationDiagnosticAddress(diagnostic);
-    return {
-      key: group.key,
-      message: grouped
-        ? t("pageProblems", {
-            page: address.pageLabel ?? address.pageId ?? t("pageSelected"),
-            count: group.diagnostics.length,
-          })
-        : extensionAvailabilityMessage(diagnostic, t),
-      location: publicationDiagnosticLocation(serverId, diagnostic, { pageOnly: grouped, t }),
-    };
+    return [
+      {
+        key: group.key,
+        message: grouped
+          ? t("pageProblems", {
+              page: address.pageLabel ?? address.pageId ?? t("pageSelected"),
+              count: group.diagnostics.length,
+            })
+          : extensionAvailabilityMessage(diagnostic, t),
+        location: publicationDiagnosticLocation(serverId, diagnostic, { pageOnly: grouped, t }),
+      },
+    ];
   });
   if (data.capabilityPreflight?.status === "missing_capabilities") {
     blockers.push({

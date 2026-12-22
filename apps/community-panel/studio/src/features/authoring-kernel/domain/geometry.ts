@@ -20,13 +20,16 @@ export function canonicalPolygon(vertices: PolygonVertex[]): PolygonVertex[] {
     x: Math.round(vertex.x),
     z: Math.round(vertex.z),
   }));
-  if (rounded.length > 1 && sameVertex(rounded[0], rounded.at(-1)!)) rounded.pop();
+  const first = rounded[0];
+  const last = rounded.at(-1);
+  if (rounded.length > 1 && first && last && sameVertex(first, last)) rounded.pop();
   if (rounded.length < 2) return rounded;
   const winding = doubledArea(rounded) < 0 ? [...rounded].reverse() : rounded;
   let start = 0;
   for (let index = 1; index < winding.length; index += 1) {
     const candidate = winding[index];
     const current = winding[start];
+    if (!candidate || !current) continue;
     if (candidate.x < current.x || (candidate.x === current.x && candidate.z < current.z)) start = index;
   }
   return [...winding.slice(start), ...winding.slice(0, start)];
@@ -35,7 +38,7 @@ export function canonicalPolygon(vertices: PolygonVertex[]): PolygonVertex[] {
 function doubledArea(vertices: PolygonVertex[]): number {
   return vertices.reduce((area, current, index) => {
     const next = vertices[(index + 1) % vertices.length];
-    return area + current.x * next.z - next.x * current.z;
+    return next ? area + current.x * next.z - next.x * current.z : area;
   }, 0);
 }
 
@@ -80,12 +83,7 @@ export function parentRegionOptions<
 }
 
 function polygonArea(vertices: PolygonVertex[]): number {
-  return Math.abs(
-    vertices.reduce((area, current, index) => {
-      const next = vertices[(index + 1) % vertices.length];
-      return area + current.x * next.z - next.x * current.z;
-    }, 0) / 2,
-  );
+  return Math.abs(doubledArea(vertices) / 2);
 }
 
 export function validatePolygon(input: PolygonVertex[]): PolygonValidation {
@@ -101,7 +99,11 @@ export function validatePolygon(input: PolygonVertex[]): PolygonValidation {
     for (let second = first + 1; second < vertices.length; second += 1) {
       const secondNext = (second + 1) % vertices.length;
       if (firstNext === second || secondNext === first) continue;
-      if (segmentsIntersect(vertices[first], vertices[firstNext], vertices[second], vertices[secondNext])) {
+      const a = vertices[first];
+      const b = vertices[firstNext];
+      const c = vertices[second];
+      const d = vertices[secondNext];
+      if (a && b && c && d && segmentsIntersect(a, b, c, d)) {
         return { ok: false, reason: "crossing" };
       }
     }
@@ -118,6 +120,7 @@ export function insertPolygonMidpoint(vertices: PolygonVertex[], edgeIndex: numb
   const nextIndex = (edgeIndex + 1) % vertices.length;
   const start = vertices[edgeIndex];
   const end = vertices[nextIndex];
+  if (!start || !end) return vertices;
   const midpoint = {
     x: Math.round((start.x + end.x) / 2),
     z: Math.round((start.z + end.z) / 2),

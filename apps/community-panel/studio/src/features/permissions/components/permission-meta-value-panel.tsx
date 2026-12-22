@@ -183,6 +183,7 @@ export function PermissionMetaValuePanel({
   }
   function edit(index: number) {
     const item = values[index];
+    if (!item) return;
     const style = item.style ?? decodePermissionMetaText(item.value).style;
     setEditingIndex(index);
     setValue({

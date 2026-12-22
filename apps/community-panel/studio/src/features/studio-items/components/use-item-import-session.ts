@@ -124,7 +124,9 @@ export function useItemImportSession(serverId: string) {
       setError(t("maxModels", { max: ITEM_IMPORT_LIMITS.selectedModels }));
       return;
     }
-    const ready = chosen.filter((model) => model.textures.every((texture) => texture.selectedPath));
+    const ready = chosen.filter(
+      (model) => model.textures.length > 0 && model.textures.every((texture) => texture.selectedPath),
+    );
     const unresolved: CustomItemImportModelResult[] = chosen
       .filter((model) => !ready.includes(model))
       .map((model) => ({ modelId: model.id, status: "failed", error: t("assignTextures") }));
@@ -144,24 +146,28 @@ export function useItemImportSession(serverId: string) {
         uploadOnce,
       );
       const sourceFiles = files.map(({ path, file }) => ({ path, assetHash: uploaded.current.get(file)! }));
-      const inputs = ready.map((model) => {
+      const inputs = ready.flatMap((model) => {
         const textureFiles = filesByModel.get(model.id)!;
         const textureHashes = textureFiles.map(({ file }) => uploaded.current.get(file)!);
-        return {
-          modelId: model.id,
-          item: {
-            serverId,
-            name: model.name.trim(),
-            material: model.material,
-            textureHash: textureHashes[0],
-            textureHashes,
-            textureAssignments: model.textures.map(({ reference }, index) => ({
-              reference,
-              textureHash: textureHashes[index],
-            })),
-            modelHash: uploaded.current.get(model.file)!,
+        const [textureHash] = textureHashes;
+        if (!textureHash) return [];
+        return [
+          {
+            modelId: model.id,
+            item: {
+              serverId,
+              name: model.name.trim(),
+              material: model.material,
+              textureHash,
+              textureHashes,
+              textureAssignments: model.textures.flatMap(({ reference }, index) => {
+                const assignedHash = textureHashes[index];
+                return assignedHash ? [{ reference, textureHash: assignedHash }] : [];
+              }),
+              modelHash: uploaded.current.get(model.file)!,
+            },
           },
-        };
+        ];
       });
       const response = inputs.length
         ? await mutation.mutateAsync({ operationId, sourceFiles, models: inputs })

@@ -163,6 +163,7 @@ export function resolveCuratedRules(catalog: RuntimeRuleDefinition[]): ResolvedC
   return CURATED_RULES.flatMap((rule) => {
     const match = rule.keys.map((key) => byKey.get(key)).find((candidate) => candidate && candidate.type === rule.type);
     const key = match?.key ?? rule.keys[0];
+    if (!key) return [];
     return [{ ...rule, key, defaultValue: match?.defaultValue ?? rule.defaultValue }];
   });
 }

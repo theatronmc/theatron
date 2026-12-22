@@ -244,8 +244,9 @@ export function guidedConversationLayout(conversation: ConversationDefinition): 
       cursor = place(child, depth + 1, cursor);
       childCenters.push((before + cursor - 1) / 2);
     }
-    const ownCenter =
-      childCenters.length === 1 ? childCenters[0] : (childCenters[0] + childCenters[childCenters.length - 1]) / 2;
+    const firstCenter = childCenters[0] ?? center;
+    const lastCenter = childCenters.at(-1) ?? firstCenter;
+    const ownCenter = (firstCenter + lastCenter) / 2;
     positions.set(nodeId, { x: ownCenter * NODE_X_GAP, y: depth * NODE_Y_GAP });
     return cursor;
   }
@@ -273,10 +274,11 @@ export function inlineConversationConditions(conversation: ConversationDefinitio
     }
     if (node.kind !== "condition") return node;
     const inputs = conversation.edges.filter((edge) => edge.target === node.id && edge.targetPort === "condition");
-    if (inputs.length !== 1) return node;
-    const source = conversation.nodes.find((item) => item.id === inputs[0].source);
+    const [input] = inputs;
+    if (inputs.length !== 1 || !input) return node;
+    const source = conversation.nodes.find((item) => item.id === input.source);
     if (source?.kind !== "predicate") return node;
-    folded.add(inputs[0].id);
+    folded.add(input.id);
     return { ...node, condition: source.condition };
   });
   if (!folded.size && !retiredVisibility) return conversation;

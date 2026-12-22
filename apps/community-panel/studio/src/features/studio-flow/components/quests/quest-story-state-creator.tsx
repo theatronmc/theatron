@@ -37,7 +37,9 @@ export function QuestStoryStateCreator({
 }) {
   const t = useTranslations("QuestStoryStateCreator");
   const options = TYPE_OPTIONS.filter((option) => request.allowedTypes.includes(option.type));
-  const [type, setType] = useState<QuestStoryValueType | null>(() => (options.length === 1 ? options[0].type : null));
+  const [type, setType] = useState<QuestStoryValueType | null>(() =>
+    options.length === 1 ? (options[0]?.type ?? null) : null,
+  );
   const [name, setName] = useState("");
   const [scope, setScope] = useState<StoryValueScope>(() => request.allowedScopes[0] ?? "player");
 

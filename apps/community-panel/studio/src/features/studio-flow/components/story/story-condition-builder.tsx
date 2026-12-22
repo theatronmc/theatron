@@ -172,6 +172,8 @@ function ConditionBranch({
     comparison.right.kind === "literal" ? comparison.right.value : initialStoryValue(selected?.type ?? "boolean");
   const rightKey = referencedKey(comparison.right);
   const rightResources = resources.filter((resource) => resource.type === selected?.type);
+  const rightSource = rightResources[0] ?? selected;
+  const rightOperand = rightSource ? operandFor(rightSource) : undefined;
   const selectResource = (key: string) => {
     const resource = resources.find((item) => item.key === key)!;
     onChange(defaultStoryCondition(resource.key, resource.type, resource.kind));
@@ -217,7 +219,7 @@ function ConditionBranch({
                     kind: "literal",
                     value: selected?.enumValues?.[0] ?? initialStoryValue(selected?.type ?? "boolean"),
                   }
-                : operandFor(rightResources[0] ?? selected),
+                : (rightOperand ?? comparison.right),
           })
         }
       >

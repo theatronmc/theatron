@@ -75,7 +75,7 @@ function bucketElementMeshes(
 function textureResolver(json: unknown, textures: Record<string, THREE.Texture>) {
   const sourceTextures = (json as { textures?: Record<string, string> }).textures ?? {};
   const sourceKeys = Object.keys(sourceTextures);
-  return (reference: string): THREE.Texture => {
+  return (reference: string): THREE.Texture | undefined => {
     const key = reference.startsWith("#") ? reference.slice(1) : reference;
     const sourceIndex = sourceKeys.indexOf(key);
     return textures[`layer${sourceIndex >= 0 ? sourceIndex : 0}`] ?? textures.layer0 ?? Object.values(textures)[0];
@@ -118,7 +118,8 @@ export function blockbenchJsonToThreeGroup(json: unknown, texture: THREE.Texture
     for (const [reference, mesh] of buckets) {
       if (mesh.isEmpty()) continue;
       mesh.computeNormals();
-      group.add(meshToThree(mesh, textureForReference(reference), shade));
+      const meshTexture = textureForReference(reference);
+      if (meshTexture) group.add(meshToThree(mesh, meshTexture, shade));
     }
   }
   return group;

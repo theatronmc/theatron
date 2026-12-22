@@ -261,8 +261,10 @@ function insertReplyNodes(
   if (replyIds.length === 0 || replyIds.length >= CONVERSATION_MAX_REPLIES_PER_MESSAGE) return [];
   const created: Node[] = [];
   for (let index = 0; index <= replyIds.length; index += 1) {
-    const before = index > 0 ? layout.get(replyIds[index - 1]) : null;
-    const after = index < replyIds.length ? layout.get(replyIds[index]) : null;
+    const beforeId = index > 0 ? replyIds[index - 1] : undefined;
+    const afterId = index < replyIds.length ? replyIds[index] : undefined;
+    const before = beforeId ? layout.get(beforeId) : null;
+    const after = afterId ? layout.get(afterId) : null;
     const anchor = before ?? after;
     if (!anchor) continue;
     created.push({

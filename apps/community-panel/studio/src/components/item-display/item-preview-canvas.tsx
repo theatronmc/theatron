@@ -80,6 +80,7 @@ export function ItemPreview({
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [rendered, setRendered] = useState(false);
   const [failed, setFailed] = useState(false);
+  const failedSource = textureUrl ?? Object.values(textureUrls ?? {})[0];
   useEffect(() => {
     const canvas = canvasRef.current;
     setRendered(false);
@@ -157,8 +158,10 @@ export function ItemPreview({
             return;
           }
           try {
+            const layer0 = textures.layer0;
+            if (!normalized.elements && !layer0) throw new Error("Missing layer0 texture");
             group = blockbenchJsonToThreeGroup(
-              normalized.elements ? normalized : spriteModel(textures.layer0.image as HTMLImageElement),
+              layer0 && !normalized.elements ? spriteModel(layer0.image as HTMLImageElement) : normalized,
               textures,
             );
             // Display transforms rotate about Minecraft's [8,8,8] item origin.
@@ -233,11 +236,13 @@ export function ItemPreview({
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-xs text-muted-foreground">
           {(textureUrl || textureUrls) && failed ? (
             <>
-              <RawImage
-                src={textureUrl ?? Object.values(textureUrls ?? {})[0]}
-                alt={t("texture")}
-                className="h-auto w-auto max-h-[70%] max-w-[70%] object-contain [image-rendering:pixelated]"
-              />
+              {failedSource && (
+                <RawImage
+                  src={failedSource}
+                  alt={t("texture")}
+                  className="h-auto w-auto max-h-[70%] max-w-[70%] object-contain [image-rendering:pixelated]"
+                />
+              )}
               <span>{t("unavailable")}</span>
             </>
           ) : (
@@ -259,7 +264,7 @@ function spriteModel(image: HTMLImageElement) {
   ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
   const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const opaque = (x: number, y: number) =>
-    x >= 0 && y >= 0 && x < width && y < height && data[(y * width + x) * 4 + 3] > 25;
+    x >= 0 && y >= 0 && x < width && y < height && (data[(y * width + x) * 4 + 3] ?? 0) > 25;
   const elements: unknown[] = [
     {
       from: [0, 0, 7.5],

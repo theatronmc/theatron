@@ -231,8 +231,10 @@ Judgment rules (no tool enforces these):
 - **[check]** Every test file is reached by a suite or by the `gate`.
 - **[planned]** The config schema and `.env.example` list the same variables.
 - **[planned]** Duplicate code is reported. Reuse a helper instead of copying it.
-- **[planned]** `noUncheckedIndexedAccess`. Until it is on, write index access as if it were: handle
-  `undefined`.
+- **[check]** `noUncheckedIndexedAccess` is on in the shared TypeScript base, so `typecheck` types
+  every array and record index as possibly `undefined`. Handle the missing case: skip or return
+  early, fall back with `??`, or throw an error that names what is missing. Never silence it with
+  `!` or `as`.
 
 ## Comments
 

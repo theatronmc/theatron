@@ -82,7 +82,8 @@ function MinecraftItemIconImage({
   // item's exhausted-fallback state.
   useEffect(() => setAttempt(0), [itemKey, fallbackItemKey]);
 
-  if (attempt >= sources.length) {
+  const source = sources[attempt];
+  if (!source) {
     return <Box className={cn("text-muted-foreground/60", className)} aria-hidden />;
   }
 
@@ -90,8 +91,8 @@ function MinecraftItemIconImage({
     // These are CDN URLs, so the optimizer would need every host in `remotePatterns`. `onError` is
     // also the whole fallback mechanism here.
     <RawImage
-      key={sources[attempt]}
-      src={sources[attempt]}
+      key={source}
+      src={source}
       alt=""
       loading="lazy"
       onError={() => setAttempt((a) => a + 1)}

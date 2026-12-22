@@ -7,6 +7,12 @@ import { publicationCatalog } from "engine/modules/authoring/services/runtime-co
 import { LocalCatalogAccess } from "engine/modules/community-policy/local-catalog-access.ts";
 import { TenantContextService } from "engine/modules/tenancy";
 
+function secondItem(candidate: PublishCaptureCandidate) {
+  const item = candidate.composition.items?.[1];
+  if (!item) throw new Error("The capture has no second item");
+  return item;
+}
+
 function capture(): PublishCaptureCandidate {
   const item = { kind: "item" as const, label: "Lantern", schemaVersion: 2, body: {} };
   return {
@@ -47,7 +53,7 @@ test("a successor checks the accepted version even when the draft has moved on",
   );
   await ctx.runAs("workspace", undefined, async () => {
     expect(await access.draftDiagnostics(draft, [])).toHaveLength(1);
-    draft.composition.items![1].platformItemVersionId = "second";
+    secondItem(draft).platformItemVersionId = "second";
     expect(await access.draftDiagnostics(draft, [])).toEqual([]);
     expect(await access.baselineDiagnostics(state)).toMatchObject([{ path: "items.lantern" }]);
     const db = new DataSource({ type: "postgres" });
@@ -106,7 +112,7 @@ test("pin-only updates and previously untracked catalogs need a fresh acceptance
   expect(catalogChanged()).toBe(false);
   expect(catalogChanged(undefined, first)).toBe(true);
   expect(catalogChanged(first, publicationCatalog(draft))).toBe(false);
-  draft.composition.items![1].platformItemVersionId = "second";
+  secondItem(draft).platformItemVersionId = "second";
   expect(catalogChanged(first, publicationCatalog(draft))).toBe(true);
 });
 

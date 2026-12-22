@@ -13,7 +13,8 @@ async function currentSession(): Promise<Session> {
   const request = { onUnauthorized: "throw" } as const;
   const { sub, email, role } = await apiFetch<{ sub: string; email: string; role: string }>("/auth/me", {}, request);
   const { items } = await apiFetch<{ items: TenantSummary[] }>("/api/tenants", {}, request);
-  if (items.length !== 1 || items[0].active === false) throw new Error("No local workspace");
+  const [workspace] = items;
+  if (items.length !== 1 || !workspace || workspace.active === false) throw new Error("No local workspace");
   return { user: { id: sub, email, role }, tenants: items };
 }
 
@@ -42,7 +43,7 @@ function useSession() {
     status: session === undefined ? "loading" : session ? "authenticated" : "anonymous",
     user: session?.user ?? null,
     tenants: session?.tenants ?? [],
-    activeTenant: session?.tenants[0].id ?? null,
+    activeTenant: session?.tenants[0]?.id ?? null,
     async login(email: string, password: string) {
       await apiRequest(
         "/auth/login",

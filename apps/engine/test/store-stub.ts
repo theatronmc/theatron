@@ -143,7 +143,8 @@ function deliver(delivery: Delivery, pathname: string): Response {
   const route = /^\/v1\/store\/entitlements\/([^/]+)\/versions\/(\d+)\/(manifest|files\/([0-9a-f]{64}))$/.exec(
     pathname,
   );
-  const sold = route && delivery.entitlements.find((entry) => entry.entitlement.id === decodeURIComponent(route[1]));
+  const sold =
+    route && delivery.entitlements.find((entry) => entry.entitlement.id === decodeURIComponent(route[1] ?? ""));
   if (!route || !sold || delivery.foreign.has(sold.entitlement.id)) return refuse("ENTITLEMENT_NOT_FOUND", 404);
   if (sold.entitlement.state === "refunded" || sold.entitlement.withdrawalPending)
     return refuse("ENTITLEMENT_REFUNDED", 410);
@@ -322,7 +323,7 @@ export function stubLinkStore() {
     },
     settle: (next: StubSession["state"]) => {
       const [session] = [...sessions.values()].slice(-1);
-      session.state = next;
+      if (session) session.state = next;
     },
     delivery,
     outage,
@@ -330,6 +331,11 @@ export function stubLinkStore() {
       state.checkout.page = page;
     },
   };
+}
+
+export function present<T>(value: T | undefined, what: string): T {
+  if (value === undefined) throw new Error(`Missing ${what}`);
+  return value;
 }
 
 export interface StubFile {

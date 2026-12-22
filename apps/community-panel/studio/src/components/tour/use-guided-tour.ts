@@ -115,8 +115,9 @@ export function useGuidedTour<Id extends string>({
     if (running) return;
     const present = presentTourSteps(steps, copy, (target) => !!document.querySelector(`[data-tour="${target}"]`));
     // ponytail: fewer than two steps on screen means no tour, and the launcher just does nothing.
-    if (present.length < 2) return;
-    reached.current = present[0].position;
+    const first = present[0];
+    if (!first || present.length < 2) return;
+    reached.current = first.position;
     setInviting(false);
     save("started", reached.current);
     track(`${tour}.started`, { source });

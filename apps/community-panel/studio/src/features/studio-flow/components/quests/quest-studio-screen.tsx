@@ -83,8 +83,8 @@ export function QuestStudioScreen() {
   const moveObjective = (index: number, offset: number) => {
     if (!draft || index + offset < 0 || index + offset >= draft.objectives.length) return;
     const objectives = [...draft.objectives];
-    const [item] = objectives.splice(index, 1);
-    objectives.splice(index + offset, 0, item);
+    const removed = objectives.splice(index, 1);
+    objectives.splice(index + offset, 0, ...removed);
     session.change({ ...draft, objectives });
   };
 

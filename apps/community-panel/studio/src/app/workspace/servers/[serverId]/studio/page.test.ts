@@ -16,7 +16,7 @@ async function destination(id: string, query: Record<string, string>): Promise<s
     });
   } catch (error) {
     const digest = (error as { digest?: string }).digest ?? "";
-    if (digest.startsWith("NEXT_REDIRECT")) return digest.split(";")[2];
+    if (digest.startsWith("NEXT_REDIRECT")) return digest.split(";")[2] ?? "";
     if (digest.startsWith("NEXT_HTTP_ERROR_FALLBACK;404")) return "404";
     throw error;
   }

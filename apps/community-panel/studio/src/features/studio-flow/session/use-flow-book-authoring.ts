@@ -93,15 +93,12 @@ export function useFlowBookAuthoring(serverId: string, pageId?: string, stagedPa
                 input: { ...plan, ...(questTransitions?.length ? { questTransitions } : {}) },
               });
             const quests = await remote.quests(source.compositionId);
-            const snapshots = await Promise.all(
-              [source, destination].map(async (snapshot) =>
-                flowBookProjectionToSnapshot(
-                  await remote.book(snapshot.compositionId, snapshot.page!.body.pageId),
-                  quests,
-                ),
-              ),
-            );
-            return [snapshots[0], snapshots[1]];
+            const project = async (snapshot: typeof source) =>
+              flowBookProjectionToSnapshot(
+                await remote.book(snapshot.compositionId, snapshot.page!.body.pageId),
+                quests,
+              );
+            return Promise.all([project(source), project(destination)]);
           },
           load: async (explicitPageId) => {
             if (!compositionId) throw new FlowBookSessionError("compositionNotFound", "Composition not found.");

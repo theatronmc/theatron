@@ -20,6 +20,7 @@ export function CanvasRemovalDialog({
 }: CanvasRemovalDialogProps) {
   const t = useTranslations("FlowCanvas");
   const { kindLabel } = useFlowNodeText();
+  const onlyDialogue = pendingRemoval?.dialogues.length === 1 ? pendingRemoval.dialogues[0] : undefined;
 
   return (
     <ConfirmDialog
@@ -28,8 +29,8 @@ export function CanvasRemovalDialog({
         if (!open) onDismiss();
       }}
       title={
-        pendingRemoval?.dialogues.length === 1
-          ? t("alsoDeleteOne", { name: String(pendingRemoval.dialogues[0].config.label ?? t("dialogue")) })
+        onlyDialogue
+          ? t("alsoDeleteOne", { name: String(onlyDialogue.config.label ?? t("dialogue")) })
           : t("alsoDeleteMany")
       }
       description={t("alsoDeleteDescription", { opener: kindLabel("action.conversation", "Open dialogue") })}

@@ -154,7 +154,8 @@ export function PermissionTrackEditor({
 
 function move<T>(items: T[], index: number, delta: number): T[] {
   const copy = [...items];
-  const [item] = copy.splice(index, 1);
-  copy.splice(index + delta, 0, item);
+  const removed = copy.splice(index, 1);
+  if (removed.length === 0) return items;
+  copy.splice(index + delta, 0, ...removed);
   return copy;
 }
