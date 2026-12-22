@@ -97,6 +97,24 @@ const FIXTURE: Record<string, string> = {
     'export const bad: number = "x";',
     "",
   ].join("\n"),
+  "packages/p/src/lint.ts": [
+    "export function check(a) {",
+    "  var x = 1;",
+    "  // if (x > 1) {",
+    "  //   compute(x);",
+    "  // }",
+    "  return a == x;",
+    "}",
+    "",
+  ].join("\n"),
+  // The config uses the parser the repository already has, so the fixture needs no install.
+  "eslint.config.mjs": [
+    `import * as espree from ${JSON.stringify(import.meta.resolve("espree"))};`,
+    "export default [",
+    '  { files: ["**/*.ts"], languageOptions: { parser: espree }, rules: { eqeqeq: "error", "no-var": "error" } },',
+    "];",
+    "",
+  ].join("\n"),
   "scripts/ugly.ts": "export const   ugly=1\n",
 };
 
@@ -148,7 +166,7 @@ describe("baseline command", () => {
     expect(report.areas.map((entry) => [entry.name, entry.files])).toEqual([
       ["engine", 8],
       ["studio", 7],
-      ["packages", 2],
+      ["packages", 3],
       ["scripts", 2],
     ]);
   });
@@ -206,6 +224,7 @@ describe("baseline command", () => {
     expect(functions.top).toEqual([
       { file: "packages/p/src/big.ts", line: 1, name: "big", lines: 302 },
       { file: "packages/p/src/medium.ts", line: 1, name: "medium", lines: 160 },
+      { file: "packages/p/src/lint.ts", line: 1, name: "check", lines: 7 },
     ]);
   });
 
@@ -231,9 +250,34 @@ describe("baseline command", () => {
     });
   });
 
+  test("counts violations per rule with the repository's own config", () => {
+    expect(area("packages").lint?.rules).toEqual({ eqeqeq: 1, "no-var": 1 });
+    expect(area("engine").lint?.rules).not.toHaveProperty("eqeqeq");
+  });
+
+  test("counts planned rules that are off in the config, headline rules even at zero", () => {
+    expect(area("packages").lint?.planned).toMatchObject({
+      "sonarjs/no-commented-code": 1,
+      "max-lines-per-function": 1,
+      "sonarjs/cognitive-complexity": 0,
+    });
+    expect(area("engine").lint?.planned["sonarjs/no-commented-code"]).toBe(0);
+    expect(stdout).toContain("Planned rules");
+    expect(stdout).toContain("Lint violations per rule");
+  });
+
+  test("leaves the lint out with --skip-lint", async () => {
+    const out = join(workDir, "no-lint.json");
+    const result = await runCli(["--root", join(workDir, "repo"), "--out", out, "--skip-tsc", "--skip-lint"]);
+    expect(result.exitCode).toBe(0);
+    const skipped = JSON.parse(readFileSync(out, "utf8")) as BaselineReport;
+    expect(skipped.lintSeconds).toBeNull();
+    expect(skipped.areas.every((entry) => entry.lint === null)).toBe(true);
+  }, 60_000);
+
   test("leaves the typecheck out with --skip-tsc", async () => {
     const out = join(workDir, "skipped.json");
-    const result = await runCli(["--root", join(workDir, "repo"), "--out", out, "--skip-tsc"]);
+    const result = await runCli(["--root", join(workDir, "repo"), "--out", out, "--skip-tsc", "--skip-lint"]);
     expect(result.exitCode).toBe(0);
     expect((JSON.parse(readFileSync(out, "utf8")) as BaselineReport).typecheck).toBeNull();
   }, 60_000);

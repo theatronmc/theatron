@@ -1,5 +1,5 @@
 import type { CompositionComponentDetail, FlowVariableSummary } from "@apeyron-engineering/shared-types";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useEffectEvent, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { useServerNavigationGuard, useServerSave } from "@/components/navigation/server-save-guard";
 import { ApiError } from "@/lib/api-transport";
@@ -63,7 +63,9 @@ export function useFlowVariablesState({
   });
   const { requestTransition } = useServerNavigationGuard();
 
-  useEffect(() => {
+  // The draft restarts from the variable only when the selection or the stored version changes. A
+  // refetch that returns the same version as a new object must not discard what is being typed.
+  const loadDraft = useEffectEvent(() => {
     setError(null);
     setConflict(false);
     setCreating(false);
@@ -74,6 +76,9 @@ export function useFlowVariablesState({
     }
     setEditing(detail);
     setDraft(variableDraft(detail));
+  });
+  useEffect(() => {
+    loadDraft();
   }, [detail?.id, detail?.lockVersion, selectedVariableId]);
 
   async function saveDraft() {

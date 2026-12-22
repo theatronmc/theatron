@@ -1,5 +1,6 @@
 "use client";
 
+import { RawImage } from "@/components/ui/raw-image";
 import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, ChevronDown, Cuboid, Sparkles } from "lucide-react";
@@ -24,7 +25,7 @@ export function MinecraftIcon({ id, className }: { id: string; className?: strin
     );
   return (
     <span className={cn("grid size-7 shrink-0 place-items-center rounded-xs bg-muted", className)}>
-      <img
+      <RawImage
         src={`https://mc.nerothe.com/img/1.21.4/minecraft_${vanilla}.png`}
         loading="lazy"
         onError={() => setFailed(id)}

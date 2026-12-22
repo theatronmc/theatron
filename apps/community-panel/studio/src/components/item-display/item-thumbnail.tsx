@@ -1,5 +1,6 @@
 "use client";
 
+import { RawImage } from "@/components/ui/raw-image";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { Box } from "lucide-react";
@@ -23,6 +24,8 @@ export interface ThumbnailJob extends ThumbnailInput {
 interface ThumbnailCache {
   ensure: (input: ThumbnailInput) => void;
   lookup: (key: string) => string | null | undefined;
+  /** Changes whenever a thumbnail is stored, so the consumers that read the cache render again. */
+  revision: number;
 }
 
 const ThumbnailContext = createContext<ThumbnailCache | null>(null);
@@ -107,6 +110,7 @@ export function ItemThumbnailProvider({ children }: { children: ReactNode }) {
     () => ({
       ensure,
       lookup: (key) => cache.current.get(key),
+      revision,
     }),
     [ensure, revision],
   );
@@ -150,7 +154,7 @@ export function ItemThumbnail({
   return (
     <span ref={element} className={cn("grid place-items-center", className)}>
       {url ? (
-        <img src={url} alt="" className="size-full object-contain" style={{ imageRendering: "pixelated" }} />
+        <RawImage src={url} alt="" className="size-full object-contain" style={{ imageRendering: "pixelated" }} />
       ) : (
         <Box className="size-full text-muted-foreground/60" aria-hidden />
       )}

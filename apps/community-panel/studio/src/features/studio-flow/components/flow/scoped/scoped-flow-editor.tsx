@@ -164,7 +164,7 @@ function ScopedFlowCanvas({
     <div className="flex min-h-0 flex-1 overflow-hidden bg-background">
       <main
         ref={canvasRef}
-        tabIndex={0}
+        tabIndex={-1}
         aria-label={t("editor.canvas")}
         className="relative min-w-0 flex-1 bg-surface outline-none"
         onCopy={copySelection}

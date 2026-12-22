@@ -3,7 +3,7 @@
 import Link from "@/components/navigation/guarded-link";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useEffect, useMemo, useRef, useState, type MouseEvent } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type MouseEvent } from "react";
 import { LayoutGroup, MotionConfig, motion } from "framer-motion";
 import { Presence } from "@apeyron-engineering/shared-components/motion";
 import { CrossFade } from "@/components/motion/cross-fade";
@@ -133,7 +133,9 @@ export function QuestStudioScreen() {
   const dirtyRef = useRef(false);
   const deepLinkRef = useRef<string | null>(null);
 
-  useEffect(() => {
+  // The draft restarts from the stored quest only when the projection, the quest or its body
+  // changes, so the effect reads `selected` as an effect event.
+  const loadSelected = useEffectEvent(() => {
     if (!selected) return;
     if (dirtyRef.current) return;
     setDraft(normalizeQuestDraft(selected.body));
@@ -143,6 +145,9 @@ export function QuestStudioScreen() {
     dirtyRef.current = false;
     setPendingResources([]);
     setReloadRequired(false);
+  });
+  useEffect(() => {
+    loadSelected();
   }, [projection, selected?.nodeId, selected?.body]);
 
   useEffect(() => {
@@ -291,7 +296,7 @@ export function QuestStudioScreen() {
     onConflictReload: reloadSelection,
   });
 
-  const allResources = [...resources, ...pendingResources];
+  const allResources = useMemo(() => [...resources, ...pendingResources], [resources, pendingResources]);
   const resourceLabels = useMemo(
     () => new Map(allResources.map((resource) => [resource.key, resource.label])),
     [allResources],

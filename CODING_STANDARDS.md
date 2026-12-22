@@ -86,27 +86,42 @@ api/ config/ hooks/ lib/ stores/ types/ utils/ testing/    shared code
 features/<name>/    api/ components/ hooks/ stores/ types/ utils/ public.ts
 ```
 
-- **[lint]** `app/` holds route files only: `page`, `layout`, `error`, `loading`, `not-found`,
-  route handlers, and route-private folders. A page composes features and holds no logic.
+- **[lint]** `app/` holds route files only: `page`, `layout`, `loading`, `error`, `global-error`,
+  `not-found`, `template`, `default`, route handlers (`route`), the metadata files (`opengraph-image`,
+  `icon`, `robots`, `sitemap`, `manifest` and the like), and route-private folders. A page
+  composes features and holds no logic. `middleware.ts` sits at the source root.
 - **[lint]** A route-private folder (a folder starting with `_`, for example `_components/`) is
   used only by its route and the routes below it. Code that two routes use moves to a feature.
 - **[lint]** A feature has fixed subfolders and no loose root files except `public.ts`. The list
   is `api`, `components`, `hooks`, `stores`, `types`, `utils`, plus `domain`, `codec`, `data` and
-  `session` where the feature owns that layer. Create only the folders the feature needs. The
-  list may grow, but only by amending it here.
+  `session` where the feature owns that layer, and `ports` where the feature declares the ports
+  that a higher layer implements. Create only the folders the feature needs. The list may grow,
+  but only by amending it here.
 - **[lint]** No barrel files. There is no `index.ts` that re-exports, and no re-export shim. Two
   seams are not barrels: a feature's `public.ts`, which exports only what other features need,
   and a `components/ui` wrapper that re-exports one primitive.
 - **[lint]** File and folder names are kebab-case. Next route folders (`(group)`, `[param]`,
   `@slot`, `_private`), middle extensions (`*.test.tsx`) and `.well-known` are allowed.
 - **[lint]** A view may not import `useQuery`, `useMutation` or their infinite, suspense and
-  `useQueries` variants. A view is a `.tsx` file outside `api/`, `hooks/`, `providers/`, `lib/`
-  and tests. Add a hook in the feature's `hooks/` built on its query options.
+  `useQueries` variants. A view is any file in a `components/` folder or in `app/`, tests
+  excepted. Put the query in the feature's `api/`, and add a hook in its `hooks/` built on the
+  query options.
 - **[lint]** UI primitives come only through `components/ui`. Screens never import
   `@apeyron-engineering/shared-components` directly, except its motion primitives.
 - **[lint]** `process.env` is read only in `config/env.ts`.
 - **[lint]** The `react-hooks` rules (`rules-of-hooks`, `exhaustive-deps`), the `@next/next`,
   `jsx-a11y` and `@tanstack/query` rule sets are errors.
+  - `react-hooks` is those two rules only; the React Compiler rules are not used.
+  - `@next/next` is the recommended and core-web-vitals presets, without `no-html-link-for-pages`,
+    which reads a `pages/` folder.
+  - `jsx-a11y` is the recommended preset without `no-autofocus`: a dialog or an inline editor puts
+    the cursor in its field when the user opens it. A `label` may wrap `Input`, `Textarea` or
+    `StoryTextField`. A focusable surface that takes the keyboard itself has `role="application"`
+    and a label.
+  - `@tanstack/query` is the recommended preset. A query key may leave out the engine client
+    (`api`, `request`); it holds every other value the query function uses.
+  - Images from a blob or data URL, an address that needs the session, or a CDN use `RawImage`
+    (`components/ui/raw-image.tsx`), not `<img>`.
 
 Direction between layers **[lint]**:
 

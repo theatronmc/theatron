@@ -97,11 +97,12 @@ export function GameRulesScreen({ serverId }: { serverId: string }) {
     },
   });
 
+  const { isPending: ensuringComposition, mutateAsync: ensureServerComposition } = ensureComposition;
   useEffect(() => {
-    if (server && composition.isError && !ensureComposition.isPending) {
-      void ensureComposition.mutateAsync(serverId).catch(() => undefined);
+    if (server && composition.isError && !ensuringComposition) {
+      void ensureServerComposition(serverId).catch(() => undefined);
     }
-  }, [composition.isError, ensureComposition.isPending, ensureComposition.mutateAsync, server, serverId]);
+  }, [composition.isError, ensuringComposition, ensureServerComposition, server, serverId]);
 
   useEffect(() => {
     if (server) {

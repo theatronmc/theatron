@@ -1,5 +1,6 @@
 "use client";
 
+import { RawImage } from "@/components/ui/raw-image";
 import { useState, type CSSProperties, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Gamepad2, Globe2, Heart, Shield, Wifi } from "lucide-react";
@@ -52,7 +53,7 @@ export function LivePlayerCard({
               {player.name.slice(0, 1).toUpperCase()}
             </span>
             {src ? (
-              <img
+              <RawImage
                 src={src}
                 alt=""
                 // A cached image can finish before React attaches `onLoad`.

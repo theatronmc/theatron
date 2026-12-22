@@ -12,8 +12,8 @@ import { useAuthorization } from "@/components/auth/authorization";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DestructiveConfirmButton } from "@/components/ui/destructive-confirm-button";
-import { connectToStore } from "../connect";
-import { forgetLinkCodes, takeLinkCode } from "../link-code";
+import { connectToStore } from "@/features/store/utils/connect";
+import { forgetLinkCodes, takeLinkCode } from "@/features/store/utils/link-code";
 
 type Actions = ReturnType<typeof useStoreLinkActions>;
 type Shown = Exclude<StoreLinkView, { state: "unavailable" }>;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import {
   isScopedFlowNotFound,
   useSaveCompositionUnit,
@@ -34,29 +34,33 @@ export function useScopedFlowAuthoring(input: {
   );
   const saveUnit = useSaveCompositionUnit();
   const scopeKey = `${input.serverId}:${input.worldKey}:${input.requestedScope}:${input.ownerHandle}`;
+  // The session outlives a render. Its calls go through the latest query and mutation and not the
+  // ones of the render that created it.
+  const operations = useRef({ projection, saveUnit });
+  operations.current = { projection, saveUnit };
   const session = useMemo(
     () =>
       createScopedFlowAuthoringSession({
         scopeKey,
         adapter: {
           load: async () => {
-            const result = await projection.refetch();
+            const result = await operations.current.projection.refetch();
             if (!result.isSuccess || !result.data) throw result.error ?? new Error("Flow not found.");
             return scopedFlowProjectionToSnapshot(result.data);
           },
           save: async (flow, baseline, storyResourceCreates = []) => {
-            await saveUnit.mutateAsync({
+            await operations.current.saveUnit.mutateAsync({
               compositionId: baseline.compositionId,
               input: scopedFlowSaveInput(baseline, flow, storyResourceCreates),
             });
-            const refreshed = await projection.refetch();
+            const refreshed = await operations.current.projection.refetch();
             return refreshed.isSuccess && refreshed.data
               ? scopedFlowProjectionToSnapshot(refreshed.data)
               : scopedFlowAcceptedWithoutRefresh(baseline, flow);
           },
         },
       }),
-    [scopeKey, compositionId],
+    [scopeKey],
   );
   const state = useSyncExternalStore(session.subscribe, session.getState, session.getState);
 

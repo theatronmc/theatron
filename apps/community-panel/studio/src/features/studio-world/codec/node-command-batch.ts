@@ -4,7 +4,7 @@ import {
   type BookPageBody,
   type PageNodeCommandBatchRequest,
 } from "@apeyron-engineering/shared-types";
-import type { CompositionRows, CompositionSavePlan } from "./codec";
+import type { CompositionRows, CompositionSavePlan } from "./composition-codec";
 
 export function mapNodeCommandBatch(
   rows: CompositionRows,

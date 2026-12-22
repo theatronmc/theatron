@@ -4,21 +4,24 @@ import { runBaseline } from "./baseline/run.ts";
 import { renderReport } from "./baseline/table.ts";
 
 const REPOSITORY_ROOT = resolve(import.meta.dirname, "..");
-const USAGE = "Usage: bun scripts/baseline.ts [--root <dir>] [--out <file>] [--skip-tsc]";
+const USAGE = "Usage: bun scripts/baseline.ts [--root <dir>] [--out <file>] [--skip-tsc] [--skip-lint]";
 
 interface CliOptions {
   root: string;
   out: string;
   skipTypecheck: boolean;
+  skipLint: boolean;
 }
 
 function parseArgs(args: string[]): CliOptions {
   let root = REPOSITORY_ROOT;
   let out: string | null = null;
   let skipTypecheck = false;
+  let skipLint = false;
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index];
     if (arg === "--skip-tsc") skipTypecheck = true;
+    else if (arg === "--skip-lint") skipLint = true;
     else if (arg === "--root" || arg === "--out") {
       const value = args[(index += 1)];
       if (value === undefined) throw new Error(`${arg} needs a value. ${USAGE}`);
@@ -30,6 +33,7 @@ function parseArgs(args: string[]): CliOptions {
     root,
     out: out ?? join(root, ".baseline", "baseline.json"),
     skipTypecheck,
+    skipLint,
   };
 }
 

@@ -17,18 +17,18 @@ import {
   regionRuntimeKey,
   withCrowdInhabitant,
 } from "@apeyron-engineering/shared-types";
-import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/save-units/contract";
-import { DEFAULT_NPC_POINT } from "@/features/authoring-kernel/world-model/domain/marker";
-import type { MapMarker, MapZone, WorldMap } from "@/features/authoring-kernel/world-model/domain/model";
 import {
+  DEFAULT_NPC_POINT,
   followedNpcPageName,
   npcPageMarker,
   npcPageMarkers,
   npcPointSettings,
   withBookPageLabel,
   withPageCharacter,
-} from "@/features/authoring-kernel/world-model/npc-page-character";
-import { populationPageLabel, populationPageSaveInput } from "@/features/authoring-kernel/world-model/population-page";
+  populationPageLabel,
+  populationPageSaveInput,
+} from "@/features/authoring-kernel/public";
+import type { CompositionSaveUnitInput, MapMarker, MapZone, WorldMap } from "@/features/authoring-kernel/public";
 
 export interface NpcProfileCatalogSnapshot {
   compositionId: string;
@@ -85,8 +85,8 @@ export async function npcProfileSaveInput(
   if (!focus) throw new Error("NPC profile not found.");
   if (focus.kind === "population") {
     const zone = map.zones.find((candidate) => candidate.placementId === focus.region.id);
-    const module = zone?.modules?.find((candidate) => candidate.id === focus.moduleId);
-    const inhabitants = Array.isArray(module?.config.inhabitants) ? module.config.inhabitants : [];
+    const behavior = zone?.modules?.find((candidate) => candidate.id === focus.moduleId);
+    const inhabitants = Array.isArray(behavior?.config.inhabitants) ? behavior.config.inhabitants : [];
     const found = inhabitants.find((candidate) => isRecord(candidate) && candidate.index === focus.inhabitantIndex);
     const inhabitant = isRecord(found) ? structuredClone(found) : null;
     if (focus.page)

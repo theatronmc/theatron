@@ -1,5 +1,5 @@
-import type { WorldMap } from "@/features/authoring-kernel/world-model/domain/model";
-import type { NpcProfileCatalogSnapshot } from "@/features/studio-world/npc-profile/codec/npc-profile-projection";
+import type { WorldMap } from "@/features/authoring-kernel/public";
+import type { NpcProfileCatalogSnapshot } from "@/features/studio-world/codec/npc-profile-projection";
 
 export interface NpcProfileSessionAdapter {
   load(): Promise<NpcProfileCatalogSnapshot>;

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronsUpDown, Plus, Search } from "lucide-react";
 import type { StoryCondition, StoryOperand, StoryScalar } from "@apeyron-engineering/shared-types";
@@ -394,6 +394,7 @@ function CompactConditionResourcePicker({
   const t = useTranslations("StoryConditions");
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const listId = useId();
   const normalizedSearch = search.trim().toLowerCase();
   const visible = storyPickerResources(resources, search);
 
@@ -419,6 +420,7 @@ function CompactConditionResourcePicker({
             role="combobox"
             aria-label={label}
             aria-expanded={open}
+            aria-controls={open ? listId : undefined}
             className="bg-surface-raised focus-visible:ring-ring/50 flex h-11 w-full items-center justify-between gap-2 rounded-[28px] px-4 py-2 text-left text-sm outline-none focus-visible:ring-[3px]"
           >
             <span className="text-muted-foreground truncate">{t("chooseStateEllipsis")}</span>
@@ -426,6 +428,7 @@ function CompactConditionResourcePicker({
           </button>
         </PopoverTrigger>
         <PopoverContent
+          id={listId}
           align="start"
           className="glass z-[120] w-[var(--radix-popover-trigger-width)] rounded-[28px] border-0 p-2 shadow-float"
         >

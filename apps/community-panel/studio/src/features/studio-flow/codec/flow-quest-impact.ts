@@ -1,5 +1,5 @@
 import { questAdvancedTransitions, type FlowPageBody } from "@apeyron-engineering/shared-types";
-import type { QuestTransitionConfirmation } from "@/features/authoring-kernel/save-units/contract";
+import type { QuestTransitionConfirmation } from "@/features/authoring-kernel/public";
 import { gameplayPageDetail, type FlowBookAuthoringSnapshot } from "./flow-book-projection";
 
 export interface FlowQuestImpact {

@@ -12,7 +12,7 @@ import {
 } from "typeorm";
 import { Server } from "../../../CORE_MODULE/database/entities/server.entity.ts";
 import { RuntimeSnapshot } from "./runtime-snapshot.entity.ts";
-import { DeploymentDelivery } from "./deployment-delivery.entity.ts";
+import type { DeploymentDelivery } from "./deployment-delivery.entity.ts";
 import { ResourcePackBuild } from "./resource-pack-build.entity.ts";
 import { ResourcePackArtifactEntity } from "./resource-pack-artifact.entity.ts";
 import type { ResourcePackExactTarget } from "@apeyron-engineering/shared-types";
@@ -136,7 +136,7 @@ export class AcquiredDeployment {
   @JoinColumn({ name: "runtime_snapshot_id", referencedColumnName: "id" })
   runtimeSnapshot: Relation<RuntimeSnapshot>;
 
-  @OneToMany(() => DeploymentDelivery, (delivery) => delivery.acquiredDeployment)
+  @OneToMany("DeploymentDelivery", (delivery: DeploymentDelivery) => delivery.acquiredDeployment)
   deliveries: Relation<DeploymentDelivery>[];
 
   @ManyToOne(() => ResourcePackBuild, { nullable: true, onDelete: "RESTRICT" })

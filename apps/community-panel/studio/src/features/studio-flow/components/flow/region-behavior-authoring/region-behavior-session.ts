@@ -213,7 +213,7 @@ export function createRegionBehaviorSession(input: {
   const available = () => {
     if (!draft) return [];
     const typeCounts = new Map<string, number>();
-    for (const module of draft.behaviors) typeCounts.set(module.type, (typeCounts.get(module.type) ?? 0) + 1);
+    for (const behavior of draft.behaviors) typeCounts.set(behavior.type, (typeCounts.get(behavior.type) ?? 0) + 1);
     return regionDescriptors().filter(
       (descriptor) =>
         descriptor.authoringAvailability === "available" && (descriptor.repeatable || !typeCounts.has(descriptor.type)),
@@ -250,12 +250,12 @@ export function createRegionBehaviorSession(input: {
   const requireEditableBehavior = (id: string) => {
     const currentDraft = requireDraft();
     const index = currentDraft.behaviors.findIndex((module) => module.id === id);
-    const module = currentDraft.behaviors[index];
-    if (!module) throw new Error(t("session.behaviorMissing"));
-    if (itemFor(module, index).readOnly) {
+    const behavior = currentDraft.behaviors[index];
+    if (!behavior) throw new Error(t("session.behaviorMissing"));
+    if (itemFor(behavior, index).readOnly) {
       throw new Error(t("session.behaviorReadOnly"));
     }
-    return { currentDraft, index, module };
+    return { currentDraft, index, module: behavior };
   };
 
   const load = async () => {
@@ -315,17 +315,17 @@ export function createRegionBehaviorSession(input: {
       ) {
         throw new Error(t("session.behaviorUnavailable"));
       }
-      const module: ZoneModule = {
+      const behavior: ZoneModule = {
         id: createId(),
         type,
         config: buildInitialValue(descriptor.jsonSchema),
       };
-      currentDraft.behaviors.push(module);
-      currentDraft.layout[module.id] = requestedPosition
+      currentDraft.behaviors.push(behavior);
+      currentDraft.layout[behavior.id] = requestedPosition
         ? structuredClone(requestedPosition)
-        : structuredClone(positionFor(module, currentDraft.behaviors.length - 1, currentDraft.layout));
+        : structuredClone(positionFor(behavior, currentDraft.behaviors.length - 1, currentDraft.layout));
       publishReadyState();
-      return module.id;
+      return behavior.id;
     },
     updateBehavior: (id, configuration) => {
       const { currentDraft, index, module } = requireEditableBehavior(id);

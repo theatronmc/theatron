@@ -20,7 +20,7 @@ import type {
   NpcCapabilityCatalog,
 } from "@apeyron-engineering/shared-types";
 import { ServerType } from "../enums/server-type.enum.ts";
-import { ServerTool } from "./server-tool.entity.ts";
+import type { ServerTool } from "./server-tool.entity.ts";
 
 /**
  * A Minecraft server belonging to a tenant. Content authoring lives in AUTHORING_MODULE;
@@ -233,6 +233,6 @@ export class Server {
   @DeleteDateColumn({ name: "deleted_at", type: "timestamptz", nullable: true })
   deletedAt?: Date | null;
 
-  @OneToMany(() => ServerTool, (st) => st.server)
+  @OneToMany("ServerTool", (st: ServerTool) => st.server)
   tools: Relation<ServerTool>[];
 }

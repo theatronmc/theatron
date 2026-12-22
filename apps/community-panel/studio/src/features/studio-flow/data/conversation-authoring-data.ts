@@ -5,8 +5,8 @@ export {
   useConversationAuthoringProjection,
   useConversationAuthoringContext,
 } from "@/features/studio-flow/api/conversation-authoring";
-export { useSaveCompositionUnit } from "@/features/authoring-kernel/api/save-composition-unit";
-export { useServerComposition } from "@/features/authoring-kernel/api/server-composition";
+export { useSaveCompositionUnit } from "@/features/authoring-kernel/public";
+export { useServerComposition } from "@/features/authoring-kernel/public";
 import { ApiError } from "@/lib/api-client";
 
 export function isConversationNotFound(error: unknown): boolean {

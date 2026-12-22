@@ -13,9 +13,9 @@ import {
   planAuthoringSaveUnit,
   type AuthoringSaveUnit,
   type CompositionRows,
-} from "@/features/studio-world/composition/codec";
-import { resolvePlacementWorldKey } from "@/features/authoring-kernel/world-model/world-placement";
-import { planPlacementReassignment } from "@/features/studio-world/composition/placement-reassignment";
+} from "@/features/studio-world/codec/composition-codec";
+import { resolvePlacementWorldKey, normalizeWorldMap, type WorldMap } from "@/features/authoring-kernel/public";
+import { planPlacementReassignment } from "@/features/studio-world/domain/placement-reassignment";
 import {
   createWorldMapAuthoringSession,
   isWorldMapSessionDirty,
@@ -29,11 +29,10 @@ import {
   useWorldMapSessionCoordinator,
   type WorldMapRemoteSnapshot,
 } from "./use-world-map-session-coordinator";
-import { normalizeWorldMap, type WorldMap } from "@/features/authoring-kernel/world-model/domain/model";
 
-import { mapNodeCommandBatch } from "@/features/studio-world/composition/node-command-batch";
+import { mapNodeCommandBatch } from "@/features/studio-world/codec/node-command-batch";
 
-export type { AuthoringSaveUnit } from "@/features/studio-world/composition/codec";
+export type { AuthoringSaveUnit } from "@/features/studio-world/codec/composition-codec";
 
 const AUTHORING_WORLD_POINT_KIND = "world-point";
 const EMPTY_ROWS: CompositionRows = { components: [], placements: [] };

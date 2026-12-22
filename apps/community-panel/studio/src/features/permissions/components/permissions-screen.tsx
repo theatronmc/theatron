@@ -127,9 +127,10 @@ export function PermissionsScreen({ serverId }: { serverId: string }) {
     }
   }, [state?.enabled, state?.importDecision, state?.provider.state]);
 
+  const refetchPresets = presets.refetch;
   useEffect(() => {
-    if (state?.operation?.status === "completed") void presets.refetch();
-  }, [presets.refetch, state?.operation?.status]);
+    if (state?.operation?.status === "completed") void refetchPresets();
+  }, [refetchPresets, state?.operation?.status]);
 
   const persist = useCallback(async () => {
     if (!state || !draft) return;

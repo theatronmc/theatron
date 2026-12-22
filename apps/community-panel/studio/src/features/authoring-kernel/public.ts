@@ -7,7 +7,12 @@ export { useEnsureServerComposition, useServerComposition } from "./api/server-c
 export { useExecutePageNodeCommandBatch, useExecutePageNodeCommands } from "./api/page-node-commands";
 export { useAuthoringAssetJsons, useUploadAuthoringAsset } from "./api/authoring-assets";
 export { useCompositionAuthoringSnapshot } from "./api/get-composition-authoring-snapshot";
-export { useCompositionPlacementPage, useCompositionPlacements } from "./api/composition-placements";
+export {
+  useCompositionPlacementPage,
+  useCompositionPlacements,
+  useUpdatePlacement,
+} from "./api/composition-placements";
+export { didCompositionSnapshotRefreshSucceed } from "./api/snapshot-refresh";
 export { flowBookNavigationQueryOptions, useFlowBookNavigation } from "./api/get-flow-book-navigation";
 export { useNpcCapabilities } from "./api/get-npc-capabilities";
 export {
@@ -22,7 +27,7 @@ export { useSaveCompositionUnit } from "./api/save-composition-unit";
 
 export { AuthoringServerProvider, useAuthoringServer } from "./session/authoring-server-provider";
 
-export { type CompositionSaveUnitInput } from "./save-units/contract";
+export { type CompositionSaveUnitInput, type QuestTransitionConfirmation } from "./types/save-unit-contract";
 
 export {
   canonicalPolygon,
@@ -35,7 +40,7 @@ export {
   polygonsInHitOrder,
   type PolygonVertex,
   validatePolygon,
-} from "./world-model/domain/geometry";
+} from "./domain/geometry";
 export {
   CHARACTERS,
   clampCount,
@@ -70,7 +75,7 @@ export {
   readPatrolRoute,
   setInventorySlot,
   SPEEDS,
-} from "./world-model/domain/inhabitant";
+} from "./domain/inhabitant";
 export {
   DEFAULT_NPC_POINT,
   DEFAULT_POI,
@@ -83,12 +88,13 @@ export {
   type PoiDisplay,
   type PoiSettings,
   type PoiSound,
+  pointPayload,
   readNpcPoint,
   readPoi,
   readSpawn,
   type SpawnSettings,
   YAW_CHOICES,
-} from "./world-model/domain/marker";
+} from "./domain/marker";
 export {
   DEFAULT_FLAGS,
   EMPTY_MAP,
@@ -105,7 +111,7 @@ export {
   type WorldMap,
   type ZoneKind,
   type ZoneModule,
-} from "./world-model/domain/model";
+} from "./domain/model";
 export {
   initialPickerCenter,
   panPointPickerView,
@@ -116,26 +122,30 @@ export {
   pointPickerViewBox,
   type WorldBox,
   zoomPointPickerView,
-} from "./world-model/domain/point-picker-view";
+} from "./domain/point-picker-view";
 export {
   clampMapViewportSpan,
   FOCUS_MAP_VIEWPORT_SPAN,
   type MapViewport,
   pinchViewport,
   zoomMapViewportAtPoint,
-} from "./world-model/domain/viewport";
+} from "./domain/viewport";
 export {
+  followedNpcPageName,
+  type NpcPageRow,
   npcPageMarker,
+  npcPageMarkers,
   npcPlacementMapPath,
   npcPointSettings,
+  withBookPageLabel,
   withPageCharacter,
-} from "./world-model/npc-page-character";
+} from "./domain/npc-page-character";
 export {
   populationPageLabel,
   populationPageOf,
   populationPageSaveInput,
   type PopulationRegion,
-} from "./world-model/population-page";
+} from "./domain/population-page";
 export {
   normalizeWorldMapUrlState,
   parseWorldMapUrlState,
@@ -143,16 +153,16 @@ export {
   type WorldMapUrlCamera,
   type WorldMapUrlSelection,
   type WorldMapUrlState,
-} from "./world-model/world-map-url";
-export { resolvePlacementWorldKey } from "./world-model/world-placement";
+} from "./domain/world-map-url";
+export { resolvePlacementWorldKey } from "./domain/world-placement";
 
-export { flowBookHref, flowBookNodeHref } from "./flow/flow-book-navigation";
+export { flowBookHref, flowBookNodeHref } from "./utils/flow-book-navigation";
 export {
   presentationForRegionModule,
   type RegionModuleFact,
   type RegionModuleFactIcon,
   summarizeRegionModule,
-} from "./flow/flow-node-presentation";
+} from "./utils/flow-node-presentation";
 
 export { AuthoringPickerDialog, type AuthoringPickerItem } from "./components/authoring-picker-dialog";
 export { NpcGoalPanel } from "./components/npc-goal-panel";

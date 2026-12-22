@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { ServerWorldCatalogEntry } from "@apeyron-engineering/shared-types";
 import type { WorldMapUrlState } from "@/features/authoring-kernel/public";
-import type { WorldMapWorldAvailability } from "@/features/studio-world/navigation/use-world-map-navigation";
+import type { WorldMapWorldAvailability } from "./use-world-map-navigation";
 
 function legacySelectionKey(serverId: string): string {
   return `theatron:selected-world:${serverId}`;

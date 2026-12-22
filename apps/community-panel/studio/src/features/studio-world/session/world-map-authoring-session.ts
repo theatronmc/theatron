@@ -1,6 +1,6 @@
 import { createStore, type StoreApi } from "zustand/vanilla";
-import type { AuthoringSaveUnit } from "@/features/studio-world/composition/codec";
-import type { WorldMap } from "@/features/authoring-kernel/world-model/domain/model";
+import type { AuthoringSaveUnit } from "@/features/studio-world/codec/composition-codec";
+import type { WorldMap } from "@/features/authoring-kernel/public";
 
 export type WorldMapAuthoringLifecycle =
   "initial" | "clean" | "dirty" | "saving" | "conflicted" | "load-error" | "save-error";

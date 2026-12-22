@@ -46,12 +46,16 @@ export function useFlowBookAuthoring(serverId: string, pageId?: string, stagedPa
     return batchMutation.mutateAsync({ compositionId, input: pendingBatch.current.input });
   };
   const pendingCommands = useRef<{ key: string; input: PageNodeCommandRequest } | null>(null);
+  // The session outlives a render. Its save calls go through the latest mutations and not the ones
+  // of the render that created it.
+  const operations = useRef({ executeBatch, mutation, nodeMutation });
+  operations.current = { executeBatch, mutation, nodeMutation };
   const session = useMemo(
     () =>
       createFlowBookAuthoringSession({
         adapter: {
           reorderObjectives: async (pages, questKey, baseline, questTransitions) => {
-            await mutation.mutateAsync({
+            await operations.current.mutation.mutateAsync({
               compositionId: baseline.compositionId,
               input: {
                 unit: { type: "quest-flow", resourceKey: questKey },
@@ -75,7 +79,7 @@ export function useFlowBookAuthoring(serverId: string, pageId?: string, stagedPa
           move: async (nodeId, source, destination, questTransitions) => {
             const plan = flowNodeMoveInput(nodeId, source, destination);
             if (!questTransitions?.length && source.book) {
-              await executeBatch(source.compositionId, {
+              await operations.current.executeBatch(source.compositionId, {
                 expectedBookRevision: source.book.lockVersion,
                 pages: [source, destination].map((snapshot) => ({
                   pageId: snapshot.page!.body.pageId,
@@ -87,7 +91,7 @@ export function useFlowBookAuthoring(serverId: string, pageId?: string, stagedPa
                 })),
               });
             } else
-              await mutation.mutateAsync({
+              await operations.current.mutation.mutateAsync({
                 compositionId: source.compositionId,
                 input: { ...plan, ...(questTransitions?.length ? { questTransitions } : {}) },
               });
@@ -120,7 +124,7 @@ export function useFlowBookAuthoring(serverId: string, pageId?: string, stagedPa
                 ? bookEditCommands(baseline, book, membership.createdPages, membership.deletedPages)
                 : null;
             if (organization) {
-              const result = await executeBatch(baseline.compositionId, organization);
+              const result = await operations.current.executeBatch(baseline.compositionId, organization);
               selectedPageId =
                 result.createdPages?.find((entry) => entry.temporaryId === selectedPageId)?.pageId ?? selectedPageId;
             } else if (
@@ -142,7 +146,7 @@ export function useFlowBookAuthoring(serverId: string, pageId?: string, stagedPa
                 const key = canonicalJson({ compositionId: baseline.compositionId, ...payload });
                 if (pendingCommands.current?.key !== key)
                   pendingCommands.current = { key, input: { requestId: crypto.randomUUID(), ...payload } };
-                await nodeMutation.mutateAsync({
+                await operations.current.nodeMutation.mutateAsync({
                   compositionId: baseline.compositionId,
                   input: pendingCommands.current.input,
                 });
@@ -160,7 +164,7 @@ export function useFlowBookAuthoring(serverId: string, pageId?: string, stagedPa
                 createComponents: membership.createdStoryComponents,
               });
               for (const input of saves) {
-                await mutation.mutateAsync({
+                await operations.current.mutation.mutateAsync({
                   compositionId: baseline.compositionId,
                   input: {
                     ...input,

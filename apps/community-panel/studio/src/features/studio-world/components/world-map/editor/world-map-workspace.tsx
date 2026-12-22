@@ -398,6 +398,8 @@ export function WorldMapWorkspace({
       <div className="flex min-h-0 flex-1">
         <div
           ref={mapBoxRef}
+          role="application"
+          aria-label={t("editorName")}
           tabIndex={0}
           onKeyDown={handleMapKeyDown}
           className="bg-surface relative min-h-0 flex-1 overflow-hidden outline-none"

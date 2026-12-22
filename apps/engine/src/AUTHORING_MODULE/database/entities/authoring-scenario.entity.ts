@@ -8,7 +8,7 @@ import {
   UpdateDateColumn,
   type Relation,
 } from "typeorm";
-import { Definition } from "./definition.entity.ts";
+import type { Definition } from "./definition.entity.ts";
 
 /**
  * A draft scenario: the mutable workspace an author edits (ADR-0014, sprint 02).
@@ -49,6 +49,6 @@ export class AuthoringScenario {
   @UpdateDateColumn({ name: "updated_at", type: "timestamptz" })
   updatedAt: Date;
 
-  @OneToMany(() => Definition, (d) => d.scenario)
+  @OneToMany("Definition", (d: Definition) => d.scenario)
   definitions: Relation<Definition>[];
 }

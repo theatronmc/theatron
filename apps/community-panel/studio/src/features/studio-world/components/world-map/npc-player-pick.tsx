@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { RawImage } from "@/components/ui/raw-image";
+import { useEffect, useEffectEvent, useId, useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { ChevronsUpDown, MapPin, RefreshCw, TriangleAlert, UserRound } from "lucide-react";
 import type { PlayerPosition } from "@apeyron-engineering/shared-types";
@@ -64,7 +65,9 @@ export function NpcPlayerPick({
 
   const target = useMemo(() => ({ world, x: marker.x, z: marker.z }), [world, marker.x, marker.z]);
 
-  useEffect(() => {
+  // The order is frozen from the marker position at the moment the first poll arrives. A later move
+  // of the marker must not restart it, so the effect reads `target` as an effect event.
+  const syncPlayers = useEffectEvent(() => {
     if (!active) {
       setOrder(null);
       setKnown(new Map());
@@ -82,6 +85,9 @@ export function NpcPlayerPick({
     setOrder((prev) => (prev === null ? freezePickOrder(players, target) : extendPickOrder(prev, players)));
     setKnown((prev) => new Map([...prev, ...players.map((p) => [playerKey(p), p] as const)]));
     setStillness((prev) => trackStillness(prev, players, polledAt));
+  });
+  useEffect(() => {
+    syncPlayers();
   }, [active, openedAt, positions.data, polledAt]);
 
   const { rows, more } = useMemo(
@@ -107,6 +113,7 @@ export function NpcPlayerPick({
     setOpen(false);
   }
 
+  const listId = useId();
   const livePlayer = confirm ? online.find((p) => playerKey(p) === confirm.key) : undefined;
 
   return (
@@ -117,6 +124,7 @@ export function NpcPlayerPick({
             type="button"
             role="combobox"
             aria-expanded={open}
+            aria-controls={open ? listId : undefined}
             data-testid="npc-player-pick"
             className={COMBOBOX_TRIGGER_CLASS}
           >
@@ -128,6 +136,7 @@ export function NpcPlayerPick({
           </button>
         </PopoverTrigger>
         <PopoverContent
+          id={listId}
           className="glass z-[120] w-[var(--radix-popover-trigger-width)] min-w-72 rounded-[28px] border-0 p-2 shadow-float"
           align="start"
         >
@@ -183,7 +192,7 @@ function PlayerHead({ serverId, player }: { serverId: string; player: PlayerPosi
   const head = useServerPlayerHead(serverId, player.uuid ?? player.name, player.name);
   const url = head.data ? `data:${head.data.contentType};base64,${head.data.bytes}` : null;
   return url ? (
-    <img src={url} alt="" className="size-7 shrink-0 rounded-xs [image-rendering:pixelated]" />
+    <RawImage src={url} alt="" className="size-7 shrink-0 rounded-xs [image-rendering:pixelated]" />
   ) : (
     <span className="bg-surface-raised size-7 shrink-0 rounded-xs" aria-hidden />
   );

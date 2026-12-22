@@ -33,7 +33,7 @@ import { ChapterInstallRepository } from "./database/repositories/chapter-instal
 import { ChapterLibraryService } from "./services/chapter-library.service.ts";
 import { NpcPageIndexService } from "./services/npc-page-index.service.ts";
 import { ChapterInstallService } from "./services/chapter-install.service.ts";
-import { forwardRef, Module } from "@nestjs/common";
+import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 
 import { AuthoringScenario } from "./database/entities/authoring-scenario.entity.ts";
@@ -71,7 +71,6 @@ import { RuntimeSnapshotRepository } from "./database/repositories/runtime-snaps
 import { AcquiredDeploymentRepository } from "./database/repositories/acquired-deployment.repository.ts";
 import { DeploymentDeliveryRepository } from "./database/repositories/deployment-delivery.repository.ts";
 import { RuntimePublicationRepository } from "./database/repositories/runtime-publication.repository.ts";
-import { ServerSettingsRepository } from "./database/repositories/server-settings.repository.ts";
 import { CompositionSaveUnitRepository } from "./database/repositories/composition-save-unit.repository.ts";
 import { FocusedAuthoringRepository } from "./database/repositories/focused-authoring.repository.ts";
 import { PresetSkinInventory } from "./ports/preset-skin-inventory.ts";
@@ -160,7 +159,7 @@ import { isProductFeatureAvailable } from "@apeyron-engineering/product-features
     ]),
     TenancyModule,
     S3Module,
-    forwardRef(() => CoreModule),
+    CoreModule,
   ],
   controllers: [
     AuthoringController,
@@ -199,7 +198,6 @@ import { isProductFeatureAvailable } from "@apeyron-engineering/product-features
     AcquiredDeploymentRepository,
     DeploymentDeliveryRepository,
     RuntimePublicationRepository,
-    ServerSettingsRepository,
     CompositionSaveUnitRepository,
     PageNodeCommandRepository,
     NodeInspectionService,
@@ -280,7 +278,6 @@ import { isProductFeatureAvailable } from "@apeyron-engineering/product-features
     AcquiredDeploymentRepository,
     DeploymentDeliveryRepository,
     RuntimePublicationRepository,
-    ServerSettingsRepository,
     ReferenceDiagnosticService,
     PublishCaptureService,
     RuntimeKindCompilerRegistry,

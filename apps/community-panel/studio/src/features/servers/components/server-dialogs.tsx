@@ -1,6 +1,6 @@
 "use client";
 
-import { useServerDialogs } from "@/features/servers/context/servers-context";
+import { useServerDialogs } from "@/features/servers/stores/servers-context";
 import { ServerActionDialog } from "./server-action.dialog";
 import { ServerStatusDialog } from "./server-status.dialog";
 import { ServerDeleteDialog } from "./server-delete.dialog";

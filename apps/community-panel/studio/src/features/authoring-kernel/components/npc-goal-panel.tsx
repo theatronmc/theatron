@@ -9,13 +9,7 @@ import { RangeSlider } from "@/components/ui/range-slider";
 import { Field, Panel, Segmented, ToggleRow } from "./sheet-parts";
 import { cn } from "@/components/ui/utils";
 import { MINECRAFT_MOBS, minecraftMobName } from "@/config/minecraft/minecraft-mobs";
-import {
-  ANY_HOSTILE,
-  PLAYERS,
-  STANCES,
-  isArmed,
-  type Goal,
-} from "@/features/authoring-kernel/world-model/domain/inhabitant";
+import { ANY_HOSTILE, PLAYERS, STANCES, isArmed, type Goal } from "@/features/authoring-kernel/domain/inhabitant";
 
 const AQUATIC_MOBS = new Set([
   "axolotl",

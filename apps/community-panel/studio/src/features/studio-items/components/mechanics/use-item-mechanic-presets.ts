@@ -64,16 +64,21 @@ export function useItemMechanicPresets(
     void refresh();
   }, [locked, refresh]);
 
+  /** Drops the result of any check still in flight. */
+  const invalidateChecks = useCallback(() => {
+    sequence.current++;
+  }, []);
+
   const markConflict = useCallback(
     async (cause: unknown) => {
       if (!(cause instanceof MechanicsCatalogChangedError) && !(cause instanceof ApiError && cause.status === 409))
         return;
-      sequence.current++;
+      invalidateChecks();
       setVerified(null);
       setStale(true);
       await refresh();
     },
-    [refresh],
+    [invalidateChecks, refresh],
   );
 
   const preflight = useCallback(async () => {
@@ -135,9 +140,21 @@ export function useItemMechanicPresets(
     }, 250);
     return () => {
       clearTimeout(timer);
-      sequence.current++;
+      invalidateChecks();
     };
-  }, [api, catalog, itemId, localDiagnostics.length, locked, markConflict, serverId, signature, stale]);
+  }, [
+    api,
+    catalog,
+    invalidateChecks,
+    itemId,
+    localDiagnostics.length,
+    locked,
+    markConflict,
+    serverId,
+    signature,
+    stale,
+    t,
+  ]);
 
   return {
     presets,

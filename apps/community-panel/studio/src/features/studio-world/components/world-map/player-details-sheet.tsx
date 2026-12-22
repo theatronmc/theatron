@@ -12,7 +12,7 @@ import type {
   ServerGameMode,
 } from "@apeyron-engineering/shared-types";
 import { SERVER_GAME_MODES } from "@apeyron-engineering/shared-types";
-import { useIsMobile } from "@apeyron-engineering/shared-components/use-mobile";
+import { useIsMobile } from "@/components/ui/use-mobile";
 import { SkeletonReveal } from "@apeyron-engineering/shared-components/motion";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";

@@ -137,7 +137,8 @@ export function ConversationEditor({
     <div
       ref={canvasRef}
       className="bg-surface relative min-h-0 flex-1 overflow-hidden outline-none focus-visible:outline-none"
-      tabIndex={0}
+      role="presentation"
+      tabIndex={-1}
       onDragEnter={(event) => {
         if (!hasDraggedFiles(event)) return;
         event.preventDefault();

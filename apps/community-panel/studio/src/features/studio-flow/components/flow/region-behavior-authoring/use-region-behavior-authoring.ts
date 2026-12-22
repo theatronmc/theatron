@@ -352,6 +352,11 @@ export function useRegionBehaviorAuthoring(input: {
     queryClient,
   };
 
+  // A new coordinator starts from the descriptors of the render that creates it. A later change to
+  // the descriptors reaches the one in use through `reconcile`, and does not replace it.
+  const latestDescriptors = useRef(input.descriptors);
+  latestDescriptors.current = input.descriptors;
+
   const coordinator = useMemo(
     () =>
       createRegionBehaviorHookCoordinator({
@@ -360,7 +365,7 @@ export function useRegionBehaviorAuthoring(input: {
           worldKey: input.worldKey,
           regionHandle: input.regionHandle,
         },
-        descriptors: input.descriptors,
+        descriptors: latestDescriptors.current,
         t,
         ensureComposition: (serverId) => operations.current.ensureComposition(serverId),
         saveUnit: (saveInput) => operations.current.saveUnit(saveInput),

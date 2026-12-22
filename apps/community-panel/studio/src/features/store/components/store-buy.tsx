@@ -7,7 +7,7 @@ import type { StoreErrorCode, StoreProduct } from "@apeyron-engineering/store-co
 import { storeRefusal, useStoreCheckout, useStoreLibrary, useStoreLink, useStoreLinkActions } from "@/api/store";
 import { useAuthorization } from "@/components/auth/authorization";
 import { Button } from "@/components/ui/button";
-import { connectToStore } from "../connect";
+import { connectToStore } from "@/features/store/utils/connect";
 import { StoreInstall } from "./store-install";
 import { StoreActionColumn, StoreNote } from "./store-note";
 import type { StoreHolding } from "./store-shelf";

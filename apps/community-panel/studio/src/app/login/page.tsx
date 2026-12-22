@@ -2,12 +2,12 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useTranslations } from "next-intl";
-import { SourceLink } from "@/app/source-link";
+import { SourceLink } from "@/components/brand/source-link";
 import { useAuth } from "@/lib/auth";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { DesktopAccess } from "./desktop-access";
-import { desktopRequest } from "./desktop-request";
+import { DesktopAccess } from "./_components/desktop-access";
+import { desktopRequest } from "./_lib/desktop-request";
 
 export default function Login() {
   const { login, status, user } = useAuth();

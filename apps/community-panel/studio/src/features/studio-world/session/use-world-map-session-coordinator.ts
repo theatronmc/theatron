@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect } from "react";
-import type { CompositionRows } from "@/features/studio-world/composition/codec";
-import { mapFromComposition } from "@/features/studio-world/composition/codec";
+import type { CompositionRows } from "@/features/studio-world/codec/composition-codec";
+import { mapFromComposition } from "@/features/studio-world/codec/composition-codec";
 import type { WorldMapAuthoringSessionStore } from "./world-map-authoring-session";
 import type { WorldMapSaveCapture } from "./world-map-authoring-session";
 

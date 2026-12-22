@@ -1,7 +1,7 @@
 import { ItemMechanicCatalogRegistry } from "./services/item-mechanic-catalog.registry.ts";
 import { ExtensionResourceRegistry } from "./services/extension-resource.registry.ts";
 import { ServerModuleRequirementsRegistry } from "./services/server-module-requirements.registry.ts";
-import { forwardRef, Module } from "@nestjs/common";
+import { Module } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 
 import { Server } from "./database/entities/server.entity.ts";
@@ -38,7 +38,7 @@ import { AssetUploadService } from "./services/asset-upload.service.ts";
 import { ServerCapacityReconciler } from "./limits/server-capacity-reconciler.listener.ts";
 
 import { TenancyModule } from "../TENANCY_MODULE/tenancy.module.ts";
-import { AuthoringModule } from "../AUTHORING_MODULE/authoring.module.ts";
+import { ServerSettingsRepository } from "../AUTHORING_MODULE/database/repositories/server-settings.repository.ts";
 
 /** Transitional fleet infrastructure. Authored content belongs to AUTHORING_MODULE. */
 @Module({
@@ -54,11 +54,13 @@ import { AuthoringModule } from "../AUTHORING_MODULE/authoring.module.ts";
       BedrockSetObservation,
     ]),
     TenancyModule,
-    forwardRef(() => AuthoringModule),
   ],
   controllers: [ServerController, UploadController, InstanceDiscoveryController, PluginReleaseTenantController],
   providers: [
     ServerRepository,
+    // ServerService reads and writes settings through it. Provided here, not by AuthoringModule, so
+    // the two modules do not import each other.
+    ServerSettingsRepository,
     ToolRepository,
     ServerToolRepository,
     PluginReleaseRepository,
@@ -97,6 +99,7 @@ import { AuthoringModule } from "../AUTHORING_MODULE/authoring.module.ts";
     ExtensionResourceRegistry,
     ItemMechanicCatalogRegistry,
     ServerRepository,
+    ServerSettingsRepository,
     // ADR-0024: `WorldUploadController` injects it for `api/world/uploads`. It moved here
     // from MINECRAFT_MODULE when the dashboard gained the same authoring screens —
     // MINECRAFT may import CORE, never the reverse, so CORE is the only place one

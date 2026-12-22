@@ -1,7 +1,7 @@
 "use client";
 
 import type { NpcOrientation } from "@apeyron-engineering/shared-types";
-import type { NpcPointSettings } from "@/features/authoring-kernel/world-model/domain/marker";
+import type { NpcPointSettings } from "@/features/authoring-kernel/domain/marker";
 import { createPort } from "./create-port";
 
 export type NpcPointMovementValue = Pick<

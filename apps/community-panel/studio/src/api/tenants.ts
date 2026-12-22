@@ -1,6 +1,6 @@
 "use client";
 
-import { queryOptions, useQuery, useQueryClient, type QueryClient } from "@tanstack/react-query";
+import { queryOptions, useQuery, type QueryClient } from "@tanstack/react-query";
 import type { TenantSummary } from "@apeyron-engineering/shared-types";
 import { useApi, type Api } from "@/lib/api-client";
 import { membersPath, toSearch, type QueryParams } from "@/lib/api-paths";
@@ -124,10 +124,10 @@ export const getTenantName = async (
   return null;
 };
 
-export const tenantNameQueryOptions = (api: Api, queryClient: QueryClient, tenantId: string | null) =>
+export const tenantNameQueryOptions = (api: Api, tenantId: string | null) =>
   queryOptions({
     queryKey: queryKeys.tenants.name(tenantId),
-    queryFn: () => getTenantName(api, queryClient, tenantId),
+    queryFn: ({ client }) => getTenantName(api, client, tenantId),
     enabled: Boolean(tenantId),
     staleTime: 5 * 60_000,
   });
@@ -135,6 +135,5 @@ export const tenantNameQueryOptions = (api: Api, queryClient: QueryClient, tenan
 /** `data` is `undefined` while the name is being read. */
 export function useTenantName(tenantId: string | null, config?: QueryConfig<typeof tenantNameQueryOptions>) {
   const api = useApi();
-  const queryClient = useQueryClient();
-  return useQuery({ ...tenantNameQueryOptions(api, queryClient, tenantId), ...config });
+  return useQuery({ ...tenantNameQueryOptions(api, tenantId), ...config });
 }

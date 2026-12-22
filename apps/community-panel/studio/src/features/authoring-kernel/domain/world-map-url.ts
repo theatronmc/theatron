@@ -1,4 +1,4 @@
-import { MAX_MAP_VIEWPORT_SPAN, MIN_MAP_VIEWPORT_SPAN } from "@/features/authoring-kernel/world-model/domain/viewport";
+import { MAX_MAP_VIEWPORT_SPAN, MIN_MAP_VIEWPORT_SPAN } from "@/features/authoring-kernel/domain/viewport";
 
 const MAX_WORLD_KEY_LENGTH = 128;
 const MAX_SELECTION_ID_LENGTH = 128;

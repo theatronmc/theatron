@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { StoreBundleComponent, StoreProduct } from "@apeyron-engineering/store-contract";
@@ -8,8 +8,8 @@ import { BedrockCoverageBadge } from "@/components/item-display/bedrock-coverage
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/components/ui/utils";
-import { bundleSlides, productBedrockCoverage } from "../product-artwork";
-import { useStoreLabels } from "../use-store-labels";
+import { bundleSlides, productBedrockCoverage } from "@/features/store/utils/product-artwork";
+import { useStoreLabels } from "@/features/store/hooks/use-store-labels";
 import { HoldingBadge, StorePriceTag, useOfferLabel } from "./price-amount";
 import { StoreProductMedia, StoreProductThumb } from "./store-product-media";
 
@@ -52,18 +52,25 @@ function ProductDetails({ product, owned, refunded, action }: Details) {
   const [index, setIndex] = useState(0);
   const bundle = slides.length > 0;
   const coverage = productBedrockCoverage(product);
-  const step = (by: number) => setIndex((value) => (value + by + slides.length) % slides.length);
+  const count = slides.length;
+  const step = useCallback((by: number) => setIndex((value) => (value + by + count) % count), [count]);
+
+  // The dialog is modal, so the arrow keys step the carousel wherever the focus is inside it.
+  useEffect(() => {
+    if (count < 2) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "ArrowLeft") step(-1);
+      if (event.key === "ArrowRight") step(1);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [count, step]);
 
   return (
     <section
       aria-roledescription={bundle ? "carousel" : undefined}
       aria-label={bundle ? t("bundleContents") : undefined}
       className="grid max-h-[90vh] md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]"
-      onKeyDown={(event) => {
-        if (slides.length < 2) return;
-        if (event.key === "ArrowLeft") step(-1);
-        if (event.key === "ArrowRight") step(1);
-      }}
     >
       <div className="bg-background/40 relative min-h-0 overflow-hidden rounded-md md:rounded-none">
         {bundle ? (

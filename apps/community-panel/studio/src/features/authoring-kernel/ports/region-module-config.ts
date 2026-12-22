@@ -2,7 +2,7 @@
 
 import type { ModuleDescriptor } from "@apeyron-engineering/shared-types";
 import type { ComboboxItem } from "@/components/ui/combobox";
-import type { PopulationRegion } from "@/features/authoring-kernel/world-model/population-page";
+import type { PopulationRegion } from "@/features/authoring-kernel/domain/population-page";
 import { createPort } from "./create-port";
 
 export interface RegionModuleConfigProps {

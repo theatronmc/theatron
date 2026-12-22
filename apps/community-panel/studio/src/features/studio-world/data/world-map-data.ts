@@ -3,15 +3,18 @@
 import { useCallback, useMemo } from "react";
 import type { CompositionAuthoringSnapshot } from "@apeyron-engineering/shared-types";
 import { useQueryClient } from "@tanstack/react-query";
-import { useCompositionAuthoringSnapshot } from "@/features/authoring-kernel/api/get-composition-authoring-snapshot";
-import { didCompositionSnapshotRefreshSucceed } from "@/features/authoring-kernel/api/snapshot-refresh";
-import { useEnsureServerComposition, useServerComposition } from "@/features/authoring-kernel/api/server-composition";
-import { useSaveCompositionUnit } from "@/features/authoring-kernel/api/save-composition-unit";
-import { useExecutePageNodeCommandBatch } from "@/features/authoring-kernel/api/page-node-commands";
-import { useUpdatePlacement } from "@/features/authoring-kernel/api/composition-placements";
+import {
+  useCompositionAuthoringSnapshot,
+  didCompositionSnapshotRefreshSucceed,
+  useEnsureServerComposition,
+  useServerComposition,
+  useSaveCompositionUnit,
+  useExecutePageNodeCommandBatch,
+  useUpdatePlacement,
+} from "@/features/authoring-kernel/public";
 import { ApiError } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
-import { mapFromComposition } from "@/features/studio-world/composition/codec";
+import { mapFromComposition } from "@/features/studio-world/codec/composition-codec";
 
 export function isWorldMapConflict(error: unknown): boolean {
   return error instanceof ApiError && error.status === 409;

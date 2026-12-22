@@ -9,9 +9,9 @@ import {
   DEFAULT_PATROL_ROUTE,
   EMPTY_EQUIPMENT,
   readNpcProperties,
-} from "@/features/authoring-kernel/world-model/domain/inhabitant";
-import { DEFAULT_NPC_POINT, readNpcPoint } from "@/features/authoring-kernel/world-model/domain/marker";
-import type { MapMarker } from "@/features/authoring-kernel/world-model/domain/model";
+} from "@/features/authoring-kernel/domain/inhabitant";
+import { DEFAULT_NPC_POINT, readNpcPoint } from "@/features/authoring-kernel/domain/marker";
+import type { MapMarker } from "@/features/authoring-kernel/domain/model";
 
 const ENTITY_TYPE_PROPERTY = "theatron:npc.identity.entity-type" as const;
 

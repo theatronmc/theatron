@@ -1,5 +1,5 @@
 import type { ConversationAuthoringProjection, ConversationDefinition } from "@apeyron-engineering/shared-types";
-import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/save-units/contract";
+import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/public";
 
 export interface ConversationAuthoringSnapshot {
   conversation: ConversationDefinition;

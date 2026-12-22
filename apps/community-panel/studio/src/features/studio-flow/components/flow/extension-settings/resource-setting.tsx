@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useDebouncedValue } from "@/hooks/debounce";
-import { useResourceCatalog } from "./resource-catalog";
+import { useResourceCatalog } from "@/features/studio-flow/api/resource-catalog";
 import { settingObject } from "./setting-values";
 import type { ResourceName } from "./use-resource-names";
 

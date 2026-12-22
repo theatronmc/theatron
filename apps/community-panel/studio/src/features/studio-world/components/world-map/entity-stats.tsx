@@ -1,5 +1,6 @@
 "use client";
 
+import { RawImage } from "@/components/ui/raw-image";
 import { Drumstick, Heart, Shield, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -29,7 +30,7 @@ export function EntityIdentityHeader({
             className="size-11 shrink-0 overflow-hidden rounded-xs"
           />
         ) : headUrl ? (
-          <img
+          <RawImage
             src={headUrl}
             alt={name}
             width={44}

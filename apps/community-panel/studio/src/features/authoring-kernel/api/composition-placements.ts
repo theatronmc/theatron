@@ -55,7 +55,7 @@ export interface CompositionPlacementPageInput {
 
 export const getCompositionPlacementPage = (
   api: Api,
-  input: CompositionPlacementPageInput & { search: string; limit: number },
+  input: Omit<CompositionPlacementPageInput, "enabled" | "search" | "limit"> & { search: string; limit: number },
   cursor: string | null,
   signal?: AbortSignal,
 ) =>
@@ -72,21 +72,22 @@ export const getCompositionPlacementPage = (
   );
 
 export const compositionPlacementPageQueryOptions = (api: Api, input: CompositionPlacementPageInput) => {
+  const { compositionId, kind, kinds, selectedKey } = input;
   const search = input.search?.trim() ?? "";
   const limit = input.limit ?? 30;
   return infiniteQueryOptions({
     queryKey: queryKeys.composition.placementPage(
-      input.compositionId ?? "",
-      input.kind ?? input.kinds?.join(",") ?? "",
-      input.selectedKey ?? "",
+      compositionId ?? "",
+      kind ?? kinds?.join(",") ?? "",
+      selectedKey ?? "",
       search,
       limit,
     ),
     initialPageParam: null as string | null,
     queryFn: ({ pageParam, signal }) =>
-      getCompositionPlacementPage(api, { ...input, search, limit }, pageParam, signal),
+      getCompositionPlacementPage(api, { compositionId, kind, kinds, selectedKey, search, limit }, pageParam, signal),
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
-    enabled: !!input.compositionId && input.enabled !== false,
+    enabled: !!compositionId && input.enabled !== false,
     staleTime: 60_000,
   });
 };

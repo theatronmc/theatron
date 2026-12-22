@@ -67,14 +67,13 @@ export function FlowCanvasToolDock({
         <>
           <DockDivider />
           <DockTooltip hint={keyboardHint}>
-            <span
-              tabIndex={0}
-              role="img"
+            <button
+              type="button"
               aria-label={keyboardHint}
               className="text-muted-foreground hover:bg-overlay hover:text-foreground grid size-9 cursor-help place-items-center rounded-full outline-none transition-colors"
             >
               <Keyboard className="size-4" aria-hidden />
-            </span>
+            </button>
           </DockTooltip>
         </>
       ) : null}

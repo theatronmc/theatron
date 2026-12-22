@@ -44,11 +44,11 @@ import {
   type OverridePatch,
   worldMapHref,
 } from "@/features/authoring-kernel/public";
-import { npcProfilePageImpact } from "@/features/studio-world/npc-profile/codec/npc-profile-projection";
-import { useNpcProfileAuthoring } from "@/features/studio-world/npc-profile/session/use-npc-profile-authoring";
+import { npcProfilePageImpact } from "@/features/studio-world/codec/npc-profile-projection";
+import { useNpcProfileAuthoring } from "@/features/studio-world/session/use-npc-profile-authoring";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { RowActionMenu } from "@/components/admin/row-action-menu";
-import { resolveServerWorldKey } from "@/features/studio-world/navigation/use-server-world-selection";
+import { resolveServerWorldKey } from "@/features/studio-world/hooks/use-server-world-selection";
 import { NpcProfile } from "./npc-profile";
 import { canonicalOperationalWorldPath, canonicalStudioFlowPagePath } from "@/lib/studio-route-contract";
 

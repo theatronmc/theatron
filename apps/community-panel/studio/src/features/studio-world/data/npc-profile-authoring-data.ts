@@ -1,12 +1,12 @@
 "use client";
 
 import { useNpcProfileAuthoringProjection } from "@/features/studio-world/api/get-npc-profile-authoring-projection";
-import { useSaveCompositionUnit } from "@/features/authoring-kernel/api/save-composition-unit";
 import {
+  useSaveCompositionUnit,
   useExecutePageNodeCommandBatch,
   useExecutePageNodeCommands,
-} from "@/features/authoring-kernel/api/page-node-commands";
-import { useServerComposition } from "@/features/authoring-kernel/api/server-composition";
+  useServerComposition,
+} from "@/features/authoring-kernel/public";
 
 export function useNpcProfileAuthoringData({
   serverId,

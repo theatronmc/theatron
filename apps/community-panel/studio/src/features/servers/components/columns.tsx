@@ -15,7 +15,7 @@ import { Edit, Globe, KeyRound, Power, Trash2, Users } from "lucide-react";
 
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
-import { useServerDialogs } from "@/features/servers/context/servers-context";
+import { useServerDialogs } from "@/features/servers/stores/servers-context";
 import { useAuthorization } from "@/components/auth/authorization";
 import {
   ServerType,

@@ -1,5 +1,6 @@
 "use client";
 
+import { RawImage } from "@/components/ui/raw-image";
 import { useEffect, useMemo, useState, type RefObject } from "react";
 import { ChevronLeft, ChevronRight, Info, Search, Shirt } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -266,7 +267,7 @@ export function SkinPreviewMode({
             {selectedPreset ? (
               <div className="bg-surface-raised flex gap-3 rounded-[28px] p-3">
                 <div className="bg-background/45 shadow-float flex size-24 shrink-0 items-center justify-center overflow-hidden rounded-md">
-                  <img src={selectedPreset.thumbnailUrl} alt="" className="size-full object-contain p-1" />
+                  <RawImage src={selectedPreset.thumbnailUrl} alt="" className="size-full object-contain p-1" />
                 </div>
                 <div className="min-w-0 flex-1 py-1">
                   <p className="text-primary truncate text-[11px] font-semibold">

@@ -3,7 +3,7 @@
 import { useMemo } from "react";
 import { usePresetSkin } from "@/api/preset-skins";
 import { useServerPlayerHead } from "@/api/server-runtime";
-import type { NpcPointSettings } from "@/features/authoring-kernel/world-model/domain/marker";
+import type { NpcPointSettings } from "@/features/authoring-kernel/domain/marker";
 import { defaultNpcHead, npcHeadSource, type NpcHeadImageValue, type NpcHeadSource } from "./npc-head-source";
 
 /** Resolves the NPC's skin head, falling back to its entity type's default. */

@@ -32,5 +32,11 @@ export function useFlowPageExtensionCatalog(serverId: string | undefined, enable
       return entries;
     },
   });
-  return { ...catalog, unavailable: installation.data?.local.extensions.filter((row) => row.state !== "active") ?? [] };
+  return {
+    data: catalog.data,
+    isPending: catalog.isPending,
+    isError: catalog.isError,
+    refetch: catalog.refetch,
+    unavailable: installation.data?.local.extensions.filter((row) => row.state !== "active") ?? [],
+  };
 }

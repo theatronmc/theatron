@@ -1,25 +1,22 @@
 "use client";
 import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import { useNpcProfileAuthoringData } from "@/features/studio-world/npc-profile/data/npc-profile-authoring-data";
+import { useNpcProfileAuthoringData } from "@/features/studio-world/data/npc-profile-authoring-data";
 import {
   npcProfileAcceptedWithoutRefresh,
   npcProfileProjectionToCatalog,
   npcProfileSaveInput,
-} from "@/features/studio-world/npc-profile/codec/npc-profile-projection";
+} from "@/features/studio-world/codec/npc-profile-projection";
 import {
   canonicalJson,
   type PageNodeCommandBatchRequest,
   type PageNodeCommandRequest,
   type PageNodeCommandResult,
 } from "@apeyron-engineering/shared-types";
-import {
-  npcProfileNodeCommands,
-  npcProfilePageRemoval,
-} from "@/features/studio-world/npc-profile/codec/npc-profile-node-commands";
+import { npcProfileNodeCommands, npcProfilePageRemoval } from "@/features/studio-world/codec/npc-profile-node-commands";
 import { createNpcProfileAuthoringSession, type NpcProfileSessionAdapter } from "./npc-profile-authoring-session";
 
 export function useNpcProfileAuthoring(input: { serverId: string; worldKey: string; resourceKey?: string }) {
-  const { composition, compositionId, catalogQuery, focusQuery, mutation, nodeMutation, batchMutation } =
+  const { composition, catalogQuery, focusQuery, mutation, nodeMutation, batchMutation } =
     useNpcProfileAuthoringData(input);
   const pendingCommands = useRef<{ key: string; input: PageNodeCommandRequest } | null>(null);
   const pendingRemoval = useRef<{ key: string; input: PageNodeCommandBatchRequest } | null>(null);
@@ -84,7 +81,7 @@ export function useNpcProfileAuthoring(input: { serverId: string; worldKey: stri
           save: (map, baseline) => adapterRef.current.save(map, baseline),
         },
       }),
-    [sessionScopeKey, compositionId],
+    [sessionScopeKey],
   );
   const state = useSyncExternalStore(session.subscribe, session.getState, session.getState);
   useEffect(() => {

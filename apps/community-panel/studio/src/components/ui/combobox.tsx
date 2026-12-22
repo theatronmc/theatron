@@ -1,5 +1,6 @@
 "use client";
 
+import { RawImage } from "./raw-image";
 import * as React from "react";
 import { Check, ChevronsUpDown, LoaderCircle } from "lucide-react";
 import { useTranslations } from "next-intl";
@@ -179,6 +180,8 @@ export function Combobox({
     }
   }, [open]);
 
+  const listId = React.useId();
+
   function handleSelect(currentValue: string) {
     const newValue = currentValue === value ? "" : currentValue;
     onValueChange?.(newValue);
@@ -201,7 +204,7 @@ export function Combobox({
     return (
       <div className="flex items-center gap-2 flex-1 min-w-0">
         {item.textureUrl && (
-          <img
+          <RawImage
             src={item.textureUrl}
             alt={item.label}
             className="w-6 h-6 object-contain"
@@ -232,6 +235,7 @@ export function Combobox({
           role="combobox"
           aria-label={ariaLabel}
           aria-expanded={open}
+          aria-controls={open ? listId : undefined}
           disabled={disabled}
           className={cn(COMBOBOX_TRIGGER_CLASS, className)}
         >
@@ -241,7 +245,7 @@ export function Combobox({
             ) : (
               <>
                 {selectedItem?.textureUrl && (
-                  <img
+                  <RawImage
                     src={selectedItem.textureUrl}
                     alt={selectedItem.label}
                     className="w-4 h-4 object-contain"
@@ -256,6 +260,7 @@ export function Combobox({
         </button>
       </PopoverTrigger>
       <PopoverContent
+        id={listId}
         className="glass z-[120] rounded-md border-0 p-2 shadow-float"
         align="start"
         style={{ width: popoverWidth ? `${popoverWidth}px` : undefined }}
@@ -384,6 +389,7 @@ export function MultiCombobox({
     }
     return [...groups.entries()];
   }, [filteredItems]);
+  const listId = React.useId();
   const summary =
     selectedItems.length === 0
       ? placeholder
@@ -406,6 +412,7 @@ export function MultiCombobox({
           role="combobox"
           aria-label={ariaLabel}
           aria-expanded={open}
+          aria-controls={open ? listId : undefined}
           disabled={disabled}
           className={cn(COMBOBOX_TRIGGER_CLASS, className)}
         >
@@ -418,6 +425,7 @@ export function MultiCombobox({
         </button>
       </PopoverTrigger>
       <PopoverContent
+        id={listId}
         align="start"
         className="glass z-[120] w-[var(--radix-popover-trigger-width)] rounded-md border-0 p-2 shadow-float"
       >

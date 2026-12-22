@@ -1,5 +1,6 @@
 "use client";
 
+import { RawImage } from "@/components/ui/raw-image";
 import { useTranslations } from "next-intl";
 import {
   ChevronLeft,
@@ -81,6 +82,12 @@ function Pill({
       tabIndex={-1}
       onPointerEnter={() => play("hover")}
       onClick={onSelect}
+      onKeyDown={(event) => {
+        if (event.target !== event.currentTarget || (event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        event.stopPropagation();
+        onSelect();
+      }}
       aria-current={pill.active}
       className={cn(
         "pointer-events-auto flex w-52 cursor-pointer items-center gap-2 rounded-full py-1 pr-3 pl-1.5 lg:w-60 lg:gap-2.5 lg:py-1.5 lg:pr-4 lg:pl-2",
@@ -160,7 +167,7 @@ function PillAvatar({
 
   if (dataUrl) {
     return (
-      <img
+      <RawImage
         src={dataUrl}
         alt=""
         aria-hidden

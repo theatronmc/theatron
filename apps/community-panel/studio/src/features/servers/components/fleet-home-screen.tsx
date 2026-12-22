@@ -19,7 +19,7 @@ import { useAuthorization } from "@/components/auth/authorization";
 import { FirstServerPanel } from "@/features/servers/components/first-server-panel";
 import { useSound } from "@/components/ui/sound";
 import { ServerActionDialog } from "@/features/servers/components/server-action.dialog";
-import ServersProvider from "@/features/servers/context/servers-context";
+import ServersProvider from "@/features/servers/stores/servers-context";
 import { useFleetServers, useServerLinks } from "@/features/servers/api/server-fleet";
 import { FleetCard } from "@/features/servers/components/fleet-card";
 import { ServerLifecycleDialogs } from "./server-dialogs";

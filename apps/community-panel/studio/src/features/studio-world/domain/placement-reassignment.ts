@@ -1,5 +1,5 @@
 import { CONTENT_KIND, type PlacementDetail, type UpdatePlacementInput } from "@apeyron-engineering/shared-types";
-import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/save-units/contract";
+import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/public";
 
 type PlacementReassignment =
   { owner: "map"; input: CompositionSaveUnitInput } | { owner: "placement"; id: string; input: UpdatePlacementInput };

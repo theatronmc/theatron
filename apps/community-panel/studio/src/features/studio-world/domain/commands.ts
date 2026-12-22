@@ -1,4 +1,4 @@
-import type { MapMarker, MapZone, WorldMap } from "@/features/authoring-kernel/world-model/domain/model";
+import type { MapMarker, MapZone, WorldMap } from "@/features/authoring-kernel/public";
 
 export type MapSelection = { type: "marker"; id: string } | { type: "zone"; id: string };
 

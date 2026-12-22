@@ -7,15 +7,11 @@ import {
   type NamespacedKey,
   type NpcPageBody,
 } from "@apeyron-engineering/shared-types";
-import {
-  DEFAULT_GOAL,
-  DEFAULT_NAMEPLATE,
-  readPatrolRoute,
-} from "@/features/authoring-kernel/world-model/domain/inhabitant";
-import { DEFAULT_NPC_POINT } from "@/features/authoring-kernel/world-model/domain/marker";
-import type { MapMarker } from "@/features/authoring-kernel/world-model/domain/model";
-import { FOCUS_MAP_VIEWPORT_SPAN } from "@/features/authoring-kernel/world-model/domain/viewport";
-import { worldMapHref } from "@/features/authoring-kernel/world-model/world-map-url";
+import { DEFAULT_GOAL, DEFAULT_NAMEPLATE, readPatrolRoute } from "@/features/authoring-kernel/domain/inhabitant";
+import { DEFAULT_NPC_POINT } from "@/features/authoring-kernel/domain/marker";
+import type { MapMarker } from "@/features/authoring-kernel/domain/model";
+import { FOCUS_MAP_VIEWPORT_SPAN } from "@/features/authoring-kernel/domain/viewport";
+import { worldMapHref } from "@/features/authoring-kernel/domain/world-map-url";
 import { canonicalStudioPath } from "@/lib/studio-route-contract";
 import { npcDefinitionBodyForMarker } from "./npc-definition";
 

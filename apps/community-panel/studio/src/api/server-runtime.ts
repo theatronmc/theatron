@@ -46,7 +46,7 @@ export const getServerPlayerHead = (api: Api, serverId: string, key: string, nam
 
 export const serverPlayerHeadQueryOptions = (api: Api, serverId: string, key: string, name?: string) =>
   queryOptions({
-    queryKey: queryKeys.heads.detail(serverId, key),
+    queryKey: queryKeys.heads.detail(serverId, key, name ?? ""),
     queryFn: () => getServerPlayerHead(api, serverId, key, name),
     staleTime: Infinity,
     refetchInterval: false,

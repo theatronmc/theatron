@@ -39,12 +39,7 @@ export const serverMapViewportQueryOptions = (
 ) =>
   queryOptions({
     meta: { silentError: true },
-    queryKey: queryKeys.map.viewport(
-      serverId ?? "",
-      worldKey ?? "",
-      liveConnectionToken ?? "",
-      viewport?.requestId ?? "",
-    ),
+    queryKey: queryKeys.map.viewport(serverId ?? "", worldKey ?? "", liveConnectionToken ?? "", viewport),
     queryFn: () => getServerMapViewport(api, serverId, worldKey, viewport!),
     enabled: !!serverId && !!worldKey && !!liveConnectionToken && !!viewport,
     // Let inactive requests release tile bytes. The renderer retains the last ready viewport.

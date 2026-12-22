@@ -22,18 +22,18 @@ import {
   type UpdateCompositionComponentInput,
   type UpdatePlacementInput,
 } from "@apeyron-engineering/shared-types";
-import { pointPayload, readPoi, readSpawn } from "@/features/authoring-kernel/world-model/domain/marker";
 import {
+  pointPayload,
+  readPoi,
+  readSpawn,
   npcPageMarker,
   followedNpcPageName,
   withBookPageLabel,
   withPageCharacter,
   type NpcPageRow,
-} from "@/features/authoring-kernel/world-model/npc-page-character";
-import { canonicalPolygon, polygonBounds } from "@/features/authoring-kernel/world-model/domain/geometry";
-import { minecraftColorValue } from "@/lib/minecraft-colors";
-import { resolvePlacementWorldKey } from "@/features/authoring-kernel/world-model/world-placement";
-import {
+  canonicalPolygon,
+  polygonBounds,
+  resolvePlacementWorldKey,
   DEFAULT_FLAGS,
   normalizeWorldMap,
   regionPresetKind,
@@ -41,8 +41,9 @@ import {
   type MapZone,
   type RegionBehaviorLayout,
   type WorldMap,
-} from "@/features/authoring-kernel/world-model/domain/model";
-import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/save-units/contract";
+} from "@/features/authoring-kernel/public";
+import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/public";
+import { minecraftColorValue } from "@/lib/minecraft-colors";
 
 const AUTHORING_WORLD_POINT_KIND = "world-point";
 

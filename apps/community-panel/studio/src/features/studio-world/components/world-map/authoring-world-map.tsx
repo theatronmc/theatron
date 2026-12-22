@@ -5,12 +5,12 @@ import { SectionErrorBoundary } from "@/components/errors/section-error-boundary
 import { useCallback, useEffect, useMemo, useRef } from "react";
 import { isWorldMapSessionDirty } from "@/features/studio-world/session/world-map-authoring-session";
 import { useAuthoringWorldMap } from "@/features/studio-world/session/use-world-map-authoring";
-import { useServerWorldSelection } from "@/features/studio-world/navigation/use-server-world-selection";
+import { useServerWorldSelection } from "@/features/studio-world/hooks/use-server-world-selection";
 import {
   WorldMapAuthoringSessionProvider,
   useWorldMapAuthoringSession,
 } from "@/features/studio-world/session/world-map-session-provider";
-import { worldMapResourceAvailabilityFromComposition } from "@/features/studio-world/composition/codec";
+import { worldMapResourceAvailabilityFromComposition } from "@/features/studio-world/codec/composition-codec";
 import {
   useCompositionAuthoringSnapshot,
   useServerComposition,
@@ -21,7 +21,7 @@ import { WorldMapViewportProvider } from "./world-map-viewport-controller";
 import { AuthoringSaveRegistration } from "./editor/authoring-save-registration";
 import { WorldMapWorkspace } from "./editor/world-map-workspace";
 import type { Selection } from "./editor/editor-model";
-import { useWorldMapNavigation } from "@/features/studio-world/navigation/use-world-map-navigation";
+import { useWorldMapNavigation } from "@/features/studio-world/hooks/use-world-map-navigation";
 import { canonicalStudioPath } from "@/lib/studio-route-contract";
 
 interface AuthoringWorldMapProps {
@@ -51,7 +51,8 @@ export function AuthoringWorldMapController(props: AuthoringWorldMapProps) {
   const { serverId, initialUrlState = EMPTY_URL_STATE } = props;
   const t = useTranslations("MapEditor");
   const worldCatalogQuery = useServerWorldCatalog(serverId);
-  const worlds = worldCatalogQuery.data?.worlds ?? [];
+  const catalogWorlds = worldCatalogQuery.data?.worlds;
+  const worlds = useMemo(() => catalogWorlds ?? [], [catalogWorlds]);
   const worldKeys = useMemo(() => worlds.map((world) => world.worldKey), [worlds]);
   const compositionQuery = useServerComposition(serverId);
   const compositionSnapshotQuery = useCompositionAuthoringSnapshot(compositionQuery.data?.id);

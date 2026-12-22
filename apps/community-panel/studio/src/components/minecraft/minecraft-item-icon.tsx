@@ -1,5 +1,6 @@
 "use client";
 
+import { RawImage } from "@/components/ui/raw-image";
 import { useEffect, useState } from "react";
 import { Box } from "lucide-react";
 import { ItemThumbnail } from "@/components/item-display/item-thumbnail";
@@ -86,9 +87,9 @@ function MinecraftItemIconImage({
   }
 
   return (
-    // A plain <img>: these are CDN URLs, so `next/image` would need every host in
-    // `remotePatterns`. `onError` is also the whole fallback mechanism here.
-    <img
+    // These are CDN URLs, so the optimizer would need every host in `remotePatterns`. `onError` is
+    // also the whole fallback mechanism here.
+    <RawImage
       key={sources[attempt]}
       src={sources[attempt]}
       alt=""

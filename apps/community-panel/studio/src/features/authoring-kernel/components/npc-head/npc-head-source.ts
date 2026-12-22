@@ -1,6 +1,6 @@
 import { npcEntityAuthoringProfile, type NpcSkinSource } from "@apeyron-engineering/shared-types";
 import { DEFAULT_STEVE_SKIN_URL } from "@/components/minecraft/npc-skin-assets";
-import type { NpcPointSettings } from "@/features/authoring-kernel/world-model/domain/marker";
+import type { NpcPointSettings } from "@/features/authoring-kernel/domain/marker";
 
 export type NpcHeadSource = { type: "mojang-account"; username: string } | { type: "preset"; key: string };
 

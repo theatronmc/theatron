@@ -171,11 +171,11 @@ const { NextIntlClientProvider } = await import("next-intl");
 const { createRoot } = await import("react-dom/client");
 const { WorkspaceScopeContext } = await import("@/lib/workspace-scope");
 const { StoreBuy, StoreCheckoutReturn, StoreConnection, StoreScreen, useStoreHolding, useStoreNavItem } =
-  await import("./public");
+  await import("@/features/store/public");
 // The shared dialogs' own copy too, which Disconnect's confirmation renders: the test supplies
 // it itself instead of reading the app's catalog.
 const en = {
-  ...(await import("./messages/en.json")).default,
+  ...(await import("@/features/store/messages/en.json")).default,
   SharedDialog: { close: "Close" },
   UiConfirmDialog: {
     confirm: "Confirm",
@@ -1141,8 +1141,8 @@ test("a connection the store refuses is not shown as connected: the header says 
 
 test("every install failure has a sentence, in English and Italian", async () => {
   const { STORE_INSTALL_FAILURES } = await import("@apeyron-engineering/store-contract");
-  const { installFailureCopy } = await import("./components/store-install");
-  const it = (await import("./messages/it.json")).default;
+  const { installFailureCopy } = await import("./store-install");
+  const it = (await import("@/features/store/messages/it.json")).default;
   for (const failure of STORE_INSTALL_FAILURES) {
     const copy = installFailureCopy(failure);
     expect(en.Store.install.failures[copy]).toBeString();

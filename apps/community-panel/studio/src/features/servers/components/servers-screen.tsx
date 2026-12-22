@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import { useServerColumns, useServerMobileCard } from "./columns";
-import ServersProvider, { useServerDialogs } from "@/features/servers/context/servers-context";
+import ServersProvider, { useServerDialogs } from "@/features/servers/stores/servers-context";
 import { ServerDialogs } from "./server-dialogs";
 import { useServersByPresence, useServerLinks } from "@/features/servers/api/server-fleet";
 import { useServers as useServersQuery } from "@/api/servers";

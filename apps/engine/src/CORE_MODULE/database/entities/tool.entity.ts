@@ -1,5 +1,5 @@
 import { Column, CreateDateColumn, Entity, Index, OneToMany, PrimaryGeneratedColumn, type Relation } from "typeorm";
-import { ServerTool } from "./server-tool.entity.ts";
+import type { ServerTool } from "./server-tool.entity.ts";
 
 /**
  * A capability the plugin implements — the catalog of what an NPC could be allowed to do
@@ -26,6 +26,6 @@ export class Tool {
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 
-  @OneToMany(() => ServerTool, (st) => st.tool)
+  @OneToMany("ServerTool", (st: ServerTool) => st.tool)
   serverTools: Relation<ServerTool>[];
 }

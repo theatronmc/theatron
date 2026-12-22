@@ -1,4 +1,4 @@
-import { desktopMessages } from "./app/login/desktop-messages";
+import { desktopMessages } from "@/lib/desktop-messages";
 import { getRequestConfig } from "next-intl/server";
 import { headers } from "next/headers";
 import en from "./en.json";

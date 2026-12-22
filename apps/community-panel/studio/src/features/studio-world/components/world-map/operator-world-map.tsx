@@ -9,7 +9,7 @@ import { useServerWorldCatalog } from "@/features/authoring-kernel/public";
 import { WorldMapViewportProvider } from "./world-map-viewport-controller";
 import { WorldMapWorkspace } from "./editor/world-map-workspace";
 import type { Selection } from "./editor/editor-model";
-import { resolveServerWorldKey } from "@/features/studio-world/navigation/use-server-world-selection";
+import { resolveServerWorldKey } from "@/features/studio-world/hooks/use-server-world-selection";
 import { useOperatorWorldMap } from "@/features/studio-world/data/world-map-data";
 import { canonicalOperationalWorldPath } from "@/lib/studio-route-contract";
 import { WorldMapLivePresenceProvider, useWorldMapLivePresenceStore } from "./world-map-live-presence";
@@ -54,7 +54,8 @@ function OperatorWorldMapController({
   const t = useTranslations("MapEditor");
   const router = useRouter();
   const worldCatalogQuery = useServerWorldCatalog(serverId);
-  const worlds = worldCatalogQuery.data?.worlds ?? [];
+  const catalogWorlds = worldCatalogQuery.data?.worlds;
+  const worlds = useMemo(() => catalogWorlds ?? [], [catalogWorlds]);
   const urlWorldKey = useMemo(() => resolveServerWorldKey(worlds, initialWorldKey), [initialWorldKey, worlds]);
   const [selectedWorldKey, setSelectedWorldKey] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selection>(null);

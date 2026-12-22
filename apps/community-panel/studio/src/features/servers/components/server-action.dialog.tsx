@@ -20,7 +20,7 @@ import { ArrowRight, ServerIcon, Plus } from "lucide-react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import { ServerType, type ServerSummary } from "@apeyron-engineering/shared-types";
-import { useServerDialogs } from "@/features/servers/context/servers-context";
+import { useServerDialogs } from "@/features/servers/stores/servers-context";
 import { useCreateServer } from "@/features/servers/api/server-lifecycle";
 import { useReleaseMinecraftVersions } from "@/features/servers/api/plugin-releases";
 import { useUpdateServer } from "@/api/servers";

@@ -3,7 +3,7 @@
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
 import type { ServerSummary } from "@apeyron-engineering/shared-types";
-import { useServerDialogs } from "@/features/servers/context/servers-context";
+import { useServerDialogs } from "@/features/servers/stores/servers-context";
 import { useTenantName } from "@/api/tenants";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { useUpdateServer } from "@/api/servers";

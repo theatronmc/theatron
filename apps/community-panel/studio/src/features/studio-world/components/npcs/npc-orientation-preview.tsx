@@ -1,7 +1,7 @@
 "use client";
 
 import { MoveHorizontal, MoveVertical, RotateCcw } from "lucide-react";
-import { useEffect, useRef, useState, type PointerEvent } from "react";
+import { useEffect, useEffectEvent, useRef, useState, type PointerEvent } from "react";
 import { useTranslations } from "next-intl";
 import {
   NPC_ORIENTATION_PITCH_MAX,
@@ -66,7 +66,9 @@ export function NpcOrientationPreview({
   });
   const advancedOrientation = NPC_ADVANCED_ORIENTATION_KEYS.filter((key) => key in npc.properties);
 
-  useEffect(() => {
+  // A change of yaw or pitch from outside ends a drag and moves the drag start. The drag start
+  // takes the whole orientation as it is then, so the effect reads it as an effect event.
+  const acceptOrientation = useEffectEvent(() => {
     if (dragRef.current.selfUpdate) {
       dragRef.current.selfUpdate = false;
     } else if (dragRef.current.active) {
@@ -76,6 +78,9 @@ export function NpcOrientationPreview({
     } else {
       dragRef.current.start = orientation;
     }
+  });
+  useEffect(() => {
+    acceptOrientation();
   }, [orientation.yaw, orientation.pitch]);
 
   if (!entityType || !npcEntityAuthoringProfile(entityType)?.families.includes("humanoid")) return null;

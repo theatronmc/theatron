@@ -1,6 +1,6 @@
 import { Column, CreateDateColumn, Entity, Index, OneToMany, PrimaryGeneratedColumn, type Relation } from "typeorm";
 import type { RuntimeSnapshotManifest } from "@apeyron-engineering/shared-types";
-import { AcquiredDeployment } from "./acquired-deployment.entity.ts";
+import type { AcquiredDeployment } from "./acquired-deployment.entity.ts";
 
 @Entity("runtime_snapshots")
 @Index("UQ_runtime_snapshots_content_hash", ["contentHash"], { unique: true })
@@ -26,6 +26,6 @@ export class RuntimeSnapshot {
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 
-  @OneToMany(() => AcquiredDeployment, (deployment) => deployment.runtimeSnapshot)
+  @OneToMany("AcquiredDeployment", (deployment: AcquiredDeployment) => deployment.runtimeSnapshot)
   acquiredDeployments: Relation<AcquiredDeployment>[];
 }

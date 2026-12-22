@@ -1,5 +1,5 @@
 import type { FlowBookBody, FlowPageBody, QuestFlowAuthoringProjection } from "@apeyron-engineering/shared-types";
-import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/save-units/contract";
+import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/public";
 
 /** Name provenance belongs to the generated Page, even when its Quest moves elsewhere. */
 export function includeGeneratedQuestPageNames(

@@ -75,8 +75,8 @@ export const queryKeys = {
   // Live viewport requests are connection-bound and must not invalidate the server list.
   map: {
     all: ["server-map"] as const,
-    viewport: (serverId: string, worldKey: string, liveConnectionToken: string, requestId: string) =>
-      ["server-map", "viewport", serverId, worldKey, liveConnectionToken, requestId] as const,
+    viewport: (serverId: string, worldKey: string, liveConnectionToken: string, viewport: object | null) =>
+      ["server-map", "viewport", serverId, worldKey, liveConnectionToken, viewport] as const,
   },
   worldCatalog: aggregateKeys("server-world-catalog"),
   placeholderSuggestions: {
@@ -85,7 +85,7 @@ export const queryKeys = {
   },
   // Avatar heads stay stable for a server session.
   heads: {
-    detail: (serverId: string, key: string) => ["player-head", serverId, key] as const,
+    detail: (serverId: string, key: string, name: string) => ["player-head", serverId, key, name] as const,
   },
   // Inventory queries are independent of server-list invalidation.
   inventory: {
@@ -124,8 +124,8 @@ export const queryKeys = {
       all: focusedAuthoring,
       conversation: (compositionId: string, conversationId: string) =>
         [...focusedAuthoring(compositionId), "conversation", conversationId] as const,
-      conversationContext: (compositionId: string) =>
-        [...focusedAuthoring(compositionId), "conversation-context"] as const,
+      conversationContext: (compositionId: string, worldKey: string) =>
+        [...focusedAuthoring(compositionId), "conversation-context", worldKey] as const,
       npcProfile: (compositionId: string, worldKey: string, resourceKey: string) =>
         [...focusedAuthoring(compositionId), "npc-profile", worldKey, resourceKey] as const,
       scopedFlow: (compositionId: string, ownerHandle: string, query: string) =>

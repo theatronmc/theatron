@@ -53,9 +53,10 @@ export function PermissionGrantPanel({
   onChange,
 }: PermissionGrantPanelProps) {
   const t = useTranslations("PermissionGrants");
+  const { authoritative, transient } = presentationOverlay;
   const presentationsByNode = useMemo(
-    () => permissionPresentationMap(presentationOverlay),
-    [presentationOverlay.authoritative, presentationOverlay.transient],
+    () => permissionPresentationMap({ authoritative, transient }),
+    [authoritative, transient],
   );
   const assignedNodes = useMemo(() => new Set(grants.map((grant) => normalizePermissionNode(grant.node))), [grants]);
 

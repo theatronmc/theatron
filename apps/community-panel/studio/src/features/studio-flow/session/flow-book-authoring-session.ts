@@ -15,7 +15,7 @@ import {
   validateCompositionPage,
   reorderQuestObjectives,
 } from "@apeyron-engineering/shared-types";
-import type { QuestTransitionConfirmation } from "@/features/authoring-kernel/save-units/contract";
+import type { QuestTransitionConfirmation } from "@/features/authoring-kernel/public";
 import { flowNodeMoveInput, gameplayPageDetail } from "@/features/studio-flow/codec/flow-book-projection";
 import { flowQuestImpact } from "@/features/studio-flow/codec/flow-quest-impact";
 import type { FlowBookAuthoringSnapshot } from "@/features/studio-flow/codec/flow-book-projection";

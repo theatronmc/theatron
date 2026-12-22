@@ -13,7 +13,7 @@ import {
 } from "@apeyron-engineering/shared-types";
 import { includeGeneratedQuestPageNames } from "./flow-quest-names";
 import { FlowBookSessionError } from "@/features/studio-flow/domain/flow-book-session-error";
-import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/save-units/contract";
+import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/public";
 
 export interface FlowBookAuthoringSnapshot {
   questProjection?: QuestFlowAuthoringProjection;

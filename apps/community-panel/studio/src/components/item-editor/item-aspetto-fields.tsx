@@ -1,5 +1,6 @@
 "use client";
 
+import { RawImage } from "@/components/ui/raw-image";
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { CheckCircle2, FileImage, Upload, X } from "lucide-react";
@@ -116,7 +117,7 @@ export function TextureAssignmentWorkspace({
         <div className="grid flex-1 items-stretch gap-4 sm:grid-cols-[140px_minmax(0,1fr)]">
           <div className="grid min-h-36 place-items-center overflow-hidden rounded-md bg-surface p-4">
             {previewUrl ? (
-              <img
+              <RawImage
                 src={previewUrl}
                 alt={t("preview", { name: textureReferenceName(selected.reference) })}
                 className="size-full object-contain"

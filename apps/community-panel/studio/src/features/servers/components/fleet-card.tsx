@@ -18,7 +18,7 @@ import {
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuthorization } from "@/components/auth/authorization";
 import { useSound } from "@/components/ui/sound";
-import { useServerDialogs } from "@/features/servers/context/servers-context";
+import { useServerDialogs } from "@/features/servers/stores/servers-context";
 
 export function FleetCard({
   server,

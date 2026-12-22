@@ -67,7 +67,7 @@ export const resourceNamesQueryOptions = (
 ) =>
   queryOptions({
     queryKey: queryKeys.extensions.resourceNames(tenantId, serverId, batch.kind, batch.keys),
-    queryFn: ({ signal }) => getResourceNames(api, serverId, batch, signal),
+    queryFn: ({ signal }) => getResourceNames(api, serverId, { kind: batch.kind, keys: batch.keys }, signal),
     meta: { silentError: true },
     retry: false,
   });

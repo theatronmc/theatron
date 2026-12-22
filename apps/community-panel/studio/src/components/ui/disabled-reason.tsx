@@ -48,7 +48,12 @@ function DisabledReason({
   return (
     <Tooltip>
       <TooltipTrigger asChild>
-        <span tabIndex={0} className={cn("inline-flex cursor-not-allowed rounded-full", className)}>
+        <span
+          role="button"
+          aria-disabled="true"
+          tabIndex={0}
+          className={cn("inline-flex cursor-not-allowed rounded-full", className)}
+        >
           {children}
         </span>
       </TooltipTrigger>

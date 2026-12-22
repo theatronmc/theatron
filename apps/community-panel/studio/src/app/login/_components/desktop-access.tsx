@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api-transport";
 import type { AuthUser } from "@apeyron-engineering/shared-types";
-import type { DesktopRequest } from "./desktop-request";
+import type { DesktopRequest } from "@/app/login/_lib/desktop-request";
 
 export function DesktopAccess({ request, user }: { request: DesktopRequest; user: AuthUser }) {
   const t = useTranslations("DesktopLogin");

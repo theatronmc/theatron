@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useState, type ComponentType } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Search, Users } from "lucide-react";
@@ -55,23 +55,26 @@ export function LivePlayersScreen({
   });
   const detail = useServerLivePlayer(serverId, selected?.key);
 
-  function navigate(nextSearch: string, page: number, intent: LivePlayerNavigationIntent) {
-    const destination = livePlayerNavigation(pathname, nextSearch, page, intent);
-    router[destination.method](destination.href);
-  }
+  const navigate = useCallback(
+    (nextSearch: string, page: number, intent: LivePlayerNavigationIntent) => {
+      const destination = livePlayerNavigation(pathname, nextSearch, page, intent);
+      router[destination.method](destination.href);
+    },
+    [pathname, router],
+  );
 
   useEffect(() => setSearch(urlSearch), [urlSearch]);
   useEffect(() => {
     if (search === urlSearch) return;
     const timeout = setTimeout(() => navigate(search.trim(), 1, "filter"), 300);
     return () => clearTimeout(timeout);
-  }, [search, urlSearch]);
+  }, [navigate, search, urlSearch]);
   useEffect(() => {
     // Clamp against the new query’s total once it arrives.
     if (!roster.data || roster.isPlaceholderData) return;
     const lastPage = Math.max(1, Math.ceil(roster.data.total / PAGE_SIZE));
     if (requestedPage > lastPage) navigate(urlSearch, lastPage, "normalize");
-  }, [roster.data, roster.isPlaceholderData, requestedPage, urlSearch]);
+  }, [navigate, roster.data, roster.isPlaceholderData, requestedPage, urlSearch]);
 
   const data = roster.data;
   const turning = roster.isPlaceholderData;

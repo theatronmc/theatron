@@ -1,7 +1,7 @@
 "use client";
 
 import { extensionStandardSchema, type ExtensionEntry } from "@apeyron-engineering/shared-types/extensions";
-import { useResourceNameBatches } from "./resource-catalog";
+import { useResourceNameBatches } from "@/features/studio-flow/api/resource-catalog";
 import { settingObject } from "./setting-values";
 
 const RESOURCE_KEY = new RegExp(extensionStandardSchema.$defs.resourceKey.pattern, "u");

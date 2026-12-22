@@ -1,3 +1,4 @@
+import { RawImage } from "@/components/ui/raw-image";
 import type { CSSProperties } from "react";
 import { Check } from "lucide-react";
 import { cn } from "@/components/ui/utils";
@@ -34,7 +35,7 @@ export function NpcCatalogCard({
         selected && "ring-primary/35 ring-2",
       )}
     >
-      <img
+      <RawImage
         src={image}
         alt=""
         loading="lazy"

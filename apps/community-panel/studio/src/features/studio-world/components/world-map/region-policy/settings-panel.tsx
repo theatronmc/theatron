@@ -118,7 +118,7 @@ function RegionPolicySettingsView({
 
   return (
     <div className="min-h-0 flex-1 overflow-hidden md:grid md:grid-cols-[15rem_minmax(0,1fr)]">
-      <nav
+      <div
         role="tablist"
         aria-label={t("sectionsLabel")}
         className="bg-background/20 flex shrink-0 gap-1 overflow-x-auto px-3 py-3 md:min-h-0 md:flex-col md:overflow-x-hidden md:overflow-y-auto md:px-3 md:py-4"
@@ -162,7 +162,7 @@ function RegionPolicySettingsView({
             </button>
           );
         })}
-      </nav>
+      </div>
 
       <div className="flex min-h-0 min-w-0 flex-col overflow-hidden">
         <div className="min-h-0 min-w-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain">

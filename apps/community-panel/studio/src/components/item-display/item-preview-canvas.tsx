@@ -1,5 +1,6 @@
 "use client";
 
+import { RawImage } from "@/components/ui/raw-image";
 import { useTranslations } from "next-intl";
 import { useContext, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
@@ -230,11 +231,10 @@ export function ItemPreview({
         <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center gap-2 p-4 text-center text-xs text-muted-foreground">
           {(textureUrl || textureUrls) && failed ? (
             <>
-              {/* Authenticated object URL, no Next image optimization needed. */}
-              <img
+              <RawImage
                 src={textureUrl ?? Object.values(textureUrls ?? {})[0]}
                 alt={t("texture")}
-                className="max-h-[70%] max-w-[70%] object-contain [image-rendering:pixelated]"
+                className="h-auto w-auto max-h-[70%] max-w-[70%] object-contain [image-rendering:pixelated]"
               />
               <span>{t("unavailable")}</span>
             </>

@@ -1,8 +1,9 @@
 "use client";
 
+import { RawImage } from "@/components/ui/raw-image";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/components/ui/utils";
-import { storeAssetUrl } from "../asset-url";
+import { storeAssetUrl } from "@/features/store/utils/asset-url";
 
 /** A store image, whole and never cropped; `fallback` stands in when it does not load. */
 export function StoreImage({
@@ -22,12 +23,16 @@ export function StoreImage({
   const [failed, setFailed] = useState(false);
   if (failed) return <>{fallback}</>;
   return (
-    <img
+    <RawImage
       src={storeAssetUrl(address)}
       alt={alt}
       draggable={false}
       onError={() => setFailed(true)}
-      className={cn("max-h-full max-w-full object-contain", pixelated && "[image-rendering:pixelated]", className)}
+      className={cn(
+        "h-auto w-auto max-h-full max-w-full object-contain",
+        pixelated && "[image-rendering:pixelated]",
+        className,
+      )}
     />
   );
 }

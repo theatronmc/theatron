@@ -4,8 +4,7 @@ import {
   type PageNodeCommandBatchRequest,
   type PageNodeCommandRequest,
 } from "@apeyron-engineering/shared-types";
-import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/save-units/contract";
-import type { WorldMap } from "@/features/authoring-kernel/world-model/domain/model";
+import type { CompositionSaveUnitInput, WorldMap } from "@/features/authoring-kernel/public";
 import { npcProfileCharacterMarker, type NpcProfileCatalogSnapshot } from "./npc-profile-projection";
 
 export function npcProfileNodeCommands(

@@ -9,7 +9,7 @@ import {
   type Relation,
 } from "typeorm";
 import type { ReleaseChannel } from "@apeyron-engineering/shared-types";
-import { PluginReleaseTarget } from "./plugin-release-target.entity.ts";
+import type { PluginReleaseTarget } from "./plugin-release-target.entity.ts";
 
 /**
  * All tenants share an immutable catalog. Only server selection is tenant-scoped.
@@ -58,7 +58,7 @@ export class PluginRelease {
   @Column({ name: "released_at", type: "timestamptz" })
   releasedAt: Date;
 
-  @OneToMany(() => PluginReleaseTarget, (target) => target.release, { cascade: ["insert"] })
+  @OneToMany("PluginReleaseTarget", (target: PluginReleaseTarget) => target.release, { cascade: ["insert"] })
   targets: Relation<PluginReleaseTarget[]>;
 
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })

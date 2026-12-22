@@ -21,7 +21,7 @@ export const conversationAuthoringContextQueryOptions = (
 ) =>
   queryOptions({
     meta: { silentError: true },
-    queryKey: queryKeys.composition.focused.conversationContext(compositionId ?? ""),
+    queryKey: queryKeys.composition.focused.conversationContext(compositionId ?? "", worldKey),
     queryFn: () => getConversationAuthoringContext(api, compositionId, worldKey),
     enabled: !!compositionId,
   });

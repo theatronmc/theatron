@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from "react";
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import type { ConversationDefinition } from "@apeyron-engineering/shared-types";
 import {
   conversationPageOf,
@@ -26,24 +26,28 @@ export function useConversationAuthoring(serverId: string, conversationId: strin
   });
   const saveUnit = useSaveCompositionUnit();
   const scopeKey = `${serverId}:${conversationId}`;
+  // The session outlives a render. Its calls go through the latest query and mutation and not the
+  // ones of the render that created it.
+  const operations = useRef({ projection, saveUnit });
+  operations.current = { projection, saveUnit };
   const session = useMemo(
     () =>
       createConversationAuthoringSession({
         scopeKey,
         adapter: {
           load: async () => {
-            const result = await projection.refetch();
+            const result = await operations.current.projection.refetch();
             if (!result.isSuccess || !result.data) {
               throw result.error ?? new Error("Dialogue not found.");
             }
             return conversationProjectionToSnapshot(result.data);
           },
           save: async (draft, baseline) => {
-            await saveUnit.mutateAsync({
+            await operations.current.saveUnit.mutateAsync({
               compositionId: baseline.compositionId,
               input: conversationSaveInput(baseline, draft),
             });
-            const refreshed = await projection.refetch();
+            const refreshed = await operations.current.projection.refetch();
             if (refreshed.isSuccess && refreshed.data) {
               return conversationProjectionToSnapshot(refreshed.data);
             }
@@ -58,7 +62,7 @@ export function useConversationAuthoring(serverId: string, conversationId: strin
           },
         },
       }),
-    [scopeKey, compositionId],
+    [scopeKey],
   );
   const state = useSyncExternalStore(session.subscribe, session.getState, session.getState);
 

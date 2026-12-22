@@ -85,6 +85,20 @@ function typecheckText(typecheck: Record<TypecheckName, TypecheckResult> | null)
   return renderTable(["project", "errors", "with noUncheckedIndexedAccess", "delta"], rows);
 }
 
+function lintText(report: BaselineReport, kind: "rules" | "planned"): string {
+  if (report.lintSeconds === null) return "skipped";
+  const names = report.areas.map((area) => area.name);
+  const rules = new Set(report.areas.flatMap((area) => Object.keys(area.lint?.[kind] ?? {})));
+  const rows = [...rules].map((rule) => {
+    const counts = report.areas.map((area) => area.lint?.[kind][rule] ?? 0);
+    return { rule, counts, total: counts.reduce((sum, count) => sum + count, 0) };
+  });
+  rows.sort((a, b) => b.total - a.total || a.rule.localeCompare(b.rule));
+  if (rows.length === 0) return "none";
+  const body = rows.map((row) => [row.rule, ...row.counts, row.total]);
+  return renderTable(["rule", ...names, "total"], body);
+}
+
 export function renderReport(report: BaselineReport): string {
   return [
     section("Areas", areaTable(report.areas)),
@@ -92,5 +106,8 @@ export function renderReport(report: BaselineReport): string {
     section("Studio boundaries", studioText(report)),
     section("Longest functions", functionsText(report.areas)),
     section("noUncheckedIndexedAccess", typecheckText(report.typecheck)),
+    section("Lint violations per rule", lintText(report, "rules")),
+    section("Planned rules, off today (counted with them on)", lintText(report, "planned")),
+    ...(report.lintSeconds === null ? [] : [`Lint ran in ${report.lintSeconds}s`]),
   ].join("\n\n");
 }

@@ -2,7 +2,7 @@
 
 import { useEffect } from "react";
 import { LINK_CODE_QUERY, LINK_RETURN_QUERY } from "@apeyron-engineering/store-contract/schemas";
-import { keepLinkCode } from "@/features/store/link-code";
+import { keepLinkCode } from "@/features/store/public";
 
 /**
  * Where the store sends the browser back after a person approves or declines a link

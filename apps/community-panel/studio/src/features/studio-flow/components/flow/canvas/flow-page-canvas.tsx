@@ -9,7 +9,7 @@ import {
 import { npcPlacementSubject, STORY_TEXT_CONTEXT } from "@apeyron-engineering/shared-types";
 import { StoryTextField } from "@/features/studio-flow/components/flow/story-text-field";
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import {
   Background,
   BackgroundVariant,
@@ -453,12 +453,9 @@ function PageCanvas({
   };
   // Restore the pre-tour viewport without writing either zoom change into the page.
   const viewportBeforeTour = useRef<Viewport | null>(null);
-  useEffect(() => {
-    if (!tourZoom) {
-      if (viewportBeforeTour.current) setViewport(viewportBeforeTour.current);
-      viewportBeforeTour.current = null;
-      return;
-    }
+  // The zoom starts from the viewport and the nodes as they are when the tour begins, and a change
+  // to either must not restart it, so the start reads them as an effect event.
+  const zoomForTour = useEffectEvent(() => {
     const canvas = canvasRef.current;
     if (!canvas || viewportBeforeTour.current) return;
     authoredViewportGesture.current = false;
@@ -471,7 +468,15 @@ function PageCanvas({
       x: clampCoordinate(canvas.clientWidth / 2 - (bounds.x + bounds.width / 2) * zoom),
       y: clampCoordinate(canvas.clientHeight / 2 - (bounds.y + bounds.height / 2) * zoom),
     });
-  }, [tourZoom, authoredViewportGesture, canvasRef, setViewport]);
+  });
+  useEffect(() => {
+    if (tourZoom) {
+      zoomForTour();
+      return;
+    }
+    if (viewportBeforeTour.current) setViewport(viewportBeforeTour.current);
+    viewportBeforeTour.current = null;
+  }, [tourZoom, setViewport]);
   const [pendingRemoval, setPendingRemoval] = useState<{
     nodeIds: Set<string>;
     edgeIds: Set<string>;
@@ -505,6 +510,7 @@ function PageCanvas({
   return (
     <div
       className="relative flex min-h-96 min-w-0 flex-1 overflow-hidden bg-background"
+      role="presentation"
       inert={disabled || undefined}
       onKeyDown={(event) => {
         if (disabled || editingFlowText(event.target) || event.altKey || !(event.ctrlKey || event.metaKey)) return;
@@ -1030,7 +1036,8 @@ function PageCanvas({
       </InspectorReveal>
       <div
         ref={canvasRef}
-        tabIndex={0}
+        role="group"
+        tabIndex={-1}
         data-tour="flow-canvas"
         className="relative min-w-0 flex-1 bg-surface"
         aria-label={t("pageCanvas")}

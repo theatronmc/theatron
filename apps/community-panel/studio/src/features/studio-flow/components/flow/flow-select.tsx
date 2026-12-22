@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, ChevronsUpDown } from "lucide-react";
 import { Command, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
@@ -35,6 +35,7 @@ export function FlowSelect({
 }) {
   const t = useTranslations("FlowControls");
   const [open, setOpen] = useState(false);
+  const listId = useId();
   const hasEmptyChoice = placeholder !== undefined;
   const selected = value ? options.find((option) => option.value === value) : undefined;
   return (
@@ -45,6 +46,7 @@ export function FlowSelect({
           role="combobox"
           aria-label={ariaLabel}
           aria-expanded={open}
+          aria-controls={open ? listId : undefined}
           data-placeholder={!value ? "" : undefined}
           disabled={disabled}
           className={cn(COMBOBOX_TRIGGER_CLASS, className)}
@@ -54,6 +56,7 @@ export function FlowSelect({
         </button>
       </PopoverTrigger>
       <PopoverContent
+        id={listId}
         align="start"
         className="glass z-[120] w-[var(--radix-popover-trigger-width)] rounded-[28px] border-0 p-2 shadow-float"
       >

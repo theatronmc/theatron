@@ -2,12 +2,18 @@
 // (import graph, Studio structure, framework rules) add a block here without touching the rest.
 import tseslint from "typescript-eslint";
 import globals from "globals";
+import { importX } from "eslint-plugin-import-x";
+import { createTypeScriptImportResolver } from "eslint-import-resolver-typescript";
 import { theatron } from "./eslint/plugin.mjs";
+import { studioGraph } from "./eslint/studio.mjs";
 
 const ENGINE = ["apps/engine/**/*.ts", "migrations/**/*.ts"];
-const STUDIO = ["apps/community-panel/studio/src/**/*.{ts,tsx}"];
+const STUDIO_ROOT = "apps/community-panel/studio/src";
+const STUDIO = [`${STUDIO_ROOT}/**/*.{ts,tsx}`];
 const PACKAGES = ["packages/*/src/**/*.{ts,tsx}"];
 const SCRIPTS = ["scripts/**/*.ts"];
+// Areas whose import graph must be acyclic. Studio joins when its feature structure lands.
+const ACYCLIC = [...ENGINE, ...PACKAGES, ...SCRIPTS];
 const LINTED = [...ENGINE, ...STUDIO, ...PACKAGES, ...SCRIPTS, "eslint/**/*.ts"];
 
 // Process entry points that print to the terminal on purpose.
@@ -77,6 +83,19 @@ export default tseslint.config(
     },
   },
 
+  // Import graph: no file-level cycles. Type-only imports (`import type`) are not runtime edges,
+  // so they are not followed.
+  {
+    files: ACYCLIC,
+    plugins: { "import-x": importX },
+    settings: {
+      "import-x/extensions": [".ts", ".tsx", ".mts", ".js", ".mjs"],
+      "import-x/parsers": { "@typescript-eslint/parser": [".ts", ".tsx", ".mts"] },
+      "import-x/resolver-next": [createTypeScriptImportResolver({ project: "./tsconfig.lint.json" })],
+    },
+    rules: { "import-x/no-cycle": "error" },
+  },
+
   // Area: engine
   {
     files: ENGINE,
@@ -88,6 +107,15 @@ export default tseslint.config(
     files: STUDIO,
     languageOptions: { globals: { ...globals.browser, ...globals.node } },
   },
+
+  // Studio import graph: no `../`, features through their public entry, layer direction.
+  {
+    files: STUDIO,
+    settings: {
+      "import/resolver": { typescript: { project: "./tsconfig.lint.json" } },
+    },
+  },
+  ...studioGraph(STUDIO_ROOT),
 
   // Area: packages
   {

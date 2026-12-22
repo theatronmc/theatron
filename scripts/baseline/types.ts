@@ -1,4 +1,5 @@
 import type ts from "typescript";
+import type { LintCounts } from "./lint-counts.ts";
 
 export type AreaName = "engine" | "studio" | "packages" | "scripts";
 
@@ -37,6 +38,7 @@ export interface AreaReport {
   commentLines: number;
   functions: FunctionReport;
   unformattedFiles: number | null;
+  lint: LintCounts | null;
 }
 
 export interface GraphEdge {
@@ -73,4 +75,5 @@ export interface BaselineReport {
   engineGraph: EngineGraphReport;
   studioBoundaries: StudioBoundaryReport;
   typecheck: Record<TypecheckName, TypecheckResult> | null;
+  lintSeconds: number | null;
 }
