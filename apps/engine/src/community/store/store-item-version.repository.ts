@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { DataSource } from "typeorm";
+import { DataSource, type EntityManager } from "typeorm";
 import type { BedrockCoverage as ItemCoverage } from "@apeyron-engineering/shared-types";
 import { OfficialCopySource, type OfficialItemVersion } from "../../AUTHORING_MODULE/ports/official-copy-source.ts";
 import { TenantContextService } from "../../TENANCY_MODULE/context/tenant-context.service.ts";
@@ -20,16 +20,17 @@ export class StoreItemVersionRepository extends OfficialCopySource {
 
   /**
    * Pins an item version for the workspace. True when the version is pinned with exactly this
-   * content, now or before; false when the same version was pinned with other content.
+   * content, now or before; false when the same version was pinned with other content. With
+   * `manager`, inside its transaction: the pin goes if that transaction is rolled back.
    */
-  async pin({ info, body }: OfficialItemVersion): Promise<boolean> {
+  async pin({ info, body }: OfficialItemVersion, manager: EntityManager = this.db.manager): Promise<boolean> {
     const params = [this.ctx.requireTenantId(), info.platformItemVersionId, info.platformItemSlug, info.version, body, info.bedrockCoverage];
-    await this.db.query(
+    await manager.query(
       `INSERT INTO store_item_versions (tenant_id, version_id, slug, version, body, bedrock_coverage)
        VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT DO NOTHING`,
       params,
     );
-    const match = await this.db.query(
+    const match = await manager.query(
       `SELECT 1 FROM store_item_versions WHERE tenant_id = $1 AND version_id = $2 AND slug = $3 AND version = $4
          AND body = $5::jsonb AND bedrock_coverage IS NOT DISTINCT FROM $6::jsonb`,
       params,
@@ -37,8 +38,8 @@ export class StoreItemVersionRepository extends OfficialCopySource {
     return match.length === 1;
   }
 
-  async pinnedVersion(versionId: string): Promise<OfficialItemVersion | null> {
-    const [row] = await this.db.query<{ slug: string; version: number; body: OfficialItemVersion["body"]; bedrock_coverage: ItemCoverage | null }[]>(
+  async pinnedVersion(versionId: string, manager: EntityManager = this.db.manager): Promise<OfficialItemVersion | null> {
+    const [row] = await manager.query<{ slug: string; version: number; body: OfficialItemVersion["body"]; bedrock_coverage: ItemCoverage | null }[]>(
       "SELECT slug, version, body, bedrock_coverage FROM store_item_versions WHERE tenant_id = $1 AND version_id = $2",
       [this.ctx.requireTenantId(), versionId],
     );

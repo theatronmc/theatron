@@ -13,6 +13,7 @@ import { references } from "./references.ts";
 import { CommunityReporting1797100000000 } from "./reporting.ts";
 import { CommunityStoreLinks1797200000000 } from "./store-links.ts";
 import { CommunityStoreInstalls1797300000000 } from "./store-installs.ts";
+import { CommunityStoreRefunds1797400000000 } from "./store-refunds.ts";
 import { tools } from "./tools.ts";
 
 export class CommunityBaseline1797000000000 implements MigrationInterface {
@@ -45,4 +46,5 @@ export const communityMigrations = [
   CommunityReporting1797100000000,
   CommunityStoreLinks1797200000000,
   CommunityStoreInstalls1797300000000,
+  CommunityStoreRefunds1797400000000,
 ];

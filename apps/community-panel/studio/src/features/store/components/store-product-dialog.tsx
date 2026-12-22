@@ -5,13 +5,12 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { StoreBundleComponent, StoreProduct } from "@apeyron-engineering/store-contract";
 import { BedrockCoverageBadge } from "@/components/item-display/bedrock-coverage";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/components/ui/utils";
 import { bundleSlides, productBedrockCoverage } from "../product-artwork";
 import { useStoreLabels } from "../use-store-labels";
-import { StorePriceTag, useOfferLabel } from "./price-amount";
+import { HoldingBadge, StorePriceTag, useOfferLabel } from "./price-amount";
 import { StoreProductMedia, StoreProductThumb } from "./store-product-media";
 
 /** The details' stage: a phone's width tall, the whole left column from `md`. */
@@ -20,6 +19,8 @@ const STAGE_HEIGHT = "h-72 md:h-full md:min-h-[480px]";
 interface Details {
   product: StoreProduct;
   owned: boolean;
+  /** A purchase refunded while its copy stays: its state is the action's to show, and it can be bought again. */
+  refunded?: boolean;
   action?: ReactNode;
 }
 
@@ -40,7 +41,7 @@ export function StoreProductDialog({ open, onOpenChange, ...details }: Details &
   );
 }
 
-function ProductDetails({ product, owned, action }: Details) {
+function ProductDetails({ product, owned, refunded, action }: Details) {
   const t = useTranslations("Store.product");
   const labels = useStoreLabels();
   const slides = bundleSlides(product.components);
@@ -77,7 +78,7 @@ function ProductDetails({ product, owned, action }: Details) {
         </DialogHeader>
         {coverage ? <BedrockCoverageBadge coverage={coverage} /> : null}
         {bundle ? <ContentsList slides={slides} index={index} onSelect={setIndex} /> : null}
-        <OfferPanel product={product} owned={owned} action={action} />
+        <OfferPanel product={product} owned={owned} refunded={refunded} action={action} />
       </div>
     </section>
   );
@@ -192,9 +193,11 @@ function ContentsList({ slides, index, onSelect }: {
   );
 }
 
-/** The offer: the price now, the list price struck when it differs, the promotion or the holding, and the action. */
-function OfferPanel({ product, owned, action }: Details) {
-  const t = useTranslations("Store.product");
+/**
+ * The offer: the price now, the list price struck when it differs, the promotion or the holding,
+ * and the action. A refunded purchase shows no holding: the action says how its copy stands, beside Buy.
+ */
+function OfferPanel({ product, owned, refunded = false, action }: Details) {
   const offerLabel = useOfferLabel();
   const [price] = product.prices;
   if (!price && !action) return null;
@@ -203,7 +206,8 @@ function OfferPanel({ product, owned, action }: Details) {
     <div className="bg-surface-raised/60 mt-auto flex flex-wrap items-center justify-between gap-4 rounded-lg p-4">
       <div className="flex min-w-0 flex-col gap-1.5">
         {price ? <StorePriceTag price={price} className="text-title-2" listClassName="text-body" iconClassName="size-6" /> : null}
-        {owned ? <Badge tone="success">{t("owned")}</Badge> : offer ? <Badge tone="info">{offer}</Badge> : null}
+        {/* A refunded copy's state is the action's to show, beside Installed. */}
+        {refunded ? null : <HoldingBadge owned={owned} refunded={false} offer={offer} />}
       </div>
       {action}
     </div>

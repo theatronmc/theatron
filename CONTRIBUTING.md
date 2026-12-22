@@ -254,6 +254,25 @@ through the engine, asking again while it is pending, and shows it paid only
 once the store has the payment provider's confirmation. Members see prices but
 cannot buy, and an unlinked workspace is offered Connect instead.
 
+An administrator installs what the workspace bought. The engine reads the
+signed manifest from the store, checks it and every file against the store's
+published keys, and only then adds the item to the workspace's items. Installed
+items keep working when the store is unreachable or the workspace is
+disconnected; installing or updating needs the link. When the store publishes a
+newer version of an installed item, Studio offers Update. Nothing updates by
+itself: the administrator chooses each one, the new version passes the same
+checks, and the installed version stays if they fail. An update is written
+whole or not at all. A name the workspace gave the item is kept, and so is an
+edit saved while the update runs. An item the workspace owns cannot be bought
+again; the store refuses the second purchase too. When the store reports a
+purchase refunded, the engine remembers it: the item gets no updates and is
+never installed again, and a copy already installed stays. Studio offers Buy
+again for it; buying it again brings its updates back. While a withdrawal from
+a purchase is pending at the store, it is not a refund: the purchase still
+stands and cannot be bought again, but nothing of it is installed or updated
+until the store settles it, and Studio says the withdrawal is pending. Linking the workspace to another store
+workspace keeps what the first one installed, without updates.
+
 ### Desktop sign-in
 
 Launcher opens Studio in the system browser. Approve access only when you

@@ -9,13 +9,15 @@ import { useWorkspaceScope } from "@/lib/workspace-scope";
 import { PageHeader } from "@/components/admin/page-header";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
-import { StoreShelf } from "./store-shelf";
+import { StoreShelf, type StoreHolding } from "./store-shelf";
 
 export interface StoreScreenProps {
   /** A control for one product, e.g. a buy button, on its card and in its details. */
   action?: (product: StoreProduct) => ReactNode;
   /** A control in a product's details only (instead of `action` there), e.g. Buy; gets the store's name too. */
   detailsAction?: (product: StoreProduct, store: { name: string }) => ReactNode;
+  /** What the workspace holds of a product, when the store's shelf does not say it (a linked engine's library). */
+  holding?: (product: StoreProduct) => StoreHolding | null;
   /** Beside the title, e.g. a cart button; a function gets the store's name as Studio shows it. */
   aside?: ReactNode | ((store: { name: string }) => ReactNode);
 }
@@ -24,7 +26,7 @@ export interface StoreScreenProps {
  * The workspace's store, read from this engine. Without a store bound it says so calmly; without
  * `action` it shows prices and what the workspace holds, and nothing writes.
  */
-export function StoreScreen({ action, detailsAction, aside }: StoreScreenProps) {
+export function StoreScreen({ action, detailsAction, holding, aside }: StoreScreenProps) {
   const t = useTranslations("Store");
   const { tenantId } = useWorkspaceScope();
   const status = useStoreStatus();
@@ -49,6 +51,7 @@ export function StoreScreen({ action, detailsAction, aside }: StoreScreenProps) 
         <StoreShelf
           action={action}
           detailsAction={detailsAction && ((product) => detailsAction(product, { name: shownName }))}
+          holding={holding}
           onStoreName={setGivenName}
         />
       ) : (

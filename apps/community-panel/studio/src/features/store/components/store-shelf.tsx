@@ -34,12 +34,17 @@ function shelfGrid(panelOpen: boolean): string {
   );
 }
 
+/** What a workspace holds of a product: owned, or refunded while its installed copy stays. */
+export type StoreHolding = "owned" | "refunded";
+
 /**
  * The shelf: search, order and filters, every one applied by the store, never here. A filter change
  * dims the products already shown until the store answers; more load on request.
  */
-export function StoreShelf({ action, detailsAction, onStoreName }: {
+export function StoreShelf({ action, detailsAction, holding, onStoreName }: {
   action?: (product: StoreProduct) => ReactNode;
+  /** What the workspace holds of a product, when the shelf's own `owned` does not say it all. */
+  holding?: (product: StoreProduct) => StoreHolding | null;
   /** The details' control instead of `action`, when given. */
   detailsAction?: (product: StoreProduct) => ReactNode;
   /** The name the store gave itself in the page shown, or null; the screen words its header with it. */
@@ -47,6 +52,7 @@ export function StoreShelf({ action, detailsAction, onStoreName }: {
 }) {
   const t = useTranslations("Store");
   const labels = useStoreLabels();
+  const holdingOf = (product: StoreProduct): StoreHolding | null => holding?.(product) ?? (product.owned ? "owned" : null);
   const [filters, setFilters] = useState<ShelfFilters>(EMPTY_FILTERS);
   const [text, setText] = useState("");
   const search = useDebouncedValue(text.trim(), SEARCH_DEBOUNCE_MS);
@@ -212,7 +218,8 @@ export function StoreShelf({ action, detailsAction, onStoreName }: {
                   <StoreProductCard
                     key={product.id}
                     product={product}
-                    owned={product.owned}
+                    owned={holdingOf(product) === "owned"}
+                    refunded={holdingOf(product) === "refunded"}
                     action={action?.(product)}
                     onDetails={() => setOpened({ id: product.id, open: true })}
                   />
@@ -238,7 +245,8 @@ export function StoreShelf({ action, detailsAction, onStoreName }: {
       {openedProduct ? (
         <StoreProductDialog
           product={openedProduct}
-          owned={openedProduct.owned}
+          owned={holdingOf(openedProduct) === "owned"}
+          refunded={holdingOf(openedProduct) === "refunded"}
           action={(detailsAction ?? action)?.(openedProduct)}
           open={opened!.open}
           onOpenChange={(open) => setOpened((current) => current && { ...current, open })}

@@ -2,7 +2,8 @@ import { randomUUID } from "node:crypto";
 import { Injectable, Logger } from "@nestjs/common";
 import { S3Service } from "../../S3_MODULE/services/s3.service.ts";
 import type { ContentDefinition } from "../database/entities/content-definition.entity.ts";
-import { ItemProductCopyService, type OfficialItemCopy } from "./item-product-copy.service.ts";
+import type { OfficialItemVersion } from "../ports/official-copy-source.ts";
+import { ItemProductCopyService, type CopyOptions, type OfficialItemCopy } from "./item-product-copy.service.ts";
 
 /** One delivered file an official copy binds: its digest and type, and how to read its bytes. */
 export interface DeliveredAsset {
@@ -56,11 +57,35 @@ export class OfficialCopyInstaller {
   }
 
   /**
-   * Pins the copy's item version, then makes the copy: pinned first, so the copy carries its lock
-   * and badge from the moment it exists. Null, and no copy, when `pin` refuses the version.
+   * Copies the staged assets' objects into the workspace's storage ahead of a transaction, so the
+   * transaction holds no object-storage call (then install with `assetsCopied`).
    */
-  async installPinned(copy: OfficialItemCopy, pin: () => Promise<unknown>): Promise<ContentDefinition | null> {
+  copyAssets(assets: OfficialItemCopy["assets"]): Promise<void> {
+    return this.copies.copyAssetObjects(assets);
+  }
+
+  /**
+   * Pins the copy's item version, then makes the copy: pinned first, so the copy carries its lock
+   * and badge from the moment it exists. Null, and no copy, when `pin` refuses the version. With a
+   * `manager` in `options`, the copy is made inside its transaction (`pin` is the caller's, on the same one).
+   */
+  async installPinned(copy: OfficialItemCopy, pin: () => Promise<unknown>, options?: CopyOptions): Promise<ContentDefinition | null> {
     if (!(await pin())) return null;
-    return this.copies.install(copy);
+    return this.copies.install(copy, options);
+  }
+
+  /**
+   * The same for a copy that already exists on an older version of the same item (`pinned` reads
+   * that version): pinned first, then the copy moves to the new version in place
+   * (`ItemProductCopyService.upgrade`). Null, and the copy unchanged, when `pin` refuses the version.
+   */
+  async upgradePinned(
+    copy: OfficialItemCopy,
+    pinned: (versionId: string) => Promise<OfficialItemVersion | null>,
+    pin: () => Promise<unknown>,
+    options?: CopyOptions,
+  ): Promise<ContentDefinition | null> {
+    if (!(await pin())) return null;
+    return this.copies.upgrade(copy, pinned, options);
   }
 }

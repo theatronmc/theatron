@@ -78,7 +78,8 @@
       "productCount": "{count, plural, one {# prodotto} other {# prodotti}}",
       "showSlide": "Mostra {title}",
       "itemCount": "{count, plural, one {# oggetto} other {# oggetti}}",
-      "skinCount": "{count, plural, one {# skin} other {# skin}}"
+      "skinCount": "{count, plural, one {# skin} other {# skin}}",
+      "refunded": "Rimborsato"
     },
     "currency": {
       "EUR": "Euro",
@@ -132,7 +133,11 @@
         "expired": "La richiesta di collegamento è scaduta. Collega di nuovo per ricominciare.",
         "declined": "Il collegamento è stato rifiutato su {name}.",
         "refused": "{name} non ha accettato questo collegamento. Collega di nuovo per ricominciare."
-      }
+      },
+      "libraryUnlinked": "{count, plural, one {# oggetto di {name} resta installato e continua a funzionare} other {# oggetti di {name} restano installati e continuano a funzionare}}. Collega per aggiornare o reinstallare.",
+      "libraryUnreachable": "Non è stato possibile raggiungere {name}. Gli oggetti installati continuano a funzionare.",
+      "libraryRefused": "{name} non accetta più questo collegamento. Scollega e collega di nuovo per aggiornare o reinstallare.",
+      "updatesAvailable": "{count, plural, one {È disponibile un aggiornamento} other {Sono disponibili # aggiornamenti}}. Apri un oggetto per aggiornarlo."
     },
     "buy": {
       "buy": "Acquista",
@@ -143,6 +148,7 @@
       "connect": "Collega a {name}",
       "adminsOnly": "Solo gli amministratori possono acquistare per questo workspace.",
       "noLongerOnSale": "Questo prodotto non è più in vendita.",
+      "alreadyOwned": "Questo workspace possiede già questo prodotto.",
       "connectAgain": "{name} non accetta più il collegamento di questo workspace. Scollega e collega di nuovo.",
       "rateLimited": "{name} sta ricevendo troppe richieste da questo engine. Riprova tra poco.",
       "failed": "Impossibile raggiungere {name}. Riprova tra poco."
@@ -178,6 +184,25 @@
       "installedAfterPurchase": "Installato in questo workspace. Lo trovi tra i tuoi oggetti.",
       "notReady": "{name} sta ancora preparando questo acquisto. Riprova tra un momento.",
       "requestFailed": "Impossibile installare ora. Riprova tra un momento.",
+      "refunded": "Rimborsato",
+      "refundedNote": "Questo acquisto è stato rimborsato. La copia installata resta e continua a funzionare, ma non riceve aggiornamenti. Acquistalo di nuovo per riceverli.",
+      "refundedRequest": "Questo acquisto è stato rimborsato, quindi non si può installare né aggiornare.",
+      "withdrawalPending": "Recesso in corso",
+      "withdrawalPendingNote": "È in corso un recesso da questo acquisto, quindi non viene installato nulla finché {name} non lo conclude.",
+      "withdrawalPendingInstalledNote": "È in corso un recesso da questo acquisto. La copia installata resta e continua a funzionare, ma non riceve aggiornamenti finché {name} non lo conclude.",
+      "withdrawalPendingRequest": "È in corso un recesso da questo acquisto, quindi non si può installare né aggiornare finché non è concluso.",
+      "updateAvailable": "Aggiornamento disponibile",
+      "updateFailed": "Aggiornamento non riuscito",
+      "update": "Aggiorna alla versione {version}",
+      "updateNote": "È installata la versione {installed}. La versione {latest} viene verificata prima di sostituirla.",
+      "adminsUpdate": "È disponibile la versione {latest}. Un amministratore può aggiornarla.",
+      "updating": "Aggiornamento alla versione {latest}…",
+      "updateFailures": "{reason} Resta installata la versione {version}.",
+      "installedWithoutLink": "Continua a funzionare. {note}",
+      "installedUnreachable": "Continua a funzionare. Non è stato possibile raggiungere {name} per cercare aggiornamenti.",
+      "connectToInstall": "Collega questo workspace a {name} per installarlo.",
+      "connectToUpdate": "Collega questo workspace a {name} per aggiornarlo o reinstallarlo.",
+      "connectAgain": "{name} non accetta più il collegamento di questo workspace. Scollega e collega di nuovo per installare o aggiornare.",
       "failures": {
         "unverified": "Non è stato installato nulla: il download da {name} non ha superato la verifica. Riprova; se il problema continua, contatta {name}.",
         "invalid": "Non è stato installato nulla: questo contenuto non funziona con questa versione di Studio. Aggiorna Studio e riprova.",
@@ -185,6 +210,7 @@
         "refunded": "Non è stato installato nulla: questo acquisto è stato rimborsato.",
         "notFound": "Non è stato installato nulla: {name} non elenca questo acquisto per questo workspace.",
         "unreachable": "Non è stato installato nulla: il download da {name} non è stato completato. Riprova tra un momento.",
+        "edited": "Non è stato installato nulla: qualcuno ha modificato questo oggetto durante l’aggiornamento. Riprova.",
         "failed": "Non è stato installato nulla: qualcosa è andato storto durante l’installazione. Riprova."
       }
     }

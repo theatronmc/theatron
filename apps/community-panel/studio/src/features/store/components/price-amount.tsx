@@ -3,6 +3,7 @@
 import { Coins } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { StorePrice } from "@apeyron-engineering/store-contract";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/components/ui/utils";
 import { useFormatLocale } from "@/i18n/use-format-locale";
 
@@ -48,6 +49,14 @@ export function StorePriceTag({ price, className, listClassName, iconClassName }
       ) : null}
     </span>
   );
+}
+
+/** Whether the workspace holds the product (owned, or refunded while its copy stays), else the offer's promotion. */
+export function HoldingBadge({ owned, refunded, offer }: { owned: boolean; refunded: boolean; offer: string | null }) {
+  const t = useTranslations("Store.product");
+  if (refunded) return <Badge tone="warning">{t("refunded")}</Badge>;
+  if (owned) return <Badge tone="success">{t("owned")}</Badge>;
+  return offer ? <Badge tone="info">{offer}</Badge> : null;
 }
 
 /** The promotion behind the offer, as a badge's words: what the plan includes, or a sale. */

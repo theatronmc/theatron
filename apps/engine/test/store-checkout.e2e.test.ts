@@ -5,7 +5,7 @@ import { owner, withCommunity } from "./community.ts";
 import { HttpStoreClient } from "../src/STORE_MODULE/http-store-client.ts";
 import { HttpStoreSource } from "../src/STORE_MODULE/http-store-source.ts";
 import { hashPassword } from "../src/IDENTITY_MODULE/security/password.util.ts";
-import { OFF_SALE, stubLinkStore, sword } from "./store-stub.ts";
+import { ALREADY_OWNED, OFF_SALE, stubLinkStore, sword } from "./store-stub.ts";
 
 const panel = "https://panel.example.test";
 const member = { email: "member@example.test", password: crypto.randomUUID() };
@@ -122,11 +122,13 @@ test("the session's order passes through as the store reports it, and paid only 
     expect((await admin("GET", `/checkout/${sessionId}`)).body).toMatchObject({ state: "failed" });
   }));
 
-test("the store's refusals reach Studio by code: off sale, expired, another instance's session", () =>
+test("the store's refusals reach Studio by code: off sale, already owned, expired, another instance's session", () =>
   withStore(async (app, store) => {
     const admin = await linked(app, store);
     const offSale = await admin("POST", "/checkout", { lines: [{ ref: { type: "item", id: OFF_SALE }, quantity: 1 }] });
     expect([offSale.status, offSale.body?.error?.code]).toEqual([422, "PRODUCT_NOT_SELLABLE"]);
+    const owned = await admin("POST", "/checkout", { lines: [{ ref: { type: "item", id: ALREADY_OWNED }, quantity: 1 }] });
+    expect([owned.status, owned.body?.error?.code]).toEqual([409, "PRODUCT_ALREADY_OWNED"]);
 
     const { body } = await admin("POST", "/checkout", buy);
     store.settle("expired");

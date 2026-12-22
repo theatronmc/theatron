@@ -208,7 +208,8 @@ export const checkoutSessionIdSchema = z.string().regex(/^[A-Za-z0-9_-]{1,128}$/
  * One line: a product, optionally the shelf price the buyer saw, and a quantity. The store prices
  * every line itself when the buyer pays; `priceId` only picks among the product's prices, and a
  * price the store no longer offers is `PRODUCT_NOT_SELLABLE`. Without it the store takes the
- * product's price in euros.
+ * product's price in euros. A product the workspace already owns, its purchase standing, is
+ * `PRODUCT_ALREADY_OWNED`: for a bundle, the bundle itself (owning some of its items is no bar).
  */
 export const checkoutLineSchema = z.strictObject({
   ref: productRefSchema,
@@ -285,7 +286,14 @@ export const entitlementSchema = z.object({
   /** The bundle line this came from; absent when bought on its own. */
   bundleRef: productRefReply.optional(),
   grantedAt: timestamp,
+  /** When the purchase was refunded (state `refunded`); null while it stands. */
   refundedAt: timestamp.nullable(),
+  /**
+   * The buyer asked to withdraw from the purchase and it is not refunded yet: it still stands
+   * (state `active`, `refundedAt` null, and it cannot be bought again), but nothing of it is served
+   * (`ENTITLEMENT_REFUNDED`) until the withdrawal is settled. The store sends it only as `true`.
+   */
+  withdrawalPending: z.boolean().optional(),
 });
 export type Entitlement = z.infer<typeof entitlementSchema>;
 
@@ -426,6 +434,7 @@ export const STORE_ERROR_CODES = [
   "LINK_CODE_MISMATCH",
   "PRODUCT_NOT_FOUND",
   "PRODUCT_NOT_SELLABLE",
+  "PRODUCT_ALREADY_OWNED",
   "CHECKOUT_INVALID",
   "CHECKOUT_EXPIRED",
   "ORDER_NOT_FOUND",

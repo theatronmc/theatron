@@ -34,8 +34,11 @@ const copy: OfficialItemCopy = {
   sourceRef: "store-item:sword",
 };
 
-function installer(s3: S3Service, installed: OfficialItemCopy[] = []) {
-  const copies = { install: async (input: OfficialItemCopy) => (installed.push(input), { id: "definition-1" }) };
+function installer(s3: S3Service, installed: OfficialItemCopy[] = [], upgraded: OfficialItemCopy[] = []) {
+  const copies = {
+    install: async (input: OfficialItemCopy) => (installed.push(input), { id: "definition-1" }),
+    upgrade: async (input: OfficialItemCopy) => (upgraded.push(input), { id: "definition-1" }),
+  };
   return new OfficialCopyInstaller(s3, copies as unknown as ItemProductCopyService);
 }
 
@@ -86,4 +89,18 @@ test("installPinned pins first and copies only a pinned version", async () => {
   const refused = await installer(s3, installed).installPinned(copy, async () => false);
   expect(refused).toBeNull();
   expect(installed).toHaveLength(1);
+});
+
+test("upgradePinned pins the new version first and moves the copy only once it is pinned", async () => {
+  const { s3 } = storage();
+  const upgraded: OfficialItemCopy[] = [];
+  const order: string[] = [];
+  const previous = async () => null;
+  const moved = await installer(s3, [], upgraded).upgradePinned(copy, previous, async () => (order.push(upgraded.length ? "after" : "before"), true));
+  expect(moved).toEqual({ id: "definition-1" } as never);
+  expect(upgraded).toEqual([copy]);
+  expect(order).toEqual(["before"]);
+
+  expect(await installer(s3, [], upgraded).upgradePinned(copy, previous, async () => false)).toBeNull();
+  expect(upgraded).toHaveLength(1);
 });

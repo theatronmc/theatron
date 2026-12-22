@@ -42,6 +42,7 @@ export class StoreLinkRefusal extends HttpException {
 export const CHECKOUT_REFUSALS = {
   PRODUCT_NOT_FOUND: HttpStatus.NOT_FOUND,
   PRODUCT_NOT_SELLABLE: HttpStatus.UNPROCESSABLE_ENTITY,
+  PRODUCT_ALREADY_OWNED: HttpStatus.CONFLICT,
   CHECKOUT_INVALID: HttpStatus.BAD_REQUEST,
   CHECKOUT_EXPIRED: HttpStatus.GONE,
   ORDER_NOT_FOUND: HttpStatus.NOT_FOUND,

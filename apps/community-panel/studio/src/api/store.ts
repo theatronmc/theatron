@@ -136,7 +136,11 @@ export function useStoreLinkActions() {
   const client = useQueryClient();
   const { tenantId } = useWorkspaceScope();
   const key = queryKeys.store.link(tenantId);
-  const settle = (next: StoreLinkView) => client.setQueryData(key, next);
+  const settle = (next: StoreLinkView) => {
+    client.setQueryData(key, next);
+    // What may be installed or updated follows the link.
+    void client.invalidateQueries({ queryKey: queryKeys.store.library(tenantId) });
+  };
   return {
     start: useMutation({ meta: { silentError: true }, mutationFn: () => api.post<StoreLinkView>(LINK), onSuccess: settle }),
     complete: useMutation({
@@ -222,6 +226,22 @@ export function useStoreInstall() {
   return useMutation({
     meta: { silentError: true },
     mutationFn: () => api.post<StoreInstallResult>(INSTALLS),
+    onSuccess: ({ library }) => client.setQueryData(queryKeys.store.library(tenantId), library),
+  });
+}
+
+/**
+ * Updates one installed product to the newest version the store offers (administrators only).
+ * The engine checks the new version as it checks an install, and keeps the installed one if it
+ * fails; the answer replaces the cached library.
+ */
+export function useStoreUpdate() {
+  const api = useApi();
+  const client = useQueryClient();
+  const { tenantId } = useWorkspaceScope();
+  return useMutation({
+    meta: { silentError: true },
+    mutationFn: (productId: string) => api.post<StoreInstallResult>(`${INSTALLS}/${encodeURIComponent(productId)}/update`),
     onSuccess: ({ library }) => client.setQueryData(queryKeys.store.library(tenantId), library),
   });
 }

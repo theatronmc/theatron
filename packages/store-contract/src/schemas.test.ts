@@ -141,6 +141,9 @@ test("an entitlement points to its product and bundle; a list holds many", () =>
   const { bundleRef: _b, ...alone } = entitlement;
   expect(entitlementSchema.safeParse(alone).success).toBe(true);
   expect(entitlementSchema.safeParse({ ...entitlement, state: "revoked" }).success).toBe(false);
+  expect(entitlementSchema.safeParse({ ...entitlement, withdrawalPending: true }).success).toBe(true);
+  expect(entitlementSchema.safeParse({ ...entitlement, withdrawalPending: false }).success).toBe(true);
+  expect(entitlementSchema.safeParse({ ...entitlement, withdrawalPending: "yes" }).success).toBe(false);
   expect(entitlementSchema.safeParse({ ...entitlement, productRef: { type: "plan", id: "pro" } }).success).toBe(false);
   expect(entitlementListSchema.safeParse({ entitlements: [entitlement, alone] }).success).toBe(true);
 });

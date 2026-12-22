@@ -98,6 +98,8 @@ interface StubSession {
 
 /** A product the stub store no longer sells. */
 export const OFF_SALE = "0b7c3d1e-0000-4000-8000-00000000dead";
+/** A product the stub store says the workspace already owns. */
+export const ALREADY_OWNED = "0b7c3d1e-0000-4000-8000-0000000000ed";
 
 const refuse = (code: string, status: number) => Response.json({ error: { code, message: code } }, { status });
 
@@ -123,12 +125,12 @@ export function stubLinkStore() {
     const route = /^\/v1\/store\/entitlements\/([^/]+)\/versions\/([0-9]+)\/(manifest|files\/([0-9a-f]{64}))$/.exec(pathname);
     const sold = route && delivery.entitlements.find(entry => entry.entitlement.id === decodeURIComponent(route[1]!));
     if (!route || !sold || delivery.foreign.has(sold.entitlement.id)) return refuse("ENTITLEMENT_NOT_FOUND", 404);
-    if (sold.entitlement.state === "refunded") return refuse("ENTITLEMENT_REFUNDED", 410);
+    if (sold.entitlement.state === "refunded" || sold.entitlement.withdrawalPending) return refuse("ENTITLEMENT_REFUNDED", 410);
     const version = Number(route[2]);
-    const item = sold.item;
-    if (version !== item.version) return refuse("MANIFEST_NOT_FOUND", 404);
+    const item = [sold.item, ...(sold.older ?? [])].find(entry => entry.version === version);
+    if (!item) return refuse("MANIFEST_NOT_FOUND", 404);
     if (route[3] === "manifest") {
-      const manifest = delivery.manifestOf(sold);
+      const manifest = delivery.manifestOf({ ...sold, item });
       delivery.served.push(manifest);
       return Response.json(manifest);
     }
@@ -148,8 +150,11 @@ export function stubLinkStore() {
     }
     return new Response(bytes, { headers: { "content-type": "application/octet-stream" } });
   };
+  /** While true, the store answers nothing but `STORE_UNAVAILABLE`, as one that is down. */
+  const outage = { down: false };
   const server = stubStoreServer(async request => {
     const { pathname } = new URL(request.url);
+    if (outage.down) return refuse("STORE_UNAVAILABLE", 503);
     if (request.headers.get(STORE_CONTRACT_HEADER) !== "1") return refuse("CONTRACT_VERSION_UNSUPPORTED", 400);
     if (request.method === "POST" && pathname === CHECKOUT_SESSION_PATH) {
       const token = credentialOf(request);
@@ -157,6 +162,7 @@ export function stubLinkStore() {
       const body = checkoutSessionRequestSchema.safeParse(await request.json());
       if (!body.success) return refuse("CHECKOUT_INVALID", 400);
       if (body.data.lines.some(line => line.ref.id === OFF_SALE)) return refuse("PRODUCT_NOT_SELLABLE", 422);
+      if (body.data.lines.some(line => line.ref.id === ALREADY_OWNED)) return refuse("PRODUCT_ALREADY_OWNED", 409);
       const id = "cs_" + randomBytes(24).toString("base64url");
       sessions.set(id, { id, token, request: body.data, state: "pending", createdAt: new Date().toISOString() });
       return Response.json({
@@ -265,6 +271,7 @@ export function stubLinkStore() {
       session!.state = state;
     },
     delivery,
+    outage,
     /** The next sessions answer this checkout page instead of the store's. */
     checkoutPageIs: (page: (id: string) => string) => void (checkoutPage = page),
   };
@@ -298,9 +305,14 @@ export const texture = (seed: string) => new TextEncoder().encode(`\x89PNG synth
  */
 export function stubItem(
   slug: string,
-  { productId = crypto.randomUUID(), version = 1, edit }: { productId?: string; version?: number; edit?: (document: Record<string, unknown>) => void } = {},
+  {
+    productId = crypto.randomUUID(),
+    version = 1,
+    art: seed = slug,
+    edit,
+  }: { productId?: string; version?: number; art?: string; edit?: (document: Record<string, unknown>) => void } = {},
 ): StubItem {
-  const art = texture(slug);
+  const art = texture(seed);
   const document: Record<string, unknown> = {
     kind: "item",
     productVersionId: crypto.randomUUID(),
@@ -331,7 +343,9 @@ export function stubItem(
 
 interface Sold {
   entitlement: Entitlement;
+  /** The newest version, and the earlier ones the owner may still pull. */
   item: StubItem;
+  older?: StubItem[];
 }
 
 /**
@@ -381,9 +395,24 @@ function stubDelivery() {
       state.entitlements.push({ entitlement, item });
       return entitlement;
     },
+    /** The store publishes a newer version of an item: every owner's entitlement now names it. */
+    publish(next: StubItem) {
+      for (const sold of state.entitlements) {
+        if (sold.item.productId !== next.productId) continue;
+        sold.older = [sold.item, ...(sold.older ?? [])];
+        sold.item = next;
+        sold.entitlement = { ...sold.entitlement, latestVersion: next.version };
+      }
+    },
     refund(entitlementId: string) {
       const sold = state.entitlements.find(entry => entry.entitlement.id === entitlementId)!;
-      sold.entitlement = { ...sold.entitlement, state: "refunded", refundedAt: new Date().toISOString() };
+      const { withdrawalPending: _settled, ...entitlement } = sold.entitlement;
+      sold.entitlement = { ...entitlement, state: "refunded", refundedAt: new Date().toISOString() };
+    },
+    /** The buyer asks to withdraw: the purchase still stands, but nothing of it is served until settled. */
+    withdraw(entitlementId: string) {
+      const sold = state.entitlements.find(entry => entry.entitlement.id === entitlementId)!;
+      sold.entitlement = { ...sold.entitlement, withdrawalPending: true };
     },
     manifestOf({ entitlement, item }: Sold) {
       const { tamper } = state;

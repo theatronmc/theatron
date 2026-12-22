@@ -4,75 +4,14 @@ import { readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DataSource } from "typeorm";
-import { owner, withCommunity } from "./community.ts";
-import { HttpStoreClient } from "../src/STORE_MODULE/http-store-client.ts";
-import { HttpStoreSource } from "../src/STORE_MODULE/http-store-source.ts";
-import { S3Service } from "../src/S3_MODULE/services/s3.service.ts";
+import { owner } from "./community.ts";
 import { hashPassword } from "../src/IDENTITY_MODULE/security/password.util.ts";
 import { StoreInstallRepository } from "../src/community/store/store-install.repository.ts";
 import { StoreInstallService } from "../src/community/store/store-install.service.ts";
-import { stubItem, stubLinkStore, texture } from "./store-stub.ts";
+import { stubItem, texture } from "./store-stub.ts";
+import { linked, session, withStore } from "./store-engine.ts";
 
-const panel = "https://panel.example.test";
 const member = { email: "member@example.test", password: crypto.randomUUID() };
-const INSTALLS = "/api/tenants/store/installs";
-type Store = ReturnType<typeof stubLinkStore>;
-
-/** Object storage in memory: what the engine staged and copied, and what is left. */
-function memoryStorage(app: NestExpressApplication) {
-  const objects = new Map<string, Uint8Array>();
-  const s3 = app.get(S3Service);
-  Object.assign(s3, {
-    async uploadDependency({ buffer }: { buffer: Uint8Array }, key: string) {
-      objects.set(key, buffer);
-    },
-    async copy(from: string, to: string) {
-      const bytes = objects.get(from);
-      if (!bytes) throw new Error(`no object ${from}`);
-      objects.set(to, bytes);
-    },
-    async deleteMany(keys: string[]) {
-      for (const key of keys) objects.delete(key);
-    },
-  });
-  return objects;
-}
-
-async function session(app: NestExpressApplication, who: { email: string; password: string }, tenant?: string) {
-  const url = await app.getUrl();
-  const login = await fetch(url + "/auth/login", {
-    method: "POST",
-    headers: { origin: panel, "content-type": "application/json" },
-    body: JSON.stringify(who),
-  });
-  expect(login.status).toBeLessThan(300);
-  const cookie = login.headers.getSetCookie().map(value => value.split(";")[0]).join("; ");
-  const [{ id: first }] = await app.get(DataSource).query("SELECT id FROM tenants ORDER BY created_at LIMIT 1");
-  return async (method: string, path: string, body?: unknown) => {
-    const response = await fetch(url + "/api/tenants/store" + path, {
-      method,
-      headers: { origin: panel, cookie, "x-tenant-id": tenant ?? first, ...(body !== undefined && { "content-type": "application/json" }) },
-      body: body === undefined ? undefined : JSON.stringify(body),
-    });
-    return { status: response.status, body: (await response.json().catch(() => null)) as Record<string, any> | null };
-  };
-}
-
-async function withStore(check: (app: NestExpressApplication, store: Store, objects: Map<string, Uint8Array>) => Promise<void>) {
-  const store = stubLinkStore();
-  try {
-    await withCommunity(app => check(app, store, memoryStorage(app)), undefined, new HttpStoreSource(store.origin), new HttpStoreClient(store.origin));
-  } finally {
-    await store.stop();
-  }
-}
-
-async function linked(app: NestExpressApplication, store: Store) {
-  const admin = await session(app, owner);
-  expect((await admin("POST", "/link")).status).toBe(201);
-  expect((await admin("POST", "/link/complete", store.approve())).body).toMatchObject({ state: "linked" });
-  return admin;
-}
 
 const db = (app: NestExpressApplication) => app.get(DataSource);
 const copies = (app: NestExpressApplication) =>
@@ -125,6 +64,7 @@ test("a bought item installs once, verified, as an official copy with a receipt;
     expect((await copies(app)).length).toBe(1);
     expect(again.body!.library).toEqual({
       reachable: true,
+      link: "linked",
       products: [{
         productId: sword.productId,
         state: "installed",
@@ -133,6 +73,7 @@ test("a bought item installs once, verified, as an official copy with a receipt;
         refunded: false,
         bundleIds: [bundleId],
         at: expect.any(String),
+        updateAvailable: false,
       }],
     });
     // The credential went to the store only, never back to Studio.
@@ -236,7 +177,7 @@ test("only an administrator of a linked workspace installs, into that workspace 
     expect(await data.query("SELECT DISTINCT tenant_id FROM content_definitions WHERE origin_source_ref IS NOT NULL")).toEqual([{ tenant_id: first }]);
     expect(await data.query("SELECT DISTINCT tenant_id FROM store_installs")).toEqual([{ tenant_id: first }]);
     // The other workspace is not linked: it owns nothing and sees nothing installed.
-    expect((await elsewhere("GET", "/installs")).body).toEqual({ reachable: false, products: [] });
+    expect((await elsewhere("GET", "/installs")).body).toEqual({ reachable: false, link: "unlinked", products: [] });
 
     const [{ id }] = await data.query(
       "INSERT INTO users (email, name, password_hash, verified) VALUES ($1, 'Member', $2, true) RETURNING id",
@@ -263,11 +204,11 @@ test("two installs of one product at once (another engine process) make one copy
     let inside = 0;
     let overlapped = false;
     const locked = spyOn(repository, "withInstallLock").mockImplementation((productId, work) =>
-      lock(productId, async () => {
+      lock(productId, async manager => {
         overlapped ||= ++inside > 1;
         try {
           await new Promise(resolve => setTimeout(resolve, 50));
-          return await work();
+          return await work(manager);
         } finally {
           inside--;
         }

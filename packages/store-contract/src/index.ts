@@ -210,6 +210,7 @@ export interface StoreUnlinkResult {
  * `product-mismatch`: the manifest is for another product or version. `content-invalid`: the item
  * it delivers is not one this engine can install. `refunded`, `not-found`: the store no longer
  * serves it. `download-failed`: the store could not be reached or a download broke off.
+ * `copy-edited`: the workspace kept saving its copy while an update ran; the update wrote nothing.
  * `install-failed`: anything else.
  */
 export const STORE_INSTALL_FAILURES = [
@@ -227,6 +228,7 @@ export const STORE_INSTALL_FAILURES = [
   "refunded",
   "not-found",
   "download-failed",
+  "copy-edited",
   "install-failed",
 ] as const;
 export type StoreInstallFailure = (typeof STORE_INSTALL_FAILURES)[number];
@@ -235,29 +237,55 @@ export type StoreInstallFailure = (typeof STORE_INSTALL_FAILURES)[number];
  * One product a workspace owns from its store, as an engine tells Studio. `installed`: a copy is
  * in the workspace (it stays, and works, whatever the store says later). `available`: owned and not
  * installed. `failed`: the last attempt installed nothing, for `failure`. `latestVersion` is null
- * when the store could not be asked.
+ * when the store could not be asked, or no longer lists it for the linked workspace.
  */
 export interface StoreOwnedProduct {
   productId: string;
   state: "installed" | "available" | "failed";
   installedVersion: number | null;
   latestVersion: number | null;
-  /** Every purchase of it was refunded or withdrawn from. */
+  /**
+   * Every purchase of it was refunded or withdrawn from. The engine keeps this once the store said
+   * it, so it holds with the store unreachable or the workspace disconnected. A refunded product is
+   * never installed or updated again; a copy already installed stays and keeps working.
+   */
   refunded: boolean;
+  /**
+   * A withdrawal from its purchase is pending at the store: not a refund (nothing is recorded as
+   * one), but nothing is installed or updated until it is settled, and it is not bought again.
+   */
+  withdrawalPending?: boolean;
   /** The bundles it was bought in, when it came in one. */
   bundleIds?: string[];
   failure?: StoreInstallFailure;
   /** When it was installed, or when the last attempt failed. */
   at?: string;
+  /** Installed, not refunded, and the store offers a newer version (`latestVersion`). */
+  updateAvailable?: boolean;
+  /** Why the last update to `latestVersion` installed nothing; the installed version stays. */
+  updateFailure?: StoreInstallFailure;
 }
 
-/** What a workspace owns from its store. `reachable` is false when only the local record answered. */
+/**
+ * How the workspace's link to its store stands for its library: `linked`, `unlinked` (never
+ * connected, or disconnected), or `refused` (the store no longer accepts its credential, for
+ * example after the store's owner revoked it). Installed products stay in every case; installing
+ * and updating need `linked`.
+ */
+export type StoreLibraryLink = "linked" | "unlinked" | "refused";
+
+/**
+ * What a workspace owns from its store. `reachable` is false when only the local record answered:
+ * the store was unreachable, or the workspace is not linked (`link`).
+ */
 export interface StoreLibrary {
   reachable: boolean;
+  /** Absent from an older engine: read it as `linked`. */
+  link?: StoreLibraryLink;
   products: StoreOwnedProduct[];
 }
 
-/** What one install run did for a product it found owned and not installed. */
+/** What one install run did for a product it found owned and not installed, or for the one it updated. */
 export interface StoreInstallOutcome {
   productId: string;
   version: number;
