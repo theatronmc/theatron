@@ -740,13 +740,6 @@ export function permissionPresentationFor(node: string): PermissionNodePresentat
   return presentation ? clonePresentation(presentation) : null;
 }
 
-/** Pure, cloned registry snapshot for integrity coverage; callers cannot mutate the registry. */
-export function permissionPresentationRegistryIntegrity(): {
-  entries: PermissionNodePresentation[];
-} {
-  return { entries: presentations.map(clonePresentation) };
-}
-
 /** Adds a cloned curated presentation without replacing any observed catalogue fields. */
 export function presentPermissionCatalogItem(item: Record<string, unknown>): PermissionCatalogItemView {
   if (typeof item.node !== "string") throw new Error("Permission catalog item is missing its node");

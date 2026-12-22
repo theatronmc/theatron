@@ -18,31 +18,13 @@ import {
   type Nameplate,
   type NameplateColor,
 } from "@/features/authoring-kernel/public";
-
-const COLOR_HEX: Record<NameplateColor, string> = {
-  black: "#000000",
-  dark_blue: "#0000AA",
-  dark_green: "#00AA00",
-  dark_aqua: "#00AAAA",
-  dark_red: "#AA0000",
-  dark_purple: "#AA00AA",
-  gold: "#FFAA00",
-  gray: "#AAAAAA",
-  dark_gray: "#555555",
-  blue: "#5555FF",
-  green: "#55FF55",
-  aqua: "#55FFFF",
-  red: "#FF5555",
-  light_purple: "#FF55FF",
-  yellow: "#FFFF55",
-  white: "#FFFFFF",
-};
+import { minecraftColorCss } from "@/lib/minecraft-colors";
 
 function Swatch({ color }: { color: NameplateColor }) {
   return (
     <span
       className="border-border/60 inline-block size-3 shrink-0 rounded-full border"
-      style={{ background: COLOR_HEX[color] }}
+      style={{ background: minecraftColorCss(color) }}
       aria-hidden
     />
   );

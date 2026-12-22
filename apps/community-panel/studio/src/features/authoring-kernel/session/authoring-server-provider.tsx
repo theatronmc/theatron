@@ -29,6 +29,7 @@ export function useAuthoringServer(): { serverId: string } {
   return useMemo(() => ({ serverId }), [serverId]);
 }
 
+/** @public */
 export function useAuthoringBasePath(): string {
   const { serverId } = useAuthoringServerValue();
   return useMemo(() => `/workspace/servers/${encodeURIComponent(serverId)}/studio`, [serverId]);

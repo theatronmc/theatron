@@ -175,17 +175,6 @@ function assertUniquePaths(paths: string[]) {
     throw new ItemImportError("duplicatePaths", {}, "Duplicate source paths after normalization.");
 }
 
-export async function discoverItemModels(files: ImportFile[]): Promise<ItemImportModel[]> {
-  const discovery = await discoverItemModelsWithFailures(files);
-  if (!discovery.models.length) {
-    const first = discovery.failures[0];
-    throw first?.code
-      ? new ItemImportError(first.code, first.params ?? {}, first.error)
-      : new ItemImportError("noModel", {}, first?.error ?? "No supported static Item model found.");
-  }
-  return discovery.models;
-}
-
 export async function discoverItemModelsWithFailures(files: ImportFile[]): Promise<ItemImportDiscovery> {
   const pngs = files.filter(({ path }) => path.toLowerCase().endsWith(".png"));
   await Promise.all(pngs.map(({ file }) => validatePngHeader(file)));
@@ -312,15 +301,6 @@ export function matchTexture(reference: string, pngs: ImportFile[]): TextureMatc
   };
 }
 
-export function assignTexture(model: ItemImportModel, reference: string, selectedPath: string): ItemImportModel {
-  return {
-    ...model,
-    textures: model.textures.map((texture) =>
-      texture.reference === reference ? { ...texture, selectedPath, status: "matched" } : texture,
-    ),
-  };
-}
-
 export function selectedTextureFile(
   model: ItemImportModel,
   reference: string,
@@ -328,4 +308,16 @@ export function selectedTextureFile(
 ): ImportFile | undefined {
   const selected = model.textures.find((texture) => texture.reference === reference)?.selectedPath;
   return selected ? files.find(({ path }) => path === selected) : undefined;
+}
+
+/** @public */
+export async function discoverItemModels(files: ImportFile[]): Promise<ItemImportModel[]> {
+  const discovery = await discoverItemModelsWithFailures(files);
+  if (!discovery.models.length) {
+    const first = discovery.failures[0];
+    throw first?.code
+      ? new ItemImportError(first.code, first.params ?? {}, first.error)
+      : new ItemImportError("noModel", {}, first?.error ?? "No supported static Item model found.");
+  }
+  return discovery.models;
 }

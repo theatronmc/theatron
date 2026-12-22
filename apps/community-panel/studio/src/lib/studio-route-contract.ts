@@ -52,14 +52,6 @@ export function npcSheetPath(
   return `${canonicalStudioPath(serverId, "npcs")}?world=${encodeURIComponent(worldKey)}&focus=${encodeURIComponent(resourceKey)}`;
 }
 
-export function canonicalStudioScenarioPath(serverId: string, scenarioId: string): string {
-  return `${canonicalStudioPath(serverId, "scenarios")}/${encodeURIComponent(scenarioId)}`;
-}
-
-export function canonicalStudioConversationPath(serverId: string, conversationId: string): string {
-  return `/workspace/servers/${encodeURIComponent(serverId)}/studio/conversations/${encodeURIComponent(conversationId)}`;
-}
-
 export type StudioFlowScope = "region" | "point";
 
 const STUDIO_FLOW_SCOPE_SEGMENTS: Record<StudioFlowScope, string> = {
@@ -108,9 +100,21 @@ export function recognizedStudioSearchParams(searchParams: SearchParams): URLSea
   return recognized;
 }
 
+/** @public */
+export function canonicalStudioScenarioPath(serverId: string, scenarioId: string): string {
+  return `${canonicalStudioPath(serverId, "scenarios")}/${encodeURIComponent(scenarioId)}`;
+}
+
+/** @public */
+export function canonicalStudioConversationPath(serverId: string, conversationId: string): string {
+  return `/workspace/servers/${encodeURIComponent(serverId)}/studio/conversations/${encodeURIComponent(conversationId)}`;
+}
+
 /**
  * Builds the local post-login destination for a protected request. Studio links retain only
  * the bounded shared route state; every other path is returned unchanged.
+ *
+ * @public
  */
 export function protectedLoginReturnPath(pathname: string, searchParams: SearchParams): string {
   const segments = pathname.split("/").filter(Boolean);

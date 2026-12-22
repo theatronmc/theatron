@@ -5,15 +5,6 @@ import {
   type ServerRulesProjection,
 } from "@apeyron-engineering/shared-types";
 
-/** Order-independent equality for the saved projection and its Postgres jsonb publish snapshot. */
-export function sameRulesProjection(current: ServerRulesProjection, published: ServerRulesProjection | null): boolean {
-  if (!published) return false;
-  if (current.difficulty !== published.difficulty) return false;
-  if (current.defaultGameMode !== published.defaultGameMode) return false;
-  if (canonicalJson(current.gameRules) !== canonicalJson(published.gameRules)) return false;
-  return canonicalJson(current.operationalSettings) === canonicalJson(published.operationalSettings);
-}
-
 export type CuratedRuleKind = "boolean" | "integer";
 export type CuratedRuleGroup = "base" | "advanced";
 
@@ -210,4 +201,17 @@ export function countDirtyFields(dirtyFields: unknown): number {
     return Object.values(dirtyFields).reduce<number>((sum, entry) => sum + countDirtyFields(entry), 0);
   }
   return 0;
+}
+
+/**
+ * Order-independent equality for the saved projection and its Postgres jsonb publish snapshot.
+ *
+ * @public
+ */
+export function sameRulesProjection(current: ServerRulesProjection, published: ServerRulesProjection | null): boolean {
+  if (!published) return false;
+  if (current.difficulty !== published.difficulty) return false;
+  if (current.defaultGameMode !== published.defaultGameMode) return false;
+  if (canonicalJson(current.gameRules) !== canonicalJson(published.gameRules)) return false;
+  return canonicalJson(current.operationalSettings) === canonicalJson(published.operationalSettings);
 }

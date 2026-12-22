@@ -26,6 +26,7 @@ const ALL = "all";
 const isChannel = (value: string | null): value is ReleaseChannel =>
   (RELEASE_CHANNELS as readonly string[]).includes(value ?? "");
 
+/** @public */
 export function PluginReleaseTable() {
   const t = useTranslations("PluginReleases");
   const {

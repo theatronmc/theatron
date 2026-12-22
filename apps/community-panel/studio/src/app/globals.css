@@ -30,6 +30,10 @@
   /* Official Windows logo blue, used only by the launcher's Windows download icon. */
   --windows-brand: #0078d4;
 
+  /* The vanilla inventory greys, reproduced faithfully where the studio draws a chest or bag grid. */
+  --minecraft-ui-panel: #c6c6c6;
+  --minecraft-ui-slot: #8b8b8b;
+
   /*
    * Minecraft chat/team colours used as authored game data in swatches. These are not app
    * palette colours: the selected value is serialized to the server and must match Minecraft.
@@ -90,7 +94,7 @@
   }
 
   .glass-strong {
-    background: oklch(0.2 0.008 250 / 0.82);
+    background: var(--glass-bg-strong);
     -webkit-backdrop-filter: blur(24px) saturate(1.3);
     backdrop-filter: blur(24px) saturate(1.3);
   }

@@ -9,7 +9,6 @@ import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { MinecraftItemIcon } from "./minecraft-item-icon";
 import { buildItemCatalogue, type Pickable } from "./item-catalogue";
-export { buildItemCatalogue } from "./item-catalogue";
 export type { Pickable } from "./item-catalogue";
 import { cn } from "@/components/ui/utils";
 

@@ -208,22 +208,6 @@ export function modelSchema(schema: JsonSchema, presentation?: FormPresentation)
   });
 }
 
-export function inspectPresentation(fields: FieldModel[]): string[] {
-  const issues: string[] = [];
-  const inspect = (field: FieldModel, path: string) => {
-    if (field.base === "json" && !field.control) {
-      issues.push(`${path} uses the raw JSON control`);
-    }
-    if (field.base === "enum") {
-      const missing = (field.enumValues ?? []).filter((value) => !field.enumLabels?.[value]);
-      if (missing.length) issues.push(`${path} has no label for: ${missing.join(", ")}`);
-    }
-    for (const child of field.properties ?? []) inspect(child, `${path}.${child.key}`);
-  };
-  for (const field of fields) inspect(field, field.key);
-  return issues;
-}
-
 /** Seeds nested schema defaults. Fields without defaults stay absent for Engine validation. */
 export function buildInitialValue(schema: JsonSchema): Record<string, unknown> {
   const out: Record<string, unknown> = {};
@@ -282,4 +266,21 @@ export function addItemListValue(current: string[], key: string): string[] {
 
 export function removeItemListValue(current: string[], key: string): string[] {
   return current.filter((item) => item !== key);
+}
+
+/** @public */
+export function inspectPresentation(fields: FieldModel[]): string[] {
+  const issues: string[] = [];
+  const inspect = (field: FieldModel, path: string) => {
+    if (field.base === "json" && !field.control) {
+      issues.push(`${path} uses the raw JSON control`);
+    }
+    if (field.base === "enum") {
+      const missing = (field.enumValues ?? []).filter((value) => !field.enumLabels?.[value]);
+      if (missing.length) issues.push(`${path} has no label for: ${missing.join(", ")}`);
+    }
+    for (const child of field.properties ?? []) inspect(child, `${path}.${child.key}`);
+  };
+  for (const field of fields) inspect(field, field.key);
+  return issues;
 }

@@ -80,7 +80,11 @@ export function useFleetLabels() {
   }, [t, tStatus, statusLabel]);
 }
 
-/** The file explorer's headings, buttons and states. */
+/**
+ * The file explorer's headings, buttons and states.
+ *
+ * @public
+ */
 export function useExplorerLabels(): FileExplorerLabels {
   const t = useTranslations("SharedExplorer");
   return useMemo(

@@ -8,10 +8,6 @@ import { InstallationEnrollmentToken } from "../entities/installation-enrollment
 import { ServerInstallation, type ServerInstallationCertificate } from "../entities/server-installation.entity.ts";
 import { InstallationProofNonce } from "../entities/installation-proof-nonce.entity.ts";
 
-export interface InstallationProofNonceReplay {
-  code: "23505";
-}
-
 /** A 401 for a token that names a server, so the refusal can be recorded on it after rollback. */
 export class EnrollmentRefusedError extends UnauthorizedException {
   constructor(

@@ -29,10 +29,18 @@ export function isSegmentComingSoon(segment: string): boolean {
   return key !== undefined && isComingSoon(key);
 }
 
-/** Browser verification only; production keeps the unreleased catalog gated. */
+/**
+ * Browser verification only; production keeps the unreleased catalog gated.
+ *
+ * @public
+ */
 export const ITEM_CATALOG_PREVIEW = env.NODE_ENV === "development" && env.E2E_ITEM_CATALOG;
 
-/** Resolves only legacy server-workspace routes that are still explicitly gated. */
+/**
+ * Resolves only legacy server-workspace routes that are still explicitly gated.
+ *
+ * @public
+ */
 export function comingSoonFeatureForServerPath(pathname: string): FeatureKey | null {
   const rest = pathname.match(/^\/workspace\/servers\/[^/]+\/(.+)$/)?.[1];
   if (!rest) return null;

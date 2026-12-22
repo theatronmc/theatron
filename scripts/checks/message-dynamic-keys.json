@@ -1,0 +1,54 @@
+[
+  {
+    "prefix": "FlowNodes.kinds.",
+    "reason": "Keyed by the registry id of a flow node. flow-node-text.ts builds the key outside the t() call and falls back to the engine's own label for an id with no entry."
+  },
+  {
+    "prefix": "FlowNodes.labels.",
+    "reason": "Keyed by the slug of a registry field label, built in flow-node-text.ts outside the t() call, with the engine's own label as the fallback."
+  },
+  {
+    "prefix": "FlowNodes.ports.",
+    "reason": "Keyed by the slug of a registry port label, built in flow-node-text.ts outside the t() call, with the engine's own label as the fallback."
+  },
+  {
+    "prefix": "FlowRegionBehaviors.kinds.",
+    "reason": "Keyed by the type of a region behavior. behaviorKindText builds the key outside the t() call and falls back to the engine's label."
+  },
+  {
+    "prefix": "SchemaForm.fieldLabels.",
+    "reason": "Keyed by the lowercase key of a schema field. useFieldTitle builds the key in a variable and falls back to the schema's own title."
+  },
+  {
+    "prefix": "ConversationScreen.issue",
+    "reason": "The import issue messages (issues.*) are keyed by the issue code, and the node and link summaries (issueNode, issueLink and their Kind forms) are chosen by a computed key."
+  },
+  {
+    "prefix": "PublicationReview.categories.",
+    "reason": "Keyed by the slug of a change category, built in ChangeSummary outside the t() call, with the category name as the fallback."
+  },
+  {
+    "prefix": "PermissionCatalog.categories.",
+    "reason": "Keyed by the slug of a permission category. categoryLabel builds the key outside the t() call."
+  },
+  {
+    "prefix": "ConversationActions.effects.",
+    "reason": "Keyed by a registry effect id, built by registryLabel in conversation-action-preview.ts with the group name in a variable."
+  },
+  {
+    "prefix": "ConversationActions.sounds.",
+    "reason": "Keyed by a registry sound id, built by registryLabel in conversation-action-preview.ts with the group name in a variable."
+  },
+  {
+    "prefix": "ItemCrafting.diag.",
+    "reason": "Keyed by the code of a recipe diagnostic. diagnosticText derives the key from the code and falls back to the engine's message."
+  },
+  {
+    "prefix": "BedrockCoverage.",
+    "reason": "The badge reads t(coverage.level), so the three level names (full, partial, none) are read by value."
+  },
+  {
+    "prefix": "MapWorldNames.",
+    "reason": "The names of the base worlds are read by the key that BASE_WORLD_KEYS maps each world to (world-labels.ts)."
+  }
+]

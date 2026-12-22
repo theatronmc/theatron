@@ -62,7 +62,7 @@ import {
 import { projectGuidedQuestRewardActions } from "@/features/studio-flow/components/flow/quest-reward-actions";
 import { QuestFlowAdvancedSummary } from "@/features/studio-flow/components/flow/quest-flow-advanced-summary";
 
-export type { ObjectiveType, QuestDraft, QuestObjective, QuestReward } from "./quest-editor-model";
+export type { QuestDraft } from "./quest-editor-model";
 
 type PendingNavigation = { kind: "new" } | { kind: "select"; id: string };
 type InspectorTarget = QuestInspectorSession | "new-objective" | "new-reward";

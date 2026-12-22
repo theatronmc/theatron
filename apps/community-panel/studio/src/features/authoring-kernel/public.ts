@@ -85,9 +85,7 @@ export {
   type NpcPointSettings,
   POI_DISPLAYS,
   POI_SOUNDS,
-  type PoiDisplay,
   type PoiSettings,
-  type PoiSound,
   pointPayload,
   readNpcPoint,
   readPoi,
@@ -180,19 +178,13 @@ export { useWorldDisplayName } from "./components/use-world-display-name";
 export { SchemaForm } from "./components/schema-form/schema-form";
 export { Field, Segmented, ToggleRow } from "./components/sheet-parts";
 
-export { type PortImplementations, providePorts } from "./ports/provide-ports";
+export { providePorts } from "./ports/provide-ports";
 export {
   type NpcOrientationPreviewProps,
-  NpcOrientationPreviewProvider,
   type NpcPointMovementControlsProps,
-  NpcPointMovementControlsProvider,
   type NpcPointMovementValue,
   useNpcOrientationPreview,
   useNpcPointMovementControls,
 } from "./ports/npc-controls";
-export { type PointPickerProps, PointPickerProvider, usePointPicker } from "./ports/point-picker";
-export {
-  type RegionModuleConfigProps,
-  RegionModuleConfigProvider,
-  useRegionModuleConfig,
-} from "./ports/region-module-config";
+export { type PointPickerProps, usePointPicker } from "./ports/point-picker";
+export { type RegionModuleConfigProps, useRegionModuleConfig } from "./ports/region-module-config";

@@ -19,7 +19,11 @@ export const STUDIO_TOUR = {
   minWidth: 1024, // The Studio rail targets appear at lg.
 } as const satisfies TourDefinition;
 
-/** The `data-tour` of a Studio rail entry: `studio/npcs` is `studio-rail-npcs`. */
+/**
+ * The `data-tour` of a Studio rail entry: `studio/npcs` is `studio-rail-npcs`.
+ *
+ * @public
+ */
 export function studioRailTarget(segment: string): string {
   return `studio-rail-${segment.split("/").pop()}`;
 }

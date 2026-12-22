@@ -1,27 +1,17 @@
 {
   "Common": {
     "email": "Email",
-    "emailPlaceholder": "name@example.com",
     "password": "Password",
-    "showPassword": "Show password",
-    "hidePassword": "Hide password",
-    "sending": "Sending…",
     "loading": "Loading",
     "signIn": "Sign in"
   },
   "AuthErrors": {
-    "invalid_credentials": "Invalid credentials. Check your email and password and try again.",
-    "email_not_verified": "Verify your email address before signing in.",
-    "invalid_refresh": "Your session expired. Sign in again.",
-    "expired_token": "This link is no longer valid. Request a new one.",
-    "validation": "Some fields are invalid. Check them and try again.",
-    "rate_limited": "Too many attempts. Wait a few minutes and try again.",
-    "server": "Server error. Please try again shortly.",
-    "network": "Couldn't reach the server. Check your connection.",
-    "captcha_failed": "The security check didn't pass. Try again, and turn off extensions that block it.",
-    "unknown": "Something went wrong. Please try again."
+    "invalid_credentials": "Invalid credentials. Check your email and password and try again."
   },
   "DashboardSidebar": {
+    "support": "Support",
+    "supportAccount": "Account (support session)",
+    "supportBadgeTitle": "You are viewing this workspace in a support session",
     "nav": { "home": "Home", "members": "Members" },
     "sections": {
       "overview": "Overview",
@@ -55,8 +45,6 @@
     "accountSettings": "Account settings",
     "soundsOn": "Sounds on",
     "soundsOff": "Sounds off",
-    "soundsOnTitle": "Sounds on — click to turn them off",
-    "soundsOffTitle": "Turn on interface sounds",
     "signOut": "Sign out"
   },
   "LinkStatus": {
@@ -72,12 +60,8 @@
     "emptyTitle": "No servers with this status",
     "emptyDescription": "Change the filter to see the rest of your fleet.",
     "newServer": "New server",
-    "deactivateAria": "Deactivate {name}",
-    "activateAria": "Activate {name}",
     "deactivateTitle": "Deactivate server",
     "activateTitle": "Activate server",
-    "removeAria": "Remove {name}",
-    "removeTitle": "Remove server",
     "moreAria": "More actions for {name}",
     "moreTitle": "More actions",
     "removeAction": "Remove server…",
@@ -93,17 +77,16 @@
     "ownBody": "A Paper server you run yourself or rent. Add one plugin file, then run one command in game or in the console.",
     "ownAction": "Connect my server"
   },
-  "TenantSwitcher": { "label": "Active workspace", "placeholder": "Select a workspace" },
   "ComingSoon": {
     "badge": "Coming soon",
     "badgeSrOnly": "Feature not available yet",
     "features": {
-      "marketplace": { "label": "Marketplace", "blurb": "Buying and selling scenarios and content is coming soon." },
-      "social": { "label": "Social", "blurb": "Meeting other creators and sharing worlds is coming soon." },
-      "items": { "label": "Items", "blurb": "Create custom items with textures, models and a Minecraft base." },
-      "economy": { "label": "Economy", "blurb": "This world's currencies and prices are coming soon." },
-      "flow": { "label": "Flow", "blurb": "Wire the world's events, data and actions together on a typed canvas." },
-      "scenarios": { "label": "Scenarios", "blurb": "This server's scenarios are coming soon." }
+      "marketplace": { "label": "Marketplace" },
+      "social": { "label": "Social" },
+      "items": { "label": "Items" },
+      "economy": { "label": "Economy" },
+      "flow": { "label": "Flow" },
+      "scenarios": { "label": "Scenarios" }
     }
   },
   "UiCombobox": {
@@ -120,7 +103,6 @@
   "UiConfirmDialog": {
     "confirm": "Confirm",
     "cancel": "Cancel",
-    "pleaseWait": "Please wait…",
     "consequences": "What will be lost",
     "typeToConfirm": "Type <code>{text}</code> to confirm"
   },
@@ -162,26 +144,10 @@
     "done": "Done",
     "progress": "{current} of {total}"
   },
-  "RouteError": {
-    "title": "Something went wrong loading this page.",
-    "description": "Try again. If it keeps happening, reload the page.",
-    "retry": "Try again",
-    "reference": "Reference: {digest}",
-    "home": "Go to your workspace"
-  },
   "SectionError": {
     "description": "Something went wrong loading this editor.",
     "retry": "Reload this editor",
     "reloadPage": "Reload page"
-  },
-  "NotFound": {
-    "title": "This page doesn't exist.",
-    "description": "The address may be mistyped, or the page has moved.",
-    "home": "Go to your workspace"
-  },
-  "ApiError": {
-    "generic": "Something went wrong. Try again.",
-    "unreachable": "Can't reach the server. Check your connection and try again."
   },
   "PluginVersionPicker": { "label": "Minecraft version", "option": "Minecraft {version}" },
   "PluginLatest": {
@@ -230,10 +196,7 @@
     "variablesRenamed": "Story states renamed: {list}",
     "aliasesNotPublished": "Aliases not published, already in use: {list}",
     "alreadyInLibrary": "“{label}” is already in the library",
-    "exported": "“{label}” is in the library",
-    "installed": "“{label}” installed on {server}",
-    "removed": "“{label}” removed from the library",
-    "removeFailed": "Could not remove the chapter from the library"
+    "exported": "“{label}” is in the library"
   },
   "ServerOfflineGate": {
     "connectionLost": "Connection lost",
@@ -313,7 +276,6 @@
     "unsupportedHistory": "Update your browser to edit the Flow Book and Story states: this version can't protect your drafts during Back/Forward navigation.",
     "saving": "Saving…",
     "saveChanges": "Save changes",
-    "save": "Save",
     "saveFailed": "Couldn't save.",
     "reloadLatest": "Reload latest version",
     "fixInvalid": "Fix the invalid fields before saving.",
@@ -894,7 +856,6 @@
       "reload": "Reload",
       "reloadLatest": "Reload latest version",
       "conflict": "Conflict",
-      "discardLocal": "Discard local changes",
       "savePage": "Save page",
       "saveStructure": "Save structure"
     },
@@ -1827,7 +1788,6 @@
     "fixed": "Typed value",
     "fromEvent": "From the event ({key})"
   },
-  "AuthoringCatalogCard": { "enlarge": "Enlarge {name}" },
   "AuthoringChrome": {
     "back": "Back",
     "pickerClose": "Close",
@@ -1851,21 +1811,6 @@
       "dark_gray": "Dark gray",
       "black": "Black"
     }
-  },
-  "AuthoringEconomy": {
-    "addCurrency": "Add currency",
-    "loadError": "Could not load the currencies",
-    "primarySet": "Currency set as primary",
-    "primaryFailed": "Could not set the currency as primary",
-    "deleted": "Currency deleted",
-    "deleteFailed": "Could not delete the currency",
-    "deleteTitle": "Delete \"{name}\"?",
-    "deleteDescription": "If it is the primary currency and there are others, or a stall still uses it for prices, the engine refuses the deletion.",
-    "delete": "Delete"
-  },
-  "AuthoringEconomyScreen": {
-    "title": "Economy",
-    "description": "This server's currencies. Only one is primary, and it is the one stalls price in."
   },
   "BedrockCoverage": {
     "full": "Works the same for Bedrock players",
@@ -1992,7 +1937,6 @@
     "redeemed": "Redeemed",
     "loadError": "Could not load the items.",
     "tryAgain": "Try again",
-    "loading": "Loading items…",
     "noneFound": "No items found",
     "emptyTitle": "Your library starts here",
     "tryChanging": "Try changing your search or filters.",
@@ -3685,7 +3629,6 @@
     "chooseFromList": "Choose an inhabitant from the list.",
     "reset": "Reset this inhabitant",
     "deleteNamed": "Delete {name}",
-    "deleteTitle": "Delete this NPC from the project",
     "deleteConfirmTitle": "Delete this NPC from the project?",
     "deleteConfirm": "Delete NPC and page",
     "deleteDescription": "“{name}” leaves the project. Its page is deleted with it.",
@@ -3737,6 +3680,8 @@
     "tryAgain": "Try again",
     "noMatch": "No skins match these filters.",
     "emptyTitle": "Your skin catalog is empty.",
+    "emptyHint": "Add skins to your library from the store.",
+    "openStore": "Open the store",
     "pagination": "Skin catalog pagination",
     "previousPage": "Previous page",
     "page": "Page {number}",
@@ -3889,7 +3834,6 @@
     "playerLeft": "The player left the server. Actions are no longer available.",
     "inventory": "Inventory",
     "kick": "Kick",
-    "ban": "Ban",
     "mute": "Mute",
     "unmute": "Unmute",
     "gameMode": "Game mode",
@@ -4295,15 +4239,10 @@
     "offline": "Offline",
     "configureWorldLabel": "Configure the world of {name}",
     "configureWorldTooltip": "Configure the world",
-    "connectLabel": "Connect {name}",
     "connectTooltip": "Connect the server",
-    "editLabel": "Edit {name}",
     "editTooltip": "Edit server",
-    "deactivateLabel": "Deactivate {name}",
     "deactivateTooltip": "Deactivate server",
-    "activateLabel": "Activate {name}",
     "activateTooltip": "Activate server",
-    "removeLabel": "Remove {name}",
     "removeTooltip": "Remove server",
     "moreActionsLabel": "More actions for {name}"
   },
@@ -4345,7 +4284,6 @@
     "description": "Remove {name} from your fleet",
     "body": "The server disappears from here and can no longer connect. Its players, currencies, scenarios and market stalls stay archived but can no longer be reached. If you only want to take it offline for a while, use \"Deactivate server\".",
     "cancel": "Cancel",
-    "removing": "Removing...",
     "confirm": "Remove server",
     "descriptionIn": "Remove {name} from {tenant}",
     "thisTenant": "this workspace",
@@ -4362,10 +4300,7 @@
     "activateTitle": "Activate server",
     "deactivateDescription": "{name} stops connecting and can no longer be used until you activate it again.",
     "activateDescription": "{name} will be able to connect again.",
-    "deactivateBody": "Click \"Deactivate server\" to deactivate the server",
-    "activateBody": "Click \"Activate server\" to make the server active again",
     "cancel": "Cancel",
-    "updating": "Updating...",
     "deactivateDescriptionIn": "{name} in {tenant} stops connecting and can no longer be used until you activate it again.",
     "activateDescriptionIn": "{name} in {tenant} will be able to connect again.",
     "thisTenant": "this workspace"
@@ -4383,7 +4318,6 @@
     "noRolesHint": "Create your first server role to start defining access.",
     "noRoleSelectedHint": "Select a server role from the list to edit its permissions.",
     "newRole": "New role",
-    "loadingPresets": "Loading presets…",
     "unavailableTitle": "Permission management unavailable",
     "unavailableBody": "Enable Theatron Perms to configure server roles, tracks and sync.",
     "presetFailed": "Couldn't add the preset to the draft",
@@ -4661,8 +4595,7 @@
     "pages": "Player pages",
     "previous": "Previous page",
     "next": "Next page",
-    "page": "Page {page} of {pages}",
-    "loadingPlayer": "Loading player…"
+    "page": "Page {page} of {pages}"
   },
   "LivePlayerCard": {
     "open": "Open details for {name}",
@@ -4711,7 +4644,6 @@
     "removeValue": "Remove value: {label}",
     "hiddenRequired": "The extension requires settings it doesn't expose in this editor. Complete the draft before publishing.",
     "noSettings": "No settings required.",
-    "valueNotSet": "Value not set.",
     "close": "Close {label}",
     "open": "Open {label}",
     "item": "Item {index}",
@@ -4725,16 +4657,6 @@
     "applyFieldDefault": "Apply suggested settings for {label}",
     "notEditableEditor": "The saved configuration can't be edited with this editor. The data is kept.",
     "budget": "Close some groups to see more controls. All settings are kept."
-  },
-  "ViewerLightbox": { "close": "Close" },
-  "ViewerImage": {
-    "zoomOut": "Zoom out",
-    "zoomIn": "Zoom in",
-    "rotate": "Rotate",
-    "reset": "Reset",
-    "openOriginal": "Open original",
-    "description": "Enlarged preview — scroll to zoom, drag to pan.",
-    "noImage": "No image"
   },
   "WorkspaceLimits": {
     "pending": "Checking workspace limits…",

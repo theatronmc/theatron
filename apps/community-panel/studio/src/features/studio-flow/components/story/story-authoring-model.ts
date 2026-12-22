@@ -2,7 +2,6 @@ import type {
   StoryCondition,
   StoryScalar,
   StoryVariableBody as SharedStoryVariableBody,
-  StoryVariableEvolution as SharedStoryVariableEvolution,
   StoryValueScope as SharedStoryValueScope,
   StoryValueType as SharedStoryValueType,
 } from "@apeyron-engineering/shared-types";
@@ -10,7 +9,7 @@ import type {
 export type StoryValueType = SharedStoryValueType;
 export type StoryValueScope = SharedStoryValueScope;
 export type StoryComparisonOperator = "eq" | "neq" | "gt" | "gte" | "lt" | "lte";
-export type StoryVariableEvolution = SharedStoryVariableEvolution;
+
 export type StoryVariableBody = SharedStoryVariableBody;
 
 export interface StoryAuthoringResource {
@@ -30,22 +29,6 @@ export interface StoryResourceCreationRequest {
   allowedTypes: readonly StoryValueType[];
   allowedScopes: readonly StoryValueScope[];
   useResource: (resource: StoryAuthoringResource) => void;
-}
-
-export interface StoryResourceFilter {
-  type?: StoryValueType;
-  scopes: readonly StoryValueScope[];
-  allowExternal: boolean;
-  search: string;
-}
-
-export function storyResourceMatches(resource: StoryAuthoringResource, filter: StoryResourceFilter): boolean {
-  return (
-    (!filter.type || resource.type === filter.type) &&
-    filter.scopes.includes(resource.scope) &&
-    (filter.allowExternal || resource.kind !== "external") &&
-    resource.label.toLowerCase().includes(filter.search.trim().toLowerCase())
-  );
 }
 
 export function recentStoryResources(resources: StoryAuthoringResource[], limit = 5): StoryAuthoringResource[] {
@@ -154,4 +137,22 @@ export function namedResourceIdentity(
 ) {
   const publicAlias = nextPublicAlias(name, existingAliases);
   return { key: `${namespace}:${slug(name, "-").slice(0, 80)}`, publicAlias };
+}
+
+/** @public */
+interface StoryResourceFilter {
+  type?: StoryValueType;
+  scopes: readonly StoryValueScope[];
+  allowExternal: boolean;
+  search: string;
+}
+
+/** @public */
+export function storyResourceMatches(resource: StoryAuthoringResource, filter: StoryResourceFilter): boolean {
+  return (
+    (!filter.type || resource.type === filter.type) &&
+    filter.scopes.includes(resource.scope) &&
+    (filter.allowExternal || resource.kind !== "external") &&
+    resource.label.toLowerCase().includes(filter.search.trim().toLowerCase())
+  );
 }

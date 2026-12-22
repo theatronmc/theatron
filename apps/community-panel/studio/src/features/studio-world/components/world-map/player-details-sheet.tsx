@@ -466,7 +466,7 @@ function LabeledSlot({
 function GreyGrid({ children }: { children: React.ReactNode }) {
   return (
     <div
-      className="grid w-fit grid-cols-[repeat(9,max-content)] gap-1.5 rounded-xs bg-[#c6c6c6] p-2"
+      className="grid w-fit grid-cols-[repeat(9,max-content)] gap-1.5 rounded-xs bg-(--minecraft-ui-panel) p-2"
       style={{ overflowX: "auto", maxWidth: "100%" }}
     >
       {children}
@@ -508,7 +508,7 @@ function ItemSlot({ item, held, byKey }: { item: InventoryItem | null; held?: bo
   const displayKey = item?.customKey ?? item?.key ?? "";
   return (
     <div
-      className="relative flex size-12 items-center justify-center border-2 border-black/40 bg-[#8b8b8b]"
+      className="relative flex size-12 items-center justify-center border-2 border-black/40 bg-(--minecraft-ui-slot)"
       style={held ? { boxShadow: "0 0 0 2px var(--primary)" } : undefined}
       title={item ? itemTitle(item, t, custom?.label) : undefined}
     >

@@ -8,13 +8,13 @@
     "packages/*"
   ],
   "devDependencies": {
-    "@eslint/js": "^9.39.4",
+    "@aws-sdk/client-s3": "^3.1046.0",
     "@next/eslint-plugin-next": "15.5.22",
     "@tanstack/eslint-plugin-query": "^5.108.9",
     "@types/bun": "^1.3.14",
+    "@types/js-yaml": "^4.0.9",
     "@types/node": "^22.19.19",
     "ajv": "6.15.0",
-    "concurrently": "^9.2.1",
     "eslint": "^9.39.4",
     "eslint-import-resolver-typescript": "^4.4.6",
     "eslint-plugin-boundaries": "^6.0.2",
@@ -22,17 +22,16 @@
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-sonarjs": "^4.2.3",
+    "espree": "^10.4.0",
     "fflate": "^0.8.3",
     "globals": "^16.0.0",
+    "js-yaml": "^4.1.0",
+    "knip": "^6.57.0",
     "playwright": "1.62.1",
     "prettier": "^3.8.3",
     "typeorm": "^0.3.29",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.59.3"
-  },
-  "dependencies": {
-    "sharp": "^0.34.5",
-    "skinview3d": "^3.4.2"
   },
   "license": "AGPL-3.0-only",
   "scripts": {
@@ -50,9 +49,17 @@
     "format:check": "prettier --check .",
     "lint": "eslint . --max-warnings 0",
     "test:scripts": "bun test scripts eslint",
+    "test:packages": "bun test packages",
+    "check": "bun run --silent check:tokens && bun run --silent check:tests && bun run --silent check:messages",
+    "check:tokens": "bun --no-env-file scripts/checks/design-tokens.ts --src apps/community-panel/studio/src --src packages/shared-components/src --allowlist scripts/checks/design-token-colors.json --contrast scripts/checks/design-token-contrast.json",
+    "check:tests": "bun --no-env-file scripts/checks/test-wiring.ts --steps scripts/gate-steps.ts --ignore node_modules --ignore fixtures --ignore apps/plugin",
+    "check:messages": "bun --no-env-file scripts/checks/message-parity.ts --pair apps/community-panel/studio/src/en.json:apps/community-panel/studio/src/it.json --pair apps/community-panel/studio/src/features/store/messages/en.json:apps/community-panel/studio/src/features/store/messages/it.json --src apps/community-panel/studio/src --src packages/shared-components/src --dynamic scripts/checks/message-dynamic-keys.json --external DesktopLogin",
     "typecheck": "tsc --noEmit -p apps/engine/tsconfig.json --lib esnext,dom,dom.iterable",
+    "knip": "knip",
+    "gate": "bun --no-env-file scripts/gate.ts",
     "build:engine": "cd apps/engine && bun build src/community/main.ts src/community/setup.ts src/community/trust-setup.ts src/community/resource-pack-worker.ts --target=bun --define process.env.NODE_ENV=process.env.NODE_ENV --packages external --outdir=dist/community && bun build ../../packages/gesture-compiler/src/worker-cli.ts --target=node --external sharp --outfile=dist/gesture-worker.mjs",
     "build:studio": "cd apps/community-panel/studio && NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:3000} next build",
-    "build": "bun run typecheck && bun run build:engine && bun run build:studio"
+    "build": "bun run typecheck && bun run build:engine && bun run build:studio",
+    "prepare": "[ -z \"$CI\" ] && [ -e .git ] && git config core.hooksPath .githooks || true"
   }
 }

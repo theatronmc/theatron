@@ -1,0 +1,149 @@
+{
+  "tokens": "packages/shared-components/src/styles.css",
+  "pairs": [
+    {
+      "fg": "foreground",
+      "bg": "background",
+      "floor": 7,
+      "why": "primary text"
+    },
+    {
+      "fg": "foreground",
+      "bg": "surface",
+      "floor": 7,
+      "why": "primary text"
+    },
+    {
+      "fg": "foreground",
+      "bg": "surface-raised",
+      "floor": 7,
+      "why": "primary text"
+    },
+    {
+      "fg": "foreground",
+      "bg": "overlay",
+      "floor": 7,
+      "why": "primary text"
+    },
+    {
+      "fg": "muted-foreground",
+      "bg": "background",
+      "floor": 4.5,
+      "why": "low-priority text"
+    },
+    {
+      "fg": "muted-foreground",
+      "bg": "surface",
+      "floor": 4.5,
+      "why": "low-priority text"
+    },
+    {
+      "fg": "muted-foreground",
+      "bg": "surface-raised",
+      "floor": 4.5,
+      "why": "low-priority text"
+    },
+    {
+      "fg": "muted-foreground",
+      "bg": "overlay",
+      "floor": 4.5,
+      "why": "low-priority text"
+    },
+    {
+      "fg": "primary-foreground",
+      "bg": "primary",
+      "floor": 4.5,
+      "why": "the label on a primary button"
+    },
+    {
+      "fg": "destructive-foreground",
+      "bg": "destructive",
+      "floor": 4.5,
+      "why": "the label on a destructive button"
+    },
+    {
+      "fg": "destructive-text",
+      "bg": "background",
+      "floor": 4.5,
+      "why": "red error text"
+    },
+    {
+      "fg": "destructive-text",
+      "bg": "surface",
+      "floor": 4.5,
+      "why": "red error text"
+    },
+    {
+      "fg": "destructive-text",
+      "bg": "surface-raised",
+      "floor": 4.5,
+      "why": "red error text"
+    },
+    {
+      "fg": "destructive-text",
+      "bg": "overlay",
+      "floor": 4.5,
+      "why": "red error text"
+    },
+    {
+      "fg": "destructive",
+      "bg": "surface",
+      "floor": 3,
+      "why": "a destructive control's own edge"
+    },
+    {
+      "fg": "primary",
+      "bg": "background",
+      "floor": 3,
+      "why": "the accent as an indicator"
+    },
+    {
+      "fg": "primary",
+      "bg": "surface",
+      "floor": 3,
+      "why": "the accent on a card"
+    },
+    {
+      "fg": "border-strong",
+      "bg": "surface",
+      "floor": 3,
+      "why": "a control whose border is its only boundary"
+    },
+    {
+      "fg": "border-strong",
+      "bg": "surface-raised",
+      "floor": 3,
+      "why": "a field's border on its own fill"
+    },
+    {
+      "fg": "status-online",
+      "bg": "surface",
+      "floor": 4.5,
+      "why": "the online status label"
+    },
+    {
+      "fg": "status-offline",
+      "bg": "surface",
+      "floor": 4.5,
+      "why": "the offline status label"
+    },
+    {
+      "fg": "status-pending",
+      "bg": "surface",
+      "floor": 4.5,
+      "why": "the pending status label"
+    },
+    {
+      "fg": "status-warning",
+      "bg": "surface",
+      "floor": 4.5,
+      "why": "a warning line"
+    },
+    {
+      "fg": "status-warning",
+      "bg": "overlay",
+      "floor": 4.5,
+      "why": "a warning line inside a popover"
+    }
+  ]
+}

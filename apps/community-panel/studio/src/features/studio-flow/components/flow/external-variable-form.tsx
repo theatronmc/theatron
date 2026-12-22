@@ -37,11 +37,6 @@ export function externalVariableFieldErrors(
   return errors;
 }
 
-export function validateExternalVariable(label: string, body: ExternalValueBody, t: FlowVariablesT): string | null {
-  const errors = externalVariableFieldErrors(label, body, t);
-  return errors.name ?? errors.placeholder ?? errors.type ?? errors.scope ?? null;
-}
-
 export function ExternalVariableForm({
   label,
   body,

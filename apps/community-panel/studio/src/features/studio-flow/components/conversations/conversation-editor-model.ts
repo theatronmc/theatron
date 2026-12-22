@@ -112,10 +112,6 @@ export function insertReplyForMessage(
   return linked(conversation, messageId, newTextNode("reply"), allEdgeIndex === -1 ? undefined : allEdgeIndex);
 }
 
-export function addMessageForReply(conversation: ConversationDefinition, replyId: string): ConversationDefinition {
-  return addMessageForNode(conversation, replyId);
-}
-
 export function addMessageForNode(
   conversation: ConversationDefinition,
   sourceId: string,
@@ -308,4 +304,9 @@ export function conversationConditionName(
   } catch {
     return fallback;
   }
+}
+
+/** @public */
+export function addMessageForReply(conversation: ConversationDefinition, replyId: string): ConversationDefinition {
+  return addMessageForNode(conversation, replyId);
 }

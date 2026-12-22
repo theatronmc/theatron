@@ -227,23 +227,6 @@ function regionModulePresentations(t: RegionModulesT): Partial<Record<ModuleType
   };
 }
 
-export function visibleRegionFlowModules(descriptors: ModuleDescriptor[], t: RegionModulesT): ModuleDescriptor[] {
-  const presentations = regionModulePresentations(t);
-  return descriptors.filter((descriptor) => {
-    if (
-      descriptor.ownerKind !== "region" ||
-      descriptor.behaviorKind !== "persistent" ||
-      descriptor.authoringAvailability !== "available"
-    )
-      return false;
-    const presentation = presentations[descriptor.type] ?? {};
-    const fields = modelSchema(descriptor.jsonSchema, presentation).filter(
-      (fieldModel) => !presentation.hiddenKeys?.includes(fieldModel.key),
-    );
-    return inspectPresentation(fields).length === 0;
-  });
-}
-
 export function presentationForRegionModule(type: ModuleType, t: RegionModulesT): RegionModulePresentation {
   return regionModulePresentations(t)[type] ?? {};
 }
@@ -438,4 +421,22 @@ export function summarizeRegionModule(
     default:
       return [{ icon: "gauge", text: t("facts.persistentSetting") }];
   }
+}
+
+/** @public */
+export function visibleRegionFlowModules(descriptors: ModuleDescriptor[], t: RegionModulesT): ModuleDescriptor[] {
+  const presentations = regionModulePresentations(t);
+  return descriptors.filter((descriptor) => {
+    if (
+      descriptor.ownerKind !== "region" ||
+      descriptor.behaviorKind !== "persistent" ||
+      descriptor.authoringAvailability !== "available"
+    )
+      return false;
+    const presentation = presentations[descriptor.type] ?? {};
+    const fields = modelSchema(descriptor.jsonSchema, presentation).filter(
+      (fieldModel) => !presentation.hiddenKeys?.includes(fieldModel.key),
+    );
+    return inspectPresentation(fields).length === 0;
+  });
 }

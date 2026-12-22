@@ -184,6 +184,38 @@ Studio embeds this link at build time on the login and account pages.
 The local default points to the upstream repository. Check the link from
 a signed-out browser before sharing the installation.
 
+## Checks before you commit
+
+`bun install` turns on a pre-commit hook (it sets `core.hooksPath` to `.githooks`). If you
+installed with `--ignore-scripts`, run `git config core.hooksPath .githooks` once. On the files
+you stage, the hook runs these in order and stops at the first failure:
+
+1. an env guard that refuses any staged `.env` file except `.env.example`;
+2. gitleaks on the staged changes;
+3. Prettier;
+4. ESLint with no warnings allowed;
+5. the fast repository checks;
+6. the database-free unit tests next to the staged files.
+
+A typical commit takes a few seconds. Every message says how to fix the problem. Skip the hook
+only when you must, with `git commit --no-verify`; CI runs the same checks.
+
+The hook needs [gitleaks](https://github.com/gitleaks/gitleaks#installing) on your path. Install it
+with `brew install gitleaks` on macOS, or download a release for Linux. Secrets that are false
+positives go in `.gitleaks.toml` with a reason, never a real credential.
+
+Before you open a pull request, run the whole set locally.
+
+```sh
+COMMUNITY_TEST_SERVER=postgres://postgres:postgres@127.0.0.1:5432/postgres bun run gate
+```
+
+`bun run gate` runs the format check, lint, typecheck, `knip` (unused files, exports and
+dependencies), the script tests, the Studio unit tests, the engine tests and the Studio build, in
+that order. It stops at the first failure and prints how long each step took. The engine tests
+need a PostgreSQL server: set `COMMUNITY_TEST_SERVER` to a loopback URL whose user can create a
+temporary database. The gate refuses to run without it.
+
 ## Before opening a pull request
 
 Submit only work you can share under the [project license](LICENSE).

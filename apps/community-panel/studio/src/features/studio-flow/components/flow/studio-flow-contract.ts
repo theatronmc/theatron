@@ -26,13 +26,6 @@ export const COOLDOWN_UNIT_SECONDS: Record<CooldownUnit, number> = {
   days: 24 * 60 * 60,
 };
 
-export function rewardCooldownSeconds(value: number, unit: CooldownUnit): number {
-  return Math.max(
-    1,
-    Math.min(STUDIO_FLOW_LIMITS.rewardCooldownSeconds, Math.round(value * COOLDOWN_UNIT_SECONDS[unit])),
-  );
-}
-
 export function rewardCooldownParts(seconds: number): { value: number; unit: CooldownUnit } {
   const bounded = Math.max(1, Math.min(STUDIO_FLOW_LIMITS.rewardCooldownSeconds, Math.round(seconds)));
   for (const unit of ["days", "hours", "minutes"] as const) {
@@ -101,4 +94,12 @@ export function studioDefaultConfig(spec: Pick<FlowNodeSpec, "type" | "supported
   if (spec.supportedOperations && spec.supportedOperations.length > 0)
     return { operation: spec.supportedOperations[0] };
   return {};
+}
+
+/** @public */
+export function rewardCooldownSeconds(value: number, unit: CooldownUnit): number {
+  return Math.max(
+    1,
+    Math.min(STUDIO_FLOW_LIMITS.rewardCooldownSeconds, Math.round(value * COOLDOWN_UNIT_SECONDS[unit])),
+  );
 }

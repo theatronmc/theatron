@@ -50,6 +50,8 @@ export function shouldRequestRemoteComboboxSearch(search: string, minSearchLengt
 }
 
 export const COMBOBOX_POPOVER_PROPS = { modal: true } as const;
+
+/** @public */
 export const MULTI_COMBOBOX_POPOVER_PROPS = COMBOBOX_POPOVER_PROPS;
 export const COMBOBOX_TRIGGER_CLASS =
   "bg-surface-raised data-[placeholder]:text-muted-foreground [&_svg:not([class*='text-'])]:text-muted-foreground focus-visible:ring-ring/50 aria-invalid:shadow-[inset_0_0_0_2px_var(--destructive)] aria-invalid:ring-destructive/50 flex h-control-md w-full min-w-0 items-center justify-between gap-2 rounded-full border-0 px-4 py-2 text-sm whitespace-nowrap transition-[color,box-shadow] outline-none focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50";
@@ -399,7 +401,7 @@ export function MultiCombobox({
 
   return (
     <Popover
-      {...MULTI_COMBOBOX_POPOVER_PROPS}
+      {...COMBOBOX_POPOVER_PROPS}
       open={open}
       onOpenChange={(next) => {
         setOpen(next);

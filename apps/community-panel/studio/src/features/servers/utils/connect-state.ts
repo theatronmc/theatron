@@ -38,10 +38,6 @@ export function formatClock(seconds: number): string {
   return `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
 }
 
-export function formatCountdown(command: LinkCommand, now: number): string {
-  return formatClock(secondsLeft(command, now));
-}
-
 export type LiveCheck =
   | { state: "listening" | "answered" | "nothing" | "online" }
   | { state: "expired"; reason: "expired" | "revoked" | "used" };
@@ -59,4 +55,9 @@ export function liveCheck(link: ServerLinkDetail | undefined, command: LinkComma
   }
   if (expiresAt <= now) return { state: "expired", reason: "expired" };
   return { state: now - issuedAt >= NOTHING_AFTER_MS ? "nothing" : "listening" };
+}
+
+/** @public */
+export function formatCountdown(command: LinkCommand, now: number): string {
+  return formatClock(secondsLeft(command, now));
 }

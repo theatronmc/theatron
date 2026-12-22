@@ -1,4 +1,4 @@
-import { IsBooleanString, IsInt, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
+import { IsInt, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
 
 /**
  * Paging + search for every CORE listing. Same reasoning as the tenancy `PageQueryDto`:
@@ -24,13 +24,6 @@ export class ListQueryDto {
   @IsString()
   @MaxLength(80)
   search?: string;
-}
-
-/** Item listings additionally choose whether the legacy catalog rows are included. */
-export class ItemListQueryDto extends ListQueryDto {
-  @IsOptional()
-  @IsBooleanString()
-  includeLegacy?: string;
 }
 
 /** The envelope every listing answers with. */

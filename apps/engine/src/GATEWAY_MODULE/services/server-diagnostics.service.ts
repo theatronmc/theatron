@@ -31,9 +31,11 @@ export interface DiagnosticsLogLimits {
 
 /** Hard ceiling on any Server Log Snapshot the engine asks for; the link parser drops larger replies. */
 export const DIAGNOSTICS_LOG_MAX_LIMITS: DiagnosticsLogLimits = { maxLines: 500, maxBytes: 262_144 };
-/** What the support page asks for (Sprint 173.1). */
-export const DIAGNOSTICS_SUPPORT_LOG_LIMITS: DiagnosticsLogLimits = DIAGNOSTICS_LOG_MAX_LIMITS;
-/** What an AI tool asks for: shorter, so a model's context stays focused (Sprint 173.2). */
+/**
+ * What an AI tool asks for: shorter, so a model's context stays focused (Sprint 173.2).
+ *
+ * @public
+ */
 export const DIAGNOSTICS_ASSISTANT_LOG_LIMITS: DiagnosticsLogLimits = { maxLines: 200, maxBytes: 65_536 };
 
 export const DIAGNOSTICS_PATH_MAX_LENGTH = 512;

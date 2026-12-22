@@ -1,7 +1,6 @@
 "use client";
 
 export {
-  conversationAuthoringQueryOptions,
   useConversationAuthoringProjection,
   useConversationAuthoringContext,
 } from "@/features/studio-flow/api/conversation-authoring";

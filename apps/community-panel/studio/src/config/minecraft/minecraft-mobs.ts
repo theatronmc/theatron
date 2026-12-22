@@ -110,5 +110,3 @@ export function minecraftMobName(key: string): string {
 }
 
 // Resolve these selectors on the server so they include mobs from newer versions.
-export const ANY_HOSTILE = "any-hostile";
-export const PLAYERS = "player";

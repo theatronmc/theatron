@@ -47,7 +47,7 @@ export function useAuthoringAssetContents(
   });
 }
 
-export interface UploadedAsset {
+interface UploadedAsset {
   url: string;
   key: string;
   sha256: string;
@@ -55,6 +55,7 @@ export interface UploadedAsset {
   size: number;
 }
 
+/** @public */
 export const uploadAsset = (api: Api, file: Blob | File) => {
   const body = new FormData();
   // The filename is ignored by the engine (the extension is derived from the sniffed
@@ -63,7 +64,11 @@ export const uploadAsset = (api: Api, file: Blob | File) => {
   return api.post<UploadedAsset>("/api/tenants/uploads", body);
 };
 
-/** The browser sets the multipart boundary for the FormData body. */
+/**
+ * The browser sets the multipart boundary for the FormData body.
+ *
+ * @public
+ */
 export function useUploadAsset(config?: MutationConfig<typeof uploadAsset>) {
   const api = useApi();
   return useMutation({

@@ -43,7 +43,7 @@ export function NpcInventoryGrid({
         <button
           type="button"
           title={selected?.label ?? entry?.key ?? t("slot", { number: slot + 1 })}
-          className="relative flex size-9 items-center justify-center border-2 border-black/40 bg-[#8b8b8b] transition-[filter] duration-[var(--duration-quick)] hover:brightness-110"
+          className="relative flex size-9 items-center justify-center border-2 border-black/40 bg-(--minecraft-ui-slot) transition-[filter] duration-[var(--duration-quick)] hover:brightness-110"
         >
           {entry ? (
             <>
@@ -68,12 +68,12 @@ export function NpcInventoryGrid({
 
   return (
     <div className="space-y-2">
-      <div className="grid w-fit grid-cols-9 gap-1.5 rounded-xs bg-[#c6c6c6] p-2">
+      <div className="grid w-fit grid-cols-9 gap-1.5 rounded-xs bg-(--minecraft-ui-panel) p-2">
         {backpack.map((slot) => (
           <Slot key={slot} slot={slot} />
         ))}
       </div>
-      <div className="grid w-fit grid-cols-9 gap-1.5 rounded-xs bg-[#c6c6c6] p-2">
+      <div className="grid w-fit grid-cols-9 gap-1.5 rounded-xs bg-(--minecraft-ui-panel) p-2">
         {hotbar.map((slot) => (
           <Slot key={slot} slot={slot} />
         ))}

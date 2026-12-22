@@ -1,4 +1,4 @@
-export { StoreScreen, type StoreScreenProps } from "./components/store-screen";
+export { StoreScreen } from "./components/store-screen";
 export { useStoreNavItem } from "./hooks/use-store-nav-item";
 export { StoreConnection } from "./components/store-connection";
 export { StoreBuy, useStoreHolding } from "./components/store-buy";

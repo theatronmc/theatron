@@ -16,6 +16,7 @@ export function setMemberIds(set: BedrockSetMemberIds): string[] {
   );
 }
 
+/** @public */
 export function sameSetMembers(a: BedrockSetMemberIds, b: BedrockSetMemberIds): boolean {
   return (
     a.geyserArtifactId === b.geyserArtifactId &&

@@ -5,10 +5,6 @@ import {
 } from "@apeyron-engineering/shared-types";
 import { MINECRAFT_ITEM_KEYS } from "@/config/minecraft/minecraft-items";
 
-export const QUEST_REWARD_MINECRAFT_ITEMS = MINECRAFT_ITEM_KEYS.map((key) => `minecraft:${key}`).filter((key) =>
-  VANILLA_FLOW_ITEM_KEYS_SET.has(key),
-);
-
 export type QuestRewardIssue = "missing-item" | "invalid-item" | "amount";
 
 export { questRewardAmountRange } from "@apeyron-engineering/shared-types";
@@ -31,3 +27,8 @@ export function questRewardAmountValid(reward: QuestReward): boolean {
 export function questRewardReady(reward: QuestReward): boolean {
   return questRewardValidationIssues(reward).length === 0;
 }
+
+/** @public */
+export const QUEST_REWARD_MINECRAFT_ITEMS = MINECRAFT_ITEM_KEYS.map((key) => `minecraft:${key}`).filter((key) =>
+  VANILLA_FLOW_ITEM_KEYS_SET.has(key),
+);

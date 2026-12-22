@@ -109,10 +109,6 @@ export function validatePolygon(input: PolygonVertex[]): PolygonValidation {
   return { ok: true };
 }
 
-export function isPointInPolygon(point: PolygonVertex, vertices: PolygonVertex[]): boolean {
-  return isPointInRegionPolygon(point, vertices);
-}
-
 export function isPolygonContained(parent: PolygonVertex[], child: PolygonVertex[]): boolean {
   return isRegionPolygonContained(parent, child);
 }
@@ -170,4 +166,9 @@ function onSegment(a: PolygonVertex, b: PolygonVertex, point: PolygonVertex): bo
 
 function sameVertex(a: PolygonVertex, b: PolygonVertex): boolean {
   return a.x === b.x && a.z === b.z;
+}
+
+/** @public */
+export function isPointInPolygon(point: PolygonVertex, vertices: PolygonVertex[]): boolean {
+  return isPointInRegionPolygon(point, vertices);
 }

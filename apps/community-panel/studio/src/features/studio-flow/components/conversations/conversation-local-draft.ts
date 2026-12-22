@@ -4,14 +4,6 @@ function key(serverId: string, conversationId: string): string {
   return `theatron:conversation-draft:${serverId}:${conversationId}`;
 }
 
-export function rememberConversationDraft(serverId: string, conversation: ConversationDefinition): void {
-  try {
-    sessionStorage.setItem(key(serverId, conversation.id), JSON.stringify(conversation));
-  } catch {
-    // The editor keeps its draft in memory if cross-route storage fails.
-  }
-}
-
 export function readConversationDraft(serverId: string, conversationId: string): ConversationDefinition | null {
   try {
     const raw = sessionStorage.getItem(key(serverId, conversationId));
@@ -38,5 +30,14 @@ export function forgetConversationDraft(serverId: string, conversationId: string
     sessionStorage.removeItem(key(serverId, conversationId));
   } catch {
     // A failed cleanup does not invalidate the saved dialogue.
+  }
+}
+
+/** @public */
+export function rememberConversationDraft(serverId: string, conversation: ConversationDefinition): void {
+  try {
+    sessionStorage.setItem(key(serverId, conversation.id), JSON.stringify(conversation));
+  } catch {
+    // The editor keeps its draft in memory if cross-route storage fails.
   }
 }

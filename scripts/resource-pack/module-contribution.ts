@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { readFile, readdir, writeFile } from "node:fs/promises";
+import { readFile, readdir } from "node:fs/promises";
 import { join, relative, resolve, sep } from "node:path";
 import { strToU8, zipSync } from "fflate";
 import { RESOURCE_PACK_EXACT_TARGETS } from "../../packages/shared-types/src/resource-pack-contract.ts";
@@ -51,12 +51,6 @@ export async function buildModuleContribution(
     }),
   );
   return { bytes, sha256: digest(bytes), sizeBytes: bytes.length, manifest };
-}
-
-export async function writeModuleContribution(owner: string, sourceDirectory: string, outputPath: string) {
-  const built = await buildModuleContribution(owner, sourceDirectory);
-  await writeFile(outputPath, built.bytes, { flag: "wx" });
-  return built;
 }
 
 async function walk(directory: string): Promise<string[]> {

@@ -1,6 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
 import {
-  DIAGNOSTICS_MODULE_ID,
   SERVER_GAME_MODES,
   type DiagnosticsChange,
   type DiagnosticsChangeOp,
@@ -32,8 +31,6 @@ import type { Intent } from "../database/entities/intent.entity.ts";
  * `gatewayFrame(intent.type, payload)` with no per-type knowledge.
  */
 export const MODERATION_INTENT_TYPES = ["player.kick", "player.ban", "player.mute", "player.gamemode"] as const;
-
-export type ModerationIntentType = (typeof MODERATION_INTENT_TYPES)[number];
 
 /**
  * Control intents = moderation plus `player.teleport` (map-driven, sprint 18). Teleport is not
@@ -363,20 +360,6 @@ export const SERVER_FILE_INTENT_TYPES = [
 export type ServerFileIntentType = (typeof SERVER_FILE_INTENT_TYPES)[number];
 
 export type IntentType = ControlIntentType | ServerFileIntentType;
-
-export interface ServerFileIntentTypeDef {
-  op: DiagnosticsChangeOp;
-  target: "server";
-  requiredModule: typeof DIAGNOSTICS_MODULE_ID;
-}
-
-export const SERVER_FILE_INTENT_CATALOG: Record<ServerFileIntentType, ServerFileIntentTypeDef> = {
-  "server.file.edit": { op: "edit", target: "server", requiredModule: DIAGNOSTICS_MODULE_ID },
-  "server.file.create": { op: "create", target: "server", requiredModule: DIAGNOSTICS_MODULE_ID },
-  "server.file.delete": { op: "delete", target: "server", requiredModule: DIAGNOSTICS_MODULE_ID },
-  "server.file.move": { op: "move", target: "server", requiredModule: DIAGNOSTICS_MODULE_ID },
-  "server.file.restore": { op: "restore", target: "server", requiredModule: DIAGNOSTICS_MODULE_ID },
-};
 
 export function serverFileIntentType(op: DiagnosticsChangeOp): ServerFileIntentType {
   return `server.file.${op}`;

@@ -1,9 +1,4 @@
-import {
-  ITEM_EVENT_ROOTS,
-  ITEM_PLACED_ROOTS,
-  type ContentDefinitionDocument,
-  type ContentRecipe,
-} from "@apeyron-engineering/shared-types";
+import { type ContentDefinitionDocument, type ContentRecipe } from "@apeyron-engineering/shared-types";
 
 /** Canonical JSON: sorted keys, no whitespace, `undefined` members omitted — so two bodies compare by bytes. */
 export function canonicalDocumentJson(value: unknown): string {
@@ -36,30 +31,6 @@ export function rewriteItemKey<T>(value: T, from: string, to: string): T {
     ) as T;
   }
   return value;
-}
-
-const OWNED_ENTRIES = new Set<string>([...ITEM_EVENT_ROOTS, ...ITEM_PLACED_ROOTS, "theatron:item.use"]);
-
-/**
- * The Item events and admissions of a Platform Item's bindings that do not name the Item itself
- * (`theatron:<slug>`, the key `rewriteItemKey` re-aims at a copy's own). Such a binding could never
- * run on a copy: the workspace publication would refuse it, so the Platform Item refuses it first.
- */
-export function foreignItemBindingNodes(
-  document: Pick<ContentDefinitionDocument, "interactions">,
-  ownKey: string,
-): Array<{ path: string; key: string }> {
-  const found: Array<{ path: string; key: string }> = [];
-  (document.interactions ?? []).forEach((binding, index) => {
-    (binding.program?.nodes ?? []).forEach((node, nodeIndex) => {
-      if (!OWNED_ENTRIES.has(node.entryId)) return;
-      const item = (node.configuration as { item?: { kind?: unknown; key?: unknown } } | undefined)?.item;
-      const key = typeof item?.key === "string" ? item.key : "";
-      if (item?.kind !== "theatron:item" || key !== ownKey)
-        found.push({ path: `interactions.${index}.program.nodes.${nodeIndex}`, key });
-    });
-  });
-  return found;
 }
 
 /** A copy keeps a recipe only when every ingredient is vanilla: a material or a tag. */
@@ -146,35 +117,6 @@ export function keepWorkspaceEdits(
     merged = withValueAt(merged, path, mine);
   }
   return merged;
-}
-
-/**
- * The tenant editor's binding order (Sprint 182's `customItemDocument`): base textures by slot, the
- * base model, then each variant's model followed by its textures by slot; anything else after. A
- * version frozen in this order round-trips the copy's first PATCH byte for byte.
- */
-export function canonicalAssetOrder<
-  T extends {
-    assets: Array<{ id: string; kind: string; slot?: string; forModel?: string }>;
-    presentation: { variants?: Array<{ model: string }> };
-  },
->(body: T): T {
-  const layer = (slot?: string) => Number((slot ?? "layer0").replace(/^layer/, "")) || 0;
-  const variantModels = (body.presentation.variants ?? []).map((variant) => variant.model);
-  const isBaseTexture = (asset: T["assets"][number]) => asset.kind === "texture" && asset.forModel === undefined;
-  const isBaseModel = (asset: T["assets"][number]) => asset.kind === "model" && !variantModels.includes(asset.id);
-  const ordered = [
-    ...body.assets.filter(isBaseTexture).sort((a, b) => layer(a.slot) - layer(b.slot)),
-    ...body.assets.filter(isBaseModel),
-    ...variantModels.flatMap((model) => [
-      ...body.assets.filter((asset) => asset.kind === "model" && asset.id === model),
-      ...body.assets
-        .filter((asset) => asset.kind === "texture" && asset.forModel === model)
-        .sort((a, b) => layer(a.slot) - layer(b.slot)),
-    ]),
-  ];
-  const seen = new Set(ordered.map((asset) => asset.id));
-  return { ...body, assets: [...ordered, ...body.assets.filter((asset) => !seen.has(asset.id))] };
 }
 
 /** An absent list and an empty one say the same thing; the tenant editor omits what the converter may write as `[]`. */

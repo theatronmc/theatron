@@ -20,6 +20,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { cn } from "@/components/ui/utils";
+import { MINECRAFT_COLOR_HEX } from "@/lib/minecraft-colors";
 import { PermissionPriorityField } from "./permission-number-field";
 import {
   PermissionDecorationToolbar,
@@ -187,7 +188,7 @@ export function PermissionMetaValuePanel({
     setValue({
       text: style?.text ?? item.value,
       priority: String(item.priority),
-      paint: style?.paint ?? { kind: "solid", color: "#FFFFFF" },
+      paint: style?.paint ?? { kind: "solid", color: MINECRAFT_COLOR_HEX.white },
       decorations: style?.decorations,
     });
     setOpen(true);
@@ -212,7 +213,7 @@ export function PermissionMetaValuePanel({
 }
 
 function emptyValue(): PermissionMetaValueFormValue {
-  return { text: "", priority: "0", paint: { kind: "solid", color: "#FFFFFF" } };
+  return { text: "", priority: "0", paint: { kind: "solid", color: MINECRAFT_COLOR_HEX.white } };
 }
 
 /** Why the text cannot be saved, as a code the form translates; `null` when it can. */

@@ -7,6 +7,8 @@ import type { DataSource, EntityManager } from "typeorm";
  * different sessions and never release. Reserve distinct key ranges for each feature.
  * Meant for fleet-wide jobs (one per replica); per-tenant request work uses lease rows instead,
  * which hold no connection.
+ *
+ * @public
  */
 export async function withTryAdvisoryLock<T>(
   dataSource: DataSource,
@@ -37,21 +39,6 @@ export async function withTryAdvisoryLock<T>(
  */
 export async function xactLock(manager: EntityManager, key: string): Promise<void> {
   await manager.query("SELECT pg_advisory_xact_lock(hashtext($1))", [key]);
-}
-
-/**
- * Tries a transaction-scoped advisory lock on a numeric key inside `manager`'s transaction and
- * says whether it was taken; it is released at COMMIT or ROLLBACK, so there is nothing to
- * unlock and no dedicated connection. For fleet-wide jobs whose work is ONE transaction: the
- * lock and the work then share a fate. Keys follow the same fleet namespace as
- * `withTryAdvisoryLock`.
- */
-export async function tryXactLock(manager: EntityManager, key: number): Promise<boolean> {
-  const [{ locked }] = await manager.query<Array<{ locked: boolean }>>(
-    "SELECT pg_try_advisory_xact_lock($1) AS locked",
-    [key],
-  );
-  return locked;
 }
 
 /**

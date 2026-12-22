@@ -619,6 +619,3 @@ function JsonField({
     </div>
   );
 }
-
-export { buildInitialValue, cleanBody } from "./model";
-export type { FormPresentation } from "./model";

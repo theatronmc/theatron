@@ -37,26 +37,12 @@ export function useWorldMapAuthoringSession<T>(selector: (state: WorldMapAuthori
   return useStore(useWorldMapAuthoringSessionStore(), selector);
 }
 
+/** @public */
 export function useWorldMapSessionScopeKey(): string {
   return useWorldMapAuthoringSession((state) => state.scopeKey);
 }
 
-export function useWorldMapSessionDraft() {
-  return useWorldMapAuthoringSession((state) => state.draft);
-}
-
+/** @public */
 export function useWorldMapSessionLifecycle(): WorldMapAuthoringLifecycle {
   return useWorldMapAuthoringSession((state) => state.lifecycle);
-}
-
-export function useWorldMapSessionApply() {
-  return useWorldMapAuthoringSession((state) => state.apply);
-}
-
-export function useWorldMapSessionUndo() {
-  return useWorldMapAuthoringSession((state) => state.undo);
-}
-
-export function useWorldMapSessionRedo() {
-  return useWorldMapAuthoringSession((state) => state.redo);
 }

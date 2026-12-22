@@ -584,10 +584,6 @@ export const GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS: readonly GlobalGameplayEventDesc
   ...P0_GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS,
 ];
 
-/** Descriptive aliases keep the catalog discoverable for editor integrations. */
-export const GLOBAL_GAMEPLAY_EVENT_CATALOG = GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS;
-export const GLOBAL_GAMEPLAY_EVENTS = GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS;
-
 // Quest completion is authored and compiled by the durable Quest completion plan.
 // Keep its occurrence schema for runtime normalization, without claiming a generic Flow node.
 const globalFlowEventDescriptors = GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS.filter(
@@ -604,8 +600,6 @@ const descriptorByEventType = new Map<string, GlobalGameplayEventDescriptor>(
 export function globalGameplayEventDescriptor(nodeType: string): GlobalGameplayEventDescriptor | undefined {
   return descriptorByNodeType.get(nodeType);
 }
-
-export const globalGameplayEventDescriptorForNodeType = globalGameplayEventDescriptor;
 
 export function globalGameplayEventDescriptorForType(eventType: string): GlobalGameplayEventDescriptor | undefined {
   return descriptorByEventType.get(eventType);
@@ -628,8 +622,6 @@ export const GLOBAL_GAMEPLAY_EVENT_NODE_SPECS: readonly FlowPageNodeSpec[] = glo
     requiredCapabilities: descriptor.requiredCapabilities,
   }),
 );
-
-export const GLOBAL_GAMEPLAY_EVENT_NODE_CATALOG = GLOBAL_GAMEPLAY_EVENT_NODE_SPECS;
 
 export function globalGameplayEventNodeSpec(nodeType: string): FlowPageNodeSpec | undefined {
   return GLOBAL_GAMEPLAY_EVENT_NODE_SPECS.find((spec) => spec.type === nodeType);

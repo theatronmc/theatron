@@ -6,6 +6,7 @@ type CommitObserver = (name: string, actualDurationMs: number) => void;
 
 const WorldMapRenderObserverContext = createContext<CommitObserver | null>(null);
 
+/** @public */
 export function WorldMapRenderObserverProvider({
   onCommit,
   children,

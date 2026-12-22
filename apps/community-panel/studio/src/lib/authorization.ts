@@ -16,8 +16,10 @@ export enum TenantRole {
 export type EffectiveRole = "PLATFORM" | "TENANT_ADMIN" | "TENANT_MEMBER";
 export type PlatformStaffRole = Role.OWNER | Role.ADMIN;
 
+/** @public */
 export const PLATFORM_STAFF_ROLES = [Role.ADMIN, Role.OWNER] as const;
-export const TENANT_ROLES = [TenantRole.OWNER, TenantRole.ADMIN, TenantRole.MEMBER] as const;
+
+const TENANT_ROLES = [TenantRole.OWNER, TenantRole.ADMIN, TenantRole.MEMBER] as const;
 
 export function isPlatformOwner(role: string | null | undefined): role is Role.OWNER {
   return role === Role.OWNER;
@@ -25,10 +27,6 @@ export function isPlatformOwner(role: string | null | undefined): role is Role.O
 
 export function isPlatformOperator(role: string | null | undefined): role is PlatformStaffRole {
   return isPlatformOwner(role) || role === Role.ADMIN;
-}
-
-export function alternatePlatformStaffRole(role: PlatformStaffRole): PlatformStaffRole {
-  return isPlatformOwner(role) ? Role.ADMIN : Role.OWNER;
 }
 
 export function isTenantOwner(role: string | null | undefined): boolean {
@@ -59,6 +57,12 @@ export function canPurchase(role: EffectiveRole | null, isSupportMode: boolean):
   return !isSupportMode && canAdministerWorkspace(role);
 }
 
+/** @public */
+export function alternatePlatformStaffRole(role: PlatformStaffRole): PlatformStaffRole {
+  return isPlatformOwner(role) ? Role.ADMIN : Role.OWNER;
+}
+
+/** @public */
 export interface MemberActor {
   userId?: string;
   platformRole?: string;
@@ -67,14 +71,17 @@ export interface MemberActor {
   scopedTenantId?: string;
 }
 
+/** @public */
 export function actsAsPlatformForTenant(actor: MemberActor): boolean {
   return !!actor.scopedTenantId && isPlatformOperator(actor.platformRole);
 }
 
+/** @public */
 export function assignableMemberRoles(actor: MemberActor): readonly TenantRole[] {
   return actsAsPlatformForTenant(actor) || isTenantOwner(actor.tenantRole) ? TENANT_ROLES : [TenantRole.MEMBER];
 }
 
+/** @public */
 export function canManageMember(actor: MemberActor, target: { userId: string; role: TenantRole }): boolean {
   if (actsAsPlatformForTenant(actor)) return true;
   if (target.userId === actor.userId) return false;
@@ -83,7 +90,11 @@ export function canManageMember(actor: MemberActor, target: { userId: string; ro
   return isTenantOwner(actor.tenantRole) || target.role === TenantRole.MEMBER;
 }
 
-/** Missing entitlements stay permissive while a plan resolves. Engine writes still enforce them. */
+/**
+ * Missing entitlements stay permissive while a plan resolves. Engine writes still enforce them.
+ *
+ * @public
+ */
 export function canUseFeature<K extends FeatureKey>(
   features: FeatureValues | null | undefined,
   key: K,

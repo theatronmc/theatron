@@ -44,7 +44,7 @@ import { LivePlayerQueryDto } from "../dtos/live-player-query.dto.ts";
 import { MapViewportQueryDto } from "../dtos/map-viewport-query.dto.ts";
 import { PlaceholderSuggestionsQueryDto } from "../dtos/placeholder-suggestions-query.dto.ts";
 import { DiagnosticsFilesQueryDto, DiagnosticsLogQueryDto } from "../dtos/diagnostics-query.dto.ts";
-import { DIAGNOSTICS_SUPPORT_LOG_LIMITS, ServerDiagnosticsService } from "../services/server-diagnostics.service.ts";
+import { DIAGNOSTICS_LOG_MAX_LIMITS, ServerDiagnosticsService } from "../services/server-diagnostics.service.ts";
 import { gatewayFrame } from "../gateway.constants.ts";
 import {
   DISPATCH_BUS,
@@ -225,7 +225,7 @@ export class ServerLinkController {
     @Param("serverId", ParseUUIDPipe) serverId: string,
     @Query() query: DiagnosticsLogQueryDto,
   ): Promise<DiagnosticsView<DiagnosticsLogResult>> {
-    return this.diagnostics.readLog(serverId, query.requestId, DIAGNOSTICS_SUPPORT_LOG_LIMITS);
+    return this.diagnostics.readLog(serverId, query.requestId, DIAGNOSTICS_LOG_MAX_LIMITS);
   }
 
   /** One Server File Listing page for one folder (ADR-0129); same request-and-read contract as the log. */

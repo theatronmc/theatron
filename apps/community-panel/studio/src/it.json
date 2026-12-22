@@ -1,27 +1,17 @@
 {
   "Common": {
     "email": "Email",
-    "emailPlaceholder": "nome@esempio.it",
     "password": "Password",
-    "showPassword": "Mostra password",
-    "hidePassword": "Nascondi password",
-    "sending": "Invio…",
     "loading": "Caricamento",
     "signIn": "Accedi"
   },
   "AuthErrors": {
-    "invalid_credentials": "Credenziali non valide. Controlla email e password e riprova.",
-    "email_not_verified": "Verifica il tuo indirizzo email prima di accedere.",
-    "invalid_refresh": "La sessione è scaduta. Accedi di nuovo.",
-    "expired_token": "Questo link non è più valido. Richiedine uno nuovo.",
-    "validation": "Alcuni campi non sono validi. Controllali e riprova.",
-    "rate_limited": "Troppi tentativi. Aspetta qualche minuto e riprova.",
-    "server": "Errore del server. Riprova tra poco.",
-    "network": "Impossibile raggiungere il server. Controlla la connessione.",
-    "captcha_failed": "Il controllo di sicurezza non è andato a buon fine. Riprova e disattiva le estensioni che lo bloccano.",
-    "unknown": "Qualcosa è andato storto. Riprova."
+    "invalid_credentials": "Credenziali non valide. Controlla email e password e riprova."
   },
   "DashboardSidebar": {
+    "support": "Supporto",
+    "supportAccount": "Account (sessione di supporto)",
+    "supportBadgeTitle": "Stai visualizzando questo workspace in una sessione di supporto",
     "nav": { "home": "Home", "members": "Membri" },
     "sections": {
       "overview": "Panoramica",
@@ -55,8 +45,6 @@
     "accountSettings": "Impostazioni account",
     "soundsOn": "Suoni attivi",
     "soundsOff": "Suoni disattivati",
-    "soundsOnTitle": "Suoni attivi — clicca per disattivarli",
-    "soundsOffTitle": "Attiva i suoni dell’interfaccia",
     "signOut": "Esci"
   },
   "LinkStatus": {
@@ -72,12 +60,8 @@
     "emptyTitle": "Nessun server con questo stato",
     "emptyDescription": "Cambia il filtro per vedere gli altri tuoi server.",
     "newServer": "Nuovo server",
-    "deactivateAria": "Disattiva {name}",
-    "activateAria": "Attiva {name}",
     "deactivateTitle": "Disattiva server",
     "activateTitle": "Attiva server",
-    "removeAria": "Rimuovi {name}",
-    "removeTitle": "Rimuovi server",
     "moreAria": "Altre azioni per {name}",
     "moreTitle": "Altre azioni",
     "removeAction": "Rimuovi server…",
@@ -93,20 +77,18 @@
     "ownBody": "Un server Paper che gestisci tu o che affitti. Aggiungi un file del plugin, poi esegui un comando in gioco o in console.",
     "ownAction": "Collega il mio server"
   },
-  "TenantSwitcher": { "label": "Workspace attivo", "placeholder": "Seleziona un workspace" },
   "ComingSoon": {
     "badge": "In arrivo",
     "badgeSrOnly": "Funzione non ancora disponibile",
     "features": {
-      "marketplace": { "label": "Marketplace", "blurb": "Presto potrai comprare e vendere scenari e contenuti." },
-      "social": { "label": "Social", "blurb": "Presto potrai incontrare altri creator e condividere i tuoi mondi." },
+      "marketplace": { "label": "Marketplace" },
+      "social": { "label": "Social" },
       "items": {
-        "label": "Oggetti",
-        "blurb": "Crea oggetti personalizzati con texture, modelli e una base Minecraft."
+        "label": "Oggetti"
       },
-      "economy": { "label": "Economia", "blurb": "Le valute e i prezzi di questo mondo arriveranno presto." },
-      "flow": { "label": "Flow", "blurb": "Collega eventi, dati e azioni del mondo su una tela tipizzata." },
-      "scenarios": { "label": "Scenari", "blurb": "Gli scenari di questo server arriveranno presto." }
+      "economy": { "label": "Economia" },
+      "flow": { "label": "Flow" },
+      "scenarios": { "label": "Scenari" }
     }
   },
   "UiCombobox": {
@@ -123,7 +105,6 @@
   "UiConfirmDialog": {
     "confirm": "Conferma",
     "cancel": "Annulla",
-    "pleaseWait": "Attendi…",
     "consequences": "Cosa andrà perso",
     "typeToConfirm": "Scrivi <code>{text}</code> per confermare"
   },
@@ -165,26 +146,10 @@
     "done": "Fine",
     "progress": "{current} di {total}"
   },
-  "RouteError": {
-    "title": "Qualcosa è andato storto nel caricamento di questa pagina.",
-    "description": "Riprova. Se continua, ricarica la pagina.",
-    "retry": "Riprova",
-    "reference": "Riferimento: {digest}",
-    "home": "Vai al tuo workspace"
-  },
   "SectionError": {
     "description": "Si è verificato un problema durante il caricamento di questo editor.",
     "retry": "Ricarica questo editor",
     "reloadPage": "Ricarica pagina"
-  },
-  "NotFound": {
-    "title": "Questa pagina non esiste.",
-    "description": "L'indirizzo potrebbe essere sbagliato, oppure la pagina è stata spostata.",
-    "home": "Vai al tuo workspace"
-  },
-  "ApiError": {
-    "generic": "Qualcosa è andato storto. Riprova.",
-    "unreachable": "Impossibile raggiungere il server. Controlla la connessione e riprova."
   },
   "PluginVersionPicker": { "label": "Versione di Minecraft", "option": "Minecraft {version}" },
   "PluginLatest": {
@@ -233,10 +198,7 @@
     "variablesRenamed": "Stati della storia rinominati: {list}",
     "aliasesNotPublished": "Alias non pubblicati, già in uso: {list}",
     "alreadyInLibrary": "“{label}” è già nella libreria",
-    "exported": "“{label}” è nella libreria",
-    "installed": "“{label}” installato su {server}",
-    "removed": "“{label}” rimosso dalla libreria",
-    "removeFailed": "Impossibile rimuovere il capitolo dalla libreria"
+    "exported": "“{label}” è nella libreria"
   },
   "ServerOfflineGate": {
     "connectionLost": "Connessione persa",
@@ -316,7 +278,6 @@
     "unsupportedHistory": "Aggiorna il browser per modificare il Flow Book e gli Stati della storia: questa versione non può proteggere le tue bozze durante la navigazione Indietro/Avanti.",
     "saving": "Salvataggio…",
     "saveChanges": "Salva le modifiche",
-    "save": "Salva",
     "saveFailed": "Impossibile salvare.",
     "reloadLatest": "Ricarica l’ultima versione",
     "fixInvalid": "Correggi i campi non validi prima di salvare.",
@@ -969,7 +930,6 @@
       "reload": "Ricarica",
       "reloadLatest": "Ricarica l’ultima versione",
       "conflict": "Conflitto",
-      "discardLocal": "Scarta le modifiche locali",
       "savePage": "Salva pagina",
       "saveStructure": "Salva struttura"
     },
@@ -1920,7 +1880,6 @@
     "fixed": "Valore tipizzato",
     "fromEvent": "Dall’evento ({key})"
   },
-  "AuthoringCatalogCard": { "enlarge": "Ingrandisci {name}" },
   "AuthoringChrome": {
     "back": "Indietro",
     "pickerClose": "Chiudi",
@@ -1944,21 +1903,6 @@
       "dark_gray": "Grigio scuro",
       "black": "Nero"
     }
-  },
-  "AuthoringEconomy": {
-    "addCurrency": "Aggiungi valuta",
-    "loadError": "Impossibile caricare le valute",
-    "primarySet": "Valuta impostata come principale",
-    "primaryFailed": "Impossibile impostare la valuta come principale",
-    "deleted": "Valuta eliminata",
-    "deleteFailed": "Impossibile eliminare la valuta",
-    "deleteTitle": "Eliminare “{name}”?",
-    "deleteDescription": "Se è la valuta principale e ce ne sono altre, o se un negozio la usa ancora per i prezzi, il motore rifiuta l’eliminazione.",
-    "delete": "Elimina"
-  },
-  "AuthoringEconomyScreen": {
-    "title": "Economia",
-    "description": "Le valute di questo server. Solo una è quella principale, ed è quella in cui i negozi stabiliscono i prezzi."
   },
   "BedrockCoverage": {
     "full": "Funziona allo stesso modo per i giocatori Bedrock",
@@ -2093,7 +2037,6 @@
     "redeemed": "Riscattati",
     "loadError": "Impossibile caricare gli oggetti.",
     "tryAgain": "Riprova",
-    "loading": "Caricamento degli oggetti…",
     "noneFound": "Nessun oggetto trovato",
     "emptyTitle": "La tua libreria parte da qui",
     "tryChanging": "Prova a cambiare la ricerca o i filtri.",
@@ -3813,7 +3756,6 @@
     "chooseFromList": "Scegli un NPC dall’elenco.",
     "reset": "Reimposta questo NPC",
     "deleteNamed": "Elimina {name}",
-    "deleteTitle": "Elimina questo NPC dal progetto",
     "deleteConfirmTitle": "Eliminare questo NPC dal progetto?",
     "deleteConfirm": "Elimina NPC e pagina",
     "deleteDescription": "“{name}” esce dal progetto. Anche la sua pagina viene eliminata.",
@@ -3871,6 +3813,8 @@
     "tryAgain": "Riprova",
     "noMatch": "Nessuna skin corrisponde a questi filtri.",
     "emptyTitle": "Il tuo catalogo di skin è vuoto.",
+    "emptyHint": "Aggiungi le skin alla tua libreria dallo store.",
+    "openStore": "Apri lo store",
     "pagination": "Paginazione del catalogo delle skin",
     "previousPage": "Pagina precedente",
     "page": "Pagina {number}",
@@ -4028,7 +3972,6 @@
     "playerLeft": "Il giocatore ha lasciato il server. Le azioni non sono più disponibili.",
     "inventory": "Inventario",
     "kick": "Espelli",
-    "ban": "Banna",
     "mute": "Silenzia",
     "unmute": "Riattiva",
     "gameMode": "Modalità di gioco",
@@ -4467,15 +4410,10 @@
     "offline": "Offline",
     "configureWorldLabel": "Configura il mondo di {name}",
     "configureWorldTooltip": "Configura il mondo",
-    "connectLabel": "Collega {name}",
     "connectTooltip": "Collega il server",
-    "editLabel": "Modifica {name}",
     "editTooltip": "Modifica server",
-    "deactivateLabel": "Disattiva {name}",
     "deactivateTooltip": "Disattiva server",
-    "activateLabel": "Attiva {name}",
     "activateTooltip": "Attiva server",
-    "removeLabel": "Rimuovi {name}",
     "removeTooltip": "Rimuovi server",
     "moreActionsLabel": "Altre azioni per {name}"
   },
@@ -4517,7 +4455,6 @@
     "description": "Rimuovi {name} dai tuoi server",
     "body": "Il server sparisce da qui e non può più connettersi. I suoi giocatori, le valute, gli scenari e le bancarelle restano archiviati ma non sono più raggiungibili. Se vuoi solo metterlo offline per un po’, usa “Disattiva server”.",
     "cancel": "Annulla",
-    "removing": "Rimozione...",
     "confirm": "Rimuovi server",
     "descriptionIn": "Rimuovi {name} da {tenant}",
     "thisTenant": "questo workspace",
@@ -4534,10 +4471,7 @@
     "activateTitle": "Attiva server",
     "deactivateDescription": "{name} smette di connettersi e non è più utilizzabile finché non lo riattivi.",
     "activateDescription": "{name} potrà connettersi di nuovo.",
-    "deactivateBody": "Clicca “Disattiva server” per disattivare il server",
-    "activateBody": "Clicca “Attiva server” per riattivare il server",
     "cancel": "Annulla",
-    "updating": "Aggiornamento...",
     "deactivateDescriptionIn": "{name} in {tenant} smette di connettersi e non è più utilizzabile finché non lo riattivi.",
     "activateDescriptionIn": "{name} in {tenant} potrà connettersi di nuovo.",
     "thisTenant": "questo workspace"
@@ -4555,7 +4489,6 @@
     "noRolesHint": "Crea il tuo primo ruolo del server per iniziare a definire gli accessi.",
     "noRoleSelectedHint": "Scegli un ruolo del server dall’elenco per modificarne i permessi.",
     "newRole": "Nuovo ruolo",
-    "loadingPresets": "Caricamento dei preset…",
     "unavailableTitle": "Gestione dei permessi non disponibile",
     "unavailableBody": "Attiva Theatron Perms per configurare ruoli del server, percorsi e sincronizzazione.",
     "presetFailed": "Impossibile aggiungere il preset alla bozza",
@@ -4833,8 +4766,7 @@
     "pages": "Pagine dei giocatori",
     "previous": "Pagina precedente",
     "next": "Pagina successiva",
-    "page": "Pagina {page} di {pages}",
-    "loadingPlayer": "Caricamento del giocatore…"
+    "page": "Pagina {page} di {pages}"
   },
   "LivePlayerCard": {
     "open": "Apri i dettagli di {name}",
@@ -4888,7 +4820,6 @@
     "removeValue": "Rimuovi il valore: {label}",
     "hiddenRequired": "L’estensione richiede impostazioni che non espone in questo editor. Completa la bozza prima di pubblicare.",
     "noSettings": "Nessuna impostazione richiesta.",
-    "valueNotSet": "Valore non impostato.",
     "close": "Chiudi {label}",
     "open": "Apri {label}",
     "item": "Elemento {index}",
@@ -4902,16 +4833,6 @@
     "applyFieldDefault": "Applica la configurazione suggerita per {label}",
     "notEditableEditor": "La configurazione salvata non può essere modificata con questo editor. I dati vengono conservati.",
     "budget": "Chiudi alcuni gruppi per vedere altri controlli. Tutte le impostazioni vengono conservate."
-  },
-  "ViewerLightbox": { "close": "Chiudi" },
-  "ViewerImage": {
-    "zoomOut": "Riduci",
-    "zoomIn": "Ingrandisci",
-    "rotate": "Ruota",
-    "reset": "Ripristina",
-    "openOriginal": "Apri l’originale",
-    "description": "Anteprima ingrandita — scorri per zoomare, trascina per spostare.",
-    "noImage": "Nessuna immagine"
   },
   "WorkspaceLimits": {
     "pending": "Verifica dei limiti del workspace…",

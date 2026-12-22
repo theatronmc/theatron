@@ -11,6 +11,7 @@ import { formatReleaseDay } from "@/lib/format-release-day";
 import { formatSize } from "@/lib/format-size";
 import { MinecraftVersionPicker, useSelectedTarget } from "./minecraft-version-picker";
 
+/** @public */
 export function LatestPluginRelease({ newest }: { newest: PluginVersionDownload }) {
   const t = useTranslations("PluginLatest");
   const locale = useFormatLocale();

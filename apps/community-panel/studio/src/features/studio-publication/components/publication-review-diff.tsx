@@ -93,15 +93,6 @@ function DiffRowsSkeleton() {
   );
 }
 
-export function DiffPanelSkeleton() {
-  const t = useTranslations("PublicationReview");
-  return (
-    <ReviewPanel title={t("changesTitle")} action={<Skeleton className="h-6 w-28 rounded-full" />} className="min-w-0">
-      <DiffRowsSkeleton />
-    </ReviewPanel>
-  );
-}
-
 export function PublicationWarnings({
   data,
   serverId,
@@ -533,5 +524,15 @@ function Count({ value, tone, kind }: { value: number; tone: string; kind: "adde
         <NumberSubtle value={value} />
       </strong>
     </span>
+  );
+}
+
+/** @public */
+export function DiffPanelSkeleton() {
+  const t = useTranslations("PublicationReview");
+  return (
+    <ReviewPanel title={t("changesTitle")} action={<Skeleton className="h-6 w-28 rounded-full" />} className="min-w-0">
+      <DiffRowsSkeleton />
+    </ReviewPanel>
   );
 }

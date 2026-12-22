@@ -143,10 +143,6 @@ export function openObjectiveSession(
   };
 }
 
-export function inspectorSessionDirty(session: QuestInspectorSession): boolean {
-  return JSON.stringify(session.initial) !== JSON.stringify(session.draft);
-}
-
 /** Applies only an explicitly confirmed inspector draft and always returns fresh object graphs. */
 export function applyInspectorSession(quest: QuestDraft, session: QuestInspectorSession): QuestDraft {
   if (session.kind === "condition") {

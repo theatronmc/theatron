@@ -19,6 +19,7 @@ export type PendingStoryResource = StoryAuthoringResource & {
   body: Record<string, unknown>;
 };
 
+/** @public */
 export function StoryContextResourceCreator({
   existing,
   onCreate,

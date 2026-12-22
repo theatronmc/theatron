@@ -239,25 +239,6 @@ export const REGION_POLICY_ENTITY_OPTIONS = NPC_ENTITY_TYPE_CATALOG.filter(
   keywords: descriptor.aliases,
 }));
 
-export const OWNED_FIELDS: Record<string, readonly (keyof RegionPolicy)[]> = {
-  permissions: PERMISSIONS.states.map((item) => item.field),
-  actions: ACTIONS.states.map((item) => item.field),
-  combat: COMBAT.states.map((item) => item.field),
-  creatures: [...CREATURES.states.map((item) => item.field), "denySpawn"],
-  environment: ENVIRONMENT.states.map((item) => item.field),
-  status: [...STATUS.states.map((item) => item.field), "gameMode", "weather", "periodicHealth", "periodicHunger"],
-  messages: [
-    ...MESSAGES.states.map((item) => item.field),
-    "denyMessage",
-    "entryDenyMessage",
-    "exitDenyMessage",
-    "entryTitle",
-    "entrySubtitle",
-    "exitTitle",
-    "exitSubtitle",
-  ],
-};
-
 export function resetRegionPolicyFields(policy: RegionPolicy, fields: readonly (keyof RegionPolicy)[]): RegionPolicy {
   const next = { ...policy };
   for (const field of fields) next[field] = DEFAULT_REGION_POLICY[field];

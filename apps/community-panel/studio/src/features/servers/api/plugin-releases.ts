@@ -15,6 +15,7 @@ const pluginReleasesPath = "/api/tenants/plugin-releases";
 
 export const getLatestPluginRelease = (api: Api) => api.get<LatestPluginRelease>(`${pluginReleasesPath}/latest`);
 
+/** @public */
 export const latestPluginReleaseQueryOptions = (api: Api) =>
   queryOptions({
     queryKey: queryKeys.pluginReleases.latest(),
@@ -22,6 +23,7 @@ export const latestPluginReleaseQueryOptions = (api: Api) =>
     staleTime: 5 * 60_000,
   });
 
+/** @public */
 export function useLatestPluginRelease(config?: QueryConfig<typeof latestPluginReleaseQueryOptions>) {
   const api = useApi();
   return useQuery({ ...latestPluginReleaseQueryOptions(api), ...config });
@@ -36,6 +38,7 @@ export const getPluginReleasePage = (api: Api, query: PluginReleaseQuery) => {
   return api.get<PagedResult<PluginVersionDownload>>(`${pluginReleasesPath}/versions?${params}`);
 };
 
+/** @public */
 export const pluginReleasePageQueryOptions = (api: Api, query: PluginReleaseQuery) =>
   queryOptions({
     queryKey: queryKeys.pluginReleases.versions(query),

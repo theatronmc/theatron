@@ -3,13 +3,12 @@
 import { useTranslations } from "next-intl";
 import type { PermissionStyledText, StyledTextPaint } from "@apeyron-engineering/shared-types";
 export { TextDecorationToolbar as PermissionDecorationToolbar } from "@/components/ui/text-decoration-toolbar";
-import { MINECRAFT_COLORS, MINECRAFT_COLOR_HEX } from "@/lib/minecraft-colors";
+import { MINECRAFT_COLORS, MINECRAFT_COLOR_HEX, MINECRAFT_RAINBOW_GRADIENT } from "@/lib/minecraft-colors";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { cn } from "@/components/ui/utils";
 
 const RAINBOW = "__rainbow__";
 const CUSTOM = "__custom__";
-const RAINBOW_CSS = "linear-gradient(90deg,#FF5555,#FFAA00,#FFFF55,#55FF55,#55FFFF,#5555FF,#FF55FF)";
 
 export function PermissionPaintSelect({
   value,
@@ -29,7 +28,8 @@ export function PermissionPaintSelect({
         value={selectValue}
         onValueChange={(next) => {
           if (next === RAINBOW) onChange({ kind: "rainbow" });
-          else if (next === CUSTOM) onChange(value.kind === "solid" ? value : { kind: "solid", color: "#FFFFFF" });
+          else if (next === CUSTOM)
+            onChange(value.kind === "solid" ? value : { kind: "solid", color: MINECRAFT_COLOR_HEX.white });
           else onChange({ kind: "solid", color: next });
         }}
       >
@@ -62,7 +62,7 @@ export function PermissionPaintSelect({
           type="color"
           aria-label={t("customRgb")}
           className="size-9 cursor-pointer rounded-full bg-transparent"
-          value={value.kind === "solid" ? value.color : "#FFFFFF"}
+          value={value.kind === "solid" ? value.color : MINECRAFT_COLOR_HEX.white}
           onChange={(event) => onChange({ kind: "solid", color: event.target.value.toUpperCase() })}
         />
       )}
@@ -75,7 +75,7 @@ export function PermissionStyledText({ value, fallback }: { value?: PermissionSt
   const style =
     value.paint.kind === "rainbow"
       ? {
-          backgroundImage: RAINBOW_CSS,
+          backgroundImage: MINECRAFT_RAINBOW_GRADIENT,
           backgroundClip: "text",
           WebkitBackgroundClip: "text",
           color: "transparent",
@@ -102,7 +102,9 @@ function PaintDot({ paint }: { paint: StyledTextPaint }) {
     <span
       aria-hidden
       className="border-border/60 inline-block size-3 rounded-full border"
-      style={paint.kind === "rainbow" ? { backgroundImage: RAINBOW_CSS } : { backgroundColor: paint.color }}
+      style={
+        paint.kind === "rainbow" ? { backgroundImage: MINECRAFT_RAINBOW_GRADIENT } : { backgroundColor: paint.color }
+      }
     />
   );
 }

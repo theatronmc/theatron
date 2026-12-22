@@ -7,7 +7,6 @@ import {
   NPC_ORIENTATION_PITCH_MAX,
   NPC_ORIENTATION_PITCH_MIN,
   NPC_ADVANCED_ORIENTATION_KEYS,
-  DEFAULT_NPC_ORIENTATION,
   npcEntityAuthoringProfile,
   normalizeNpcYaw,
   type NpcOrientation,
@@ -20,7 +19,6 @@ import { DEFAULT_DISPLAY } from "@/components/minecraft/skin-display";
 import { type StageStatus } from "@/components/minecraft/skin-stage-renderer";
 import { npcHeadSource, type NpcOrientationPreviewProps } from "@/features/authoring-kernel/public";
 
-export { DEFAULT_NPC_ORIENTATION };
 const DRAG_DEGREES_PER_PIXEL = 1;
 
 function wrapYaw(value: number): number {

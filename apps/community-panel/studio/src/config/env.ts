@@ -1,5 +1,8 @@
 export const env = {
-  API_URL: process.env.NEXT_PUBLIC_API_URL!,
+  // A getter, so the value is read when used: the discovery route's test sets it after loading.
+  get API_URL() {
+    return process.env.NEXT_PUBLIC_API_URL!;
+  },
   NODE_ENV: process.env.NODE_ENV,
   COMMUNITY_SOURCE_URL: process.env.NEXT_PUBLIC_COMMUNITY_SOURCE_URL,
   FEATURE_INTENT_CONSOLE: false,

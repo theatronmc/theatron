@@ -24,32 +24,6 @@ export function exportFailure(error: unknown, t: LibraryCopyT): string {
   return t("exportFailed");
 }
 
-/** Install's refusals, by the code the engine gives each one. */
-export function installFailure(error: unknown, t: LibraryCopyT): string {
-  switch (engineCode(error)) {
-    case "install.book-full":
-      return t("bookFull");
-    case "install.binding-unsupported":
-      return t("bindingUnsupported");
-    case "install.conflict":
-      return t("installConflict");
-  }
-  const status = error instanceof ApiError ? error.status : 0;
-  if (status === 404) return t("installNotFound");
-  if (status === 422) return engineMessage(error) ?? t("installInvalid");
-  return t("installFailed");
-}
-
-/** What the install changed on the way in, when it changed anything. */
-export function installedDescription(result: ChapterInstallResult, t: LibraryCopyT): string | undefined {
-  const renamed = Object.entries(result.renamedVariables).map(([from, to]) => `${from} → ${to}`);
-  const notes = [
-    renamed.length ? t("variablesRenamed", { list: renamed.join(", ") }) : null,
-    result.unpublishedAliases.length ? t("aliasesNotPublished", { list: result.unpublishedAliases.join(", ") }) : null,
-  ].filter((note): note is string => note !== null);
-  return notes.length ? notes.join(". ") : undefined;
-}
-
 /** The engine's envelope is `{ statusCode, error: { code?, message }, timestamp }`. */
 function engineError(error: unknown): Record<string, unknown> | undefined {
   const details = error instanceof ApiError ? error.details : undefined;
@@ -69,4 +43,38 @@ function engineMessage(error: unknown): string | undefined {
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Install's refusals, by the code the engine gives each one.
+ *
+ * @public
+ */
+export function installFailure(error: unknown, t: LibraryCopyT): string {
+  switch (engineCode(error)) {
+    case "install.book-full":
+      return t("bookFull");
+    case "install.binding-unsupported":
+      return t("bindingUnsupported");
+    case "install.conflict":
+      return t("installConflict");
+  }
+  const status = error instanceof ApiError ? error.status : 0;
+  if (status === 404) return t("installNotFound");
+  if (status === 422) return engineMessage(error) ?? t("installInvalid");
+  return t("installFailed");
+}
+
+/**
+ * What the install changed on the way in, when it changed anything.
+ *
+ * @public
+ */
+export function installedDescription(result: ChapterInstallResult, t: LibraryCopyT): string | undefined {
+  const renamed = Object.entries(result.renamedVariables).map(([from, to]) => `${from} → ${to}`);
+  const notes = [
+    renamed.length ? t("variablesRenamed", { list: renamed.join(", ") }) : null,
+    result.unpublishedAliases.length ? t("aliasesNotPublished", { list: result.unpublishedAliases.join(", ") }) : null,
+  ].filter((note): note is string => note !== null);
+  return notes.length ? notes.join(". ") : undefined;
 }

@@ -1055,8 +1055,6 @@ function runtimeGlobalFlowConfig(node: FlowPageNode): Record<string, unknown> {
   return rewardPolicy ? { ...node.config, rewardPolicy } : node.config;
 }
 
-export const compileGlobalFlowBook = compileGlobalGameplayFlowBook;
-
 function eventFilterConfigMatches(
   eventType: GlobalGameplayEventType,
   expected: Record<string, unknown>,

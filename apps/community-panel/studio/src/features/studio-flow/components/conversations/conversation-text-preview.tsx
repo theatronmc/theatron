@@ -4,6 +4,7 @@ import {
   conversationTextPresentation,
   type ConversationTextPresentationInlinePart,
 } from "./conversation-text-presentation";
+import { MINECRAFT_RAINBOW_GRADIENT } from "@/lib/minecraft-colors";
 import { conversationPlaceholderRuns } from "./conversation-placeholders";
 
 export function ConversationPlaceholderText({ text }: { text: string }) {
@@ -67,8 +68,7 @@ function renderInlinePart(part: Exclude<ConversationTextPresentationInlinePart, 
     textDecoration: decorations || undefined,
   };
   if (part.paint?.kind === "rainbow") {
-    const colors = ["#FF5555", "#FFAA00", "#FFFF55", "#55FF55", "#55FFFF", "#5555FF", "#FF55FF"];
-    style.backgroundImage = `linear-gradient(90deg,${colors.join(",")})`;
+    style.backgroundImage = MINECRAFT_RAINBOW_GRADIENT;
     style.backgroundClip = "text";
     style.WebkitBackgroundClip = "text";
     style.color = "transparent";

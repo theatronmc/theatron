@@ -75,6 +75,7 @@ import {
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/utils";
+import { MINECRAFT_COLOR_HEX } from "@/lib/minecraft-colors";
 import { lexicalPaintStyle, paintFromLexicalStyle } from "./conversation-text-presentation";
 import { conversationTextToolbarState, type ConversationTextToolbarState } from "./conversation-text-toolbar-state";
 import { PlaceholderChips } from "@/features/studio-flow/components/flow/placeholder-chips";
@@ -87,24 +88,26 @@ import {
 
 const EDITOR_NAMESPACE = "TheatronConversationText";
 const LEXICAL_MIME = "application/x-lexical-editor";
-const SEMANTIC_COLORS = [
-  "#FFFFFF",
-  "#AAAAAA",
-  "#555555",
-  "#000000",
-  "#FF5555",
-  "#AA0000",
-  "#FFAA00",
-  "#FFFF55",
-  "#55FF55",
-  "#00AA00",
-  "#55FFFF",
-  "#00AAAA",
-  "#5555FF",
-  "#0000AA",
-  "#FF55FF",
-  "#AA00AA",
-] as const;
+const SEMANTIC_COLORS = (
+  [
+    "white",
+    "gray",
+    "dark_gray",
+    "black",
+    "red",
+    "dark_red",
+    "gold",
+    "yellow",
+    "green",
+    "dark_green",
+    "aqua",
+    "dark_aqua",
+    "blue",
+    "dark_blue",
+    "light_purple",
+    "dark_purple",
+  ] as const
+).map((color) => MINECRAFT_COLOR_HEX[color]);
 const EMPTY_TOOLBAR_STATE: ConversationTextToolbarState = {
   bold: false,
   italic: false,
@@ -392,7 +395,7 @@ function ConversationTextToolbar() {
               aria-label={t("customRgb")}
               type="color"
               className="absolute inset-0 cursor-pointer opacity-0"
-              defaultValue="#FFFFFF"
+              defaultValue={MINECRAFT_COLOR_HEX.white}
               onChange={(event) => applyPaint({ kind: "solid", color: event.target.value.toUpperCase() })}
             />
           </label>

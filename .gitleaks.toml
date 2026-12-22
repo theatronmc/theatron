@@ -1,0 +1,25 @@
+title = "theatron"
+
+[extend]
+useDefault = true
+
+# Each entry below is a reviewed false positive. Add a secret here only when it is not one:
+# a real credential is revoked and removed, never allowed.
+
+[[allowlists]]
+description = "Plugin tests build a throwaway key pair in memory and wrap it in a PEM header"
+targetRules = ["private-key"]
+paths = [
+  '''apps/plugin/core/src/test/kotlin/com/apeyron/theatron/plugin/extensions/install/ExtensionInstallerTest\.kt''',
+  '''apps/plugin/core/src/test/kotlin/com/apeyron/theatron/plugin/extensions/install/InstallationHttpTest\.kt''',
+]
+
+[[allowlists]]
+description = "Public SHA-256 checksums of the pinned server downloads"
+targetRules = ["generic-api-key"]
+paths = ['''apps/plugin/targets\.json''']
+
+[[allowlists]]
+description = "A provider capability name, not a credential"
+targetRules = ["generic-api-key"]
+regexes = ['''luckperms\.api\.v5''']
