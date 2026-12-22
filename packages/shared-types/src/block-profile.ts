@@ -302,7 +302,7 @@ function validateDeclaredShapeState(
         "shape-state",
         `A ${String(shape)} block does not declare "${property}": its backing, its orientation or its neighbours set it.`,
       );
-    } else if (!DECLARED_STATE_VALUES[property].includes(value as string)) {
+    } else if (!(DECLARED_STATE_VALUES[property] ?? []).includes(value as string)) {
       add(
         `${path}.state.${property}`,
         "shape-state",
@@ -660,7 +660,8 @@ function validateTool(
     add(path, "combination", "A break rule names exactly one tool class, material or tag.");
     return undefined;
   }
-  const kind = kinds[0];
+  const kind = kinds.at(0);
+  if (kind === undefined) return undefined;
   const key = tool[kind];
   if (kind === "class") {
     if (typeof key !== "string" || !TOOL_CLASS_KEY.test(key)) {

@@ -78,19 +78,21 @@ export async function assertFlowBookIntegrity(
       })
     : [];
   if (books.length === 0 && pages.length === 0) return null;
-  const referencedPageIds = books.length === 1 ? flowBookPageIds(books[0].body) : null;
+  const [book] = books;
+  const referencedPageIds = books.length === 1 && book ? flowBookPageIds(book.body) : null;
   const storedPageIds = pages.map(flowPageRowId);
   const consistent =
     referencedPageIds !== null &&
     storedPageIds.every((pageId): pageId is string => pageId !== null) &&
     referencedPageIds.length === storedPageIds.length &&
     referencedPageIds.every((pageId) => storedPageIds.includes(pageId));
-  if (!consistent) throw new BadRequestException("The Flow Book must reference exactly its own active Flow Pages.");
+  if (!consistent || !book)
+    throw new BadRequestException("The Flow Book must reference exactly its own active Flow Pages.");
   const bodies = pages.map((page) =>
     requireBookPageBody(kinds.projectStored(page.kind, page.schemaVersion, page.body).body),
   );
   const graph = inspectFlowBookGraph(
-    requireFlowBookBody(books[0].body),
+    requireFlowBookBody(book.body),
     bodies,
     validateFlowReferences ? storyResources : undefined,
   );
@@ -143,7 +145,7 @@ export async function assertFlowBookIntegrity(
           }))
       : []),
   ];
-  if (invalid.length) throw new UnprocessableEntityException({ message: invalid[0].message, diagnostics: invalid });
+  if (invalid.length) throw new UnprocessableEntityException({ message: invalid[0]?.message, diagnostics: invalid });
   return { pages, graph };
 }
 

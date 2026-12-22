@@ -69,7 +69,11 @@ class StoryTextGraph {
 
   // A balanced composition keeps long authored messages from creating deep evaluator chains.
   combine(parts: Array<string | Source>): CompiledStoryText {
-    if (parts.length === 1) return typeof parts[0] === "string" ? { literal: parts[0] } : { source: parts[0] };
+    if (parts.length === 1) {
+      const [only] = parts;
+      if (typeof only === "string") return { literal: only };
+      if (only) return { source: only };
+    }
     const middle = Math.floor(parts.length / 2),
       first = this.combine(parts.slice(0, middle)),
       second = this.combine(parts.slice(middle));
@@ -103,7 +107,7 @@ export function compileStoryText(
   let offset = 0;
   for (const match of matches) {
     if (match.index > offset) segments.push(text.slice(offset, match.index));
-    segments.push(compiler.placeholder(match[1]));
+    segments.push(compiler.placeholder(match[1] ?? ""));
     offset = match.index + match[0].length;
   }
   if (offset < text.length) segments.push(text.slice(offset));

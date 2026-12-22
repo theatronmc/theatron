@@ -127,7 +127,8 @@ function depthOrder(outgoing: Outgoing, incoming: Map<string, number>, issues: F
   const queue = [...incoming.keys()].filter((id) => incoming.get(id) === 0);
   const depths = new Map(queue.map((id) => [id, 1]));
   for (let cursor = 0; cursor < queue.length; cursor++) {
-    const id = queue[cursor];
+    const id = queue.at(cursor);
+    if (id === undefined) continue;
     for (const edge of outgoing.get(id) ?? []) {
       const depth = depths.get(id)! + 1;
       if (depth > FLOW_BOOK_CANVAS_LIMITS.graphDepth) {

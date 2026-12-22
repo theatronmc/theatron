@@ -212,7 +212,8 @@ function reportDuplicateQuestKey(state: InspectionState, entry: BookPageEntry, n
 }
 
 function indexedNodeUsages(state: InspectionState, node: FlowPageNode): FlowVariableUsage[] {
-  const { nodeIndex } = state.result;
+  const latest = state.result.nodeIndex.at(-1);
+  if (!latest) return [];
   return [
     ...new Map(
       [...extractFlowNodeVariableUsages(node), ...scanStoryVariableUsages(node)].map((usage) => [
@@ -220,7 +221,7 @@ function indexedNodeUsages(state: InspectionState, node: FlowPageNode): FlowVari
         usage,
       ]),
     ).values(),
-  ].map((usage) => ({ ...nodeIndex[nodeIndex.length - 1], ...usage }));
+  ].map((usage) => ({ ...latest, ...usage }));
 }
 
 function smartObjectiveVariableMessage(
@@ -496,8 +497,9 @@ function reportReferenceTarget(
     (entry) => entry.configKey === reference.configKey,
   );
   const targets = byId.get(reference.targetNodeId) ?? [];
+  const [target] = targets;
   const path = `pages.${reference.sourcePageId}.nodes.${reference.sourceNodeId}.config.${reference.configKey}`;
-  if (targets.length === 0)
+  if (!target)
     issue(
       "reference-missing",
       path,
@@ -512,7 +514,7 @@ function reportReferenceTarget(
       { ...reference },
     );
   else if (
-    !input?.acceptsNodeTypes.includes(targets[0].nodeType) ||
+    !input?.acceptsNodeTypes.includes(target.nodeType) ||
     (!input.allowSelf && reference.sourceNodeId === reference.targetNodeId)
   )
     issue(
@@ -581,11 +583,17 @@ function validateExpandedObjectiveProvenance(
     const generatedGates = generated.filter(({ node }) => node.nodeType === "condition.gate");
     const generatedActions = generated.filter(({ node }) => node.nodeType === "action.variable-set");
     const fieldPath = `pages.${page.pageId}.nodes.${objective.id}.config.tracking`;
+    const [eventEntry] = generatedEvent;
+    const [gateEntry] = generatedGates;
+    const [actionEntry] = generatedActions;
     if (
       objectiveType === "condition" ||
       generatedEvent.length !== 1 ||
       generatedGates.length !== 1 ||
-      generatedActions.length !== 1
+      generatedActions.length !== 1 ||
+      !eventEntry ||
+      !gateEntry ||
+      !actionEntry
     ) {
       issue(
         "external-objective-provenance-missing",
@@ -601,9 +609,9 @@ function validateExpandedObjectiveProvenance(
       continue;
     }
     const expected = expandedObjectiveWriter(objectiveType, objective.config);
-    const event = generatedEvent[0].node;
-    const gate = generatedGates[0].node;
-    const action = generatedActions[0].node;
+    const event = eventEntry.node;
+    const gate = gateEntry.node;
+    const action = actionEntry.node;
     const chain =
       page.edges.some(
         (edge) =>
@@ -922,7 +930,8 @@ function collectIncludedNodeIds(
   const included = new Set<string>([rootId]);
   const queue = [rootId];
   for (let cursor = 0; cursor < queue.length; cursor++) {
-    const nodeId = queue[cursor];
+    const nodeId = queue.at(cursor);
+    if (nodeId === undefined) continue;
     for (const edge of edges) {
       const followsExecution = followsExecutionPort(edge, nodeId);
       if (!followsExecution && !suppliesIncludedInput(edge, included, nodeById)) continue;
@@ -1232,6 +1241,7 @@ function variableWritersReach(
 function reportWriterOverlaps(writers: readonly GlobalFlowWriter[], issue: IssueReporter): void {
   for (let index = 0; index < writers.length; index++) {
     const left = writers[index];
+    if (!left) continue;
     for (const right of writers.slice(index + 1)) {
       if (!writersOverlap(left, right)) continue;
       issue(

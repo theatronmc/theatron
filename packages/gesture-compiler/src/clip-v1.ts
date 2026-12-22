@@ -396,8 +396,10 @@ function boneSegments(context: SegmentContext, bone: number, keys: unknown[]): S
   const segments: Segment[] = [];
   for (const [channel, channelKeys] of byChannel) {
     channelKeys.sort((a, b) => a.timeMs - b.timeMs || a.sourceIndex - b.sourceIndex);
-    for (let index = 1; index < channelKeys.length; index += 1)
-      if (channelKeys[index].timeMs <= channelKeys[index - 1].timeMs)
+    for (let index = 1; index < channelKeys.length; index += 1) {
+      const current = channelKeys[index];
+      const previous = channelKeys[index - 1];
+      if (current && previous && current.timeMs <= previous.timeMs)
         diagnostics.push(
           diag(
             "keyframe_order_invalid",
@@ -405,10 +407,11 @@ function boneSegments(context: SegmentContext, bone: number, keys: unknown[]): S
             `${path}#/animations`,
             clip,
             BONE_IDS[bone],
-            channelKeys[index].sourceIndex,
+            current.sourceIndex,
             "clip-v1.keyframe-order",
           ),
         );
+    }
     segments.push(...segmentKeys(channelKeys, bone, channel));
   }
   return segments;
@@ -479,12 +482,13 @@ function segmentKeys(keys: Key[], bone: number, channel: number): Segment[] {
     let end = index + 1;
     while (
       end + 1 < keys.length &&
-      keys[end + 1].timeMs - keys[index].timeMs <= MAX_SEGMENT_MS &&
+      keyGap(keys, index, end + 1) <= MAX_SEGMENT_MS &&
       withinError(keys, index, end + 1, channel)
     )
       end += 1;
     const from = keys[index];
     const to = keys[end];
+    if (!from || !to) break;
     const parts = Math.max(1, Math.ceil((to.timeMs - from.timeMs) / MAX_SEGMENT_MS));
     for (let part = 0; part < parts; part += 1) {
       const a = part / parts;
@@ -503,17 +507,25 @@ function segmentKeys(keys: Key[], bone: number, channel: number): Segment[] {
   return result;
 }
 
+function keyGap(keys: Key[], start: number, end: number): number {
+  const first = keys[start];
+  const last = keys[end];
+  return first && last ? last.timeMs - first.timeMs : Number.POSITIVE_INFINITY;
+}
+
 function withinError(keys: Key[], start: number, end: number, channel: number): boolean {
   const first = keys[start];
   const last = keys[end];
+  if (!first || !last) return false;
   for (let index = start + 1; index < end; index += 1) {
     const key = keys[index];
+    if (!key) return false;
     const ratio = (key.timeMs - first.timeMs) / (last.timeMs - first.timeMs);
     const expected = interpolate(first.value, last.value, ratio, channel);
     const error =
       channel === 1
         ? (2 * Math.acos(Math.min(1, Math.abs(dot(expected, key.value)))) * 180) / Math.PI
-        : Math.max(...expected.map((value, component) => Math.abs(value - key.value[component])));
+        : Math.max(...expected.map((value, component) => Math.abs(value - componentAt(key.value, component))));
     if (error > (channel === 1 ? 0.25 : 1 / 1024)) return false;
   }
   return true;
@@ -588,13 +600,11 @@ function compileMarkers(
       type === 0
         ? [number(marker.volume), number(marker.pitch)]
         : [number(marker.count), number(marker.spread), number(marker.speed)];
+    const [first = Number.NaN, second = Number.NaN, third = Number.NaN] = parameters;
     const valid =
       type === 0
-        ? inRange(parameters[0], 0, 4) && inRange(parameters[1], 0.5, 2)
-        : Number.isInteger(parameters[0]) &&
-          inRange(parameters[0], 0, 1000) &&
-          inRange(parameters[1], 0, 16) &&
-          inRange(parameters[2], 0, 4);
+        ? inRange(first, 0, 4) && inRange(second, 0.5, 2)
+        : Number.isInteger(first) && inRange(first, 0, 1000) && inRange(second, 0, 16) && inRange(third, 0, 4);
     if (!valid)
       diagnostics.push(
         diag(
@@ -645,34 +655,34 @@ export function evaluateClipV1(
   channelCode: number,
   output: number[] = [],
 ): number[] | null {
-  for (let index = 0; index < clip.segmentBoneIndices.length; index += 1)
+  for (let index = 0; index < clip.segmentBoneIndices.length; index += 1) {
+    const startMs = componentAt(clip.segmentStartMs, index);
+    const endMs = componentAt(clip.segmentEndMs, index);
     if (
-      clip.segmentBoneIndices[index] === boneIndex &&
-      clip.segmentChannelCodes[index] === channelCode &&
-      timeMs >= clip.segmentStartMs[index] &&
-      timeMs <= clip.segmentEndMs[index]
-    ) {
-      const start = clip.segmentValueOffsets[index];
-      const end = clip.segmentValueOffsets[index + 1];
-      const ratio =
-        clip.segmentEndMs[index] === clip.segmentStartMs[index]
-          ? 0
-          : (timeMs - clip.segmentStartMs[index]) / (clip.segmentEndMs[index] - clip.segmentStartMs[index]);
-      output.length = end - start;
-      let lengthSquared = 0;
-      for (let component = start; component < end; component += 1) {
-        const value =
-          clip.segmentFromValues[component] +
-          (clip.segmentToValues[component] - clip.segmentFromValues[component]) * ratio;
-        output[component - start] = value;
-        lengthSquared += value * value;
-      }
-      if (channelCode === 1) {
-        const inverseLength = 1 / Math.sqrt(lengthSquared);
-        for (let component = 0; component < output.length; component += 1) output[component] *= inverseLength;
-      }
-      return output;
+      clip.segmentBoneIndices[index] !== boneIndex ||
+      clip.segmentChannelCodes[index] !== channelCode ||
+      !(timeMs >= startMs && timeMs <= endMs)
+    )
+      continue;
+    const start = componentAt(clip.segmentValueOffsets, index);
+    const end = componentAt(clip.segmentValueOffsets, index + 1);
+    if (Number.isNaN(start + end)) continue;
+    const ratio = endMs === startMs ? 0 : (timeMs - startMs) / (endMs - startMs);
+    output.length = end - start;
+    let lengthSquared = 0;
+    for (let component = start; component < end; component += 1) {
+      const from = componentAt(clip.segmentFromValues, component);
+      const value = from + (componentAt(clip.segmentToValues, component) - from) * ratio;
+      output[component - start] = value;
+      lengthSquared += value * value;
     }
+    if (channelCode === 1) {
+      const inverseLength = 1 / Math.sqrt(lengthSquared);
+      for (let component = 0; component < output.length; component += 1)
+        output[component] = componentAt(output, component) * inverseLength;
+    }
+    return output;
+  }
   return null;
 }
 
@@ -700,8 +710,11 @@ function vector(value: Record<string, unknown>): Vec | null {
   const result = [value.x, value.y, value.z];
   return result.every((item) => typeof item === "number" && Number.isFinite(item)) ? (result as number[]) : null;
 }
+function componentAt(values: readonly number[], index: number): number {
+  return values[index] ?? Number.NaN;
+}
 function eulerQuaternion(v: Vec): Vec {
-  const [x, y, z] = v.map((item) => (item * Math.PI) / 360);
+  const [x = Number.NaN, y = Number.NaN, z = Number.NaN] = v.map((item) => (item * Math.PI) / 360);
   const q = [
     Math.sin(x) * Math.cos(y) * Math.cos(z) - Math.cos(x) * Math.sin(y) * Math.sin(z),
     Math.cos(x) * Math.sin(y) * Math.cos(z) + Math.sin(x) * Math.cos(y) * Math.sin(z),
@@ -712,13 +725,13 @@ function eulerQuaternion(v: Vec): Vec {
   return q.map((item) => item / length);
 }
 function interpolate(a: Vec, b: Vec, t: number, channel: number): Vec {
-  const mixed = a.map((value, index) => value + (b[index] - value) * t);
+  const mixed = a.map((value, index) => value + (componentAt(b, index) - value) * t);
   if (channel !== 1) return mixed;
   const length = Math.hypot(...mixed);
   return mixed.map((value) => value / length);
 }
 function dot(a: Vec, b: Vec): number {
-  return a.reduce((sum, value, index) => sum + value * b[index], 0);
+  return a.reduce((sum, value, index) => sum + value * componentAt(b, index), 0);
 }
 function offsets(lengths: number[]): number[] {
   const result = [0];

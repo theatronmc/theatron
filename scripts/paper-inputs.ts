@@ -27,9 +27,10 @@ export function paperInputs(): Input[] {
   const manifest = "apps/plugin/dependencies.yml";
   const pins = yaml.load(readFileSync(manifest, "utf8")) as { dependencies: Record<string, { source: string }[]> };
   const providers = parseProviderManifest(pins, manifest)[lane.minecraftVersion];
+  if (!providers) throw new Error("Missing providers for Minecraft " + lane.minecraftVersion);
   const inputs = providers.map(({ name, sha256 }, index) => {
     if (!/^[\w-]+$/.test(name)) throw new Error("Invalid provider name");
-    const source = pins.dependencies[lane.minecraftVersion][index].source;
+    const source = pins.dependencies[lane.minecraftVersion]?.[index]?.source;
     const url = source === "manual" ? manual.get(name) : source;
     if (!url || !url.startsWith("https://")) throw new Error("Missing HTTPS source for " + name);
     return { path: join(plugins, name + ".jar"), sha256, url };

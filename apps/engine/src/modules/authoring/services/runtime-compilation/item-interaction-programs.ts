@@ -85,31 +85,32 @@ export function validateItemInteractionProgram(
   const issues: string[] = [];
   const events = compiled.nodes.filter((node) => entries.get(node.entryId)?.family === "event");
   const uses = compiled.nodes.filter((node) => node.entryId === "theatron:item.use");
+  const [event] = events;
+  const [use] = uses;
   const ownsItem = (configuration: unknown) => {
     if (!record(configuration) || !record(configuration.item)) return false;
     return configuration.item.kind === "theatron:item" && configuration.item.key === program.itemKey;
   };
   // The placed event itself reports only what the profile and protection admitted, so nothing precedes an effect.
   if (program.placed) {
-    if (events.length !== 1 || !PLACED_EVENTS.has(events[0].entryId) || !ownsItem(events[0].configuration))
+    if (events.length !== 1 || !event || !PLACED_EVENTS.has(event.entryId) || !ownsItem(event.configuration))
       issues.push(
         "An Item binding on a placed block or furniture requires exactly one placed event for its owning Item.",
       );
     if (uses.length) issues.push("An Item binding on a placed block or furniture runs without Item admission.");
     return issues;
   }
-  if (events.length !== 1 || !ITEM_EVENTS.has(events[0].entryId) || !ownsItem(events[0].configuration))
+  if (events.length !== 1 || !event || !ITEM_EVENTS.has(event.entryId) || !ownsItem(event.configuration))
     issues.push("An Item binding requires exactly one Item event for its owning Item.");
   if (
     uses.length !== 1 ||
-    !ownsItem(uses[0].configuration) ||
-    !record(uses[0].configuration) ||
-    uses[0].configuration.bindingId !== program.bindingId
+    !use ||
+    !ownsItem(use.configuration) ||
+    !record(use.configuration) ||
+    use.configuration.bindingId !== program.bindingId
   )
     issues.push("An Item binding requires exactly one admission for its owning Item and binding identity.");
-  if (issues.length) return issues;
-  const event = events[0],
-    use = uses[0];
+  if (issues.length || !event || !use) return issues;
   if (event.entryId !== "theatron:item.interact" && program.consumeOne)
     issues.push("Only interaction events may consume an Item.");
   if (

@@ -97,7 +97,10 @@ export function buildPublicationFlowRuntimeSummary(
     if (!value || typeof value !== "object") {
       if (typeof value === "string") {
         const matches = value.matchAll(/\{variable:([^{}]+)\}/g);
-        for (const match of matches) story.add(match[1]);
+        for (const match of matches) {
+          const name = match.at(1);
+          if (name !== undefined) story.add(name);
+        }
       }
       return;
     }
@@ -341,10 +344,11 @@ function productParent(
   }
   if (resource.kind === "conversation") {
     const owners = conversationOwners(resource, resources);
-    if (owners.length === 1) {
+    const [onlyOwner] = owners;
+    if (owners.length === 1 && onlyOwner) {
       return {
-        key: owners[0].key,
-        label: resourceLabel(owners[0]),
+        key: onlyOwner.key,
+        label: resourceLabel(onlyOwner),
         category: "Characters",
       };
     }
@@ -946,7 +950,7 @@ function npcFieldChanges(
     });
   }
   if (npcUnpresentedBodyChanged(before, after, Object.keys(presentedLabels)))
-    return [...changes.slice(0, 5), fieldChanges(before, after, {})[0]];
+    return [...changes.slice(0, 5), ...fieldChanges(before, after, {}).slice(0, 1)];
   return changes.length > 0 ? changes.slice(0, 6) : fieldChanges(before, after, {});
 }
 
@@ -989,7 +993,7 @@ function regionFieldChanges(
     });
   }
   if (scaleChanges.length > 1 || regionUnpresentedBodyChanged(before, after))
-    return [...changes.slice(0, 5), fieldChanges(before, after, {})[0]];
+    return [...changes.slice(0, 5), ...fieldChanges(before, after, {}).slice(0, 1)];
   return changes.length > 0 ? changes.slice(0, 6) : fieldChanges(before, after, {});
 }
 
@@ -1002,13 +1006,13 @@ function regionPolicyChanges(
   const previous = recordValue(before?.flags);
   const next = recordValue(after?.flags);
   const changes: PublicationFieldChange[] = [];
-  for (const field of Object.keys(REGION_POLICY_LABELS)) {
+  for (const [field, fieldLabel] of Object.entries(REGION_POLICY_LABELS)) {
     const left = regionPolicyValue(previous[field], beforePermissionNames);
     const right = regionPolicyValue(next[field], afterPermissionNames);
     if (left !== right)
       changes.push({
         field: `flags.${field}`,
-        label: REGION_POLICY_LABELS[field],
+        label: fieldLabel,
         before: left,
         after: right,
       });
@@ -1041,7 +1045,7 @@ function regionBehaviorChanges(
         ? module.label
         : type
             .split("-")
-            .map((part) => (part ? `${part[0].toUpperCase()}${part.slice(1)}` : part))
+            .map((part) => (part ? `${part.charAt(0).toUpperCase()}${part.slice(1)}` : part))
             .join(" ");
     changes.push({
       field: `modules.${id}`,

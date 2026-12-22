@@ -35,10 +35,10 @@ export class ResourcePackBuildRepository
     const runner = this.dataSource.createQueryRunner();
     await runner.connect();
     try {
-      const [{ acquired }] = (await runner.query("SELECT pg_try_advisory_lock(hashtext($1)) AS acquired", [
+      const [lock] = (await runner.query("SELECT pg_try_advisory_lock(hashtext($1)) AS acquired", [
         RECONCILIATION_LOCK,
       ])) as Array<{ acquired: boolean }>;
-      if (!acquired) return null;
+      if (!lock?.acquired) return null;
       try {
         return await work();
       } finally {

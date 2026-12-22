@@ -18,10 +18,10 @@ export async function withTryAdvisoryLock<T>(
   const runner = dataSource.createQueryRunner();
   await runner.connect();
   try {
-    const [{ locked }] = (await runner.query("SELECT pg_try_advisory_lock($1) AS locked", [key])) as Array<{
+    const [row] = (await runner.query("SELECT pg_try_advisory_lock($1) AS locked", [key])) as Array<{
       locked: boolean;
     }>;
-    if (!locked) return { locked: false };
+    if (!row?.locked) return { locked: false };
     try {
       return { locked: true, value: await fn() };
     } finally {

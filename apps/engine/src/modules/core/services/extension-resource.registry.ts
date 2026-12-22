@@ -73,17 +73,19 @@ export class ExtensionResourceRegistry {
     const selected = request.keys && new Set(request.keys);
     if (
       rows.length > request.limit ||
-      rows.some(
-        (row, index) =>
+      rows.some((row, index) => {
+        const previousKey = rows[index - 1]?.key;
+        return (
           typeof row.key !== "string" ||
           !resourceKey.test(row.key) ||
           typeof row.label !== "string" ||
           [...row.label].length < 1 ||
           [...row.label].length > 160 ||
-          (index > 0 && row.key <= rows[index - 1].key) ||
+          (previousKey && row.key <= previousKey) ||
           (request.after !== undefined && row.key <= request.after) ||
-          (selected && !selected.has(row.key)),
-      )
+          (selected && !selected.has(row.key))
+        );
+      })
     )
       throw new Error("Invalid extension resource catalog contribution");
     return rows;

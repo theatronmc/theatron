@@ -458,13 +458,16 @@ export function createQuestFlowPage(input: {
     edges: [],
     viewport: { x: 0, y: 0, zoom: 1 },
   };
-  if (input.body.sidebarFormat) page.nodes[0].config.sidebarFormat = structuredClone(input.body.sidebarFormat);
+  const [questNode] = page.nodes;
+  if (input.body.sidebarFormat && questNode) questNode.config.sidebarFormat = structuredClone(input.body.sidebarFormat);
   return updateQuestFlowPage(page, input.nodeId, input.body);
 }
 
 /** Single-Page convenience. The multi-Page command also returns generated Variable creates. */
 export function updateQuestFlowPage(source: FlowPageBody, nodeId: string, body: FlowQuestDraft): FlowPageBody {
-  return updateQuestFlowPages([source], nodeId, body).pages[0];
+  const [page] = updateQuestFlowPages([source], nodeId, body).pages;
+  if (!page) throw new Error("The Quest edit returned no Page.");
+  return page;
 }
 
 export interface QuestFlowEditResult {
@@ -708,11 +711,12 @@ function resolveManagedConjunction(
   previousObjectives: QuestObjectiveLocation[],
   completionEdges: FlowPageEdge[],
 ): FlowPageNode | undefined {
+  const [completionEdge] = completionEdges;
   const managed =
-    completionEdges.length === 1
+    completionEdges.length === 1 && completionEdge
       ? rootPage.nodes.find(
           (node) =>
-            node.id === completionEdges[0].source &&
+            node.id === completionEdge.source &&
             node.nodeType === "condition.all" &&
             (previousObjectives.length > 0 || node.config.managedQuestRef === nodeId),
         )

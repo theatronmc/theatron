@@ -333,10 +333,11 @@ export class CompositionSaveUnitRepository {
     const issues = (await readPlacePages(manager, tenantId, compositionId, false))
       .filter(({ row }) => written.has(row.id) || written.has(row.key))
       .flatMap(({ row, page }) => unavailableBehaviourIssues(page, previous.get(row.id), this.modules));
-    if (issues.length)
+    const [firstIssue] = issues;
+    if (firstIssue)
       throw new UnprocessableEntityException({
-        code: issues[0].code,
-        message: issues[0].message,
+        code: firstIssue.code,
+        message: firstIssue.message,
         diagnostics: issues,
       });
   }
@@ -1166,6 +1167,7 @@ export class CompositionSaveUnitRepository {
     const destinationIndex = 1 - sourceIndex;
     const source = current[sourceIndex];
     const destination = current[destinationIndex];
+    if (!source || !destination) this.invalidUnit("node move");
     const node = source.nodes.find((entry) => entry.id === nodeId)!;
     if (source.pageId === destination.pageId || destination.nodes.some((entry) => entry.id === nodeId))
       this.invalidUnit("node move");
@@ -1184,7 +1186,7 @@ export class CompositionSaveUnitRepository {
   private assertNodeMoveRowsUntouched(dto: SaveCompositionUnitDto, movedRows: CompositionComponent[]): void {
     for (const [index, row] of movedRows.entries()) {
       const operation = dto.updateComponents[index];
-      if (row.kind !== CONTENT_KIND.FLOW_PAGE || !flowPageRowId(row)) this.invalidUnit("node move");
+      if (!operation || row.kind !== CONTENT_KIND.FLOW_PAGE || !flowPageRowId(row)) this.invalidUnit("node move");
       if (row.lockVersion !== operation.expectedLockVersion) this.conflict(row.label, row.lockVersion, row.key);
       if (
         (operation.label !== undefined && operation.label !== row.label) ||
@@ -1284,6 +1286,7 @@ export class CompositionSaveUnitRepository {
     if (
       !contextComponentOperationsValid(dto, rows.componentsById) ||
       dto.updatePlacements.length !== 1 ||
+      !operation ||
       !row ||
       operation.body !== undefined ||
       operation.label !== undefined ||
@@ -1301,6 +1304,7 @@ export class CompositionSaveUnitRepository {
     if (
       rows.changedRows !== 1 ||
       dto.updatePlacements.length !== 1 ||
+      !operation ||
       !row ||
       row.kind !== CONTENT_KIND.REGION ||
       row.key !== resourceKey ||
@@ -1322,6 +1326,7 @@ export class CompositionSaveUnitRepository {
     if (
       rows.changedRows !== 1 ||
       dto.updatePlacements.length !== 1 ||
+      !operation ||
       !row ||
       row.kind !== CONTENT_KIND.REGION ||
       row.key !== resourceKey ||
@@ -1367,7 +1372,9 @@ export class CompositionSaveUnitRepository {
       page.nodes.filter((node) => node.nodeType === "quest" && node.config.questKey === questKey),
     );
     if (quests.length !== 1) this.invalidUnit("Quest Flow");
-    const questId = quests[0].id;
+    const [quest] = quests;
+    if (!quest) this.invalidUnit("Quest Flow");
+    const questId = quest.id;
     const questBody = projectFlowQuests(nextPages).find((quest) => quest.nodeId === questId)?.body;
     this.assertQuestContextCreates(dto, storyResourceKeys(questBody));
     const previousQuest = previousPages
@@ -1486,15 +1493,17 @@ export class CompositionSaveUnitRepository {
     const page = nextPages.at(-1)!;
     if (previousQuest || nextStripped.at(-1)!.nodes.length) this.invalidUnit("Quest Flow");
     const book = existing.find((row) => row.kind === CONTENT_KIND.FLOW_BOOK);
+    const [bookCreate] = bookCreates;
+    const [bookUpdate] = bookUpdates;
     if (
       book
-        ? bookCreates.length !== 0 || bookUpdates.length !== 1 || bookUpdates[0].id !== book.id
-        : bookCreates.length !== 1 || bookUpdates.length !== 0 || bookCreates[0].key !== "server:flow-book"
+        ? bookCreates.length !== 0 || bookUpdates.length !== 1 || bookUpdate?.id !== book.id
+        : bookCreates.length !== 1 || bookUpdates.length !== 0 || bookCreate?.key !== "server:flow-book"
     )
       this.invalidUnit("Quest Flow");
     const nextBook = this.kinds.validate(
       CONTENT_KIND.FLOW_BOOK,
-      (bookCreates[0] ?? bookUpdates[0]).body ?? {},
+      (bookCreate ?? bookUpdate)?.body ?? {},
     ) as FlowBookBody;
     const currentBook = book?.body as FlowBookBody | undefined;
     const entry = nextBook.pages.find((entry) => entry.id === page.pageId);
@@ -1571,8 +1580,8 @@ export class CompositionSaveUnitRepository {
     nextPages: FlowPageBody[],
     questId: string,
   ): boolean {
-    if (!previousBook || bookUpdates.length !== 1) return false;
-    const operation = bookUpdates[0];
+    const [operation] = bookUpdates;
+    if (!previousBook || bookUpdates.length !== 1 || !operation) return false;
     if (
       operation.id !== previousBook.id ||
       operation.expectedLockVersion !== previousBook.lockVersion ||

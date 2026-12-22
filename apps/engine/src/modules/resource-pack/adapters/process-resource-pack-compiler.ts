@@ -69,7 +69,7 @@ const STOP_GRACE_MS = 5_000;
 
 async function runCompiler(
   executable: string,
-  args: string[],
+  args: [string, ...string[]],
   gestureSandbox: "on" | "off",
   signal?: AbortSignal,
 ): Promise<void> {

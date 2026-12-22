@@ -197,8 +197,8 @@ function connectEdge(
 
 function applyNodeTargetCommand(result: BookPageBody, command: NodeTargetCommand, index: number, fail: Fail) {
   const at = result.nodes.findIndex((node) => node.id === command.nodeId);
-  if (at < 0) fail(index, "node-missing", "The node does not exist on the page.");
   const node = result.nodes[at];
+  if (!node) fail(index, "node-missing", "The node does not exist on the page.");
   if (command.type === "node.configure") result.nodes[at] = { ...node, config: structuredClone(command.config) };
   else if (command.type === "node.metadata") {
     if (command.authoringMetadata) node.authoringMetadata = structuredClone(command.authoringMetadata);

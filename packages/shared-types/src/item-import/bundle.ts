@@ -116,13 +116,19 @@ export function resolveBundleAsset(
   const ext = role === "texture" ? "png" : "json";
   const suffix = `/assets/${namespace}/${folder}/${path}.${ext}`;
   const nested = [...bundle.keys()].filter((candidate) => candidate.endsWith(suffix));
-  if (nested.length === 1) return { path: nested[0], file: bundle.get(nested[0])!, byName: false };
+  const nestedMatch = onlyAsset(bundle, nested, false);
+  if (nestedMatch) return nestedMatch;
   const name = `${path.split("/").pop()}.${ext}`.toLocaleLowerCase("en-US");
   const byName = [...bundle.keys()].filter(
     (candidate) => candidate.split("/").pop()!.toLocaleLowerCase("en-US") === name,
   );
-  if (byName.length === 1) return { path: byName[0], file: bundle.get(byName[0])!, byName: true };
-  return null;
+  return onlyAsset(bundle, byName, true);
+}
+
+function onlyAsset(bundle: BundleIndex, paths: string[], byName: boolean): ResolvedBundleAsset | null {
+  const path = paths.length === 1 ? paths.at(0) : undefined;
+  const file = path === undefined ? undefined : bundle.get(path);
+  return path !== undefined && file ? { path, file, byName } : null;
 }
 
 export interface BundleEntry {

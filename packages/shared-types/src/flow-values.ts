@@ -179,7 +179,7 @@ export function flowTextReferences(text: unknown): string[] {
   let match: RegExpExecArray | null;
   placeholder.lastIndex = 0;
   while ((match = placeholder.exec(text)) !== null) {
-    refs.push(match[1]);
+    refs.push(match[1] ?? "");
   }
   return refs;
 }

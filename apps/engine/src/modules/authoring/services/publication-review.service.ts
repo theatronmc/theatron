@@ -128,7 +128,7 @@ export class PublicationReviewService {
     if (live.status === "failed")
       return [
         outdatedLiveAdvisory(
-          `The live publication was built for other extension versions than the server now runs and could not be updated automatically: ${live.diagnostics[0].message}`,
+          `The live publication was built for other extension versions than the server now runs and could not be updated automatically: ${live.diagnostics[0]?.message}`,
           live.diagnostics,
         ),
       ];

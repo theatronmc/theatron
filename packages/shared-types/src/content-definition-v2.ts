@@ -323,7 +323,7 @@ function titleOf(key: string): string {
   return key
     .toLowerCase()
     .split("_")
-    .map((part) => part[0].toUpperCase() + part.slice(1))
+    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
     .join(" ");
 }
 

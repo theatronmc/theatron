@@ -100,15 +100,17 @@ export function rootedProgramPage(
   const active = new Set<string>();
   const queue = [...roots];
   for (let index = 0; index < queue.length; index++) {
-    const id = queue[index];
-    if (active.has(id)) continue;
+    const id = queue.at(index);
+    if (id === undefined || active.has(id)) continue;
     active.add(id);
     for (const edge of outgoing.get(id) ?? []) if (execution(edge)) queue.push(edge.target);
   }
   const included = new Set(active);
   const dependencies = [...active];
   for (let index = 0; index < dependencies.length; index++) {
-    for (const edge of incoming.get(dependencies[index]) ?? []) {
+    const dependency = dependencies.at(index);
+    if (dependency === undefined) continue;
+    for (const edge of incoming.get(dependency) ?? []) {
       if (execution(edge) || included.has(edge.source)) continue;
       included.add(edge.source);
       dependencies.push(edge.source);

@@ -147,5 +147,5 @@ export class ItemMechanicPresetService {
 
 export function parseInteractionPath(path: string): { index: number; rest: string } | null {
   const match = /^interactions\.(\d+)(?!\d)(.*)$/.exec(path);
-  return match ? { index: Number(match[1]), rest: match[2] } : null;
+  return match ? { index: Number(match[1]), rest: match[2] ?? "" } : null;
 }

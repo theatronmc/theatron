@@ -140,11 +140,11 @@ function inspectModelSource(
 ): { diagnostics: GestureBundleDiagnostic[]; acceptedModel: Record<string, unknown> | null } {
   const diagnostics: GestureBundleDiagnostic[] = [];
   let acceptedModel: Record<string, unknown> | null = null;
-  if (modelPaths.length !== 1) {
+  const [modelPath] = modelPaths;
+  if (modelPaths.length !== 1 || !modelPath) {
     diagnostics.push(error("bbmodel_count", "Bundle must contain exactly one .bbmodel source"));
     return { diagnostics, acceptedModel };
   }
-  const modelPath = modelPaths[0];
   const modelBytes = extracted[modelPath];
   if (!modelBytes) return { diagnostics, acceptedModel };
   try {
@@ -199,13 +199,13 @@ export function preflightGestureBundle(
     .map((entry) => entry.path)
     .sort(compareText);
   diagnostics.push(...pathDiagnostics(paths, limits));
-  const files = Object.keys(extracted)
-    .sort(compareText)
-    .map((path) => ({
+  const files = Object.entries(extracted)
+    .sort(([a], [b]) => compareText(a, b))
+    .map(([path, bytes]) => ({
       path,
       mediaType: mediaType(path),
-      size: extracted[path].byteLength,
-      sha256: sha256(extracted[path]),
+      size: bytes.byteLength,
+      sha256: sha256(bytes),
     }));
   const inventory: GestureBundleInventory = {
     schemaVersion: 1,
@@ -347,7 +347,9 @@ function expandJsonNode(
   if (current.value && typeof current.value === "object") {
     const entries = Object.entries(current.value as Record<string, unknown>);
     for (let index = entries.length - 1; index >= 0; index -= 1) {
-      const [key, child] = entries[index];
+      const entry = entries[index];
+      if (!entry) continue;
+      const [key, child] = entry;
       if (encoder.encode(key).byteLength > limits.stringBytes) {
         diagnostics.push(error("string_size_limit", `JSON key exceeds the byte limit at ${current.jsonPath}`, path));
       }
@@ -760,7 +762,9 @@ function scanModel(
     if (current.value && typeof current.value === "object") {
       const entries = Object.entries(current.value as Record<string, unknown>);
       for (let index = entries.length - 1; index >= 0; index -= 1) {
-        const [key, child] = entries[index];
+        const entry = entries[index];
+        if (!entry) continue;
+        const [key, child] = entry;
         const jsonPath = `${current.jsonPath}.${key}`;
         if (/^(?:script|scripts|command|commands|javascript|molang|expression|expressions)$/i.test(key)) {
           diagnostics.push(error("executable_content", `Executable field is forbidden at ${jsonPath}`, modelPath));

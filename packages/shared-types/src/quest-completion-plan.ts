@@ -253,9 +253,9 @@ function collectIncludedNodeIds(scope: QuestPlanScope, seeds: string[]): Set<str
   const included = new Set<string>(seeds);
   const queue = [...seeds];
   for (let cursor = 0; cursor < queue.length; cursor++) {
-    const nodeId = queue[cursor];
-    const location = context.byNodeId.get(nodeId);
-    if (!location) continue;
+    const nodeId = queue.at(cursor);
+    const location = nodeId === undefined ? undefined : context.byNodeId.get(nodeId);
+    if (nodeId === undefined || !location) continue;
     const nodeSpec = flowPageNodeSpec(location.node.nodeType);
     for (const edge of context.byPageId.get(location.page.pageId)?.edges ?? []) {
       const next = nextIncludedNodeId(location.page, edge, nodeId, quest.id, included);
@@ -382,7 +382,9 @@ function reportPlanCycle(
   }
   const topo = [...indegree.entries()].filter(([, degree]) => degree === 0).map(([id]) => id);
   for (let cursor = 0; cursor < topo.length; cursor++) {
-    for (const target of outgoing.get(topo[cursor]) ?? []) {
+    const id = topo.at(cursor);
+    if (id === undefined) continue;
+    for (const target of outgoing.get(id) ?? []) {
       indegree.set(target, indegree.get(target)! - 1);
       if (indegree.get(target) === 0) topo.push(target);
     }

@@ -71,7 +71,7 @@ export class ChapterLibraryService {
     if (!result.ok) {
       if (result.issues.some((issue) => issue.code === "export.chapter-missing"))
         throw new NotFoundException("Chapter not found");
-      throw new UnprocessableEntityException({ message: result.issues[0].message, diagnostics: result.issues });
+      throw new UnprocessableEntityException({ message: result.issues[0]?.message, diagnostics: result.issues });
     }
     const { document } = result;
     const { entry, created } = await this.library.add({

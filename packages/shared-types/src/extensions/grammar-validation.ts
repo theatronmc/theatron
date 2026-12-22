@@ -64,8 +64,9 @@ function checkObject(rule: Rule, input: unknown, path: string, output: Extension
     return;
   }
   for (const key of Object.keys(input)) {
-    if (!Object.hasOwn(rule.properties!, key)) fail(`Unknown property: ${key}`);
-    else visitRule(rule.properties![key], (input as Record<string, unknown>)[key], `${path}.${key}`, output);
+    const property = Object.hasOwn(rule.properties!, key) ? rule.properties![key] : undefined;
+    if (property) visitRule(property, (input as Record<string, unknown>)[key], `${path}.${key}`, output);
+    else fail(`Unknown property: ${key}`);
   }
   for (const key of rule.required ?? []) if (!Object.hasOwn(input, key)) fail(`Missing property: ${key}`);
 }
@@ -76,7 +77,10 @@ function visitRule(rule: Rule, input: unknown, path: string, output: ExtensionDi
     if (output.length < EXTENSION_LIMITS.diagnostics) output.push({ code: "extension.grammar", path, message });
   };
   if (rule.$ref) {
-    visitRule(definitions[rule.$ref.slice("#/$defs/".length)], input, path, output);
+    const name = rule.$ref.slice("#/$defs/".length);
+    const target = definitions[name];
+    if (target) visitRule(target, input, path, output);
+    else fail(`Unknown definition: ${name}`);
     return;
   }
   if (rule.anyOf) {
@@ -130,6 +134,8 @@ export function validateExtensionGrammar(
   } catch (error) {
     return [{ code: "extension.json", path: "$", message: String(error) }];
   }
-  visitRule(definitions[root], value, "$", errors);
+  const rootRule = definitions[root];
+  if (!rootRule) return [{ code: "extension.grammar", path: "$", message: `Unknown definition: ${root}` }];
+  visitRule(rootRule, value, "$", errors);
   return errors.slice(0, EXTENSION_LIMITS.diagnostics);
 }

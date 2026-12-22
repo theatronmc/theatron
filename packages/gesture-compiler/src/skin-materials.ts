@@ -9,6 +9,7 @@ import { canonicalize, type RigV1, type RigV1Artifact } from "./rig-v1.ts";
 
 type Face = "north" | "south" | "east" | "west" | "up" | "down";
 type Vec3 = [number, number, number];
+type Axis = 0 | 1 | 2;
 /** A skin pixel as [column, row] in the 64×64 skin. */
 type SkinPixel = [number, number];
 type SkinVariant = "classic" | "slim";
@@ -126,7 +127,7 @@ const SLOTS: Record<string, SkinSlot> = {
  * the face sits on, and for each of u and v the axis it runs along and whether its first value sits
  * at the element's max corner. A reversed `uv` pair mirrors along that axis.
  */
-const FACE_AXES: Record<Face, { plane: [number, "min" | "max"]; u: [number, boolean]; v: [number, boolean] }> = {
+const FACE_AXES: Record<Face, { plane: [Axis, "min" | "max"]; u: [Axis, boolean]; v: [Axis, boolean] }> = {
   west: { plane: [0, "min"], u: [2, false], v: [1, true] },
   east: { plane: [0, "max"], u: [2, true], v: [1, true] },
   north: { plane: [2, "min"], u: [0, true], v: [1, true] },
@@ -254,7 +255,7 @@ function pixelQuads(
     throw new Error(`skin.geometry-mismatch:${boneId}`);
   if (overlay) {
     const inflate = boneId === "head" ? 0.5 : 0.25;
-    for (const axis of [0, 2]) {
+    for (const axis of [0, 2] satisfies Axis[]) {
       from[axis] -= inflate;
       to[axis] += inflate;
     }
@@ -273,12 +274,7 @@ function pixelQuads(
     const [u1, v1, u2, v2] = uv as [number, number, number, number];
     const axes = FACE_AXES[face];
     // The span of skin pixel `pixel` along one uv axis, as element coordinates on `axis`.
-    const along = (
-      [axis, fromMax]: [number, boolean],
-      first: number,
-      last: number,
-      pixel: number,
-    ): [number, number] => {
+    const along = ([axis, fromMax]: [Axis, boolean], first: number, last: number, pixel: number): [number, number] => {
       const [start, end] = fromMax ? [max[axis], min[axis]] : [min[axis], max[axis]];
       const [a, b] = [pixel, pixel + 1].map((edge) => start + ((end - start) * (edge - first)) / (last - first)) as [
         number,

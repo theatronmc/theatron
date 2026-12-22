@@ -45,8 +45,6 @@ interface CompiledBundle {
  * must compile to the same rig; clip ids are unique across the set, at most 16 in total.
  */
 export function compileGestureBundles(archives: readonly Uint8Array[]): GestureSetCompilationResult {
-  if (archives.length === 0)
-    return refused([setError("bundle_set_empty", "At least one Gesture source bundle is required")]);
   if (archives.length > CLIP_V1_MAX_CLIPS)
     return refused([setError("bundle_limit", `At most ${CLIP_V1_MAX_CLIPS} Gesture source bundles are allowed`)]);
   const bundles: CompiledBundle[] = archives.map((archive, index) => ({
@@ -54,6 +52,8 @@ export function compileGestureBundles(archives: readonly Uint8Array[]): GestureS
     sha256: sha256(archive),
     compiled: compileGestureBundle(archive),
   }));
+  const [first] = bundles;
+  if (!first) return refused([setError("bundle_set_empty", "At least one Gesture source bundle is required")]);
   const diagnostics: GestureSetDiagnostic[] = bundles.flatMap((bundle) =>
     bundle.compiled.diagnostics.map((item) => ({
       ...item,
@@ -63,7 +63,7 @@ export function compileGestureBundles(archives: readonly Uint8Array[]): GestureS
   );
   if (bundles.some((bundle) => !bundle.compiled.ok)) return refused(diagnostics);
 
-  const rigSha256 = bundles[0].compiled.rigArtifact!.sha256;
+  const rigSha256 = first.compiled.rigArtifact!.sha256;
   const owners = new Map<string, number>();
   let total = 0;
   for (const bundle of bundles) {
@@ -99,13 +99,13 @@ export function compileGestureBundles(archives: readonly Uint8Array[]): GestureS
           new TextDecoder().decode(bundle.compiled.preflight.artifacts.provenance.bytes),
         ) as unknown,
       }))
-      .sort((a, b) => compare(a.clipIds[0], b.clipIds[0])),
+      .sort((a, b) => compare(a.clipIds[0] ?? "", b.clipIds[0] ?? "")),
   };
   const provenanceBytes = new TextEncoder().encode(`${JSON.stringify(provenance)}\n`);
   return {
     ok: true,
-    rig: bundles[0].compiled.rig,
-    rigArtifact: bundles[0].compiled.rigArtifact,
+    rig: first.compiled.rig,
+    rigArtifact: first.compiled.rigArtifact,
     clip,
     clipArtifact: encodeClipV1(clip),
     provenanceArtifact: {

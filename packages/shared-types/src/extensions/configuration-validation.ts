@@ -7,7 +7,7 @@ const RESOURCE_KEY = new RegExp(extensionStandardSchema.$defs.resourceKey.patter
 const LOCAL_KEY = /^[a-z]\w{0,63}$/u;
 export function decimalUnits(value: string): bigint {
   const negative = value.startsWith("-");
-  const [whole, fraction = ""] = (negative ? value.slice(1) : value).split(".");
+  const [whole = "0", fraction = ""] = (negative ? value.slice(1) : value).split(".");
   return (BigInt(whole) * 1000000000n + BigInt(fraction.padEnd(9, "0"))) * (negative ? -1n : 1n);
 }
 export const schemaChildren = (node: ExtensionSchemaNode): string[] =>

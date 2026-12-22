@@ -153,7 +153,7 @@ function assertProviderAgnostic(input: RuntimeCompileInput, resource: RuntimeRes
     throw new RuntimeCompilationError([
       {
         code: "compile.infrastructure-identity",
-        path: forbiddenKeys[0],
+        path: forbiddenKeys[0] ?? "body",
         message: `The resource "${input.resource.label}" contains a technical identity that cannot be published.`,
         details: { resource: publicResource(input), keys: forbiddenKeys },
       },

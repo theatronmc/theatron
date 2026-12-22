@@ -19,8 +19,9 @@ export class InstallationRepository {
       `,
         [email],
       );
-      if (owners.length !== 1) throw new Error("Expected an active workspace owner");
-      const userId = owners[0].id;
+      const [owner] = owners;
+      if (owners.length !== 1 || !owner) throw new Error("Expected an active workspace owner");
+      const userId = owner.id;
       const now = new Date();
       await tx.update(
         User,

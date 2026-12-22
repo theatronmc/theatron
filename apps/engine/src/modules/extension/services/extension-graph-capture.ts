@@ -483,28 +483,31 @@ export function scopedFlowResources(scoped: ScopedFlowProgram[]): RuntimeResourc
     const key = `flow:${program.scope}/${program.ownerKey}`;
     owners.set(key, [...(owners.get(key) ?? []), program]);
   }
-  return [...owners].map(([key, programs]) => {
-    const owner = programs[0];
-    return {
-      key,
-      kind: "theatron:flow.scoped",
-      schemaVersion: 3,
-      body: {
-        scope: owner.scope,
-        ownerKey: owner.ownerKey,
-        ownerLabel: owner.ownerLabel,
-        triggers: programs.map((program) => ({
-          ...program.trigger,
-          program: { key: program.key, root: program.root },
-          rewards: program.rewards,
-        })),
+  return [...owners].flatMap(([key, programs]) => {
+    const [owner] = programs;
+    if (!owner) return [];
+    return [
+      {
+        key,
+        kind: "theatron:flow.scoped",
+        schemaVersion: 3,
+        body: {
+          scope: owner.scope,
+          ownerKey: owner.ownerKey,
+          ownerLabel: owner.ownerLabel,
+          triggers: programs.map((program) => ({
+            ...program.trigger,
+            program: { key: program.key, root: program.root },
+            rewards: program.rewards,
+          })),
+        },
+        requiredCapabilities: [
+          "flow",
+          EXTENSION_GRAPH_RUNTIME_CAPABILITY,
+          ...programs.flatMap((program) => program.requiredCapabilities),
+        ],
+        labels: { it: owner.ownerLabel },
       },
-      requiredCapabilities: [
-        "flow",
-        EXTENSION_GRAPH_RUNTIME_CAPABILITY,
-        ...programs.flatMap((program) => program.requiredCapabilities),
-      ],
-      labels: { it: owner.ownerLabel },
-    };
+    ];
   });
 }

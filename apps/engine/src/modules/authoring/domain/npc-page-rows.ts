@@ -186,7 +186,7 @@ export function npcPageRowIssues(page: NpcPageBody, kinds: ContentKindRegistry):
     })),
     ...indexes("crowd").map((index) => ({
       index,
-      result: populationCrowdSchema.safeParse(crowdFields(page.nodes[index].config)),
+      result: populationCrowdSchema.safeParse(crowdFields(page.nodes[index]?.config ?? {})),
     })),
     ...projection.rows.placements.map((row, at) => ({
       index: placements[at],

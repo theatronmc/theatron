@@ -170,7 +170,7 @@ export class LibraryDefinitionService {
       try {
         const created = await this.createCustomItemAtBoundary(model.item, {
           operationId: dto.operationId,
-          modelId: identities[index],
+          modelId: identities[index] ?? normalizeImportModelId(model.modelId),
           sourceFiles: dto.sourceFiles,
         });
         results.push({ modelId: model.modelId, status: created.reused ? "existing" : "created", item: created.item });
@@ -284,7 +284,8 @@ export class LibraryDefinitionService {
             dto.textureAssignments?.[0]?.textureHash ??
             dto.textureHashes?.[0] ??
             dto.textureHash ??
-            currentTextureHashes[0],
+            currentTextureHashes[0] ??
+            textureHash,
         },
       ];
     }

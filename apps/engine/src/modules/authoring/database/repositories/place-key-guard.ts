@@ -108,6 +108,11 @@ export async function assertPlaceKeysUnique(
     holders.map(({ holding }) => holding),
     touched.map(({ holding }) => holding),
   );
-  if (issues.length)
-    throw new UnprocessableEntityException({ code: issues[0].code, message: issues[0].message, diagnostics: issues });
+  const [firstIssue] = issues;
+  if (firstIssue)
+    throw new UnprocessableEntityException({
+      code: firstIssue.code,
+      message: firstIssue.message,
+      diagnostics: issues,
+    });
 }

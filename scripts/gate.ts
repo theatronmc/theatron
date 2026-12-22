@@ -19,6 +19,10 @@ Start a throwaway server with Docker if you have none:
 function run(command: string[], cwd: string): Promise<number> {
   return new Promise((done) => {
     const [program, ...args] = command;
+    if (!program) {
+      done(127);
+      return;
+    }
     const child = spawn(program, args, { cwd, stdio: "inherit", env: process.env });
     child.on("error", () => done(127));
     child.on("close", (code) => done(code ?? 1));

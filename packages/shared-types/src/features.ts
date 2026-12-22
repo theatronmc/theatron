@@ -158,10 +158,9 @@ export function compareFeatureValues(key: FeatureKey, a: FeatureValue, b: Featur
 
 /** The most permissive of several values — the combine rule for `limit`, `enum` and `flag`. */
 export function highestFeatureValue(key: FeatureKey, values: FeatureValue[]): FeatureValue {
-  if (values.length === 0) throw new TypeError("Reduce of empty array with no initial value");
-  return values
-    .slice(1)
-    .reduce((best, value) => (compareFeatureValues(key, value, best) > 0 ? value : best), values[0]);
+  const first = values.at(0);
+  if (first === undefined) throw new TypeError("Reduce of empty array with no initial value");
+  return values.slice(1).reduce((best, value) => (compareFeatureValues(key, value, best) > 0 ? value : best), first);
 }
 
 /** Whether `actual` is at least as permissive as `required`. */

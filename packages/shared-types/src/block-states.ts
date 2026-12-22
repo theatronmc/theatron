@@ -153,14 +153,14 @@ function validateTransitions(
   });
   const overlaps = (left: unknown, right: unknown) => left === "any" || right === "any" || left === right;
   for (let second = 1; second < changing.length; second++) {
+    const current = changing[second];
+    if (!current) continue;
     const other = changing
       .slice(0, second)
-      .find(
-        (first) => overlaps(first.click, changing[second].click) && overlaps(first.sneaking, changing[second].sneaking),
-      );
+      .find((first) => overlaps(first.click, current.click) && overlaps(first.sneaking, current.sneaking));
     if (other) {
       add(
-        `${path}.interactions.${changing[second].index}`,
+        `${path}.interactions.${current.index}`,
         "transition-ambiguous",
         `Binding "${String(other.id)}" already changes the block's state on the same click.`,
       );

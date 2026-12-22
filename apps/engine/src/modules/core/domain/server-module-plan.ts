@@ -125,7 +125,8 @@ function findContractConflict(contracts: ExtensionContractPin[], modules: Plugin
       };
     // One provider must serve every pin of the contract: two pins of one major resolve to its
     // newer minor, pins of two majors can never both be served and stay a conflict.
-    if (!candidates[0].extensionContracts!.some((provided) => contractServes(provided, contract))) {
+    const [provider] = candidates;
+    if (!provider?.extensionContracts?.some((provided) => contractServes(provided, contract))) {
       return {
         state: "conflict",
         code: "version-conflict",
@@ -235,17 +236,19 @@ function selectProviderRequirements(module: PluginModuleRelease, selection: Plan
         candidateNames.has(dependency.name.toLocaleLowerCase("en-US")) &&
         dependency.name.toLocaleLowerCase("en-US") !== recommendedName,
     );
-    if (alternativesWithArtifacts.length > 0) {
+    const [alternative] = alternativesWithArtifacts;
+    if (alternative) {
       return {
         state: "conflict",
         code: "ambiguous-provider",
-        message: `${id} declares operator-only alternative ${alternativesWithArtifacts[0].name} as release content`,
+        message: `${id} declares operator-only alternative ${alternative.name} as release content`,
       };
     }
     const recommendations = dependencies.filter((dependency) =>
       dependency.providesCapabilities?.includes(requirement.capability),
     );
-    if (recommendations.length !== 1) {
+    const [recommendation] = recommendations;
+    if (recommendations.length !== 1 || !recommendation) {
       return {
         state: "conflict",
         code: recommendations.length === 0 ? "missing-provider" : "ambiguous-provider",
@@ -254,7 +257,6 @@ function selectProviderRequirements(module: PluginModuleRelease, selection: Plan
         }`,
       };
     }
-    const recommendation = recommendations[0];
     if (recommendation.name.toLocaleLowerCase("en-US") !== recommendedName) {
       return {
         state: "conflict",

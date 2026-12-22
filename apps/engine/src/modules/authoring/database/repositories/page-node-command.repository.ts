@@ -314,10 +314,13 @@ function planPageCreations(
   createGroups: Allocation["groups"],
   draft: SaveDraft,
 ): CreatedPage[] {
-  const createdPages = creates.map((entry) => ({ temporaryId: entry.temporaryId, pageId: randomUUID() }));
+  const createdPages: CreatedPage[] = [];
   for (const [index, entry] of creates.entries()) {
-    const pageId = createdPages[index].pageId;
-    const next = createdPageBody(pageId, entry, createGroups[index]);
+    const commands = createGroups[index];
+    if (!commands) throw new BadRequestException({ code: "node-command.invalid", message: "Missing page commands." });
+    const pageId = randomUUID();
+    createdPages.push({ temporaryId: entry.temporaryId, pageId });
+    const next = createdPageBody(pageId, entry, commands);
     draft.nextNodes.push(...next.nodes);
     draft.dto.createComponents.push({
       kind: CONTENT_KIND.FLOW_PAGE,
@@ -342,11 +345,15 @@ function buildNextBook(
       ...organization.book.pages.map((entry) =>
         names.has(entry.id) ? { ...entry, label: names.get(entry.id)! } : entry,
       ),
-      ...createdPages.map((entry, index) => ({
-        id: entry.pageId,
-        label: creates[index].label.trim(),
-        chapterId: resolveCreatedChapter(organization, creates[index].chapterId),
-      })),
+      ...createdPages.map((entry, index) => {
+        const create = creates[index];
+        if (!create) throw new BadRequestException({ code: "node-command.invalid", message: "Missing page creation." });
+        return {
+          id: entry.pageId,
+          label: create.label.trim(),
+          chapterId: resolveCreatedChapter(organization, create.chapterId),
+        };
+      }),
     ],
   };
 }
@@ -389,8 +396,11 @@ function buildResult(
     ...(allocation.identities.length ? { allocatedNodes: allocation.identities } : {}),
     ...(allocation.edges.length ? { allocatedEdges: allocation.edges } : {}),
   };
-  if (!("pages" in request))
-    return { saved: true, requestId: request.requestId, bookRevision, changedRows, ...allocated, ...revisions[0] };
+  if (!("pages" in request)) {
+    const [revision] = revisions;
+    if (!revision) throw new NotFoundException("Page not found");
+    return { saved: true, requestId: request.requestId, bookRevision, changedRows, ...allocated, ...revision };
+  }
   return {
     saved: true,
     requestId: request.requestId,

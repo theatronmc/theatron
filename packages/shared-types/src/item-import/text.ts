@@ -59,7 +59,7 @@ export function legacyToMiniMessage(text: string): string {
   for (let index = 0; index < text.length; index += 1) {
     const char = text[index];
     if ((char === "&" || char === "§") && index + 1 < text.length) {
-      const code = text[index + 1].toLowerCase();
+      const code = text.charAt(index + 1).toLowerCase();
       if (LEGACY_COLORS[code]) {
         closeAll();
         out += `<${LEGACY_COLORS[code]}>`;
@@ -124,7 +124,7 @@ export function splitLeadingStyle(name: string): { name: string; nameStyle?: Ite
   const text = source.replace(/<(\/?)([^<>]+)>/g, (_whole, closing: string, inner: string) => {
     tagged = true;
     if (closing) return "";
-    const [head, ...args] = inner.trim().toLowerCase().split(":");
+    const [head = "", ...args] = inner.trim().toLowerCase().split(":");
     const colour = colourOf(head === "color" || head === "colour" || head === "c" ? args[0] : head);
     if (colour || head === "rainbow" || head === "gradient") {
       if (paint) {

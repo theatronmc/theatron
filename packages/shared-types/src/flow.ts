@@ -528,7 +528,8 @@ export function validatePageValueReferences(
   const incoming = new Map<string, string[]>();
   for (const [source, edges] of outgoing) {
     for (const edge of edges) {
-      if (isFlowPageExecutionEdge(page.edges[edge.index], nodes.get(source), nodes.get(edge.target)))
+      const pageEdge = page.edges[edge.index];
+      if (pageEdge && isFlowPageExecutionEdge(pageEdge, nodes.get(source), nodes.get(edge.target)))
         incoming.set(edge.target, [...(incoming.get(edge.target) ?? []), source]);
     }
   }
@@ -563,8 +564,9 @@ export function validatePageValueReferences(
   };
   const eventKeysFor = (nodeId: string): Map<string, FlowValueType> => {
     const paths = upstreamEventPaths(nodeId);
-    if (paths.length === 0) return new Map();
-    const keys = new Map(paths[0].keys);
+    const [first] = paths;
+    if (!first) return new Map();
+    const keys = new Map(first.keys);
     for (const [key, type] of keys) {
       if (paths.some((path) => path.keys.get(key) !== type)) keys.delete(key);
     }
@@ -641,7 +643,7 @@ export function validatePageValueReferences(
 }
 
 export function flowActionConfigValueType(path: string, nodeType?: string): FlowValueType {
-  const key = path.split(".", 1)[0];
+  const [key = ""] = path.split(".", 1);
   if (["volume", "pitch", "x", "y", "z"].includes(key)) return "number";
   if (key === "amount")
     return ["action.player-give-item", "action.player-give-experience", "action.player-take-item"].includes(

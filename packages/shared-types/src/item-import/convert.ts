@@ -100,7 +100,8 @@ export function convertExternalItemFile(
   const dialect = options.dialect ?? detectExternalItemDialect(parsed, options.bundle.keys());
   if (!dialect) return { kind: "empty" };
   const items = dialect === "nexo" ? parseNexoItems(parsed) : parseOraxenItems(parsed);
-  if (!items.length) return { kind: "empty" };
+  const [first] = items;
+  if (!first) return { kind: "empty" };
   if (options.itemId !== undefined) {
     const chosen = items.find((item) => item.sourceId === options.itemId);
     if (!chosen) throw new ExternalItemNotFound(items.map((item) => item.sourceId));
@@ -112,7 +113,7 @@ export function convertExternalItemFile(
       dialect,
       items: items.map((item) => ({ sourceId: item.sourceId, name: displayNameOf(item.fields) ?? item.sourceId })),
     };
-  return { kind: "item", item: convertExternalItem(items[0], { ...options, dialect }) };
+  return { kind: "item", item: convertExternalItem(first, { ...options, dialect }) };
 }
 
 export class ExternalItemNotFound extends Error {
@@ -193,6 +194,7 @@ class Report {
     for (let index = this.lines.length - 1; index >= 0; index -= 1) {
       const line = this.lines[index];
       if (
+        line &&
         (line.key === prefix || line.key.startsWith(`${prefix}.`)) &&
         (line.status === "mapped" || line.status === "approximated")
       )
@@ -603,14 +605,15 @@ function discardOverflowingVariants(ctx: PackContext): void {
   const droppedModels = new Set(dropped.map((variant) => variant.model));
   for (let index = assets.length - 1; index >= 0; index -= 1) {
     const asset = assets[index];
-    if (droppedModels.has(asset.id) || (asset.forModel !== undefined && droppedModels.has(asset.forModel)))
+    if (asset && (droppedModels.has(asset.id) || (asset.forModel !== undefined && droppedModels.has(asset.forModel))))
       assets.splice(index, 1);
   }
   for (let index = plan.length - 1; index >= 0; index -= 1) {
     const entry = plan[index];
     if (
-      (entry.forModel !== undefined && droppedModels.has(entry.forModel)) ||
-      (entry.role === "model" && !assets.some((asset) => asset.kind === "model" && asset.sha256 === entry.hash))
+      entry &&
+      ((entry.forModel !== undefined && droppedModels.has(entry.forModel)) ||
+        (entry.role === "model" && !assets.some((asset) => asset.kind === "model" && asset.sha256 === entry.hash)))
     )
       plan.splice(index, 1);
   }
@@ -647,7 +650,7 @@ function convertOpenModel(pack: Record<string, unknown>, ctx: PackContext): void
   const profile = furnitureProfileOf(document.capabilities);
   const door =
     Array.isArray(profile?.states) && profile.states.some((state) => isRecord(state) && state.key === DOOR_OPEN);
-  const skip = door
+  const skip: [string, string] | null = door
     ? ["door", "A door changes state on click and does not change model: open model ignored."]
     : !furnitureHasStorage(document.capabilities)
       ? ["no-storage", "Open model without furniture storage (Mechanics.furniture.storage): ignored."]
@@ -662,6 +665,7 @@ function convertOpenModel(pack: Record<string, unknown>, ctx: PackContext): void
     return;
   }
   const [entry, ...rest] = entries;
+  if (!entry) return;
   for (const extra of rest)
     report.dropped(extra.key, "one-model", "The open storage shows a single model: the first one.");
   const bindingId = itemVariantBindingId({ state: FURNITURE_STORAGE_OPEN_VARIANT });
@@ -1156,7 +1160,7 @@ function durationSeconds(raw: unknown): number | undefined {
   const match = typeof raw === "string" ? /^(\d+(?:\.\d+)?)\s*([tsm]?)$/i.exec(raw.trim()) : null;
   if (!match) return undefined;
   const amount = Number(match[1]);
-  const unit = match[2].toLowerCase();
+  const unit = (match[2] ?? "").toLowerCase();
   return unit === "t" ? amount / 20 : unit === "m" ? amount * 60 : amount;
 }
 
@@ -1846,7 +1850,8 @@ function finishMechanics({ document, report, itemKey, bindings, capabilities, pr
     document.persistentData,
     "capabilities",
   );
-  if (coexistence.length) {
+  const [conflict] = coexistence;
+  if (conflict) {
     capabilities.splice(
       capabilities.findIndex((c) => c.id === FURNITURE_CAPABILITY),
       1,
@@ -1854,7 +1859,7 @@ function finishMechanics({ document, report, itemKey, bindings, capabilities, pr
     for (let index = bindings.length - 1; index >= 0; index -= 1)
       if (itemBindingPlacedRoot(bindings[index]) !== undefined) bindings.splice(index, 1);
     report.retract("Mechanics.furniture");
-    report.refused("Mechanics.furniture", "furniture-stateful", `Furniture removed: ${coexistence[0].message}`);
+    report.refused("Mechanics.furniture", "furniture-stateful", `Furniture removed: ${conflict.message}`);
   }
   if (bindings.length) document.interactions = bindings;
   else delete document.interactions;
@@ -1965,8 +1970,9 @@ function convertActionLine(builder: ItemGraphBuilder, line: string, actionKey: s
     report.refused(actionKey, "unknown-action", `Unrecognized action: ${line.slice(0, 80)}`);
     return false;
   }
-  const type = match[1].toLowerCase();
-  const text = match[2].trimStart();
+  const [, rawType = "", rawText = ""] = match;
+  const type = rawType.toLowerCase();
+  const text = rawText.trimStart();
   if (type === "message") {
     builder.action("theatron:player.message", { message: hasLegacyCodes(text) ? legacyToMiniMessage(text) : text });
     report.mapped(actionKey, "theatron:player.message.");

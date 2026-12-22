@@ -24,7 +24,7 @@ export function integerPolygon(vertices: RegionPolygonVertex[]): Point[] | null 
 // Use the number's canonical decimal representation, including exponent notation.
 // No epsilon or rounded division determines a boundary result.
 function decimal(value: number): Fraction {
-  const [mantissa, exponent = "0"] = value.toString().split("e");
+  const [mantissa = "", exponent = "0"] = value.toString().split("e");
   const [whole, part = ""] = mantissa.split(".");
   const scale = part.length - Number(exponent);
   const digits = BigInt(whole + part);
@@ -57,6 +57,7 @@ export function containsExactPoint(point: ExactPoint, polygon: Point[]): boolean
   for (let index = 0; index < polygon.length; index++) {
     const a = polygon[index],
       b = polygon[(index + 1) % polygon.length];
+    if (!a || !b) continue;
     const offset = { x: point.x - a.x * scale, z: point.z - a.z * scale };
     const side = cross(subtract(b, a), offset);
     if (side === 0n && between(point.x, a.x * scale, b.x * scale) && between(point.z, a.z * scale, b.z * scale))
@@ -90,6 +91,7 @@ export function boundaryParameters(start: Point, end: Point, polygon: Point[]): 
   for (let index = 0; index < polygon.length; index++) {
     const a = polygon[index],
       b = polygon[(index + 1) % polygon.length];
+    if (!a || !b) continue;
     const boundary = subtract(b, a),
       offset = subtract(a, start);
     const determinant = cross(direction, boundary);
@@ -107,5 +109,8 @@ export function boundaryParameters(start: Point, end: Point, polygon: Point[]): 
     }
   }
   cuts.sort(compare);
-  return cuts.filter((value, index) => index === 0 || compare(value, cuts[index - 1]) !== 0);
+  return cuts.filter((value, index) => {
+    const previous = cuts[index - 1];
+    return !previous || compare(value, previous) !== 0;
+  });
 }

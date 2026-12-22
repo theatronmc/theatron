@@ -818,14 +818,15 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
 
   private async onDeploymentAck(conn: LinkConnection, frame: InboundGatewayFrame): Promise<void> {
     const ack = parseDeploymentAck(frame.payload);
-    if (!ack) return;
+    const status = DEPLOYMENT_ACK_STATUS[frame.type];
+    if (!ack || !status) return;
     const changed = await this.deploymentAcks.acknowledge(
       {
         id: conn.installationId,
         tenantId: conn.tenantId,
         serverId: conn.serverId,
       },
-      DEPLOYMENT_ACK_STATUS[frame.type],
+      status,
       ack,
     );
     if (changed && frame.type === "deployment.applied") {
@@ -1306,7 +1307,7 @@ function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
 function remoteIpOf(req: IncomingMessage): string | null {
   const forwarded = req.headers["x-forwarded-for"];
   if (typeof forwarded === "string" && forwarded.length > 0) {
-    return forwarded.split(",")[0].trim().slice(0, 64);
+    return (forwarded.split(",")[0] ?? "").trim().slice(0, 64);
   }
   return req.socket.remoteAddress?.slice(0, 64) ?? null;
 }

@@ -123,7 +123,7 @@ function decodeLegacy(raw: string, marker: "&" | "§"): PermissionStyledText {
       continue;
     }
     if (text) throw new Error("multiple legacy style runs are ambiguous");
-    const code = raw[++index].toLowerCase();
+    const code = raw.charAt(++index).toLowerCase();
     if (LEGACY_COLORS[code]) {
       if (paintSeen) throw new Error("multiple legacy colours are ambiguous");
       color = LEGACY_COLORS[code];

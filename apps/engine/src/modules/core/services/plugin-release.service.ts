@@ -376,7 +376,7 @@ export class PluginReleaseService {
     // Newest first. `semver.rcompare` treats a prerelease (`0.2.0-beta.1`) as lower than its
     // release (`0.2.0`), which is exactly the ordering we want within a channel.
     const sorted = [...candidates].sort((a, b) => semver.rcompare(a.release.version, b.release.version));
-    return sorted[0];
+    return sorted[0] ?? null;
   }
 
   private sortMinecraftVersionsDesc(versions: string[]): string[] {

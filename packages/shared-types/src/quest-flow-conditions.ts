@@ -108,11 +108,12 @@ function readConditionPort(
             isFlowGateConditionEdge(location.page, edge))),
     ) ?? [];
   if (!edges.length && !mandatory) return;
-  if (edges.length !== 1) {
+  const [edge] = edges;
+  if (edges.length !== 1 || !edge) {
     reportConditionIssue(reader, id, input, "Connect an explicit condition.");
     return;
   }
-  return readConditionNode(reader, edges[0].source, depth, visiting);
+  return readConditionNode(reader, edge.source, depth, visiting);
 }
 
 function readConditionNode(
@@ -216,7 +217,8 @@ function readPredicateGroup(
     if (!child) return;
     children.push(child);
   }
-  return node.nodeType === "condition.not"
-    ? { op: "not", condition: children[0] }
-    : { op: node.nodeType === "condition.all" ? "and" : "or", conditions: children };
+  if (node.nodeType !== "condition.not")
+    return { op: node.nodeType === "condition.all" ? "and" : "or", conditions: children };
+  const [operand] = children;
+  return operand ? { op: "not", condition: operand } : undefined;
 }

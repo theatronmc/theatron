@@ -152,7 +152,8 @@ function checkCompletionConjunction(
   completion: CompatibilityEdge[],
   issue: ReportReason,
 ): void {
-  const group = completion.length === 1 ? graph.byId.get(completion[0].edge.source)?.node : undefined;
+  const [only] = completion;
+  const group = completion.length === 1 && only ? graph.byId.get(only.edge.source)?.node : undefined;
   if (!group || group.nodeType !== "condition.all") {
     issue(quest.id, "The completion is not the guided conjunction of the Objectives.");
     return;

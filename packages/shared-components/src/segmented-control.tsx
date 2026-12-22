@@ -48,7 +48,7 @@ export function SegmentedControl<T extends string>({
   const glass = variant === "glass";
   const enabled = options.flatMap((option, index) => (option.disabled ? [] : [index]));
   const selected = options.findIndex((option) => option.value === value);
-  const tabStop = selected >= 0 && !options[selected].disabled ? selected : enabled[0];
+  const tabStop = selected >= 0 && !options[selected]?.disabled ? selected : enabled[0];
 
   const move = (from: number, step: 1 | -1 | "first" | "last") => {
     if (enabled.length === 0) return;
@@ -59,8 +59,12 @@ export function SegmentedControl<T extends string>({
         : step === "last"
           ? enabled[enabled.length - 1]
           : enabled[(at + step + enabled.length) % enabled.length];
-    refs.current[next]?.focus();
-    onValueChange(options[next].value);
+    // -1 stands for "no target": no option sits at that index, so the move ends here.
+    const target = next ?? -1;
+    const option = options[target];
+    if (!option) return;
+    refs.current[target]?.focus();
+    onValueChange(option.value);
   };
 
   return (

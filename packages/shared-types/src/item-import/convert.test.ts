@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import { isRecord } from "../is-record";
 import { convertExternalItem } from "./convert";
 import type { ExternalItemSource } from "./external-item-source";
 
@@ -43,7 +44,11 @@ function messageOf(action: string) {
   const { document, report } = convert({ Mechanics: { clickaction: { actions: [action] } } });
   const nodes = document.interactions?.[0]?.program.nodes ?? [];
   const entry = nodes.find((node) => node.entryId === "theatron:player.message");
-  return { message: entry?.configuration.message, lines: report.items[0].lines.map((line) => line.code) };
+  const configuration: unknown = entry?.configuration;
+  return {
+    message: isRecord(configuration) ? configuration.message : undefined,
+    lines: report.items[0]?.lines.map((line) => line.code),
+  };
 }
 
 describe("action lines", () => {

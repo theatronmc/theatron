@@ -36,7 +36,8 @@ for (const target of PLUGIN_EXACT_TARGET_NAMES) {
 
 const [first, ...rest] = PLUGIN_EXACT_TARGET_NAMES;
 const deltas = rest.map((target, index) => {
-  const previous = new Set(lists.get(index === 0 ? first : rest[index - 1]));
+  const previousTarget = index === 0 ? first : rest[index - 1];
+  const previous = new Set(lists.get(previousTarget ?? ""));
   const current = new Set(lists.get(target));
   return {
     target,

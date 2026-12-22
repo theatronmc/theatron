@@ -70,7 +70,9 @@ export class ServerSessionRepository extends TenantScopedRepository<ServerSessio
         .setLock("pessimistic_read")
         .getOne();
       if (!installation) throw new NotFoundException("Runtime installation is no longer active");
-      const [{ at }] = await manager.query<{ at: Date }[]>("SELECT clock_timestamp() AS at");
+      const [clock] = await manager.query<{ at: Date }[]>("SELECT clock_timestamp() AS at");
+      if (!clock) throw new Error("The database returned no clock reading");
+      const { at } = clock;
       const repo = manager.getRepository(ServerSession);
       await repo.update(
         { tenantId, serverId: input.serverId, disconnectedAt: IsNull() },

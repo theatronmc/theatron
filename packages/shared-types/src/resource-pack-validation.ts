@@ -433,7 +433,10 @@ function projection(value: unknown, path: string, add: AddIssue, approvedOrigin:
   );
   if (Array.isArray(manifest.presentationKeys)) {
     const keys = manifest.presentationKeys.filter((entry): entry is string => typeof entry === "string");
-    if (new Set(keys).size !== keys.length || keys.some((entry, index) => index > 0 && keys[index - 1] >= entry)) {
+    if (
+      new Set(keys).size !== keys.length ||
+      keys.some((entry, index) => index > 0 && (keys[index - 1] ?? "") >= entry)
+    ) {
       add(`${path}.presentationKeys`, "canonical", "Presentation keys must be sorted and unique.");
     }
   }

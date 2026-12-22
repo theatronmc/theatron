@@ -278,7 +278,10 @@ export class SoundEngine {
 
       const names = Object.keys(SOUND_SPECS) as SoundName[];
       const rendered = await Promise.all(names.map((name) => renderClip(SOUND_SPECS[name])));
-      names.forEach((name, i) => this.buffers.set(name, rendered[i]));
+      names.forEach((name, i) => {
+        const buffer = rendered[i];
+        if (buffer) this.buffers.set(name, buffer);
+      });
     })();
 
     try {

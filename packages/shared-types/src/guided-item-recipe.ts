@@ -240,11 +240,11 @@ export function isGuidedItemRecipe(recipe: ContentRecipe): recipe is GuidedItemR
 }
 
 function trimGrid<T>(input: T[][]): T[][] {
-  const blank = (value: T) => value === "" || value === " ";
+  const blank = (value: unknown) => value === "" || value === " ";
   let firstRow = 0;
   let lastRow = input.length - 1;
-  while (firstRow <= lastRow && input[firstRow].every(blank)) firstRow += 1;
-  while (lastRow >= firstRow && input[lastRow].every(blank)) lastRow -= 1;
+  while (firstRow <= lastRow && (input[firstRow] ?? []).every(blank)) firstRow += 1;
+  while (lastRow >= firstRow && (input[lastRow] ?? []).every(blank)) lastRow -= 1;
   const rows = input.slice(firstRow, lastRow + 1);
   if (!rows.length) return input;
   let first = 0;

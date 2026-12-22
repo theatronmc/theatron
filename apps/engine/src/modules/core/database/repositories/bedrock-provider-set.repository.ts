@@ -68,8 +68,9 @@ export class BedrockProviderSetRepository implements BedrockProviderSets {
         ORDER BY o."reported_at" DESC LIMIT 1`,
       [serverId, lane],
     );
-    if (rows.length === 0) return null;
-    const set = await this.findById(rows[0].id);
+    const [row] = rows;
+    if (!row) return null;
+    const set = await this.findById(row.id);
     return set && set.state !== "blocked" ? set : null;
   }
 

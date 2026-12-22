@@ -91,7 +91,7 @@ test("a response with fields this version does not know still parses, with them 
     store: { name: "Theatron", logo: "x" },
     nextCursor: "abc",
   });
-  expect(page).toEqual({ items: [product], total: 1, store: { name: "Theatron" } });
+  expect<unknown>(page).toEqual({ items: [product], total: 1, store: { name: "Theatron" } });
   expect(storeKindsSchema.parse(["item", "bundle"])).toEqual(["item", "bundle"]);
   expect(
     storeErrorSchema.safeParse({ error: { code: "RATE_LIMITED", message: "x", docs: "y" }, trace: "z" }).success,
@@ -238,9 +238,15 @@ test("an entitlement points to its product and bundle; a list holds many", () =>
   expect(entitlementListSchema.safeParse({ entitlements: [entitlement, alone] }).success).toBe(true);
 });
 
+function nth<T>(items: readonly T[], index: number): T {
+  const item = items[index];
+  if (item === undefined) throw new Error(`Expected an item at index ${index}`);
+  return item;
+}
+
 test("a signed manifest parses; files need sha256 and a store-relative url", () => {
   expect(signedManifestSchema.parse(manifest)).toEqual(manifest);
-  const file = manifest.files[0];
+  const file = nth(manifest.files, 0);
   const withFile = (extra: object) => ({ ...manifest, files: [{ ...file, ...extra }] });
   const noSha = without(file, "sha256");
   expect(signedManifestSchema.safeParse({ ...manifest, files: [noSha] }).success).toBe(false);
@@ -252,7 +258,7 @@ test("a signed manifest parses; files need sha256 and a store-relative url", () 
 });
 
 test("manifest paths reject traversal, drive prefixes, backslashes and NUL", () => {
-  const file = manifest.files[0];
+  const file = nth(manifest.files, 0);
   for (const path of [
     "../a.json",
     "/a.json",
@@ -276,7 +282,7 @@ test("manifest paths reject traversal, drive prefixes, backslashes and NUL", () 
 });
 
 test("a manifest rejects duplicate paths, also ignoring case", () => {
-  const file = manifest.files[0];
+  const file = nth(manifest.files, 0);
   const other = { ...file, path: "Models/Sword.json" };
   expect(signedManifestSchema.safeParse({ ...manifest, files: [file, { ...file }] }).success).toBe(false);
   expect(signedManifestSchema.safeParse({ ...manifest, files: [file, other] }).success).toBe(false);

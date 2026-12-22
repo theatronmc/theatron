@@ -115,14 +115,15 @@ function referenceRemapper(allocated: ReadonlyMap<string, FlowPageNode>) {
         reference.kind === "resource"
           ? nodeFamily(target.nodeType)?.identities.find((identity) => identity.resourceKind === reference.resourceKind)
           : undefined;
-      if (!identity)
+      const [field] = identity?.fields ?? [];
+      if (!field)
         throw new BadRequestException({
           code: "node-command.reference-kind",
           message: "The temporary reference points to a different resource type.",
           nodeType: type,
           field: reference.path,
         });
-      return configPathValue(target.config, identity.fields[0]) as string;
+      return configPathValue(target.config, field) as string;
     });
 }
 

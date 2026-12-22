@@ -251,7 +251,7 @@ function safeEntryPath(path: string): boolean {
 function deterministicUuid(hash: string): string {
   const chars = hash.slice(0, 32).split("");
   chars[12] = "5";
-  chars[16] = ((Number.parseInt(chars[16], 16) & 3) | 8).toString(16);
+  chars[16] = ((Number.parseInt(chars[16] ?? "", 16) & 3) | 8).toString(16);
   const value = chars.join("");
   return `${value.slice(0, 8)}-${value.slice(8, 12)}-${value.slice(12, 16)}-${value.slice(16, 20)}-${value.slice(20)}`;
 }

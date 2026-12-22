@@ -67,9 +67,9 @@ export function externalItemsOf(parsed: unknown, dialect: ExternalItemDialect): 
   for (const [key, value] of Object.entries(parsed)) if (key && isRecord(value)) items[key] = value;
   const merged = mergeTemplates(items);
   return (
-    Object.keys(items)
+    Object.entries(items)
       // A template-only entry (`injectable: true`, or nothing but a template body) is not an item.
-      .filter((id) => items[id].injectable !== true)
-      .map((id) => ({ dialect, sourceId: id, fields: merged.get(id)!.fields, inherited: merged.get(id)!.inherited }))
+      .filter(([, fields]) => fields.injectable !== true)
+      .map(([id]) => ({ dialect, sourceId: id, fields: merged.get(id)!.fields, inherited: merged.get(id)!.inherited }))
   );
 }

@@ -32,6 +32,6 @@ export function isLocalDevelopmentSession(runtimeCapabilities: Iterable<string>)
 
 function isLoopbackAddress(address: string | null): boolean {
   if (!address) return false;
-  const normalized = address.toLowerCase().split("%", 1)[0];
+  const normalized = address.toLowerCase().split("%", 1)[0] ?? "";
   return normalized === "::1" || normalized.startsWith("127.") || normalized.startsWith("::ffff:127.");
 }

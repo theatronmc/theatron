@@ -227,7 +227,7 @@ function admitPlacePages(
 
 /** The page node holding a row field: a Region's world and shape are its area's, the rest its character's. */
 function holderIndex(page: PlacePageBody, subjectNodeId: string, field: string): number {
-  if (AREA_FIELDS.has(field.split(".")[0])) {
+  if (AREA_FIELDS.has(field.split(".", 1)[0] ?? "")) {
     const areaIds = new Set(
       page.edges
         .filter(

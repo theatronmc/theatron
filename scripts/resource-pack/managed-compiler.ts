@@ -286,7 +286,12 @@ async function run(
   if (interruptedBy && stage !== "cleanup")
     throw new TransientCompilerError("compiler", `compiler.interrupted: ${interruptedBy}`);
   await new Promise<void>((resolve, reject) => {
-    const child = spawn(command[0], command.slice(1), {
+    const [program, ...args] = command;
+    if (!program) {
+      reject(new TransientCompilerError(stage, `${stage}.compiler-spawn: empty command`));
+      return;
+    }
+    const child = spawn(program, args, {
       env: { PATH: process.env.PATH, NODE_ENV: "production", ...env },
       stdio: ["ignore", "ignore", "pipe"],
     });
@@ -370,7 +375,7 @@ function writeFailure(error: unknown): void {
   process.stderr.write(
     JSON.stringify({
       schemaVersion: 1,
-      code: message.split(":")[0]?.slice(0, 96),
+      code: (message.split(":")[0] ?? message).slice(0, 96),
       path: error instanceof TransientCompilerError ? error.stage : "gesture",
       message: message.slice(0, 512),
       ...(transient ? { transient: true } : {}),

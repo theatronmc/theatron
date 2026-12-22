@@ -526,8 +526,9 @@ function parseHitbox(raw: unknown): Hitbox | null {
   if (typeof raw !== "string") return null;
   const parts = tightenCommas(raw.trim()).split(/\s+/);
   if (parts.length !== 2) return null;
-  const offset = parts[0].split(",").map(Number),
-    size = parts[1].split(",").map(Number);
+  const [offsetText = "", sizeText = ""] = parts;
+  const offset = offsetText.split(",").map(Number),
+    size = sizeText.split(",").map(Number);
   if (
     offset.length !== 3 ||
     size.length !== 2 ||
@@ -535,7 +536,9 @@ function parseHitbox(raw: unknown): Hitbox | null {
     size.some((v) => v <= 0)
   )
     return null;
-  return { x: offset[0], y: offset[1], z: offset[2], width: size[0], height: size[1] };
+  const [x = 0, y = 0, z = 0] = offset;
+  const [width = 0, height = 0] = size;
+  return { x, y, z, width, height };
 }
 
 /** "x,y,z [yaw]", or Oraxen's legacy `{ height, yaw }` whose seat sits at height − 1, as Oraxen places it. */
@@ -547,11 +550,12 @@ function parseSeat(raw: unknown): Seat | null {
   if (typeof raw !== "string") return null;
   const parts = tightenCommas(raw.trim()).split(/\s+/);
   if (parts.length < 1 || parts.length > 2) return null;
-  const offset = parts[0].split(",").map(Number);
+  const offset = (parts[0] ?? "").split(",").map(Number);
   if (offset.length !== 3 || offset.some((v) => !Number.isFinite(v))) return null;
   const yaw = parts[1] === undefined ? undefined : Number(parts[1]);
   if (yaw !== undefined && !Number.isFinite(yaw)) return null;
-  return { x: offset[0], y: offset[1], z: offset[2], facing: facing(yaw) };
+  const [x = 0, y = 0, z = 0] = offset;
+  return { x, y, z, facing: facing(yaw) };
 }
 
 /** A yaw in degrees, from the furniture's own facing, to the nearest eighth of a turn. */
@@ -570,7 +574,7 @@ function parseBed(
   if (typeof raw !== "string") return null;
   const parts = tightenCommas(raw.trim()).split(/\s+/);
   if (parts.length < 1 || parts.length > 3) return null;
-  const offset = parts[0].split(",").map(Number);
+  const offset = (parts[0] ?? "").split(",").map(Number);
   if (offset.length !== 3 || offset.some((v) => !Number.isFinite(v))) return null;
   const flags: boolean[] = [];
   for (const part of parts.slice(1)) {
@@ -578,7 +582,8 @@ function parseBed(
     else if (part === "false") flags.push(false);
     else return null;
   }
-  const point = { x: offset[0], y: offset[1], z: offset[2] };
+  const [x = 0, y = 0, z = 0] = offset;
+  const point = { x, y, z };
   const cell = seatCell(point);
   return {
     cell,

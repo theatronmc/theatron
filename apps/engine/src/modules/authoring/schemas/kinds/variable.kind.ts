@@ -206,7 +206,7 @@ function trimTrailingZeros(text: string): string {
 function canonicalDecimal(value: string): string {
   const negative = value.startsWith("-");
   const unsigned = negative ? value.slice(1) : value;
-  const [integer, rawFraction = ""] = unsigned.split(".");
+  const [integer = "", rawFraction = ""] = unsigned.split(".");
   const fraction = trimTrailingZeros(rawFraction);
   const zero = BigInt(integer) === 0n && (!fraction || BigInt(fraction) === 0n);
   const fractionSuffix = fraction ? `.${fraction}` : "";

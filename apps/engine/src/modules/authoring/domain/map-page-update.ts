@@ -32,7 +32,7 @@ export function isMapPageUpdate(
   for (const node of added) {
     if (
       node.nodeType !== "area" ||
-      canonicalJson(withoutFields(node.config, MAP_FIELDS.area)) !==
+      canonicalJson(withoutFields(node.config, MAP_FIELDS.area ?? [])) !==
         canonicalJson({ shape: { yMin: null, yMax: null } })
     )
       return false;

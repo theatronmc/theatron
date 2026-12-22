@@ -83,15 +83,19 @@ function applyChapterTargetCommand(
 ) {
   const chapterId = command.chapterId === null ? null : resolveChapter(command.chapterId);
   const chapterIndex = book.chapters.findIndex((chapter) => chapter.id === chapterId);
-  if (chapterId !== null && chapterIndex < 0) fail("chapter-missing", "Chapter not found.");
-  if (command.type === "page.move") movePage(book, command, chapterId, fail);
-  else if (command.type === "chapter.rename") book.chapters[chapterIndex].label = command.label.trim();
+  const chapter = book.chapters[chapterIndex];
+  if (chapterId !== null && !chapter) fail("chapter-missing", "Chapter not found.");
+  if (command.type === "page.move") {
+    movePage(book, command, chapterId, fail);
+    return;
+  }
+  if (!chapter) fail("chapter-missing", "Chapter not found.");
+  if (command.type === "chapter.rename") chapter.label = command.label.trim();
   else if (command.type === "chapter.style") {
-    const chapter = book.chapters[chapterIndex];
     if (chapter.reserved) fail("chapter-reserved", "A reserved chapter has a fixed colour and icon.");
     Object.assign(chapter, chapterStyleOf(command));
   } else if (command.type === "chapter.move") {
-    const [chapter] = book.chapters.splice(chapterIndex, 1);
+    book.chapters.splice(chapterIndex, 1);
     book.chapters.splice(Math.min(command.index, book.chapters.length), 0, chapter);
   } else {
     if (book.pages.some((page) => page.chapterId === chapterId))

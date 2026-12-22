@@ -248,6 +248,11 @@ export async function assertPopulationBindings(
     if (!issue || (!pageWritten && brokenBefore(binding))) return [];
     return [{ ...issue, path: `pages.${page.pageId}`, details: { pageId: page.pageId, ...binding } }];
   });
-  if (issues.length)
-    throw new UnprocessableEntityException({ code: issues[0].code, message: issues[0].message, diagnostics: issues });
+  const [firstIssue] = issues;
+  if (firstIssue)
+    throw new UnprocessableEntityException({
+      code: firstIssue.code,
+      message: firstIssue.message,
+      diagnostics: issues,
+    });
 }

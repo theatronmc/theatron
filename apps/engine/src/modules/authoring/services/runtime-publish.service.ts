@@ -145,7 +145,7 @@ export class RuntimePublishService {
     const compiled = await this.compile(serverId, candidate);
     if (compiled.packDiagnostics.length > 0) {
       throw new UnprocessableEntityException({
-        message: compiled.packDiagnostics[0].message,
+        message: compiled.packDiagnostics[0]?.message,
         diagnostics: compiled.packDiagnostics,
       });
     }
@@ -192,7 +192,7 @@ export class RuntimePublishService {
         // change committing later is ordered after this publish, as if the publish came first.
         const locked = await lockedFeatureDiagnostics(recaptured, () => this.limits.gatedValues(manager));
         if (locked.length > 0) {
-          throw new UnprocessableEntityException({ message: locked[0].message, diagnostics: locked });
+          throw new UnprocessableEntityException({ message: locked[0]?.message, diagnostics: locked });
         }
         // The emote decision stamped at compile time must still be the tenant's plan here.
         const stamped = frozenPlayerEmotes(manifest);
@@ -203,7 +203,7 @@ export class RuntimePublishService {
         }
         const unowned = await this.unlocks.draftDiagnostics(recaptured, compiled.clipIds, manager);
         if (unowned.length > 0) {
-          throw new UnprocessableEntityException({ message: unowned[0].message, diagnostics: unowned });
+          throw new UnprocessableEntityException({ message: unowned[0]?.message, diagnostics: unowned });
         }
         return recaptured.sourceHash;
       },

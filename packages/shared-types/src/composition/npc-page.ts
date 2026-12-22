@@ -170,7 +170,8 @@ export function npcPlacementSubject(page: BookPageBody, placementNodeId: string)
   const bindings = page.edges.filter(
     (edge) => edge.target === placementNodeId && edge.targetPort === "subject" && edge.sourcePort === "npc",
   );
-  return bindings.length === 1 ? npcDefinitionNode(page, bindings[0].source) : undefined;
+  const [binding] = bindings;
+  return binding && bindings.length === 1 ? npcDefinitionNode(page, binding.source) : undefined;
 }
 
 export function npcPageName(page: { nodes: readonly FlowPageNode[] }): string | null {
@@ -460,7 +461,8 @@ function projectBoundNode(
   const bindings = page.edges.filter(
     (edge) => edge.target === node.id && edge.targetPort === "subject" && edge.sourcePort === "npc",
   );
-  const character = bindings.length === 1 ? characters.get(bindings[0].source) : undefined;
+  const [binding] = bindings;
+  const character = binding && bindings.length === 1 ? characters.get(binding.source) : undefined;
   const expected = node.nodeType === "placement" ? "npc" : "crowd";
   if (!character || character.nodeType !== expected) {
     issues.push({
@@ -660,12 +662,14 @@ export function populationSubject(
     (node) =>
       node.nodeType === "population" && node.config.region === binding.region && node.config.module === binding.module,
   );
-  if (populations.length !== 1) return undefined;
+  const [population] = populations;
+  if (populations.length !== 1 || !population) return undefined;
   const edges = page.edges.filter(
-    (edge) => edge.target === populations[0].id && edge.targetPort === "subject" && edge.sourcePort === "npc",
+    (edge) => edge.target === population.id && edge.targetPort === "subject" && edge.sourcePort === "npc",
   );
-  if (edges.length !== 1) return undefined;
-  return page.nodes.find((node) => node.id === edges[0].source && node.nodeType === "crowd");
+  const [edge] = edges;
+  if (edges.length !== 1 || !edge) return undefined;
+  return page.nodes.find((node) => node.id === edge.source && node.nodeType === "crowd");
 }
 
 export function withCrowdInhabitant(
@@ -677,14 +681,15 @@ export function withCrowdInhabitant(
   const crowds = page.nodes.filter(
     (node) => node.nodeType === "crowd" && (!subjectNodeId || node.id === subjectNodeId),
   );
-  if (crowds.length !== 1) throw new Error("Select exactly one crowd node before editing an inhabitant.");
+  const [crowd] = crowds;
+  if (crowds.length !== 1 || !crowd) throw new Error("Select exactly one crowd node before editing an inhabitant.");
   if (!Number.isInteger(index) || index < 0)
     throw new RangeError(`Inhabitant index ${index} is not a population index.`);
   const indexOf = (entry: unknown) => Number((entry as { index?: unknown } | null)?.index);
   return {
     ...page,
     nodes: page.nodes.map((node) => {
-      if (node.id !== crowds[0].id) return node;
+      if (node.id !== crowd.id) return node;
       const stored = Array.isArray(node.config.inhabitants) ? node.config.inhabitants : undefined;
       const others = (stored ?? []).filter((entry) => indexOf(entry) !== index);
       const inhabitants = (profile ? [...others, { ...profile, index }] : others).sort(

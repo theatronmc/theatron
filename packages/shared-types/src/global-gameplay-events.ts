@@ -395,7 +395,7 @@ const P0_GLOBAL_GAMEPLAY_EVENT_DEFINITIONS: ReadonlyArray<{
   ["objective.completed", "event.objective-completed", "Objective completed"],
   ["npc.attacked", "event.npc-attacked", "NPC attacked"],
   ["npc.died", "event.npc-died", "NPC killed"],
-].map(([eventType, nodeType, label]) => ({
+].map(([eventType, nodeType, label = ""]) => ({
   eventType,
   nodeType,
   label,
