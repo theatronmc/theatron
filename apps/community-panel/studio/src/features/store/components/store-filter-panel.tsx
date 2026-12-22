@@ -15,7 +15,6 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import {
-  PRICE_CURRENCIES,
   SHELF_AVAILABILITIES,
   type PriceCurrency,
   type ProductKind,
@@ -68,10 +67,12 @@ function withoutEntry<T>(list: T[], value: T): T[] {
 
 export function StoreFilterPanel({
   kinds,
+  currencies,
   filters,
   onChange,
 }: Readonly<{
   kinds: readonly ProductKind[];
+  currencies: readonly PriceCurrency[];
   filters: ShelfFilters;
   onChange: (next: Partial<ShelfFilters>) => void;
 }>) {
@@ -82,13 +83,13 @@ export function StoreFilterPanel({
       <div className="flex h-9 items-center justify-between gap-2 px-1">
         <p className="text-label">{t("title")}</p>
         {countFilters(filters) ? (
-          <Button variant="ghost" size="sm" onClick={() => onChange(EMPTY_FILTERS)}>
+          <Button variant="secondary" size="sm" onClick={() => onChange(EMPTY_FILTERS)}>
             {t("reset")}
           </Button>
         ) : null}
       </div>
 
-      {kinds.length ? (
+      {kinds.length > 1 ? (
         <FilterSection title={t("type")} icon={Tag} defaultOpen>
           {kinds.map((kind) => (
             <OptionRow
@@ -130,21 +131,23 @@ export function StoreFilterPanel({
         </div>
       </FilterSection>
 
-      <FilterSection title={t("currency")} icon={Wallet}>
-        {PRICE_CURRENCIES.map((currency) => (
-          <OptionRow
-            key={currency}
-            label={labels.currency(currency)}
-            icon={CURRENCY_ICONS[currency]}
-            checked={filters.currencies.includes(currency)}
-            onChange={(on) =>
-              onChange({
-                currencies: on ? withEntry(filters.currencies, currency) : withoutEntry(filters.currencies, currency),
-              })
-            }
-          />
-        ))}
-      </FilterSection>
+      {currencies.length > 1 ? (
+        <FilterSection title={t("currency")} icon={Wallet}>
+          {currencies.map((currency) => (
+            <OptionRow
+              key={currency}
+              label={labels.currency(currency)}
+              icon={CURRENCY_ICONS[currency]}
+              checked={filters.currencies.includes(currency)}
+              onChange={(on) =>
+                onChange({
+                  currencies: on ? withEntry(filters.currencies, currency) : withoutEntry(filters.currencies, currency),
+                })
+              }
+            />
+          ))}
+        </FilterSection>
+      ) : null}
 
       <FilterSection title={t("availability")} icon={Clock}>
         {SHELF_AVAILABILITIES.map((value) => (

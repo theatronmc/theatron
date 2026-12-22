@@ -10,10 +10,12 @@ import { StoreImage } from "./store-image";
 export function StoreItemHero({
   preview,
   count,
+  cornerSide = "right",
   className,
 }: Readonly<{
   preview: StoreItemPreview;
   count?: number;
+  cornerSide?: "left" | "right";
   className?: string;
 }>) {
   const t = useTranslations("Store.product");
@@ -23,7 +25,12 @@ export function StoreItemHero({
       style={rarityStageLight(preview.rarity)}
       corner={count === undefined ? null : t("itemCount", { count })}
     >
-      {count === undefined ? <RarityBadge rarity={preview.rarity} className="absolute top-3 right-3 z-10" /> : null}
+      {count === undefined ? (
+        <RarityBadge
+          rarity={preview.rarity}
+          className={cornerSide === "left" ? "absolute top-3 left-3 z-10" : "absolute top-3 right-3 z-10"}
+        />
+      ) : null}
       <ItemRender preview={preview} className="size-full p-6" />
     </StoreCardStage>
   );

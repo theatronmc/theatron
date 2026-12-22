@@ -137,7 +137,7 @@ export function ActiveFilters({
       {filters.hideOwned ? (
         <FilterChip label={t("hideOwnedChip")} onRemove={() => onChange({ hideOwned: false })} />
       ) : null}
-      <Button variant="ghost" size="sm" onClick={onClearAll}>
+      <Button variant="secondary" size="sm" onClick={onClearAll}>
         {t("clearAll")}
       </Button>
     </div>

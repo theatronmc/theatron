@@ -1,4 +1,4 @@
-import { afterAll, afterEach, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, expect, jest, mock, test } from "bun:test";
 import { act, type ReactNode } from "react";
 import { parseHTML } from "linkedom";
 import type {
@@ -33,8 +33,9 @@ const sessionStorage = {
   },
 };
 const assigned: string[] = [];
-Object.defineProperty(window, "location", { configurable: true, value: { assign: (to: string) => assigned.push(to) } });
+// linkedom's `window` is a Proxy over `globalThis`, so `location` is a global like the rest.
 const globals: Record<string, unknown> = {
+  location: { assign: (to: string) => assigned.push(to) },
   window,
   document,
   navigator: window.navigator,
@@ -44,7 +45,6 @@ const globals: Record<string, unknown> = {
   Node: window.Node,
   Event: window.Event,
   MouseEvent: window.MouseEvent,
-  // linkedom has neither as a constructor; Radix only needs them to exist.
   DocumentFragment: class {
     constructor() {
       return document.createDocumentFragment();
@@ -62,10 +62,16 @@ const globals: Record<string, unknown> = {
   IS_REACT_ACT_ENVIRONMENT: true,
   sessionStorage,
 };
-const previous = new Map(Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
-for (const [key, value] of Object.entries(globals)) {
-  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
-}
+// Installed when this file's tests start, not when it loads: Bun loads every file before running
+// the first, so a load-time install would be seen (and undone) by the files around this one.
+const previous = new Map<string, PropertyDescriptor | undefined>();
+beforeAll(() => {
+  stubbing = true;
+  for (const [key, value] of Object.entries(globals)) {
+    previous.set(key, Object.getOwnPropertyDescriptor(globalThis, key));
+    Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
+  }
+});
 
 let engine: {
   status: StoreStatus;
@@ -79,13 +85,20 @@ const sent: Record<string, unknown> = {};
 
 const realClient = { ...(await import("@/lib/api-client")) };
 const { ApiError } = await import("@/lib/api-transport");
-let stubbing = true;
+// On only while this file's tests run: Bun loads every file first, and a module mock is global.
+let stubbing = false;
 await mock.module("@/lib/api-client", () => ({
   ...realClient,
   useApi: () => (stubbing ? stubApi : realClient.useApi()),
 }));
 let linkState: StoreLinkView = { state: "unlinked" };
 let linkReplies: Partial<Record<string, StoreLinkView | StoreUnlinkResult>> = {};
+let checkGate: Promise<void> | null = null;
+const never = new Promise<void>(() => {});
+let disconnectGate: Promise<void> | null = null;
+let checkRefused: string | null = null;
+let visibility: "visible" | "hidden" = "visible";
+Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
 let checkoutReply: CheckoutSessionResponse | { status: number; code: string } | undefined;
 let orderReply: Order | { status: number; code: string } | undefined;
 let library: StoreLibrary = { reachable: true, products: [] };
@@ -95,11 +108,17 @@ let updateReply: StoreInstallResult | { status: number; code: string } | "hang" 
 let admin = true;
 let search = "";
 const replaced: string[] = [];
-await mock.module("@/components/auth/authorization", () => ({ useAuthorization: () => ({ isWorkspaceAdmin: admin }) }));
+const realAuthorization = { ...(await import("@/components/auth/authorization")) };
+await mock.module("@/components/auth/authorization", () => ({
+  ...realAuthorization,
+  useAuthorization: () => (stubbing ? { isWorkspaceAdmin: admin } : realAuthorization.useAuthorization()),
+}));
+const realNavigation = { ...(await import("next/navigation")) };
 await mock.module("next/navigation", () => ({
-  useSearchParams: () => new URLSearchParams(search),
-  usePathname: () => "/workspace/store",
-  useRouter: () => ({ replace: (to: string) => replaced.push(to) }),
+  ...realNavigation,
+  useSearchParams: () => (stubbing ? new URLSearchParams(search) : realNavigation.useSearchParams()),
+  usePathname: () => (stubbing ? "/workspace/store" : realNavigation.usePathname()),
+  useRouter: () => (stubbing ? { replace: (to: string) => replaced.push(to) } : realNavigation.useRouter()),
 }));
 
 type Refusal = { status: number; code: string };
@@ -109,9 +128,13 @@ function refuse(reply: Refusal | undefined): never {
   throw new ApiError(status, code, { statusCode: status, error: { code, message: code } });
 }
 
-function answerLink(method: string, route: string, init?: RequestInit) {
+async function answerLink(method: string, route: string, init?: RequestInit) {
   if (method === "GET") return linkState;
   if (init?.body) sent[`${method} ${route}`] = JSON.parse(String(init.body));
+  if (checkGate && route.endsWith("/check")) await checkGate;
+  if (disconnectGate && method === "DELETE") await disconnectGate;
+  if (checkRefused && route.endsWith("/check"))
+    throw new ApiError(429, checkRefused, { statusCode: 429, error: { code: checkRefused, message: checkRefused } });
   const reply = linkReplies[`${method} ${route}`];
   if (!reply)
     throw new ApiError(503, "down", { statusCode: 503, error: { code: "STORE_UNAVAILABLE", message: "down" } });
@@ -175,12 +198,34 @@ const stubApi = realClient.withVerbs(async <T,>(path: string, init?: RequestInit
   throw new Error(`Unexpected request ${path}`);
 });
 
+const toasts: Array<{ kind: "info" | "error"; text: string }> = [];
+// Copied before the mock goes in: Bun swaps a mocked module's exports in place, so a live read of
+// `realSonner.toast` would find the mock itself and recurse.
+const realSonner = { ...(await import("sonner")) };
+const realToast = realSonner.toast;
+await mock.module("sonner", () => ({
+  ...realSonner,
+  toast: Object.assign(
+    (text: string) => (stubbing ? toasts.push({ kind: "info", text }) : realToast(text)),
+    realToast,
+    { error: (text: string) => (stubbing ? toasts.push({ kind: "error", text }) : realToast.error(text)) },
+  ),
+}));
+
 const { QueryClient, QueryClientProvider } = await import("@tanstack/react-query");
 const { NextIntlClientProvider } = await import("next-intl");
 const { createRoot } = await import("react-dom/client");
 const { WorkspaceScopeContext } = await import("@/lib/workspace-scope");
-const { StoreBuy, StoreCheckoutReturn, StoreConnection, StoreScreen, useStoreHolding, useStoreNavItem } =
-  await import("@/features/store/public");
+const {
+  StoreCheckoutReturn,
+  StoreConnection,
+  StoreConnectionNotice,
+  StoreProductState,
+  StoreScreen,
+  useStoreHolding,
+  useStoreNavItem,
+} = await import("@/features/store/public");
+const { STORE_LINK_POLL } = await import("@/features/store/hooks/use-poll-while-pending");
 const en = {
   ...(await import("@/features/store/messages/en.json")).default,
   SharedDialog: { close: "Close" },
@@ -205,10 +250,15 @@ afterEach(async () => {
   await unmount?.();
   unmount = undefined;
   requested.length = 0;
+  toasts.length = 0;
   replaced.length = 0;
   for (const key of Object.keys(sent)) delete sent[key];
   linkState = { state: "unlinked" };
   linkReplies = {};
+  checkGate = null;
+  disconnectGate = null;
+  checkRefused = null;
+  visibility = "visible";
   admin = true;
   search = "";
   tabStorage.clear();
@@ -378,7 +428,8 @@ test("a store the engine cannot reach is named, the shelf offers a retry, and no
   const host = await mount(<StoreScreen aside={<span>Cart</span>} />);
 
   await until(() => expect(host.textContent).toContain("Couldn't load the store"));
-  expect(host.textContent).toContain("Couldn't reach store.example.test. The rest of Studio keeps working.");
+  expect(host.textContent).toContain("Couldn't reach store.example.test.");
+  expect(host.textContent).not.toContain("keeps working");
   expect(host.textContent).toContain("Try again");
   expect(host.querySelector("article")).toBeNull();
 
@@ -402,14 +453,14 @@ test("a store that answers in a way Studio cannot read says so, and an unrelated
   };
   const host = await mount(<StoreScreen />);
   await until(() =>
-    expect(host.textContent).toContain("store.example.test answered in a way this version of Studio can't read."),
+    expect(host.textContent).toContain("store.example.test sent a reply this Studio can't read. Update Studio."),
   );
   await unmount?.();
 
   engine = { ...engine, failure: { status: 429, code: "RATE_LIMITED" } };
   const limited = await mount(<StoreScreen />);
   await until(() =>
-    expect(limited.textContent).toContain("store.example.test is getting too many requests from this engine."),
+    expect(limited.textContent).toContain("Too many requests to store.example.test. Try again in a moment."),
   );
   await unmount?.();
 
@@ -463,6 +514,12 @@ test("the rail gains a Store entry once the engine reports a store", async () =>
 });
 
 const LINK = "/api/tenants/store/link";
+const Header = () => (
+  <>
+    <StoreConnection storeName="Theatron" />
+    <StoreConnectionNotice storeName="Theatron" />
+  </>
+);
 const buttons = (host: Element) => [...host.querySelectorAll("button, a")].map((node) => node.textContent?.trim());
 
 test("an administrator sees Connect; a member of an unlinked workspace sees nothing to press", async () => {
@@ -482,15 +539,16 @@ test("an administrator sees Connect; a member of an unlinked workspace sees noth
   expect(buttons(memberHost)).toEqual([]);
 });
 
-test("a pending link waits for approval, can be continued, checked or cancelled, and sends no address", async () => {
+test("a pending link waits for approval, can be continued or its request cancelled, and sends no address", async () => {
   linkState = {
     state: "pending",
     approveUrl: "https://store.example.test/connect?link=l1",
     expiresAt: "2026-01-01T00:10:00.000Z",
   };
   const host = await mount(<StoreConnection storeName="Theatron" />);
-  await until(() => expect(host.textContent).toContain("Waiting for approval in Theatron"));
-  expect(buttons(host)).toEqual(["Cancel", "Check again", "Continue in Theatron"]);
+  await until(() => expect(host.textContent).toContain("Waiting for approval"));
+  expect(host.textContent).not.toContain("approval in Theatron");
+  expect(buttons(host)).toEqual(["Cancel request", "Continue in Theatron"]);
   expect(host.querySelector("a")?.getAttribute("href")).toBe("https://store.example.test/connect?link=l1");
 });
 
@@ -525,7 +583,7 @@ test("back from the store, the link and code leave the address even when nothing
   };
   search = "link=l1&code=c1";
   const host = await mount(<StoreConnection storeName="Theatron" />);
-  await until(() => expect(host.textContent).toContain("Waiting for approval in Theatron"));
+  await until(() => expect(host.textContent).toContain("Waiting for approval"));
   expect(replaced).toEqual(["/workspace/store"]);
   await unmount?.();
   admin = true;
@@ -537,7 +595,7 @@ test("back from the store, the link and code leave the address even when nothing
   expect(requested.filter((call) => call.startsWith("POST"))).toEqual([]);
 });
 
-test("back from the store without a code (declined), the link is only checked; Check again checks too", async () => {
+test("back from the store without a code (declined), the link is only checked", async () => {
   linkState = {
     state: "pending",
     approveUrl: "https://store.example.test/connect?link=l1",
@@ -545,21 +603,189 @@ test("back from the store without a code (declined), the link is only checked; C
   };
   linkReplies = { [`POST ${LINK}/check`]: { state: "unlinked", ended: "declined" } };
   search = "link=l1";
-  const host = await mount(<StoreConnection storeName="Theatron" />);
-  await until(() => expect(host.textContent).toContain("The connection was declined in Theatron."));
+  const host = await mount(<Header />);
+  await until(() => expect(host.textContent).toContain("Connection declined in Theatron."));
   expect(requested.filter((call) => call.startsWith("POST"))).toEqual([`POST ${LINK}/check`]);
-  await unmount?.();
-  search = "";
-  requested.length = 0;
-  linkReplies = { [`POST ${LINK}/check`]: linkState };
-  const again = await mount(<StoreConnection storeName="Theatron" />);
-  await until(() => expect(buttons(again)).toContain("Check again"));
-  const button = present(
-    [...again.querySelectorAll("button")].find((node) => node.textContent?.includes("Check again")),
-  );
-  await act(async () => button.dispatchEvent(new window.Event("click", { bubbles: true })));
-  await until(() => expect(requested).toContain(`POST ${LINK}/check`));
   expect(requested).not.toContain(`POST ${LINK}/complete`);
+});
+
+async function advance(ms: number) {
+  await act(async () => {
+    jest.advanceTimersByTime(ms);
+    for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+  });
+  await act(async () => {
+    jest.advanceTimersByTime(1);
+    for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+  });
+}
+
+const pendingLink: StoreLinkView = {
+  state: "pending",
+  approveUrl: "https://store.example.test/connect?link=l1",
+  expiresAt: "2026-01-01T00:10:00.000Z",
+};
+const linkedView: StoreLinkView = {
+  state: "linked",
+  workspace: { id: "w", name: "Synthetic Studio" },
+  linkedAt: "2026-01-01T00:01:00.000Z",
+};
+const checks = () => requested.filter((call) => call === `POST ${LINK}/check`).length;
+const { every, gap, most, grace } = STORE_LINK_POLL;
+
+async function onFakeClock(body: (host: Element) => Promise<void>) {
+  jest.useFakeTimers();
+  try {
+    const host = await mount(<StoreConnection storeName="Theatron" />);
+    for (let turn = 0; turn < 20 && !host.textContent?.includes("Waiting for approval"); turn++) await advance(5);
+    expect(host.textContent).toContain("Waiting for approval");
+    await body(host);
+  } finally {
+    jest.useRealTimers();
+  }
+}
+const focus = () =>
+  act(async () => {
+    window.dispatchEvent(new window.Event("focus"));
+  });
+const visibilityChanged = () =>
+  act(async () => {
+    document.dispatchEvent(new window.Event("visibilitychange"));
+  });
+
+test("while a link waits for approval, an administrator's page checks it by itself: every 15 s in view, and when the tab comes back, never within 5 s", async () => {
+  linkState = pendingLink;
+  linkReplies = { [`POST ${LINK}/check`]: pendingLink };
+  await onFakeClock(async () => {
+    expect(checks()).toBe(0);
+    await advance(every - 100);
+    expect(checks()).toBe(0);
+    await advance(100);
+    expect(checks()).toBe(1);
+
+    await focus();
+    await advance(0);
+    expect(checks()).toBe(1);
+    await advance(gap);
+    await focus();
+    await advance(0);
+    expect(checks()).toBe(2);
+    await advance(every - 100);
+    expect(checks()).toBe(2);
+    await advance(100);
+    expect(checks()).toBe(3);
+
+    visibility = "hidden";
+    await visibilityChanged();
+    await advance(every * 2);
+    expect(checks()).toBe(3);
+    visibility = "visible";
+    await visibilityChanged();
+    await advance(0);
+    expect(checks()).toBe(4);
+  });
+});
+
+test("a failing check is not announced and waits twice as long each time, up to 2 minutes; too many requests waits 2 minutes, focus included", async () => {
+  linkState = pendingLink;
+  await onFakeClock(async () => {
+    await advance(every);
+    expect(checks()).toBe(1);
+    for (const [wait, count] of [
+      [every * 2, 2],
+      [every * 4, 3],
+      [every * 8, 4],
+      [most, 5],
+    ] as const) {
+      await advance(wait - 100);
+      expect([wait, checks()]).toEqual([wait, count - 1]);
+      await advance(100);
+      expect([wait, checks()]).toEqual([wait, count]);
+    }
+    expect(toasts).toEqual([]);
+
+    checkRefused = "RATE_LIMITED";
+    await advance(most);
+    expect(checks()).toBe(6);
+    await advance(gap * 2);
+    await focus();
+    await advance(most - gap * 2 - 100);
+    expect(checks()).toBe(6);
+    await advance(100);
+    expect(checks()).toBe(7);
+    expect(toasts).toEqual([]);
+  });
+});
+
+test("an approval found by a check waits 10 s and checks again before saying the code was lost: another tab that finishes the link wins", async () => {
+  linkState = pendingLink;
+  linkReplies = { [`POST ${LINK}/check`]: { ...pendingLink, approved: true } };
+  await onFakeClock(async (host) => {
+    await advance(every);
+    expect(checks()).toBe(1);
+    expect(buttons(host)).toEqual(["Cancel request", "Continue in Theatron"]);
+    await focus();
+    await advance(grace - 100);
+    expect(checks()).toBe(1);
+    expect(buttons(host)).toEqual(["Cancel request", "Continue in Theatron"]);
+    linkReplies = { [`POST ${LINK}/check`]: linkedView };
+    await advance(100);
+    expect(checks()).toBe(2);
+    expect(host.textContent).toContain("Connected to Synthetic Studio");
+  });
+});
+
+test("an approval still without its code after the grace says so and offers to start again; the checks stop", async () => {
+  linkState = pendingLink;
+  linkReplies = { [`POST ${LINK}/check`]: { ...pendingLink, approved: true } };
+  await onFakeClock(async (host) => {
+    await advance(every);
+    await advance(grace);
+    expect(checks()).toBe(2);
+    expect(buttons(host)).toEqual(["Cancel request", "Start again"]);
+    await advance(most * 2);
+    expect(checks()).toBe(2);
+  });
+});
+
+test("a check that answers after Cancel request does not bring the cancelled request back", async () => {
+  linkState = pendingLink;
+  let release: () => void = () => undefined;
+  checkGate = new Promise<void>((done) => (release = done));
+  linkReplies = { [`POST ${LINK}/check`]: pendingLink, [`DELETE ${LINK}`]: { revokedAtStore: true } };
+  await onFakeClock(async (host) => {
+    await advance(every);
+    expect(checks()).toBe(1);
+    const cancel = present([...host.querySelectorAll("button")].find((node) => node.textContent === "Cancel request"));
+    await act(async () => cancel.dispatchEvent(new window.Event("click", { bubbles: true })));
+    await advance(0);
+    expect(buttons(host)).toEqual(["Connect to Theatron"]);
+    release();
+    await advance(0);
+    expect(buttons(host)).toEqual(["Connect to Theatron"]);
+  });
+});
+
+test("the page's checks never overlap, and a member's page never checks", async () => {
+  linkState = pendingLink;
+  checkGate = never;
+  await onFakeClock(async (host) => {
+    await advance(every);
+    await advance(gap);
+    await focus();
+    await advance(every * 2);
+    expect(checks()).toBe(1);
+    expect([...host.querySelectorAll("button")].map((node) => node.hasAttribute("disabled"))).toEqual([false]);
+  });
+  await unmount?.();
+  unmount = undefined;
+
+  requested.length = 0;
+  admin = false;
+  await onFakeClock(async () => {
+    await advance(every * 2);
+    expect(checks()).toBe(0);
+  });
 });
 
 test("after signing in on the way back, the code kept in the tab finishes the link once and is then gone", async () => {
@@ -596,14 +822,14 @@ test("a link the store approved whose code was lost says so and starts again in 
     [`POST ${LINK}`]: { state: "pending", approveUrl: fresh, expiresAt: "2026-01-01T00:20:00.000Z" },
   };
   search = "link=l1";
-  const host = await mount(<StoreConnection storeName="Theatron" />);
+  const host = await mount(<Header />);
   await until(() =>
     expect(host.querySelector("[role=status]")?.textContent).toBe(
-      "Theatron approved this connection, but the code it sent back didn't reach this page (it is kept only in the tab it came back to, so a different tab or a closed tab loses it). Start again to finish connecting.",
+      "The approval didn't reach this tab. Start again to connect.",
     ),
   );
   expect(requested.filter((call) => call.startsWith("POST"))).toEqual([`POST ${LINK}/check`]);
-  expect(buttons(host)).toEqual(["Cancel", "Start again"]);
+  expect(buttons(host)).toEqual(["Cancel request", "Start again"]);
   const restart = present(
     [...host.querySelectorAll("button")].find((node) => node.textContent?.includes("Start again")),
   );
@@ -626,13 +852,15 @@ test("a linked workspace shows its store workspace; a member cannot disconnect",
 
 test("an attempt that ended says how, and a store that cannot be reached is named", async () => {
   linkState = { state: "unlinked", ended: "declined" };
-  const host = await mount(<StoreConnection storeName="Theatron" />);
-  await until(() => expect(host.textContent).toContain("The connection was declined in Theatron."));
+  const host = await mount(<Header />);
+  await until(() => expect(host.textContent).toContain("Connection declined in Theatron."));
+  expect(host.querySelector("p")?.textContent).toBe("Connection declined in Theatron.");
   const connect = present([...host.querySelectorAll("button")].find((node) => node.textContent?.includes("Connect")));
   await act(async () => connect.dispatchEvent(new window.Event("click", { bubbles: true })));
   await until(() =>
-    expect(host.querySelector("[role=alert]")?.textContent).toBe("Couldn't reach Theatron. Try again in a moment."),
+    expect(toasts).toEqual([{ kind: "error", text: "Couldn't reach Theatron. Try again in a moment." }]),
   );
+  expect(host.querySelector("[role=alert]")).toBeNull();
 });
 
 test("the link is unavailable on an engine whose store does not link, and nothing shows", async () => {
@@ -669,19 +897,46 @@ const click = async (host: Element, label: string) => {
   await act(async () => button.dispatchEvent(new window.Event("click", { bubbles: true })));
 };
 
+function Panel({ item, storeName = "Theatron" }: Readonly<{ item: StoreProduct; storeName?: string }>) {
+  return (
+    <StoreProductState product={item} storeName={storeName}>
+      {({ tags, note, action }) => (
+        <>
+          <div data-testid="tags">{tags}</div>
+          <div data-testid="note">{note}</div>
+          <div data-testid="actions">{action}</div>
+        </>
+      )}
+    </StoreProductState>
+  );
+}
+const tagsOf = (host: Element) =>
+  [...host.querySelectorAll("[data-testid=tags] [data-slot=badge]")].map((node) => node.textContent?.trim());
+const noteOf = (host: Element) => host.querySelector("[data-testid=note]")?.textContent;
+const alertOf = (host: Element) => host.querySelector("[data-testid=note] [role=alert]")?.textContent;
+const actionsOf = (host: Element) =>
+  [...host.querySelectorAll("[data-testid=actions] button, [data-testid=actions] a")].map((node) =>
+    node.textContent?.trim(),
+  );
+
 test("Buy is for a product's details only: a card offers nothing to buy", async () => {
   engine = { status: { enabled: true, name: "Theatron" }, kinds: ["item"], products: [sword] };
   const host = await mount(
     <StoreScreen
-      detailsAction={(item, store) => (
-        <button type="button">
-          Buy {item.title} from {store.name}
-        </button>
-      )}
+      details={({ product: item, storeName, children }) =>
+        children({
+          tags: null,
+          note: null,
+          action: (
+            <button type="button">
+              Buy {item.title} from {storeName}
+            </button>
+          ),
+        })
+      }
     />,
   );
   await until(() => expect(card(host, "Sword")).not.toBeNull());
-  // The details dialog (Radix) does not open under linkedom; the Playwright pictures show it there.
   expect(present(card(host, "Sword")).textContent).not.toContain("Buy");
 });
 
@@ -692,9 +947,10 @@ test("an administrator of a linked workspace buys: refs, the shelf's price and a
     checkoutUrl: "https://store.example.test/checkout/cs_1",
     expiresAt: "2026-01-01T00:30:00.000Z",
   };
-  const host = await mount(<StoreBuy product={sword} storeName="Theatron" />);
-  await until(() => expect(buttons(host)).toEqual(["Buy"]));
-  expect(host.textContent).toContain("You'll pay on Theatron's own page.");
+  const host = await mount(<Panel item={sword} />);
+  await until(() => expect(actionsOf(host)).toEqual(["Buy"]));
+  expect(noteOf(host)).toBe("");
+  expect(tagsOf(host)).toEqual([]);
   await click(host, "Buy");
   await until(() => expect(assigned).toEqual(["https://store.example.test/checkout/cs_1"]));
   expect(sent).toEqual({
@@ -707,22 +963,21 @@ test("an administrator of a linked workspace buys: refs, the shelf's price and a
 test("a product the store stopped selling says so, and nothing is bought", async () => {
   linkState = linkedState;
   checkoutReply = { status: 422, code: "PRODUCT_NOT_SELLABLE" };
-  const host = await mount(<StoreBuy product={sword} storeName="Theatron" />);
-  await until(() => expect(buttons(host)).toEqual(["Buy"]));
+  const host = await mount(<Panel item={sword} />);
+  await until(() => expect(actionsOf(host)).toEqual(["Buy"]));
   await click(host, "Buy");
-  await until(() => expect(host.querySelector("[role=alert]")?.textContent).toBe("This product is no longer on sale."));
+  await until(() => expect(toasts).toEqual([{ kind: "error", text: "No longer on sale." }]));
+  expect(host.querySelector("[role=alert]")).toBeNull();
   expect(assigned).toEqual([]);
 });
 
 test("a product the workspace already owns at the store says so, and nothing is bought", async () => {
   linkState = linkedState;
   checkoutReply = { status: 409, code: "PRODUCT_ALREADY_OWNED" };
-  const host = await mount(<StoreBuy product={sword} storeName="Theatron" />);
-  await until(() => expect(buttons(host)).toEqual(["Buy"]));
+  const host = await mount(<Panel item={sword} />);
+  await until(() => expect(actionsOf(host)).toEqual(["Buy"]));
   await click(host, "Buy");
-  await until(() =>
-    expect(host.querySelector("[role=alert]")?.textContent).toBe("This workspace already owns this product."),
-  );
+  await until(() => expect(toasts).toEqual([{ kind: "error", text: "This workspace already owns this product." }]));
   expect(assigned).toEqual([]);
 });
 
@@ -730,7 +985,7 @@ test("an item offers nothing until the library says whether the workspace owns i
   linkState = linkedState;
   for (const read of ["hang", "fail"] as const) {
     libraryRead = read;
-    const host = await mount(<StoreBuy product={sword} storeName="Theatron" />);
+    const host = await mount(<Panel item={sword} />);
     await until(() => expect(requested).toContain("/api/tenants/store/installs"));
     await act(async () => new Promise((resolve) => setTimeout(resolve, 50)));
     expect(host.textContent).toBe("");
@@ -739,8 +994,8 @@ test("an item offers nothing until the library says whether the workspace owns i
     requested.length = 0;
   }
   libraryRead = "answer";
-  const host = await mount(<StoreBuy product={sword} storeName="Theatron" />);
-  await until(() => expect(buttons(host)).toEqual(["Buy"]));
+  const host = await mount(<Panel item={sword} />);
+  await until(() => expect(actionsOf(host)).toEqual(["Buy"]));
 });
 
 test("on the shelf, an item the library lists is Owned; a refunded one says so and keeps its price, to be bought again", async () => {
@@ -777,29 +1032,41 @@ test("an unlinked workspace is offered Connect instead of Buy; a member is told 
       expiresAt: "2026-01-01T00:10:00.000Z",
     },
   };
-  const host = await mount(<StoreBuy product={sword} storeName="Theatron" />);
-  await until(() => expect(buttons(host)).toEqual(["Connect to Theatron"]));
-  expect(host.textContent).toContain("Connect this workspace to Theatron to buy.");
+  const host = await mount(<Panel item={sword} />);
+  await until(() => expect(actionsOf(host)).toEqual(["Connect to Theatron"]));
+  expect(noteOf(host)).toBe("");
   await click(host, "Connect to Theatron");
   await until(() => expect(assigned).toEqual(["https://store.example.test/connect?link=l1"]));
   expect(requested).not.toContain("POST /api/tenants/store/checkout");
   await unmount?.();
   admin = false;
-  const member = await mount(<StoreBuy product={sword} storeName="Theatron" />);
-  await until(() => expect(member.textContent).toBe("An administrator can connect this workspace to Theatron to buy."));
-  expect(buttons(member)).toEqual([]);
+  const member = await mount(<Panel item={sword} />);
+  await until(() => expect(noteOf(member)).toBe("Ask an administrator to connect this workspace."));
+  expect(actionsOf(member)).toEqual([]);
+  await unmount?.();
+  admin = true;
+  linkState = {
+    state: "pending",
+    approveUrl: "https://store.example.test/connect?link=l1",
+    expiresAt: "2026-01-01T00:10:00.000Z",
+  };
+  const pending = await mount(<Panel item={sword} />);
+  await until(() => expect(noteOf(pending)).toBe("Finish connecting to buy."));
+  expect(actionsOf(pending)).toEqual([]);
 });
 
 test("a member of a linked workspace sees that only administrators buy; an owned product offers nothing", async () => {
   linkState = linkedState;
   admin = false;
-  const host = await mount(<StoreBuy product={sword} storeName="Theatron" />);
-  await until(() => expect(host.textContent).toBe("Only administrators can buy for this workspace."));
+  const host = await mount(<Panel item={sword} />);
+  await until(() => expect(noteOf(host)).toBe("Only administrators can buy."));
+  expect(actionsOf(host)).toEqual([]);
   await unmount?.();
   admin = true;
-  const owned = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
+  const owned = await mount(<Panel item={{ ...sword, owned: true }} />);
   await until(() => expect(requested).toContain("/api/tenants/store/installs"));
-  expect(owned.textContent).toBe("");
+  expect(actionsOf(owned)).toEqual([]);
+  expect(noteOf(owned)).toBe("");
 });
 
 function order(state: Order["state"]): Order {
@@ -817,21 +1084,25 @@ function order(state: Order["state"]): Order {
   };
 }
 
-test("back from the store's checkout, the purchase shows as the store reports it: pending, paid, failed", async () => {
+test("back from the store's checkout, the purchase shows as the store reports it: pending, failed, refunded", async () => {
   engine = { status: { enabled: true, name: "Theatron" }, kinds: [], products: [] };
   search = "session=cs_1";
   for (const [state, text] of [
-    ["pending", "Waiting for Theatron to confirm the payment"],
-    ["paid", "Purchase complete"],
-    ["failed", "The payment didn't go through"],
+    ["pending", "Confirming the payment…"],
+    ["failed", "Payment failed"],
   ] as const) {
     orderReply = order(state);
     const host = await mount(<StoreCheckoutReturn />);
     await until(() => expect(host.querySelector(`[data-testid=checkout-${state}]`)?.textContent).toContain(text));
     if (state !== "failed") expect(host.textContent).toContain("Sword");
+    const shown = host.textContent ?? "";
+    expect(shown.indexOf(text)).toBeLessThan(shown.indexOf("Back to the store"));
     expect(requested).toContain("/api/tenants/store/checkout/cs_1");
     await unmount?.();
   }
+  orderReply = order("refunded");
+  const refunded = await mount(<StoreCheckoutReturn />);
+  await until(() => expect(refunded.textContent).toContain("Purchase refunded"));
 });
 
 test("an expired checkout says nothing was bought; an address without a session asks the engine nothing", async () => {
@@ -839,12 +1110,13 @@ test("an expired checkout says nothing was bought; an address without a session 
   search = "session=cs_1";
   orderReply = { status: 410, code: "CHECKOUT_EXPIRED" };
   const host = await mount(<StoreCheckoutReturn />);
-  await until(() => expect(host.textContent).toContain("This checkout expired"));
+  await until(() => expect(host.textContent).toContain("Checkout expired"));
+  expect(host.textContent).toContain("Nothing was bought.");
   await unmount?.();
   requested.length = 0;
   search = "session=..%2Flink";
   const bad = await mount(<StoreCheckoutReturn />);
-  await until(() => expect(bad.textContent).toContain("We can't find this purchase"));
+  await until(() => expect(bad.textContent).toContain("Purchase not found"));
   expect(requested.filter((call) => call.includes("checkout"))).toEqual([]);
 });
 
@@ -860,10 +1132,10 @@ const installed = (at = "2026-01-01T00:03:00.000Z"): StoreLibrary["products"][nu
 test("an owned item shows Installed once it is in the workspace; Buy is not offered again", async () => {
   linkState = linkedState;
   library = { reachable: true, products: [installed()] };
-  const host = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
-  await until(() => expect(host.querySelector("[data-testid=store-installed]")?.textContent).toContain("Installed"));
-  expect(host.textContent).toContain("keeps working offline");
-  expect(buttons(host)).toEqual([]);
+  const host = await mount(<Panel item={{ ...sword, owned: true }} />);
+  await until(() => expect(tagsOf(host)).toEqual(["Installed"]));
+  expect(noteOf(host)).toBe("");
+  expect(actionsOf(host)).toEqual([]);
   expect(requested).not.toContain("POST /api/tenants/store/installs");
 });
 
@@ -876,11 +1148,12 @@ test("an administrator installs an owned item; the engine's answer replaces the 
     outcomes: [{ productId: "sword-1", version: 1, state: "installed" }],
     library: { reachable: true, products: [installed()] },
   };
-  const host = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
-  await until(() => expect(buttons(host)).toEqual(["Install"]));
-  expect(host.textContent).toContain("Downloaded from Theatron and checked before it's installed.");
+  const host = await mount(<Panel item={{ ...sword, owned: true }} />);
+  await until(() => expect(actionsOf(host)).toEqual(["Install"]));
+  expect(tagsOf(host)).toEqual(["Owned"]);
+  expect(noteOf(host)).toBe("");
   await click(host, "Install");
-  await until(() => expect(host.querySelector("[data-testid=store-installed]")).not.toBeNull());
+  await until(() => expect(tagsOf(host)).toEqual(["Installed"]));
   expect(requested.filter((call) => call === "POST /api/tenants/store/installs")).toHaveLength(1);
 });
 
@@ -889,16 +1162,12 @@ test("a failed install says why and offers Try again; a member sees why, and tha
     reachable: true,
     products: [{ ...installed(), state: "failed", installedVersion: null, failure: "signature-invalid" }],
   };
-  const host = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
-  await until(() => expect(buttons(host)).toEqual(["Try again"]));
-  expect(host.querySelector("[data-testid=store-install-failed]")?.textContent).toContain("Install failed");
-  expect(host.querySelector("[role=alert]")?.textContent).toBe(
-    "Nothing was installed: the download from Theatron didn't pass verification. Try again; if it keeps failing, contact Theatron.",
-  );
+  const host = await mount(<Panel item={{ ...sword, owned: true }} />);
+  await until(() => expect(actionsOf(host)).toEqual(["Try again"]));
+  expect(tagsOf(host)).toEqual(["Owned", "Install failed"]);
+  expect(alertOf(host)).toBe("The download didn't pass verification. If it keeps failing, contact Theatron.");
   await click(host, "Try again");
-  await until(() =>
-    expect(host.querySelector("[role=alert]")?.textContent).toBe("Couldn't install right now. Try again in a moment."),
-  );
+  await until(() => expect(toasts).toEqual([{ kind: "error", text: "Couldn't install. Try again in a moment." }]));
   await unmount?.();
   admin = false;
   requested.length = 0;
@@ -906,10 +1175,10 @@ test("a failed install says why and offers Try again; a member sees why, and tha
     reachable: true,
     products: [{ ...installed(), state: "failed", installedVersion: null, failure: "too-large" }],
   };
-  const member = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
-  await until(() => expect(member.textContent).toContain("An administrator installs what this workspace buys."));
-  expect(member.textContent).toContain("larger than this engine accepts");
-  expect(buttons(member)).toEqual([]);
+  const member = await mount(<Panel item={{ ...sword, owned: true }} />);
+  await until(() => expect(noteOf(member)).toBe("An administrator installs it."));
+  expect(tagsOf(member)).toEqual(["Owned", "Install failed"]);
+  expect(actionsOf(member)).toEqual([]);
 });
 
 const updatable = (extra: Partial<StoreLibrary["products"][number]> = {}): StoreLibrary["products"][number] => ({
@@ -931,13 +1200,10 @@ test("a refunded item stays installed and says so, offers no Update, and can be 
     checkoutUrl: "https://store.example.test/checkout/cs_1",
     expiresAt: "2026-01-01T00:30:00.000Z",
   };
-  const host = await mount(<StoreBuy product={sword} storeName="Theatron" />);
-  await until(() => expect(host.querySelector("[data-testid=store-refunded]")?.textContent).toContain("Refunded"));
-  expect(host.textContent).toContain("Installed");
-  expect(host.textContent).toContain(
-    "The installed copy stays and keeps working, but it gets no updates. Buy it again to get them.",
-  );
-  await until(() => expect(buttons(host)).toEqual(["Buy"]));
+  const host = await mount(<Panel item={sword} />);
+  await until(() => expect(tagsOf(host)).toEqual(["Installed", "Refunded"]));
+  expect(noteOf(host)).toBe("No more updates. Buy it again to get them.");
+  await until(() => expect(actionsOf(host)).toEqual(["Buy"]));
   await click(host, "Buy");
   await until(() => expect(assigned).toEqual(["https://store.example.test/checkout/cs_1"]));
   expect(sent[`POST /api/tenants/store/checkout`]).toEqual({
@@ -952,38 +1218,28 @@ test("while a withdrawal is pending, an item says so and offers no Install, Upda
     link: "linked",
     products: [{ ...installed(), latestVersion: 2, withdrawalPending: true, updateAvailable: false }],
   };
-  const host = await mount(<StoreBuy product={sword} storeName="Theatron" />);
-  await until(() =>
-    expect(host.querySelector("[data-testid=store-withdrawal-pending]")?.textContent).toContain("Withdrawal pending"),
-  );
-  expect(host.textContent).toContain("Installed");
-  expect(host.textContent).toContain(
-    "The installed copy stays and keeps working, but it gets no updates until Theatron settles it.",
-  );
-  expect(buttons(host)).toEqual([]);
+  const host = await mount(<Panel item={sword} />);
+  await until(() => expect(tagsOf(host)).toEqual(["Installed", "Withdrawal pending"]));
+  expect(noteOf(host)).toBe("No updates until Theatron settles the withdrawal.");
+  expect(actionsOf(host)).toEqual([]);
   await unmount?.();
   library = {
     reachable: true,
     link: "linked",
     products: [{ ...installed(), state: "available", installedVersion: null, at: undefined, withdrawalPending: true }],
   };
-  const available = await mount(<StoreBuy product={sword} storeName="Theatron" />);
-  await until(() =>
-    expect(available.querySelector("[data-testid=store-withdrawal-pending]")?.textContent).toBe(
-      "Withdrawal pendingA withdrawal from this purchase is pending, so nothing is installed until Theatron settles it.",
-    ),
-  );
-  expect(buttons(available)).toEqual([]);
+  const available = await mount(<Panel item={sword} />);
+  await until(() => expect(tagsOf(available)).toEqual(["Owned", "Withdrawal pending"]));
+  expect(noteOf(available)).toBe("Nothing installs until Theatron settles the withdrawal.");
+  expect(actionsOf(available)).toEqual([]);
   await unmount?.();
   library = { reachable: true, link: "linked", products: [updatable()] };
   updateReply = { status: 409, code: "STORE_PRODUCT_WITHDRAWAL_PENDING" };
-  const stale = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
-  await until(() => expect(buttons(stale)).toEqual(["Update to version 2"]));
+  const stale = await mount(<Panel item={{ ...sword, owned: true }} />);
+  await until(() => expect(actionsOf(stale)).toEqual(["Update to version 2"]));
   await click(stale, "Update to version 2");
   await until(() =>
-    expect(stale.querySelector("[role=alert]")?.textContent).toBe(
-      "A withdrawal from this purchase is pending, so it can't be installed or updated until it's settled.",
-    ),
+    expect(toasts).toEqual([{ kind: "error", text: "Withdrawal pending: it can't be installed or updated yet." }]),
   );
 });
 
@@ -997,46 +1253,43 @@ test("an administrator updates an item with a newer version; the engine's answer
       products: [{ ...installed(), installedVersion: 2, latestVersion: 2, updateAvailable: false }],
     },
   };
-  const host = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
-  await until(() => expect(buttons(host)).toEqual(["Update to version 2"]));
-  expect(host.querySelector("[data-testid=store-update]")?.textContent).toContain("Update available");
-  expect(host.textContent).toContain("Version 1 is installed. Version 2 is checked before it replaces it.");
+  const host = await mount(<Panel item={{ ...sword, owned: true }} />);
+  await until(() => expect(actionsOf(host)).toEqual(["Update to version 2"]));
+  expect(tagsOf(host)).toEqual(["Installed", "Update available"]);
+  expect(noteOf(host)).toBe("");
   await click(host, "Update to version 2");
-  await until(() => expect(host.querySelector("[data-testid=store-installed]")).not.toBeNull());
+  await until(() => expect(tagsOf(host)).toEqual(["Installed"]));
   expect(requested.filter((call) => call === "POST /api/tenants/store/installs/sword-1/update")).toHaveLength(1);
-  expect(buttons(host)).toEqual([]);
+  expect(actionsOf(host)).toEqual([]);
 });
 
-test("an update in progress says so; a member is told an administrator updates", async () => {
+test("an update in progress is the button loading; a member is told an administrator updates", async () => {
   library = { reachable: true, link: "linked", products: [updatable()] };
   updateReply = "hang";
-  const host = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
-  await until(() => expect(buttons(host)).toEqual(["Update to version 2"]));
+  const host = await mount(<Panel item={{ ...sword, owned: true }} />);
+  await until(() => expect(actionsOf(host)).toEqual(["Update to version 2"]));
   await click(host, "Update to version 2");
-  await until(() => expect(host.textContent).toContain("Updating to version 2…"));
+  await until(() => expect(host.querySelector("[data-testid=store-update]")?.hasAttribute("disabled")).toBe(true));
+  expect(noteOf(host)).toBe("");
   await unmount?.();
   admin = false;
-  const member = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
-  await until(() => expect(member.textContent).toContain("Version 2 is available. An administrator can update it."));
-  expect(buttons(member)).toEqual([]);
+  const member = await mount(<Panel item={{ ...sword, owned: true }} />);
+  await until(() => expect(noteOf(member)).toBe("An administrator can update it to version 2."));
+  expect(tagsOf(member)).toEqual(["Installed", "Update available"]);
+  expect(actionsOf(member)).toEqual([]);
 });
 
 test("a failed update keeps the installed version, says why and offers Try again; a refused one says why", async () => {
   library = { reachable: true, link: "linked", products: [updatable({ updateFailure: "digest-mismatch" })] };
   updateReply = { status: 409, code: "STORE_PRODUCT_REFUNDED" };
-  const host = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
-  await until(() => expect(buttons(host)).toEqual(["Try again"]));
-  expect(host.querySelector("[data-testid=store-update]")?.textContent).toContain("Update failed");
-  expect(host.querySelector("[role=alert]")?.textContent).toBe(
-    "Nothing was installed: the download from Theatron didn't pass verification. Try again; if it keeps failing, contact Theatron. Version 1 is still installed.",
+  const host = await mount(<Panel item={{ ...sword, owned: true }} />);
+  await until(() => expect(actionsOf(host)).toEqual(["Try again"]));
+  expect(tagsOf(host)).toEqual(["Installed", "Update failed"]);
+  expect(alertOf(host)).toBe(
+    "The download didn't pass verification. If it keeps failing, contact Theatron. Version 1 is still installed.",
   );
-  expect(host.textContent).not.toContain("is checked before it replaces it");
   await click(host, "Try again");
-  await until(() =>
-    expect(host.querySelector("[role=alert]")?.textContent).toBe(
-      "This purchase was refunded, so it can't be installed or updated.",
-    ),
-  );
+  await until(() => expect(toasts).toEqual([{ kind: "error", text: "Refunded: it can't be installed or updated." }]));
 });
 
 test("without a link, installed items keep working and say to connect to update; nothing installs", async () => {
@@ -1045,65 +1298,54 @@ test("without a link, installed items keep working and say to connect to update;
     link: "unlinked",
     products: [updatable({ latestVersion: null, updateAvailable: false })],
   };
-  const host = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
-  await until(() =>
-    expect(host.querySelector("[data-testid=store-installed]")?.textContent).toContain(
-      "It keeps working. Connect this workspace to Theatron to update or reinstall it.",
-    ),
-  );
-  expect(buttons(host)).toEqual([]);
+  const host = await mount(<Panel item={{ ...sword, owned: true }} />);
+  await until(() => expect(noteOf(host)).toBe("Connect to Theatron to update or reinstall."));
+  expect(tagsOf(host)).toEqual(["Installed"]);
+  expect(actionsOf(host)).toEqual([]);
   await unmount?.();
   library = {
     reachable: false,
     link: "unlinked",
     products: [{ ...installed(), state: "available", installedVersion: null, at: undefined }],
   };
-  const available = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
-  await until(() =>
-    expect(available.querySelector("[data-testid=store-install-unlinked]")?.textContent).toBe(
-      "Connect this workspace to Theatron to install it.",
-    ),
-  );
-  expect(buttons(available)).toEqual([]);
+  const available = await mount(<Panel item={{ ...sword, owned: true }} />);
+  await until(() => expect(noteOf(available)).toBe("Connect to Theatron to install it."));
+  expect(tagsOf(available)).toEqual(["Owned"]);
+  expect(actionsOf(available)).toEqual([]);
   await unmount?.();
   library = { reachable: false, link: "refused", products: [installed()] };
-  const refused = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
-  await until(() =>
-    expect(refused.textContent).toContain(
-      "Theatron no longer accepts this workspace's connection. Disconnect and connect again to install or update.",
-    ),
-  );
+  const refused = await mount(<Panel item={{ ...sword, owned: true }} />);
+  await until(() => expect(noteOf(refused)).toBe("Theatron refused this connection. Disconnect, then connect again."));
 });
 
 test("with the store unreachable, an installed item says it keeps working", async () => {
   library = { reachable: false, link: "linked", products: [{ ...installed(), latestVersion: null }] };
-  const host = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
-  await until(() =>
-    expect(host.textContent).toContain("It keeps working. Couldn't reach Theatron to check for updates."),
-  );
-  expect(buttons(host)).toEqual([]);
+  const host = await mount(<Panel item={{ ...sword, owned: true }} />);
+  await until(() => expect(noteOf(host)).toBe("Couldn't reach Theatron to check for updates."));
+  expect(tagsOf(host)).toEqual(["Installed"]);
+  expect(actionsOf(host)).toEqual([]);
 });
 
 test("an item the engine's library lists shows its install state even when the shelf does not mark it owned", async () => {
   linkState = linkedState;
   library = { reachable: true, link: "linked", products: [installed()] };
-  const host = await mount(<StoreBuy product={sword} storeName="Theatron" />);
-  await until(() => expect(host.querySelector("[data-testid=store-installed]")).not.toBeNull());
-  expect(buttons(host)).toEqual([]);
+  const host = await mount(<Panel item={sword} />);
+  await until(() => expect(tagsOf(host)).toEqual(["Installed"]));
+  expect(actionsOf(host)).toEqual([]);
 });
 
 test("the store's header says how installed items stand: kept without a link, kept offline, updates on offer", async () => {
   library = { reachable: false, link: "unlinked", products: [installed(), { ...installed(), productId: "shield-1" }] };
-  const host = await mount(<StoreConnection storeName="Theatron" />);
+  const host = await mount(<Header />);
   await until(() =>
     expect(host.querySelector("[role=status]")?.textContent).toBe(
-      "2 items from Theatron stay installed and keep working. Connect to update or reinstall.",
+      "Installed items keep working. Connect to update them.",
     ),
   );
   await unmount?.();
   linkState = linkedState;
   library = { reachable: false, link: "linked", products: [installed()] };
-  const offline = await mount(<StoreConnection storeName="Theatron" />);
+  const offline = await mount(<Header />);
   await until(() =>
     expect(offline.querySelector("[role=status]")?.textContent).toBe(
       "Couldn't reach Theatron. Installed items keep working.",
@@ -1115,18 +1357,14 @@ test("the store's header says how installed items stand: kept without a link, ke
     link: "linked",
     products: [updatable(), { ...updatable(), productId: "shield-1", refunded: true }],
   };
-  const updates = await mount(<StoreConnection storeName="Theatron" />);
-  await until(() =>
-    expect(updates.querySelector("[role=status]")?.textContent).toBe(
-      "An update is available. Open an item to update it.",
-    ),
-  );
+  const updates = await mount(<Header />);
+  await until(() => expect(updates.querySelector("[role=status]")?.textContent).toBe("1 update available."));
   await unmount?.();
   library = { reachable: false, link: "refused", products: [installed()] };
-  const refused = await mount(<StoreConnection storeName="Theatron" />);
+  const refused = await mount(<Header />);
   await until(() =>
     expect(refused.querySelector("[role=status]")?.textContent).toBe(
-      "Theatron no longer accepts this connection. Disconnect and connect again to update or reinstall.",
+      "Theatron refused this connection. Disconnect, then connect again.",
     ),
   );
 });
@@ -1134,10 +1372,10 @@ test("the store's header says how installed items stand: kept without a link, ke
 test("a connection the store refuses is not shown as connected: the header says it is refused and keeps Disconnect", async () => {
   linkState = linkedState;
   library = { reachable: false, link: "refused", products: [installed()] };
-  const host = await mount(<StoreConnection storeName="Theatron" />);
+  const host = await mount(<Header />);
   await until(() =>
     expect(host.querySelector("[role=status]")?.textContent).toBe(
-      "Theatron no longer accepts this connection. Disconnect and connect again to update or reinstall.",
+      "Theatron refused this connection. Disconnect, then connect again.",
     ),
   );
   expect(host.textContent).not.toContain("Connected to");
@@ -1147,7 +1385,7 @@ test("a connection the store refuses is not shown as connected: the header says 
 
 test("every install failure has a sentence, in English and Italian", async () => {
   const { STORE_INSTALL_FAILURES } = await import("@apeyron-engineering/store-contract");
-  const { installFailureCopy } = await import("./store-install");
+  const { installFailureCopy } = await import("@/features/store/components/store-state");
   const it = (await import("@/features/store/messages/it.json")).default;
   for (const failure of STORE_INSTALL_FAILURES) {
     const copy = installFailureCopy(failure);
@@ -1174,9 +1412,10 @@ test("back from a paid purchase, an administrator's return installs it once and 
   const host = await mount(<StoreCheckoutReturn />);
   await until(() =>
     expect(host.querySelector("[data-testid=purchase-installed]")?.textContent).toContain(
-      "Installed in this workspace.",
+      "Sword installed. Find it in your items.",
     ),
   );
+  expect(host.textContent).toContain("Purchase complete");
   expect(requested.filter((call) => call === "POST /api/tenants/store/installs")).toHaveLength(1);
 });
 
@@ -1194,13 +1433,18 @@ test("a purchase that fails verification says nothing was installed; one the sto
       "didn't pass verification",
     ),
   );
+  expect(host.textContent).toContain("Paid, not installed");
+  expect(host.textContent).not.toContain("Purchase complete");
+  expect(buttons(host)).toEqual(["Try again", "Back to the store"]);
   await unmount?.();
   installReply = { outcomes: [], library: { reachable: true, products: [] } };
   const waiting = await mount(<StoreCheckoutReturn />);
   await until(() =>
-    expect(waiting.querySelector("[data-testid=purchase-install-not-ready]")?.textContent).toContain("still preparing"),
+    expect(waiting.querySelector("[data-testid=purchase-install-not-ready]")?.textContent).toContain(
+      "is still preparing it",
+    ),
   );
-  expect(buttons(waiting)).toContain("Try again");
+  expect(buttons(waiting)).toEqual(["Try again", "Back to the store"]);
 });
 
 test("a member's return from a paid purchase installs nothing and says an administrator does", async () => {
@@ -1209,7 +1453,8 @@ test("a member's return from a paid purchase installs nothing and says an admini
   orderReply = order("paid");
   admin = false;
   const host = await mount(<StoreCheckoutReturn />);
-  await until(() => expect(host.textContent).toContain("An administrator installs what this workspace buys."));
+  await until(() => expect(host.textContent).toContain("Sword. An administrator installs it."));
+  expect(buttons(host)).toEqual(["Back to the store"]);
   expect(requested).not.toContain("POST /api/tenants/store/installs");
 });
 
@@ -1242,4 +1487,254 @@ test("a bundle bought and already installed reads as installed, not as still bei
   };
   const partial = await mount(<StoreCheckoutReturn />);
   await until(() => expect(partial.querySelector("[data-testid=purchase-install-not-ready]")).not.toBeNull());
+});
+
+test("a selector with one option is not offered: Type with one kind, Currency with one currency", async () => {
+  const { StoreFilterPanel, EMPTY_FILTERS } = await import("@/features/store/components/store-filter-panel");
+  const one = await mount(
+    <StoreFilterPanel kinds={["item"]} currencies={["EUR"]} filters={EMPTY_FILTERS} onChange={() => {}} />,
+  );
+  const titles = (host: Element) => [...host.querySelectorAll("summary")].map((node) => node.textContent?.trim());
+  expect(titles(one)).toEqual(["Price", "Availability", "Library"]);
+  await unmount?.();
+  const many = await mount(
+    <StoreFilterPanel
+      kinds={["item", "skin"]}
+      currencies={["EUR", "COIN"]}
+      filters={EMPTY_FILTERS}
+      onChange={() => {}}
+    />,
+  );
+  expect(titles(many)).toEqual(["Type", "Price", "Currency", "Availability", "Library"]);
+});
+
+const withdrawn = (extra: Partial<StoreLibrary["products"][number]> = {}) => ({
+  ...installed(),
+  withdrawalPending: true,
+  ...extra,
+});
+
+test("never three tags: a pending withdrawal replaces a failed install's tag", async () => {
+  linkState = linkedState;
+  library = {
+    reachable: true,
+    link: "linked",
+    products: [withdrawn({ state: "failed", installedVersion: null, failure: "signature-invalid" })],
+  };
+  const host = await mount(<Panel item={{ ...sword, owned: true }} />);
+  await until(() => expect(tagsOf(host)).toEqual(["Owned", "Withdrawal pending"]));
+  expect(noteOf(host)).toBe("Nothing installs until Theatron settles the withdrawal.");
+  expect(actionsOf(host)).toEqual([]);
+});
+
+test("a refunded purchase with a withdrawal pending offers no Buy: the pending withdrawal wins", async () => {
+  linkState = linkedState;
+  library = { reachable: true, link: "linked", products: [withdrawn({ refunded: true })] };
+  const host = await mount(<Panel item={sword} />);
+  await until(() => expect(tagsOf(host)).toEqual(["Installed", "Withdrawal pending"]));
+  expect(noteOf(host)).toBe("No updates until Theatron settles the withdrawal.");
+  expect(actionsOf(host)).toEqual([]);
+  await unmount?.();
+  library = {
+    reachable: true,
+    link: "linked",
+    products: [withdrawn({ refunded: true, state: "available", installedVersion: null, at: undefined })],
+  };
+  const loose = await mount(<Panel item={sword} />);
+  await until(() => expect(tagsOf(loose)).toEqual(["Owned", "Withdrawal pending"]));
+  expect(actionsOf(loose)).toEqual([]);
+});
+
+test("a connection the store refused offers no Buy and says to connect again, for what is owned or refunded and for what is not", async () => {
+  linkState = linkedState;
+  const again = "Theatron refused this connection. Disconnect, then connect again.";
+  library = { reachable: false, link: "refused", products: [] };
+  const fresh = await mount(<Panel item={sword} />);
+  await until(() => expect(noteOf(fresh)).toBe(again));
+  expect(actionsOf(fresh)).toEqual([]);
+  await unmount?.();
+  library = { reachable: false, link: "refused", products: [{ ...installed(), refunded: true }] };
+  const refunded = await mount(<Panel item={sword} />);
+  await until(() => expect(tagsOf(refunded)).toEqual(["Installed", "Refunded"]));
+  expect(noteOf(refunded)).toBe(again);
+  expect(actionsOf(refunded)).toEqual([]);
+});
+
+test("a refunded item that is not installed is offered Connect when the library link is unlinked, and nothing when refused", async () => {
+  const refundedNotInstalled = { ...installed(), state: "available" as const, installedVersion: null, refunded: true };
+  library = { reachable: false, link: "unlinked", products: [refundedNotInstalled] };
+  const unlinked = await mount(<Panel item={sword} />);
+  await until(() => expect(actionsOf(unlinked)).toEqual(["Connect to Theatron"]));
+  await unmount?.();
+  linkState = linkedState;
+  library = { reachable: false, link: "refused", products: [refundedNotInstalled] };
+  const refused = await mount(<Panel item={sword} />);
+  await until(() => expect(noteOf(refused)).toBe("Theatron refused this connection. Disconnect, then connect again."));
+  expect(actionsOf(refused)).toEqual([]);
+});
+
+test("a failed update keeps its reason when the store cannot be reached, and hides it while the update runs", async () => {
+  library = { reachable: false, link: "linked", products: [updatable({ updateFailure: "digest-mismatch" })] };
+  updateReply = "hang";
+  const host = await mount(<Panel item={{ ...sword, owned: true }} />);
+  await until(() =>
+    expect(alertOf(host)).toBe(
+      "The download didn't pass verification. If it keeps failing, contact Theatron. Version 1 is still installed.",
+    ),
+  );
+  expect(actionsOf(host)).toEqual(["Try again"]);
+  await click(host, "Try again");
+  await until(() => expect(noteOf(host)).toBe("Couldn't reach Theatron to check for updates."));
+  expect(alertOf(host)).toBeUndefined();
+});
+
+test("a purchase of several products says so in the plural", async () => {
+  engine = { status: { enabled: true, name: "Theatron" }, kinds: [], products: [] };
+  search = "session=cs_1";
+  orderReply = {
+    ...order("paid"),
+    lines: [...order("paid").lines, { ref: { type: "item", id: "shield-1" }, quantity: 1, title: "Shield" }],
+  };
+  installReply = {
+    outcomes: [],
+    library: { reachable: true, products: [installed(), { ...installed(), productId: "shield-1" }] },
+  };
+  const host = await mount(<StoreCheckoutReturn />);
+  await until(() => expect(host.textContent).toContain("Sword, Shield installed. Find them in your items."));
+  await unmount?.();
+  admin = false;
+  const member = await mount(<StoreCheckoutReturn />);
+  await until(() => expect(member.textContent).toContain("Sword, Shield. An administrator installs them."));
+});
+
+const shownState = (host: Element) => {
+  const state = host.querySelector("[data-tone]");
+  return {
+    tone: state?.getAttribute("data-tone"),
+    glyph: state?.querySelector("[data-slot=empty-state-icon] svg")?.getAttribute("class"),
+  };
+};
+
+test("a failed store read shows the same way on the shelf and on the purchase page: out of reach or too many requests is a warning, anything else an error", async () => {
+  const cases = [
+    [{ status: 503, code: "STORE_UNAVAILABLE" }, "warning", "lucide-cloud-off"],
+    [{ status: 429, code: "RATE_LIMITED" }, "warning", "lucide-hourglass"],
+    [{ status: 500, code: "OTHER" }, "error", "lucide-circle-alert"],
+  ] as const;
+  for (const [failure, tone, glyph] of cases) {
+    engine = { status: { enabled: true, name: "Theatron" }, kinds: [], products: [], failure };
+    const shelf = await mount(<StoreScreen />);
+    await until(() => expect(shelf.textContent).toContain("Couldn't load the store"));
+    expect([failure.code, shownState(shelf).tone]).toEqual([failure.code, tone]);
+    expect(shownState(shelf).glyph).toContain(glyph);
+    await unmount?.();
+
+    engine = { status: { enabled: true, name: "Theatron" }, kinds: [], products: [] };
+    search = "session=cs_1";
+    orderReply = failure;
+    const purchase = await mount(<StoreCheckoutReturn />);
+    await until(() => expect(purchase.textContent).toContain("Couldn't reach Theatron to check this purchase."));
+    expect([failure.code, shownState(purchase).tone]).toEqual([failure.code, tone]);
+    expect(shownState(purchase).glyph).toContain(glyph);
+    expect(purchase.querySelector("[data-tone]")?.getAttribute("role")).toBe(tone === "error" ? "alert" : "status");
+    await unmount?.();
+    search = "";
+  }
+});
+
+test("nothing to show is a calm fact: no products found, an empty store and no workspace are info", async () => {
+  engine = { status: { enabled: true, name: "Theatron" }, kinds: ["extension"], products: [] };
+  const none = await mount(<StoreScreen />);
+  await until(() => expect(none.textContent).toContain("No products found"));
+  expect(shownState(none).tone).toBe("info");
+  await unmount?.();
+
+  engine = { status: { enabled: true, name: "Theatron" }, kinds: [], products: [] };
+  const empty = await mount(<StoreScreen />);
+  await until(() => expect(empty.textContent).toContain("The store is empty"));
+  expect(shownState(empty).tone).toBe("info");
+  await unmount?.();
+
+  const nowhere = await mount(<StoreScreen />, { ...scope, tenantId: null });
+  await until(() => expect(nowhere.textContent).toContain("Choose a workspace to see its store."));
+  expect(shownState(nowhere).tone).toBe("info");
+});
+
+const press = (host: Element, label: string) =>
+  act(async () =>
+    present([...host.querySelectorAll("button")].find((node) => node.textContent?.includes(label))).dispatchEvent(
+      new window.Event("click", { bubbles: true }),
+    ),
+  );
+
+test("a check that answers after Cancel request and Connect does not bring the old request back", async () => {
+  linkState = pendingLink;
+  let release: () => void = () => undefined;
+  checkGate = new Promise<void>((done) => (release = done));
+  const fresh = "https://store.example.test/connect?link=l2";
+  linkReplies = {
+    [`POST ${LINK}/check`]: pendingLink,
+    [`DELETE ${LINK}`]: { revokedAtStore: true },
+    [`POST ${LINK}`]: { ...pendingLink, approveUrl: fresh },
+  };
+  await onFakeClock(async (host) => {
+    await advance(every);
+    expect(checks()).toBe(1);
+    await press(host, "Cancel request");
+    await advance(0);
+    await press(host, "Connect to Theatron");
+    await advance(0);
+    expect(assigned).toEqual([fresh]);
+    release();
+    await advance(0);
+    expect(host.querySelector("a")?.getAttribute("href")).toBe(fresh);
+  });
+});
+
+test("a check that answers after Start again does not bring the lost approval back", async () => {
+  const fresh = "https://store.example.test/connect?link=l2";
+  linkState = { ...pendingLink, approved: true };
+  let release: () => void = () => undefined;
+  checkGate = new Promise<void>((done) => (release = done));
+  linkReplies = {
+    [`POST ${LINK}/check`]: { ...pendingLink, approved: true },
+    [`DELETE ${LINK}`]: { revokedAtStore: true },
+    [`POST ${LINK}`]: { ...pendingLink, approveUrl: fresh },
+  };
+  search = "link=l1";
+  const host = await mount(<StoreConnection storeName="Theatron" />);
+  await until(() => expect(buttons(host)).toEqual(["Cancel request", "Start again"]));
+  await until(() => expect(checks()).toBe(1));
+  await press(host, "Start again");
+  await until(() => expect(assigned).toEqual([fresh]));
+  await until(() => expect(buttons(host)).toEqual(["Cancel request", "Continue in Theatron"]));
+  release();
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+  expect(buttons(host)).toEqual(["Cancel request", "Continue in Theatron"]);
+  expect(host.querySelector("a")?.getAttribute("href")).toBe(fresh);
+});
+
+test("after a Cancel request that fails, the page still waits 5 s from its last check before the next", async () => {
+  linkState = pendingLink;
+  linkReplies = { [`POST ${LINK}/check`]: pendingLink };
+  await onFakeClock(async (host) => {
+    await advance(every);
+    expect(checks()).toBe(1);
+    let fail: () => void = () => undefined;
+    disconnectGate = new Promise<void>((done) => (fail = done));
+    await press(host, "Cancel request");
+    await advance(0);
+    expect([...host.querySelectorAll("button")].every((node) => node.hasAttribute("disabled"))).toBe(true);
+    fail();
+    await advance(0);
+    expect(toasts).toEqual([{ kind: "error", text: "Couldn't reach Theatron. Try again in a moment." }]);
+    await advance(1_000);
+    await focus();
+    await advance(0);
+    expect(checks()).toBe(1);
+    await advance(gap);
+    await focus();
+    await advance(0);
+    expect(checks()).toBe(2);
+  });
 });

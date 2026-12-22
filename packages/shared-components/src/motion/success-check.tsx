@@ -30,7 +30,8 @@ export function SuccessCheck({ play = true, size = 48, className }: Readonly<Suc
       return;
     }
     const path = el.querySelector("path");
-    if (path) el.style.setProperty("--check-path-len", String(Math.ceil(path.getTotalLength()) + 1));
+    if (path && typeof path.getTotalLength === "function")
+      el.style.setProperty("--check-path-len", String(Math.ceil(path.getTotalLength()) + 1));
     el.setAttribute("data-state", "out");
     el.getBoundingClientRect();
     el.setAttribute("data-state", "in");

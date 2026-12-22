@@ -8,6 +8,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from "@tanstack/react-query";
 import type { StoreProductPage, StoreShelfQuery, StoreStatus } from "@apeyron-engineering/store-contract";
 import {
@@ -106,6 +107,19 @@ export function useStoreLink() {
   );
 }
 
+/**
+ * A check that resolves after Cancel request, Start again or Connect would put back the state they
+ * replaced, and an older check's answer would overwrite a newer one's. A check takes a ticket when
+ * it starts and its answer counts only if no link write started since and no later check's answer
+ * was written.
+ */
+const linkOrder = new WeakMap<QueryClient, { writes: number; checks: number; written: number }>();
+
+export interface LinkCheckTicket {
+  writes: number;
+  check: number;
+}
+
 export function useStoreLinkActions() {
   const api = useApi();
   const client = useQueryClient();
@@ -115,27 +129,50 @@ export function useStoreLinkActions() {
     client.setQueryData(key, next);
     void client.invalidateQueries({ queryKey: queryKeys.store.library(tenantId) });
   };
+  const order = () => {
+    const known = linkOrder.get(client) ?? { writes: 0, checks: 0, written: 0 };
+    linkOrder.set(client, known);
+    return known;
+  };
+  const write = () => {
+    order().writes += 1;
+  };
+  const ticket = (): LinkCheckTicket => ({ writes: order().writes, check: ++order().checks });
+  const settleChecked = (next: StoreLinkView, since: LinkCheckTicket) => {
+    const known = order();
+    if (since.writes !== known.writes || since.check < known.written) return;
+    known.written = since.check;
+    settle(next);
+  };
+  const check = () => api.post<StoreLinkView>(`${LINK}/check`);
   return {
     start: useMutation({
       meta: { silentError: true },
+      onMutate: write,
       mutationFn: () => api.post<StoreLinkView>(LINK),
       onSuccess: settle,
     }),
     complete: useMutation({
       meta: { silentError: true },
+      onMutate: write,
       mutationFn: (returned: StoreLinkCompletion) => api.post<StoreLinkView>(`${LINK}/complete`, returned),
       onSuccess: settle,
     }),
     check: useMutation({
       meta: { silentError: true },
-      mutationFn: () => api.post<StoreLinkView>(`${LINK}/check`),
-      onSuccess: settle,
+      onMutate: ticket,
+      mutationFn: check,
+      onSuccess: (next, _none, since) => settleChecked(next, since),
     }),
+    poll: useMutation({ meta: { silentError: true }, mutationKey: ["store", "link", "poll"], mutationFn: check }),
     disconnect: useMutation({
       meta: { silentError: true },
+      onMutate: write,
       mutationFn: () => api.delete<StoreUnlinkResult>(LINK),
       onSuccess: () => settle({ state: "unlinked" }),
     }),
+    ticket,
+    settleChecked,
   };
 }
 

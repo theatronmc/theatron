@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
-const STANDARD_CONTENT_CLASSES = "mx-auto w-full has-[.workspace-centered]:my-auto px-4 py-8 sm:px-8 sm:py-10 lg:px-12";
+const STANDARD_CONTENT_CLASSES =
+  "mx-auto w-full has-[.workspace-centered]:my-auto has-[[data-fill=page]]:flex has-[[data-fill=page]]:flex-1 has-[[data-fill=page]]:flex-col px-4 py-8 sm:px-8 sm:py-10 lg:px-12";
 
 function ScrollingWorkspacePresentation({
   children,

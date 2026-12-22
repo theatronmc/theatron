@@ -56,6 +56,7 @@ export function ScopedFlowContent({
   if (loadError) {
     return (
       <EmptyState
+        tone="error"
         icon={AlertTriangle}
         title={t("screen.flowLoadErrorTitle")}
         description={t("screen.flowLoadErrorDescription")}

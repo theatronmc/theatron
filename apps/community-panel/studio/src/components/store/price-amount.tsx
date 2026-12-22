@@ -1,6 +1,6 @@
 "use client";
 
-import { Coins } from "lucide-react";
+import { CircleCheck, Coins, Undo2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { StorePrice } from "@apeyron-engineering/store-contract";
 import { Badge } from "@/components/ui/badge";
@@ -61,15 +61,33 @@ export function StorePriceTag({
   );
 }
 
+export function OfferBadge({ offer }: Readonly<{ offer: string | null }>) {
+  return offer ? <Badge tone="info">{offer}</Badge> : null;
+}
+
 export function HoldingBadge({
   owned,
   refunded,
   offer,
 }: Readonly<{ owned: boolean; refunded: boolean; offer: string | null }>) {
   const t = useTranslations("Store.product");
-  if (refunded) return <Badge tone="warning">{t("refunded")}</Badge>;
-  if (owned) return <Badge tone="success">{t("owned")}</Badge>;
-  return offer ? <Badge tone="info">{offer}</Badge> : null;
+  if (refunded) {
+    return (
+      <Badge tone="warning">
+        <Undo2 aria-hidden />
+        {t("refunded")}
+      </Badge>
+    );
+  }
+  if (owned) {
+    return (
+      <Badge tone="success">
+        <CircleCheck aria-hidden />
+        {t("owned")}
+      </Badge>
+    );
+  }
+  return <OfferBadge offer={offer} />;
 }
 
 export function useOfferLabel(): (price: StorePrice) => string | null {

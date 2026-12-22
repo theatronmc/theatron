@@ -10,7 +10,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { cn } from "@/components/ui/utils";
 import { bundleSlides, productBedrockCoverage } from "@/lib/store-product-artwork";
 import { useStoreLabels } from "@/hooks/use-store-labels";
-import { HoldingBadge, StorePriceTag, useOfferLabel } from "./price-amount";
+import { HoldingBadge, OfferBadge, StorePriceTag, useOfferLabel } from "./price-amount";
 import { StoreProductMedia, StoreProductThumb } from "./store-product-media";
 
 const STAGE_HEIGHT = "h-72 md:h-full md:min-h-[480px]";
@@ -19,6 +19,8 @@ interface Details {
   product: StoreProduct;
   owned: boolean;
   refunded?: boolean;
+  tags?: ReactNode;
+  note?: ReactNode;
   action?: ReactNode;
 }
 
@@ -26,13 +28,17 @@ export function StoreProductDialog({
   open,
   onOpenChange,
   ...details
-}: Details & {
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-}) {
+}: Details &
+  Readonly<{
+    open: boolean;
+    onOpenChange: (open: boolean) => void;
+  }>) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90vh] gap-0 overflow-hidden p-0 sm:max-w-5xl">
+      <DialogContent
+        className="max-h-[90vh] gap-0 overflow-hidden p-0 sm:max-w-5xl"
+        {...(details.product.description ? {} : { "aria-describedby": undefined })}
+      >
         <ProductDetails key={details.product.id} {...details} />
       </DialogContent>
     </Dialog>
@@ -45,13 +51,16 @@ function takesArrowKeys(target: EventTarget | null) {
   return target instanceof Element && target.closest(ARROW_KEY_TARGETS) !== null;
 }
 
-function ProductDetails({ product, owned, refunded, action }: Readonly<Details>) {
+function ProductDetails({ product, owned, refunded = false, tags, note, action }: Readonly<Details>) {
   const t = useTranslations("Store.product");
+  const offerLabel = useOfferLabel();
   const labels = useStoreLabels();
   const slides = bundleSlides(product.components);
   const [index, setIndex] = useState(0);
   const bundle = slides.length > 0;
   const coverage = productBedrockCoverage(product);
+  const [price] = product.prices;
+  const offer = price ? offerLabel(price) : null;
   const count = slides.length;
   const step = useCallback((by: number) => setIndex((value) => (value + by + count) % count), [count]);
 
@@ -79,20 +88,33 @@ function ProductDetails({ product, owned, refunded, action }: Readonly<Details>)
         {bundle ? (
           <CarouselStage slides={slides} index={index} onStep={step} />
         ) : (
-          <StoreProductMedia product={product} live className={STAGE_HEIGHT} />
+          <StoreProductMedia product={product} live cornerSide="left" className={STAGE_HEIGHT} />
         )}
       </div>
       <div className="flex min-h-0 flex-col gap-5 pt-5 md:gap-6 md:overflow-y-auto md:p-8">
         <DialogHeader className="gap-2 text-left md:pr-8">
           <p className="text-overline text-muted-foreground uppercase">{labels.product(product)}</p>
           <DialogTitle className="text-title-1">{product.title}</DialogTitle>
-          <DialogDescription className="text-body whitespace-pre-line">
-            {product.description ?? t("noDescription")}
-          </DialogDescription>
+          {product.description ? (
+            <DialogDescription className="text-body whitespace-pre-line">{product.description}</DialogDescription>
+          ) : null}
         </DialogHeader>
-        {coverage ? <BedrockCoverageBadge coverage={coverage} /> : null}
+        <div className="hidden flex-col gap-2 has-[>:not(:empty)]:flex">
+          <div className="flex flex-wrap items-center gap-2 empty:hidden">
+            {coverage ? <BedrockCoverageBadge coverage={coverage} /> : null}
+            {tags === undefined ? (
+              <HoldingBadge owned={owned} refunded={refunded} offer={offer} />
+            ) : (
+              <>
+                {owned || refunded ? null : <OfferBadge offer={offer} />}
+                {tags}
+              </>
+            )}
+          </div>
+          {note}
+        </div>
         {bundle ? <ContentsList slides={slides} index={index} onSelect={setIndex} /> : null}
-        <OfferPanel product={product} owned={owned} refunded={refunded} action={action} />
+        <OfferPanel price={price} action={action} />
       </div>
     </section>
   );
@@ -121,7 +143,7 @@ function CarouselStage({
         aria-label={t("slideLabel", { position: index + 1, total: slides.length, title: current.title })}
         className="h-full"
       >
-        <StoreProductMedia product={current} live className={STAGE_HEIGHT} />
+        <StoreProductMedia product={current} live cornerSide="left" className={STAGE_HEIGHT} />
       </div>
       {many ? (
         <>
@@ -221,20 +243,24 @@ function ContentsList({
   );
 }
 
-function OfferPanel({ product, owned, refunded = false, action }: Readonly<Details>) {
-  const offerLabel = useOfferLabel();
-  const [price] = product.prices;
+function OfferPanel({
+  price,
+  action,
+}: Readonly<{ price: StoreProduct["prices"][number] | undefined; action?: ReactNode }>) {
   if (!price && !action) return null;
-  const offer = price ? offerLabel(price) : null;
   return (
-    <div className="bg-surface-raised/60 mt-auto flex flex-wrap items-center justify-between gap-4 rounded-lg p-4">
-      <div className="flex min-w-0 flex-col gap-1.5">
-        {price ? (
-          <StorePriceTag price={price} className="text-title-2" listClassName="text-body" iconClassName="size-6" />
-        ) : null}
-        {refunded ? null : <HoldingBadge owned={owned} refunded={false} offer={offer} />}
-      </div>
-      {action}
+    <div className="bg-surface-raised/60 mt-auto flex min-h-[calc(var(--control-md)+2rem)] items-center justify-between gap-4 rounded-md px-5 py-4">
+      {price ? (
+        <StorePriceTag
+          price={price}
+          className="text-title-2 shrink-0"
+          listClassName="text-body"
+          iconClassName="size-6"
+        />
+      ) : (
+        <span />
+      )}
+      {action ? <div className="flex shrink-0 items-center gap-2">{action}</div> : null}
     </div>
   );
 }

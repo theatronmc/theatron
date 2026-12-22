@@ -31,7 +31,7 @@ export function DestructiveConfirmButton({
   disabled?: boolean;
   className?: string;
   testId?: string;
-  variant?: "ghost" | "destructive";
+  variant?: "ghost" | "destructive-soft" | "destructive";
 }>) {
   const [open, setOpen] = React.useState(false);
   return (
@@ -39,13 +39,13 @@ export function DestructiveConfirmButton({
       <Button
         type="button"
         variant={variant}
-        size={variant === "ghost" ? "sm" : "default"}
+        size={variant === "destructive" ? "default" : "sm"}
         className={cn(variant === "ghost" && destructiveGhost, className)}
         disabled={disabled}
         onClick={() => setOpen(true)}
         data-testid={testId}
       >
-        {variant === "ghost" ? <Icon aria-hidden /> : null}
+        {variant === "destructive" ? null : <Icon aria-hidden />}
         {label}
       </Button>
       <ConfirmDialog

@@ -35,9 +35,23 @@ export function ScopedRegionBehaviorsPanel({
         />
       );
     case "unsupported-format":
-      return <EmptyState icon={AlertTriangle} title={t("screen.unsupportedRegionTitle")} description={state.message} />;
+      return (
+        <EmptyState
+          tone="warning"
+          icon={AlertTriangle}
+          title={t("screen.unsupportedRegionTitle")}
+          description={state.message}
+        />
+      );
     case "error":
-      return <EmptyState icon={AlertTriangle} title={t("screen.regionLoadErrorTitle")} description={state.message} />;
+      return (
+        <EmptyState
+          tone="error"
+          icon={AlertTriangle}
+          title={t("screen.regionLoadErrorTitle")}
+          description={state.message}
+        />
+      );
     case "ready":
       return (
         <RegionBehaviorsEditor

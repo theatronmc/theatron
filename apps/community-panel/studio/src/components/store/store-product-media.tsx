@@ -11,10 +11,12 @@ import { SkinThumb, StoreSkinHero } from "./store-skin-hero";
 export function StoreProductMedia({
   product,
   live,
+  cornerSide,
   className,
 }: Readonly<{
   product: ArtworkSource;
   live?: boolean;
+  cornerSide?: "left" | "right";
   className?: string;
 }>) {
   const artwork = productArtwork(product);
@@ -23,7 +25,9 @@ export function StoreProductMedia({
     case "skin":
       return <StoreSkinHero skin={artwork.skin} count={artwork.count} live={live} className={className} />;
     case "item":
-      return <StoreItemHero preview={artwork.preview} count={artwork.count} className={className} />;
+      return (
+        <StoreItemHero preview={artwork.preview} count={artwork.count} cornerSide={cornerSide} className={className} />
+      );
     case "cover":
       return (
         <StoreCardStage className={className}>

@@ -2,13 +2,14 @@
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Search, Store } from "lucide-react";
+import { Search } from "lucide-react";
 import type { StoreProduct } from "@apeyron-engineering/store-contract";
 import { storeFailure, type useStoreShelf } from "@/api/store";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/components/ui/utils";
+import { storeFailureState } from "./store-failure";
 import { StoreProductCard } from "./store-product-card";
 
 function shelfGrid(panelOpen: boolean): string {
@@ -63,8 +64,8 @@ export function ShelfResults({
     const failure = storeFailure(products.error);
     return (
       <EmptyState
-        tone="error"
-        icon={Store}
+        fill
+        {...storeFailureState(products.error)}
         title={t("loadFailed")}
         description={failure ? t(`failures.${failure}`, { name: storeName }) : undefined}
         onRetry={() => void products.refetch()}
@@ -76,6 +77,8 @@ export function ShelfResults({
   if (loaded.length === 0) {
     return (
       <EmptyState
+        fill
+        tone="info"
         icon={Search}
         title={t("noResultsTitle")}
         description={filtered ? t("noResultsFiltered") : t("comingSoon")}
