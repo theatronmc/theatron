@@ -40,6 +40,8 @@
     "paper": "bun --no-env-file scripts/paper.ts",
     "owner:recover": "bun --no-env-file scripts/dev.ts recover-owner",
     "dev:stop": "bun --no-env-file scripts/dev.ts stop",
+    "baseline": "bun --no-env-file scripts/baseline.ts",
+    "test:scripts": "bun test scripts",
     "typecheck": "tsc --noEmit -p apps/engine/tsconfig.json --lib esnext,dom,dom.iterable",
     "build:engine": "cd apps/engine && bun build src/community/main.ts src/community/setup.ts src/community/trust-setup.ts src/community/resource-pack-worker.ts --target=bun --define process.env.NODE_ENV=process.env.NODE_ENV --packages external --outdir=dist/community && bun build ../../packages/gesture-compiler/src/worker-cli.ts --target=node --external sharp --outfile=dist/gesture-worker.mjs",
     "build:studio": "cd apps/community-panel/studio && NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL:-http://localhost:3000} next build",
