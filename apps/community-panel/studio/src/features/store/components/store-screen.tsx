@@ -43,7 +43,7 @@ export function StoreScreen({ action, details, holding, aside, notice, currencie
   const [givenName, setGivenName] = useState<string | null>(null);
   const shownName = givenName ?? (store?.enabled ? store.name : "");
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-1 flex-col gap-6">
       <PageHeader
         title={t("title")}
         description={store?.enabled ? t("description", { name: givenName ?? store.name }) : undefined}
@@ -51,11 +51,11 @@ export function StoreScreen({ action, details, holding, aside, notice, currencie
       />
       {store?.enabled ? (typeof notice === "function" ? notice({ name: shownName }) : notice) : null}
       {!tenantId ? (
-        <EmptyState icon={Store} title={t("noWorkspace")} />
+        <EmptyState fill tone="info" icon={Store} title={t("noWorkspace")} />
       ) : status.isPending ? (
         <Skeleton className="h-64 w-full rounded-lg" />
       ) : status.isError ? (
-        <EmptyState tone="error" title={t("loadFailed")} onRetry={() => void status.refetch()} retryLabel={t("tryAgain")} />
+        <EmptyState fill tone="error" title={t("loadFailed")} onRetry={() => void status.refetch()} retryLabel={t("tryAgain")} />
       ) : status.data.enabled ? (
         <StoreShelf
           action={action}
@@ -65,7 +65,7 @@ export function StoreScreen({ action, details, holding, aside, notice, currencie
           onStoreName={setGivenName}
         />
       ) : (
-        <EmptyState icon={Store} title={t("off.title")} description={t("off.description")} />
+        <EmptyState fill tone="info" icon={Store} title={t("off.title")} description={t("off.description")} />
       )}
     </div>
   );

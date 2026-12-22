@@ -1,7 +1,13 @@
 import type { ReactNode } from "react";
 
+/*
+ * `[data-fill=page]` is a system state that takes the rest of the page's height (Studio's
+ * `EmptyState fill`): while one is shown, the column grows to the viewport and becomes a flex
+ * column, so the state can centre in what is left under the header. Each wrapper between the
+ * column and the state carries `flex-1`.
+ */
 const STANDARD_CONTENT_CLASSES =
-  "mx-auto w-full has-[.workspace-centered]:my-auto px-4 py-8 sm:px-8 sm:py-10 lg:px-12";
+  "mx-auto w-full has-[.workspace-centered]:my-auto has-[[data-fill=page]]:flex has-[[data-fill=page]]:flex-1 has-[[data-fill=page]]:flex-col px-4 py-8 sm:px-8 sm:py-10 lg:px-12";
 
 function ScrollingWorkspacePresentation({
   children,

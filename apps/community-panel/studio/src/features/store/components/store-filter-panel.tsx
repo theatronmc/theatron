@@ -68,7 +68,7 @@ export function StoreFilterPanel({ kinds, currencies, filters, onChange }: {
       <div className="flex h-9 items-center justify-between gap-2 px-1">
         <p className="text-label">{t("title")}</p>
         {countFilters(filters) ? (
-          <Button variant="ghost" size="sm" onClick={() => onChange(EMPTY_FILTERS)}>
+          <Button variant="secondary" size="sm" onClick={() => onChange(EMPTY_FILTERS)}>
             {t("reset")}
           </Button>
         ) : null}

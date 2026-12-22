@@ -26,9 +26,11 @@ type Shown = Exclude<StoreLinkView, { state: "unavailable" }>;
  * looking; for an administrator with a pending link, the link is then finished (with the store's
  * code) or checked (after a decline, which carries no code) once. The code comes from the address
  * or, after a sign-in on the way, from the tab's session storage (`link-code.ts`). A link the store
- * approved whose code was lost can only start again, which the header offers. The header is its
- * controls only: what a request answers (a failure, a disconnect the store did not hear) is a
- * notification, and how the link stands is `StoreConnectionNotice`'s line under the header.
+ * approved whose code was lost can only start again, which the header offers. While a link waits
+ * for approval, an administrator's page asks the engine again by itself (`usePollWhilePending`),
+ * so there is nothing to press to find out. The header is its controls only: what a request
+ * answers (a failure, a disconnect the store did not hear) is a notification, and how the link
+ * stands is `StoreConnectionNotice`'s line under the header.
  */
 export function StoreConnection({ storeName }: { storeName: string }) {
   const t = useTranslations("Store.link");
@@ -71,7 +73,11 @@ export function StoreConnection({ storeName }: { storeName: string }) {
     else check.mutate();
   }, [returned, isWorkspaceAdmin, link.data?.state, complete, check]);
 
+  const waiting = isWorkspaceAdmin && link.data?.state === "pending" && !link.data.approved;
+  usePollWhilePending(waiting && !start.isPending && !complete.isPending && !disconnect.isPending, actions, check.submittedAt);
+
   // What a request answered is a notification: a failure, or a disconnect the store did not hear.
+  // The page's own checks (`poll`) say nothing when they fail: the next one follows.
   const unheard = disconnect.data && !disconnect.data.revokedAtStore ? disconnect.data : null;
   useAnnounce([start.error, complete.error, check.error, disconnect.error, unheard], (item) =>
     item instanceof Error
@@ -90,6 +96,99 @@ export function StoreConnection({ storeName }: { storeName: string }) {
       />
     </div>
   );
+}
+
+/** The page's own checks of a link waiting for approval: their rhythm, in ms. */
+export const STORE_LINK_POLL = {
+  /** Between two checks while all is well; the count restarts after any check, the page's or not. */
+  every: 15_000,
+  /** The least time between two checks, whatever asks (the tab coming back included). */
+  gap: 5_000,
+  /** The longest wait: failures double the wait up to it, and a refusal for too many requests waits it. */
+  most: 120_000,
+  /** How long an approval found by a check waits before this tab says its code was lost. */
+  grace: 10_000,
+} as const;
+
+/**
+ * While `active`, checks the link by itself, so an approval given in the store's tab shows here
+ * without a button: every `every` ms while the tab is in view and when it comes back into view,
+ * never closer than `gap`, never while a check is in flight. A failure doubles the wait up to
+ * `most`; too many requests waits `most`. `lastCheck` (any check's start) restarts the count.
+ *
+ * An approval this tab did not receive may be another tab's, which is finishing the link with the
+ * code: the page waits `grace` and checks again before it says the code was lost, and writes
+ * whatever that check finds (linked, when the other tab won).
+ */
+function usePollWhilePending(active: boolean, actions: Actions, lastCheck: number) {
+  const latest = useRef(actions);
+  useEffect(() => {
+    latest.current = actions;
+  });
+  // Until when no check may start (the gap after one, or the wait after too many requests). Kept
+  // across pauses (a link write in flight, a failed one), so coming back never skips the gap.
+  const quietUntil = useRef(0);
+  const restart = useRef<(() => void) | null>(null);
+  const poll = actions.poll.mutateAsync;
+
+  useEffect(() => {
+    if (!active) return;
+    const { every, gap, most, grace } = STORE_LINK_POLL;
+    let disposed = false;
+    let inFlight = false;
+    let delay: number = every;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const next = (wait: number, quiet: number, confirming = false) => {
+      quietUntil.current = Date.now() + quiet;
+      clearTimeout(timer);
+      timer = setTimeout(() => run(confirming), wait);
+    };
+    const run = (confirming = false) => {
+      if (disposed || inFlight || document.visibilityState === "hidden") return;
+      if (!confirming && Date.now() < quietUntil.current) return;
+      inFlight = true;
+      const since = latest.current.ticket();
+      poll().then(
+        (view) => {
+          if (!confirming && view.state === "pending" && view.approved) {
+            if (!disposed) next(grace, grace, true);
+            return;
+          }
+          latest.current.settleChecked(view, since);
+          delay = every;
+          if (!disposed) next(delay, gap);
+        },
+        (error: unknown) => {
+          const limited = storeFailure(error) === "RATE_LIMITED";
+          delay = limited ? most : Math.min(delay * 2, most);
+          if (!disposed) next(delay, limited ? most : gap);
+        },
+      ).finally(() => (inFlight = false));
+    };
+    restart.current = () => next(every, gap);
+    const onVisible = () => {
+      if (document.visibilityState !== "hidden") run();
+    };
+    const onFocus = () => run();
+    // A full round from now, or later if a quiet time is still running.
+    timer = setTimeout(run, Math.max(every, quietUntil.current - Date.now()));
+    window.addEventListener("focus", onFocus);
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      disposed = true;
+      restart.current = null;
+      clearTimeout(timer);
+      window.removeEventListener("focus", onFocus);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [active, poll]);
+
+  // A check the page did not run (after a decline) counts too: the next one waits a full round.
+  useEffect(() => {
+    if (!lastCheck) return;
+    quietUntil.current = Date.now() + STORE_LINK_POLL.gap;
+    restart.current?.();
+  }, [lastCheck]);
 }
 
 /** Runs `announce` once for each item that appears, never again for one already announced. */
@@ -163,8 +262,9 @@ function LinkState({
   actions: Actions;
 }) {
   const t = useTranslations("Store.link");
-  const { start, complete, check, disconnect } = actions;
-  const busy = start.isPending || complete.isPending || check.isPending || disconnect.isPending;
+  const { start, complete, disconnect } = actions;
+  // A check is not in the way: the page runs them by itself, and the buttons must not blink.
+  const busy = start.isPending || complete.isPending || disconnect.isPending;
   switch (state.state) {
     case "linked":
       return (
@@ -181,6 +281,7 @@ function LinkState({
             <DestructiveConfirmButton
               label={t("disconnect")}
               icon={Unplug}
+              variant="destructive-soft"
               title={t("disconnectTitle", { name: storeName })}
               description={t("disconnectDescription", { name: storeName })}
               onConfirm={() => disconnect.mutate()}
@@ -196,7 +297,7 @@ function LinkState({
             <Badge tone="warning">{t("pending")}</Badge>
             {admin ? (
               <>
-                <Button variant="ghost" size="sm" disabled={busy} onClick={() => disconnect.mutate()}>
+                <Button variant="raised" size="sm" disabled={busy} onClick={() => disconnect.mutate()}>
                   {t("cancel")}
                 </Button>
                 <Button size="sm" disabled={busy} loading={start.isPending} onClick={() => void restart(actions)}>
@@ -213,11 +314,8 @@ function LinkState({
           <Badge tone="warning">{t("pending")}</Badge>
           {admin ? (
             <>
-              <Button variant="ghost" size="sm" disabled={busy} onClick={() => disconnect.mutate()}>
+              <Button variant="raised" size="sm" disabled={busy} onClick={() => disconnect.mutate()}>
                 {t("cancel")}
-              </Button>
-              <Button variant="secondary" size="sm" disabled={busy} loading={check.isPending} onClick={() => check.mutate()}>
-                {t("checkAgain")}
               </Button>
               <Button size="sm" asChild>
                 <a href={state.approveUrl}>

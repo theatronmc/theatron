@@ -185,12 +185,14 @@ export function ScopedFlowScreen({
         />
       ) : showingBehaviors && behaviorState.status === "unsupported-format" ? (
         <EmptyState
+          tone="warning"
           icon={AlertTriangle}
           title={t("screen.unsupportedRegionTitle")}
           description={behaviorState.message}
         />
       ) : showingBehaviors && behaviorState.status === "error" ? (
         <EmptyState
+          tone="error"
           icon={AlertTriangle}
           title={t("screen.regionLoadErrorTitle")}
           description={behaviorState.message}
@@ -213,6 +215,7 @@ export function ScopedFlowScreen({
         <p className="text-muted-foreground p-4 text-sm">{t("screen.loading")}</p>
       ) : loadError ? (
         <EmptyState
+          tone="error"
           icon={AlertTriangle}
           title={t("screen.flowLoadErrorTitle")}
           description={t("screen.flowLoadErrorDescription")}

@@ -4,26 +4,30 @@ import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { CircleAlert, CircleCheck, CircleX, Clock, TimerOff, Undo2, type LucideIcon } from "lucide-react";
+import { CircleAlert, CircleX, Clock, CreditCard, Download, SearchX, TimerOff, Undo2, type LucideIcon } from "lucide-react";
 import type { OrderLine, OrderState, StoreErrorCode, StoreInstallResult, StoreLibrary } from "@apeyron-engineering/store-contract";
 import { CHECKOUT_RETURN_QUERY, checkoutSessionIdSchema } from "@apeyron-engineering/store-contract/schemas";
 import { storeRefusal, useStoreInstall, useStoreOrder, useStoreStatus } from "@/api/store";
 import { useAuthorization } from "@/components/auth/authorization";
 import { PageHeader } from "@/components/admin/page-header";
 import { Button } from "@/components/ui/button";
-import { EmptyState } from "@/components/ui/empty-state";
+import { EmptyState, type EmptyStateTone } from "@/components/ui/empty-state";
 import { Skeleton } from "@/components/ui/skeleton";
+import { storeFailureState } from "./store-failure";
 import { installFailureCopy } from "./store-state";
 
 type Copy = "pending" | "failed" | "refunded" | "expired" | "unknown";
 
-/** Each way a purchase can stand, said once: by the order's state, or by the store's refusal. */
-const SHOWN: Record<Copy, { icon: LucideIcon; testId?: string }> = {
-  pending: { icon: Clock, testId: "checkout-pending" },
-  failed: { icon: CircleX, testId: "checkout-failed" },
-  refunded: { icon: Undo2 },
-  expired: { icon: TimerOff, testId: "checkout-expired" },
-  unknown: { icon: CircleX, testId: "checkout-unknown" },
+/**
+ * Each way a purchase can stand, said once: by the order's state, or by the store's refusal. A wait
+ * that ends by itself is `progress`; what went wrong at the store, not here, is `warning`.
+ */
+const SHOWN: Record<Copy, { icon: LucideIcon; tone: EmptyStateTone; testId?: string }> = {
+  pending: { icon: CreditCard, tone: "progress", testId: "checkout-pending" },
+  failed: { icon: CircleX, tone: "error", testId: "checkout-failed" },
+  refunded: { icon: Undo2, tone: "info" },
+  expired: { icon: TimerOff, tone: "warning", testId: "checkout-expired" },
+  unknown: { icon: SearchX, tone: "warning", testId: "checkout-unknown" },
 };
 const BY_STATE: Record<OrderState, Copy | "paid"> = { pending: "pending", paid: "paid", failed: "failed", refunded: "refunded" };
 const BY_REFUSAL: Partial<Record<StoreErrorCode, Copy>> = { CHECKOUT_EXPIRED: "expired", ORDER_NOT_FOUND: "unknown" };
@@ -36,7 +40,7 @@ const BY_REFUSAL: Partial<Record<StoreErrorCode, Copy>> = { CHECKOUT_EXPIRED: "e
 export function StoreCheckoutReturn() {
   const t = useTranslations("Store.checkout");
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-1 flex-col gap-6">
       <PageHeader title={t("title")} />
       <PurchaseState />
     </div>
@@ -52,9 +56,11 @@ function PurchaseState() {
   const order = useStoreOrder(valid ? sessionId : "");
 
   const shown = (copy: Copy, products = "") => {
-    const { icon, testId } = SHOWN[copy];
+    const { icon, tone, testId } = SHOWN[copy];
     return (
       <EmptyState
+        fill
+        tone={tone}
         icon={icon}
         title={t(`${copy}Title`, { name })}
         description={t(`${copy}Body`, { name, products })}
@@ -70,7 +76,13 @@ function PurchaseState() {
   if (refusal) return shown(refusal);
   if (order.isError) {
     return (
-      <EmptyState tone="error" title={t("loadFailed", { name })} onRetry={() => void order.refetch()} retryLabel={t("tryAgain")} />
+      <EmptyState
+        fill
+        {...storeFailureState(order.error)}
+        title={t("loadFailed", { name })}
+        onRetry={() => void order.refetch()}
+        retryLabel={t("tryAgain")}
+      />
     );
   }
   if (!order.data) return <Skeleton className="h-64 w-full rounded-lg" />;
@@ -140,8 +152,17 @@ function PaidPurchase({ lines, products, name }: { lines: readonly OrderLine[]; 
     start();
   }, [wanted, start]);
 
-  const paid = (description: string, testId: string) => (
-    <EmptyState icon={CircleCheck} title={t("paidTitle")} description={description} action={<BackToStore />} data-testid={testId} />
+  // One place that changes as the install goes: installing turns into installed, or into what failed.
+  const paid = (description: string, testId: string, tone: EmptyStateTone = "success") => (
+    <EmptyState
+      fill
+      tone={tone}
+      icon={tone === "progress" ? Download : undefined}
+      title={t("paidTitle")}
+      description={description}
+      action={<BackToStore />}
+      data-testid={testId}
+    />
   );
   const retry = (
     <div className="flex flex-wrap justify-center gap-2">
@@ -152,19 +173,29 @@ function PaidPurchase({ lines, products, name }: { lines: readonly OrderLine[]; 
     </div>
   );
   const notInstalled = (description: string, testId: string) => (
-    <EmptyState tone="error" icon={CircleAlert} title={t("installFailedTitle")} description={description} action={retry} data-testid={testId} />
+    <EmptyState
+      fill
+      tone="error"
+      icon={CircleAlert}
+      title={t("installFailedTitle")}
+      description={description}
+      action={retry}
+      data-testid={testId}
+    />
   );
 
   if (!installable(lines)) return paid(t("paidBody", { products }), "checkout-paid");
   if (!isWorkspaceAdmin) return paid(t("adminInstalls", { products, count: lines.length }), "checkout-paid");
   if (run.failed) return notInstalled(tInstall("requestFailed"), "purchase-install-error");
   const result = run.data;
-  if (!result) return paid(t("installing", { products }), "purchase-installing");
+  if (!result) return paid(t("installing", { products }), "purchase-installing", "progress");
   const failed = result.outcomes.find((outcome) => outcome.state === "failed");
   if (failed) return notInstalled(tInstall(`failures.${installFailureCopy(failed.failure)}`, { name }), "purchase-install-failed");
   if (purchaseInstalled(lines, result.library)) return paid(t("installed", { products, count: lines.length }), "purchase-installed");
   return (
     <EmptyState
+      fill
+      tone="info"
       icon={Clock}
       title={t("paidTitle")}
       description={t("notReady", { name })}

@@ -15,6 +15,7 @@ import { useDebouncedValue } from "@/hooks/debounce";
 import { STORE_CURRENCY } from "../currency";
 import { useStoreLabels } from "../use-store-labels";
 import { EMPTY_FILTERS, StoreFilterPanel, countFilters, type ShelfFilters } from "./store-filter-panel";
+import { storeFailureState } from "./store-failure";
 import { StoreProductCard } from "./store-product-card";
 import { StoreProductDialog } from "./store-product-dialog";
 import type { StoreProductStateProps } from "./store-state";
@@ -119,11 +120,11 @@ export function StoreShelf({ action, details: Details, holding, currencies, onSt
   useEffect(() => onStoreName?.(givenName), [givenName, onStoreName]);
 
   if (kinds.isSuccess && kinds.data.length === 0) {
-    return <EmptyState icon={Store} title={t("emptyTitle")} description={t("comingSoon")} />;
+    return <EmptyState fill tone="info" icon={Store} title={t("emptyTitle")} description={t("comingSoon")} />;
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-1 flex-col gap-4">
       <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
         <div className="flex items-center gap-3 lg:contents">
           <Button
@@ -189,24 +190,24 @@ export function StoreShelf({ action, details: Details, holding, currencies, onSt
             <FilterChip label={t(`filters.availabilities.${filters.availability}`)} onRemove={() => change({ availability: null })} />
           ) : null}
           {filters.hideOwned ? <FilterChip label={t("hideOwnedChip")} onRemove={() => change({ hideOwned: false })} /> : null}
-          <Button variant="ghost" size="sm" onClick={() => setFilters(EMPTY_FILTERS)}>
+          <Button variant="secondary" size="sm" onClick={() => setFilters(EMPTY_FILTERS)}>
             {t("clearAll")}
           </Button>
         </div>
       ) : null}
 
-      <div className="flex flex-col gap-4 lg:flex-row lg:items-start">
+      <div className="flex flex-1 flex-col gap-4 lg:flex-row lg:items-start">
         {panelOpen ? (
           <div className="shrink-0 lg:sticky lg:top-2 lg:w-80">
             <StoreFilterPanel kinds={kinds.data ?? []} currencies={currencies} filters={filters} onChange={change} />
           </div>
         ) : null}
 
-        <div className="flex min-w-0 flex-1 flex-col gap-4">
+        <div className="flex min-w-0 flex-1 flex-col gap-4 lg:self-stretch">
           {products.isError ? (
             <EmptyState
-              tone="error"
-              icon={Store}
+              fill
+              {...storeFailureState(products.error)}
               title={t("loadFailed")}
               description={failure ? t(`failures.${failure}`, { name: storeName }) : undefined}
               onRetry={() => void products.refetch()}
@@ -216,6 +217,8 @@ export function StoreShelf({ action, details: Details, holding, currencies, onSt
             <ShelfSkeleton count={10} panelOpen={panelOpen} />
           ) : loaded.length === 0 ? (
             <EmptyState
+              fill
+              tone="info"
               icon={Search}
               title={t("noResultsTitle")}
               description={filtered ? t("noResultsFiltered") : t("comingSoon")}

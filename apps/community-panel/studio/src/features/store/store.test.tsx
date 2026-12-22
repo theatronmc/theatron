@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeAll, expect, mock, test } from "bun:test";
+import { afterAll, afterEach, beforeAll, expect, jest, mock, test } from "bun:test";
 import { act, type ReactNode } from "react";
 import { parseHTML } from "linkedom";
 import type {
@@ -86,6 +86,17 @@ mock.module("@/lib/api-client", () => ({
 /** The engine's link answers, per test: what a read returns, and each write's next state. */
 let linkState: StoreLinkView = { state: "unlinked" };
 let linkReplies: Partial<Record<string, StoreLinkView | StoreUnlinkResult>> = {};
+/** A check of the link answers only once this settles (`never` keeps it in flight for good). */
+let checkGate: Promise<void> | null = null;
+const never = new Promise<void>(() => {});
+/** Disconnecting answers only once this settles. */
+let disconnectGate: Promise<void> | null = null;
+/** A check of the link the store refuses, by its code. */
+let checkRefused: string | null = null;
+/** Whether the tab is in view, as the document reports it. */
+let visibility: "visible" | "hidden" = "visible";
+// This file's own document, so it reports the tab's visibility as the test sets it.
+Object.defineProperty(document, "visibilityState", { configurable: true, get: () => visibility });
 /** The engine's checkout answers: opening one, and the session's order (or the store's refusal). */
 let checkoutReply: CheckoutSessionResponse | { status: number; code: string } | undefined;
 let orderReply: Order | { status: number; code: string } | undefined;
@@ -119,6 +130,10 @@ const stubApi = realClient.withVerbs(async <T,>(path: string, init?: RequestInit
   if (route.startsWith("/api/tenants/store/link")) {
     if (method === "GET") return linkState as T;
     if (init?.body) sent[`${method} ${route}`] = JSON.parse(String(init.body));
+    if (checkGate && route.endsWith("/check")) await checkGate;
+    if (disconnectGate && method === "DELETE") await disconnectGate;
+    if (checkRefused && route.endsWith("/check"))
+      throw new ApiError(429, checkRefused, { statusCode: 429, error: { code: checkRefused, message: checkRefused } });
     const reply = linkReplies[`${method} ${route}`];
     if (!reply) throw new ApiError(503, "down", { statusCode: 503, error: { code: "STORE_UNAVAILABLE", message: "down" } });
     return reply as T;
@@ -186,6 +201,7 @@ const { WorkspaceScopeContext } = await import("@/lib/workspace-scope");
 type WorkspaceScope = import("@/lib/workspace-scope").WorkspaceScopeValue;
 const { StoreCheckoutReturn, StoreConnection, StoreConnectionNotice, StoreProductState, StoreScreen, useStoreHolding, useStoreNavItem } =
   await import("./public");
+const { STORE_LINK_POLL } = await import("./components/store-connection");
 // The shared dialogs' own copy too, which Disconnect's confirmation renders: the test supplies
 // it itself instead of reading the app's catalog.
 const en = {
@@ -212,6 +228,10 @@ afterEach(async () => {
   for (const key of Object.keys(sent)) delete sent[key];
   linkState = { state: "unlinked" };
   linkReplies = {};
+  checkGate = null;
+  disconnectGate = null;
+  checkRefused = null;
+  visibility = "visible";
   admin = true;
   search = "";
   tabStorage.clear();
@@ -475,12 +495,13 @@ test("an administrator sees Connect; a member of an unlinked workspace sees noth
   expect(buttons(memberHost)).toEqual([]);
 });
 
-test("a pending link waits for approval, can be continued, checked or cancelled, and sends no address", async () => {
+test("a pending link waits for approval, can be continued or its request cancelled, and sends no address", async () => {
   linkState = { state: "pending", approveUrl: "https://store.example.test/connect?link=l1", expiresAt: "2026-01-01T00:10:00.000Z" };
   const host = await mount(<StoreConnection storeName="Theatron" />);
   await until(() => expect(host.textContent).toContain("Waiting for approval"));
   expect(host.textContent).not.toContain("approval in Theatron");
-  expect(buttons(host)).toEqual(["Cancel", "Check again", "Continue in Theatron"]);
+  // Nothing to press to check: the page checks by itself.
+  expect(buttons(host)).toEqual(["Cancel request", "Continue in Theatron"]);
   expect(host.querySelector("a")?.getAttribute("href")).toBe("https://store.example.test/connect?link=l1");
 });
 
@@ -513,23 +534,181 @@ test("back from the store, the link and code leave the address even when nothing
   expect(requested.filter((call) => call.startsWith("POST"))).toEqual([]);
 });
 
-test("back from the store without a code (declined), the link is only checked; Check again checks too", async () => {
+test("back from the store without a code (declined), the link is only checked", async () => {
   linkState = { state: "pending", approveUrl: "https://store.example.test/connect?link=l1", expiresAt: "2026-01-01T00:10:00.000Z" };
   linkReplies = { [`POST ${LINK}/check`]: { state: "unlinked", ended: "declined" } };
   search = "link=l1";
   const host = await mount(<Header />);
   await until(() => expect(host.textContent).toContain("Connection declined in Theatron."));
   expect(requested.filter((call) => call.startsWith("POST"))).toEqual([`POST ${LINK}/check`]);
-  await unmount?.();
-  search = "";
-  requested.length = 0;
-  linkReplies = { [`POST ${LINK}/check`]: linkState };
-  const again = await mount(<StoreConnection storeName="Theatron" />);
-  await until(() => expect(buttons(again)).toContain("Check again"));
-  const button = [...again.querySelectorAll("button")].find((node) => node.textContent?.includes("Check again"))!;
-  await act(async () => button.dispatchEvent(new window.Event("click", { bubbles: true })));
-  await until(() => expect(requested).toContain(`POST ${LINK}/check`));
   expect(requested).not.toContain(`POST ${LINK}/complete`);
+});
+
+/** Moves the faked clock on and lets what it fired answer and render. */
+async function advance(ms: number) {
+  await act(async () => {
+    jest.advanceTimersByTime(ms);
+    for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+  });
+  await act(async () => {
+    jest.advanceTimersByTime(1);
+    for (let turn = 0; turn < 10; turn++) await Promise.resolve();
+  });
+}
+
+const pendingLink: StoreLinkView = { state: "pending", approveUrl: "https://store.example.test/connect?link=l1", expiresAt: "2026-01-01T00:10:00.000Z" };
+const linkedView: StoreLinkView = { state: "linked", workspace: { id: "w", name: "Synthetic Studio" }, linkedAt: "2026-01-01T00:01:00.000Z" };
+const checks = () => requested.filter((call) => call === `POST ${LINK}/check`).length;
+const { every, gap, most, grace } = STORE_LINK_POLL;
+
+/** Mounts the header on a faked clock, waiting for the pending link, and runs `body`; real timers after. */
+async function onFakeClock(body: (host: Element) => Promise<void>) {
+  jest.useFakeTimers();
+  try {
+    const host = await mount(<StoreConnection storeName="Theatron" />);
+    for (let turn = 0; turn < 20 && !host.textContent?.includes("Waiting for approval"); turn++) await advance(5);
+    expect(host.textContent).toContain("Waiting for approval");
+    await body(host);
+  } finally {
+    jest.useRealTimers();
+  }
+}
+const focus = () => act(async () => void window.dispatchEvent(new window.Event("focus")));
+const visibilityChanged = () => act(async () => void document.dispatchEvent(new window.Event("visibilitychange")));
+
+test("while a link waits for approval, an administrator's page checks it by itself: every 15 s in view, and when the tab comes back, never within 5 s", async () => {
+  linkState = pendingLink;
+  linkReplies = { [`POST ${LINK}/check`]: pendingLink };
+  await onFakeClock(async () => {
+    expect(checks()).toBe(0);
+    await advance(every - 100);
+    expect(checks()).toBe(0);
+    await advance(100);
+    expect(checks()).toBe(1);
+
+    // Back in the tab at once: too soon after the last check.
+    await focus();
+    await advance(0);
+    expect(checks()).toBe(1);
+    // Later, the tab coming back asks at once, and the 15 s count starts over from there.
+    await advance(gap);
+    await focus();
+    await advance(0);
+    expect(checks()).toBe(2);
+    await advance(every - 100);
+    expect(checks()).toBe(2);
+    await advance(100);
+    expect(checks()).toBe(3);
+
+    // Hidden: neither the clock nor a visibility change asks; in view again, it asks at once.
+    visibility = "hidden";
+    await visibilityChanged();
+    await advance(every * 2);
+    expect(checks()).toBe(3);
+    visibility = "visible";
+    await visibilityChanged();
+    await advance(0);
+    expect(checks()).toBe(4);
+  });
+});
+
+test("a failing check is not announced and waits twice as long each time, up to 2 minutes; too many requests waits 2 minutes, focus included", async () => {
+  linkState = pendingLink;
+  await onFakeClock(async () => {
+    await advance(every);
+    expect(checks()).toBe(1);
+    for (const [wait, count] of [[every * 2, 2], [every * 4, 3], [every * 8, 4], [most, 5]] as const) {
+      await advance(wait - 100);
+      expect([wait, checks()]).toEqual([wait, count - 1]);
+      await advance(100);
+      expect([wait, checks()]).toEqual([wait, count]);
+    }
+    expect(toasts).toEqual([]);
+
+    checkRefused = "RATE_LIMITED";
+    await advance(most);
+    expect(checks()).toBe(6);
+    await advance(gap * 2);
+    await focus();
+    await advance(most - gap * 2 - 100);
+    expect(checks()).toBe(6);
+    await advance(100);
+    expect(checks()).toBe(7);
+    expect(toasts).toEqual([]);
+  });
+});
+
+test("an approval found by a check waits 10 s and checks again before saying the code was lost: another tab that finishes the link wins", async () => {
+  linkState = pendingLink;
+  linkReplies = { [`POST ${LINK}/check`]: { ...pendingLink, approved: true } };
+  await onFakeClock(async (host) => {
+    await advance(every);
+    expect(checks()).toBe(1);
+    // Still the plain wait: the tab that came back from the store may be finishing the link.
+    expect(buttons(host)).toEqual(["Cancel request", "Continue in Theatron"]);
+    await focus();
+    await advance(grace - 100);
+    expect(checks()).toBe(1);
+    expect(buttons(host)).toEqual(["Cancel request", "Continue in Theatron"]);
+    linkReplies = { [`POST ${LINK}/check`]: linkedView };
+    await advance(100);
+    expect(checks()).toBe(2);
+    expect(host.textContent).toContain("Connected to Synthetic Studio");
+  });
+});
+
+test("an approval still without its code after the grace says so and offers to start again; the checks stop", async () => {
+  linkState = pendingLink;
+  linkReplies = { [`POST ${LINK}/check`]: { ...pendingLink, approved: true } };
+  await onFakeClock(async (host) => {
+    await advance(every);
+    await advance(grace);
+    expect(checks()).toBe(2);
+    expect(buttons(host)).toEqual(["Cancel request", "Start again"]);
+    await advance(most * 2);
+    expect(checks()).toBe(2);
+  });
+});
+
+test("a check that answers after Cancel request does not bring the cancelled request back", async () => {
+  linkState = pendingLink;
+  let release: () => void = () => undefined;
+  checkGate = new Promise<void>((done) => (release = done));
+  linkReplies = { [`POST ${LINK}/check`]: pendingLink, [`DELETE ${LINK}`]: { revokedAtStore: true } };
+  await onFakeClock(async (host) => {
+    await advance(every);
+    expect(checks()).toBe(1);
+    const cancel = [...host.querySelectorAll("button")].find((node) => node.textContent === "Cancel request")!;
+    await act(async () => cancel.dispatchEvent(new window.Event("click", { bubbles: true })));
+    await advance(0);
+    expect(buttons(host)).toEqual(["Connect to Theatron"]);
+    release();
+    await advance(0);
+    expect(buttons(host)).toEqual(["Connect to Theatron"]);
+  });
+});
+
+test("the page's checks never overlap, and a member's page never checks", async () => {
+  linkState = pendingLink;
+  checkGate = never;
+  await onFakeClock(async (host) => {
+    await advance(every);
+    await advance(gap);
+    await focus();
+    await advance(every * 2);
+    expect(checks()).toBe(1);
+    // The check in flight blinks nothing: Cancel request stays pressable.
+    expect([...host.querySelectorAll("button")].map((node) => node.hasAttribute("disabled"))).toEqual([false]);
+  });
+  await unmount?.();
+  unmount = undefined;
+
+  requested.length = 0;
+  admin = false;
+  await onFakeClock(async () => {
+    await advance(every * 2);
+    expect(checks()).toBe(0);
+  });
 });
 
 test("after signing in on the way back, the code kept in the tab finishes the link once and is then gone", async () => {
@@ -563,7 +742,7 @@ test("a link the store approved whose code was lost says so and starts again in 
     expect(host.querySelector("[role=status]")?.textContent).toBe("The approval didn't reach this tab. Start again to connect."),
   );
   expect(requested.filter((call) => call.startsWith("POST"))).toEqual([`POST ${LINK}/check`]);
-  expect(buttons(host)).toEqual(["Cancel", "Start again"]);
+  expect(buttons(host)).toEqual(["Cancel request", "Start again"]);
   const restart = [...host.querySelectorAll("button")].find((node) => node.textContent?.includes("Start again"))!;
   await act(async () => restart.dispatchEvent(new window.Event("click", { bubbles: true })));
   await until(() => expect(assigned).toEqual([fresh]));
@@ -1190,4 +1369,135 @@ test("a purchase of several products says so in the plural", async () => {
   admin = false;
   const member = await mount(<StoreCheckoutReturn />);
   await until(() => expect(member.textContent).toContain("Sword, Shield. An administrator installs them."));
+});
+
+/** The tone and glyph of the state a page shows, as EmptyState marks them. */
+const shownState = (host: Element) => {
+  const state = host.querySelector("[data-tone]");
+  return { tone: state?.getAttribute("data-tone"), glyph: state?.querySelector("[data-slot=empty-state-icon] svg")?.getAttribute("class") };
+};
+
+test("a failed store read shows the same way on the shelf and on the purchase page: out of reach or too many requests is a warning, anything else an error", async () => {
+  const cases = [
+    [{ status: 503, code: "STORE_UNAVAILABLE" }, "warning", "lucide-cloud-off"],
+    [{ status: 429, code: "RATE_LIMITED" }, "warning", "lucide-hourglass"],
+    [{ status: 500, code: "OTHER" }, "error", "lucide-circle-alert"],
+  ] as const;
+  for (const [failure, tone, glyph] of cases) {
+    engine = { status: { enabled: true, name: "Theatron" }, kinds: [], products: [], failure };
+    const shelf = await mount(<StoreScreen />);
+    await until(() => expect(shelf.textContent).toContain("Couldn't load the store"));
+    expect([failure.code, shownState(shelf).tone]).toEqual([failure.code, tone]);
+    expect(shownState(shelf).glyph).toContain(glyph);
+    await unmount?.();
+
+    engine = { status: { enabled: true, name: "Theatron" }, kinds: [], products: [] };
+    search = "session=cs_1";
+    orderReply = failure;
+    const purchase = await mount(<StoreCheckoutReturn />);
+    await until(() => expect(purchase.textContent).toContain("Couldn't reach Theatron to check this purchase."));
+    expect([failure.code, shownState(purchase).tone]).toEqual([failure.code, tone]);
+    expect(shownState(purchase).glyph).toContain(glyph);
+    // A warning is a status; only an error is an alert.
+    expect(purchase.querySelector("[data-tone]")?.getAttribute("role")).toBe(tone === "error" ? "alert" : "status");
+    await unmount?.();
+    search = "";
+  }
+});
+
+test("nothing to show is a calm fact: no products found, an empty store and no workspace are info", async () => {
+  engine = { status: { enabled: true, name: "Theatron" }, kinds: ["extension"], products: [] };
+  const none = await mount(<StoreScreen />);
+  await until(() => expect(none.textContent).toContain("No products found"));
+  expect(shownState(none).tone).toBe("info");
+  await unmount?.();
+
+  engine = { status: { enabled: true, name: "Theatron" }, kinds: [], products: [] };
+  const empty = await mount(<StoreScreen />);
+  await until(() => expect(empty.textContent).toContain("The store is empty"));
+  expect(shownState(empty).tone).toBe("info");
+  await unmount?.();
+
+  const nowhere = await mount(<StoreScreen />, { ...scope, tenantId: null });
+  await until(() => expect(nowhere.textContent).toContain("Choose a workspace to see its store."));
+  expect(shownState(nowhere).tone).toBe("info");
+});
+
+const press = (host: Element, label: string) =>
+  act(async () =>
+    [...host.querySelectorAll("button")].find((node) => node.textContent?.includes(label))!.dispatchEvent(new window.Event("click", { bubbles: true })),
+  );
+
+test("a check that answers after Cancel request and Connect does not bring the old request back", async () => {
+  linkState = pendingLink;
+  let release: () => void = () => undefined;
+  checkGate = new Promise<void>((done) => (release = done));
+  const fresh = "https://store.example.test/connect?link=l2";
+  linkReplies = {
+    [`POST ${LINK}/check`]: pendingLink,
+    [`DELETE ${LINK}`]: { revokedAtStore: true },
+    [`POST ${LINK}`]: { ...pendingLink, approveUrl: fresh },
+  };
+  await onFakeClock(async (host) => {
+    await advance(every);
+    expect(checks()).toBe(1);
+    await press(host, "Cancel request");
+    await advance(0);
+    await press(host, "Connect to Theatron");
+    await advance(0);
+    expect(assigned).toEqual([fresh]);
+    release();
+    await advance(0);
+    expect(host.querySelector("a")?.getAttribute("href")).toBe(fresh);
+  });
+});
+
+test("a check that answers after Start again does not bring the lost approval back", async () => {
+  const fresh = "https://store.example.test/connect?link=l2";
+  linkState = { ...pendingLink, approved: true };
+  let release: () => void = () => undefined;
+  checkGate = new Promise<void>((done) => (release = done));
+  linkReplies = {
+    [`POST ${LINK}/check`]: { ...pendingLink, approved: true },
+    [`DELETE ${LINK}`]: { revokedAtStore: true },
+    [`POST ${LINK}`]: { ...pendingLink, approveUrl: fresh },
+  };
+  // Back from the store without a code: the page checks once, and that check is still in flight.
+  search = "link=l1";
+  const host = await mount(<StoreConnection storeName="Theatron" />);
+  await until(() => expect(buttons(host)).toEqual(["Cancel request", "Start again"]));
+  await until(() => expect(checks()).toBe(1));
+  await press(host, "Start again");
+  await until(() => expect(assigned).toEqual([fresh]));
+  await until(() => expect(buttons(host)).toEqual(["Cancel request", "Continue in Theatron"]));
+  release();
+  await act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+  expect(buttons(host)).toEqual(["Cancel request", "Continue in Theatron"]);
+  expect(host.querySelector("a")?.getAttribute("href")).toBe(fresh);
+});
+
+test("after a Cancel request that fails, the page still waits 5 s from its last check before the next", async () => {
+  linkState = pendingLink;
+  linkReplies = { [`POST ${LINK}/check`]: pendingLink };
+  await onFakeClock(async (host) => {
+    await advance(every);
+    expect(checks()).toBe(1);
+    // The cancellation is in flight (the page stops checking), then fails, and the page waits again.
+    let fail: () => void = () => undefined;
+    disconnectGate = new Promise<void>((done) => (fail = done));
+    await press(host, "Cancel request");
+    await advance(0);
+    expect([...host.querySelectorAll("button")].every((node) => node.hasAttribute("disabled"))).toBe(true);
+    fail();
+    await advance(0);
+    expect(toasts).toEqual([{ kind: "error", text: "Couldn't reach Theatron. Try again in a moment." }]);
+    await advance(1_000);
+    await focus();
+    await advance(0);
+    expect(checks()).toBe(1);
+    await advance(gap);
+    await focus();
+    await advance(0);
+    expect(checks()).toBe(2);
+  });
 });

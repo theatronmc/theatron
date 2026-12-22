@@ -8,6 +8,7 @@ import {
   useMutation,
   useQuery,
   useQueryClient,
+  type QueryClient,
 } from "@tanstack/react-query";
 import {
   STORE_FAILURES,
@@ -127,9 +128,29 @@ export function useStoreLink() {
 }
 
 /**
+ * Per query client: how many link writes started (start, finish, disconnect), how many checks
+ * started, and the newest check whose answer was written. A check takes a ticket when it starts
+ * and its answer counts only if no write started since and no later check's answer was written:
+ * a check that resolves after Cancel request, Start again or Connect would otherwise put back the
+ * state they replaced, and an older check's answer would overwrite a newer one's.
+ */
+const linkOrder = new WeakMap<QueryClient, { writes: number; checks: number; written: number }>();
+
+/** When a check started, in the order of its query client's link writes and checks. */
+export interface LinkCheckTicket {
+  writes: number;
+  check: number;
+}
+
+/**
  * Starting, finishing, checking and disconnecting a link. Each answer replaces the cached state,
- * so the header never shows a stale one. Starting sends no address: the engine knows Studio's
- * origin. Finishing sends only what the store's return address carried: the link's id and code.
+ * so the header never shows a stale one; a check's answer only while no write started after it.
+ * Starting sends no address: the engine knows Studio's origin. Finishing sends only what the
+ * store's return address carried: the link's id and code.
+ *
+ * `poll` is the check a page runs by itself: a mutation of its own, so its failures are not the
+ * header's to announce, and it writes nothing. Its caller takes a `ticket()` before the request,
+ * decides, then `settleChecked` writes the answer under that ticket.
  */
 export function useStoreLinkActions() {
   const api = useApi();
@@ -141,23 +162,48 @@ export function useStoreLinkActions() {
     // What may be installed or updated follows the link.
     void client.invalidateQueries({ queryKey: queryKeys.store.library(tenantId) });
   };
+  const order = () => {
+    let known = linkOrder.get(client);
+    if (!known) linkOrder.set(client, (known = { writes: 0, checks: 0, written: 0 }));
+    return known;
+  };
+  const write = () => void order().writes++;
+  const ticket = (): LinkCheckTicket => ({ writes: order().writes, check: ++order().checks });
+  const settleChecked = (next: StoreLinkView, since: LinkCheckTicket) => {
+    const known = order();
+    if (since.writes !== known.writes || since.check < known.written) return;
+    known.written = since.check;
+    settle(next);
+  };
+  const check = () => api.post<StoreLinkView>(`${LINK}/check`);
   return {
-    start: useMutation({ meta: { silentError: true }, mutationFn: () => api.post<StoreLinkView>(LINK), onSuccess: settle }),
+    start: useMutation({
+      meta: { silentError: true },
+      onMutate: write,
+      mutationFn: () => api.post<StoreLinkView>(LINK),
+      onSuccess: settle,
+    }),
     complete: useMutation({
       meta: { silentError: true },
+      onMutate: write,
       mutationFn: (returned: StoreLinkCompletion) => api.post<StoreLinkView>(`${LINK}/complete`, returned),
       onSuccess: settle,
     }),
     check: useMutation({
       meta: { silentError: true },
-      mutationFn: () => api.post<StoreLinkView>(`${LINK}/check`),
-      onSuccess: settle,
+      onMutate: ticket,
+      mutationFn: check,
+      onSuccess: (next, _none, since) => settleChecked(next, since),
     }),
+    poll: useMutation({ meta: { silentError: true }, mutationKey: ["store", "link", "poll"], mutationFn: check }),
     disconnect: useMutation({
       meta: { silentError: true },
+      onMutate: write,
       mutationFn: () => api.delete<StoreUnlinkResult>(LINK),
       onSuccess: () => settle({ state: "unlinked" }),
     }),
+    ticket,
+    settleChecked,
   };
 }
 
