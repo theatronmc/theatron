@@ -154,7 +154,7 @@ function DialogueEditor({
         npcHead={head}
         destinations={destinations}
         storyResources={storyResources}
-        onChange={(next) => void update(next)}
+        onChange={(next) => update(next)}
         onImportFile={importFile}
       />
     </SectionErrorBoundary>

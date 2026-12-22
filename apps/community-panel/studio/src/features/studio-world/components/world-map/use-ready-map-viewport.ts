@@ -13,14 +13,14 @@ export function useReadyMapViewport(
   const [ready, setReady] = useState<{ scope: string; view: MapViewportView } | null>(null);
 
   useEffect(() => {
-    setReady((current) => (current?.scope === scope ? current : null));
+    setReady((current) => (current !== null && current.scope === scope ? current : null));
   }, [scope]);
 
   useEffect(() => {
-    if (scope && response?.status === "ready" && response.manifest?.worldKey === worldKey) {
+    if (scope && response?.status === "ready" && (response.manifest?.worldKey ?? null) === worldKey) {
       setReady({ scope, view: response });
     }
   }, [response, scope, worldKey]);
 
-  return ready?.scope === scope ? ready.view : null;
+  return ready !== null && ready.scope === scope ? ready.view : null;
 }

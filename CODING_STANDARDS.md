@@ -218,10 +218,10 @@ Judgment rules (no tool enforces these):
 - **[lint]** Base rules: no `any`, no floating promises, no unused variables, no unnecessary
   type assertions (`as` that changes nothing), `eqeqeq`, and `no-console` (CLIs and scripts are
   exempt).
-- **[lint]** `sonarjs` recommended, with cognitive complexity limited to 30, in the engine, `packages`
-  and `scripts`. The Studio follows. The rules in `eslint/quality.mjs` that are left out (a few
-  noisy ones, and two style rules that come later) stay out until that file says otherwise.
-- **[lint]** `max-lines-per-function` of 300, in the same areas. The Studio follows.
+- **[lint]** `sonarjs` recommended, with cognitive complexity limited to 30, in the engine, the Studio,
+  `packages` and `scripts`. The rules in `eslint/quality.mjs` that are left out (a few noisy ones,
+  and two style rules that come later) stay out until that file says otherwise.
+- **[lint]** `max-lines-per-function` of 300, in the same areas.
 - **[lint]** Unused disable comments are reported.
 - **[check]** Prettier formats every file. `format:check` runs over the repository in CI.
 - **[check]** knip reports dead files, exports and dependencies. Remove them, except a public API
@@ -251,7 +251,7 @@ Everything else goes. When you are unsure, delete the comment.
 
 - Delete comments that restate the code, banners and labels.
 - Delete history: "added in…", "renamed from…", "was X before". Git keeps it.
-- **[lint]** Delete commented-out code. A lint rule refuses it in the engine, `packages` and `scripts`.
+- **[lint]** Delete commented-out code. A lint rule refuses it in the engine, the Studio, `packages` and `scripts`.
 - Delete stale or false comments.
 - A comment that explains a surprise in our own code is not kept. Fix the code instead: rename,
   extract, introduce a type.

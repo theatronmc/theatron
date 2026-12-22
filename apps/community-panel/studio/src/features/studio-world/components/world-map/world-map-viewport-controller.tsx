@@ -115,7 +115,7 @@ function createViewportActions(store: StoreApi<WorldMapViewportState>): WorldMap
   };
 
   const cancelAnimation = () => {
-    if (animationFrame === null || animationFrame === undefined) return;
+    if (animationFrame === null) return;
     cancelAnimationFrame(animationFrame);
     animationFrame = null;
   };
@@ -198,7 +198,7 @@ function createViewportActions(store: StoreApi<WorldMapViewportState>): WorldMap
       following = next;
     },
     isFollowing: () => following,
-    isAnimating: () => animationFrame !== null && animationFrame !== undefined,
+    isAnimating: () => animationFrame !== null,
     notifySettledView: () => {
       for (const listener of settledViewListeners) {
         listener(store.getState().view);

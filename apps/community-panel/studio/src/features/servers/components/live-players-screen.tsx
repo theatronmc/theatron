@@ -77,6 +77,7 @@ export function LivePlayersScreen({
   }, [navigate, roster.data, roster.isPlaceholderData, requestedPage, urlSearch]);
 
   const data = roster.data;
+  const resultsSuffix = data && urlSearch ? ` · ${t("results", { count: data.total })}` : "";
   const turning = roster.isPlaceholderData;
   const noMatches = data?.snapshotState === "ready" && data.onlineTotal > 0 && data.total === 0;
   const empty = data?.snapshotState === "ready" && data.onlineTotal === 0;
@@ -87,9 +88,7 @@ export function LivePlayersScreen({
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">{t("title")}</h1>
           <p className="text-muted-foreground mt-1 text-sm">
-            {data
-              ? `${t("online", { count: data.onlineTotal })}${urlSearch ? ` · ${t("results", { count: data.total })}` : ""}`
-              : t("updates")}
+            {data ? `${t("online", { count: data.onlineTotal })}${resultsSuffix}` : t("updates")}
           </p>
         </div>
         <div className="relative w-full sm:max-w-sm">

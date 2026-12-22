@@ -19,7 +19,7 @@ export function ServerRail({
 }: {
   serverId: string;
   pathname: string;
-  operations?: SidebarSlots["operations"];
+  operations?: NonNullable<SidebarSlots["operations"]>;
   studioTourTarget: SidebarSlots["studioTourTarget"];
 }) {
   const { play } = useSound();

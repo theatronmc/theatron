@@ -18,9 +18,9 @@ export function FleetRail({
 }: {
   menuKey: string | null;
   pathname: string;
-  navigation?: SidebarSlots["navigation"];
+  navigation?: NonNullable<SidebarSlots["navigation"]>;
   platformRole?: AuthUser["role"];
-  ItemBadge?: SidebarSlots["ItemBadge"];
+  ItemBadge?: NonNullable<SidebarSlots["ItemBadge"]>;
 }) {
   const { play } = useSound();
   const itemLabel = useRailItemLabel();

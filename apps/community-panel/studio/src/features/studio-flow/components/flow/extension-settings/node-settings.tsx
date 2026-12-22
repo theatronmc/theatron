@@ -89,7 +89,8 @@ export function NodeSettings({
       const field = schema.fields.find((row) => row.key === control.field)!;
       const child = nodes.get(field.schema)!;
       const fieldPath = `${path}.${field.key}`;
-      const fieldLabel = `${control.label}${control.unit ? ` (${control.unit})` : ""}${field.required ? " *" : ""}`;
+      const unit = control.unit ? ` (${control.unit})` : "";
+      const fieldLabel = `${control.label}${unit}${field.required ? " *" : ""}`;
       const currentValue = settings[field.key];
       const isInput = child.kind === "string" || child.kind === "integer" || child.kind === "decimal";
       const removeLabel = t("removeValue", { label: control.label });
@@ -150,6 +151,7 @@ export function NodeSettings({
     );
   }
 
+  /** @returns The editor for the value, or nothing once the render budget is spent. */
   function renderValue(
     schema: ExtensionSchemaNode,
     current: unknown,

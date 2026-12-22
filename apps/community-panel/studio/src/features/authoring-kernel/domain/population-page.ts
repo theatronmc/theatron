@@ -18,7 +18,8 @@ export interface PopulationRegion {
 
 /** Includes the module name when the Region has multiple population modules. */
 export function populationPageLabel(region: Pick<PopulationRegion, "label" | "populations">, moduleId: string): string {
-  return `Population · ${region.label}${region.populations > 1 ? ` · ${moduleId}` : ""}`;
+  const moduleSuffix = region.populations > 1 ? ` · ${moduleId}` : "";
+  return `Population · ${region.label}${moduleSuffix}`;
 }
 
 export function populationPageOf(

@@ -8,8 +8,10 @@ import type { QueryConfig } from "@/lib/react-query";
 
 export const getFlowBookAuthoringProjection = (api: Api, compositionId: string | undefined, pageId?: string) =>
   api.get<FlowBookAuthoringProjection>(
-    `/api/tenants/authoring/compositions/${compositionId}/flow-book${pageId ? `?pageId=${encodeURIComponent(pageId)}` : ""}`,
+    `/api/tenants/authoring/compositions/${compositionId}/flow-book${pageQuery(pageId)}`,
   );
+
+const pageQuery = (pageId: string | undefined) => (pageId ? "?pageId=" + encodeURIComponent(pageId) : "");
 
 export const flowBookAuthoringQueryOptions = (
   api: Api,

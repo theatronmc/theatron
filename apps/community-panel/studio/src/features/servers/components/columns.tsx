@@ -49,7 +49,7 @@ function LinkCell({ link }: { link: ServerLinkRow | undefined }) {
       <TooltipTrigger asChild>
         <span className="inline-flex items-center gap-3">
           <LinkStatus status={link.status} label={statusLabel(link.status)} />
-          {link.onlinePlayers !== null && link.onlinePlayers !== undefined && (
+          {link.onlinePlayers !== null && (
             <span className="text-muted-foreground inline-flex items-center gap-1 font-mono text-xs tabular-nums">
               <Users className="size-3" aria-hidden />
               {link.onlinePlayers}
@@ -254,7 +254,7 @@ function buildServerMobileCard(
                   <span className="inline-flex items-center gap-2 text-sm">
                     <LinkStatusDot status={link.status} />
                     {statusLabel(link.status)}
-                    {link.onlinePlayers !== null && link.onlinePlayers !== undefined && (
+                    {link.onlinePlayers !== null && (
                       <span className="text-muted-foreground inline-flex items-center gap-1 font-mono text-xs tabular-nums">
                         <Users className="size-3" aria-hidden />
                         {link.onlinePlayers}

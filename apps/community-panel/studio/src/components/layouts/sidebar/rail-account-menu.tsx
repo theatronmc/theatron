@@ -29,7 +29,7 @@ export function RailAccountMenu({
   badgeTitle,
   badge,
 }: {
-  badge?: SidebarSlots["badge"];
+  badge?: NonNullable<SidebarSlots["badge"]>;
   user: AuthUser | null;
   accountHref?: string;
   badgeTitle?: string;

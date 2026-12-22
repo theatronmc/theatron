@@ -41,7 +41,7 @@ export function Sidebar({
   slots?: SidebarSlots;
 }) {
   const pathname = usePathname() ?? "";
-  const serverId = pathname.match(SERVER_PATH)?.[1];
+  const serverId = SERVER_PATH.exec(pathname)?.[1];
   const tRail = useTranslations("SharedRail");
   // Once per server view: the rail and the bottom bar only read the publication state.
   usePublicationDeliveryWatch(serverId);

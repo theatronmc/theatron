@@ -3,16 +3,15 @@
 import { describeBlockingReferences } from "@/features/studio-flow/domain/flow-book-session-error";
 import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore } from "react";
-import { BookOpen, Plus, RotateCcw, Save, Trash2 } from "lucide-react";
+import { BookOpen, Plus } from "lucide-react";
 import { CrossFade } from "@/components/motion/cross-fade";
 import { Presence } from "@apeyron-engineering/shared-components/motion";
 import { Button } from "@/components/ui/button";
-import { SaveStatus, type SaveStatusState } from "@/components/ui/save-status";
+import type { SaveStatusState } from "@/components/ui/save-status";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TourLayer } from "@/components/tour/guided-tour";
 import { FLOW_TOUR, FLOW_TOUR_ZOOM_STEP, useFlowTourCopy } from "@/features/studio-flow/components/flow/book/flow-tour";
 import { useGuidedTour } from "@/components/tour/use-guided-tour";
-import { Input } from "@/components/ui/input";
 import dynamic from "next/dynamic";
 import { FlowEditorLoading } from "@/features/studio-flow/components/flow/flow-editor-loading";
 import { inspectFlowBookGraph, type FlowPageBody } from "@apeyron-engineering/shared-types";
@@ -26,10 +25,10 @@ import { SectionErrorBoundary } from "@/components/errors/section-error-boundary
 import { flowBookSaveError } from "@/features/studio-flow/components/flow/book/flow-book-save-error";
 import { FlowBookSidebar } from "@/features/studio-flow/components/flow/book/flow-book-sidebar";
 import type { FlowBookWorkspaceProps } from "@/features/studio-flow/components/flow/book/flow-book-workspace-props";
+import { FlowBookPageHeader } from "@/features/studio-flow/components/flow/book/flow-book-page-header";
 import { FlowBookDialogs } from "@/features/studio-flow/components/flow/book/flow-book-dialogs";
 import { useFlowBookNavigation } from "@/features/studio-flow/components/flow/book/use-flow-book-navigation";
 import { useFlowBookOrganization } from "@/features/studio-flow/components/flow/book/use-flow-book-organization";
-import { focusOnMount } from "@/lib/focus-on-mount";
 
 const FlowPageCanvas = dynamic(
   () =>
@@ -63,7 +62,6 @@ export function FlowBookWorkspace({
     ...(state.book ? inspectFlowBookGraph(state.book, referencePages).nodeIndex : []),
   ];
   const [mutationError, setMutationError] = useState<string | null>(null);
-  const [editingPageTitle, setEditingPageTitle] = useState(false);
   const [chapterDelete, setChapterDelete] = useState<string | null>(null);
   const [discardLocalOpen, setDiscardLocalOpen] = useState(false);
 
@@ -128,10 +126,10 @@ export function FlowBookWorkspace({
   if (state.lifecycle === "load-error")
     return <p className="text-destructive-text bg-background p-6 text-sm">{t("loadFailed")}</p>;
   const organizationDisabled = state.saving || organizationTransition || state.lifecycle === "conflicted";
-  const canvasBlockedByBook = state.dirtyUnit === "book" && state.snapshot?.page?.body.pageId === selectedPageId;
+  const canvasBlockedByBook =
+    state.dirtyUnit === "book" && selectedPageId !== null && state.snapshot?.page?.body.pageId === selectedPageId;
   const pageEditingDisabled = state.saving || canvasBlockedByBook || state.lifecycle === "conflicted";
   const conflicted = state.lifecycle === "conflicted" || !!state.moveConflictPageId;
-  const hasLocalChanges = state.dirty;
   const saveStatus: SaveStatusState = state.saving
     ? "saving"
     : conflicted || (mutationError && state.dirty)
@@ -183,89 +181,21 @@ export function FlowBookWorkspace({
       />
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         {state.page ? (
-          <header className="bg-surface-raised flex h-14 shrink-0 items-center justify-between gap-4 px-4 sm:px-5">
-            <div className="min-w-0">
-              <p className="text-muted-foreground text-[10px] font-semibold uppercase tracking-wider">
-                {t("header.page")}
-              </p>
-              {editingPageTitle ? (
-                <Input
-                  ref={focusOnMount}
-                  aria-label={t("header.pageNameLabel")}
-                  value={selectedEntry?.label ?? t("header.untitledPage")}
-                  maxLength={160}
-                  disabled={organizationDisabled}
-                  onInput={(event) => {
-                    if (selectedPageId) session.renamePage(selectedPageId, event.currentTarget.value);
-                  }}
-                  onBlur={(event) => {
-                    if (selectedPageId) session.renamePage(selectedPageId, event.currentTarget.value.trim());
-                    setEditingPageTitle(false);
-                    void commitOrganizationEdit();
-                  }}
-                  onKeyDown={(event) => {
-                    if (event.key === "Enter") event.currentTarget.blur();
-                    if (event.key === "Escape") event.currentTarget.blur();
-                  }}
-                  className="h-8 min-w-40 border-x-0 border-t-0 bg-transparent px-0 text-base font-semibold shadow-none focus-visible:border-primary focus-visible:ring-0"
-                />
-              ) : (
-                <button
-                  type="button"
-                  aria-label={t("header.renamePageLabel", { name: selectedEntry?.label ?? t("header.selectedPage") })}
-                  className="block max-w-[45vw] cursor-text truncate text-left text-base font-semibold transition-colors hover:text-primary"
-                  disabled={organizationDisabled}
-                  onClick={async () => {
-                    if (await prepareOrganizationEdit()) setEditingPageTitle(true);
-                  }}
-                  title={t("header.clickToRename")}
-                >
-                  {selectedEntry?.label ?? t("header.untitledPage")}
-                </button>
-              )}
-            </div>
-            <div className="flex shrink-0 items-center gap-2">
-              <div data-tour="flow-save">
-                <SaveStatus
-                  status={saveStatus}
-                  label={saveStatus === "error" && conflicted ? t("header.conflict") : undefined}
-                  onRetry={conflicted ? undefined : () => void saveCurrent()}
-                />
-              </div>
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t("header.deletePageLabel", { name: selectedEntry?.label ?? t("header.selectedPage") })}
-                onClick={deleteCurrentPage}
-                disabled={organizationDisabled}
-              >
-                <Trash2 />
-              </Button>
-              {(!hasLocalChanges || conflicted) && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => (hasLocalChanges ? setDiscardLocalOpen(true) : void reloadLatest())}
-                  disabled={state.saving}
-                >
-                  <RotateCcw />{" "}
-                  <span className="hidden sm:inline">{conflicted ? t("header.reloadLatest") : t("header.reload")}</span>
-                </Button>
-              )}
-              <Presence show={state.dirty} enter="fade">
-                <Button
-                  size="sm"
-                  onClick={() => void saveCurrent()}
-                  disabled={state.saving || state.lifecycle === "conflicted"}
-                >
-                  <Save />{" "}
-                  <span className="hidden sm:inline">
-                    {state.dirtyUnit === "page" ? t("header.savePage") : t("header.saveStructure")}
-                  </span>
-                </Button>
-              </Presence>
-            </div>
-          </header>
+          <FlowBookPageHeader
+            session={session}
+            state={state}
+            selectedPageId={selectedPageId}
+            pageLabel={selectedEntry?.label}
+            organizationDisabled={organizationDisabled}
+            saveStatus={saveStatus}
+            conflicted={conflicted}
+            onPrepareEdit={prepareOrganizationEdit}
+            onCommitEdit={commitOrganizationEdit}
+            onDeletePage={deleteCurrentPage}
+            onSave={saveCurrent}
+            onReload={reloadLatest}
+            onRequestDiscardLocal={() => setDiscardLocalOpen(true)}
+          />
         ) : null}
         <TourLayer tour={tour} />
         <div
@@ -328,7 +258,7 @@ export function FlowBookWorkspace({
               icon={BookOpen}
               title={hasPages ? t("empty.selectPage") : t("empty.emptyBook")}
               description={hasPages ? t("empty.chooseFromSidebar") : t("empty.createFreePage")}
-              variant="muted"
+              tone="neutral"
               className="h-full bg-surface/30"
               action={
                 <Button onClick={() => void createPage(null)} disabled={organizationDisabled}>

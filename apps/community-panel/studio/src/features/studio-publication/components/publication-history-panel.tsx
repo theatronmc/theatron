@@ -194,7 +194,7 @@ function HistoryRow({
               <StatusPill status={item.delivery?.status} live={live} />
             )}
             {item.delivery?.status === "failed" && item.retryable && publicationId && (
-              <Button size="sm" variant="secondary" disabled={retrying} onClick={() => void onRetry(publicationId)}>
+              <Button size="sm" variant="secondary" disabled={retrying} onClick={() => onRetry(publicationId)}>
                 {t("retryDelivery")}
               </Button>
             )}

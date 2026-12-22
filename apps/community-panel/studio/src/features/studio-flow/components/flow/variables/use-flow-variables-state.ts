@@ -219,5 +219,6 @@ function variableErrorMessage(cause: unknown, fallback: string): string {
   const usage = details?.error?.usages
     ?.map((entry) => `${entry.pageLabel ?? ""} / ${entry.nodeLabel ?? ""}`)
     .join("; ");
-  return `${errorMessage(cause, fallback)}${usage ? `: ${usage}` : ""}`;
+  const suffix = usage ? `: ${usage}` : "";
+  return `${errorMessage(cause, fallback)}${suffix}`;
 }

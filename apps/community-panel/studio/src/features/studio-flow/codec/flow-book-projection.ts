@@ -17,7 +17,7 @@ import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/publi
 
 export interface FlowBookAuthoringSnapshot {
   questProjection?: QuestFlowAuthoringProjection;
-  storyResources?: FlowBookAuthoringProjection["storyResources"];
+  storyResources?: NonNullable<FlowBookAuthoringProjection["storyResources"]>;
   nodeIndex?: FlowBookAuthoringProjection["nodeIndex"];
   referenceDiagnostics?: FlowBookAuthoringProjection["referenceDiagnostics"];
   nodeReferences?: FlowBookAuthoringProjection["nodeReferences"];

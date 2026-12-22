@@ -3,16 +3,12 @@
 import { useCallback, useMemo, useState } from "react";
 import { useParams, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
-import dynamic from "next/dynamic";
-import { FlowEditorLoading } from "./flow-editor-loading";
-import { AlertTriangle, MapPinned, Route, Star } from "lucide-react";
 import {
   ensureScopedFlowStartNodes,
   type ScopedFlow,
   type ScopedFlowOwnerSummary,
 } from "@apeyron-engineering/shared-types";
 import { useServerActionBarPlacement, useServerSave } from "@/components/navigation/server-save-guard";
-import { EmptyState } from "@/components/ui/empty-state";
 import { useAuthoringServer, useServerWorldCatalog } from "@/features/authoring-kernel/public";
 import { useModules } from "@/features/studio-flow/api/get-modules";
 import { useServerPermissions } from "@/api/server-permissions";
@@ -21,30 +17,15 @@ import {
   pendingStoryResourceInput,
   type PendingStoryResource,
 } from "@/features/studio-flow/components/story/story-context-resource-creator";
-import { SectionErrorBoundary } from "@/components/errors/section-error-boundary";
 import { FlowHeader } from "./flow-header";
+import { ScopedFlowContent } from "./scoped-flow-content";
+import { ScopedRegionBehaviorsPanel } from "./scoped-region-behaviors-panel";
 import type { FlowDestinationOption } from "./scoped/scoped-flow-model";
 import { causalStudioFlow } from "./studio-flow-contract";
 import { useAuthoringNavigation } from "@/hooks/use-authoring-navigation";
 import { useRegionBehaviorAuthoring } from "./region-behavior-authoring/use-region-behavior-authoring";
 import { routeOwnerHandle } from "./route-owner-handle";
 import { canonicalStudioPath } from "@/lib/studio-route-contract";
-
-const FLOW_SCOPE_ICON: Record<ScopedFlowOwnerSummary["scope"], typeof MapPinned> = {
-  region: MapPinned,
-  point: Route,
-  spawn: Star,
-};
-
-const ScopedFlowEditor = dynamic(
-  () => import("./scoped/scoped-flow-editor").then((module) => module.ScopedFlowEditor),
-  { loading: FlowEditorLoading },
-);
-
-const RegionBehaviorsEditor = dynamic(
-  () => import("./region-behaviors-editor").then((module) => module.RegionBehaviorsEditor),
-  { loading: FlowEditorLoading },
-);
 
 export function ScopedFlowScreen({
   scope,
@@ -100,15 +81,7 @@ export function ScopedFlowScreen({
     discoveredWorldCount: discoveredWorldKeys.length,
     descriptors: moduleDescriptors,
   });
-  const {
-    state: behaviorState,
-    addBehavior,
-    updateBehavior,
-    removeBehavior,
-    moveBehavior,
-    save: saveBehavior,
-    reload: reloadBehavior,
-  } = behaviorAuthoring;
+  const { state: behaviorState, save: saveBehavior, reload: reloadBehavior } = behaviorAuthoring;
   const permissions = useServerPermissions(serverId);
   const roleOptions = useMemo(
     () =>
@@ -167,75 +140,31 @@ export function ScopedFlowScreen({
 
   const backHref = `${canonicalStudioPath(serverId, "map")}?world=${encodeURIComponent(worldKey)}`;
   const title = owner?.label ?? t(`scope.${derivedScope}.fallbackTitle`);
-  const icon = FLOW_SCOPE_ICON[derivedScope];
   const navigation = useAuthoringNavigation();
   const goBack = useCallback(() => navigation.push(backHref), [backHref, navigation]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <FlowHeader title={title} onBack={goBack} />
-      {showingBehaviors && behaviorState.status === "loading" ? (
-        <p className="text-muted-foreground p-4 text-sm">{t("screen.loading")}</p>
-      ) : showingBehaviors && behaviorState.status === "not-found" ? (
-        <EmptyState
-          icon={MapPinned}
-          title={t("scope.region.notFoundTitle")}
-          description={t("screen.regionNotFoundDescription")}
+      {showingBehaviors ? (
+        <ScopedRegionBehaviorsPanel authoring={behaviorAuthoring} roleOptions={roleOptions} />
+      ) : (
+        <ScopedFlowContent
+          loading={loading}
+          loadError={loadError}
+          notFound={notFound}
+          owner={owner}
+          flow={flow}
+          serverId={serverId}
+          worldKey={worldKey}
+          ownerHandle={ownerHandle}
+          derivedScope={derivedScope}
+          destinations={destinations}
+          storyResources={availableStoryResources}
+          onCreateStoryResource={(resource) => setPendingStoryResources((current) => [...current, resource])}
+          onChange={saveFlow}
         />
-      ) : showingBehaviors && behaviorState.status === "unsupported-format" ? (
-        <EmptyState
-          icon={AlertTriangle}
-          title={t("screen.unsupportedRegionTitle")}
-          description={behaviorState.message}
-        />
-      ) : showingBehaviors && behaviorState.status === "error" ? (
-        <EmptyState icon={AlertTriangle} title={t("screen.regionLoadErrorTitle")} description={behaviorState.message} />
-      ) : showingBehaviors && behaviorState.status === "ready" ? (
-        <RegionBehaviorsEditor
-          regionLabel={behaviorState.region.label}
-          regionKey={behaviorState.region.key}
-          behaviors={behaviorState.behaviors}
-          available={behaviorState.available}
-          issues={behaviorState.issues}
-          disabled={behaviorState.saving}
-          onAdd={addBehavior}
-          onUpdate={updateBehavior}
-          onRemove={removeBehavior}
-          onMove={moveBehavior}
-          roleOptions={roleOptions}
-        />
-      ) : loading ? (
-        <p className="text-muted-foreground p-4 text-sm">{t("screen.loading")}</p>
-      ) : loadError ? (
-        <EmptyState
-          icon={AlertTriangle}
-          title={t("screen.flowLoadErrorTitle")}
-          description={t("screen.flowLoadErrorDescription")}
-        />
-      ) : owner && flow ? (
-        <div className="flex min-h-0 flex-1 flex-col">
-          <SectionErrorBoundary
-            key={JSON.stringify([serverId, worldKey, derivedScope, ownerHandle])}
-            name={t("editorName")}
-          >
-            <ScopedFlowEditor
-              serverId={serverId}
-              vocabulary={derivedScope}
-              flow={flow}
-              destinations={destinations}
-              storyResources={availableStoryResources}
-              onCreateStoryResource={(resource) => setPendingStoryResources((current) => [...current, resource])}
-              onChange={saveFlow}
-            />
-          </SectionErrorBoundary>
-        </div>
-      ) : notFound || !owner ? (
-        <EmptyState
-          icon={icon}
-          title={t(`scope.${derivedScope}.notFoundTitle`)}
-          description={t("screen.contentNotFoundDescription")}
-        />
-      ) : null}
+      )}
     </div>
   );
 }

@@ -155,7 +155,7 @@ function createProviderKey(displayName: string, existingProviderKeys: string[]):
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "")
+    .replace(/^_|_$/g, "")
     .slice(0, 128);
   const base = normalized || "permission";
   const existing = new Set(existingProviderKeys);

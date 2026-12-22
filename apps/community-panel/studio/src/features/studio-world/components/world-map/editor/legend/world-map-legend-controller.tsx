@@ -1,4 +1,4 @@
-import { memo, useCallback, useEffect, useMemo, type MutableRefObject } from "react";
+import { memo, useCallback, useEffect, useMemo, type RefObject } from "react";
 import { type NpcPosition, type PlayerPosition } from "@apeyron-engineering/shared-types";
 import type { EMPTY_MAP } from "@/features/authoring-kernel/public";
 import { readPoi, FOCUS_MAP_VIEWPORT_SPAN } from "@/features/authoring-kernel/public";
@@ -41,7 +41,7 @@ export const WorldMapLegendController = memo(function WorldMapLegendController({
   onModeratePlayer: (key: string) => void;
   onOpenNpc: (key: string) => void;
   play: ReturnType<typeof useSound>["play"];
-  keyDownRef: MutableRefObject<(event: React.KeyboardEvent<HTMLDivElement>) => void>;
+  keyDownRef: RefObject<(event: React.KeyboardEvent<HTMLDivElement>) => void>;
 }) {
   const viewport = useWorldMapViewportActions();
   const categories = useMemo(() => buildCategories(map, players, liveNpcs, mode), [liveNpcs, map, mode, players]);

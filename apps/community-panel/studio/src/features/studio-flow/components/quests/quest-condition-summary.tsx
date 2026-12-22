@@ -78,7 +78,8 @@ export function summarizeQuestCondition(
     condition.right.kind === "literal"
       ? scalarLabel(condition.right.value, t)
       : operandLabel(condition.right, resourceLabels, t);
-  return `“${left}” ${t(`summaryOperators.${condition.op}`)} ${right}`;
+  const operator = t(`summaryOperators.${condition.op}`);
+  return `“${left}” ${operator} ${right}`;
 }
 
 function operandLabel(operand: StoryOperand, resourceLabels: ReadonlyMap<string, string>, t: QuestConditionT): string {

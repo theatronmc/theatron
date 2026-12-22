@@ -66,6 +66,7 @@ export function QuestFlowAdvancedSummary({
     return port?.label ? portText(port) : portId;
   };
   const configLabel = (key: string) => (t.has(`fields.${key}` as never) ? t(`fields.${key}` as never) : key);
+  /** @returns A link, a label or the JSON text of the value. */
   const fieldValue = (nodeType: string, field: string, value: unknown) => {
     if (flowPageNodeSpec(nodeType)?.referenceInputs?.some((input) => input.configKey === field)) {
       const target = typeof value === "string" ? locations.find((entry) => entry.node.id === value) : undefined;

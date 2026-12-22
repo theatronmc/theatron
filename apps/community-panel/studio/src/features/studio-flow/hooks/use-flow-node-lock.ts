@@ -38,7 +38,7 @@ export function useFlowNodeLock(): (nodeType: string) => FlowNodeLock | null {
 export function lockedPickerFields(lock: FlowNodeLock | null): {
   disabled?: true;
   disabledReason?: string;
-  restriction?: { action?: NodeRestriction["action"] };
+  restriction?: { action?: NonNullable<NodeRestriction["action"]> };
 } {
   if (!lock) return {};
   return {

@@ -2,8 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useTranslations } from "next-intl";
-import * as THREE from "minecraft-renderer/node_modules/three";
-import { OrbitControls } from "minecraft-renderer/node_modules/three/examples/jsm/controls/OrbitControls.js";
+import * as THREE from "minecraft-renderer-three";
+import { OrbitControls } from "minecraft-renderer-three/examples/jsm/controls/OrbitControls.js";
 import { EntityMesh } from "minecraft-renderer/src/three/entity/EntityMesh";
 import entities from "minecraft-renderer/src/three/entity/entities.json";
 import externalTextures from "minecraft-renderer/src/three/entity/externalTextures.json";

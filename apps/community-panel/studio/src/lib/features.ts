@@ -42,7 +42,7 @@ export const ITEM_CATALOG_PREVIEW = env.NODE_ENV === "development" && env.E2E_IT
  * @public
  */
 export function comingSoonFeatureForServerPath(pathname: string): FeatureKey | null {
-  const rest = pathname.match(/^\/workspace\/servers\/[^/]+\/(.+)$/)?.[1];
+  const rest = /^\/workspace\/servers\/[^/]+\/(.+)$/.exec(pathname)?.[1];
   if (!rest) return null;
   let key: FeatureKey | undefined;
   if (rest === "economy") key = "economy";

@@ -52,6 +52,7 @@ export function compatibleStoryOperators(type: StoryValueType): StoryComparisonO
   return type === "integer" || type === "decimal" ? ["eq", "neq", "gt", "gte", "lt", "lte"] : ["eq", "neq"];
 }
 
+/** @returns The scalar a new value of `type` starts with: a boolean, a number or a string. */
 export function initialStoryValue(type: StoryValueType): StoryScalar {
   if (type === "boolean") return false;
   if (type === "enum") return "value";

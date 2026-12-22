@@ -8,27 +8,22 @@ import {
   useReactTable,
 } from "@tanstack/react-table";
 
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
-import { SkeletonLine, SkeletonTableRow } from "@/components/ui/skeleton";
-import { PAGE_SIZE, type ListSort, type SortOrder } from "@/hooks/use-list-params";
+import { SkeletonTableRow } from "@/components/ui/skeleton";
+import { useDebouncedSearch } from "@/hooks/use-debounced-search";
+import { PAGE_SIZE, type ListSort } from "@/hooks/use-list-params";
 import { cn } from "@/components/ui/utils";
+import { DataTableHead } from "./data-table-head";
+import { DataTableMobileList } from "./data-table-mobile-list";
 import { DataTablePager } from "./data-table-pager";
+import { alignsRight, staggerStyle } from "./data-table-style";
 import { ListToolbar, type ActiveFilter } from "./list-toolbar";
 
-import { ArrowDown, ArrowUp, ArrowUpDown, Inbox, Search, type LucideIcon } from "lucide-react";
+import { Inbox, Search, type LucideIcon } from "lucide-react";
 import React from "react";
-
-/**
- * `meta: { align: "right" }` on a column for a number (a price, a count, a total): header and
- * cells right-aligned, cells in tabular figures, so magnitudes line up down the column. Text
- * columns stay left.
- */
-function alignsRight(meta: object | undefined) {
-  return (meta as { align?: string } | undefined)?.align === "right";
-}
 
 /**
  * ONE row-height scale, set per table with `density` and exposed as `data-density`:
@@ -117,12 +112,6 @@ interface DataTableProps<TData, TValue> {
   children?: React.ReactNode;
 }
 
-/** A click on a header: flip the column already sorted, or start a new one in its first direction. */
-function nextSort(id: string, current: SortOrder | null, descFirst: boolean): ListSort {
-  if (current) return { id, order: current === "asc" ? "desc" : "asc" };
-  return { id, order: descFirst ? "desc" : "asc" };
-}
-
 export function DataTable<TData, TValue>({
   columns,
   data,
@@ -154,15 +143,7 @@ export function DataTable<TData, TValue>({
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
 
-  const [localSearchValue, setLocalSearchValue] = React.useState(searchValue);
-  const [isSearching, setIsSearching] = React.useState(false);
-
-  const debounceRef = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
-
-  React.useEffect(() => {
-    setLocalSearchValue(searchValue);
-    setIsSearching(false);
-  }, [searchValue]);
+  const { localSearchValue, isSearching, handleSearchChange } = useDebouncedSearch(searchValue, onSearchChange);
 
   const table = useReactTable({
     data,
@@ -187,30 +168,6 @@ export function DataTable<TData, TValue>({
     },
   });
 
-  const handleSearchChange = (value: string) => {
-    setLocalSearchValue(value);
-
-    if (debounceRef.current) {
-      clearTimeout(debounceRef.current);
-    }
-
-    if (value !== searchValue) {
-      setIsSearching(true);
-
-      debounceRef.current = setTimeout(() => {
-        onSearchChange?.(value);
-      }, 500);
-    }
-  };
-
-  React.useEffect(() => {
-    return () => {
-      if (debounceRef.current) {
-        clearTimeout(debounceRef.current);
-      }
-    };
-  }, []);
-
   const pending = isSearching || isLoading;
 
   const rows = table.getRowModel().rows;
@@ -221,7 +178,6 @@ export function DataTable<TData, TValue>({
     "transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]",
     refreshing && "pointer-events-none opacity-50",
   );
-  const rise = (index: number) => (staggerRows ? ({ "--stagger-index": index } as React.CSSProperties) : undefined);
 
   // Extracted to a const so the desktop grid and the mobile card list render the SAME control.
   const pager = (
@@ -281,38 +237,18 @@ export function DataTable<TData, TValue>({
         />
       )}
 
-      {/* Mobile + tablet (<lg): standalone stacked cards, opt-in via `mobileCard`. Each row is a
-          `bg-surface`, lg-radius (28), border-less card — the platform card style — so a wide grid
-          is never read one horizontal-scroll column at a time on a phone. */}
       {mobileCard && (
-        <div className="space-y-3 lg:hidden">
-          {showSkeleton ? (
-            <ul className="flex flex-col gap-2.5" aria-busy aria-label={loadingLabel}>
-              {Array.from({ length: 5 }).map((_, i) => (
-                <li key={`m-skeleton-${i}`} className="bg-surface rounded-lg p-4">
-                  <SkeletonLine className="h-4 w-1/2" />
-                  <SkeletonLine className="mt-3 h-3" />
-                  <SkeletonLine className="mt-2 h-3 w-2/3" />
-                </li>
-              ))}
-            </ul>
-          ) : rows.length ? (
-            <ul
-              className={cn("flex flex-col gap-2.5", dim, staggerRows && "stagger-children")}
-              aria-busy={refreshing || undefined}
-              inert={refreshing || undefined}
-            >
-              {rows.map((row, i) => (
-                <li key={row.id} style={rise(i)} className="bg-surface rounded-lg p-4">
-                  {mobileCard(row.original, i)}
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <div className="bg-surface rounded-lg p-6">{empty}</div>
-          )}
-          {pager}
-        </div>
+        <DataTableMobileList
+          rows={rows}
+          mobileCard={mobileCard}
+          loadingLabel={loadingLabel}
+          showSkeleton={showSkeleton}
+          refreshing={refreshing}
+          dim={dim}
+          staggerRows={staggerRows}
+          empty={empty}
+          pager={pager}
+        />
       )}
 
       {/*
@@ -323,67 +259,7 @@ export function DataTable<TData, TValue>({
       <div className={cn("bg-surface overflow-hidden rounded-md", mobileCard && "hidden lg:block")}>
         <div className="overflow-x-auto">
           <Table className="text-body">
-            <TableHeader className="bg-surface-raised [&_tr]:border-0">
-              {table.getHeaderGroups().map((headerGroup) => (
-                <TableRow key={headerGroup.id} className="border-0 hover:bg-transparent">
-                  {headerGroup.headers.map((header) => {
-                    const { columnDef } = header.column;
-                    const sortable = Boolean(onSortChange) && columnDef.enableSorting === true;
-                    const direction = sort?.id === header.column.id ? sort.order : null;
-                    const isActions = header.column.id === "actions";
-                    const right = alignsRight(columnDef.meta) || isActions;
-                    const rawLabel = header.isPlaceholder ? null : flexRender(columnDef.header, header.getContext());
-                    // The actions column has no visible title: its buttons name themselves.
-                    const label =
-                      isActions && typeof rawLabel === "string" ? (
-                        <span className="sr-only">{rawLabel}</span>
-                      ) : (
-                        rawLabel
-                      );
-                    return (
-                      <TableHead
-                        key={header.id}
-                        style={{ width: header.getSize() }}
-                        aria-sort={
-                          sortable
-                            ? direction === "asc"
-                              ? "ascending"
-                              : direction === "desc"
-                                ? "descending"
-                                : "none"
-                            : undefined
-                        }
-                        className={cn("text-label text-muted-foreground h-10 px-4", right && "text-right")}
-                      >
-                        {sortable && label ? (
-                          <button
-                            type="button"
-                            onClick={() =>
-                              onSortChange?.(nextSort(header.column.id, direction, columnDef.sortDescFirst === true))
-                            }
-                            className={cn(
-                              "hover:text-foreground focus-visible:text-foreground inline-flex cursor-pointer items-center gap-1.5 outline-none transition-colors duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]",
-                              direction && "text-foreground",
-                            )}
-                          >
-                            {label}
-                            {direction === "asc" ? (
-                              <ArrowUp className="size-3.5" aria-hidden />
-                            ) : direction === "desc" ? (
-                              <ArrowDown className="size-3.5" aria-hidden />
-                            ) : (
-                              <ArrowUpDown className="size-3.5 opacity-40" aria-hidden />
-                            )}
-                          </button>
-                        ) : (
-                          label
-                        )}
-                      </TableHead>
-                    );
-                  })}
-                </TableRow>
-              ))}
-            </TableHeader>
+            <DataTableHead headerGroups={table.getHeaderGroups()} sort={sort} onSortChange={onSortChange} />
             <TableBody
               className={cn(dim, staggerRows && !showSkeleton && "stagger-children")}
               aria-busy={refreshing || undefined}
@@ -411,7 +287,7 @@ export function DataTable<TData, TValue>({
                 rows.map((row, rowIndex) => (
                   <TableRow
                     key={row.id}
-                    style={rise(rowIndex)}
+                    style={staggerStyle(staggerRows, rowIndex)}
                     data-state={row.getIsSelected() && "selected"}
                     className={cn("hover:bg-surface-raised/40 border-0", density === "compact" ? "h-10" : "h-14")}
                   >

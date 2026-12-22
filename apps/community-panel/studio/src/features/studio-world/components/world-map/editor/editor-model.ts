@@ -113,7 +113,7 @@ export function slugify(label: string, fallback: string): string {
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/^-|-$/g, "");
   return s || fallback;
 }
 
@@ -158,14 +158,9 @@ export function touchDistance(a: ScreenPoint, b: ScreenPoint): number {
 
 export const ignoreAction = () => undefined;
 
-export const ignoreMapUpdate = (updater: (map: WorldMap) => WorldMap) => {
-  void updater;
-};
+export const ignoreMapUpdate = (_updater: (map: WorldMap) => WorldMap) => undefined;
 
-export const ignoreReassignment = async (placementId: string, targetWorldKey: string) => {
-  void placementId;
-  void targetWorldKey;
-};
+export const ignoreReassignment = async (_placementId: string, _targetWorldKey: string) => undefined;
 
 export const EMPTY_UNRESOLVED: ReturnType<typeof useAuthoringWorldMap>["unresolvedPlacements"] = [];
 

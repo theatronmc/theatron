@@ -87,7 +87,7 @@ export function conversationExportFilename(title: string): string {
     .trim()
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "");
+    .replace(/^-|-$/g, "");
   return `${slug || "conversation"}${EXPORT_EXTENSION}`;
 }
 
@@ -101,24 +101,7 @@ export function importConversationExport(
   if (!isRecord(parsed.value)) return fail("The file doesn't contain a valid Dialogue export.", "export-invalid");
 
   const errors: ConversationImportIssue[] = [];
-  rejectUnknownFields(
-    parsed.value,
-    ["type", "version", "exportedAt", "instructions", "conversation"],
-    "wrapper",
-    errors,
-  );
-  if (parsed.value.type !== CONVERSATION_EXPORT_TYPE) {
-    errors.push(importIssue("wrapper-invalid", "wrapper", "type", "The file isn't a Theatron Dialogue export."));
-  }
-  if (parsed.value.version !== CONVERSATION_EXPORT_VERSION) {
-    errors.push(importIssue("wrapper-version", "wrapper", "version", "Unsupported Dialogue export version."));
-  }
-  if ("exportedAt" in parsed.value && typeof parsed.value.exportedAt !== "string") {
-    errors.push(importIssue("field-invalid", "wrapper", "exportedAt", "The export date isn't valid."));
-  }
-  if ("instructions" in parsed.value && typeof parsed.value.instructions !== "string") {
-    errors.push(importIssue("field-invalid", "wrapper", "instructions", "The export instructions aren't valid."));
-  }
+  validateWrapper(parsed.value, errors);
 
   const conversation = parsed.value.conversation;
   if (!isRecord(conversation)) {
@@ -127,6 +110,41 @@ export function importConversationExport(
     );
     return failFromIssues(errors);
   }
+  validateConversationFields(conversation, errors);
+
+  const imported: ConversationDefinition = {
+    schemaVersion: CONVERSATION_SCHEMA_VERSION,
+    id: currentConversationId,
+    title: typeof conversation.title === "string" ? conversation.title : "",
+    rootMessageId: typeof conversation.rootMessageId === "string" ? conversation.rootMessageId : "",
+    nodes: importNodes(conversation.nodes, errors),
+    edges: importEdges(conversation.edges, errors),
+  };
+  const validation = validateConversationDraft(imported);
+  errors.push(...validation.issues.map((issue) => conversationValidationImportIssue(issue, imported)));
+  errors.push(...conversationReferenceImportIssues(imported, options));
+  if (errors.length > 0) return failFromIssues(errors);
+
+  return { ok: true, conversation: regenerateIds(imported, options.createId ?? defaultId) };
+}
+
+function validateWrapper(wrapper: Record<string, unknown>, errors: ConversationImportIssue[]): void {
+  rejectUnknownFields(wrapper, ["type", "version", "exportedAt", "instructions", "conversation"], "wrapper", errors);
+  if (wrapper.type !== CONVERSATION_EXPORT_TYPE) {
+    errors.push(importIssue("wrapper-invalid", "wrapper", "type", "The file isn't a Theatron Dialogue export."));
+  }
+  if (wrapper.version !== CONVERSATION_EXPORT_VERSION) {
+    errors.push(importIssue("wrapper-version", "wrapper", "version", "Unsupported Dialogue export version."));
+  }
+  if ("exportedAt" in wrapper && typeof wrapper.exportedAt !== "string") {
+    errors.push(importIssue("field-invalid", "wrapper", "exportedAt", "The export date isn't valid."));
+  }
+  if ("instructions" in wrapper && typeof wrapper.instructions !== "string") {
+    errors.push(importIssue("field-invalid", "wrapper", "instructions", "The export instructions aren't valid."));
+  }
+}
+
+function validateConversationFields(conversation: Record<string, unknown>, errors: ConversationImportIssue[]): void {
   rejectUnknownFields(
     conversation,
     ["schemaVersion", "id", "title", "rootMessageId", "nodes", "edges"],
@@ -136,157 +154,193 @@ export function importConversationExport(
   if (conversation.schemaVersion !== CONVERSATION_SCHEMA_VERSION) {
     errors.push(importIssue("conversation-version", "conversation", "schemaVersion", "Unsupported Dialogue version."));
   }
-  if (typeof conversation.title !== "string") {
-    errors.push(importIssue("field-required", "conversation", "title", "Dialogue title is missing."));
+  const requiredFields: [field: string, present: boolean, message: string][] = [
+    ["title", typeof conversation.title === "string", "Dialogue title is missing."],
+    ["rootMessageId", typeof conversation.rootMessageId === "string", "Dialogue root is missing."],
+    ["nodes", Array.isArray(conversation.nodes), "Dialogue nodes are missing."],
+    ["edges", Array.isArray(conversation.edges), "Dialogue links are missing."],
+  ];
+  for (const [field, present, message] of requiredFields) {
+    if (!present) errors.push(importIssue("field-required", "conversation", field, message));
   }
-  if (typeof conversation.rootMessageId !== "string") {
-    errors.push(importIssue("field-required", "conversation", "rootMessageId", "Dialogue root is missing."));
-  }
-  if (!Array.isArray(conversation.nodes)) {
-    errors.push(importIssue("field-required", "conversation", "nodes", "Dialogue nodes are missing."));
-  }
-  if (!Array.isArray(conversation.edges)) {
-    errors.push(importIssue("field-required", "conversation", "edges", "Dialogue links are missing."));
-  }
-  const importedNodes = Array.isArray(conversation.nodes) ? conversation.nodes : [];
-  const importedEdges = Array.isArray(conversation.edges) ? conversation.edges : [];
+}
 
-  const importedNodeIds = new Set<string>();
+type ImportElement = Pick<ConversationImportIssue, "elementId" | "elementKind">;
+
+function allowedNodeFields(kind: unknown): readonly string[] {
+  if (kind === "action") return ["id", "kind", "actionType", "config"];
+  if (kind === "condition" || kind === "predicate") return ["id", "kind", "condition"];
+  if (kind === "reply") return ["id", "kind", "text", "visibleWhen"];
+  return ["id", "kind", "text"];
+}
+
+function isImportableNodeKind(kind: unknown): kind is ConversationNode["kind"] {
+  return kind === "message" || kind === "reply" || kind === "action" || kind === "condition" || kind === "predicate";
+}
+
+function importNodes(rawNodes: unknown, errors: ConversationImportIssue[]): ConversationNode[] {
+  const items: unknown[] = Array.isArray(rawNodes) ? rawNodes : [];
+  const seenIds = new Set<string>();
   const nodes: ConversationNode[] = [];
+  for (const item of items) {
+    const node = importNode(item, seenIds, errors);
+    if (node) nodes.push(node);
+  }
+  return nodes;
+}
 
-  for (const item of importedNodes) {
-    if (!isRecord(item)) {
-      errors.push(importIssue("node-invalid", "node", "node", "Invalid Dialogue node."));
-      continue;
-    }
-    const importedId = typeof item.id === "string" ? item.id : undefined;
-    const element = { elementId: importedId, elementKind: typeof item.kind === "string" ? item.kind : undefined };
-    const allowedNodeFields =
-      item.kind === "action"
-        ? ["id", "kind", "actionType", "config"]
-        : item.kind === "condition" || item.kind === "predicate"
-          ? ["id", "kind", "condition"]
-          : item.kind === "reply"
-            ? ["id", "kind", "text", "visibleWhen"]
-            : ["id", "kind", "text"];
-    rejectUnknownFields(item, allowedNodeFields, "node", errors, element);
-    if (!importedId || importedNodeIds.has(importedId)) {
-      errors.push(importIssue("node-id-invalid", "node", "id", "Dialogue node is duplicated or has no id.", element));
-      continue;
-    }
-    if (
-      item.kind !== "message" &&
-      item.kind !== "reply" &&
-      item.kind !== "action" &&
-      item.kind !== "condition" &&
-      item.kind !== "predicate"
-    ) {
-      errors.push(importIssue("node-kind-invalid", "node", "kind", "Unsupported Dialogue node type.", element));
-      continue;
-    }
-    importedNodeIds.add(importedId);
-    if (item.kind === "condition" || item.kind === "predicate") {
-      if (item.condition !== undefined) {
-        try {
-          analyzeStoryCondition(item.condition);
-        } catch {
-          errors.push(importIssue("condition-config-invalid", "node", "condition", "Invalid condition.", element));
-          continue;
-        }
-      }
-      nodes.push({
-        id: importedId,
-        kind: item.kind,
-        ...(item.condition !== undefined ? { condition: item.condition as StoryCondition } : {}),
-      });
-    } else if (item.kind === "action") {
-      if (
-        typeof item.actionType !== "string" ||
-        !CONVERSATION_ACTION_TYPES.includes(item.actionType as ConversationActionType) ||
-        !isRecord(item.config)
-      ) {
-        errors.push(importIssue("action-invalid", "node", "config", "Invalid Dialogue action configuration.", element));
-        continue;
-      }
-      rejectUnknownActionConfig(item.actionType as ConversationActionType, item.config, importedId, errors);
-      nodes.push({
-        id: importedId,
-        kind: "action",
-        actionType: item.actionType,
-        config: item.config,
-      } as ConversationActionNode);
-    } else if (item.kind === "message") {
-      if (!isConversationText(item.text)) {
-        errors.push(importIssue("field-required", "node", "text", "Dialogue node text is missing.", element));
-        continue;
-      }
-      nodes.push({ id: importedId, kind: "message", text: item.text });
-    } else {
-      if (typeof item.text !== "string") {
-        errors.push(importIssue("field-required", "node", "text", "Dialogue node text is missing.", element));
-        continue;
-      }
-      nodes.push({ id: importedId, kind: "reply", text: item.text });
+function importNode(
+  item: unknown,
+  seenIds: Set<string>,
+  errors: ConversationImportIssue[],
+): ConversationNode | undefined {
+  if (!isRecord(item)) {
+    errors.push(importIssue("node-invalid", "node", "node", "Invalid Dialogue node."));
+    return undefined;
+  }
+  const importedId = typeof item.id === "string" ? item.id : undefined;
+  const element = { elementId: importedId, elementKind: typeof item.kind === "string" ? item.kind : undefined };
+  rejectUnknownFields(item, allowedNodeFields(item.kind), "node", errors, element);
+  if (!importedId || seenIds.has(importedId)) {
+    errors.push(importIssue("node-id-invalid", "node", "id", "Dialogue node is duplicated or has no id.", element));
+    return undefined;
+  }
+  const kind = item.kind;
+  if (!isImportableNodeKind(kind)) {
+    errors.push(importIssue("node-kind-invalid", "node", "kind", "Unsupported Dialogue node type.", element));
+    return undefined;
+  }
+  seenIds.add(importedId);
+  switch (kind) {
+    case "condition":
+    case "predicate":
+      return importConditionNode(item, importedId, kind, element, errors);
+    case "action":
+      return importActionNode(item, importedId, element, errors);
+    case "message":
+      return importMessageNode(item, importedId, element, errors);
+    case "reply":
+      return importReplyNode(item, importedId, element, errors);
+  }
+}
+
+function importConditionNode(
+  item: Record<string, unknown>,
+  id: string,
+  kind: "condition" | "predicate",
+  element: ImportElement,
+  errors: ConversationImportIssue[],
+): ConversationNode | undefined {
+  if (item.condition !== undefined) {
+    try {
+      analyzeStoryCondition(item.condition);
+    } catch {
+      errors.push(importIssue("condition-config-invalid", "node", "condition", "Invalid condition.", element));
+      return undefined;
     }
   }
+  return { id, kind, ...(item.condition !== undefined ? { condition: item.condition as StoryCondition } : {}) };
+}
 
-  const importedEdgeIds = new Set<string>();
+function importActionNode(
+  item: Record<string, unknown>,
+  id: string,
+  element: ImportElement,
+  errors: ConversationImportIssue[],
+): ConversationNode | undefined {
+  if (
+    typeof item.actionType !== "string" ||
+    !CONVERSATION_ACTION_TYPES.includes(item.actionType as ConversationActionType) ||
+    !isRecord(item.config)
+  ) {
+    errors.push(importIssue("action-invalid", "node", "config", "Invalid Dialogue action configuration.", element));
+    return undefined;
+  }
+  rejectUnknownActionConfig(item.actionType as ConversationActionType, item.config, id, errors);
+  return { id, kind: "action", actionType: item.actionType, config: item.config } as ConversationActionNode;
+}
+
+function importMessageNode(
+  item: Record<string, unknown>,
+  id: string,
+  element: ImportElement,
+  errors: ConversationImportIssue[],
+): ConversationNode | undefined {
+  if (!isConversationText(item.text)) {
+    errors.push(importIssue("field-required", "node", "text", "Dialogue node text is missing.", element));
+    return undefined;
+  }
+  return { id, kind: "message", text: item.text };
+}
+
+function importReplyNode(
+  item: Record<string, unknown>,
+  id: string,
+  element: ImportElement,
+  errors: ConversationImportIssue[],
+): ConversationNode | undefined {
+  if (typeof item.text !== "string") {
+    errors.push(importIssue("field-required", "node", "text", "Dialogue node text is missing.", element));
+    return undefined;
+  }
+  return { id, kind: "reply", text: item.text };
+}
+
+function importEdges(rawEdges: unknown, errors: ConversationImportIssue[]): ConversationEdge[] {
+  const items: unknown[] = Array.isArray(rawEdges) ? rawEdges : [];
+  const seenIds = new Set<string>();
   const edges: ConversationEdge[] = [];
-  for (const item of importedEdges) {
-    if (!isRecord(item)) {
-      errors.push(importIssue("edge-invalid", "edge", "edge", "Invalid Dialogue link."));
-      continue;
-    }
-    const importedId = typeof item.id === "string" ? item.id : undefined;
-    const element = { elementId: importedId };
-    rejectUnknownFields(item, ["id", "source", "target", "branch", "targetPort"], "edge", errors, element);
-    if (!importedId || importedEdgeIds.has(importedId)) {
-      errors.push(importIssue("edge-id-invalid", "edge", "id", "Dialogue link is duplicated or has no id.", element));
-      continue;
-    }
-    if (typeof item.source !== "string" || typeof item.target !== "string") {
-      errors.push(importIssue("edge-incomplete", "edge", "source/target", "Incomplete Dialogue link.", element));
-      continue;
-    }
-    if (item.branch !== undefined && item.branch !== "true" && item.branch !== "false") {
-      errors.push(importIssue("edge-branch-invalid", "edge", "branch", "Invalid branch.", element));
-      continue;
-    }
-    importedEdgeIds.add(importedId);
-    if (item.targetPort !== undefined && item.targetPort !== "condition") {
-      errors.push(importIssue("edge-port-invalid", "edge", "targetPort", "Invalid input.", element));
-      continue;
-    }
-    edges.push({
-      ...(item.targetPort ? { targetPort: item.targetPort } : {}),
-      id: importedId,
-      source: item.source,
-      target: item.target,
-      ...(item.branch ? { branch: item.branch } : {}),
-    });
+  for (const item of items) {
+    const edge = importEdge(item, seenIds, errors);
+    if (edge) edges.push(edge);
   }
+  return edges;
+}
 
-  const imported: ConversationDefinition = {
-    schemaVersion: CONVERSATION_SCHEMA_VERSION,
-    id: currentConversationId,
-    title: typeof conversation.title === "string" ? conversation.title : "",
-    rootMessageId: typeof conversation.rootMessageId === "string" ? conversation.rootMessageId : "",
-    nodes,
-    edges,
+function importEdge(
+  item: unknown,
+  seenIds: Set<string>,
+  errors: ConversationImportIssue[],
+): ConversationEdge | undefined {
+  if (!isRecord(item)) {
+    errors.push(importIssue("edge-invalid", "edge", "edge", "Invalid Dialogue link."));
+    return undefined;
+  }
+  const importedId = typeof item.id === "string" ? item.id : undefined;
+  const element = { elementId: importedId };
+  rejectUnknownFields(item, ["id", "source", "target", "branch", "targetPort"], "edge", errors, element);
+  if (!importedId || seenIds.has(importedId)) {
+    errors.push(importIssue("edge-id-invalid", "edge", "id", "Dialogue link is duplicated or has no id.", element));
+    return undefined;
+  }
+  if (typeof item.source !== "string" || typeof item.target !== "string") {
+    errors.push(importIssue("edge-incomplete", "edge", "source/target", "Incomplete Dialogue link.", element));
+    return undefined;
+  }
+  if (item.branch !== undefined && item.branch !== "true" && item.branch !== "false") {
+    errors.push(importIssue("edge-branch-invalid", "edge", "branch", "Invalid branch.", element));
+    return undefined;
+  }
+  seenIds.add(importedId);
+  if (item.targetPort !== undefined && item.targetPort !== "condition") {
+    errors.push(importIssue("edge-port-invalid", "edge", "targetPort", "Invalid input.", element));
+    return undefined;
+  }
+  return {
+    ...(item.targetPort ? { targetPort: item.targetPort } : {}),
+    id: importedId,
+    source: item.source,
+    target: item.target,
+    ...(item.branch ? { branch: item.branch } : {}),
   };
-  const validation = validateConversationDraft(imported);
-  errors.push(...validation.issues.map((issue) => conversationValidationImportIssue(issue, imported)));
-  errors.push(...conversationReferenceImportIssues(imported, options));
-  if (errors.length > 0) return failFromIssues(errors);
+}
 
-  const createId = options.createId ?? defaultId;
-  const nodeIdMap = new Map(nodes.map((node) => [node.id, `${node.kind}_${createId()}`]));
-  const normalized: ConversationDefinition = {
+function regenerateIds(imported: ConversationDefinition, createId: () => string): ConversationDefinition {
+  const nodeIdMap = new Map(imported.nodes.map((node) => [node.id, `${node.kind}_${createId()}`]));
+  return {
     ...imported,
     rootMessageId: nodeIdMap.get(imported.rootMessageId)!,
-    nodes: imported.nodes.map((node): ConversationNode =>
-      node.kind === "action" ? { ...node, id: nodeIdMap.get(node.id)! } : { ...node, id: nodeIdMap.get(node.id)! },
-    ),
+    nodes: imported.nodes.map((node): ConversationNode => ({ ...node, id: nodeIdMap.get(node.id)! })),
     edges: imported.edges.map((edge) => ({
       ...(edge.targetPort ? { targetPort: edge.targetPort } : {}),
       ...(edge.branch ? { branch: edge.branch } : {}),
@@ -295,7 +349,6 @@ export function importConversationExport(
       target: nodeIdMap.get(edge.target)!,
     })),
   };
-  return { ok: true, conversation: normalized };
 }
 
 function rejectUnknownFields(
@@ -518,5 +571,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function defaultId(): string {
-  return globalThis.crypto?.randomUUID?.().replace(/-/g, "_") ?? Math.random().toString(36).slice(2, 10);
+  const { crypto } = globalThis;
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID().replace(/-/g, "_");
+  return Array.from(crypto.getRandomValues(new Uint8Array(8)), (byte) => byte.toString(16).padStart(2, "0")).join("");
 }

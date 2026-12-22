@@ -4477,7 +4477,7 @@
     "activateDescriptionIn": "{name} in {tenant} potrà connettersi di nuovo.",
     "thisTenant": "questo workspace"
   },
-  "ServerRoutes": { "fleet": "I tuoi server", "world": "Mondo" },
+  "ServerRoutes": { "fleet": "I tuoi server" },
   "ServerPermissionsPage": {
     "loading": "Caricamento dei permessi…",
     "sectionsLabel": "Sezioni dei permessi",

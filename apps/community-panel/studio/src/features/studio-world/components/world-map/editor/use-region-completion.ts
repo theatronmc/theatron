@@ -35,10 +35,11 @@ export function useRegionCompletion({
     const label = t(`zoneKind.${drawing.kind}`);
     const bounds = polygonBounds(vertices);
     const flags = regionPresetFlags(drawing.kind);
+    const key = "region:" + slugify(`${label}-${id}`, id);
     mutate((current) =>
       addZoneToMap(current, {
         id,
-        key: `region:${slugify(`${label}-${id}`, id)}`,
+        key,
         kind: drawing.kind,
         label,
         vertices,

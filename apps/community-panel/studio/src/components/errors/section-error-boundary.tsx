@@ -29,14 +29,14 @@ export class SectionErrorBoundary extends Component<
   };
 
   render() {
-    if (!this.state.failed) return this.props.children;
+    if (!this.state.failed) return <>{this.props.children}</>;
     // React.lazy caches a rejected import. A new document retries the chunk,
     // and the editor's beforeunload handler still protects a dirty draft.
     if (this.state.reloadPage) {
       return <SectionError name={this.props.name} reset={() => window.location.reload()} reloadPage />;
     }
     return this.props.fallback ? (
-      this.props.fallback(this.reset)
+      <>{this.props.fallback(this.reset)}</>
     ) : (
       <SectionError name={this.props.name} reset={this.reset} />
     );

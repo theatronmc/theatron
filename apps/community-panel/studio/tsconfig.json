@@ -9,7 +9,9 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      "minecraft-renderer-three": ["../../../node_modules/minecraft-renderer/node_modules/three"],
+      "minecraft-renderer-three/*": ["../../../node_modules/minecraft-renderer/node_modules/three/*"]
     },
     "incremental": true
   },

@@ -60,8 +60,12 @@ export function countFilters(filters: ShelfFilters): number {
 const CURRENCY_ICONS: Record<PriceCurrency, LucideIcon> = { EUR: Euro, COIN: Coins };
 const AVAILABILITY_ICONS: Record<ShelfAvailability, LucideIcon> = { limited: Clock, permanent: InfinityIcon };
 
-function toggle<T>(list: T[], value: T, on: boolean): T[] {
-  return on ? [...list, value] : list.filter((entry) => entry !== value);
+function withEntry<T>(list: T[], value: T): T[] {
+  return [...list, value];
+}
+
+function withoutEntry<T>(list: T[], value: T): T[] {
+  return list.filter((entry) => entry !== value);
 }
 
 /** The shelf's filter column. Each criterion folds (`<details>`); the two a buyer reaches for start open. */
@@ -96,7 +100,9 @@ export function StoreFilterPanel({
               label={labels.kindFilter(kind)}
               icon={KIND_ICONS[kind]}
               checked={filters.kinds.includes(kind)}
-              onChange={(on) => onChange({ kinds: toggle(filters.kinds, kind, on) })}
+              onChange={(on) =>
+                onChange({ kinds: on ? withEntry(filters.kinds, kind) : withoutEntry(filters.kinds, kind) })
+              }
             />
           ))}
         </FilterSection>
@@ -135,7 +141,11 @@ export function StoreFilterPanel({
             label={labels.currency(currency)}
             icon={CURRENCY_ICONS[currency]}
             checked={filters.currencies.includes(currency)}
-            onChange={(on) => onChange({ currencies: toggle(filters.currencies, currency, on) })}
+            onChange={(on) =>
+              onChange({
+                currencies: on ? withEntry(filters.currencies, currency) : withoutEntry(filters.currencies, currency),
+              })
+            }
           />
         ))}
       </FilterSection>

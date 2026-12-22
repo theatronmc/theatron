@@ -4306,7 +4306,7 @@
     "activateDescriptionIn": "{name} in {tenant} will be able to connect again.",
     "thisTenant": "this workspace"
   },
-  "ServerRoutes": { "fleet": "Fleet", "world": "World" },
+  "ServerRoutes": { "fleet": "Fleet" },
   "ServerPermissionsPage": {
     "loading": "Loading permissions…",
     "sectionsLabel": "Permission sections",

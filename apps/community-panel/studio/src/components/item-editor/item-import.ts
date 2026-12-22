@@ -139,8 +139,12 @@ function inspectZipDirectory(bytes: Uint8Array): Array<{ raw: string; path: stri
   const decoder = new TextDecoder("utf-8", { fatal: true });
   const entries: Array<{ raw: string; path: string }> = [];
   let total = 0;
-  for (let offset = 0; offset + 46 <= bytes.length; offset += 1) {
-    if (view.getUint32(offset, true) !== 0x02014b50) continue;
+  let offset = 0;
+  while (offset + 46 <= bytes.length) {
+    if (view.getUint32(offset, true) !== 0x02014b50) {
+      offset += 1;
+      continue;
+    }
     const nameLength = view.getUint16(offset + 28, true);
     const extraLength = view.getUint16(offset + 30, true);
     const commentLength = view.getUint16(offset + 32, true);
@@ -162,7 +166,7 @@ function inspectZipDirectory(bytes: Uint8Array): Array<{ raw: string; path: stri
         { max: ITEM_IMPORT_LIMITS.archiveEntries },
         `Archive has more than ${ITEM_IMPORT_LIMITS.archiveEntries} files.`,
       );
-    offset = end - 1;
+    offset = end;
   }
   if (!entries.length) throw new ItemImportError("zipNoFiles", {}, "ZIP archive has no readable files.");
   assertUniquePaths(entries.map(({ path }) => path));
@@ -200,11 +204,12 @@ export async function discoverItemModelsWithFailures(files: ImportFile[]): Promi
     const normalized = normalizeItemModel(value, "theatron:preview");
     const inspection = inspectItemModelTextures(value);
     if (!inspection.valid) {
+      const reference = inspection.reference ? ` (${inspection.reference})` : "";
       failures.push({
         modelId: source.path,
-        error: `Invalid texture references: ${inspection.code}${inspection.reference ? ` (${inspection.reference})` : ""}.`,
+        error: `Invalid texture references: ${inspection.code}${reference}.`,
         code: "textureRefs",
-        params: { detail: `${inspection.code}${inspection.reference ? ` (${inspection.reference})` : ""}` },
+        params: { detail: `${inspection.code}${reference}` },
       });
       continue;
     }

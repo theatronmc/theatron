@@ -711,7 +711,8 @@ function ownerMatches(owner: { id: string; key: string; placementId?: string }, 
 export function worldMapResourceKey(row: { key: string; id: string; kind?: string }): string {
   if (/^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/.test(row.key)) return row.key;
   const namespace = row.kind === "spawn" ? "spawn" : row.kind === "poi" ? "poi" : "region";
-  return `${namespace}:${canonicalWorldMapLocalId(`${row.key || namespace}-${row.id}`)}`;
+  const localId = canonicalWorldMapLocalId(`${row.key || namespace}-${row.id}`);
+  return `${namespace}:${localId}`;
 }
 
 function sortWorldRows<T extends { authoringMetadata: Record<string, unknown>; updatedAt: string }>(rows: T[]): T[] {

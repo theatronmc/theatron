@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/components/ui/utils";
+import { compareStrings } from "@/lib/compare-strings";
 
 export function MinecraftIcon({ id, className }: { id: string; className?: string }) {
   const vanilla = id.replace(/^minecraft:/, "");
@@ -67,7 +68,7 @@ export function MinecraftRegistryPicker({
     () =>
       Array.from(new Set([...minecraftOptions, value.startsWith("minecraft:") ? value : ""]))
         .filter(Boolean)
-        .sort(),
+        .sort(compareStrings),
     [minecraftOptions, value],
   );
   const display = value ? getOptionLabel(value) : placeholder;

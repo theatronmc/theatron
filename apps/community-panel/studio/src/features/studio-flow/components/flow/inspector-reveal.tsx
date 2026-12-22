@@ -38,7 +38,7 @@ export function InspectorReveal({
   if (open && !mounted) setMounted(true);
   useLayoutEffect(() => {
     if (!open) return;
-    void wrapper.current?.offsetWidth;
+    wrapper.current?.getBoundingClientRect();
     setShown(true);
   }, [open]);
 

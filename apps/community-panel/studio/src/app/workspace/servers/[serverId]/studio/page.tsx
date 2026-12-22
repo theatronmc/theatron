@@ -27,5 +27,6 @@ export default async function ServerStudioPage({
   recognized.delete("worldKey");
   if (world) recognized.set("world", world);
   const search = recognized.toString();
-  redirect(`${canonicalStudioPath(serverId, "map")}${search ? `?${search}` : ""}`);
+  const path = canonicalStudioPath(serverId, "map");
+  redirect(search ? `${path}?${search}` : path);
 }

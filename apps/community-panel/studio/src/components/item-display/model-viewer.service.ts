@@ -22,17 +22,71 @@ const SINGLE_TEXTURE_ATLAS = {
   getPixelSize: (): number => 16,
 };
 
-export function blockbenchJsonToThreeGroup(json: unknown, texture: THREE.Texture | Record<string, THREE.Texture>) {
-  const group = new THREE.Group();
+type ModelElement = Parameters<BlockModel["getElementMesh"]>[0] & { shade?: boolean };
+type ElementFace = NonNullable<ModelElement["faces"]>[keyof NonNullable<ModelElement["faces"]>];
+type ElementRotation = NonNullable<ModelElement["rotation"]>;
 
-  const textures = texture instanceof THREE.Texture ? { layer0: texture } : texture;
+function rescaleMesh(mesh: Mesh, rotation: ElementRotation) {
+  const factor = 1 / Math.cos(THREE.MathUtils.degToRad(rotation.angle));
+  const [ox, oy, oz] = rotation.origin;
+  for (const quad of mesh.quads)
+    for (const vertex of [quad.v1, quad.v2, quad.v3, quad.v4]) {
+      const { x, y, z } = vertex.pos;
+      vertex.pos = new Vector(
+        rotation.axis === "x" ? x : ox + (x - ox) * factor,
+        rotation.axis === "y" ? y : oy + (y - oy) * factor,
+        rotation.axis === "z" ? z : oz + (z - oz) * factor,
+      );
+    }
+}
+
+function faceMesh(model: BlockModel, element: ModelElement, direction: string, face: ElementFace) {
+  const rotation = element.rotation;
+  const mesh = model.getElementMesh(
+    rotation?.rescale
+      ? { ...element, faces: { [direction]: face }, rotation: { ...rotation, rescale: false } }
+      : { ...element, faces: { [direction]: face } },
+    SINGLE_TEXTURE_ATLAS,
+    Cull.none(),
+    () => [1, 1, 1],
+  );
+  if (rotation?.rescale) rescaleMesh(mesh, rotation);
+  return mesh;
+}
+
+function bucketElementMeshes(
+  model: BlockModel,
+  elements: ModelElement[],
+  shaded: Map<string, Mesh>,
+  unshaded: Map<string, Mesh>,
+) {
+  for (const element of elements) {
+    for (const [direction, face] of Object.entries(element.faces ?? {})) {
+      const mesh = faceMesh(model, element, direction, face);
+      const bucket = element.shade === false ? unshaded : shaded;
+      const key = face.texture ?? "#layer0";
+      const existing = bucket.get(key) ?? new Mesh();
+      existing.merge(mesh);
+      bucket.set(key, existing);
+    }
+  }
+}
+
+function textureResolver(json: unknown, textures: Record<string, THREE.Texture>) {
   const sourceTextures = (json as { textures?: Record<string, string> }).textures ?? {};
   const sourceKeys = Object.keys(sourceTextures);
-  const textureForReference = (reference: string): THREE.Texture => {
+  return (reference: string): THREE.Texture => {
     const key = reference.startsWith("#") ? reference.slice(1) : reference;
     const sourceIndex = sourceKeys.indexOf(key);
     return textures[`layer${sourceIndex >= 0 ? sourceIndex : 0}`] ?? textures.layer0 ?? Object.values(textures)[0];
   };
+}
+
+export function blockbenchJsonToThreeGroup(json: unknown, texture: THREE.Texture | Record<string, THREE.Texture>) {
+  const group = new THREE.Group();
+
+  const textures = texture instanceof THREE.Texture ? { layer0: texture } : texture;
+  const textureForReference = textureResolver(json, textures);
 
   // Minecraft art is pixel-art: nearest filtering, no mipmaps. `flipY=false` keeps the image's
   // top-left origin, which is the space deepslate's UVs are in.
@@ -51,45 +105,9 @@ export function blockbenchJsonToThreeGroup(json: unknown, texture: THREE.Texture
   // change Minecraft's implicit UVs when a face does not specify them.
   const shaded = new Map<string, Mesh>();
   const unshaded = new Map<string, Mesh>();
-  const elements = (
-    json as {
-      elements?: (Parameters<BlockModel["getElementMesh"]>[0] & {
-        shade?: boolean;
-      })[];
-    }
-  ).elements;
+  const elements = (json as { elements?: ModelElement[] }).elements;
   if (elements) {
-    for (const element of elements) {
-      const rotation = element.rotation;
-      for (const [direction, face] of Object.entries(element.faces ?? {})) {
-        const mesh = model.getElementMesh(
-          rotation?.rescale
-            ? { ...element, faces: { [direction]: face }, rotation: { ...rotation, rescale: false } }
-            : { ...element, faces: { [direction]: face } },
-          SINGLE_TEXTURE_ATLAS,
-          Cull.none(),
-          () => [1, 1, 1],
-        );
-        if (rotation?.rescale) {
-          const factor = 1 / Math.cos(THREE.MathUtils.degToRad(rotation.angle));
-          const [ox, oy, oz] = rotation.origin;
-          for (const quad of mesh.quads)
-            for (const vertex of [quad.v1, quad.v2, quad.v3, quad.v4]) {
-              const { x, y, z } = vertex.pos;
-              vertex.pos = new Vector(
-                rotation.axis === "x" ? x : ox + (x - ox) * factor,
-                rotation.axis === "y" ? y : oy + (y - oy) * factor,
-                rotation.axis === "z" ? z : oz + (z - oz) * factor,
-              );
-            }
-        }
-        const bucket = element.shade === false ? unshaded : shaded;
-        const key = face.texture ?? "#layer0";
-        const existing = bucket.get(key) ?? new Mesh();
-        existing.merge(mesh);
-        bucket.set(key, existing);
-      }
-    }
+    bucketElementMeshes(model, elements, shaded, unshaded);
   } else {
     shaded.set("#layer0", model.getMesh(SINGLE_TEXTURE_ATLAS, Cull.none()));
   }

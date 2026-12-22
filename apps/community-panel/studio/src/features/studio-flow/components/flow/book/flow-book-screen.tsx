@@ -75,7 +75,9 @@ export function FlowBookScreen({ serverId }: { serverId: string }) {
   const reload = useCallback(async () => {
     const discardedPageId = session.getState().page?.pageId;
     const destination =
-      requestedPageId === stagedPageId ? (state.snapshot?.page?.body.pageId ?? null) : requestedPageId;
+      requestedPageId !== undefined && requestedPageId === stagedPageId
+        ? (state.snapshot?.page?.body.pageId ?? null)
+        : requestedPageId;
     await session.reload(destination);
     clearPendingStoryResources(discardedPageId);
     setStagedPageId(null);

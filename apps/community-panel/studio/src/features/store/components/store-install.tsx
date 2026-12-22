@@ -47,6 +47,174 @@ const REQUEST_REFUSALS: Partial<
   CREDENTIAL_INVALID: "connectAgain",
 };
 
+type InstallT = ReturnType<typeof useTranslations<"Store.install">>;
+type StoreName = { name: string };
+type ProductViewProps = {
+  t: InstallT;
+  name: StoreName;
+  owned: StoreOwnedProduct;
+  linkNote: string | null;
+  isWorkspaceAdmin: boolean;
+};
+
+const requestFailure = (t: InstallT, name: StoreName, error: Error | null) => {
+  if (!error) return null;
+  const refusal = REQUEST_REFUSALS[errorCode(error) ?? ""];
+  return t(refusal ?? "requestFailed", name);
+};
+
+function WithdrawalPendingBadge({ t }: { t: InstallT }) {
+  return (
+    <Badge tone="warning">
+      <Hourglass aria-hidden />
+      {t("withdrawalPending")}
+    </Badge>
+  );
+}
+
+function FailedBadge({ t, failed }: { t: InstallT; failed: boolean }) {
+  return failed ? (
+    <Badge tone="danger">
+      <CircleAlert aria-hidden />
+      {t("installFailed")}
+    </Badge>
+  ) : null;
+}
+
+function installedTestId(owned: StoreOwnedProduct, pending: boolean, offered: boolean) {
+  if (owned.refunded) return "store-refunded";
+  if (pending) return "store-withdrawal-pending";
+  return offered ? "store-update" : "store-installed";
+}
+
+function InstalledStateBadge({
+  t,
+  owned,
+  pending,
+  offered,
+}: {
+  t: InstallT;
+  owned: StoreOwnedProduct;
+  pending: boolean;
+  offered: boolean;
+}) {
+  if (owned.refunded) {
+    return (
+      <Badge tone="warning">
+        <Undo2 aria-hidden />
+        {t("refunded")}
+      </Badge>
+    );
+  }
+  if (pending) return <WithdrawalPendingBadge t={t} />;
+  if (!offered) return null;
+  return (
+    <Badge tone={owned.updateFailure ? "danger" : "info"}>
+      {owned.updateFailure ? <CircleAlert aria-hidden /> : <CircleArrowUp aria-hidden />}
+      {t(owned.updateFailure ? "updateFailed" : "updateAvailable")}
+    </Badge>
+  );
+}
+
+/** Why the last update did not apply: the request's refusal while none runs, else the engine's recorded failure. */
+function updateReason(
+  { t, name, owned }: Pick<ProductViewProps, "t" | "name" | "owned">,
+  offered: boolean,
+  update: ReturnType<typeof useStoreUpdate>,
+) {
+  // While an update runs, the last one's failure is not shown; afterwards the answer replaces it.
+  if (update.isPending) return null;
+  const updateFailure =
+    owned.updateFailure && offered
+      ? t("updateFailures", {
+          reason: t(`failures.${installFailureCopy(owned.updateFailure)}`, name),
+          version: owned.installedVersion ?? 1,
+        })
+      : null;
+  return requestFailure(t, name, update.error) ?? updateFailure;
+}
+
+function InstalledProduct({
+  productId,
+  link,
+  reachable,
+  update,
+  ...view
+}: ProductViewProps & {
+  productId: string;
+  link: StoreLibraryLink;
+  reachable: boolean;
+  update: ReturnType<typeof useStoreUpdate>;
+}) {
+  const { t, name, owned, linkNote, isWorkspaceAdmin } = view;
+  const pending = owned.withdrawalPending === true;
+  // The engine offers no update for a refunded product, nor while a withdrawal is pending.
+  const offered = owned.updateAvailable === true && link === "linked";
+  const updating = update.isPending;
+  const reason = updateReason(view, offered, update);
+  const versions = { installed: owned.installedVersion ?? 1, latest: owned.latestVersion ?? 0, ...name };
+  const note = installedNote({ owned, linkNote, reachable, offered, updating, reason, isWorkspaceAdmin });
+  const noteText = note && (note === "installedWithoutLink" ? t(note, { note: linkNote! }) : t(note, versions));
+  return (
+    <StoreActionColumn data-testid={installedTestId(owned, pending, offered)}>
+      <div className="flex flex-wrap justify-end gap-1.5">
+        <Badge tone="success">
+          <CircleCheck aria-hidden />
+          {t("installed")}
+        </Badge>
+        <InstalledStateBadge t={t} owned={owned} pending={pending} offered={offered} />
+      </div>
+      {offered && isWorkspaceAdmin ? (
+        <Button
+          variant={owned.updateFailure ? "secondary" : "default"}
+          loading={updating}
+          onClick={() => update.mutate(productId)}
+        >
+          {owned.updateFailure ? <RotateCcw aria-hidden /> : <CircleArrowUp aria-hidden />}
+          {t(owned.updateFailure ? "tryAgain" : "update", { version: owned.latestVersion ?? 0 })}
+        </Button>
+      ) : null}
+      {reason ? <StoreNote alert>{reason}</StoreNote> : null}
+      {noteText ? <StoreNote>{noteText}</StoreNote> : null}
+    </StoreActionColumn>
+  );
+}
+
+function InstallableProduct({ install, ...view }: ProductViewProps & { install: ReturnType<typeof useStoreInstall> }) {
+  const { t, name, owned, linkNote, isWorkspaceAdmin } = view;
+  const failed = owned.state === "failed";
+  const reason =
+    requestFailure(t, name, install.error) ??
+    (failed ? t(`failures.${installFailureCopy(owned.failure)}`, name) : null);
+  if (linkNote) {
+    return (
+      <StoreActionColumn data-testid="store-install-unlinked">
+        <FailedBadge t={t} failed={failed} />
+        <StoreNote>{linkNote}</StoreNote>
+      </StoreActionColumn>
+    );
+  }
+  if (!isWorkspaceAdmin) {
+    return (
+      <StoreActionColumn data-testid="store-install-members">
+        <FailedBadge t={t} failed={failed} />
+        {reason ? <StoreNote alert>{reason}</StoreNote> : null}
+        <StoreNote>{t("adminsInstall")}</StoreNote>
+      </StoreActionColumn>
+    );
+  }
+  return (
+    <StoreActionColumn data-testid={failed ? "store-install-failed" : "store-install"}>
+      <FailedBadge t={t} failed={failed} />
+      <Button variant={failed ? "secondary" : "default"} loading={install.isPending} onClick={() => install.mutate()}>
+        {failed ? <RotateCcw aria-hidden /> : <Download aria-hidden />}
+        {t(failed ? "tryAgain" : "install")}
+      </Button>
+      {reason ? <StoreNote alert>{reason}</StoreNote> : <StoreNote>{t("verifiedNote", name)}</StoreNote>}
+    </StoreActionColumn>
+  );
+}
+
 /**
  * What became of a product the workspace owns: installed (and whether a newer version is offered,
  * or it was refunded), ready to install, or why the last install failed. Only an administrator
@@ -66,140 +234,32 @@ export function StoreInstall({ productId, storeName }: { productId: string; stor
   if (!owned) return null;
   const link = library.data?.link ?? "linked";
   const name = { name: storeName };
-  const requestFailure = (error: Error | null) => {
-    if (!error) return null;
-    const refusal = REQUEST_REFUSALS[errorCode(error) ?? ""];
-    return t(refusal ?? "requestFailed", name);
-  };
   // Without a link nothing installs or updates; with a refused one, connecting again fixes it.
   const installed = owned.state === "installed";
   const linkKey = linkNoteKey(link, installed);
   const linkNote = linkKey && t(linkKey, name);
-
-  const pending = owned.withdrawalPending === true;
-  const pendingBadge = pending ? (
-    <Badge tone="warning">
-      <Hourglass aria-hidden />
-      {t("withdrawalPending")}
-    </Badge>
-  ) : null;
+  const view = { t, name, owned, linkNote, isWorkspaceAdmin };
 
   if (installed) {
-    // The engine offers no update for a refunded product, nor while a withdrawal is pending.
-    const offered = owned.updateAvailable === true && link === "linked";
-    const updating = update.isPending;
-    // While an update runs, the last one's failure is not shown; afterwards the answer replaces it.
-    const updateFailure =
-      owned.updateFailure && offered
-        ? t("updateFailures", {
-            reason: t(`failures.${installFailureCopy(owned.updateFailure)}`, name),
-            version: owned.installedVersion ?? 1,
-          })
-        : null;
-    const reason = updating ? null : (requestFailure(update.error) ?? updateFailure);
-    const versions = { installed: owned.installedVersion ?? 1, latest: owned.latestVersion ?? 0, ...name };
-    const note = installedNote({
-      owned,
-      linkNote,
-      reachable: library.data?.reachable ?? false,
-      offered,
-      updating,
-      reason,
-      isWorkspaceAdmin,
-    });
-    const noteText = note && (note === "installedWithoutLink" ? t(note, { note: linkNote! }) : t(note, versions));
     return (
-      <StoreActionColumn
-        data-testid={
-          owned.refunded
-            ? "store-refunded"
-            : pending
-              ? "store-withdrawal-pending"
-              : offered
-                ? "store-update"
-                : "store-installed"
-        }
-      >
-        <div className="flex flex-wrap justify-end gap-1.5">
-          <Badge tone="success">
-            <CircleCheck aria-hidden />
-            {t("installed")}
-          </Badge>
-          {owned.refunded ? (
-            <Badge tone="warning">
-              <Undo2 aria-hidden />
-              {t("refunded")}
-            </Badge>
-          ) : pending ? (
-            pendingBadge
-          ) : offered ? (
-            <Badge tone={owned.updateFailure ? "danger" : "info"}>
-              {owned.updateFailure ? <CircleAlert aria-hidden /> : <CircleArrowUp aria-hidden />}
-              {t(owned.updateFailure ? "updateFailed" : "updateAvailable")}
-            </Badge>
-          ) : null}
-        </div>
-        {offered && isWorkspaceAdmin ? (
-          <Button
-            variant={owned.updateFailure ? "secondary" : "default"}
-            loading={updating}
-            onClick={() => update.mutate(productId)}
-          >
-            {owned.updateFailure ? <RotateCcw aria-hidden /> : <CircleArrowUp aria-hidden />}
-            {t(owned.updateFailure ? "tryAgain" : "update", { version: owned.latestVersion ?? 0 })}
-          </Button>
-        ) : null}
-        {reason ? <StoreNote alert>{reason}</StoreNote> : null}
-        {noteText ? <StoreNote>{noteText}</StoreNote> : null}
-      </StoreActionColumn>
+      <InstalledProduct
+        {...view}
+        productId={productId}
+        link={link}
+        reachable={library.data?.reachable ?? false}
+        update={update}
+      />
     );
   }
-
-  if (pending) {
+  if (owned.withdrawalPending === true) {
     return (
       <StoreActionColumn data-testid="store-withdrawal-pending">
-        {pendingBadge}
+        <WithdrawalPendingBadge t={t} />
         <StoreNote>{t("withdrawalPendingNote", name)}</StoreNote>
       </StoreActionColumn>
     );
   }
-
-  const failed = owned.state === "failed";
-  const reason =
-    requestFailure(install.error) ?? (failed ? t(`failures.${installFailureCopy(owned.failure)}`, name) : null);
-  const failedBadge = failed ? (
-    <Badge tone="danger">
-      <CircleAlert aria-hidden />
-      {t("installFailed")}
-    </Badge>
-  ) : null;
-  if (linkNote) {
-    return (
-      <StoreActionColumn data-testid="store-install-unlinked">
-        {failedBadge}
-        <StoreNote>{linkNote}</StoreNote>
-      </StoreActionColumn>
-    );
-  }
-  if (!isWorkspaceAdmin) {
-    return (
-      <StoreActionColumn data-testid="store-install-members">
-        {failedBadge}
-        {reason ? <StoreNote alert>{reason}</StoreNote> : null}
-        <StoreNote>{t("adminsInstall")}</StoreNote>
-      </StoreActionColumn>
-    );
-  }
-  return (
-    <StoreActionColumn data-testid={failed ? "store-install-failed" : "store-install"}>
-      {failedBadge}
-      <Button variant={failed ? "secondary" : "default"} loading={install.isPending} onClick={() => install.mutate()}>
-        {failed ? <RotateCcw aria-hidden /> : <Download aria-hidden />}
-        {t(failed ? "tryAgain" : "install")}
-      </Button>
-      {reason ? <StoreNote alert>{reason}</StoreNote> : <StoreNote>{t("verifiedNote", name)}</StoreNote>}
-    </StoreActionColumn>
-  );
+  return <InstallableProduct {...view} install={install} />;
 }
 
 type InstalledNote =

@@ -168,7 +168,8 @@ function engineLabel(
   t: ReturnType<typeof useTranslations<"PermissionOperations">>,
 ): string {
   if (provider.state === "absent") return t("noEngine");
-  const identity = `${provider.name}${provider.version ? ` ${provider.version}` : ""}`;
+  const version = provider.version ? ` ${provider.version}` : "";
+  const identity = `${provider.name}${version}`;
   if (provider.state === "incompatible") return t("engineIncompatible", { identity });
   if (provider.state === "unavailable") return t("engineUnavailable", { identity });
   return t("engineConnected", { identity });

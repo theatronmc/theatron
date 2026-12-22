@@ -130,7 +130,7 @@ export function useMapCapabilities({
       }
       if ((e.key === "Delete" || e.key === "Backspace") && selection) {
         if (editingText) return;
-        if (selection.type === "zone" && selectedVertex !== null && selectedVertex !== undefined) {
+        if (selection.type === "zone" && selectedVertex !== null) {
           const zone = mapRef.current.zones.find((item) => item.id === selection.id);
           const next = zone && deletePolygonVertex(zone.vertices, selectedVertex);
           if (!next) toast.error(t("toast.minVertices"));

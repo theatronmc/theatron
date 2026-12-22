@@ -1,4 +1,4 @@
-import { memo, useCallback, type MutableRefObject } from "react";
+import { memo, useCallback, type RefObject } from "react";
 import { useServerSave } from "@/components/navigation/server-save-guard";
 import { EMPTY_MAP } from "@/features/authoring-kernel/public";
 import { type useAuthoringWorldMap } from "@/features/studio-world/session/use-world-map-authoring";
@@ -22,7 +22,7 @@ export const AuthoringSaveRegistration = memo(function AuthoringSaveRegistration
   dirtyNpcProfilesRef,
 }: {
   engine: ReturnType<typeof useAuthoringWorldMap>;
-  dirtyNpcProfilesRef: MutableRefObject<Set<string>>;
+  dirtyNpcProfilesRef: RefObject<Set<string>>;
 }) {
   const store = useWorldMapAuthoringSessionStore();
   const canSave = useWorldMapAuthoringSession((state) => validAuthoringMap(state.draft));

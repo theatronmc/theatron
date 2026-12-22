@@ -3,6 +3,7 @@ import { type RegionEntitySet } from "@apeyron-engineering/shared-types";
 import { MultiCombobox } from "@/components/ui/combobox";
 import { REGION_POLICY_ENTITY_OPTIONS } from "@/features/studio-world/components/world-map/region-policy-catalog";
 import { ValueSelect } from "@/features/studio-world/components/world-map/region-policy/fields/value-select";
+import { compareStrings } from "@/lib/compare-strings";
 
 export function EntitySetField({
   label,
@@ -36,7 +37,7 @@ export function EntitySetField({
         <MultiCombobox
           items={REGION_POLICY_ENTITY_OPTIONS}
           values={selected}
-          onValuesChange={(entities) => onChange({ mode: "custom", entities: entities.toSorted() })}
+          onValuesChange={(entities) => onChange({ mode: "custom", entities: entities.toSorted(compareStrings) })}
           placeholder={t("entities.none")}
           searchPlaceholder={t("entities.search")}
           emptyMessage={t("entities.empty")}

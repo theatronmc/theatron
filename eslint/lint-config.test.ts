@@ -970,12 +970,11 @@ describe("quality rules", () => {
     expect(rules).not.toHaveProperty("sonarjs/no-nested-conditional");
   });
 
-  test("are applied to the engine, the packages and the scripts, and not to the Studio yet", async () => {
+  test("are applied to the engine, the Studio, the packages and the scripts", async () => {
     const commented = "// const a = 1;\n// const b = 2;\nexport const c = 1;\n";
-    for (const file of [AREAS.engine, AREAS.engineTest, AREAS.packages, AREAS.scripts]) {
+    for (const file of [AREAS.engine, AREAS.engineTest, AREAS.studio, AREAS.packages, AREAS.scripts]) {
       expect(await ruleIds(commented, file)).toContain("sonarjs/no-commented-code");
     }
-    expect(await ruleIds(commented, AREAS.studio)).toEqual([]);
   });
 
   test("refuse a default sort of strings and accept a comparator", async () => {

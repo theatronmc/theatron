@@ -18,7 +18,7 @@ type ElectricBorderProps = {
 };
 
 function resolveColor(color: string) {
-  const variable = color.match(/^var\((--[^,)]+)\)$/)?.[1];
+  const variable = /^var\((--[^,)]+)\)$/.exec(color)?.[1];
   return variable ? getComputedStyle(document.documentElement).getPropertyValue(variable).trim() : color;
 }
 

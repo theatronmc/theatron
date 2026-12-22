@@ -14,6 +14,7 @@ import type {
   StoreUnlinkResult,
 } from "@apeyron-engineering/store-contract";
 import type { WorkspaceScopeValue as WorkspaceScope } from "@/lib/workspace-scope";
+import { compareStrings } from "@/lib/compare-strings";
 
 const { document, window } = parseHTML("<!doctype html><html><body></body></html>");
 /** This tab's session storage, which linkedom lacks. */
@@ -24,8 +25,12 @@ const sessionStorage = {
   },
   key: (index: number) => [...tabStorage.keys()][index] ?? null,
   getItem: (key: string) => tabStorage.get(key) ?? null,
-  setItem: (key: string, value: string) => void tabStorage.set(key, value),
-  removeItem: (key: string) => void tabStorage.delete(key),
+  setItem: (key: string, value: string) => {
+    tabStorage.set(key, value);
+  },
+  removeItem: (key: string) => {
+    tabStorage.delete(key);
+  },
 };
 /** Where the page sent the browser. */
 const assigned: string[] = [];
@@ -105,64 +110,77 @@ await mock.module("next/navigation", () => ({
   useRouter: () => ({ replace: (to: string) => replaced.push(to) }),
 }));
 
-const stubApi = realClient.withVerbs(async <T,>(path: string, init?: RequestInit) => {
-  const method = init?.method ?? "GET";
-  requested.push(method === "GET" ? path : `${method} ${path}`);
-  const route = path.split("?")[0];
-  if (route.startsWith("/api/tenants/store/link")) {
-    if (method === "GET") return linkState as T;
-    if (init?.body) sent[`${method} ${route}`] = JSON.parse(String(init.body));
-    const reply = linkReplies[`${method} ${route}`];
-    if (!reply)
-      throw new ApiError(503, "down", { statusCode: 503, error: { code: "STORE_UNAVAILABLE", message: "down" } });
-    return reply as T;
-  }
-  if (route.startsWith("/api/tenants/store/checkout")) {
-    if (init?.body) sent[`${method} ${route}`] = JSON.parse(String(init.body));
-    const reply = method === "POST" ? checkoutReply : orderReply;
-    if (!reply || "code" in reply) {
-      const { status, code } = reply ?? { status: 503, code: "STORE_UNAVAILABLE" };
-      throw new ApiError(status, code, { statusCode: status, error: { code, message: code } });
-    }
-    return reply as T;
-  }
-  if (/^\/api\/tenants\/store\/installs\/[^/]+\/update$/.test(route)) {
-    if (updateReply === "hang") return new Promise<T>(() => {});
-    if (!updateReply || "code" in updateReply) {
-      const { status, code } = updateReply ?? { status: 503, code: "STORE_UNAVAILABLE" };
-      throw new ApiError(status, code, { statusCode: status, error: { code, message: code } });
-    }
-    library = updateReply.library;
-    return updateReply as T;
-  }
-  if (route === "/api/tenants/store/installs") {
-    if (method === "GET" && libraryRead === "hang") return new Promise<T>(() => {});
-    if (method === "GET" && libraryRead === "fail")
-      throw new ApiError(500, "down", { statusCode: 500, error: { code: "INTERNAL", message: "down" } });
-    if (method === "GET") return library as T;
-    if (!installReply || "code" in installReply) {
-      const { status, code } = installReply ?? { status: 503, code: "STORE_UNAVAILABLE" };
-      throw new ApiError(status, code, { statusCode: status, error: { code, message: code } });
-    }
-    library = installReply.library;
-    return installReply as T;
-  }
-  if (route === "/api/tenants/store/status") return engine.status as T;
-  if (engine.failure && route !== "/api/tenants/store/status") {
+type Refusal = { status: number; code: string };
+
+/** The store's refusal as the API client raises it; no reply at all reads as the store being down. */
+function refuse(reply: Refusal | undefined): never {
+  const { status, code } = reply ?? { status: 503, code: "STORE_UNAVAILABLE" };
+  throw new ApiError(status, code, { statusCode: status, error: { code, message: code } });
+}
+
+function answerLink(method: string, route: string, init?: RequestInit) {
+  if (method === "GET") return linkState;
+  if (init?.body) sent[`${method} ${route}`] = JSON.parse(String(init.body));
+  const reply = linkReplies[`${method} ${route}`];
+  if (!reply)
+    throw new ApiError(503, "down", { statusCode: 503, error: { code: "STORE_UNAVAILABLE", message: "down" } });
+  return reply;
+}
+
+function answerCheckout(method: string, route: string, init?: RequestInit) {
+  if (init?.body) sent[`${method} ${route}`] = JSON.parse(String(init.body));
+  const reply = method === "POST" ? checkoutReply : orderReply;
+  if (!reply || "code" in reply) refuse(reply);
+  return reply;
+}
+
+function answerUpdate() {
+  if (updateReply === "hang") return new Promise(() => {});
+  if (!updateReply || "code" in updateReply) refuse(updateReply);
+  library = updateReply.library;
+  return updateReply;
+}
+
+function answerInstalls(method: string) {
+  if (method === "GET" && libraryRead === "hang") return new Promise(() => {});
+  if (method === "GET" && libraryRead === "fail")
+    throw new ApiError(500, "down", { statusCode: 500, error: { code: "INTERNAL", message: "down" } });
+  if (method === "GET") return library;
+  if (!installReply || "code" in installReply) refuse(installReply);
+  library = installReply.library;
+  return installReply;
+}
+
+function answerCatalog(route: string): unknown {
+  if (engine.failure) {
     const { status, code } = engine.failure;
     throw new ApiError(status, "The store failed", {
       statusCode: status,
       error: { code, message: "The store failed" },
     });
   }
-  if (route === "/api/tenants/store/kinds") return engine.kinds as T;
+  if (route === "/api/tenants/store/kinds") return engine.kinds;
   if (route === "/api/tenants/store/products") {
     return {
       items: engine.products,
       total: engine.products.length,
       ...(engine.storeName && { store: { name: engine.storeName } }),
-    } satisfies StoreProductPage as T;
+    } satisfies StoreProductPage;
   }
+  return undefined;
+}
+
+const stubApi = realClient.withVerbs(async <T,>(path: string, init?: RequestInit) => {
+  const method = init?.method ?? "GET";
+  requested.push(method === "GET" ? path : `${method} ${path}`);
+  const route = path.split("?")[0];
+  if (route.startsWith("/api/tenants/store/link")) return answerLink(method, route, init) as T;
+  if (route.startsWith("/api/tenants/store/checkout")) return answerCheckout(method, route, init) as T;
+  if (/^\/api\/tenants\/store\/installs\/[^/]+\/update$/.test(route)) return answerUpdate() as T;
+  if (route === "/api/tenants/store/installs") return answerInstalls(method) as T;
+  if (route === "/api/tenants/store/status") return engine.status as T;
+  const catalog = answerCatalog(route);
+  if (catalog !== undefined) return catalog as T;
   throw new Error(`Unexpected request ${path}`);
 });
 
@@ -1148,9 +1166,13 @@ test("every install failure has a sentence, in English and Italian", async () =>
     expect(en.Store.install.failures[copy]).toBeString();
     expect(it.Store.install.failures[copy]).toBeString();
   }
-  expect(Object.keys(it.Store.install).sort()).toEqual(Object.keys(en.Store.install).sort());
-  expect(Object.keys(it.Store.install.failures).sort()).toEqual(Object.keys(en.Store.install.failures).sort());
-  expect(Object.keys(it.Store.link).sort()).toEqual(Object.keys(en.Store.link).sort());
+  expect(Object.keys(it.Store.install).sort(compareStrings)).toEqual(
+    Object.keys(en.Store.install).sort(compareStrings),
+  );
+  expect(Object.keys(it.Store.install.failures).sort(compareStrings)).toEqual(
+    Object.keys(en.Store.install.failures).sort(compareStrings),
+  );
+  expect(Object.keys(it.Store.link).sort(compareStrings)).toEqual(Object.keys(en.Store.link).sort(compareStrings));
 });
 
 test("back from a paid purchase, an administrator's return installs it once and says so", async () => {

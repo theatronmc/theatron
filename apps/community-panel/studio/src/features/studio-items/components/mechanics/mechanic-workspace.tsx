@@ -243,14 +243,15 @@ export function ItemMechanicWorkspace({
               )}
               {issues.length > 0 && (
                 <ul role="alert" className="space-y-1 text-sm text-destructive-text">
-                  {issues.map((issue) => (
-                    <li key={`${issue.path}:${issue.code}`}>
-                      {t.has(`fieldNames.${issue.path.split(".").at(-1) ?? ""}` as never)
-                        ? `${t(`fieldNames.${issue.path.split(".").at(-1) ?? ""}` as never)}: `
-                        : ""}
-                      {issue.message}
-                    </li>
-                  ))}
+                  {issues.map((issue) => {
+                    const field = issue.path.split(".").at(-1) ?? "";
+                    return (
+                      <li key={`${issue.path}:${issue.code}`}>
+                        {t.has(`fieldNames.${field}` as never) ? t(`fieldNames.${field}` as never) + ": " : ""}
+                        {issue.message}
+                      </li>
+                    );
+                  })}
                 </ul>
               )}
               <div className="flex items-start gap-2.5 rounded-[28px] bg-overlay px-4 py-3 text-xs leading-relaxed text-muted-foreground">

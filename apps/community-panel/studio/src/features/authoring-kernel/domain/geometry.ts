@@ -151,8 +151,8 @@ function segmentsIntersect(a: PolygonVertex, b: PolygonVertex, c: PolygonVertex,
   return Math.sign(abC) !== Math.sign(abD) && Math.sign(cdA) !== Math.sign(cdB);
 }
 
-function orientation(a: PolygonVertex, b: PolygonVertex, c: PolygonVertex): number {
-  return (b.x - a.x) * (c.z - a.z) - (b.z - a.z) * (c.x - a.x);
+function orientation(from: PolygonVertex, to: PolygonVertex, point: PolygonVertex): number {
+  return (to.x - from.x) * (point.z - from.z) - (to.z - from.z) * (point.x - from.x);
 }
 
 function onSegment(a: PolygonVertex, b: PolygonVertex, point: PolygonVertex): boolean {

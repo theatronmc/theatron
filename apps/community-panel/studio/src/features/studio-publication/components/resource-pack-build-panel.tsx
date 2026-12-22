@@ -121,7 +121,7 @@ function ResourcePackBuildSection({
               </p>
               {/* A pack over the plan's limit fails the same way every time: it needs a smaller pack or a plan. */}
               {build.attemptCount < build.maxAttempts && build.failureCode !== "resource-pack.plan-size" && (
-                <Button variant="secondary" size="sm" disabled={isRetrying} onClick={() => void onRetry(build.id)}>
+                <Button variant="secondary" size="sm" disabled={isRetrying} onClick={() => onRetry(build.id)}>
                   <RefreshCw className={cn("size-4", isRetrying && "animate-spin")} />
                   {t("retry")}
                 </Button>

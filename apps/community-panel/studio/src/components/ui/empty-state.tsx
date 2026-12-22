@@ -32,9 +32,6 @@ import { cn } from "@/components/ui/utils";
  * The icon lives in a tinted 44 tile (`control-md`). Pass the glyph that says what is missing:
  * a search glyph belongs only to a list that came back empty BECAUSE of a search, never to "no
  * rows yet".
- *
- * `variant="create" | "muted"` is the older spelling of `tone` and keeps working: `muted` is
- * `neutral`. `tone` wins when both are given.
  */
 export type EmptyStateTone = "neutral" | "create" | "error";
 export type EmptyStateSize = "inline" | "page";
@@ -49,7 +46,6 @@ export function EmptyState({
   retryLabel,
   tone,
   size = "page",
-  variant,
   className,
   "data-testid": testId,
 }: {
@@ -66,13 +62,11 @@ export function EmptyState({
   retryLabel?: string;
   tone?: EmptyStateTone;
   size?: EmptyStateSize;
-  /** @deprecated Use `tone`. `muted` is `neutral`. */
-  variant?: "create" | "muted";
   className?: string;
   "data-testid"?: string;
 }) {
   const t = useTranslations("UiEmptyState");
-  const resolved: EmptyStateTone = tone ?? (variant === "create" ? "create" : "neutral");
+  const resolved: EmptyStateTone = tone ?? "neutral";
   const inline = size === "inline";
 
   const content = (

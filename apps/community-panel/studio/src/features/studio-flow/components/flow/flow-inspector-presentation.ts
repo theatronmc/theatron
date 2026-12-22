@@ -78,93 +78,165 @@ export function hasFlowInspector(nodeType: string): boolean {
   return ACTION_EDITORS.has(nodeType) || STRUCTURAL_EDITORS.has(nodeType);
 }
 
-export function flowNodeSummary(node: Pick<FlowPageNode, "nodeType" | "config">, t: FlowNodesT): string {
+type SummaryNode = Pick<FlowPageNode, "nodeType" | "config">;
+type SummaryConfig = SummaryNode["config"];
+
+const PROJECTILE_LABELS: Record<string, string> = {
+  arrow: "Arrow",
+  egg: "Egg",
+  ender_pearl: "Ender pearl",
+  snowball: "Snowball",
+};
+
+const EFFECT_LEVELS = ["I", "II", "III", "IV", "V"];
+
+function amountLabel(config: SummaryConfig, t: FlowNodesT): string {
+  return isFlowValueRef(config.amount) ? t("summary.dynamicValue") : String(config.amount ?? "?");
+}
+
+function itemLabel(config: SummaryConfig, t: FlowNodesT): string {
+  if (typeof config.itemKey === "string" && config.itemKey.startsWith("minecraft:")) {
+    return minecraftItemName(config.itemKey.slice(10));
+  }
+  return isFlowValueRef(config.itemKey) ? t("summary.itemFromEvent") : t("summary.serverItem");
+}
+
+function effectSummary(config: SummaryConfig, t: FlowNodesT): string {
+  const level =
+    typeof config.amplifier === "number" ? (EFFECT_LEVELS[config.amplifier] ?? "?") : t("summary.dynamicLevel");
+  return `${effectLabelIt(String(config.effectKey ?? ""), t)} · ${level}`;
+}
+
+function directionSummary(config: SummaryConfig, t: FlowNodesT): string {
+  const preset = flowDirectionPreset(config);
+  return preset ? t(`directions.${preset.value}`) : t("customDirection");
+}
+
+function teleportSummary(config: SummaryConfig, t: FlowNodesT): string {
+  const destination = config.destination as Record<string, unknown> | undefined;
+  if (destination?.kind === "event-player") return t("summary.eventLocation");
+  return destination?.pointKey || destination?.spawnKey
+    ? t("summary.destinationSelected")
+    : t("summary.setUpDestination");
+}
+
+function textSummary(config: SummaryConfig, t: FlowNodesT): string {
+  return String(config.title || config.message || t("summary.setUpText")).replace(
+    /\{[^{}]+\}/g,
+    t("summary.valuePlaceholder"),
+  );
+}
+
+function commandSummary(config: SummaryConfig, t: FlowNodesT): string {
+  if (!config.command) return t("summary.setUpCommand");
+  return t(config.executeAs === "player" ? "summary.commandAsPlayer" : "summary.commandAsServer");
+}
+
+function gestureSummary(config: SummaryConfig, t: FlowNodesT): string {
+  const clip = gestureCatalogEntry(config.clipId);
+  if (!clip) return t("summary.setUpGesture");
+  return t("summary.gestureLine", {
+    clip: clip.label,
+    audience: t(config.audience === "nearby" ? "summary.gestureNearby" : "summary.gestureOnlyPlayer"),
+    playback:
+      config.mode === "loop"
+        ? t("summary.gestureLooping", { seconds: String(config.durationSeconds ?? "?") })
+        : t("summary.gestureOnce"),
+  });
+}
+
+function actionNodeSummary(node: SummaryNode, t: FlowNodesT): string | undefined {
   const config = node.config;
-  const amount = isFlowValueRef(config.amount) ? t("summary.dynamicValue") : String(config.amount ?? "?");
-  const item =
-    typeof config.itemKey === "string" && config.itemKey.startsWith("minecraft:")
-      ? minecraftItemName(config.itemKey.slice(10))
-      : isFlowValueRef(config.itemKey)
-        ? t("summary.itemFromEvent")
-        : t("summary.serverItem");
-  if (["action.player-give-item", "action.player-take-item", "action.quest-reward-item"].includes(node.nodeType))
-    return config.itemKey ? t("summary.itemQuantity", { amount, item }) : t("summary.setUpItem");
-  if (["action.player-give-experience", "action.quest-reward-experience"].includes(node.nodeType))
-    return config.mode === "levels" ? t("summary.levels", { amount }) : t("summary.xpPoints", { amount });
-  if (node.nodeType === "action.damage" || node.nodeType === "action.heal")
-    return typeof config.amount === "number"
-      ? t("summary.hearts", { hearts: String(config.amount / 2) })
-      : t("summary.amountFromVariable");
-  if (node.nodeType === "action.player-effect")
-    return `${effectLabelIt(String(config.effectKey ?? ""), t)} · ${typeof config.amplifier === "number" ? (["I", "II", "III", "IV", "V"][config.amplifier] ?? "?") : t("summary.dynamicLevel")}`;
-  if (node.nodeType === "action.player-sound") return soundLabelIt(String(config.soundKey ?? ""));
-  if (node.nodeType === "action.visual-lightning" || node.nodeType === "action.particle")
-    return t("summary.atEventLocation");
-  if (node.nodeType === "action.knockback" || node.nodeType === "action.velocity") {
-    const preset = flowDirectionPreset(config);
-    return preset ? t(`directions.${preset.value}`) : t("customDirection");
+  switch (node.nodeType) {
+    case "action.player-give-item":
+    case "action.player-take-item":
+    case "action.quest-reward-item":
+      return config.itemKey
+        ? t("summary.itemQuantity", { amount: amountLabel(config, t), item: itemLabel(config, t) })
+        : t("summary.setUpItem");
+    case "action.player-give-experience":
+    case "action.quest-reward-experience":
+      return config.mode === "levels"
+        ? t("summary.levels", { amount: amountLabel(config, t) })
+        : t("summary.xpPoints", { amount: amountLabel(config, t) });
+    case "action.damage":
+    case "action.heal":
+      return typeof config.amount === "number"
+        ? t("summary.hearts", { hearts: String(config.amount / 2) })
+        : t("summary.amountFromVariable");
+    case "action.player-effect":
+      return effectSummary(config, t);
+    case "action.player-sound":
+      return soundLabelIt(String(config.soundKey ?? ""));
+    case "action.visual-lightning":
+    case "action.particle":
+      return t("summary.atEventLocation");
+    case "action.knockback":
+    case "action.velocity":
+      return directionSummary(config, t);
+    case "action.player-teleport":
+      return teleportSummary(config, t);
+    case "action.projectile":
+      return PROJECTILE_LABELS[String(config.projectile).replace(/^minecraft:/, "")] ?? t("summary.setUpProjectile");
+    case "action.message":
+    case "action.player-actionbar":
+    case "action.player-title":
+      return textSummary(config, t);
+    case "action.command":
+      return commandSummary(config, t);
+    case "action.variable-set":
+      return config.variableKey ? t("summary.changesState") : t("summary.setUpState");
+    case "action.npc-gesture":
+      return gestureSummary(config, t);
+    default:
+      return undefined;
   }
-  if (node.nodeType === "action.player-teleport") {
-    const destination = config.destination as Record<string, unknown> | undefined;
-    return destination?.kind === "event-player"
-      ? t("summary.eventLocation")
-      : destination?.pointKey || destination?.spawnKey
-        ? t("summary.destinationSelected")
-        : t("summary.setUpDestination");
+}
+
+function structuralNodeSummary(node: SummaryNode, t: FlowNodesT): string | undefined {
+  const config = node.config;
+  switch (node.nodeType) {
+    case "quest":
+      return String(config.title || t("summary.setUpQuestTitle"));
+    case "condition.all":
+      return t("summary.conditionAll");
+    case "condition.any":
+      return t("summary.conditionAny");
+    case "condition.not":
+      return t("summary.conditionNot");
+    case "condition.gate":
+      return t("summary.conditionGate");
+    case "condition.comparison":
+      return config.condition ? t("summary.conditionSet") : t("summary.setUpState");
+    default:
+      return node.nodeType.startsWith("objective.")
+        ? String(config.display || config.name || t("summary.setUpObjective"))
+        : undefined;
   }
-  if (node.nodeType === "action.projectile")
-    return (
-      ({ arrow: "Arrow", egg: "Egg", ender_pearl: "Ender pearl", snowball: "Snowball" } as Record<string, string>)[
-        String(config.projectile).replace(/^minecraft:/, "")
-      ] ?? t("summary.setUpProjectile")
-    );
-  if (["action.message", "action.player-actionbar", "action.player-title"].includes(node.nodeType))
-    return String(config.title || config.message || t("summary.setUpText")).replace(
-      /\{[^{}]+\}/g,
-      t("summary.valuePlaceholder"),
-    );
-  if (node.nodeType === "action.command")
-    return config.command
-      ? t(config.executeAs === "player" ? "summary.commandAsPlayer" : "summary.commandAsServer")
-      : t("summary.setUpCommand");
-  if (node.nodeType === "action.variable-set")
-    return config.variableKey ? t("summary.changesState") : t("summary.setUpState");
-  if (node.nodeType === "action.npc-gesture") {
-    const clip = gestureCatalogEntry(config.clipId);
-    if (!clip) return t("summary.setUpGesture");
-    return t("summary.gestureLine", {
-      clip: clip.label,
-      audience: t(config.audience === "nearby" ? "summary.gestureNearby" : "summary.gestureOnlyPlayer"),
-      playback:
-        config.mode === "loop"
-          ? t("summary.gestureLooping", { seconds: String(config.durationSeconds ?? "?") })
-          : t("summary.gestureOnce"),
-    });
-  }
-  if (node.nodeType === "quest") return String(config.title || t("summary.setUpQuestTitle"));
-  if (node.nodeType.startsWith("objective."))
-    return String(config.display || config.name || t("summary.setUpObjective"));
-  if (node.nodeType === "condition.all") return t("summary.conditionAll");
-  if (node.nodeType === "condition.any") return t("summary.conditionAny");
-  if (node.nodeType === "condition.not") return t("summary.conditionNot");
-  if (node.nodeType === "condition.gate") return t("summary.conditionGate");
-  if (node.nodeType === "condition.comparison")
-    return config.condition ? t("summary.conditionSet") : t("summary.setUpState");
+}
+
+function eventNodeSummary(node: SummaryNode, t: FlowNodesT): string | undefined {
   const event = globalGameplayEventDescriptor(node.nodeType);
-  if (event) {
-    if (config.blockKey)
-      return t("summary.block", { name: minecraftBlockName(String(config.blockKey).replace(/^minecraft:/, "")) });
-    if (config.itemKey) return t("summary.item", { item });
-    const filters = event.filters.filter(
-      (filter) => config[filter.configKey] !== null && config[filter.configKey] !== undefined,
-    ).length;
-    return event.filters.length
-      ? filters
-        ? t("summary.activeFilters", { count: filters })
-        : t("summary.noFilters")
-      : t("summary.connectAction");
+  if (!event) return undefined;
+  const config = node.config;
+  if (config.blockKey) {
+    return t("summary.block", { name: minecraftBlockName(String(config.blockKey).replace(/^minecraft:/, "")) });
   }
-  return t("summary.openToSetUp");
+  if (config.itemKey) return t("summary.item", { item: itemLabel(config, t) });
+  if (!event.filters.length) return t("summary.connectAction");
+  const filters = event.filters.filter(
+    (filter) => config[filter.configKey] !== null && config[filter.configKey] !== undefined,
+  ).length;
+  return filters ? t("summary.activeFilters", { count: filters }) : t("summary.noFilters");
+}
+
+export function flowNodeSummary(node: SummaryNode, t: FlowNodesT): string {
+  return (
+    actionNodeSummary(node, t) ??
+    structuralNodeSummary(node, t) ??
+    eventNodeSummary(node, t) ??
+    t("summary.openToSetUp")
+  );
 }
 
 /** Offer context values shared by every upstream event. */

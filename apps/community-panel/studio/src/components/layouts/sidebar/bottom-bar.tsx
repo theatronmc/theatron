@@ -38,7 +38,7 @@ export function BottomBar({ menuKey, slots = {} }: { menuKey: string | null; slo
   const { user } = useAuth();
   const t = useTranslations("DashboardSidebar");
   const itemLabel = useRailItemLabel();
-  const serverId = pathname.match(SERVER_PATH)?.[1];
+  const serverId = SERVER_PATH.exec(pathname)?.[1];
   const publication = useServerPublicationState(serverId);
   const statusCopy = useRailStatusCopy();
 

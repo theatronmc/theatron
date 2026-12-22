@@ -14,6 +14,20 @@ function createPreviewRenderer() {
   return new THREE.WebGLRenderer({ alpha: true, antialias: true });
 }
 
+function loadTexture(url: string) {
+  return new Promise<THREE.Texture>((resolve, reject) => {
+    new THREE.TextureLoader().load(
+      url,
+      (loaded) => {
+        loaded.colorSpace = THREE.SRGBColorSpace;
+        resolve(loaded);
+      },
+      undefined,
+      reject,
+    );
+  });
+}
+
 /**
  * The orthographic frustum that shows `halfHeight` above and below the centre at `zoom`, widened to the canvas' aspect; a
  * canvas narrower than tall zooms out so the model still fits its width.
@@ -133,21 +147,9 @@ export function ItemPreview({
     resize.observe(canvas);
     const load = () =>
       Promise.all(
-        Object.entries(resolvedUrls).map(
-          ([slot, url]) =>
-            new Promise<void>((resolve, reject) =>
-              new THREE.TextureLoader().load(
-                url,
-                (loaded) => {
-                  textures[slot] = loaded;
-                  loaded.colorSpace = THREE.SRGBColorSpace;
-                  resolve();
-                },
-                undefined,
-                reject,
-              ),
-            ),
-        ),
+        Object.entries(resolvedUrls).map(async ([slot, url]) => {
+          textures[slot] = await loadTexture(url);
+        }),
       )
         .then(() => {
           if (disposed) {

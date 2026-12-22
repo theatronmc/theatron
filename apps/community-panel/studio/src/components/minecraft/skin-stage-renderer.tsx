@@ -37,7 +37,7 @@ import type { SkinAnimation, SkinDisplay } from "./skin-display";
  */
 
 /** Mojang names are 1–16 of `[A-Za-z0-9_]`. Anything else is not a name, so Steve stands in. */
-const MOJANG_NAME = /^[A-Za-z0-9_]{1,16}$/;
+const MOJANG_NAME = /^\w{1,16}$/;
 
 function skinUrl(name: string): string {
   const user = MOJANG_NAME.test(name.trim()) ? name.trim() : "MHF_Steve";

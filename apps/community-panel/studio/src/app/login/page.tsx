@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type SyntheticEvent } from "react";
 import { useTranslations } from "next-intl";
 import { SourceLink } from "@/components/brand/source-link";
 import { useAuth } from "@/lib/auth";
@@ -43,7 +43,7 @@ export default function Login() {
   }
   if (status !== "anonymous") return null;
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
     const fields = new FormData(event.currentTarget);
     setState("pending");

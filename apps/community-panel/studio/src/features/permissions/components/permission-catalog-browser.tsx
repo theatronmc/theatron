@@ -244,12 +244,13 @@ export function PermissionCatalogBrowser({
                   <CommandGroup>
                     {visibleItems.map((item) => {
                       const presentation = presentationForCatalogItem(item, presentationsByNode);
+                      const description = item.description ? ` · ${item.description}` : "";
                       return (
                         <CommandItem
                           key={item.node}
                           value={item.node}
                           aria-label={permissionAccessibleName(item.node, presentation)}
-                          title={`${item.provenance}${item.description ? ` · ${item.description}` : ""}`}
+                          title={`${item.provenance}${description}`}
                           onSelect={() => select(item, presentation)}
                           className="hover:bg-surface-raised flex cursor-pointer gap-3 rounded-[14px] px-3 py-2.5"
                         >

@@ -3,6 +3,7 @@
 import { extensionStandardSchema, type ExtensionEntry } from "@apeyron-engineering/shared-types/extensions";
 import { useResourceNameBatches } from "@/features/studio-flow/api/resource-catalog";
 import { settingObject } from "./setting-values";
+import { compareStrings } from "@/lib/compare-strings";
 
 const RESOURCE_KEY = new RegExp(extensionStandardSchema.$defs.resourceKey.pattern, "u");
 
@@ -47,7 +48,9 @@ function references(entry: Pick<ExtensionEntry, "configuration">, value: unknown
     }
   }
   visit(entry.configuration.root, value, 0);
-  return [...kinds].sort(([a], [b]) => a.localeCompare(b)).map(([kind, keys]) => ({ kind, keys: [...keys].sort() }));
+  return [...kinds]
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([kind, keys]) => ({ kind, keys: [...keys].sort(compareStrings) }));
 }
 
 export function useResourceNames(serverId: string, entry: Pick<ExtensionEntry, "configuration">, value: unknown) {

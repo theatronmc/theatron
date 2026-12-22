@@ -1,69 +1,108 @@
 import { type ItemMechanicPreset } from "@apeyron-engineering/shared-types";
 import { type MechanicsT, type NumberFormat } from "@/features/studio-items/components/mechanics/mechanic-types";
 
-export function presetBadges(preset: ItemMechanicPreset, t: MechanicsT, number: NumberFormat) {
-  const values =
-    preset.type === "cone"
-      ? [
-          t("badges.blocks", { n: number(preset.range) }),
-          t("badges.degrees", { n: number(preset.angle) }),
-          t("badges.hearts", { n: number(preset.damageHearts) }),
-        ]
-      : preset.type === "lightning"
-        ? [
-            t("badges.strikes", { n: number(preset.strikes) }),
-            preset.mode === "visual" ? t("badges.visualOnly") : t("badges.withDamage"),
-          ]
-        : preset.type === "hit-effect"
-          ? [
-              t(`hitEffects.${preset.effect}`),
-              t("badges.seconds", { n: number(preset.durationSeconds) }),
-              t("badges.level", { n: preset.amplifier + 1 }),
-            ]
-          : preset.type === "hit-knockback"
-            ? [t("badges.strength", { n: number(preset.strength) })]
-            : preset.type === "explosive-projectile"
-              ? [
-                  t(`projectiles.${preset.kind}`),
-                  preset.explosive ? t("badges.power", { n: number(preset.power) }) : t("badges.plain"),
-                  ...(preset.explosive
-                    ? [preset.terrain === "none" ? t("badges.terrainUntouched") : t("badges.terrainProtected")]
-                    : []),
-                ]
-              : preset.type === "charged-thrust"
-                ? [
-                    t("badges.charge", { n: number(preset.chargeSeconds) }),
-                    t("badges.blocks", { n: number(preset.range) }),
-                    t("badges.upToHearts", { n: number(preset.damageHearts) }),
-                  ]
-                : preset.type === "lifeleech"
-                  ? [t("badges.hearts", { n: number(preset.hearts) })]
-                  : preset.type === "bleeding"
-                    ? [
-                        t("badges.percent", { n: number(preset.chancePercent) }),
-                        t("badges.bleedEvery", {
-                          damage: number(preset.damageHearts),
-                          interval: number(preset.intervalSeconds),
-                        }),
-                        t("badges.seconds", { n: number(preset.durationSeconds) }),
-                      ]
-                    : preset.type === "combo"
-                      ? [
-                          t("badges.hits", { n: number(preset.hits) }),
-                          t("badges.within", { n: number(preset.windowSeconds) }),
-                          t("badges.finalKnockback"),
-                        ]
-                      : preset.type === "area-mining"
-                        ? [
-                            t("badges.radiusDepth", { radius: number(preset.radius), depth: number(preset.depth) }),
-                            t(`families.${preset.family}`),
-                          ]
-                        : [
-                            t("badges.crops", { count: preset.crops.length }),
-                            preset.replant === "inventory" ? t("badges.replants") : t("badges.harvestOnly"),
-                          ];
+type PresetOf<K extends ItemMechanicPreset["type"]> = Extract<ItemMechanicPreset, { type: K }>;
+
+function coneBadges(preset: PresetOf<"cone">, t: MechanicsT, number: NumberFormat) {
   return [
-    ...values,
+    t("badges.blocks", { n: number(preset.range) }),
+    t("badges.degrees", { n: number(preset.angle) }),
+    t("badges.hearts", { n: number(preset.damageHearts) }),
+  ];
+}
+
+function lightningBadges(preset: PresetOf<"lightning">, t: MechanicsT, number: NumberFormat) {
+  return [
+    t("badges.strikes", { n: number(preset.strikes) }),
+    preset.mode === "visual" ? t("badges.visualOnly") : t("badges.withDamage"),
+  ];
+}
+
+function hitEffectBadges(preset: PresetOf<"hit-effect">, t: MechanicsT, number: NumberFormat) {
+  return [
+    t(`hitEffects.${preset.effect}`),
+    t("badges.seconds", { n: number(preset.durationSeconds) }),
+    t("badges.level", { n: preset.amplifier + 1 }),
+  ];
+}
+
+function explosiveProjectileBadges(preset: PresetOf<"explosive-projectile">, t: MechanicsT, number: NumberFormat) {
+  const terrain = preset.terrain === "none" ? t("badges.terrainUntouched") : t("badges.terrainProtected");
+  return [
+    t(`projectiles.${preset.kind}`),
+    preset.explosive ? t("badges.power", { n: number(preset.power) }) : t("badges.plain"),
+    ...(preset.explosive ? [terrain] : []),
+  ];
+}
+
+function chargedThrustBadges(preset: PresetOf<"charged-thrust">, t: MechanicsT, number: NumberFormat) {
+  return [
+    t("badges.charge", { n: number(preset.chargeSeconds) }),
+    t("badges.blocks", { n: number(preset.range) }),
+    t("badges.upToHearts", { n: number(preset.damageHearts) }),
+  ];
+}
+
+function bleedingBadges(preset: PresetOf<"bleeding">, t: MechanicsT, number: NumberFormat) {
+  return [
+    t("badges.percent", { n: number(preset.chancePercent) }),
+    t("badges.bleedEvery", { damage: number(preset.damageHearts), interval: number(preset.intervalSeconds) }),
+    t("badges.seconds", { n: number(preset.durationSeconds) }),
+  ];
+}
+
+function comboBadges(preset: PresetOf<"combo">, t: MechanicsT, number: NumberFormat) {
+  return [
+    t("badges.hits", { n: number(preset.hits) }),
+    t("badges.within", { n: number(preset.windowSeconds) }),
+    t("badges.finalKnockback"),
+  ];
+}
+
+function areaMiningBadges(preset: PresetOf<"area-mining">, t: MechanicsT, number: NumberFormat) {
+  return [
+    t("badges.radiusDepth", { radius: number(preset.radius), depth: number(preset.depth) }),
+    t(`families.${preset.family}`),
+  ];
+}
+
+function harvestReplantBadges(preset: PresetOf<"harvest-replant">, t: MechanicsT) {
+  return [
+    t("badges.crops", { count: preset.crops.length }),
+    preset.replant === "inventory" ? t("badges.replants") : t("badges.harvestOnly"),
+  ];
+}
+
+function typeBadges(preset: ItemMechanicPreset, t: MechanicsT, number: NumberFormat): string[] {
+  switch (preset.type) {
+    case "cone":
+      return coneBadges(preset, t, number);
+    case "lightning":
+      return lightningBadges(preset, t, number);
+    case "hit-effect":
+      return hitEffectBadges(preset, t, number);
+    case "hit-knockback":
+      return [t("badges.strength", { n: number(preset.strength) })];
+    case "explosive-projectile":
+      return explosiveProjectileBadges(preset, t, number);
+    case "charged-thrust":
+      return chargedThrustBadges(preset, t, number);
+    case "lifeleech":
+      return [t("badges.hearts", { n: number(preset.hearts) })];
+    case "bleeding":
+      return bleedingBadges(preset, t, number);
+    case "combo":
+      return comboBadges(preset, t, number);
+    case "area-mining":
+      return areaMiningBadges(preset, t, number);
+    case "harvest-replant":
+      return harvestReplantBadges(preset, t);
+  }
+}
+
+export function presetBadges(preset: ItemMechanicPreset, t: MechanicsT, number: NumberFormat) {
+  return [
+    ...typeBadges(preset, t, number),
     preset.cooldownSeconds ? t("badges.cooldown", { n: number(preset.cooldownSeconds) }) : t("badges.noCooldown"),
   ];
 }

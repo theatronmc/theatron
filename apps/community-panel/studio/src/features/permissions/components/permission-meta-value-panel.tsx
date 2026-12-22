@@ -32,7 +32,7 @@ export interface PermissionMetaValueFormValue {
   text: string;
   priority: string;
   paint: PermissionStyledText["paint"];
-  decorations?: PermissionStyledText["decorations"];
+  decorations?: NonNullable<PermissionStyledText["decorations"]>;
 }
 
 type MetaKind = "prefix" | "suffix";
