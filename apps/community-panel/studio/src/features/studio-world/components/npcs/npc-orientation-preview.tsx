@@ -31,11 +31,7 @@ function clampPitch(value: number): number {
   return Math.max(NPC_ORIENTATION_PITCH_MIN, Math.min(NPC_ORIENTATION_PITCH_MAX, value));
 }
 
-export function orientationFromDrag(
-  start: NpcOrientation,
-  deltaX: number,
-  deltaY: number,
-): NpcOrientation {
+export function orientationFromDrag(start: NpcOrientation, deltaX: number, deltaY: number): NpcOrientation {
   return {
     yaw: wrapYaw(start.yaw + deltaX * DRAG_DEGREES_PER_PIXEL),
     pitch: clampPitch(start.pitch - deltaY * DRAG_DEGREES_PER_PIXEL),
@@ -57,8 +53,7 @@ export function NpcOrientationPreview({
   const source = npcHeadSource(npc);
   const preset = usePresetSkin(source?.type === "preset" ? source.key : null);
   const skin = source?.type === "mojang-account" ? source.username : "";
-  const skinUrlOverride =
-    source?.type === "preset" ? preset.data?.sourceUrl : undefined;
+  const skinUrlOverride = source?.type === "preset" ? preset.data?.sourceUrl : undefined;
   const [stageStatus, setStageStatus] = useState<StageStatus>("loading");
   const dragRef = useRef({
     active: false,
@@ -174,17 +169,12 @@ export function NpcOrientationPreview({
           </span>
         </div>
       </div>
-      {stageStatus === "fallback" ? (
-        <p className="text-muted-foreground text-[10px]">
-          {t("stevePreview")}
-        </p>
-      ) : null}
+      {stageStatus === "fallback" ? <p className="text-muted-foreground text-[10px]">{t("stevePreview")}</p> : null}
       {hasAuthoredOrientation && advancedOrientation.length > 0 ? (
         <p className="border-destructive/30 bg-destructive/10 text-destructive-text rounded-xs border px-2.5 py-2 text-[10px] leading-relaxed">
           {t("advancedPresent", { keys: advancedOrientation.join(", ") })}
         </p>
       ) : null}
-
     </div>
   );
 }

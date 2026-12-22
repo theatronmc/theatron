@@ -1,6 +1,11 @@
 import { createHash, randomBytes } from "node:crypto";
 import { ConflictException, Inject, Injectable, Logger, Optional } from "@nestjs/common";
-import type { StoreLinkCompletion, StoreLinkEnding, StoreLinkView, StoreUnlinkResult } from "@apeyron-engineering/store-contract";
+import type {
+  StoreLinkCompletion,
+  StoreLinkEnding,
+  StoreLinkView,
+  StoreUnlinkResult,
+} from "@apeyron-engineering/store-contract";
 import { StoreClient, StoreLinkRefusal } from "../../STORE_MODULE/ports/store-client.ts";
 import { TenantRepository } from "../../TENANCY_MODULE/database/repositories/tenant.repository.ts";
 import { LinkSecrets, linkBinding } from "./link-secrets.ts";
@@ -28,7 +33,11 @@ function view(row: StoreLinkRow | null, ended?: StoreLinkEnding): StoreLinkView 
   if (!row) return ended ? { state: "unlinked", ended } : { state: "unlinked" };
   return row.state === "pending"
     ? { state: "pending", approveUrl: row.approveUrl, expiresAt: row.expiresAt.toISOString() }
-    : { state: "linked", workspace: { id: row.workspaceId, name: row.workspaceName }, linkedAt: row.linkedAt.toISOString() };
+    : {
+        state: "linked",
+        workspace: { id: row.workspaceId, name: row.workspaceName },
+        linkedAt: row.linkedAt.toISOString(),
+      };
 }
 
 /**
@@ -105,7 +114,10 @@ export class StoreLinkService {
     const store = this.requireStore();
     const ended = await this.links.whilePending(tenantId, async (row, tx): Promise<StoreLinkEnding | null> => {
       if (row.linkId !== linkId) {
-        throw new ConflictException({ code: "STORE_LINK_UNKNOWN", message: "This is not the link this workspace started." });
+        throw new ConflictException({
+          code: "STORE_LINK_UNKNOWN",
+          message: "This is not the link this workspace started.",
+        });
       }
       const verifier = await this.secrets.open(row.secret, linkBinding(tenantId, row.linkId, "pending"));
       if (!verifier) {
@@ -171,7 +183,8 @@ export class StoreLinkService {
         revokedAtStore = true;
       } catch (error) {
         // Already revoked there (by the owner, say): the store no longer accepts it either way.
-        if (error instanceof StoreLinkRefusal && ["CREDENTIAL_INVALID", "LINK_REVOKED"].includes(error.code)) revokedAtStore = true;
+        if (error instanceof StoreLinkRefusal && ["CREDENTIAL_INVALID", "LINK_REVOKED"].includes(error.code))
+          revokedAtStore = true;
         else this.logger.warn(`The store could not revoke link ${row.linkId}; forgetting it locally`);
       }
     }
@@ -199,7 +212,8 @@ export class StoreLinkService {
   }
 
   private requireStore(): StoreClient {
-    if (!this.store) throw new ConflictException({ code: "STORE_OFF", message: "This engine has no store to link to." });
+    if (!this.store)
+      throw new ConflictException({ code: "STORE_OFF", message: "This engine has no store to link to." });
     return this.store;
   }
 }

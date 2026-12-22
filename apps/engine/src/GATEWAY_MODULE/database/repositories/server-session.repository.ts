@@ -29,32 +29,69 @@ export class ServerSessionRepository extends TenantScopedRepository<ServerSessio
   }
 
   /** A server row lock serializes competing connections on different engine replicas. */
-  async openCurrent(input: { serverId: string; installationId: string; hello: LinkHello; remoteIp: string | null; nodeId: string }) {
+  async openCurrent(input: {
+    serverId: string;
+    installationId: string;
+    hello: LinkHello;
+    remoteIp: string | null;
+    nodeId: string;
+  }) {
     const tenantId = this.tenantCtx.requireTenantId();
-    return this.unscoped().manager.transaction(async manager => {
-      const server = await manager.getRepository(Server).createQueryBuilder("server")
-        .where("server.id = :id AND server.tenantId = :tenantId AND server.active = true", { id: input.serverId, tenantId })
-        .setLock("pessimistic_write").getOne();
+    return this.unscoped().manager.transaction(async (manager) => {
+      const server = await manager
+        .getRepository(Server)
+        .createQueryBuilder("server")
+        .where("server.id = :id AND server.tenantId = :tenantId AND server.active = true", {
+          id: input.serverId,
+          tenantId,
+        })
+        .setLock("pessimistic_write")
+        .getOne();
       if (!server) throw new NotFoundException("Server not found");
-      const installation = await manager.getRepository(ServerInstallation).createQueryBuilder("installation")
-        .where("installation.id = :id AND installation.tenantId = :tenantId AND installation.serverId = :serverId AND installation.status = 'active'",
-          { id: input.installationId, tenantId, serverId: input.serverId }).setLock("pessimistic_read").getOne();
+      const installation = await manager
+        .getRepository(ServerInstallation)
+        .createQueryBuilder("installation")
+        .where(
+          "installation.id = :id AND installation.tenantId = :tenantId AND installation.serverId = :serverId AND installation.status = 'active'",
+          { id: input.installationId, tenantId, serverId: input.serverId },
+        )
+        .setLock("pessimistic_read")
+        .getOne();
       if (!installation) throw new NotFoundException("Runtime installation is no longer active");
-      const [{ at }] = await manager.query("SELECT clock_timestamp() AS at") as { at: Date }[];
+      const [{ at }] = (await manager.query("SELECT clock_timestamp() AS at")) as { at: Date }[];
       const repo = manager.getRepository(ServerSession);
-      await repo.update({ tenantId, serverId: input.serverId, disconnectedAt: IsNull() },
-        { disconnectedAt: at, closeCode: null, closeReason: "superseded by a new link" });
-      const session = await repo.save(repo.create({ tenantId, serverId: input.serverId, installationId: input.installationId,
-        connectedAt: at, lastHeartbeatAt: at, pluginVersion: input.hello.pluginVersion,
-        pluginTarget: input.hello.pluginTarget ?? null, minecraftVersion: input.hello.minecraftVersion,
-        runtimeCapabilities: [...new Set(input.hello.runtimeCapabilities ?? [])].sort(),
-        serverBrand: input.hello.serverBrand, remoteIp: input.remoteIp, nodeId: input.nodeId }));
-      await manager.getRepository(Server).update({ id: input.serverId, tenantId }, {
-        lastSeenAt: at, pluginVersion: input.hello.pluginVersion, pluginTarget: input.hello.pluginTarget ?? null,
-        extensionRuntimeAbi: input.hello.extensionRuntimeAbi ?? null,
-        minecraftVersion: input.hello.minecraftVersion, serverBrand: input.hello.serverBrand,
-        ...(server.firstLinkedAt ? {} : { firstLinkedAt: at }),
-      });
+      await repo.update(
+        { tenantId, serverId: input.serverId, disconnectedAt: IsNull() },
+        { disconnectedAt: at, closeCode: null, closeReason: "superseded by a new link" },
+      );
+      const session = await repo.save(
+        repo.create({
+          tenantId,
+          serverId: input.serverId,
+          installationId: input.installationId,
+          connectedAt: at,
+          lastHeartbeatAt: at,
+          pluginVersion: input.hello.pluginVersion,
+          pluginTarget: input.hello.pluginTarget ?? null,
+          minecraftVersion: input.hello.minecraftVersion,
+          runtimeCapabilities: [...new Set(input.hello.runtimeCapabilities ?? [])].sort(),
+          serverBrand: input.hello.serverBrand,
+          remoteIp: input.remoteIp,
+          nodeId: input.nodeId,
+        }),
+      );
+      await manager.getRepository(Server).update(
+        { id: input.serverId, tenantId },
+        {
+          lastSeenAt: at,
+          pluginVersion: input.hello.pluginVersion,
+          pluginTarget: input.hello.pluginTarget ?? null,
+          extensionRuntimeAbi: input.hello.extensionRuntimeAbi ?? null,
+          minecraftVersion: input.hello.minecraftVersion,
+          serverBrand: input.hello.serverBrand,
+          ...(server.firstLinkedAt ? {} : { firstLinkedAt: at }),
+        },
+      );
       // The online-day record (Sprint 190.3), on every open: insert-if-absent, so reconnecting all
       // day long still leaves one row. Not gated on the stored `last_seen_at` — the CLOSE stamps
       // it too, so a link closed just after midnight would have hidden that day's first open.
@@ -64,21 +101,44 @@ export class ServerSessionRepository extends TenantScopedRepository<ServerSessio
   }
 
   /** Public gateway seam for installation-bound work in a caller-owned transaction. */
-  async lockCurrentRuntime(manager: EntityManager, input: { serverId: string; installationId: string; sessionId: string }) {
+  async lockCurrentRuntime(
+    manager: EntityManager,
+    input: { serverId: string; installationId: string; sessionId: string },
+  ) {
     const tenantId = this.tenantCtx.requireTenantId();
-    const server = await manager.getRepository(Server).createQueryBuilder("server")
-      .where("server.id = :id AND server.tenantId = :tenantId AND server.active = true", { id: input.serverId, tenantId })
-      .setLock("pessimistic_write").getOne();
+    const server = await manager
+      .getRepository(Server)
+      .createQueryBuilder("server")
+      .where("server.id = :id AND server.tenantId = :tenantId AND server.active = true", {
+        id: input.serverId,
+        tenantId,
+      })
+      .setLock("pessimistic_write")
+      .getOne();
     if (!server) throw new NotFoundException("Current runtime session not found");
-    const installation = await manager.getRepository(ServerInstallation).createQueryBuilder("installation")
-      .where("installation.id = :id AND installation.serverId = :serverId AND installation.tenantId = :tenantId AND installation.status = 'active'",
-        { id: input.installationId, serverId: input.serverId, tenantId }).setLock("pessimistic_read").getOne();
+    const installation = await manager
+      .getRepository(ServerInstallation)
+      .createQueryBuilder("installation")
+      .where(
+        "installation.id = :id AND installation.serverId = :serverId AND installation.tenantId = :tenantId AND installation.status = 'active'",
+        { id: input.installationId, serverId: input.serverId, tenantId },
+      )
+      .setLock("pessimistic_read")
+      .getOne();
     if (!installation) throw new NotFoundException("Current runtime session not found");
-    const session = await manager.getRepository(ServerSession).createQueryBuilder("session")
-      .where("session.id = :sessionId AND session.serverId = :serverId AND session.installationId = :installationId AND session.tenantId = :tenantId", { ...input, tenantId })
+    const session = await manager
+      .getRepository(ServerSession)
+      .createQueryBuilder("session")
+      .where(
+        "session.id = :sessionId AND session.serverId = :serverId AND session.installationId = :installationId AND session.tenantId = :tenantId",
+        { ...input, tenantId },
+      )
       .andWhere("session.disconnectedAt IS NULL")
-      .andWhere("session.lastHeartbeatAt > clock_timestamp() - (:deadline * interval '1 millisecond')", { deadline: HEARTBEAT_DEADLINE_MS })
-      .setLock("pessimistic_read").getOne();
+      .andWhere("session.lastHeartbeatAt > clock_timestamp() - (:deadline * interval '1 millisecond')", {
+        deadline: HEARTBEAT_DEADLINE_MS,
+      })
+      .setLock("pessimistic_read")
+      .getOne();
     if (!session) throw new NotFoundException("Current runtime session not found");
     return session;
   }
@@ -86,11 +146,22 @@ export class ServerSessionRepository extends TenantScopedRepository<ServerSessio
   currentForServer(serverId: string) {
     this.tenantCtx.requireTenantId();
     return this.scopedQueryBuilder("session")
-      .innerJoin(ServerInstallation, "installation", "installation.id = session.installationId AND installation.tenantId = session.tenantId AND installation.status = 'active'")
-      .innerJoin(Server, "server", "server.id = session.serverId AND server.tenantId = session.tenantId AND server.active = true")
+      .innerJoin(
+        ServerInstallation,
+        "installation",
+        "installation.id = session.installationId AND installation.tenantId = session.tenantId AND installation.status = 'active'",
+      )
+      .innerJoin(
+        Server,
+        "server",
+        "server.id = session.serverId AND server.tenantId = session.tenantId AND server.active = true",
+      )
       .andWhere("session.serverId = :serverId", { serverId })
       .andWhere("session.disconnectedAt IS NULL")
-      .andWhere("session.lastHeartbeatAt > clock_timestamp() - (:deadline * interval '1 millisecond')", { deadline: HEARTBEAT_DEADLINE_MS }).getOne();
+      .andWhere("session.lastHeartbeatAt > clock_timestamp() - (:deadline * interval '1 millisecond')", {
+        deadline: HEARTBEAT_DEADLINE_MS,
+      })
+      .getOne();
   }
 
   /**
@@ -147,5 +218,4 @@ export class ServerSessionRepository extends TenantScopedRepository<ServerSessio
       take: limit,
     });
   }
-
 }

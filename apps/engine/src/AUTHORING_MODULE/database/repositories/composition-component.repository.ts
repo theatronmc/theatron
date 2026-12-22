@@ -21,18 +21,11 @@ export class CompositionComponentRepository extends TenantScopedRepository<Compo
     super(dataSource.getRepository(CompositionComponent), tenantCtx);
   }
 
-  findById(
-    id: string,
-    withDeleted = false,
-  ): Promise<CompositionComponent | null> {
+  findById(id: string, withDeleted = false): Promise<CompositionComponent | null> {
     return this.findOne({ where: { id }, withDeleted });
   }
 
-  findByComposition(
-    compositionId: string,
-    withDeleted = false,
-    kind?: string,
-  ): Promise<CompositionComponent[]> {
+  findByComposition(compositionId: string, withDeleted = false, kind?: string): Promise<CompositionComponent[]> {
     return this.find({
       where: { compositionId, ...(kind ? { kind } : {}) },
       withDeleted,
@@ -45,11 +38,9 @@ export class CompositionComponentRepository extends TenantScopedRepository<Compo
     manager?: EntityManager,
   ): Promise<CompositionComponent[]> {
     const scoped = manager
-      ? manager
-          .createQueryBuilder(CompositionComponent, "component")
-          .where("component.tenantId = :tenantId", {
-            tenantId: this.tenantCtx.requireTenantId(),
-          })
+      ? manager.createQueryBuilder(CompositionComponent, "component").where("component.tenantId = :tenantId", {
+          tenantId: this.tenantCtx.requireTenantId(),
+        })
       : this.scopedQueryBuilder("component");
     const query = scoped
       .andWhere("component.compositionId = :compositionId", {
@@ -95,33 +86,37 @@ export class CompositionComponentRepository extends TenantScopedRepository<Compo
     return query.getMany();
   }
 
-  async findExtensionResourceChoices(compositionId: string, kind: string, input: { search?: string; after?: string; keys?: readonly string[]; limit: number; type?: string }): Promise<Array<{ key: string; label: string }>> {
+  async findExtensionResourceChoices(
+    compositionId: string,
+    kind: string,
+    input: { search?: string; after?: string; keys?: readonly string[]; limit: number; type?: string },
+  ): Promise<Array<{ key: string; label: string }>> {
     const query = this.scopedQueryBuilder("component")
-      .select("component.key", "key").addSelect("component.label", "label")
-      .andWhere("component.compositionId = :compositionId AND component.kind = :kind AND component.deletedAt IS NULL", { compositionId, kind })
-      .orderBy('component.key COLLATE "C"', "ASC").limit(input.limit);
+      .select("component.key", "key")
+      .addSelect("component.label", "label")
+      .andWhere("component.compositionId = :compositionId AND component.kind = :kind AND component.deletedAt IS NULL", {
+        compositionId,
+        kind,
+      })
+      .orderBy('component.key COLLATE "C"', "ASC")
+      .limit(input.limit);
     if (input.after) query.andWhere('component.key COLLATE "C" > :after', { after: input.after });
     if (input.type) query.andWhere("component.body ->> 'type' = :resourceType", { resourceType: input.type });
     if (input.keys) query.andWhere("component.key IN (:...keys)", { keys: input.keys });
     if (input.search) {
       const escaped = input.search.replace(/[\\%_]/g, "\\$&");
-      query.andWhere("(component.label ILIKE :search ESCAPE '\\' OR component.key ILIKE :search ESCAPE '\\')", { search: `%${escaped}%` });
+      query.andWhere("(component.label ILIKE :search ESCAPE '\\' OR component.key ILIKE :search ESCAPE '\\')", {
+        search: `%${escaped}%`,
+      });
     }
     return query.getRawMany<{ key: string; label: string }>();
   }
 
-  findByCompositionKey(
-    compositionId: string,
-    key: string,
-    withDeleted = false,
-  ): Promise<CompositionComponent | null> {
+  findByCompositionKey(compositionId: string, key: string, withDeleted = false): Promise<CompositionComponent | null> {
     return this.findOne({ where: { compositionId, key }, withDeleted });
   }
 
-  findByCompositionKeys(
-    compositionId: string,
-    keys: string[],
-  ): Promise<CompositionComponent[]> {
+  findByCompositionKeys(compositionId: string, keys: string[]): Promise<CompositionComponent[]> {
     if (keys.length === 0) return Promise.resolve([]);
     return this.find({
       where: { compositionId, key: In(keys) },
@@ -132,18 +127,12 @@ export class CompositionComponentRepository extends TenantScopedRepository<Compo
   async updateSemantic(
     id: string,
     expectedLockVersion: number,
-    patch: Pick<
-      Partial<CompositionComponent>,
-      "label" | "body" | "schemaVersion"
-    >,
+    patch: Pick<Partial<CompositionComponent>, "label" | "body" | "schemaVersion">,
   ): Promise<boolean> {
-    const affected = await this.update(
-      { id, lockVersion: expectedLockVersion },
-      {
-        ...patch,
-        lockVersion: () => `"lock_version" + 1`,
-      } as QueryDeepPartialEntity<CompositionComponent>,
-    );
+    const affected = await this.update({ id, lockVersion: expectedLockVersion }, {
+      ...patch,
+      lockVersion: () => `"lock_version" + 1`,
+    } as QueryDeepPartialEntity<CompositionComponent>);
     return affected > 0;
   }
 }

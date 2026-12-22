@@ -2,16 +2,19 @@
 
 import Image from "next/image";
 import { useEffect, useState, type ReactNode } from "react";
-import { NumberSubtle, Presence, SkeletonReveal, SuccessCheck, TextSwap } from "@apeyron-engineering/shared-components/motion";
 import {
-  AlertTriangle,
-  Loader2,
-  MessageSquareText,
-  RefreshCw,
-  Send,
-} from "lucide-react";
+  NumberSubtle,
+  Presence,
+  SkeletonReveal,
+  SuccessCheck,
+  TextSwap,
+} from "@apeyron-engineering/shared-components/motion";
+import { AlertTriangle, Loader2, MessageSquareText, RefreshCw, Send } from "lucide-react";
 import { toast } from "sonner";
-import { usePublicationHistory, useRetryPublicationDelivery } from "@/features/studio-publication/api/publication-history";
+import {
+  usePublicationHistory,
+  useRetryPublicationDelivery,
+} from "@/features/studio-publication/api/publication-history";
 import { useRetryResourcePackBuild } from "@/features/studio-publication/api/retry-resource-pack-build";
 import { usePublishServerRuntime, useResourcePackBuilds } from "@/features/authoring-kernel/public";
 import { useAuthorization } from "@/components/auth/authorization";
@@ -30,10 +33,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { cn } from "@/components/ui/utils";
 import { DiffPanel, PublicationWarnings } from "./publication-review-diff";
 import { isDeliveryInProgress, type PublicationReviewResponse } from "@/lib/server-publication-state";
-import {
-  PendingPublicationNotice,
-  PublicationHistoryPanel,
-} from "./publication-history-panel";
+import { PendingPublicationNotice, PublicationHistoryPanel } from "./publication-history-panel";
 import { ResourcePackBuildPanel } from "./resource-pack-build-panel";
 import { useExtensionInstallation } from "@/api/extension-installation";
 import { useTranslations } from "next-intl";
@@ -58,12 +58,19 @@ export function PublicationReviewScreen({ serverId }: { serverId: string }) {
     const id = setTimeout(() => setJustAccepted(false), 6000);
     return () => clearTimeout(id);
   }, [justAccepted]);
-  const data = review.data && isPublicationReviewCurrent({
-    hasData: true,
-    dataUpdatedAt: review.dataUpdatedAt,
-    isFetching: review.isFetching,
-    isPolling: isDeliveryInProgress(review.data.pending?.delivery?.status),
-  }, openedAt) ? review.data : null;
+  const data =
+    review.data &&
+    isPublicationReviewCurrent(
+      {
+        hasData: true,
+        dataUpdatedAt: review.dataUpdatedAt,
+        isFetching: review.isFetching,
+        isPolling: isDeliveryInProgress(review.data.pending?.delivery?.status),
+      },
+      openedAt,
+    )
+      ? review.data
+      : null;
   const historyItems = history.data?.pages.flatMap((page) => page.items) ?? [];
 
   const accept = async (publishMessage: string | null) => {
@@ -112,17 +119,9 @@ export function PublicationReviewScreen({ serverId }: { serverId: string }) {
       <div className="flex flex-1 items-center justify-center px-4 py-8 sm:px-8">
         <div className="glass w-full max-w-lg rounded-[28px] p-6 text-center sm:p-8">
           <AlertTriangle className="text-destructive-text mx-auto size-8" />
-          <p className="mt-4 font-semibold">
-            {t("reviewError")}
-          </p>
-          <p className="text-muted-foreground mx-auto mt-2 max-w-md text-sm">
-            {review.error.message}
-          </p>
-          <Button
-            variant="secondary"
-            className="mt-5"
-            onClick={() => void review.refetch()}
-          >
+          <p className="mt-4 font-semibold">{t("reviewError")}</p>
+          <p className="text-muted-foreground mx-auto mt-2 max-w-md text-sm">{review.error.message}</p>
+          <Button variant="secondary" className="mt-5" onClick={() => void review.refetch()}>
             <RefreshCw />
             {t("tryAgain")}
           </Button>
@@ -283,12 +282,7 @@ export function PublicationPublishActions({
   const publishDisabled = !canPublish || !publishable || busy;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <Button
-        className="h-12 min-w-0 flex-1"
-        size="lg"
-        disabled={publishDisabled}
-        onClick={onOpenMessageDialog}
-      >
+      <Button className="h-12 min-w-0 flex-1" size="lg" disabled={publishDisabled} onClick={onOpenMessageDialog}>
         {busy ? <Loader2 className="size-4 animate-spin" /> : <MessageSquareText className="size-4" />}
         {isPublishing ? t("publishing") : isPreparing ? t("preparing") : t("publishWithMessage")}
       </Button>
@@ -314,9 +308,7 @@ export function PublicationPublishActions({
       >
         <RefreshCw className={cn("size-4", isRefreshing && "animate-spin")} />
       </Button>
-      {!canPublish && !roleLoading && (
-        <p className="text-muted-foreground w-full text-xs">{t("adminsOnly")}</p>
-      )}
+      {!canPublish && !roleLoading && <p className="text-muted-foreground w-full text-xs">{t("adminsOnly")}</p>}
     </div>
   );
 }
@@ -344,9 +336,7 @@ function PublishMessageDialog({
       <DialogContent className="max-w-xl">
         <DialogHeader>
           <DialogTitle>{t("publishDialogTitle")}</DialogTitle>
-          <DialogDescription>
-            {t("dialogDescription")}
-          </DialogDescription>
+          <DialogDescription>{t("dialogDescription")}</DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
           <label htmlFor="publication-message" className="text-sm font-medium">
@@ -362,12 +352,7 @@ function PublishMessageDialog({
           />
         </div>
         <DialogFooter>
-          <Button
-            type="button"
-            variant="secondary"
-            onClick={() => onOpenChange(false)}
-            disabled={isPublishing}
-          >
+          <Button type="button" variant="secondary" onClick={() => onOpenChange(false)} disabled={isPublishing}>
             {t("cancel")}
           </Button>
           <Button type="button" onClick={onPublish} disabled={isPublishing || isPreparing}>
@@ -393,16 +378,9 @@ function HeroStat({
 }) {
   return (
     <div className="space-y-0.5">
-      <p className="text-foreground/60 text-[11px] tracking-[0.14em] uppercase">
-        {label}
-      </p>
-      <SkeletonReveal
-        loading={loading}
-        skeleton={<Skeleton className="mt-1 h-7 w-10 rounded-xs" />}
-      >
-        <p className={cn("text-foreground text-2xl font-semibold", tone)}>
-          {children}
-        </p>
+      <p className="text-foreground/60 text-[11px] tracking-[0.14em] uppercase">{label}</p>
+      <SkeletonReveal loading={loading} skeleton={<Skeleton className="mt-1 h-7 w-10 rounded-xs" />}>
+        <p className={cn("text-foreground text-2xl font-semibold", tone)}>{children}</p>
       </SkeletonReveal>
     </div>
   );

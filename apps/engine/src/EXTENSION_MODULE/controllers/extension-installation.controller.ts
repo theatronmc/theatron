@@ -7,5 +7,7 @@ import { ExtensionInstallationService } from "../services/extension-installation
 export class ExtensionInstallationController {
   constructor(private readonly installations: ExtensionInstallationService) {}
   @Get()
-  get(@Param("serverId", ParseUUIDPipe) id: string) { return this.installations.get(id); }
+  get(@Param("serverId", ParseUUIDPipe) id: string) {
+    return this.installations.get(id);
+  }
 }

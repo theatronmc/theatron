@@ -24,10 +24,7 @@ export class AcquiredDeploymentRepository extends TenantScopedRepository<Acquire
     });
   }
 
-  findByServerIdempotencyKey(
-    serverId: string,
-    idempotencyKey: string,
-  ): Promise<AcquiredDeployment | null> {
+  findByServerIdempotencyKey(serverId: string, idempotencyKey: string): Promise<AcquiredDeployment | null> {
     return this.findOne({
       where: { serverId, idempotencyKey },
       relations: { runtimeSnapshot: true, deliveries: true, resourcePackBuild: true },
@@ -46,11 +43,7 @@ export class AcquiredDeploymentRepository extends TenantScopedRepository<Acquire
     return this.findLatestByDeliveryStatuses(serverId, ["applied"]);
   }
 
-  findHistoryByServer(
-    serverId: string,
-    limit = 20,
-    offset = 0,
-  ): Promise<AcquiredDeployment[]> {
+  findHistoryByServer(serverId: string, limit = 20, offset = 0): Promise<AcquiredDeployment[]> {
     return this.find({
       where: { serverId },
       relations: { runtimeSnapshot: true, deliveries: true, resourcePackBuild: true },
@@ -69,12 +62,7 @@ export class AcquiredDeploymentRepository extends TenantScopedRepository<Acquire
     const query = this.scopedQueryBuilder("acquisition")
       .innerJoinAndSelect("acquisition.runtimeSnapshot", "runtimeSnapshot")
       .leftJoinAndSelect("acquisition.resourcePackBuild", "resourcePackBuild")
-      .innerJoinAndSelect(
-        "acquisition.deliveries",
-        "delivery",
-        "delivery.status IN (:...statuses)",
-        { statuses },
-      )
+      .innerJoinAndSelect("acquisition.deliveries", "delivery", "delivery.status IN (:...statuses)", { statuses })
       .andWhere("acquisition.serverId = :serverId", { serverId })
       .orderBy("delivery.updatedAt", "DESC")
       .addOrderBy("acquisition.createdAt", "DESC");
@@ -99,20 +87,14 @@ export class AcquiredDeploymentRepository extends TenantScopedRepository<Acquire
       return await this.save(input);
     } catch (error) {
       if (isPostgresError(error, "23505")) {
-        const existing = await this.findByServerIdempotencyKey(
-          input.serverId,
-          input.idempotencyKey,
-        );
+        const existing = await this.findByServerIdempotencyKey(input.serverId, input.idempotencyKey);
         if (existing) return existing;
       }
       throw error;
     }
   }
 
-  async linkArtifactForBuild(
-    buildId: string,
-    artifactId: string,
-  ): Promise<number> {
+  async linkArtifactForBuild(buildId: string, artifactId: string): Promise<number> {
     return this.scopedQueryBuilder("acquisition")
       .update(AcquiredDeployment)
       .set({ resourcePackArtifactId: artifactId })
@@ -126,10 +108,7 @@ export class AcquiredDeploymentRepository extends TenantScopedRepository<Acquire
    * A build that failed for good fails the deliveries still waiting on its pack (Sprint 148),
    * which would otherwise stay pending forever, with the build's reason as their last error.
    */
-  async failDeliveriesWaitingOnBuild(
-    buildId: string,
-    lastError: { code: string; message: string },
-  ): Promise<number> {
+  async failDeliveriesWaitingOnBuild(buildId: string, lastError: { code: string; message: string }): Promise<number> {
     const tenantId = this.tenantCtx.requireTenantId();
     const rows = (await this.unscoped().query(
       `UPDATE "deployment_deliveries" AS delivery
@@ -154,10 +133,7 @@ export class AcquiredDeploymentRepository extends TenantScopedRepository<Acquire
    * builds that failed before this rule existed.
    */
   async failDeliveriesOfFailedBuildsAcrossTenants(): Promise<number> {
-    if (
-      !this.tenantCtx.isPlatform() ||
-      this.tenantCtx.getTenantIdOrPlatform() !== null
-    ) {
+    if (!this.tenantCtx.isPlatform() || this.tenantCtx.getTenantIdOrPlatform() !== null) {
       throw new Error("The failed-build delivery sweep requires a system tenant frame");
     }
     const rows = (await this.unscoped().query(
@@ -186,13 +162,8 @@ export class AcquiredDeploymentRepository extends TenantScopedRepository<Acquire
   }
 
   async repairSucceededArtifactLinksAcrossTenants(): Promise<number> {
-    if (
-      !this.tenantCtx.isPlatform() ||
-      this.tenantCtx.getTenantIdOrPlatform() !== null
-    ) {
-      throw new Error(
-        "Resource-pack artifact link repair requires a system tenant frame",
-      );
+    if (!this.tenantCtx.isPlatform() || this.tenantCtx.getTenantIdOrPlatform() !== null) {
+      throw new Error("Resource-pack artifact link repair requires a system tenant frame");
     }
     const rows = (await this.unscoped().query(`
       UPDATE "acquired_deployments" AS acquisition
@@ -210,8 +181,5 @@ export class AcquiredDeploymentRepository extends TenantScopedRepository<Acquire
 }
 
 function isPostgresError(error: unknown, code: string): boolean {
-  return (
-    error instanceof QueryFailedError &&
-    (error.driverError as { code?: string }).code === code
-  );
+  return error instanceof QueryFailedError && (error.driverError as { code?: string }).code === code;
 }

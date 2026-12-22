@@ -49,15 +49,16 @@ export class PlacementRepository extends TenantScopedRepository<Placement> {
 
     const predicates: string[] = [];
     if (input.kinds.includes("region")) predicates.push("placement.kind = 'region'");
-    if (input.kinds.includes("poi")) predicates.push("(placement.kind = 'world-point' AND placement.body ->> 'kind' = 'poi')");
-    if (input.kinds.includes("spawn")) predicates.push("(placement.kind = 'world-point' AND placement.body ->> 'kind' = 'spawn')");
+    if (input.kinds.includes("poi"))
+      predicates.push("(placement.kind = 'world-point' AND placement.body ->> 'kind' = 'poi')");
+    if (input.kinds.includes("spawn"))
+      predicates.push("(placement.kind = 'world-point' AND placement.body ->> 'kind' = 'spawn')");
     query.andWhere(`(${predicates.join(" OR ")})`);
 
     if (input.worldKey) {
-      query.andWhere(
-        "COALESCE(placement.body ->> 'worldKey', placement.body ->> 'world', 'world') = :worldKey",
-        { worldKey: input.worldKey },
-      );
+      query.andWhere("COALESCE(placement.body ->> 'worldKey', placement.body ->> 'world', 'world') = :worldKey", {
+        worldKey: input.worldKey,
+      });
     }
 
     if (input.search) {
@@ -80,18 +81,19 @@ export class PlacementRepository extends TenantScopedRepository<Placement> {
     return query.getMany();
   }
 
-  findByCompositionKey(
-    compositionId: string,
-    key: string,
-    withDeleted = false,
-  ): Promise<Placement | null> {
+  findByCompositionKey(compositionId: string, key: string, withDeleted = false): Promise<Placement | null> {
     return this.findOne({ where: { compositionId, key }, withDeleted });
   }
 
   /** A composition's new placement, holding the place keys `given` (`writeGivingPlaceKeys`). */
-  createGivingPlaceKeys(compositionId: string, row: DeepPartial<Placement>, given: readonly PlaceKeyHolding[]): Promise<Placement> {
+  createGivingPlaceKeys(
+    compositionId: string,
+    row: DeepPartial<Placement>,
+    given: readonly PlaceKeyHolding[],
+  ): Promise<Placement> {
     return this.writeGivingPlaceKeys(compositionId, null, given, (manager, tenantId) =>
-      manager.save(Placement, { ...row, compositionId, tenantId }));
+      manager.save(Placement, { ...row, compositionId, tenantId }),
+    );
   }
 
   /** A deleted placement back, taking back the place keys `given` (`writeGivingPlaceKeys`). */
@@ -102,7 +104,8 @@ export class PlacementRepository extends TenantScopedRepository<Placement> {
       return;
     }
     await this.writeGivingPlaceKeys(row.compositionId, row.id, given, (manager, tenantId) =>
-      manager.update(Placement, { id: row.id, tenantId }, restored));
+      manager.update(Placement, { id: row.id, tenantId }, restored),
+    );
   }
 
   findByScenarioDraft(scenarioDraftId: string, withDeleted = false): Promise<Placement[]> {
@@ -113,11 +116,7 @@ export class PlacementRepository extends TenantScopedRepository<Placement> {
     });
   }
 
-  findByScenarioDraftKey(
-    scenarioDraftId: string,
-    key: string,
-    withDeleted = false,
-  ): Promise<Placement | null> {
+  findByScenarioDraftKey(scenarioDraftId: string, key: string, withDeleted = false): Promise<Placement | null> {
     return this.findOne({ where: { scenarioDraftId, key }, withDeleted });
   }
 
@@ -133,8 +132,14 @@ export class PlacementRepository extends TenantScopedRepository<Placement> {
   ): Promise<boolean> {
     const next = { ...patch, lockVersion: () => `"lock_version" + 1` } as QueryDeepPartialEntity<Placement>;
     if (!row.compositionId) return (await this.update({ id: row.id, lockVersion: expectedLockVersion }, next)) > 0;
-    return this.writeGivingPlaceKeys(row.compositionId, row.id, given, async (manager, tenantId) =>
-      ((await manager.update(Placement, { id: row.id, tenantId, lockVersion: expectedLockVersion }, next)).affected ?? 0) > 0);
+    return this.writeGivingPlaceKeys(
+      row.compositionId,
+      row.id,
+      given,
+      async (manager, tenantId) =>
+        ((await manager.update(Placement, { id: row.id, tenantId, lockVersion: expectedLockVersion }, next)).affected ??
+          0) > 0,
+    );
   }
 
   /**
@@ -152,7 +157,9 @@ export class PlacementRepository extends TenantScopedRepository<Placement> {
     return this.unscoped().manager.transaction(async (manager) => {
       await lockAuthoringComposition(manager, tenantId, compositionId);
       if (given.length) {
-        const holdings = (await placeKeyHolders(manager, tenantId, compositionId)).filter(({ id }) => id !== written).map(({ holding }) => holding);
+        const holdings = (await placeKeyHolders(manager, tenantId, compositionId))
+          .filter(({ id }) => id !== written)
+          .map(({ holding }) => holding);
         const [issue] = placeKeyDuplicates(holdings, given);
         if (issue) throw new UnprocessableEntityException({ code: issue.code, message: issue.message });
       }

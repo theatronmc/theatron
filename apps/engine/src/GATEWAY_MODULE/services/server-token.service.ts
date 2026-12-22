@@ -90,8 +90,7 @@ export class ServerTokenService {
     }
     if (
       renewalGrace &&
-      (typeof payload.exp !== "number" ||
-        Date.now() - payload.exp * 1000 > SERVER_TOKEN_RENEWAL_GRACE_MS)
+      (typeof payload.exp !== "number" || Date.now() - payload.exp * 1000 > SERVER_TOKEN_RENEWAL_GRACE_MS)
     ) {
       throw new UnauthorizedException("Invalid or expired token");
     }

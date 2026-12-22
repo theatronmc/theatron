@@ -12,15 +12,8 @@ import {
 } from "@apeyron-engineering/shared-types";
 import type { ExtensionGraph } from "@apeyron-engineering/shared-types/extensions";
 import { compileGameplayAction } from "./gameplay-action-graphs.ts";
-import {
-  GameplayGraphInputs,
-  type GraphSource,
-  type VariableTypes,
-} from "./gameplay-graph-inputs.ts";
-import {
-  compileBranch,
-  compileStoryBranch,
-} from "./story-branch-graphs.ts";
+import { GameplayGraphInputs, type GraphSource, type VariableTypes } from "./gameplay-graph-inputs.ts";
+import { compileBranch, compileStoryBranch } from "./story-branch-graphs.ts";
 
 export interface GameplayProgramPolicies {
   rewards: Record<string, { actionKey: string; cooldownSeconds: number }>;
@@ -68,8 +61,7 @@ export function compileGameplayProgram(
       if (!snapshot) throw new Error("Invalid extension node");
       snapshots.set(node.id, snapshot);
     }
-  const inputPort = (edge: ScopedFlowEdge) =>
-    snapshots.get(edge.target) ? (edge.targetPort ?? "") : "in";
+  const inputPort = (edge: ScopedFlowEdge) => (snapshots.get(edge.target) ? (edge.targetPort ?? "") : "in");
   const executionEdges = (id: string, port: string) =>
     semanticEdges.filter(
       (edge) =>
@@ -78,10 +70,7 @@ export function compileGameplayProgram(
         (snapshots
           .get(edge.target)
           ?.ports.some(
-            (entry) =>
-              entry.id === edge.targetPort &&
-              entry.direction === "input" &&
-              entry.channel === "execution",
+            (entry) => entry.id === edge.targetPort && entry.direction === "input" && entry.channel === "execution",
           ) ??
           (edge.targetPort ?? "in") === "in"),
     );
@@ -102,11 +91,7 @@ export function compileGameplayProgram(
     }
     return { node: id, port };
   };
-  const addExtensionNode = (
-    original: string,
-    id: string,
-    snapshot: ExtensionEntryNodeConfig,
-  ) => {
+  const addExtensionNode = (original: string, id: string, snapshot: ExtensionEntryNodeConfig) => {
     extensionNodes.set(original, id);
     const configuration = { ...snapshot.configuration };
     graph.nodes.push({
@@ -117,9 +102,7 @@ export function compileGameplayProgram(
     });
     for (const [index, port] of snapshot.ports.entries()) {
       if (!isExtensionDataInput(port)) continue;
-      const supplier = semanticEdges.find(
-        (edge) => edge.target === original && edge.targetPort === port.id,
-      );
+      const supplier = semanticEdges.find((edge) => edge.target === original && edge.targetPort === port.id);
       const fromEvent = snapshot.inputs?.[port.id];
       if (supplier)
         graph.edges.push({
@@ -129,14 +112,7 @@ export function compileGameplayProgram(
       else if (fromEvent) {
         const eventKind = extensionEventInputKind(port);
         if (!eventKind) throw new Error("Unsupported extension event input");
-        inputs.value(
-          id,
-          `input${index}`,
-          fromEvent,
-          eventKind,
-          configuration,
-          port.id,
-        );
+        inputs.value(id, `input${index}`, fromEvent, eventKind, configuration, port.id);
       }
     }
   };
@@ -173,10 +149,7 @@ export function compileGameplayProgram(
               snapshots
                 .get(edge.source)
                 ?.ports.some(
-                  (port) =>
-                    port.id === edge.sourcePort &&
-                    port.direction === "output" &&
-                    port.channel === "condition",
+                  (port) => port.id === edge.sourcePort && port.direction === "output" && port.channel === "condition",
                 ),
           )
         : undefined;
@@ -211,56 +184,31 @@ export function compileGameplayProgram(
               to: delayed(edge),
             });
     } else {
-      compileGameplayAction(
-        graph,
-        inputs,
-        variables,
-        id,
-        node.nodeType,
-        node.config,
-        ownerKey,
-        location,
-      );
+      compileGameplayAction(graph, inputs, variables, id, node.nodeType, node.config, ownerKey, location);
       target = id;
-      if (
-        [
-          "action.command",
-          "action.variable-set",
-          "action.player-teleport",
-        ].includes(node.nodeType)
-      )
+      if (["action.command", "action.variable-set", "action.player-teleport"].includes(node.nodeType))
         durableNodes.push(id);
-      if (node.nodeType === "action.variable-set")
-        writes[id] = String(node.config.variableKey);
-      if (
-        ["action.player-give-item", "action.player-give-experience"].includes(
-          node.nodeType,
-        )
-      ) {
+      if (node.nodeType === "action.variable-set") writes[id] = String(node.config.variableKey);
+      if (["action.player-give-item", "action.player-give-experience"].includes(node.nodeType)) {
         const policy = canonicalRewardPolicy(node.config.rewardPolicy);
         if (!policy) throw new Error("Missing gameplay reward policy");
         if (policy.mode !== "always")
           rewards[id] = {
             actionKey: original,
-            cooldownSeconds:
-              policy.mode === "once-per-publication"
-                ? 0
-                : policy.durationSeconds,
+            cooldownSeconds: policy.mode === "once-per-publication" ? 0 : policy.durationSeconds,
           };
       }
       for (const port of ["out", "error"]) {
         const edges = executionEdges(original, port);
         if (port === "error" && edges.length) {
-          if (node.nodeType !== "action.command")
-            throw new Error("Unsupported gameplay error route");
+          if (node.nodeType !== "action.command") throw new Error("Unsupported gameplay error route");
           const action = graph.nodes.find((node) => node.id === id)!;
           action.configuration = {
             ...(action.configuration as Record<string, unknown>),
             failure: "error",
           };
         }
-        for (const edge of edges)
-          graph.edges.push({ from: { node: id, port }, to: delayed(edge) });
+        for (const edge of edges) graph.edges.push({ from: { node: id, port }, to: delayed(edge) });
       }
     }
     visiting.delete(original);

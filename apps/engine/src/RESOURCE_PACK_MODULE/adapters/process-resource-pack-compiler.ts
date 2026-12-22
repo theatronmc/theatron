@@ -27,10 +27,7 @@ export class ProcessResourcePackCompiler implements ResourcePackCompiler {
     signal?: AbortSignal,
   ): Promise<ResourcePackCompilerResult> {
     const executable = process.env.RESOURCE_PACK_COMPILER_EXECUTABLE;
-    if (!executable)
-      throw new Error(
-        "RESOURCE_PACK_COMPILER_EXECUTABLE is required by the build worker",
-      );
+    if (!executable) throw new Error("RESOURCE_PACK_COMPILER_EXECUTABLE is required by the build worker");
     // The gesture OS sandbox is opt-in via config; the flag reaches the spawned managed
     // compiler as GESTURE_SANDBOX. Default OFF when the key (or config) is missing.
     const sandboxOn = this.config?.get<boolean>("gesture.sandbox") ?? false;
@@ -40,22 +37,15 @@ export class ProcessResourcePackCompiler implements ResourcePackCompiler {
     try {
       await mkdir(sourceDir);
       await mkdir(outputDir);
-      await writeFile(
-        join(workspace, "input.json"),
-        `${JSON.stringify(input)}\n`,
-        { flag: "wx" },
-      );
-      for (const [sha256, bytes] of sources)
-        await writeFile(join(sourceDir, sha256), bytes, { flag: "wx" });
+      await writeFile(join(workspace, "input.json"), `${JSON.stringify(input)}\n`, { flag: "wx" });
+      for (const [sha256, bytes] of sources) await writeFile(join(sourceDir, sha256), bytes, { flag: "wx" });
       await runCompiler(
         executable.includes("/") ? resolve(executable) : executable,
         [join(workspace, "input.json"), sourceDir, outputDir],
         sandboxOn ? "on" : "off",
         signal,
       );
-      const artifact = JSON.parse(
-        await readFile(join(outputDir, "result.json"), "utf8"),
-      ) as ResourcePackArtifact;
+      const artifact = JSON.parse(await readFile(join(outputDir, "result.json"), "utf8")) as ResourcePackArtifact;
       const bytes = await readFile(join(outputDir, "pack.zip"));
       if (!artifact.bedrock?.pack) return { bytes, artifact };
       const bedrock = {
@@ -114,25 +104,16 @@ async function runCompiler(
   signal?.addEventListener("abort", onAbort, { once: true });
   try {
     const exitCode = await child.exited;
-    if (stoppedBy === "timeout")
-      throw new Error(`resource-pack compiler timeout after ${timeoutMs}ms`);
-    if (stoppedBy === "abort")
-      throw new Error("resource-pack compiler stopped: the worker is shutting down");
+    if (stoppedBy === "timeout") throw new Error(`resource-pack compiler timeout after ${timeoutMs}ms`);
+    if (stoppedBy === "abort") throw new Error("resource-pack compiler stopped: the worker is shutting down");
     if (exitCode !== 0) {
       const detail = (await stderr).slice(0, 2_048);
       const envelope = decodeResourcePackCompilerFailure(detail);
       if (envelope && !envelope.transient)
-        throw new ResourcePackCompilerFailure(
-          envelope.code,
-          envelope.path,
-          envelope.message,
-        );
+        throw new ResourcePackCompilerFailure(envelope.code, envelope.path, envelope.message);
       // A transient envelope (timeout, crash, OS error) stays a plain Error, so the worker
       // retries the build; its step and code lead the message the build diagnostic keeps.
-      if (envelope)
-        throw new Error(
-          `resource-pack compiler ${envelope.path} step failed: ${envelope.message}`,
-        );
+      if (envelope) throw new Error(`resource-pack compiler ${envelope.path} step failed: ${envelope.message}`);
       throw new Error(`resource-pack compiler exited ${exitCode}: ${detail}`);
     }
   } finally {
@@ -150,14 +131,10 @@ function boundedTimeout(): number {
   const value = Number(
     // `||`: the `.env.example` line is present but empty, which must mean the default, not 0.
     process.env.RESOURCE_PACK_COMPILER_TIMEOUT_MS ||
-      RESOURCE_PACK_COMPILER_BUDGET_MS.gesture +
-        RESOURCE_PACK_COMPILER_BUDGET_MS.central +
-        STAGING_ALLOWANCE_MS,
+      RESOURCE_PACK_COMPILER_BUDGET_MS.gesture + RESOURCE_PACK_COMPILER_BUDGET_MS.central + STAGING_ALLOWANCE_MS,
   );
   if (!Number.isSafeInteger(value) || value < 1_000 || value > 600_000) {
-    throw new Error(
-      "RESOURCE_PACK_COMPILER_TIMEOUT_MS must be between 1000 and 600000",
-    );
+    throw new Error("RESOURCE_PACK_COMPILER_TIMEOUT_MS must be between 1000 and 600000");
   }
   return value;
 }

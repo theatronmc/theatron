@@ -13,7 +13,10 @@ interface SectionErrorBoundaryProps {
 }
 
 /** Keep the draft provider above this boundary so retry only remounts the editor view. */
-export class SectionErrorBoundary extends Component<SectionErrorBoundaryProps, { failed: boolean; reloadPage: boolean }> {
+export class SectionErrorBoundary extends Component<
+  SectionErrorBoundaryProps,
+  { failed: boolean; reloadPage: boolean }
+> {
   state = { failed: false, reloadPage: false };
 
   static getDerivedStateFromError(error: unknown) {
@@ -36,9 +39,11 @@ export class SectionErrorBoundary extends Component<SectionErrorBoundaryProps, {
     if (this.state.reloadPage) {
       return <SectionError name={this.props.name} reset={() => window.location.reload()} reloadPage />;
     }
-    return this.props.fallback
-      ? this.props.fallback(this.reset)
-      : <SectionError name={this.props.name} reset={this.reset} />;
+    return this.props.fallback ? (
+      this.props.fallback(this.reset)
+    ) : (
+      <SectionError name={this.props.name} reset={this.reset} />
+    );
   }
 }
 

@@ -97,9 +97,7 @@ export const MINECRAFT_MOBS: readonly MinecraftMob[] = [
   { key: "zombified_piglin", kind: "hostile" },
 ];
 
-const DISPLAY_NAME_EXCEPTIONS: Record<string, string> = {
-
-};
+const DISPLAY_NAME_EXCEPTIONS: Record<string, string> = {};
 
 export function minecraftMobName(key: string): string {
   return (

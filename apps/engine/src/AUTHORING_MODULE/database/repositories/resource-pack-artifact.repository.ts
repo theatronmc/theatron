@@ -18,13 +18,8 @@ export class ResourcePackArtifactRepository {
     });
   }
 
-  async findOrCreate(
-    input: ResourcePackArtifact & { objectKey: string; publicUrl: string },
-  ) {
-    const existing = await this.findByTargetAndHash(
-      input.exactTarget,
-      input.artifactSha256,
-    );
+  async findOrCreate(input: ResourcePackArtifact & { objectKey: string; publicUrl: string }) {
+    const existing = await this.findByTargetAndHash(input.exactTarget, input.artifactSha256);
     if (existing) return assertSameArtifact(existing, input);
     try {
       return await this.repo.save(
@@ -44,10 +39,7 @@ export class ResourcePackArtifactRepository {
       );
     } catch (error) {
       if (postgresCode(error) === "23505") {
-        const raced = await this.findByTargetAndHash(
-          input.exactTarget,
-          input.artifactSha256,
-        );
+        const raced = await this.findByTargetAndHash(input.exactTarget, input.artifactSha256);
         if (raced) return assertSameArtifact(raced, input);
       }
       throw error;
@@ -70,15 +62,11 @@ function assertSameArtifact(
     stored.publicUrl === input.publicUrl &&
     JSON.stringify(stored.entries) === JSON.stringify(input.entries);
   if (!same) {
-    throw new InternalServerErrorException(
-      "Stored resource-pack artifact metadata conflicts with its content hash",
-    );
+    throw new InternalServerErrorException("Stored resource-pack artifact metadata conflicts with its content hash");
   }
   return stored;
 }
 
 function postgresCode(error: unknown): string | undefined {
-  return error instanceof QueryFailedError
-    ? (error.driverError as { code?: string }).code
-    : undefined;
+  return error instanceof QueryFailedError ? (error.driverError as { code?: string }).code : undefined;
 }

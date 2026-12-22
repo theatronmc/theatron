@@ -9,28 +9,32 @@ const RAINBOW_COLORS = ["#FF5555", "#FFAA00", "#FFFF55", "#55FF55", "#55FFFF", "
 export type ConversationTextPresentationInlinePart =
   | { lineBreak: true }
   | {
-    text: string;
-    color: string;
-    paint?: ConversationTextPaint;
-    bold: boolean;
-    italic: boolean;
-    underline: boolean;
-    strikethrough: boolean;
-  };
-export type ConversationTextPresentationPart = ConversationTextPresentationInlinePart | {
-  list: true;
-  listType: "ordered" | "unordered";
-  items: ConversationTextPresentationInlinePart[][];
-};
+      text: string;
+      color: string;
+      paint?: ConversationTextPaint;
+      bold: boolean;
+      italic: boolean;
+      underline: boolean;
+      strikethrough: boolean;
+    };
+export type ConversationTextPresentationPart =
+  | ConversationTextPresentationInlinePart
+  | {
+      list: true;
+      listType: "ordered" | "unordered";
+      items: ConversationTextPresentationInlinePart[][];
+    };
 
 export function conversationTextPresentation(text: ConversationText): ConversationTextPresentationPart[] {
-  return text.segments.map((segment) => segment.kind === "list"
-    ? {
-      list: true as const,
-      listType: segment.listType,
-      items: segment.items.map((item) => item.segments.map(presentInlineSegment)),
-    }
-    : presentInlineSegment(segment));
+  return text.segments.map((segment) =>
+    segment.kind === "list"
+      ? {
+          list: true as const,
+          listType: segment.listType,
+          items: segment.items.map((item) => item.segments.map(presentInlineSegment)),
+        }
+      : presentInlineSegment(segment),
+  );
 }
 
 function presentInlineSegment(segment: ConversationTextInlineSegment): ConversationTextPresentationInlinePart {

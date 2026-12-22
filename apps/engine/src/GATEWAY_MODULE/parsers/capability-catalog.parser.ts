@@ -15,9 +15,10 @@ import {
 const NAMESPACED_KEY = /^[a-z0-9_.-]+:[a-z0-9_./-]+$/;
 const SHA_256 = /^[a-f0-9]{64}$/;
 
-const namespacedKeySchema = z.string().regex(NAMESPACED_KEY).transform(
-  value => value as NamespacedKey,
-);
+const namespacedKeySchema = z
+  .string()
+  .regex(NAMESPACED_KEY)
+  .transform((value) => value as NamespacedKey);
 const primitiveSchema = z.union([z.string(), z.number(), z.boolean()]);
 const constraintsSchema = z.record(z.string(), primitiveSchema);
 
@@ -27,8 +28,16 @@ const contentPropertySchema = z.object({
   label: z.string().min(1),
   group: z.string().min(1),
   valueKind: z.enum([
-    "flag", "boolean", "integer", "decimal", "text", "rich-text",
-    "namespaced-key", "color", "list", "object",
+    "flag",
+    "boolean",
+    "integer",
+    "decimal",
+    "text",
+    "rich-text",
+    "namespaced-key",
+    "color",
+    "list",
+    "object",
   ]),
   support: z.enum(["editable", "derived", "read-only", "unsupported-with-reason"]),
   mode: z.enum(["essential", "advanced", "expert"]),
@@ -46,10 +55,9 @@ const contentCapabilitySchema = z.object({
   version: z.number().int(),
   label: z.string().min(1),
   description: z.string().optional(),
-  compatiblePresets: z.array(z.enum([
-    "item", "block", "tool", "weapon", "armor", "consumable",
-    "furniture", "special", "blank",
-  ])).optional(),
+  compatiblePresets: z
+    .array(z.enum(["item", "block", "tool", "weapon", "armor", "consumable", "furniture", "special", "blank"]))
+    .optional(),
 });
 
 const npcEntityTypeSchema = z.object({
@@ -60,10 +68,22 @@ const npcEntityTypeSchema = z.object({
   locomotion: z.enum(["ground", "aquatic", "flying", "amphibious", "special"]),
   previewKey: namespacedKeySchema,
   capabilities: z.object({
-    families: z.array(z.enum([
-      "living", "humanoid", "animal", "tamable", "ageable", "merchant",
-      "hostile", "golem", "boss", "aquatic", "flying", "special",
-    ])),
+    families: z.array(
+      z.enum([
+        "living",
+        "humanoid",
+        "animal",
+        "tamable",
+        "ageable",
+        "merchant",
+        "hostile",
+        "golem",
+        "boss",
+        "aquatic",
+        "flying",
+        "special",
+      ]),
+    ),
     locomotion: z.enum(["ground", "aquatic", "flying", "amphibious", "special"]),
     previewKey: namespacedKeySchema,
     equipmentSlots: z.array(z.enum(["head", "chest", "legs", "feet", "mainhand", "offhand"])),
@@ -83,12 +103,18 @@ const npcPropertySchema = z.object({
   section: z.string().min(1),
   group: z.string().min(1),
   valueKind: z.enum([
-    "flag", "boolean", "integer", "decimal", "text", "rich-text",
-    "namespaced-key", "color", "list", "object",
+    "flag",
+    "boolean",
+    "integer",
+    "decimal",
+    "text",
+    "rich-text",
+    "namespaced-key",
+    "color",
+    "list",
+    "object",
   ]),
-  support: z.enum([
-    "editable", "derived", "read-only", "requires-capability", "unsupported-with-reason",
-  ]),
+  support: z.enum(["editable", "derived", "read-only", "requires-capability", "unsupported-with-reason"]),
   sourceCapability: namespacedKeySchema,
   runtimeCost: z.enum(["constant", "event", "spatial-index", "bounded-periodic"]),
   description: z.string().optional(),
@@ -105,10 +131,7 @@ const npcCapabilitySchema = z.object({
   reason: z.string().optional(),
 });
 
-const registriesSchema = z.record(
-  z.string().regex(NAMESPACED_KEY),
-  z.array(namespacedKeySchema),
-);
+const registriesSchema = z.record(z.string().regex(NAMESPACED_KEY), z.array(namespacedKeySchema));
 const registryConstraintsSchema = z.record(
   z.string().regex(NAMESPACED_KEY),
   z.record(
@@ -121,7 +144,7 @@ const registryConstraintsSchema = z.record(
 );
 
 function hasUniqueKeys(entries: readonly { key: string }[]): boolean {
-  return new Set(entries.map(entry => entry.key)).size === entries.length;
+  return new Set(entries.map((entry) => entry.key)).size === entries.length;
 }
 
 const contentCapabilityCatalogSchema: z.ZodType<ContentCapabilityCatalog> = z.object({
@@ -130,7 +153,8 @@ const contentCapabilityCatalogSchema: z.ZodType<ContentCapabilityCatalog> = z.ob
   paperVersion: z.string().min(1),
   hash: z.string().regex(SHA_256),
   generatedAt: z.string().min(1),
-  properties: z.array(contentPropertySchema)
+  properties: z
+    .array(contentPropertySchema)
     .length(PAPER_1_21_4_PROPERTY_CATALOG.length)
     .refine(hasUniqueKeys, "Property keys must be unique"),
   registries: registriesSchema,
@@ -138,7 +162,7 @@ const contentCapabilityCatalogSchema: z.ZodType<ContentCapabilityCatalog> = z.ob
   capabilities: z.array(contentCapabilitySchema),
 });
 
-const canonicalEntityTypes = NPC_ENTITY_TYPE_CATALOG.map(descriptor => descriptor.key);
+const canonicalEntityTypes = NPC_ENTITY_TYPE_CATALOG.map((descriptor) => descriptor.key);
 
 const npcCapabilityCatalogSchema: z.ZodType<NpcCapabilityCatalog> = z.object({
   schemaVersion: z.literal(1),
@@ -149,28 +173,29 @@ const npcCapabilityCatalogSchema: z.ZodType<NpcCapabilityCatalog> = z.object({
   generatedAt: z.string().min(1),
   entityTypeCatalogVersion: z.literal(NPC_ENTITY_TYPE_CATALOG_VERSION),
   entityTypeCatalogHash: z.literal(NPC_ENTITY_TYPE_CATALOG_HASH),
-  entityTypeDescriptors: z.array(npcEntityTypeSchema)
+  entityTypeDescriptors: z
+    .array(npcEntityTypeSchema)
     .length(NPC_ENTITY_TYPE_CATALOG.length)
     .refine(
-      descriptors => isDeepStrictEqual(descriptors, NPC_ENTITY_TYPE_CATALOG),
+      (descriptors) => isDeepStrictEqual(descriptors, NPC_ENTITY_TYPE_CATALOG),
       "Entity type descriptors do not match the canonical catalog",
     ),
-  entityTypes: z.array(namespacedKeySchema)
+  entityTypes: z
+    .array(namespacedKeySchema)
     .length(canonicalEntityTypes.length)
     .refine(
-      entityTypes => isDeepStrictEqual(entityTypes, canonicalEntityTypes),
+      (entityTypes) => isDeepStrictEqual(entityTypes, canonicalEntityTypes),
       "Entity type keys do not match the canonical catalog",
     ),
-  properties: z.array(npcPropertySchema)
+  properties: z
+    .array(npcPropertySchema)
     .length(NPC_CAPABILITY_CATALOG.length)
     .refine(hasUniqueKeys, "Property keys must be unique"),
   registries: registriesSchema,
   capabilities: z.array(npcCapabilitySchema),
 });
 
-export type CatalogParseResult<T> =
-  | { success: true; data: T }
-  | { success: false; reason: string };
+export type CatalogParseResult<T> = { success: true; data: T } | { success: false; reason: string };
 
 function parse<T>(schema: z.ZodType<T>, input: unknown): CatalogParseResult<T> {
   const result = schema.safeParse(input);
@@ -178,7 +203,7 @@ function parse<T>(schema: z.ZodType<T>, input: unknown): CatalogParseResult<T> {
 
   const reason = result.error.issues
     .slice(0, 3)
-    .map(issue => `${issue.path.join(".") || "catalog"}: ${issue.message}`)
+    .map((issue) => `${issue.path.join(".") || "catalog"}: ${issue.message}`)
     .join("; ");
   return { success: false, reason };
 }

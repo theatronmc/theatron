@@ -17,7 +17,13 @@ import {
   ValidateIf,
   ValidateNested,
 } from "class-validator";
-import { CUSTOM_ITEM_ORIGINS, ITEM_MATERIAL_KEYS, ITEM_RARITIES, ITEM_VARIANT_LIMIT, ITEM_VARIANT_STATES } from "@apeyron-engineering/shared-types";
+import {
+  CUSTOM_ITEM_ORIGINS,
+  ITEM_MATERIAL_KEYS,
+  ITEM_RARITIES,
+  ITEM_VARIANT_LIMIT,
+  ITEM_VARIANT_STATES,
+} from "@apeyron-engineering/shared-types";
 import type {
   CustomItemVariantInput,
   ItemVariantState,
@@ -296,7 +302,7 @@ export class UpdateCustomItemDto extends CustomItemGameplayDto implements Update
 
 export class CustomItemPageQueryDto implements CustomItemPageQuery {
   @IsOptional()
-  @Transform(({ value }) => typeof value === "string" ? value.trim() : value)
+  @Transform(({ value }) => (typeof value === "string" ? value.trim() : value))
   @IsString()
   @MaxLength(160)
   search?: string;

@@ -16,7 +16,11 @@ export const VANILLA_POLICY_FLAGS = [
 
 /** Fire and lava are deliberately absent: minecraft:damage_resistant already expresses them. */
 export const VANILLA_TRANSFORMATIONS: ReadonlySet<string> = new Set([
-  "anvil", "smithing", "grindstone", "crafting", "stonecutting",
+  "anvil",
+  "smithing",
+  "grindstone",
+  "crafting",
+  "stonecutting",
 ]);
 
 const VANILLA_POLICY_FIELDS: ReadonlySet<string> = new Set([...VANILLA_POLICY_FLAGS, "deniedTransformations"]);
@@ -42,7 +46,8 @@ export function validateVanillaPolicyConfig(
   const issues: VanillaPolicyIssue[] = [];
   const add = (at: string, code: string, message: string) => issues.push({ path: at, code, message });
   for (const field of Object.keys(config)) {
-    if (!VANILLA_POLICY_FIELDS.has(field)) add(`${path}.${field}`, "unsupported", `Vanilla policy has no "${field}" field.`);
+    if (!VANILLA_POLICY_FIELDS.has(field))
+      add(`${path}.${field}`, "unsupported", `Vanilla policy has no "${field}" field.`);
   }
   for (const flag of VANILLA_POLICY_FLAGS) {
     const value = config[flag];

@@ -9,16 +9,30 @@ import { validateNpcPlacementBody } from "../schemas/npc-placement.schema.ts";
 @Injectable()
 export class ExtensionNpcResourcesProvider implements OnModuleInit, OnModuleDestroy {
   private unregister?: () => void;
-  constructor(private readonly registry: ExtensionResourceRegistry, private readonly resources: SpatialExtensionResourceRepository) {}
+  constructor(
+    private readonly registry: ExtensionResourceRegistry,
+    private readonly resources: SpatialExtensionResourceRepository,
+  ) {}
   onModuleInit() {
     this.unregister = this.registry.register("theatron:npc", {
       catalog: (server, query) => this.resources.catalog(server, "npc", query),
-      resolve: async (server, keys) => new Set((await this.resources.catalog(server, "npc", { keys, limit: 129 })).map(row => row.key)),
-      freeze: async (server, keys, manager) => new Map((await this.resources.freeze(server, "npc", keys, manager)).map(row => {
-        const body = validateNpcPlacementBody(row.body);
-        return [row.key, createHash("sha256").update(canonicalJson({ key: row.key, definitionKey: body.definitionKey })).digest("hex")];
-      })),
+      resolve: async (server, keys) =>
+        new Set((await this.resources.catalog(server, "npc", { keys, limit: 129 })).map((row) => row.key)),
+      freeze: async (server, keys, manager) =>
+        new Map(
+          (await this.resources.freeze(server, "npc", keys, manager)).map((row) => {
+            const body = validateNpcPlacementBody(row.body);
+            return [
+              row.key,
+              createHash("sha256")
+                .update(canonicalJson({ key: row.key, definitionKey: body.definitionKey }))
+                .digest("hex"),
+            ];
+          }),
+        ),
     });
   }
-  onModuleDestroy() { this.unregister?.(); }
+  onModuleDestroy() {
+    this.unregister?.();
+  }
 }

@@ -8,10 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { RangeSlider } from "@/components/ui/range-slider";
 import { Field, Panel, Segmented, ToggleRow } from "./sheet-parts";
 import { cn } from "@/components/ui/utils";
-import {
-  MINECRAFT_MOBS,
-  minecraftMobName,
-} from "@/config/minecraft/minecraft-mobs";
+import { MINECRAFT_MOBS, minecraftMobName } from "@/config/minecraft/minecraft-mobs";
 import {
   ANY_HOSTILE,
   PLAYERS,
@@ -54,14 +51,7 @@ const FLYING_MOBS = new Set([
 const GOLEM_MOBS = new Set(["copper_golem", "iron_golem", "snow_golem"]);
 const BOSS_MOBS = new Set(["ender_dragon", "warden", "wither"]);
 
-const MOB_CATEGORY_ORDER = [
-  "hostile",
-  "animals",
-  "aquatic",
-  "flying",
-  "bosses",
-  "golem",
-] as const;
+const MOB_CATEGORY_ORDER = ["hostile", "animals", "aquatic", "flying", "bosses", "golem"] as const;
 
 export function NpcGoalPanel({
   goal,
@@ -90,17 +80,11 @@ export function NpcGoalPanel({
   const effective = goal ?? crowdGoal;
   const armed = isArmed(effective);
 
-  const set = <K extends keyof Goal>(key: K, value: Goal[K]) =>
-    onChange({ ...effective, [key]: value });
+  const set = <K extends keyof Goal>(key: K, value: Goal[K]) => onChange({ ...effective, [key]: value });
 
   const toggleTarget = (selector: string) => {
     const has = effective.targets.includes(selector);
-    set(
-      "targets",
-      has
-        ? effective.targets.filter((target) => target !== selector)
-        : [...effective.targets, selector],
-    );
+    set("targets", has ? effective.targets.filter((target) => target !== selector) : [...effective.targets, selector]);
   };
 
   return (
@@ -113,10 +97,7 @@ export function NpcGoalPanel({
       defaultOpen={defaultOpen}
     >
       {allowInherit ? (
-        <ToggleRow
-          label={t("ownOrders")}
-          hint={inheriting ? t("followsRegion") : t("notFollowsRegion")}
-        >
+        <ToggleRow label={t("ownOrders")} hint={inheriting ? t("followsRegion") : t("notFollowsRegion")}>
           <Switch
             aria-label={t("ownOrdersAria")}
             checked={!inheriting}
@@ -185,10 +166,7 @@ export function NpcGoalPanel({
                         max={3600}
                         value={effective.respawnSeconds}
                         onChange={(event) =>
-                          set(
-                            "respawnSeconds",
-                            Math.max(1, Math.min(3600, Number(event.target.value) || 1)),
-                          )
+                          set("respawnSeconds", Math.max(1, Math.min(3600, Number(event.target.value) || 1)))
                         }
                       />
                     </Field>
@@ -205,7 +183,11 @@ export function NpcGoalPanel({
           <Info className="mt-px size-3 shrink-0" aria-hidden />
           <span>
             {isArmed(crowdGoal)
-              ? t("followsRegionDetail", { stance: t(`stances.${crowdGoal.stance}`).toLowerCase(), targets: crowdGoal.targets.length, range: crowdGoal.rangeBlocks })
+              ? t("followsRegionDetail", {
+                  stance: t(`stances.${crowdGoal.stance}`).toLowerCase(),
+                  targets: crowdGoal.targets.length,
+                  range: crowdGoal.rangeBlocks,
+                })
               : t("regionNoOrders")}
           </span>
         </p>
@@ -214,39 +196,30 @@ export function NpcGoalPanel({
   );
 }
 
-function TargetPicker({
-  selected,
-  onToggle,
-}: {
-  selected: string[];
-  onToggle: (selector: string) => void;
-}) {
+function TargetPicker({ selected, onToggle }: { selected: string[]; onToggle: (selector: string) => void }) {
   const t = useTranslations("NpcGoal");
   const [query, setQuery] = useState("");
 
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return MINECRAFT_MOBS;
-    return MINECRAFT_MOBS.filter(
-      (m) => m.key.includes(q) || minecraftMobName(m.key).toLowerCase().includes(q),
-    );
+    return MINECRAFT_MOBS.filter((m) => m.key.includes(q) || minecraftMobName(m.key).toLowerCase().includes(q));
   }, [query]);
   const groupedMatches = useMemo(() => {
-    const groups = new Map<string, typeof MINECRAFT_MOBS[number][]>();
+    const groups = new Map<string, (typeof MINECRAFT_MOBS)[number][]>();
     for (const category of MOB_CATEGORY_ORDER) groups.set(category, []);
     for (const mob of matches) {
       const category = mobCategory(mob);
       groups.set(category, [...(groups.get(category) ?? []), mob]);
     }
-    return MOB_CATEGORY_ORDER
-      .map(category => ({ category, mobs: groups.get(category) ?? [] }))
-      .filter(group => group.mobs.length > 0);
+    return MOB_CATEGORY_ORDER.map((category) => ({ category, mobs: groups.get(category) ?? [] })).filter(
+      (group) => group.mobs.length > 0,
+    );
   }, [matches]);
-  const selectedCategories = useMemo(() => new Set(
-    MINECRAFT_MOBS
-      .filter(mob => selected.includes(mob.key))
-      .map(mobCategory),
-  ), [selected]);
+  const selectedCategories = useMemo(
+    () => new Set(MINECRAFT_MOBS.filter((mob) => selected.includes(mob.key)).map(mobCategory)),
+    [selected],
+  );
   const hasQuery = query.trim().length > 0;
 
   return (
@@ -283,17 +256,22 @@ function TargetPicker({
 
       <div className="bg-surface/80 max-h-56 overflow-y-auto rounded-2xl p-1.5">
         {groupedMatches.length === 0 ? (
-          <p className="text-muted-foreground px-1 py-2 text-[11px]">
-            {t("noMob")}
-          </p>
+          <p className="text-muted-foreground px-1 py-2 text-[11px]">{t("noMob")}</p>
         ) : (
           <div className="divide-border/70 divide-y">
             {groupedMatches.map(({ category, mobs }, index) => (
-              <details key={category} className="t-details group py-1.5" open={hasQuery || index === 0 || selectedCategories.has(category)}>
+              <details
+                key={category}
+                className="t-details group py-1.5"
+                open={hasQuery || index === 0 || selectedCategories.has(category)}
+              >
                 <summary className="hover:bg-surface-raised flex min-h-8 cursor-pointer list-none items-center gap-2 rounded-full px-2 text-xs transition-colors duration-[var(--duration-quick)]">
                   <span className="min-w-0 flex-1 truncate font-medium">{t(`categories.${category}`)}</span>
                   <span className="text-muted-foreground text-[10px]">{mobs.length}</span>
-                  <ChevronDown className="text-muted-foreground size-4 -rotate-90 transition-transform group-open:rotate-0" aria-hidden />
+                  <ChevronDown
+                    className="text-muted-foreground size-4 -rotate-90 transition-transform group-open:rotate-0"
+                    aria-hidden
+                  />
                 </summary>
                 <div className="grid grid-cols-2 gap-1.5 px-0.5 pb-1 pt-1.5">
                   {mobs.map((m) => (
@@ -316,7 +294,7 @@ function TargetPicker({
   );
 }
 
-function mobCategory(mob: typeof MINECRAFT_MOBS[number]): (typeof MOB_CATEGORY_ORDER)[number] {
+function mobCategory(mob: (typeof MINECRAFT_MOBS)[number]): (typeof MOB_CATEGORY_ORDER)[number] {
   if (BOSS_MOBS.has(mob.key)) return "bosses";
   if (GOLEM_MOBS.has(mob.key)) return "golem";
   if (AQUATIC_MOBS.has(mob.key)) return "aquatic";

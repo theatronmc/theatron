@@ -1,23 +1,19 @@
-"use client"
+"use client";
 
-import * as React from "react"
+import * as React from "react";
 
-import {
-  SegmentCount,
-  segmentedItemClass,
-  segmentedTrackClass,
-} from "./tabs"
-import { cn } from "./utils"
+import { SegmentCount, segmentedItemClass, segmentedTrackClass } from "./tabs";
+import { cn } from "./utils";
 
 export interface SegmentedOption<T extends string = string> {
-  value: T
-  label: React.ReactNode
-  icon?: React.ReactNode
+  value: T;
+  label: React.ReactNode;
+  icon?: React.ReactNode;
   /** A number shown as a chip after the label. */
-  count?: React.ReactNode
-  disabled?: boolean
-  title?: string
-  "aria-label"?: string
+  count?: React.ReactNode;
+  disabled?: boolean;
+  title?: string;
+  "aria-label"?: string;
 }
 
 /**
@@ -37,37 +33,35 @@ export function SegmentedControl<T extends string>({
   "aria-labelledby": ariaLabelledBy,
   onItemPointerEnter,
 }: {
-  value: T
-  onValueChange: (value: T) => void
-  options: readonly SegmentedOption<T>[]
-  size?: "default" | "sm"
-  variant?: "default" | "glass"
-  className?: string
-  itemClassName?: string
-  "aria-label"?: string
-  "aria-labelledby"?: string
-  onItemPointerEnter?: () => void
+  value: T;
+  onValueChange: (value: T) => void;
+  options: readonly SegmentedOption<T>[];
+  size?: "default" | "sm";
+  variant?: "default" | "glass";
+  className?: string;
+  itemClassName?: string;
+  "aria-label"?: string;
+  "aria-labelledby"?: string;
+  onItemPointerEnter?: () => void;
 }) {
-  const refs = React.useRef<(HTMLButtonElement | null)[]>([])
-  const glass = variant === "glass"
-  const enabled = options.flatMap((option, index) =>
-    option.disabled ? [] : [index],
-  )
-  const selected = options.findIndex((option) => option.value === value)
-  const tabStop = selected >= 0 && !options[selected].disabled ? selected : enabled[0]
+  const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
+  const glass = variant === "glass";
+  const enabled = options.flatMap((option, index) => (option.disabled ? [] : [index]));
+  const selected = options.findIndex((option) => option.value === value);
+  const tabStop = selected >= 0 && !options[selected].disabled ? selected : enabled[0];
 
   const move = (from: number, step: 1 | -1 | "first" | "last") => {
-    if (enabled.length === 0) return
-    const at = enabled.indexOf(from)
+    if (enabled.length === 0) return;
+    const at = enabled.indexOf(from);
     const next =
       step === "first"
         ? enabled[0]
         : step === "last"
           ? enabled[enabled.length - 1]
-          : enabled[(at + step + enabled.length) % enabled.length]
-    refs.current[next]?.focus()
-    onValueChange(options[next].value)
-  }
+          : enabled[(at + step + enabled.length) % enabled.length];
+    refs.current[next]?.focus();
+    onValueChange(options[next].value);
+  };
 
   return (
     <div
@@ -81,12 +75,12 @@ export function SegmentedControl<T extends string>({
       )}
     >
       {options.map((option, index) => {
-        const active = option.value === value
+        const active = option.value === value;
         return (
           <button
             key={option.value}
             ref={(node) => {
-              refs.current[index] = node
+              refs.current[index] = node;
             }}
             type="button"
             role="radio"
@@ -100,13 +94,13 @@ export function SegmentedControl<T extends string>({
             onPointerEnter={onItemPointerEnter}
             onClick={() => onValueChange(option.value)}
             onKeyDown={(event) => {
-              const key = event.key
-              if (key === "ArrowRight" || key === "ArrowDown") move(index, 1)
-              else if (key === "ArrowLeft" || key === "ArrowUp") move(index, -1)
-              else if (key === "Home") move(index, "first")
-              else if (key === "End") move(index, "last")
-              else return
-              event.preventDefault()
+              const key = event.key;
+              if (key === "ArrowRight" || key === "ArrowDown") move(index, 1);
+              else if (key === "ArrowLeft" || key === "ArrowUp") move(index, -1);
+              else if (key === "Home") move(index, "first");
+              else if (key === "End") move(index, "last");
+              else return;
+              event.preventDefault();
             }}
             className={cn(
               glass
@@ -123,8 +117,8 @@ export function SegmentedControl<T extends string>({
             {option.label}
             {option.count != null && <SegmentCount>{option.count}</SegmentCount>}
           </button>
-        )
+        );
       })}
     </div>
-  )
+  );
 }

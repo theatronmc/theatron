@@ -75,5 +75,7 @@ export const resourceNamesQueryOptions = (
 export function useResourceNameBatches(serverId: string, batches: ResourceNameBatch[]) {
   const api = useApi();
   const scope = useWorkspaceScope();
-  return useQueries({ queries: batches.map((batch) => resourceNamesQueryOptions(api, scope.tenantId, serverId, batch)) });
+  return useQueries({
+    queries: batches.map((batch) => resourceNamesQueryOptions(api, scope.tenantId, serverId, batch)),
+  });
 }

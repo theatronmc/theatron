@@ -1,7 +1,11 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import type { CompositionComponentDetail, CreateCompositionComponentInput, UpdateCompositionComponentInput } from "@apeyron-engineering/shared-types";
+import type {
+  CompositionComponentDetail,
+  CreateCompositionComponentInput,
+  UpdateCompositionComponentInput,
+} from "@apeyron-engineering/shared-types";
 import { useApi, type Api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import { type MutationConfig, andThen } from "@/lib/react-query";
@@ -19,8 +23,7 @@ export function useCreateCompositionComponent(config?: MutationConfig<typeof cre
   return useMutation({
     meta: { silentError: true },
     onSuccess: andThen(
-      (_res, vars) =>
-        invalidateAuthoringWrite(queryClient, queryKeys.composition.components(vars.compositionId)),
+      (_res, vars) => invalidateAuthoringWrite(queryClient, queryKeys.composition.components(vars.compositionId)),
       onSuccess,
     ),
     ...rest,
@@ -40,8 +43,7 @@ export function useDeleteCompositionComponent(config?: MutationConfig<typeof del
   return useMutation({
     meta: { silentError: true },
     onSuccess: andThen(
-      (_res, vars) =>
-        invalidateAuthoringWrite(queryClient, queryKeys.composition.components(vars.compositionId)),
+      (_res, vars) => invalidateAuthoringWrite(queryClient, queryKeys.composition.components(vars.compositionId)),
       onSuccess,
     ),
     ...rest,
@@ -65,8 +67,7 @@ export function useUpdateCompositionComponent(config?: MutationConfig<typeof upd
   return useMutation({
     meta: { silentError: true },
     onSuccess: andThen(
-      (_res, vars) =>
-        invalidateAuthoringWrite(queryClient, queryKeys.composition.components(vars.compositionId)),
+      (_res, vars) => invalidateAuthoringWrite(queryClient, queryKeys.composition.components(vars.compositionId)),
       onSuccess,
     ),
     ...rest,

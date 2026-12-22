@@ -32,15 +32,20 @@ export const BEDROCK_COVERAGE_COPY: Record<BedrockCoverageLevel, { mark: ReactNo
 };
 
 export function draftBedrockCoverage(item: BedrockCoverageItem, modelFiles: readonly unknown[]): BedrockCoverage {
-  return bedrockCoverage(item, modelFiles.flatMap((file) => {
-    const model = normalizeItemModel(file, "theatron:preview");
-    return model ? [model] : [];
-  }));
+  return bedrockCoverage(
+    item,
+    modelFiles.flatMap((file) => {
+      const model = normalizeItemModel(file, "theatron:preview");
+      return model ? [model] : [];
+    }),
+  );
 }
 
 /** The saved variant models a Bedrock player holds; the editors load them beside the base model being edited. */
 export function heldVariantModelHashes(body: Pick<ItemDraftBody, "presentation" | "assets">): string[] {
-  return bedrockHeldModelBindings(body).filter((binding) => binding.id !== "model").map((binding) => binding.sha256 ?? binding.assetId);
+  return bedrockHeldModelBindings(body)
+    .filter((binding) => binding.id !== "model")
+    .map((binding) => binding.sha256 ?? binding.assetId);
 }
 
 /**
@@ -48,7 +53,10 @@ export function heldVariantModelHashes(body: Pick<ItemDraftBody, "presentation" 
  * hovered, focused from the keyboard or tapped, it lists them. Nothing opens in place, so a dialog
  * holding it never changes height.
  */
-export function BedrockCoverageBadge({ coverage, className: sizing }: {
+export function BedrockCoverageBadge({
+  coverage,
+  className: sizing,
+}: {
   coverage: BedrockCoverage;
   /** Its size beside other pills, e.g. a catalogue card's rarity. */
   className?: string;
@@ -99,7 +107,9 @@ function BedrockDifferences({ coverage, className }: { coverage: BedrockCoverage
       >
         <p className="font-medium">{meaning}</p>
         <ul aria-label={t("differences")} className="mt-1 list-disc space-y-0.5 pl-4">
-          {coverage.reasons.map((reason) => <li key={reason}>{reason}</li>)}
+          {coverage.reasons.map((reason) => (
+            <li key={reason}>{reason}</li>
+          ))}
         </ul>
       </TooltipContent>
     </Tooltip>

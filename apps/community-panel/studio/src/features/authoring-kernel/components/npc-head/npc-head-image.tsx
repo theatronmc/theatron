@@ -3,17 +3,7 @@ import type { NpcHeadImageValue } from "./npc-head-source";
 // The bucket omits Vary: Origin. A non-CORS cache entry would break skin previews.
 const CROSS_ORIGIN = "anonymous";
 
-export function NpcHeadImage({
-  image,
-  x,
-  y,
-  size,
-}: {
-  image: NpcHeadImageValue;
-  x: number;
-  y: number;
-  size: number;
-}) {
+export function NpcHeadImage({ image, x, y, size }: { image: NpcHeadImageValue; x: number; y: number; size: number }) {
   if (!image.skinAtlas) {
     return (
       <image
@@ -39,8 +29,24 @@ export function NpcHeadImage({
       overflow="hidden"
       style={{ imageRendering: "pixelated" }}
     >
-      <image href={image.url} crossOrigin={CROSS_ORIGIN} x="0" y="0" width="64" height="64" preserveAspectRatio="none" />
-      <image href={image.url} crossOrigin={CROSS_ORIGIN} x="-32" y="0" width="64" height="64" preserveAspectRatio="none" />
+      <image
+        href={image.url}
+        crossOrigin={CROSS_ORIGIN}
+        x="0"
+        y="0"
+        width="64"
+        height="64"
+        preserveAspectRatio="none"
+      />
+      <image
+        href={image.url}
+        crossOrigin={CROSS_ORIGIN}
+        x="-32"
+        y="0"
+        width="64"
+        height="64"
+        preserveAspectRatio="none"
+      />
     </svg>
   );
 }

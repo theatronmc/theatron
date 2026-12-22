@@ -1,4 +1,10 @@
-import { BadRequestException, ConflictException, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  NotFoundException,
+  UnprocessableEntityException,
+} from "@nestjs/common";
 import type {
   CreatePlacementInput,
   NpcPageBody,
@@ -10,7 +16,12 @@ import type {
   UpdatePlacementInput,
   UpdatePlacementMetadataInput,
 } from "@apeyron-engineering/shared-types";
-import { CONTENT_KIND, npcPlacementSubject, projectPlaceNodes, reboundPopulations } from "@apeyron-engineering/shared-types";
+import {
+  CONTENT_KIND,
+  npcPlacementSubject,
+  projectPlaceNodes,
+  reboundPopulations,
+} from "@apeyron-engineering/shared-types";
 import { ContentKindRegistry } from "../schemas/content-kind.registry.ts";
 import { NPC_IS_A_PAGE } from "../domain/npc-page-rows.ts";
 import { givenPlaceHoldings, type PlaceKeyHolding } from "../domain/place-keys.ts";
@@ -22,7 +33,12 @@ import { ServerCompositionRepository } from "../database/repositories/server-com
 import type { Placement } from "../database/entities/placement.entity.ts";
 import { PlacementPageQueryDto } from "../dtos/placement-page.dto.ts";
 import { ReferenceDiagnosticService } from "./reference-diagnostic.service.ts";
-import { LOCATION_PICKER_ID, PAGE_PLACEMENT_ID, decodePlacementPageCursor, encodePlacementPageCursor } from "./placement-page.cursor.ts";
+import {
+  LOCATION_PICKER_ID,
+  PAGE_PLACEMENT_ID,
+  decodePlacementPageCursor,
+  encodePlacementPageCursor,
+} from "./placement-page.cursor.ts";
 
 /** A population's crowd lives on its page (Sprint 154e-3b): no Region write gives a module one. */
 function refuseRegionCrowd(before: Placement | null, after: { key: string; body: Record<string, unknown> }): void {
@@ -33,7 +49,8 @@ function refuseRegionCrowd(before: Placement | null, after: { key: string; body:
 /** What the location pickers page through placement rows. */
 type RowPickerKind = "region" | "poi" | "spawn";
 
-const POPULATION_MOVED_BY_MAP = "This Region hosts a Flow Book population: change its key, its Population modules or its existence from the map, which also updates the page.";
+const POPULATION_MOVED_BY_MAP =
+  "This Region hosts a Flow Book population: change its key, its Population modules or its existence from the map, which also updates the page.";
 
 @Injectable()
 export class PlacementService {
@@ -77,11 +94,15 @@ export class PlacementService {
       after,
     });
     rows.forEach((row) => this.assertStoredCompatible(row));
-    const pages = (await this.pages.readPlaceIndex(compositionId)).flatMap(({ row, page }) => placePickerItems(row.id, page, kinds));
+    const pages = (await this.pages.readPlaceIndex(compositionId)).flatMap(({ row, page }) =>
+      placePickerItems(row.id, page, kinds),
+    );
     const search = query.search?.toLowerCase();
     const items = [
       ...rows.map(rowPickerItem),
-      ...pages.filter((item) => (!search || item.label.toLowerCase().includes(search)) && (!after || pickerOrder(item, after) > 0)),
+      ...pages.filter(
+        (item) => (!search || item.label.toLowerCase().includes(search)) && (!after || pickerOrder(item, after) > 0),
+      ),
     ].sort(pickerOrder);
 
     const selected = query.selectedKey
@@ -94,10 +115,13 @@ export class PlacementService {
     const tail = visible.at(-1);
     return {
       items: visible,
-      selectedItem: selectedRow ? rowPickerItem(selectedRow) : pages.find((item) => item.key === query.selectedKey) ?? null,
-      nextCursor: items.length > query.limit && tail
-        ? encodePlacementPageCursor({ label: tail.label.toLowerCase(), id: tail.id })
-        : null,
+      selectedItem: selectedRow
+        ? rowPickerItem(selectedRow)
+        : (pages.find((item) => item.key === query.selectedKey) ?? null),
+      nextCursor:
+        items.length > query.limit && tail
+          ? encodePlacementPageCursor({ label: tail.label.toLowerCase(), id: tail.id })
+          : null,
     };
   }
 
@@ -118,17 +142,21 @@ export class PlacementService {
     const body = this.validatePlacementBody(dto.kind, dto.body);
     if (dto.kind === CONTENT_KIND.REGION) refuseRegionCrowd(null, { key: dto.key, body });
 
-    const saved = await this.placements.createGivingPlaceKeys(compositionId, {
-      scenarioDraftId: null,
-      definitionId,
-      kind: dto.kind,
-      key: dto.key,
-      label: dto.label,
-      schemaVersion: spec.schemaVersion,
-      body,
-      authoringMetadata: dto.authoringMetadata ?? {},
-      lockVersion: 1,
-    }, givenPlaceHoldings(null, { kind: dto.kind, key: dto.key, body }));
+    const saved = await this.placements.createGivingPlaceKeys(
+      compositionId,
+      {
+        scenarioDraftId: null,
+        definitionId,
+        kind: dto.kind,
+        key: dto.key,
+        label: dto.label,
+        schemaVersion: spec.schemaVersion,
+        body,
+        authoringMetadata: dto.authoringMetadata ?? {},
+        lockVersion: 1,
+      },
+      givenPlaceHoldings(null, { kind: dto.kind, key: dto.key, body }),
+    );
     return this.toDetail(saved);
   }
 
@@ -167,10 +195,9 @@ export class PlacementService {
 
   async updateMetadata(id: string, dto: UpdatePlacementMetadataInput): Promise<PlacementDetail> {
     await this.writableRow(id);
-    const affected = await this.placements.update(
-      { id },
-      { authoringMetadata: dto.authoringMetadata } as Parameters<typeof this.placements.update>[1],
-    );
+    const affected = await this.placements.update({ id }, { authoringMetadata: dto.authoringMetadata } as Parameters<
+      typeof this.placements.update
+    >[1]);
     if (affected === 0) throw new NotFoundException("Placement not found");
     return this.get(id);
   }
@@ -206,16 +233,18 @@ export class PlacementService {
     const { pages } = await this.pages.readIndex(compositionId);
     const items = pages.flatMap(({ row, page }) => npcPlacementItems(row.id, page)).sort(pickerOrder);
     const search = query.search?.toLowerCase();
-    const matching = items.filter((item) =>
-      (!search || item.label.toLowerCase().includes(search)) && (!after || pickerOrder(item, after) > 0));
+    const matching = items.filter(
+      (item) => (!search || item.label.toLowerCase().includes(search)) && (!after || pickerOrder(item, after) > 0),
+    );
     const visible = matching.slice(0, query.limit);
     const tail = visible.at(-1);
     return {
       items: visible,
-      selectedItem: query.selectedKey ? items.find((item) => item.key === query.selectedKey) ?? null : null,
-      nextCursor: matching.length > query.limit && tail
-        ? encodePlacementPageCursor({ label: tail.label.toLowerCase(), id: tail.id })
-        : null,
+      selectedItem: query.selectedKey ? (items.find((item) => item.key === query.selectedKey) ?? null) : null,
+      nextCursor:
+        matching.length > query.limit && tail
+          ? encodePlacementPageCursor({ label: tail.label.toLowerCase(), id: tail.id })
+          : null,
     };
   }
 
@@ -231,11 +260,15 @@ export class PlacementService {
    * binds — its key, one of its population modules, or the Region itself. (No write gives a bound
    * module a crowd of its own: `refuseRegionCrowd`.)
    */
-  private async assertPopulationsKept(before: Placement, after: { key: string; body: Record<string, unknown> } | null): Promise<void> {
+  private async assertPopulationsKept(
+    before: Placement,
+    after: { key: string; body: Record<string, unknown> } | null,
+  ): Promise<void> {
     if (before.kind !== CONTENT_KIND.REGION || !before.compositionId) return;
     const { pages } = await this.pages.readIndex(before.compositionId);
     const moves = populationRegionMoves([{ before, after }]);
-    if (moves.size && pages.some(({ page }) => reboundPopulations(page, moves) !== page)) throw new BadRequestException(POPULATION_MOVED_BY_MAP);
+    if (moves.size && pages.some(({ page }) => reboundPopulations(page, moves) !== page))
+      throw new BadRequestException(POPULATION_MOVED_BY_MAP);
   }
 
   /** A placement an API write may change: never a legacy NPC row (Sprint 154d). */
@@ -319,12 +352,16 @@ export class PlacementService {
       ...this.toSummary(row),
       body: row.body,
       authoringMetadata: row.authoringMetadata,
-      diagnostics: await this.references.forBody(this.kinds, {
-        resource: "placement",
-        kind: row.kind,
-        key: row.key,
-        label: row.label,
-      }, row.body),
+      diagnostics: await this.references.forBody(
+        this.kinds,
+        {
+          resource: "placement",
+          kind: row.kind,
+          key: row.key,
+          label: row.label,
+        },
+        row.body,
+      ),
     };
   }
 }
@@ -352,13 +389,15 @@ function npcPlacementItems(componentId: string, page: NpcPageBody): PlacementPic
     const rowKey = resourceKey ?? key;
     if (node.nodeType !== "placement" || typeof rowKey !== "string" || typeof label !== "string") return [];
     const npcPreview = npcPickerPreview(record(npcPlacementSubject(page, node.id)?.config.definition));
-    return [{
-      id: `${componentId}/${node.id}`,
-      key: rowKey,
-      kind: "npc" as const,
-      label,
-      ...(npcPreview ? { npcPreview } : {}),
-    }];
+    return [
+      {
+        id: `${componentId}/${node.id}`,
+        key: rowKey,
+        kind: "npc" as const,
+        label,
+        ...(npcPreview ? { npcPreview } : {}),
+      },
+    ];
   });
 }
 
@@ -367,13 +406,25 @@ function npcPlacementItems(componentId: string, page: NpcPageBody): PlacementPic
  * keyed by its row key as a stored row is, and identified by its page row's and its character's ids. A
  * area-less Region stands for no row, so nothing is picked on it.
  */
-function placePickerItems(componentId: string, page: PlacePageBody, kinds: readonly RowPickerKind[]): PlacementPickerItem[] {
+function placePickerItems(
+  componentId: string,
+  page: PlacePageBody,
+  kinds: readonly RowPickerKind[],
+): PlacementPickerItem[] {
   const projection = projectPlaceNodes([page]);
   if (!projection.ok) return [];
   return projection.rows.flatMap((row) => {
     const semanticKind = row.kind === CONTENT_KIND.WORLD_POINT ? (row.body.kind as "poi" | "spawn") : undefined;
     if (!kinds.includes(semanticKind ?? "region")) return [];
-    return [{ id: `${componentId}/${row.subjectNodeId}`, key: row.key, kind: row.kind, label: row.label, ...(semanticKind ? { semanticKind } : {}) }];
+    return [
+      {
+        id: `${componentId}/${row.subjectNodeId}`,
+        key: row.key,
+        kind: row.kind,
+        label: row.label,
+        ...(semanticKind ? { semanticKind } : {}),
+      },
+    ];
   });
 }
 
@@ -387,8 +438,11 @@ function pickerOrder(a: { label: string; id: string }, b: { label: string; id: s
 
 function placementMatchesPickerKinds(placement: Placement, kinds: readonly RowPickerKind[]): boolean {
   if (placement.kind === "region") return kinds.includes("region");
-  return placement.kind === "world-point" && ((kinds.includes("poi") && placement.body.kind === "poi")
-    || (kinds.includes("spawn") && placement.body.kind === "spawn"));
+  return (
+    placement.kind === "world-point" &&
+    ((kinds.includes("poi") && placement.body.kind === "poi") ||
+      (kinds.includes("spawn") && placement.body.kind === "spawn"))
+  );
 }
 
 function npcPickerPreview(body: Record<string, unknown> | undefined): PlacementPickerItem["npcPreview"] {
@@ -406,7 +460,5 @@ function npcPickerPreview(body: Record<string, unknown> | undefined): PlacementP
 }
 
 function record(value: unknown): Record<string, unknown> | undefined {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : undefined;
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : undefined;
 }

@@ -30,7 +30,14 @@ export const ITEM_BUNDLE_LIMITS = {
 /** A safe relative path: forward slashes, no drive, no `..`, no NUL. Throws on anything else. */
 export function normalizeBundlePath(raw: string): string {
   const value = raw.normalize("NFC");
-  if (!value || value.length > 512 || value.includes("\0") || value.includes("\\") || value.startsWith("/") || /^[a-zA-Z]:/.test(value))
+  if (
+    !value ||
+    value.length > 512 ||
+    value.includes("\0") ||
+    value.includes("\\") ||
+    value.startsWith("/") ||
+    /^[a-zA-Z]:/.test(value)
+  )
     throw new Error(`Unsafe path in the bundle: ${raw || "(empty)"}`);
   const parts = value.split("/").filter((part) => part !== "" && part !== ".");
   if (!parts.length || parts.some((part) => part === "..")) throw new Error(`Unsafe path in the bundle: ${raw}`);
@@ -93,7 +100,12 @@ export interface ResolvedBundleAsset {
  * Finds a vendor reference in the bundle: by its namespaced layout first, then any file — an
  * external pack under another name, an upload — whose base name matches, when exactly one does.
  */
-export function resolveBundleAsset(bundle: BundleIndex, ref: string, role: AssetRole, dialect: ExternalItemDialect): ResolvedBundleAsset | null {
+export function resolveBundleAsset(
+  bundle: BundleIndex,
+  ref: string,
+  role: AssetRole,
+  dialect: ExternalItemDialect,
+): ResolvedBundleAsset | null {
   const direct = candidateBundlePaths(ref, role, dialect);
   for (const path of direct) {
     const file = bundle.get(path);
@@ -106,12 +118,17 @@ export function resolveBundleAsset(bundle: BundleIndex, ref: string, role: Asset
   const nested = [...bundle.keys()].filter((candidate) => candidate.endsWith(suffix));
   if (nested.length === 1) return { path: nested[0]!, file: bundle.get(nested[0]!)!, byName: false };
   const name = `${path.split("/").pop()}.${ext}`.toLocaleLowerCase("en-US");
-  const byName = [...bundle.keys()].filter((candidate) => candidate.split("/").pop()!.toLocaleLowerCase("en-US") === name);
+  const byName = [...bundle.keys()].filter(
+    (candidate) => candidate.split("/").pop()!.toLocaleLowerCase("en-US") === name,
+  );
   if (byName.length === 1) return { path: byName[0]!, file: bundle.get(byName[0]!)!, byName: true };
   return null;
 }
 
-export interface BundleEntry { path: string; bytes: Uint8Array }
+export interface BundleEntry {
+  path: string;
+  bytes: Uint8Array;
+}
 
 const ZIP_SIGNATURE = [0x50, 0x4b, 0x03, 0x04];
 
@@ -135,16 +152,22 @@ export function unzipItemBundle(bytes: Uint8Array): BundleEntry[] {
       filter: (entry) => {
         if (entry.name.endsWith("/")) return false;
         count += 1;
-        if (count > ITEM_BUNDLE_LIMITS.archiveEntries) throw new Error(`The archive exceeds ${ITEM_BUNDLE_LIMITS.archiveEntries} files.`);
+        if (count > ITEM_BUNDLE_LIMITS.archiveEntries)
+          throw new Error(`The archive exceeds ${ITEM_BUNDLE_LIMITS.archiveEntries} files.`);
         total += entry.originalSize;
         if (total > ITEM_BUNDLE_LIMITS.decompressedBytes) throw new Error("The archive exceeds 64 MiB uncompressed.");
         return true;
       },
     });
   } catch (error) {
-    throw error instanceof Error && error.message.startsWith("The archive") ? error : new Error("Unreadable ZIP archive.");
+    throw error instanceof Error && error.message.startsWith("The archive")
+      ? error
+      : new Error("Unreadable ZIP archive.");
   }
-  const entries = Object.entries(unpacked).map(([raw, content]) => ({ path: normalizeBundlePath(raw), bytes: content }));
+  const entries = Object.entries(unpacked).map(([raw, content]) => ({
+    path: normalizeBundlePath(raw),
+    bytes: content,
+  }));
   if (!entries.length) throw new Error("ZIP archive with no readable files.");
   return entries;
 }
@@ -158,7 +181,9 @@ export function itemBundleEntries(bytes: Uint8Array, filename: string): { entrie
 
 /** Item YAMLs are every `.yml` but the recipe files and the pack-wide ones (`settings`, `sounds`, `font`, `glyphs`). */
 export function isItemYamlPath(path: string): boolean {
-  return /\.ya?ml$/i.test(path) && !isRecipeYamlPath(path) && !/(^|\/)(settings|sounds|font|glyphs?)\.ya?ml$/i.test(path);
+  return (
+    /\.ya?ml$/i.test(path) && !isRecipeYamlPath(path) && !/(^|\/)(settings|sounds|font|glyphs?)\.ya?ml$/i.test(path)
+  );
 }
 
 export function isRecipeYamlPath(path: string): boolean {
@@ -170,7 +195,10 @@ export function isBundleAssetPath(path: string): boolean {
 }
 
 /** One YAML per import: the first one that names the chosen item, else the first. */
-export function chooseItemYaml<T extends { parsed: unknown }>(yamls: readonly T[], itemId: string | undefined): T | undefined {
+export function chooseItemYaml<T extends { parsed: unknown }>(
+  yamls: readonly T[],
+  itemId: string | undefined,
+): T | undefined {
   if (!itemId) return yamls[0];
   return yamls.find(({ parsed }) => isRecord(parsed) && itemId in parsed) ?? yamls[0];
 }

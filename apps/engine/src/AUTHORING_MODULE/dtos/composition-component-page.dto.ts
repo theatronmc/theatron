@@ -1,14 +1,5 @@
 import { Transform, Type } from "class-transformer";
-import {
-  IsBoolean,
-  IsIn,
-  IsInt,
-  IsOptional,
-  IsString,
-  Max,
-  MaxLength,
-  Min,
-} from "class-validator";
+import { IsBoolean, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
 
 /** Validated, cursor-based query for a single Composition Component kind. */
 export class CompositionComponentPageQueryDto {

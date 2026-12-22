@@ -74,7 +74,11 @@ export interface SkinBundleRow {
   skinProductIds: readonly string[];
 }
 
-export function skinAccess(skins: readonly SkinProductRow[], bundles: readonly SkinBundleRow[], held: ReadonlySet<string>): SkinAccess {
+export function skinAccess(
+  skins: readonly SkinProductRow[],
+  bundles: readonly SkinBundleRow[],
+  held: ReadonlySet<string>,
+): SkinAccess {
   const owned = new Set(skins.filter((skin) => held.has(skin.product.productId)).map((skin) => skin.skinKey));
   const keyOf = new Map(skins.map((skin) => [skin.product.productId, skin.skinKey]));
   const unlockers = new Map<string, CatalogPackRef[]>();

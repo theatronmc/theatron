@@ -58,23 +58,9 @@ export function NpcLiveMarker({
         strokeOpacity={0.5}
       />
       {head ? (
-        <HeadFace
-          image={head}
-          cx={npc.x}
-          cz={npc.z}
-          size={size}
-          strokeW={strokeW}
-          color={color}
-        />
+        <HeadFace image={head} cx={npc.x} cz={npc.z} size={size} strokeW={strokeW} color={color} />
       ) : (
-        <circle
-          cx={npc.x}
-          cy={npc.z}
-          r={r}
-          fill={color}
-          stroke="var(--surface)"
-          strokeWidth={strokeW}
-        />
+        <circle cx={npc.x} cy={npc.z} r={r} fill={color} stroke="var(--surface)" strokeWidth={strokeW} />
       )}
 
       <Vitals

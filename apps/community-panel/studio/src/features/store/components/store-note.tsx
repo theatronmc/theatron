@@ -5,7 +5,11 @@ import { cn } from "@/components/ui/utils";
  * Where a product's Buy or Install says how things stand: a column of the control and its short
  * notes, right-aligned beside the offer (centred under a page's state on the purchase page).
  */
-export function StoreActionColumn({ align = "end", className, ...props }: ComponentProps<"div"> & { align?: "end" | "center" }) {
+export function StoreActionColumn({
+  align = "end",
+  className,
+  ...props
+}: ComponentProps<"div"> & { align?: "end" | "center" }) {
   return (
     <div
       className={cn(
@@ -19,11 +23,22 @@ export function StoreActionColumn({ align = "end", className, ...props }: Compon
 }
 
 /** One note in that column: quiet, or an alert a screen reader announces. */
-export function StoreNote({ alert = false, size = "caption", children }: { alert?: boolean; size?: "caption" | "body"; children: ReactNode }) {
+export function StoreNote({
+  alert = false,
+  size = "caption",
+  children,
+}: {
+  alert?: boolean;
+  size?: "caption" | "body";
+  children: ReactNode;
+}) {
   return (
     <p
       role={alert ? "alert" : "status"}
-      className={cn(alert ? "text-destructive-text" : "text-muted-foreground", size === "caption" ? "text-caption" : "text-body")}
+      className={cn(
+        alert ? "text-destructive-text" : "text-muted-foreground",
+        size === "caption" ? "text-caption" : "text-body",
+      )}
     >
       {children}
     </p>

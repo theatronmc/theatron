@@ -17,12 +17,7 @@ export function useEffectiveRole(enabled = true): {
   const tenants = useTenants(
     { limit: 100 },
     {
-      enabled:
-        enabled &&
-        status === "authenticated" &&
-        !!user &&
-        !isPlatform &&
-        !scope.isSupportMode,
+      enabled: enabled && status === "authenticated" && !!user && !isPlatform && !scope.isSupportMode,
     },
   );
 

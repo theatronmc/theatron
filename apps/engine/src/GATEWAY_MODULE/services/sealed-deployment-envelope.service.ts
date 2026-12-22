@@ -28,10 +28,7 @@ import type { ServerInstallation } from "../database/entities/server-installatio
 import type { BedrockPackArtifactEntity } from "../../AUTHORING_MODULE/database/entities/bedrock-pack-artifact.entity.ts";
 import { SealedDeploymentAssetRepository } from "../database/repositories/sealed-deployment-asset.repository.ts";
 import { SealedDeploymentDeliveryRepository } from "../database/repositories/sealed-deployment-delivery.repository.ts";
-import {
-  DeploymentTrust,
-  type DeploymentSigningKeys,
-} from "../ports/deployment-trust.ts";
+import { DeploymentTrust, type DeploymentSigningKeys } from "../ports/deployment-trust.ts";
 
 @Injectable()
 export class SealedDeploymentEnvelopeService {
@@ -117,9 +114,7 @@ export class SealedDeploymentEnvelopeService {
           message: error.message,
         });
       }
-      this.logger.error(
-        `Sealing deployment delivery ${delivery.id} failed: ${(error as Error).message}`,
-      );
+      this.logger.error(`Sealing deployment delivery ${delivery.id} failed: ${(error as Error).message}`);
       return this.sealedDeliveries.markFailed(delivery.id, {
         code: "deployment-seal-failed",
         message: "We couldn't prepare the package for this server.",
@@ -158,9 +153,7 @@ export class SealedDeploymentEnvelopeService {
       iv,
       associatedData: deploymentEnvelopeAssociatedData(metadata),
     });
-    const wrappingPublicKey = await importInstallationWrappingPublicKey(
-      input.installation.wrappingPublicKeyPem,
-    );
+    const wrappingPublicKey = await importInstallationWrappingPublicKey(input.installation.wrappingPublicKeyPem);
     const envelope: SealedDeploymentEnvelope = {
       metadata,
       encryption: {
@@ -209,10 +202,7 @@ export class SealedDeploymentEnvelopeService {
       sealedHashes.add(assetRef.hash);
       const asset = await this.assets.findByHash(assetRef.hash);
       if (!asset) {
-        throw new UserFacingSealingError(
-          "asset-missing",
-          `The asset ${assetRef.hash} is not in the project.`,
-        );
+        throw new UserFacingSealingError("asset-missing", `The asset ${assetRef.hash} is not in the project.`);
       }
       if (asset.contentType !== assetRef.mediaType || Number(asset.sizeBytes) !== assetRef.sizeBytes) {
         throw new UserFacingSealingError(
@@ -292,9 +282,7 @@ export class SealedDeploymentEnvelopeService {
       iv,
       associatedData: deploymentEnvelopeAssociatedData(metadata),
     });
-    const wrappingPublicKey = await importInstallationWrappingPublicKey(
-      input.installation.wrappingPublicKeyPem,
-    );
+    const wrappingPublicKey = await importInstallationWrappingPublicKey(input.installation.wrappingPublicKeyPem);
     const envelope: SealedDeploymentEnvelope = {
       metadata,
       encryption: {
@@ -326,12 +314,7 @@ function packBinding(acquisition: AcquiredDeployment) {
   if (!acquisition.resourcePackBuildId && !acquisition.resourcePackArtifactId) return null;
   const build = acquisition.resourcePackBuild;
   const artifact = acquisition.resourcePackArtifact;
-  if (
-    !build ||
-    !artifact ||
-    build.status !== "succeeded" ||
-    build.artifactId !== artifact.id
-  ) {
+  if (!build || !artifact || build.status !== "succeeded" || build.artifactId !== artifact.id) {
     throw new SealingDeferredError();
   }
   return {
@@ -381,13 +364,9 @@ class UserFacingSealingError extends Error {
 }
 
 async function importInstallationWrappingPublicKey(pem: string): Promise<DeploymentCryptoKey> {
-  return crypto.subtle.importKey(
-    "spki",
-    pemToArrayBuffer(pem),
-    { name: "RSA-OAEP", hash: "SHA-256" },
-    true,
-    ["wrapKey"],
-  );
+  return crypto.subtle.importKey("spki", pemToArrayBuffer(pem), { name: "RSA-OAEP", hash: "SHA-256" }, true, [
+    "wrapKey",
+  ]);
 }
 
 function pemToArrayBuffer(pem: string): ArrayBuffer {

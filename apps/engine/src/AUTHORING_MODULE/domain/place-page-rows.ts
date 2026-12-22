@@ -27,11 +27,15 @@ export type StoredPlaceKeys = Readonly<Record<PlaceKeyNamespace, ReadonlySet<str
  * and world points' runtime keys, by which population bindings, Quest targets and teleports address
  * them (a Point and a Spawn share one).
  */
-export function storedPlaceKeys(placements: ReadonlyArray<{ kind: string; key: string; body: Record<string, unknown> }>): StoredPlaceKeys {
+export function storedPlaceKeys(
+  placements: ReadonlyArray<{ kind: string; key: string; body: Record<string, unknown> }>,
+): StoredPlaceKeys {
   return {
     placement: new Set(placements.map((row) => row.key)),
     region: new Set(placements.filter((row) => row.kind === CONTENT_KIND.REGION).map(regionRuntimeKey)),
-    point: new Set(placements.filter((row) => row.kind === CONTENT_KIND.WORLD_POINT).map((row) => row.body.key as string)),
+    point: new Set(
+      placements.filter((row) => row.kind === CONTENT_KIND.WORLD_POINT).map((row) => row.body.key as string),
+    ),
   };
 }
 
@@ -58,8 +62,14 @@ export function publishedPlacePages(
   modules: ModuleRegistry,
 ): PublishedPlacePages & { diagnostics: AuthoringResourceDiagnostic[] } {
   const written = candidates(pages).map((candidate) => writtenCandidate(candidate, kinds, modules));
-  const admitted = admitPlacePages(written.flatMap((entry) => (entry.ok ? [entry.candidate] : [])), stored);
-  return { ...admitted, diagnostics: [...written.flatMap((entry) => (entry.ok ? [] : entry.issues)), ...admitted.diagnostics] };
+  const admitted = admitPlacePages(
+    written.flatMap((entry) => (entry.ok ? [entry.candidate] : [])),
+    stored,
+  );
+  return {
+    ...admitted,
+    diagnostics: [...written.flatMap((entry) => (entry.ok ? [] : entry.issues)), ...admitted.diagnostics],
+  };
 }
 
 /**
@@ -67,10 +77,12 @@ export function publishedPlacePages(
  * whether or not it has an Area. Page membership does not determine Region identity.
  */
 export function placePageRegions(page: BookPageBody): Array<RegionRow & { subjectNodeId: string }> {
-  return page.nodes.filter((node) => node.nodeType === "region").map((node) => {
-    const { key, modules } = node.config;
-    return { subjectNodeId: node.id, key: String(key), body: { key, modules } };
-  });
+  return page.nodes
+    .filter((node) => node.nodeType === "region")
+    .map((node) => {
+      const { key, modules } = node.config;
+      return { subjectNodeId: node.id, key: String(key), body: { key, modules } };
+    });
 }
 
 /**
@@ -79,7 +91,11 @@ export function placePageRegions(page: BookPageBody): Array<RegionRow & { subjec
  * module, identical, under its id before the save. Capture publishes what stands; an unknown module is
  * the row rules' to refuse.
  */
-export function unavailableBehaviourIssues(page: PlacePageBody, previous: BookPageBody | undefined, registry: ModuleRegistry): AuthoringResourceDiagnostic[] {
+export function unavailableBehaviourIssues(
+  page: PlacePageBody,
+  previous: BookPageBody | undefined,
+  registry: ModuleRegistry,
+): AuthoringResourceDiagnostic[] {
   const previousNodes = new Map(previous?.nodes.map((node) => [node.id, node]) ?? []);
   return page.nodes.flatMap((node, index) => {
     if (node.nodeType !== "region") return [];
@@ -87,13 +103,16 @@ export function unavailableBehaviourIssues(page: PlacePageBody, previous: BookPa
     return behavioursOf(node.config).flatMap((module, at) => {
       if (!registry.has(module.type)) return [];
       const descriptor = registry.descriptor(module.type);
-      if (descriptor.authoringAvailability === "available" || isDeepStrictEqual(before.get(module.id), module)) return [];
-      return [{
-        code: "place-page.behavior-unavailable",
-        path: `pages.${page.pageId}.nodes.${index}.config.modules.${at}`,
-        message: `The behavior “${descriptor.label}” cannot be added or edited.`,
-        details: { pageId: page.pageId, moduleId: module.id, reason: descriptor.authoringReason },
-      }];
+      if (descriptor.authoringAvailability === "available" || isDeepStrictEqual(before.get(module.id), module))
+        return [];
+      return [
+        {
+          code: "place-page.behavior-unavailable",
+          path: `pages.${page.pageId}.nodes.${index}.config.modules.${at}`,
+          message: `The behavior “${descriptor.label}” cannot be added or edited.`,
+          details: { pageId: page.pageId, moduleId: module.id, reason: descriptor.authoringReason },
+        },
+      ];
     });
   });
 }
@@ -131,12 +150,15 @@ function writtenCandidate(
 ): { ok: true; candidate: PlacePageCandidate } | { ok: false; issues: AuthoringResourceDiagnostic[] } {
   const { page } = candidate;
   const issues: AuthoringResourceDiagnostic[] = [];
-  const refuse = (subjectNodeId: string, refused: ReadonlyArray<{ path: string; message: string }>) => issues.push(...refused.map(({ path, message }) => ({
-    code: "place-page.row-invalid",
-    path: `pages.${page.pageId}.nodes.${holderIndex(page, subjectNodeId, path)}`,
-    message,
-    details: { pageId: page.pageId, field: path },
-  })));
+  const refuse = (subjectNodeId: string, refused: ReadonlyArray<{ path: string; message: string }>) =>
+    issues.push(
+      ...refused.map(({ path, message }) => ({
+        code: "place-page.row-invalid",
+        path: `pages.${page.pageId}.nodes.${holderIndex(page, subjectNodeId, path)}`,
+        message,
+        details: { pageId: page.pageId, field: path },
+      })),
+    );
   const rows = candidate.rows.map((row) => {
     const written = writtenBody(row, kinds, modules);
     if (written.ok) return { ...row, body: written.body };
@@ -164,8 +186,14 @@ function writtenBody(
 }
 
 const PLACE_PAGE_CLASHES: PageClashes = {
-  conflict: { code: "place-page.key-conflict", message: (key) => `The page uses the key ${key}, which is already used by content on the server.` },
-  duplicate: { code: "place-page.key-duplicate", message: (key) => `The key ${key} appears on another Region or Point page.` },
+  conflict: {
+    code: "place-page.key-conflict",
+    message: (key) => `The page uses the key ${key}, which is already used by content on the server.`,
+  },
+  duplicate: {
+    code: "place-page.key-duplicate",
+    message: (key) => `The key ${key} appears on another Region or Point page.`,
+  },
 };
 
 /**
@@ -173,10 +201,17 @@ const PLACE_PAGE_CLASHES: PageClashes = {
  * — its row key, its Region's key (a Region without an area included) or its point's key — a stored row
  * holds or another page claims contributes nothing, each clash reported on it.
  */
-function admitPlacePages(pages: readonly PlacePageCandidate[], stored: StoredPlaceKeys): PublishedPlacePages & { diagnostics: AuthoringResourceDiagnostic[] } {
+function admitPlacePages(
+  pages: readonly PlacePageCandidate[],
+  stored: StoredPlaceKeys,
+): PublishedPlacePages & { diagnostics: AuthoringResourceDiagnostic[] } {
   const claimed = pages.map((candidate) => ({
     ...candidate,
-    claims: candidate.claims.map(({ namespace, key }) => ({ token: `${namespace} ${key}`, key, held: stored[namespace].has(key) })),
+    claims: candidate.claims.map(({ namespace, key }) => ({
+      token: `${namespace} ${key}`,
+      key,
+      held: stored[namespace].has(key),
+    })),
   }));
   const { admitted, diagnostics } = admitPages(claimed, PLACE_PAGE_CLASHES);
   return {
@@ -193,7 +228,13 @@ function admitPlacePages(pages: readonly PlacePageCandidate[], stored: StoredPla
 /** The page node holding a row field: a Region's world and shape are its area's, the rest its character's. */
 function holderIndex(page: PlacePageBody, subjectNodeId: string, field: string): number {
   if (AREA_FIELDS.has(field.split(".")[0]!)) {
-    const areaIds = new Set(page.edges.filter((edge) => edge.source === subjectNodeId && edge.sourcePort === "region" && edge.targetPort === "subject").map((edge) => edge.target));
+    const areaIds = new Set(
+      page.edges
+        .filter(
+          (edge) => edge.source === subjectNodeId && edge.sourcePort === "region" && edge.targetPort === "subject",
+        )
+        .map((edge) => edge.target),
+    );
     const index = page.nodes.findIndex((node) => node.nodeType === "area" && areaIds.has(node.id));
     if (index >= 0) return index;
   }

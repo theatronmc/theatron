@@ -1,5 +1,8 @@
 import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn } from "typeorm";
-import type { ExtensionManifest, ExtensionRelease as ReleaseEnvelope } from "@apeyron-engineering/shared-types/extensions";
+import type {
+  ExtensionManifest,
+  ExtensionRelease as ReleaseEnvelope,
+} from "@apeyron-engineering/shared-types/extensions";
 
 /** The immutable catalog of first-party releases the release pipeline admitted. */
 @Entity("extension_releases")

@@ -1,15 +1,6 @@
-import {
-  BadRequestException,
-  ForbiddenException,
-  Injectable,
-  type NestMiddleware,
-  Optional,
-} from "@nestjs/common";
+import { BadRequestException, ForbiddenException, Injectable, type NestMiddleware, Optional } from "@nestjs/common";
 import type { NextFunction, Request, Response } from "express";
-import {
-  TenantAuthority,
-  TenantContextService,
-} from "../context/tenant-context.service.ts";
+import { TenantAuthority, TenantContextService } from "../context/tenant-context.service.ts";
 import { TenantMembershipService } from "../services/tenant-membership.service.ts";
 import { SupportAccess } from "../ports/support-access.ts";
 import { isMalformedTenantId, parseTenantId } from "../utils/tenant-id.util.ts";
@@ -47,9 +38,7 @@ export class TenantMiddleware implements NestMiddleware {
       const platformOwner = principal?.role === Role.OWNER;
 
       if (rawSupport !== undefined && principal && !platformOwner) {
-        throw new ForbiddenException(
-          "Tenant Support Mode requires platform OWNER authority.",
-        );
+        throw new ForbiddenException("Tenant Support Mode requires platform OWNER authority.");
       }
       if (platformOwner && isMalformedTenantId(rawSupport)) {
         throw new BadRequestException("X-Tenant-Support-Id must be a uuid");
@@ -68,10 +57,7 @@ export class TenantMiddleware implements NestMiddleware {
         tenantId = requested;
         authority = TenantAuthority.PLATFORM;
       } else if (principal) {
-        const resolved = await this.memberships.resolveForRequest(
-          principal.userId,
-          requested,
-        );
+        const resolved = await this.memberships.resolveForRequest(principal.userId, requested);
         tenantId = resolved.tenantId;
         tenantRole = resolved.role;
       }

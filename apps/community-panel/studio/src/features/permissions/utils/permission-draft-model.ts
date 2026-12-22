@@ -31,48 +31,29 @@ export function applyPermissionPreset(
   preset: PermissionPresetView,
   createId: () => string = () => crypto.randomUUID(),
 ): AppliedPermissionPreset {
-  if (!preset.canApply)
-    throw new Error("The Permission Preset is not available for this server.");
+  if (!preset.canApply) throw new Error("The Permission Preset is not available for this server.");
 
   const existingFoundation =
-    draft.defaultRoleId &&
-    draft.roles.some((role) => role.id === draft.defaultRoleId)
-      ? draft.defaultRoleId
-      : null;
+    draft.defaultRoleId && draft.roles.some((role) => role.id === draft.defaultRoleId) ? draft.defaultRoleId : null;
   const roleIdsByKey: Record<string, string> = existingFoundation
     ? { [preset.defaultRoleKey]: existingFoundation }
     : {};
-  const displayNames = new Set(
-    draft.roles.map((role) => role.displayName.toLowerCase()),
-  );
-  const roleProviderKeys = new Set(
-    draft.roles.map((role) => role.providerKey.toLowerCase()),
-  );
+  const displayNames = new Set(draft.roles.map((role) => role.displayName.toLowerCase()));
+  const roleProviderKeys = new Set(draft.roles.map((role) => role.providerKey.toLowerCase()));
   const roles = [...draft.roles];
 
   for (const template of preset.roles) {
     if (existingFoundation && template.key === preset.defaultRoleKey) continue;
-    const parentId = template.parentKey
-      ? roleIdsByKey[template.parentKey]
-      : null;
-    if (template.parentKey && !parentId)
-      throw new Error(
-        `Permission Preset parent is missing: ${template.parentKey}`,
-      );
+    const parentId = template.parentKey ? roleIdsByKey[template.parentKey] : null;
+    if (template.parentKey && !parentId) throw new Error(`Permission Preset parent is missing: ${template.parentKey}`);
     const id = createId();
     roleIdsByKey[template.key] = id;
     roles.push({
       id,
       providerKey: uniquePresetProviderKey(template.key, roleProviderKeys),
-      displayName: uniquePresetDisplayName(
-        template.displayName,
-        `${preset.title} preset`,
-        displayNames,
-      ),
+      displayName: uniquePresetDisplayName(template.displayName, `${preset.title} preset`, displayNames),
       weight: template.weight,
-      parents: parentId
-        ? [{ roleId: parentId, contexts: [], expiresAt: null }]
-        : [],
+      parents: parentId ? [{ roleId: parentId, contexts: [], expiresAt: null }] : [],
       permissions: template.permissionNodes.map((node) => ({
         node,
         value: true,
@@ -86,28 +67,18 @@ export function applyPermissionPreset(
     });
   }
 
-  const trackDisplayNames = new Set(
-    draft.tracks.map((track) => track.displayName.toLowerCase()),
-  );
-  const trackProviderKeys = new Set(
-    draft.tracks.map((track) => track.providerKey.toLowerCase()),
-  );
+  const trackDisplayNames = new Set(draft.tracks.map((track) => track.displayName.toLowerCase()));
+  const trackProviderKeys = new Set(draft.tracks.map((track) => track.providerKey.toLowerCase()));
   const tracks = [
     ...draft.tracks,
     ...preset.tracks.map((template) => {
       const roleIds = template.roleKeys.map((key) => roleIdsByKey[key]);
       if (roleIds.some((id) => !id))
-        throw new Error(
-          `Permission Preset track references an unknown role: ${template.key}`,
-        );
+        throw new Error(`Permission Preset track references an unknown role: ${template.key}`);
       return {
         id: createId(),
         providerKey: uniquePresetProviderKey(template.key, trackProviderKeys),
-        displayName: uniquePresetDisplayName(
-          template.displayName,
-          `${preset.title} preset`,
-          trackDisplayNames,
-        ),
+        displayName: uniquePresetDisplayName(template.displayName, `${preset.title} preset`, trackDisplayNames),
         roleIds,
       };
     }),
@@ -116,8 +87,7 @@ export function applyPermissionPreset(
   const candidate = {
     roles,
     tracks,
-    defaultRoleId:
-      existingFoundation ?? roleIdsByKey[preset.defaultRoleKey] ?? null,
+    defaultRoleId: existingFoundation ?? roleIdsByKey[preset.defaultRoleKey] ?? null,
   };
   const validated = parsePermissionDraft(candidate);
 
@@ -127,20 +97,13 @@ export function applyPermissionPreset(
   };
 }
 
-export function createPermissionRole(
-  values: NewPermissionRoleValues,
-): PermissionRole {
+export function createPermissionRole(values: NewPermissionRoleValues): PermissionRole {
   return {
     id: values.id,
     displayName: values.displayName,
-    providerKey: createProviderKey(
-      values.displayName,
-      values.existingProviderKeys,
-    ),
+    providerKey: createProviderKey(values.displayName, values.existingProviderKeys),
     weight: values.weight,
-    parents: values.parentRoleId
-      ? [{ roleId: values.parentRoleId, contexts: [], expiresAt: null }]
-      : [],
+    parents: values.parentRoleId ? [{ roleId: values.parentRoleId, contexts: [], expiresAt: null }] : [],
     permissions: [],
     prefixes: [],
     suffixes: [],
@@ -149,11 +112,7 @@ export function createPermissionRole(
   };
 }
 
-export function addPermissionRole(
-  draft: PermissionDraft,
-  role: PermissionRole,
-  makeDefault: boolean,
-): PermissionDraft {
+export function addPermissionRole(draft: PermissionDraft, role: PermissionRole, makeDefault: boolean): PermissionDraft {
   return {
     ...draft,
     roles: [...draft.roles, role],
@@ -161,10 +120,7 @@ export function addPermissionRole(
   };
 }
 
-export function deletePermissionRole(
-  draft: PermissionDraft,
-  roleId: string,
-): PermissionDraft {
+export function deletePermissionRole(draft: PermissionDraft, roleId: string): PermissionDraft {
   return {
     roles: draft.roles
       .filter((role) => role.id !== roleId)
@@ -188,18 +144,12 @@ export function createPermissionTrack(values: {
   return {
     id: values.id,
     displayName: values.displayName,
-    providerKey: createProviderKey(
-      values.displayName,
-      values.existingProviderKeys,
-    ),
+    providerKey: createProviderKey(values.displayName, values.existingProviderKeys),
     roleIds: [],
   };
 }
 
-function createProviderKey(
-  displayName: string,
-  existingProviderKeys: string[],
-): string {
+function createProviderKey(displayName: string, existingProviderKeys: string[]): string {
   const normalized = displayName
     .toLowerCase()
     .normalize("NFD")
@@ -218,20 +168,13 @@ function createProviderKey(
   }
 }
 
-function uniquePresetDisplayName(
-  base: string,
-  collisionLabel: string,
-  existing: Set<string>,
-): string {
+function uniquePresetDisplayName(base: string, collisionLabel: string, existing: Set<string>): string {
   if (!existing.has(base.toLowerCase())) {
     existing.add(base.toLowerCase());
     return base;
   }
   for (let suffix = 1; ; suffix += 1) {
-    const candidate =
-      suffix === 1
-        ? `${base} (${collisionLabel})`
-        : `${base} (${collisionLabel} ${suffix})`;
+    const candidate = suffix === 1 ? `${base} (${collisionLabel})` : `${base} (${collisionLabel} ${suffix})`;
     const normalized = candidate.toLowerCase();
     if (!existing.has(normalized)) {
       existing.add(normalized);
@@ -256,32 +199,21 @@ function uniquePresetProviderKey(base: string, existing: Set<string>): string {
 }
 
 export function initialPermissionRoleId(draft: PermissionDraft): string | null {
-  if (
-    draft.defaultRoleId &&
-    draft.roles.some((role) => role.id === draft.defaultRoleId)
-  ) {
+  if (draft.defaultRoleId && draft.roles.some((role) => role.id === draft.defaultRoleId)) {
     return draft.defaultRoleId;
   }
   return draft.roles[0]?.id ?? null;
 }
 
-export function initialPermissionTrackId(
-  draft: PermissionDraft,
-  preferredId?: string | null,
-): string | null {
+export function initialPermissionTrackId(draft: PermissionDraft, preferredId?: string | null): string | null {
   if (preferredId && draft.tracks.some((track) => track.id === preferredId)) {
     return preferredId;
   }
   return draft.tracks[0]?.id ?? null;
 }
 
-export function inheritedPermissionGrants(
-  role: PermissionRole,
-  roles: PermissionRole[],
-): InheritedPermissionGrant[] {
-  const rolesById = new Map(
-    roles.map((candidate) => [candidate.id, candidate]),
-  );
+export function inheritedPermissionGrants(role: PermissionRole, roles: PermissionRole[]): InheritedPermissionGrant[] {
+  const rolesById = new Map(roles.map((candidate) => [candidate.id, candidate]));
   const visited = new Set<string>();
   const inherited: InheritedPermissionGrant[] = [];
 

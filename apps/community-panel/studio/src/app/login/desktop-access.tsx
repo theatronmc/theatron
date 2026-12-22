@@ -14,14 +14,21 @@ export function DesktopAccess({ request, user }: { request: DesktopRequest; user
   async function approve() {
     setStatus("pending");
     try {
-      const result = await apiFetch<{ callbackUrl: string }>("/auth/oauth/desktop/authorize", {
-        method: "POST",
-        body: JSON.stringify({ ...request, expectedUserId: user.id }),
-      }, { onUnauthorized: "throw" });
+      const result = await apiFetch<{ callbackUrl: string }>(
+        "/auth/oauth/desktop/authorize",
+        {
+          method: "POST",
+          body: JSON.stringify({ ...request, expectedUserId: user.id }),
+        },
+        { onUnauthorized: "throw" },
+      );
       const url = new URL(result.callbackUrl);
       const code = url.searchParams.get("code") ?? "";
-      if (url.origin + url.pathname !== request.redirectUri || !/^[\w-]{43}$/.test(code)
-        || url.searchParams.get("state") !== request.state) {
+      if (
+        url.origin + url.pathname !== request.redirectUri ||
+        !/^[\w-]{43}$/.test(code) ||
+        url.searchParams.get("state") !== request.state
+      ) {
         throw new Error("Unexpected Launcher callback");
       }
       const callback = new URL(request.redirectUri);
@@ -47,8 +54,12 @@ export function DesktopAccess({ request, user }: { request: DesktopRequest; user
       <p>{t("warning")}</p>
       {status === "error" && <p role="alert">{t("failed")}</p>}
       <div className="flex gap-3">
-        <Button onClick={approve} disabled={status === "pending"}>{t("allow")}</Button>
-        <Button onClick={cancel} disabled={status === "pending"} variant="outline">{t("cancel")}</Button>
+        <Button onClick={approve} disabled={status === "pending"}>
+          {t("allow")}
+        </Button>
+        <Button onClick={cancel} disabled={status === "pending"} variant="outline">
+          {t("cancel")}
+        </Button>
       </div>
     </section>
   );

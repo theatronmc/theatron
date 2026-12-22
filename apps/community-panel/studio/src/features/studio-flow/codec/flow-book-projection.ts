@@ -98,15 +98,27 @@ export function flowBookSaveInputs(
       })),
     );
     for (const pageId of options.renamedPageIds ?? []) {
-      const previous = [...(snapshot.questProjection?.pages ?? []), ...(snapshot.questProjection?.characterPages ?? [])].find((entry) => entry.body.pageId === pageId)
-        ?? (snapshot.page?.body.pageId === pageId ? snapshot.page : undefined);
-      if (!previous || (options.deletedPages ?? []).some((entry) => entry.id === previous.id)
-        || snapshot.book?.body.pages.find((entry) => entry.id === pageId)?.label === book.pages.find((entry) => entry.id === pageId)?.label) continue;
-      bookSave.updateComponents.push({ id: previous.id, input: {
-        expectedLockVersion: previous.lockVersion,
-        label: book.pages.find((entry) => entry.id === pageId)!.label,
-        ...(previous.authoringMetadata?.generatedName === true ? { authoringMetadata: { ...previous.authoringMetadata, generatedName: false } } : {}),
-      } });
+      const previous =
+        [...(snapshot.questProjection?.pages ?? []), ...(snapshot.questProjection?.characterPages ?? [])].find(
+          (entry) => entry.body.pageId === pageId,
+        ) ?? (snapshot.page?.body.pageId === pageId ? snapshot.page : undefined);
+      if (
+        !previous ||
+        (options.deletedPages ?? []).some((entry) => entry.id === previous.id) ||
+        snapshot.book?.body.pages.find((entry) => entry.id === pageId)?.label ===
+          book.pages.find((entry) => entry.id === pageId)?.label
+      )
+        continue;
+      bookSave.updateComponents.push({
+        id: previous.id,
+        input: {
+          expectedLockVersion: previous.lockVersion,
+          label: book.pages.find((entry) => entry.id === pageId)!.label,
+          ...(previous.authoringMetadata?.generatedName === true
+            ? { authoringMetadata: { ...previous.authoringMetadata, generatedName: false } }
+            : {}),
+        },
+      });
     }
     bookSave.createComponents.push(...structuredClone(options.createComponents ?? []));
     return [bookSave];
@@ -120,9 +132,7 @@ export function flowBookSaveInputs(
     create: {
       kind: "flow-page",
       key: pageKey,
-      label:
-        book.pages.find((entry) => entry.id === page.pageId)?.label ??
-        "Page 1",
+      label: book.pages.find((entry) => entry.id === page.pageId)?.label ?? "Page 1",
       body: structuredClone(page),
       schemaVersion: 1,
     },
@@ -132,26 +142,62 @@ export function flowBookSaveInputs(
     bookSave.createComponents.push(...pageSave.createComponents);
     return [bookSave];
   }
-  if (snapshot.questProjection) includeGeneratedQuestPageNames(pageSave, snapshot.questProjection, partitionBookPages([page]).flowPages);
+  if (snapshot.questProjection)
+    includeGeneratedQuestPageNames(pageSave, snapshot.questProjection, partitionBookPages([page]).flowPages);
   return [pageSave];
 }
 
 /** Move a gameplay node and remove its incident edges, which are page-local. */
-export function flowNodeMoveInput(nodeId: string, source: FlowBookAuthoringSnapshot, destination: FlowBookAuthoringSnapshot): CompositionSaveUnitInput {
+export function flowNodeMoveInput(
+  nodeId: string,
+  source: FlowBookAuthoringSnapshot,
+  destination: FlowBookAuthoringSnapshot,
+): CompositionSaveUnitInput {
   const fromBody = gameplayBody(source.page?.body);
   const toBody = gameplayBody(destination.page?.body);
   const node = fromBody?.nodes.find((entry) => entry.id === nodeId);
-  if (!source.page || !destination.page || !fromBody || !toBody || !node || fromBody.pageId === toBody.pageId || source.compositionId !== destination.compositionId || toBody.nodes.some((entry) => entry.id === nodeId)) {
+  if (
+    !source.page ||
+    !destination.page ||
+    !fromBody ||
+    !toBody ||
+    !node ||
+    fromBody.pageId === toBody.pageId ||
+    source.compositionId !== destination.compositionId ||
+    toBody.nodes.some((entry) => entry.id === nodeId)
+  ) {
     throw new FlowBookSessionError("invalidMove", "The node can’t be moved there.");
   }
   const { page: from } = source;
   const { page: to } = destination;
   return {
     unit: { type: "flow-node-move", resourceKey: `flow-node:${nodeId}` },
-    createComponents: [], deleteComponents: [], createPlacements: [], updatePlacements: [], deletePlacements: [],
+    createComponents: [],
+    deleteComponents: [],
+    createPlacements: [],
+    updatePlacements: [],
+    deletePlacements: [],
     updateComponents: [
-      { id: from.id, input: { expectedLockVersion: from.lockVersion, schemaVersion: 1, body: structuredClone({ ...fromBody, nodes: fromBody.nodes.filter((entry) => entry.id !== nodeId), edges: fromBody.edges.filter((edge) => edge.source !== nodeId && edge.target !== nodeId) }) } },
-      { id: to.id, input: { expectedLockVersion: to.lockVersion, schemaVersion: 1, body: structuredClone({ ...toBody, nodes: [...toBody.nodes, node] }) } },
+      {
+        id: from.id,
+        input: {
+          expectedLockVersion: from.lockVersion,
+          schemaVersion: 1,
+          body: structuredClone({
+            ...fromBody,
+            nodes: fromBody.nodes.filter((entry) => entry.id !== nodeId),
+            edges: fromBody.edges.filter((edge) => edge.source !== nodeId && edge.target !== nodeId),
+          }),
+        },
+      },
+      {
+        id: to.id,
+        input: {
+          expectedLockVersion: to.lockVersion,
+          schemaVersion: 1,
+          body: structuredClone({ ...toBody, nodes: [...toBody.nodes, node] }),
+        },
+      },
     ],
   };
 }
@@ -172,7 +218,9 @@ function saveInput(input: {
             input: {
               label: input.create.label,
               body: structuredClone(input.create.body),
-              ...(input.type === "flow-page" ? { authoringMetadata: structuredClone(input.existing.authoringMetadata) } : {}),
+              ...(input.type === "flow-page"
+                ? { authoringMetadata: structuredClone(input.existing.authoringMetadata) }
+                : {}),
               expectedLockVersion: input.existing.lockVersion,
               schemaVersion: 1,
             },

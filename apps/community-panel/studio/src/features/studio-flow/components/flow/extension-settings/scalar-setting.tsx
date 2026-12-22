@@ -41,14 +41,10 @@ export function ScalarSetting({
         aria-describedby={helpId}
         disabled={disabled}
         inputMode={schema.kind === "integer" ? "numeric" : "decimal"}
-        value={
-          typeof value === "string" || typeof value === "number" ? value : ""
-        }
+        value={typeof value === "string" || typeof value === "number" ? value : ""}
         onChange={(event) => {
           const text = event.target.value;
-          const integer =
-            /^-?(0|[1-9][0-9]*)$/.test(text) &&
-            Number.isSafeInteger(Number(text));
+          const integer = /^-?(0|[1-9][0-9]*)$/.test(text) && Number.isSafeInteger(Number(text));
           onChange(schema.kind === "integer" && integer ? Number(text) : text);
         }}
       />

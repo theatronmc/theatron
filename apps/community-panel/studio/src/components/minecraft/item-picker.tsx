@@ -75,7 +75,7 @@ export function ItemPicker({
     const q = query.trim().toLowerCase();
     return catalogue.filter((c) => {
       if (onlyFitting && fits) {
-        const fittingKey = c.custom ? c.material ?? c.key : c.key;
+        const fittingKey = c.custom ? (c.material ?? c.key) : c.key;
         if (!fits(fittingKey.replace(/^minecraft:/, ""))) return false;
       }
       if (!q) return true;
@@ -99,11 +99,7 @@ export function ItemPicker({
           <div className="mb-2 flex justify-end">
             <label className="text-muted-foreground flex items-center gap-1.5 text-[10px]">
               {t("compatibleOnly")}
-              <Switch
-                aria-label={t("compatibleOnlyAria")}
-                checked={onlyFitting}
-                onCheckedChange={setOnlyFitting}
-              />
+              <Switch aria-label={t("compatibleOnlyAria")} checked={onlyFitting} onCheckedChange={setOnlyFitting} />
             </label>
           </div>
         ) : null}
@@ -112,9 +108,7 @@ export function ItemPicker({
             something is in the slot: a quantity for an empty slot is a number with no object. */}
         {amount !== undefined && onAmount && value ? (
           <div className="bg-surface-raised mb-2 flex items-center gap-2 rounded-[28px] border-0 p-2">
-            <span className="text-muted-foreground text-[10px] tracking-[0.14em] uppercase">
-              {t("quantity")}
-            </span>
+            <span className="text-muted-foreground text-[10px] tracking-[0.14em] uppercase">{t("quantity")}</span>
             <Input
               type="number"
               min={1}
@@ -158,63 +152,61 @@ export function ItemPicker({
           </button>
 
           {shown.length === 0 ? (
-            <p className="text-muted-foreground px-2 py-1.5 text-xs">
-              {onlyFitting ? t("noneCompatible") : t("none")}
-            </p>
+            <p className="text-muted-foreground px-2 py-1.5 text-xs">{onlyFitting ? t("noneCompatible") : t("none")}</p>
           ) : (
-            ([
-              ["theatron", t("theatronItems"), shown.filter((item) => item.custom)],
-              ["minecraft", "Minecraft", shown.filter((item) => !item.custom)],
-            ] as const).map(([group, heading, items]) => items.length ? (
-              <section key={group} aria-label={heading} className="space-y-1">
-                <p className="text-muted-foreground px-3 pb-0.5 pt-2 text-[9px] font-medium uppercase tracking-[0.14em]">
-                  {heading}
-                </p>
-                {items.map((c) => (
-                  <button
-                    key={c.key}
-                    type="button"
-                    onClick={() => {
-                      onPick(c.key);
-                      setOpen(false);
-                    }}
-                    className={cn(
-                      "hover:bg-muted flex w-full items-center gap-2 rounded-[28px] border-0 px-3 py-1.5 text-left transition-colors duration-[var(--duration-quick)]",
-                      c.key === value && "bg-muted",
-                    )}
-                  >
-                    <MinecraftItemIcon
-                      itemKey={c.key}
-                      textureHash={c.textureHash}
-                      textureHashes={c.textureHashes}
-                      modelHash={c.modelHash}
-                      fallbackItemKey={c.material}
-                      className="size-6 shrink-0"
-                    />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-xs">{c.label}</span>
-                      {showKey ? (
-                        <span className="text-muted-foreground block truncate font-mono text-[10px]">
-                          {c.key}
+            (
+              [
+                ["theatron", t("theatronItems"), shown.filter((item) => item.custom)],
+                ["minecraft", "Minecraft", shown.filter((item) => !item.custom)],
+              ] as const
+            ).map(([group, heading, items]) =>
+              items.length ? (
+                <section key={group} aria-label={heading} className="space-y-1">
+                  <p className="text-muted-foreground px-3 pb-0.5 pt-2 text-[9px] font-medium uppercase tracking-[0.14em]">
+                    {heading}
+                  </p>
+                  {items.map((c) => (
+                    <button
+                      key={c.key}
+                      type="button"
+                      onClick={() => {
+                        onPick(c.key);
+                        setOpen(false);
+                      }}
+                      className={cn(
+                        "hover:bg-muted flex w-full items-center gap-2 rounded-[28px] border-0 px-3 py-1.5 text-left transition-colors duration-[var(--duration-quick)]",
+                        c.key === value && "bg-muted",
+                      )}
+                    >
+                      <MinecraftItemIcon
+                        itemKey={c.key}
+                        textureHash={c.textureHash}
+                        textureHashes={c.textureHashes}
+                        modelHash={c.modelHash}
+                        fallbackItemKey={c.material}
+                        className="size-6 shrink-0"
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-xs">{c.label}</span>
+                        {showKey ? (
+                          <span className="text-muted-foreground block truncate font-mono text-[10px]">{c.key}</span>
+                        ) : null}
+                      </span>
+                      {c.custom ? (
+                        <span className="bg-primary/15 text-primary shrink-0 rounded-[28px] border-0 px-2 py-0.5 text-[9px]">
+                          {t("custom")}
                         </span>
                       ) : null}
-                    </span>
-                    {c.custom ? (
-                      <span className="bg-primary/15 text-primary shrink-0 rounded-[28px] border-0 px-2 py-0.5 text-[9px]">
-                        {t("custom")}
-                      </span>
-                    ) : null}
-                  </button>
-                ))}
-              </section>
-            ) : null)
+                    </button>
+                  ))}
+                </section>
+              ) : null,
+            )
           )}
 
           {/* Saying what was cut, rather than letting a truncated list read as the whole catalogue. */}
           {hidden > 0 ? (
-            <p className="text-muted-foreground px-2 py-1.5 text-[10px]">
-              {t("more", { count: hidden })}
-            </p>
+            <p className="text-muted-foreground px-2 py-1.5 text-[10px]">{t("more", { count: hidden })}</p>
           ) : null}
         </div>
       </PopoverContent>

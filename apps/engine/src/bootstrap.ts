@@ -18,11 +18,7 @@ import { TheatronIoAdapter } from "./shared/theatron-io.adapter.ts";
  * stays in `main.ts` is only what a test must NOT have — Swagger, /metrics (whose missing
  * credentials call `process.exit` in production) and `listen()`.
  */
-export function configureApp(
-  app: NestExpressApplication,
-  config: ConfigService,
-  options: { isProd: boolean },
-): void {
+export function configureApp(app: NestExpressApplication, config: ConfigService, options: { isProd: boolean }): void {
   // Import manifests carry up to 512 content-addressed source paths and 32 Item
   // candidates. Keep one explicit finite ceiling in production and E2E instead of
   // Express's implicit 100 KiB default, which rejects a valid maximum manifest.

@@ -4,10 +4,7 @@ import { TenantContextService } from "../../TENANCY_MODULE/context/tenant-contex
 import type { ServerInstallation } from "../database/entities/server-installation.entity.ts";
 import { SealedDeploymentDeliveryRepository } from "../database/repositories/sealed-deployment-delivery.repository.ts";
 
-type InstallationIdentity = Pick<
-  ServerInstallation,
-  "id" | "tenantId" | "serverId"
->;
+type InstallationIdentity = Pick<ServerInstallation, "id" | "tenantId" | "serverId">;
 
 @Injectable()
 export class DeploymentAckService {
@@ -26,9 +23,7 @@ export class DeploymentAckService {
         status === "failed"
           ? {
               code: ack.reasonCode ?? "deployment-failed",
-              message:
-                ack.message ??
-                "The server could not apply the publication.",
+              message: ack.message ?? "The server could not apply the publication.",
             }
           : null;
       return this.sealedDeliveries.acknowledge({

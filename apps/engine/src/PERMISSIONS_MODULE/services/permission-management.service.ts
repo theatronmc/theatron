@@ -1,10 +1,4 @@
-import {
-  ConflictException,
-  Inject,
-  Injectable,
-  NotFoundException,
-  UnprocessableEntityException,
-} from "@nestjs/common";
+import { ConflictException, Inject, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
 import { createHash, randomUUID } from "node:crypto";
 import {
   canonicalJson,
@@ -20,10 +14,7 @@ import {
   PermissionReconciliationRepository,
   PermissionStructuralBusyError,
 } from "../database/repositories/permission-reconciliation.repository.ts";
-import {
-  DISPATCH_BUS,
-  type DispatchBus,
-} from "../../GATEWAY_MODULE/ports/session-registry.port.ts";
+import { DISPATCH_BUS, type DispatchBus } from "../../GATEWAY_MODULE/ports/session-registry.port.ts";
 import { gatewayFrame } from "../../GATEWAY_MODULE/gateway.constants.ts";
 import { AcquiredDeploymentRepository } from "../../AUTHORING_MODULE/database/repositories/acquired-deployment.repository.ts";
 import { permissionDraftFromDeployment } from "../domain/active-permission-draft.ts";
@@ -34,8 +25,7 @@ import {
   presentPermissionCatalogItem,
 } from "../domain/permission-node-presentations.ts";
 
-const UNOBSERVED_REASON =
-  "The server has not reported a permission provider yet.";
+const UNOBSERVED_REASON = "The server has not reported a permission provider yet.";
 
 @Injectable()
 export class PermissionManagementService {
@@ -50,10 +40,7 @@ export class PermissionManagementService {
   async get(serverId: string) {
     const server = await this.servers.findById(serverId);
     if (!server) throw new NotFoundException("Server not found");
-    return this.response(
-      await this.states.findByServer(serverId),
-      await this.reconciliation.findVisible(serverId),
-    );
+    return this.response(await this.states.findByServer(serverId), await this.reconciliation.findVisible(serverId));
   }
 
   async setEnabled(serverId: string, enabled: boolean) {
@@ -77,9 +64,7 @@ export class PermissionManagementService {
     const server = await this.servers.findById(serverId);
     if (!server) throw new NotFoundException("Server not found");
     const draft = validatePermissionDraft(dto.draft);
-    const sourceHash = createHash("sha256")
-      .update(canonicalJson(draft))
-      .digest("hex");
+    const sourceHash = createHash("sha256").update(canonicalJson(draft)).digest("hex");
     const current = await this.states.findByServer(serverId);
     if (!current) {
       if (dto.expectedLockVersion !== 0) throw staleDraft();
@@ -105,21 +90,14 @@ export class PermissionManagementService {
       }
     }
     for (const track of current.baseline?.tracks ?? []) {
-      const changed = draft.tracks.find(
-        (candidate) => candidate.id === track.id,
-      );
+      const changed = draft.tracks.find((candidate) => candidate.id === track.id);
       if (changed && changed.providerKey !== track.providerKey) {
         throw new UnprocessableEntityException(
           "A published or imported track provider key cannot be renamed; create a replacement track.",
         );
       }
     }
-    const affected = await this.states.updateDraft(
-      serverId,
-      dto.expectedLockVersion,
-      draft,
-      sourceHash,
-    );
+    const affected = await this.states.updateDraft(serverId, dto.expectedLockVersion, draft, sourceHash);
     if (affected === 0) throw staleDraft();
     return this.response((await this.states.findByServer(serverId))!);
   }
@@ -127,56 +105,36 @@ export class PermissionManagementService {
   async decideImport(serverId: string, decision: "accepted" | "declined") {
     await this.requireServer(serverId);
     const state = await this.states.findByServer(serverId);
-    if (!state)
-      throw new ConflictException("Enable Permissions before choosing Import.");
+    if (!state) throw new ConflictException("Enable Permissions before choosing Import.");
     await this.states.update({ serverId }, { importDecision: decision });
     return this.get(serverId);
   }
 
-  async startReconciliation(
-    serverId: string,
-    kind: "import" | "refresh" | "repair",
-  ) {
+  async startReconciliation(serverId: string, kind: "import" | "refresh" | "repair") {
     await this.requireServer(serverId);
     const state = await this.states.findByServer(serverId);
-    if (!state?.enabled)
-      throw new ConflictException(
-        "Permissions is not enabled for this server.",
-      );
-    if (
-      !["provisioned_compatible", "operator_compatible"].includes(
-        state.providerState,
-      )
-    ) {
-      throw new UnprocessableEntityException(
-        "A compatible permission provider is required.",
-      );
+    if (!state?.enabled) throw new ConflictException("Permissions is not enabled for this server.");
+    if (!["provisioned_compatible", "operator_compatible"].includes(state.providerState)) {
+      throw new UnprocessableEntityException("A compatible permission provider is required.");
     }
     if (kind === "import" && state.importDecision !== "accepted") {
-      throw new ConflictException(
-        "Accept the LuckPerms import before starting it.",
-      );
+      throw new ConflictException("Accept the LuckPerms import before starting it.");
     }
     if (kind === "refresh" && !state.baseline)
-      throw new ConflictException(
-        "Import or publish a baseline before Refresh.",
-      );
-    const publishing = await this.deployments.findLatestByDeliveryStatuses(
-      serverId,
-      ["pending", "delivering", "staged", "delivered"],
-    );
-    if (publishing)
-      throw new ConflictException(
-        "A server publication is already in progress.",
-      );
+      throw new ConflictException("Import or publish a baseline before Refresh.");
+    const publishing = await this.deployments.findLatestByDeliveryStatuses(serverId, [
+      "pending",
+      "delivering",
+      "staged",
+      "delivered",
+    ]);
+    if (publishing) throw new ConflictException("A server publication is already in progress.");
     let started;
     try {
       started = await this.reconciliation.start(serverId, kind);
     } catch (error) {
       if (error instanceof PermissionStructuralBusyError)
-        throw new ConflictException(
-          "A server publication is already in progress.",
-        );
+        throw new ConflictException("A server publication is already in progress.");
       throw error;
     }
     const frame =
@@ -192,13 +150,9 @@ export class PermissionManagementService {
             pageSize: 100,
           });
     const delivered = await this.bus.publish(serverId, frame);
-    if (!delivered)
-      await this.reconciliation.fail(started.operation.id, "server-offline");
+    if (!delivered) await this.reconciliation.fail(started.operation.id, "server-offline");
     else if (kind === "refresh") {
-      await this.bus.publish(
-        serverId,
-        gatewayFrame("permission.catalog.request", { requestId: randomUUID() }),
-      );
+      await this.bus.publish(serverId, gatewayFrame("permission.catalog.request", { requestId: randomUUID() }));
     }
     return {
       created: started.created,
@@ -209,31 +163,21 @@ export class PermissionManagementService {
   async operation(serverId: string, operationId: string) {
     await this.requireServer(serverId);
     const operation = await this.reconciliation.findOperation(operationId);
-    if (!operation || operation.serverId !== serverId)
-      throw new NotFoundException("Permission operation not found");
+    if (!operation || operation.serverId !== serverId) throw new NotFoundException("Permission operation not found");
     return operation;
   }
 
   async player(serverId: string, minecraftUuid: string) {
     await this.requireServer(serverId);
     const state = await this.states.findByServer(serverId);
-    const player = await this.reconciliation.findPlayer(
-      serverId,
-      minecraftUuid,
-    );
+    const player = await this.reconciliation.findPlayer(serverId, minecraftUuid);
     const snapshot = player?.snapshot ?? {};
-    const providerRoles = Array.isArray(snapshot.directRoles)
-      ? snapshot.directRoles.map(String)
-      : [];
+    const providerRoles = Array.isArray(snapshot.directRoles) ? snapshot.directRoles.map(String) : [];
     const activeDraft = state?.activeDeploymentId
-      ? permissionDraftFromDeployment(
-          await this.deployments.findById(state.activeDeploymentId),
-        )
+      ? permissionDraftFromDeployment(await this.deployments.findById(state.activeDeploymentId))
       : null;
     const directRoleIds =
-      activeDraft?.roles
-        .filter((role) => providerRoles.includes(role.providerKey))
-        .map((role) => role.id) ?? [];
+      activeDraft?.roles.filter((role) => providerRoles.includes(role.providerKey)).map((role) => role.id) ?? [];
     return {
       managed: Boolean(state?.enabled && state.activeDeploymentId),
       readOnlyReason: !state?.enabled
@@ -251,10 +195,7 @@ export class PermissionManagementService {
         id,
         displayName,
       })),
-      primaryGroup:
-        typeof snapshot.primaryGroup === "string"
-          ? snapshot.primaryGroup
-          : null,
+      primaryGroup: typeof snapshot.primaryGroup === "string" ? snapshot.primaryGroup : null,
       tracks: (activeDraft?.tracks ?? []).map((track) => ({
         id: track.id,
         displayName: track.displayName,
@@ -270,24 +211,17 @@ export class PermissionManagementService {
     };
   }
 
-  async catalog(
-    serverId: string,
-    search = "",
-    limit = 50,
-    mode: "search" | "curated" = "search",
-  ) {
+  async catalog(serverId: string, search = "", limit = 50, mode: "search" | "curated" = "search") {
     await this.requireServer(serverId);
     const state = await this.states.findByServer(serverId);
     const entries = new Map<string, Record<string, unknown>>();
     for (const item of state?.catalog ?? []) {
-      if (typeof item.node === "string")
-        entries.set(normalizePermissionNode(item.node), item);
+      if (typeof item.node === "string") entries.set(normalizePermissionNode(item.node), item);
     }
     for (const role of state?.draft.roles ?? [])
       for (const grant of role.permissions) {
         const key = normalizePermissionNode(grant.node);
-        if (!entries.has(key))
-          entries.set(key, { node: grant.node, provenance: "configured" });
+        if (!entries.has(key)) entries.set(key, { node: grant.node, provenance: "configured" });
       }
     for (const node of ["theatron.admin", "theatron.staff"]) {
       entries.set(node, {
@@ -304,12 +238,7 @@ export class PermissionManagementService {
         revision: state?.catalogRevision ?? null,
         items: items
           .filter((item) => item.presentation !== undefined)
-          .sort((a, b) =>
-            compareNormalizedNodes(
-              normalizePermissionNode(a.node),
-              normalizePermissionNode(b.node),
-            ),
-          ),
+          .sort((a, b) => compareNormalizedNodes(normalizePermissionNode(a.node), normalizePermissionNode(b.node))),
       };
     }
     const rankedItems = items
@@ -339,28 +268,19 @@ export class PermissionManagementService {
   async presets(serverId: string) {
     await this.requireServer(serverId);
     const state = await this.states.findByServer(serverId);
-    return resolvePermissionPresetCatalogue(
-      state?.catalog ?? [],
-      state?.catalogRevision ?? null,
-    );
+    return resolvePermissionPresetCatalogue(state?.catalog ?? [], state?.catalogRevision ?? null);
   }
 
   async retirementImpact(serverId: string, roleId: string) {
     await this.requireServer(serverId);
     const state = await this.states.findByServer(serverId);
     const role = state?.draft.roles.find((entry) => entry.id === roleId);
-    if (!state || !role)
-      throw new NotFoundException("Permission role not found");
+    if (!state || !role) throw new NotFoundException("Permission role not found");
     return {
       role: { id: role.id, displayName: role.displayName },
-      players: await this.reconciliation.playersWithProviderRole(
-        serverId,
-        role.providerKey,
-      ),
+      players: await this.reconciliation.playersWithProviderRole(serverId, role.providerKey),
       childRoles: state.draft.roles
-        .filter((entry) =>
-          entry.parents.some((parent) => parent.roleId === roleId),
-        )
+        .filter((entry) => entry.parents.some((parent) => parent.roleId === roleId))
         .map(({ id, displayName }) => ({ id, displayName })),
       tracks: state.draft.tracks
         .filter((entry) => entry.roleIds.includes(roleId))
@@ -384,29 +304,17 @@ export class PermissionManagementService {
     if (state.lockVersion !== input.expectedLockVersion) throw staleDraft();
     const role = state.draft.roles.find((entry) => entry.id === roleId);
     if (!role) throw new NotFoundException("Permission role not found");
-    if (
-      role.providerKey === "default" ||
-      state.draft.defaultRoleId === roleId
-    ) {
-      throw new ConflictException(
-        "Select another default role before retiring this role.",
-      );
+    if (role.providerKey === "default" || state.draft.defaultRoleId === roleId) {
+      throw new ConflictException("Select another default role before retiring this role.");
     }
     const replacement = input.replacementRoleId
       ? state.draft.roles.find((entry) => entry.id === input.replacementRoleId)
       : null;
-    if (input.replacementRoleId && !replacement)
-      throw new NotFoundException("Replacement role not found");
+    if (input.replacementRoleId && !replacement) throw new NotFoundException("Replacement role not found");
     if (!replacement && !input.remove)
-      throw new ConflictException(
-        "Choose a replacement or explicitly confirm removal.",
-      );
+      throw new ConflictException("Choose a replacement or explicitly confirm removal.");
     const replaceIds = (ids: string[]) => [
-      ...new Set(
-        ids.flatMap((id) =>
-          id === roleId ? (replacement ? [replacement.id] : []) : [id],
-        ),
-      ),
+      ...new Set(ids.flatMap((id) => (id === roleId ? (replacement ? [replacement.id] : []) : [id]))),
     ];
     const draft = validatePermissionDraft({
       ...state.draft,
@@ -427,27 +335,22 @@ export class PermissionManagementService {
         roleIds: replaceIds(track.roleIds),
       })),
     });
-    const sourceHash = createHash("sha256")
-      .update(canonicalJson(draft))
-      .digest("hex");
-    const affected = await this.states.update(
-      { serverId, lockVersion: input.expectedLockVersion },
-      {
-        draft,
-        sourceHash,
-        lockVersion: input.expectedLockVersion + 1,
-        retirements: [
-          ...state.retirements,
-          {
-            roleId,
-            providerKey: role.providerKey,
-            replacementRoleId: replacement?.id ?? null,
-            replacementProviderKey: replacement?.providerKey ?? null,
-            remove: input.remove,
-          },
-        ],
-      } as never,
-    );
+    const sourceHash = createHash("sha256").update(canonicalJson(draft)).digest("hex");
+    const affected = await this.states.update({ serverId, lockVersion: input.expectedLockVersion }, {
+      draft,
+      sourceHash,
+      lockVersion: input.expectedLockVersion + 1,
+      retirements: [
+        ...state.retirements,
+        {
+          roleId,
+          providerKey: role.providerKey,
+          replacementRoleId: replacement?.id ?? null,
+          replacementProviderKey: replacement?.providerKey ?? null,
+          remove: input.remove,
+        },
+      ],
+    } as never);
     if (affected === 0) throw staleDraft();
     return this.get(serverId);
   }
@@ -462,9 +365,7 @@ export class PermissionManagementService {
     const state = await this.states.findByServer(serverId);
     if (!state) throw new NotFoundException("Permission state not found");
     if (state.lockVersion !== input.expectedLockVersion) throw staleDraft();
-    const conflict = state.conflicts.find(
-      (entry) => entry.kind === kind && entry.id === id,
-    );
+    const conflict = state.conflicts.find((entry) => entry.kind === kind && entry.id === id);
     if (!conflict) throw new NotFoundException("Permission conflict not found");
     const candidate: unknown = structuredClone(state.draft);
     if (input.choice === "provider") {
@@ -473,41 +374,30 @@ export class PermissionManagementService {
         tracks: Array<{ id: string }>;
         defaultRoleId: string | null;
       };
-      if (kind === "role")
-        draft.roles = replaceAlternative(draft.roles, id, conflict.provider);
-      else if (kind === "track")
-        draft.tracks = replaceAlternative(draft.tracks, id, conflict.provider);
+      if (kind === "role") draft.roles = replaceAlternative(draft.roles, id, conflict.provider);
+      else if (kind === "track") draft.tracks = replaceAlternative(draft.tracks, id, conflict.provider);
       else if (kind === "default-role")
-        draft.defaultRoleId =
-          typeof conflict.provider === "string" ? conflict.provider : null;
+        draft.defaultRoleId = typeof conflict.provider === "string" ? conflict.provider : null;
     }
     const draft = validatePermissionDraft(candidate);
-    const sourceHash = createHash("sha256")
-      .update(canonicalJson(draft))
-      .digest("hex");
-    const affected = await this.states.update(
-      { serverId, lockVersion: input.expectedLockVersion },
-      {
-        draft,
-        sourceHash,
-        lockVersion: input.expectedLockVersion + 1,
-        conflicts: state.conflicts.filter((entry) => entry !== conflict),
-      } as never,
-    );
+    const sourceHash = createHash("sha256").update(canonicalJson(draft)).digest("hex");
+    const affected = await this.states.update({ serverId, lockVersion: input.expectedLockVersion }, {
+      draft,
+      sourceHash,
+      lockVersion: input.expectedLockVersion + 1,
+      conflicts: state.conflicts.filter((entry) => entry !== conflict),
+    } as never);
     if (affected === 0) throw staleDraft();
     return this.get(serverId);
   }
 
   private async requireServer(serverId: string): Promise<void> {
-    if (!(await this.servers.findById(serverId)))
-      throw new NotFoundException("Server not found");
+    if (!(await this.servers.findById(serverId))) throw new NotFoundException("Server not found");
   }
 
   private response(
     state: ServerPermissionState | null,
-    operation:
-      | import("../database/entities/permission-operation.entity.ts").PermissionOperation
-      | null = null,
+    operation: import("../database/entities/permission-operation.entity.ts").PermissionOperation | null = null,
   ) {
     const permissionPresentations = [
       ...new Set(
@@ -564,20 +454,13 @@ function catalogSearchHaystack(item: PermissionCatalogItemView): string[] {
 }
 
 function catalogExactSearchValues(item: PermissionCatalogItemView): string[] {
-  return [
-    item.node,
-    item.presentation?.label,
-    ...(item.presentation?.searchTerms ?? []),
-  ]
+  return [item.node, item.presentation?.label, ...(item.presentation?.searchTerms ?? [])]
     .filter((value): value is string => typeof value === "string")
     .map(normalizeCatalogSearchText);
 }
 
 /** Exact values rank before prefixes, then substrings; callers discard null non-matches. */
-function catalogSearchRank(
-  item: PermissionCatalogItemView,
-  needle: string,
-): 0 | 1 | 2 | null {
+function catalogSearchRank(item: PermissionCatalogItemView, needle: string): 0 | 1 | 2 | null {
   if (!needle) return 0;
   if (catalogExactSearchValues(item).includes(needle)) return 0;
   const haystack = catalogSearchHaystack(item);
@@ -592,22 +475,12 @@ function compareNormalizedNodes(a: string, b: string): number {
 function staleDraft(): ConflictException {
   return new ConflictException({
     code: "STALE_PERMISSION_DRAFT",
-    message:
-      "The permission Working Draft changed after it was opened. Reload and merge your changes.",
+    message: "The permission Working Draft changed after it was opened. Reload and merge your changes.",
   });
 }
 
-function replaceAlternative<T extends { id: string }>(
-  items: T[],
-  id: string,
-  alternative: unknown,
-): T[] {
+function replaceAlternative<T extends { id: string }>(items: T[], id: string, alternative: unknown): T[] {
   const without = items.filter((item) => item.id !== id);
-  if (
-    !alternative ||
-    typeof alternative !== "object" ||
-    Array.isArray(alternative)
-  )
-    return without;
+  if (!alternative || typeof alternative !== "object" || Array.isArray(alternative)) return without;
   return [...without, alternative as T];
 }

@@ -1,7 +1,11 @@
 import { ConflictException } from "@nestjs/common";
 import { EXTENSION_RUNTIME_ABI_BASELINE } from "@apeyron-engineering/shared-types/extensions";
 
-type ServerTargetFacts = { pluginTarget?: string | null; minecraftVersion?: string | null; declaredMinecraftVersion?: string | null };
+type ServerTargetFacts = {
+  pluginTarget?: string | null;
+  minecraftVersion?: string | null;
+  declaredMinecraftVersion?: string | null;
+};
 
 /** The target a server's extensions resolve for: what its plugin reported, else its Minecraft version's; null when unknown. */
 export function knownServerExtensionTarget(server: ServerTargetFacts): string | null {
@@ -11,7 +15,8 @@ export function knownServerExtensionTarget(server: ServerTargetFacts): string | 
 
 export function serverExtensionTarget(server: ServerTargetFacts): string {
   const target = knownServerExtensionTarget(server);
-  if (!target) throw new ConflictException("Link the server or declare its Minecraft version before requesting extensions");
+  if (!target)
+    throw new ConflictException("Link the server or declare its Minecraft version before requesting extensions");
   return target;
 }
 

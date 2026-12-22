@@ -31,9 +31,21 @@ export interface GestureCatalogEntry {
 
 export const GESTURE_CATALOG: readonly GestureCatalogEntry[] = Object.freeze([
   { id: GESTURE_TALK_ID, label: "Talk", defaultMode: "loop", defaultDurationSeconds: 5, defaultAudience: "private" },
-  { id: "theatron:backflip", label: "Backflip", defaultMode: "once", defaultDurationSeconds: 5, defaultAudience: "nearby" },
+  {
+    id: "theatron:backflip",
+    label: "Backflip",
+    defaultMode: "once",
+    defaultDurationSeconds: 5,
+    defaultAudience: "nearby",
+  },
   { id: "theatron:floss", label: "Floss", defaultMode: "once", defaultDurationSeconds: 5, defaultAudience: "nearby" },
-  { id: "theatron:take_l", label: "Take the L", defaultMode: "once", defaultDurationSeconds: 5, defaultAudience: "nearby" },
+  {
+    id: "theatron:take_l",
+    label: "Take the L",
+    defaultMode: "once",
+    defaultDurationSeconds: 5,
+    defaultAudience: "nearby",
+  },
   { id: "theatron:wave", label: "Wave", defaultMode: "loop", defaultDurationSeconds: 3, defaultAudience: "private" },
   { id: "theatron:dab", label: "Dab", defaultMode: "once", defaultDurationSeconds: 5, defaultAudience: "nearby" },
   { id: "theatron:yes", label: "Yes", defaultMode: "once", defaultDurationSeconds: 5, defaultAudience: "nearby" },
@@ -41,9 +53,27 @@ export const GESTURE_CATALOG: readonly GestureCatalogEntry[] = Object.freeze([
   { id: "theatron:point", label: "Point", defaultMode: "once", defaultDurationSeconds: 5, defaultAudience: "nearby" },
   { id: "theatron:shrug", label: "Shrug", defaultMode: "once", defaultDurationSeconds: 5, defaultAudience: "nearby" },
   { id: "theatron:clap", label: "Clap", defaultMode: "loop", defaultDurationSeconds: 4, defaultAudience: "nearby" },
-  { id: "theatron:moonwalk", label: "Moonwalk", defaultMode: "once", defaultDurationSeconds: 6, defaultAudience: "nearby" },
-  { id: "theatron:celebrate", label: "Celebrate", defaultMode: "once", defaultDurationSeconds: 5, defaultAudience: "nearby" },
-  { id: "theatron:death", label: "Collapse", defaultMode: "loop", defaultDurationSeconds: 10, defaultAudience: "nearby" },
+  {
+    id: "theatron:moonwalk",
+    label: "Moonwalk",
+    defaultMode: "once",
+    defaultDurationSeconds: 6,
+    defaultAudience: "nearby",
+  },
+  {
+    id: "theatron:celebrate",
+    label: "Celebrate",
+    defaultMode: "once",
+    defaultDurationSeconds: 5,
+    defaultAudience: "nearby",
+  },
+  {
+    id: "theatron:death",
+    label: "Collapse",
+    defaultMode: "loop",
+    defaultDurationSeconds: 10,
+    defaultAudience: "nearby",
+  },
   { id: "theatron:six_seven", label: "6-7", defaultMode: "loop", defaultDurationSeconds: 4, defaultAudience: "nearby" },
 ] satisfies GestureCatalogEntry[]);
 

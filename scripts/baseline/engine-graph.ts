@@ -1,27 +1,17 @@
 import { relative } from "node:path";
 import { engineModuleOf } from "./areas.ts";
 import { addEdge, listEdges, type EdgeCounts } from "./edge-counts.ts";
-import {
-  collectImports,
-  pathInside,
-  resolveTargetPath,
-  type AliasMap,
-} from "./imports.ts";
+import { collectImports, pathInside, resolveTargetPath, type AliasMap } from "./imports.ts";
 import type { EngineGraphReport, SourceFileEntry } from "./types.ts";
 
-function countEdges(
-  files: SourceFileEntry[],
-  engineSrc: string,
-  aliases: AliasMap,
-): EdgeCounts {
+function countEdges(files: SourceFileEntry[], engineSrc: string, aliases: AliasMap): EdgeCounts {
   const edges: EdgeCounts = new Map();
   for (const file of files) {
     const from = engineModuleOf(relative(engineSrc, file.absolutePath));
     if (from === null) continue;
     for (const { specifier } of collectImports(file.source)) {
       const target = resolveTargetPath(file.absolutePath, specifier, aliases);
-      const insideTarget =
-        target === null ? null : pathInside(engineSrc, target);
+      const insideTarget = target === null ? null : pathInside(engineSrc, target);
       const to = insideTarget === null ? null : engineModuleOf(insideTarget);
       if (to === null || to === from) continue;
       addEdge(edges, from, to);
@@ -88,17 +78,11 @@ function edgesBetweenModules(edges: EdgeCounts): EdgeCounts {
   return kept;
 }
 
-export function measureEngineGraph(
-  files: SourceFileEntry[],
-  engineSrc: string,
-  aliases: AliasMap,
-): EngineGraphReport {
+export function measureEngineGraph(files: SourceFileEntry[], engineSrc: string, aliases: AliasMap): EngineGraphReport {
   const counts = countEdges(files, engineSrc, aliases);
   const edges = listEdges(counts);
   const moduleEdges = edgesBetweenModules(counts);
-  const modules = [
-    ...new Set(edges.flatMap((edge) => [edge.from, edge.to])),
-  ].sort();
+  const modules = [...new Set(edges.flatMap((edge) => [edge.from, edge.to]))].sort();
   return {
     modules,
     edges,

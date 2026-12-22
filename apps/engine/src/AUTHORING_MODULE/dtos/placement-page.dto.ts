@@ -1,5 +1,16 @@
 import { Transform, Type } from "class-transformer";
-import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsIn, IsInt, IsOptional, IsString, Max, MaxLength, Min } from "class-validator";
+import {
+  ArrayMaxSize,
+  ArrayNotEmpty,
+  IsArray,
+  IsIn,
+  IsInt,
+  IsOptional,
+  IsString,
+  Max,
+  MaxLength,
+  Min,
+} from "class-validator";
 
 /** Validated, cursor-based query for the Quest NPC and Region pickers. */
 export class PlacementPageQueryDto {
@@ -8,10 +19,12 @@ export class PlacementPageQueryDto {
   kind?: "npc" | "region";
 
   @IsOptional()
-  @Transform(({ value }) => (Array.isArray(value) ? value : [value])
-    .flatMap((item) => String(item).split(","))
-    .map((item) => item.trim())
-    .filter(Boolean))
+  @Transform(({ value }) =>
+    (Array.isArray(value) ? value : [value])
+      .flatMap((item) => String(item).split(","))
+      .map((item) => item.trim())
+      .filter(Boolean),
+  )
   @IsArray()
   @ArrayNotEmpty()
   @ArrayMaxSize(2)

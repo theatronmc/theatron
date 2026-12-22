@@ -22,8 +22,7 @@ export function isRegionBehaviorMetadataUpdate(
   if (layout === undefined) return true;
   if (!layout || typeof layout !== "object" || Array.isArray(layout)) return false;
   return Object.values(layout).every((candidate) => {
-    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate))
-      return false;
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) return false;
     const position = candidate as Record<string, unknown>;
     return (
       typeof position.x === "number" &&
@@ -40,12 +39,9 @@ export function applyRegionBehaviorsPatch(
   registry: ModuleRegistry,
   allowLegacyFlowProjection = false,
 ): Record<string, unknown> {
-  if (placement.kind !== CONTENT_KIND.REGION)
-    throw new BadRequestException("Behaviors belong to a Region.");
+  if (placement.kind !== CONTENT_KIND.REGION) throw new BadRequestException("Behaviors belong to a Region.");
 
-  const currentModules = Array.isArray(placement.body.modules)
-    ? placement.body.modules
-    : [];
+  const currentModules = Array.isArray(placement.body.modules) ? placement.body.modules : [];
   const currentById = new Map(
     currentModules.flatMap((value) => {
       if (!value || typeof value !== "object" || Array.isArray(value)) return [];
@@ -61,14 +57,11 @@ export function applyRegionBehaviorsPatch(
 
   const modules = requested.map((value, index) => {
     if (!value || typeof value !== "object" || Array.isArray(value))
-      throw new UnprocessableEntityException(
-        `Behavior #${index + 1} is not valid.`,
-      );
+      throw new UnprocessableEntityException(`Behavior #${index + 1} is not valid.`);
     const raw = value as Record<string, unknown>;
     if (typeof raw.id !== "string" || typeof raw.type !== "string")
       throw new UnprocessableEntityException(`Behavior #${index + 1} requires id and type.`);
-    if (ids.has(raw.id))
-      throw new UnprocessableEntityException(`The behavior id "${raw.id}" is duplicated.`);
+    if (ids.has(raw.id)) throw new UnprocessableEntityException(`The behavior id "${raw.id}" is duplicated.`);
     ids.add(raw.id);
     counts.set(raw.type, (counts.get(raw.type) ?? 0) + 1);
 
@@ -84,11 +77,7 @@ export function applyRegionBehaviorsPatch(
     };
 
     const legacy = legacyById.get(raw.id);
-    if (
-      !current &&
-      legacy?.type === raw.type &&
-      isDeepStrictEqual(legacy.config, requestedConfig)
-    )
+    if (!current && legacy?.type === raw.type && isDeepStrictEqual(legacy.config, requestedConfig))
       return requestedRuntime;
 
     if (!registry.has(raw.type)) {
@@ -136,24 +125,15 @@ function behaviourFields(module: Record<string, unknown>): Record<string, unknow
   return Object.fromEntries(BEHAVIOUR_FIELDS.filter((field) => field in module).map((field) => [field, module[field]]));
 }
 
-function legacyFlowBehaviors(
-  value: unknown,
-): Map<string, { type: string; config: Record<string, unknown> }> {
-  const result = new Map<
-    string,
-    { type: string; config: Record<string, unknown> }
-  >();
+function legacyFlowBehaviors(value: unknown): Map<string, { type: string; config: Record<string, unknown> }> {
+  const result = new Map<string, { type: string; config: Record<string, unknown> }>();
   if (!value || typeof value !== "object") return result;
   const nodes = (value as Record<string, unknown>).nodes;
   if (!Array.isArray(nodes)) return result;
   for (const value of nodes) {
     if (!value || typeof value !== "object" || Array.isArray(value)) continue;
     const node = value as Record<string, unknown>;
-    if (
-      typeof node.id !== "string" ||
-      typeof node.nodeType !== "string" ||
-      !node.nodeType.startsWith("module:")
-    )
+    if (typeof node.id !== "string" || typeof node.nodeType !== "string" || !node.nodeType.startsWith("module:"))
       continue;
     result.set(node.id, {
       type: node.nodeType.slice("module:".length),
@@ -164,9 +144,7 @@ function legacyFlowBehaviors(
 }
 
 function recordValue(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 export function validateRegionEventFlow(value: unknown): void {
@@ -210,10 +188,7 @@ export function validateRegionEventFlow(value: unknown): void {
 }
 
 /** The row's Behaviour layout kept for the Behaviours a save retains. */
-export function applyRegionBehaviorMetadata(
-  placement: Placement,
-  requested: unknown[],
-): Record<string, unknown> {
+export function applyRegionBehaviorMetadata(placement: Placement, requested: unknown[]): Record<string, unknown> {
   const layout = structuredClone(recordValue(placement.authoringMetadata.regionBehaviorLayout));
   const retainedIds = new Set(
     requested.flatMap((value) => {

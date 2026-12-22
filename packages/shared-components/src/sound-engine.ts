@@ -34,16 +34,7 @@
  * state change, and `online` is the one moment in the product that gets to feel like an
  * arrival (the onboarding connect step — see the prompt's §8).
  */
-export type SoundName =
-  | "hover"
-  | "click"
-  | "success"
-  | "error"
-  | "open"
-  | "close"
-  | "online"
-  | "offline"
-  | "complete";
+export type SoundName = "hover" | "click" | "success" | "error" | "open" | "close" | "online" | "offline" | "complete";
 
 /** §6 rule 5. Enforced below rather than trusted — see `assertWithinBudget`. */
 const MAX_DURATION_MS = 200;
@@ -185,9 +176,7 @@ function assertWithinBudget() {
       );
     }
     if (spec.attackMs <= 0) {
-      throw new Error(
-        `sound: clip "${name}" has a zero attack, which is audible as a click artefact.`,
-      );
+      throw new Error(`sound: clip "${name}" has a zero attack, which is audible as a click artefact.`);
     }
   }
 }
@@ -261,9 +250,7 @@ export class SoundEngine {
 
   /** Whether the palette is rendered and playback can start immediately. */
   get ready(): boolean {
-    return (
-      this.ctx !== null && this.buffers.size === Object.keys(SOUND_SPECS).length
-    );
+    return this.ctx !== null && this.buffers.size === Object.keys(SOUND_SPECS).length;
   }
 
   /**
@@ -290,9 +277,7 @@ export class SoundEngine {
       if (this.ctx.state === "suspended") await this.ctx.resume();
 
       const names = Object.keys(SOUND_SPECS) as SoundName[];
-      const rendered = await Promise.all(
-        names.map((name) => renderClip(SOUND_SPECS[name])),
-      );
+      const rendered = await Promise.all(names.map((name) => renderClip(SOUND_SPECS[name])));
       names.forEach((name, i) => this.buffers.set(name, rendered[i]!));
     })();
 

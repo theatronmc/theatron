@@ -1,10 +1,14 @@
 import type { PermissionContext, PermissionMetaValue } from "@apeyron-engineering/shared-types";
 
 export function parseContexts(value: string): PermissionContext[] {
-  return value.split(",").map((part) => part.trim()).filter(Boolean).map((part) => {
-    const at = part.indexOf("=");
-    return { key: at < 0 ? part : part.slice(0, at), value: at < 0 ? "" : part.slice(at + 1) };
-  });
+  return value
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+    .map((part) => {
+      const at = part.indexOf("=");
+      return { key: at < 0 ? part : part.slice(0, at), value: at < 0 ? "" : part.slice(at + 1) };
+    });
 }
 
 export function formatContexts(contexts: PermissionContext[]): string {

@@ -1,12 +1,14 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import { EXTENSION_GRAPH_RUNTIME_CAPABILITY, RUNTIME_MODULE_PLAN_CAPABILITIES, type ContentCapabilityCatalog, type NpcCapabilityCatalog } from "@apeyron-engineering/shared-types";
+import {
+  EXTENSION_GRAPH_RUNTIME_CAPABILITY,
+  RUNTIME_MODULE_PLAN_CAPABILITIES,
+  type ContentCapabilityCatalog,
+  type NpcCapabilityCatalog,
+} from "@apeyron-engineering/shared-types";
 import { ServerRepository } from "../../CORE_MODULE/database/repositories/server.repository.ts";
 import { RuntimeHostCapabilitiesRegistry } from "./runtime-host-capabilities.registry.ts";
 
-export type RuntimeCapabilityPreflightStatus =
-  | "compatible"
-  | "missing_capabilities"
-  | "unknown";
+export type RuntimeCapabilityPreflightStatus = "compatible" | "missing_capabilities" | "unknown";
 
 export interface RuntimeCapabilityPreflightResult {
   status: RuntimeCapabilityPreflightStatus;
@@ -26,7 +28,10 @@ const MODULE_PLAN_CAPABILITIES = new Set<string>(RUNTIME_MODULE_PLAN_CAPABILITIE
 
 @Injectable()
 export class RuntimeCapabilityPreflightService {
-  constructor(private readonly servers: ServerRepository, private readonly hosts: RuntimeHostCapabilitiesRegistry) {}
+  constructor(
+    private readonly servers: ServerRepository,
+    private readonly hosts: RuntimeHostCapabilitiesRegistry,
+  ) {}
 
   async check(serverId: string, requiredCapabilities: string[]): Promise<RuntimeCapabilityPreflightResult> {
     const required = [...new Set(requiredCapabilities)].sort();
@@ -37,15 +42,19 @@ export class RuntimeCapabilityPreflightService {
     const server = await this.servers.findById(serverId);
     if (!server) throw new NotFoundException("Server not found");
 
-    const catalogs = [server.contentCapabilities, server.npcCapabilities]
-      .filter((catalog): catalog is ContentCapabilityCatalog | NpcCapabilityCatalog => Boolean(catalog));
+    const catalogs = [server.contentCapabilities, server.npcCapabilities].filter(
+      (catalog): catalog is ContentCapabilityCatalog | NpcCapabilityCatalog => Boolean(catalog),
+    );
     const freshCatalogs = catalogs.filter(isFreshCatalog);
     const host = required.includes(EXTENSION_GRAPH_RUNTIME_CAPABILITY) ? await this.hosts.current(serverId) : null;
     const available = new Set(freshCatalogs.flatMap(capabilityIds));
-    const known = (capability: string) => MODULE_PLAN_CAPABILITIES.has(capability)
-      || (capability === EXTENSION_GRAPH_RUNTIME_CAPABILITY ? host !== null : freshCatalogs.length > 0);
-    const present = (capability: string) => capability === EXTENSION_GRAPH_RUNTIME_CAPABILITY
-      ? host?.has(capability) === true : isAvailable(available, capability);
+    const known = (capability: string) =>
+      MODULE_PLAN_CAPABILITIES.has(capability) ||
+      (capability === EXTENSION_GRAPH_RUNTIME_CAPABILITY ? host !== null : freshCatalogs.length > 0);
+    const present = (capability: string) =>
+      capability === EXTENSION_GRAPH_RUNTIME_CAPABILITY
+        ? host?.has(capability) === true
+        : isAvailable(available, capability);
     const missing = required
       .filter((capability) => !MODULE_PLAN_CAPABILITIES.has(capability))
       .filter((capability) => known(capability) && !present(capability))
@@ -59,9 +68,13 @@ export class RuntimeCapabilityPreflightService {
       });
 
     if (missing.length === 0) {
-      if (required.some(capability => !known(capability))) return {
-        status: "unknown", requiredCapabilities: required, missingCapabilities: [], catalog: { status: "absent_or_stale" },
-      };
+      if (required.some((capability) => !known(capability)))
+        return {
+          status: "unknown",
+          requiredCapabilities: required,
+          missingCapabilities: [],
+          catalog: { status: "absent_or_stale" },
+        };
       return compatible(required, host !== null || freshCatalogs.length > 0 ? "fresh" : "absent_or_stale");
     }
     return {

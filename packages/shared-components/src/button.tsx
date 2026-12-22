@@ -27,21 +27,18 @@ const buttonVariants = cva(
       variant: {
         // Hover LIGHTENS on a dark ground (a dark hover reads as pressed/disabled): the fill mixes
         // toward white, and neutral variants step up to `overlay` / a foreground tint.
-        default:
-          "bg-primary text-primary-foreground hover:bg-[color-mix(in_oklch,var(--primary),white_14%)]",
+        default: "bg-primary text-primary-foreground hover:bg-[color-mix(in_oklch,var(--primary),white_14%)]",
         // `--destructive` is the deep red fill and `--destructive-foreground` is white (5.38:1);
         // red TEXT elsewhere takes `--destructive-text`.
         destructive:
           "bg-destructive text-destructive-foreground hover:bg-[color-mix(in_oklch,var(--destructive),white_14%)]",
-        outline:
-          "border border-border-strong bg-transparent text-foreground hover:bg-foreground/8",
+        outline: "border border-border-strong bg-transparent text-foreground hover:bg-foreground/8",
         // The flat `surface-raised` pill the inputs and selects wear. It is also the old `soft`
         // (byte-identical, merged here): quiet in-form actions such as cancel.
         secondary: "bg-surface-raised text-foreground hover:bg-overlay",
         ghost: "text-foreground hover:bg-foreground/8",
         // Keep full label contrast on translucent backgrounds.
-        glass:
-          "glass text-foreground hover:[background:color-mix(in_oklch,var(--glass-bg),white_10%)]",
+        glass: "glass text-foreground hover:[background:color-mix(in_oklch,var(--glass-bg),white_10%)]",
         link: "text-primary underline-offset-4 hover:underline",
       },
       // Heights come from the control ladder in `styles.css` (--control-sm 36 · md 44 · lg 52) and

@@ -10,9 +10,7 @@ import {
 import { RuntimeCompilationError } from "../runtime-kind-compiler.registry.ts";
 
 export function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : {};
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 export function authoredResource(
@@ -29,11 +27,7 @@ export function authoredResource(
   };
 }
 
-export function runtimeKey(
-  origin: "direct",
-  owner: "component" | "placement",
-  key: string,
-): string {
+export function runtimeKey(origin: "direct", owner: "component" | "placement", key: string): string {
   return `${origin}:${owner}/${key}`;
 }
 
@@ -71,9 +65,7 @@ export function readScenarioRuntimeSnapshot(
   return manifest;
 }
 
-function isRuntimeSnapshotManifest(
-  value: unknown,
-): value is RuntimeSnapshotManifest {
+function isRuntimeSnapshotManifest(value: unknown): value is RuntimeSnapshotManifest {
   if (!value || typeof value !== "object") return false;
   const candidate = value as Record<string, unknown>;
   return (
@@ -85,37 +77,21 @@ function isRuntimeSnapshotManifest(
   );
 }
 
-export function prefixScenarioResources(
-  resources: RuntimeResource[],
-  origin: string,
-): RuntimeResource[] {
-  const keyMap = new Map(
-    resources.map((resource) => [resource.key, `${origin}/${resource.key}`]),
-  );
+export function prefixScenarioResources(resources: RuntimeResource[], origin: string): RuntimeResource[] {
+  const keyMap = new Map(resources.map((resource) => [resource.key, `${origin}/${resource.key}`]));
   return resources.map((resource) => ({
     ...resource,
     key: keyMap.get(resource.key)!,
-    body: rewriteResourceReferences(resource.body, keyMap) as Record<
-      string,
-      unknown
-    >,
+    body: rewriteResourceReferences(resource.body, keyMap) as Record<string, unknown>,
   }));
 }
 
-function rewriteResourceReferences(
-  value: unknown,
-  keyMap: Map<string, string>,
-): unknown {
-  if (Array.isArray(value))
-    return value.map((item) => rewriteResourceReferences(item, keyMap));
+function rewriteResourceReferences(value: unknown, keyMap: Map<string, string>): unknown {
+  if (Array.isArray(value)) return value.map((item) => rewriteResourceReferences(item, keyMap));
   if (!value || typeof value !== "object") return value;
   const out: Record<string, unknown> = {};
   for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
-    if (
-      typeof child === "string" &&
-      isRuntimeResourceReferenceField(key) &&
-      keyMap.has(child)
-    ) {
+    if (typeof child === "string" && isRuntimeResourceReferenceField(key) && keyMap.has(child)) {
       out[key] = keyMap.get(child);
     } else {
       out[key] = rewriteResourceReferences(child, keyMap);
@@ -130,9 +106,7 @@ function isRuntimeResourceReferenceField(key: string): boolean {
 
 export function mergeAssets(assets: RuntimeAsset[]): RuntimeAsset[] {
   return [...new Map(assets.map((asset) => [asset.hash, asset])).values()].sort(
-    (a, b) =>
-      a.hash.localeCompare(b.hash) ||
-      (a.logicalPath ?? "").localeCompare(b.logicalPath ?? ""),
+    (a, b) => a.hash.localeCompare(b.hash) || (a.logicalPath ?? "").localeCompare(b.logicalPath ?? ""),
   );
 }
 
@@ -145,9 +119,7 @@ export function firstDuplicate(values: string[]): string | null {
   return null;
 }
 
-export function unknownCompilerDiagnostic(
-  error: unknown,
-): AuthoringResourceDiagnostic {
+export function unknownCompilerDiagnostic(error: unknown): AuthoringResourceDiagnostic {
   return {
     code: "compile.failed",
     path: "compile",

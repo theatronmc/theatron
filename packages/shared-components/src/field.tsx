@@ -69,7 +69,9 @@ function FieldError({ className, children, ...props }: React.ComponentProps<"p">
  * the one arriving instead of keeping its space. Collapses to nothing when both are absent.
  */
 function FieldFooter({ className, ...props }: React.ComponentProps<"div">) {
-  return <div data-slot="field-footer" className={cn("grid empty:hidden [&>*]:[grid-area:1/1]", className)} {...props} />;
+  return (
+    <div data-slot="field-footer" className={cn("grid empty:hidden [&>*]:[grid-area:1/1]", className)} {...props} />
+  );
 }
 
 /**
@@ -133,9 +135,8 @@ function Field({
   const hasError = Boolean(error);
   useShakeControlOnError(controlId, live ? undefined : error);
   const describedBy =
-    [children.props["aria-describedby"], hasError ? errorId : help ? helpId : null]
-      .filter(Boolean)
-      .join(" ") || undefined;
+    [children.props["aria-describedby"], hasError ? errorId : help ? helpId : null].filter(Boolean).join(" ") ||
+    undefined;
 
   return (
     <div data-slot="field" className={cn("flex flex-col gap-2", className)}>

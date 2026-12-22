@@ -1,10 +1,4 @@
-import {
-  ConflictException,
-  Inject,
-  Injectable,
-  Logger,
-  Optional,
-} from "@nestjs/common";
+import { ConflictException, Inject, Injectable, Logger, Optional } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
 import generator from "generate-password";
 import { UserRepository } from "../database/repositories/user.repository.ts";
@@ -43,14 +37,17 @@ export class UserProvisioningService {
     input: { email: string; name: string; password: string },
     manager: EntityManager,
   ): Promise<User> {
-    return this.users.createUser({
-      email: input.email,
-      name: input.name,
-      passwordHash: await hashPassword(input.password),
-      verified: true,
-      active: true,
-      role: Role.MEMBER,
-    }, manager);
+    return this.users.createUser(
+      {
+        email: input.email,
+        name: input.name,
+        passwordHash: await hashPassword(input.password),
+        verified: true,
+        active: true,
+        role: Role.MEMBER,
+      },
+      manager,
+    );
   }
 
   /**
@@ -58,11 +55,7 @@ export class UserProvisioningService {
    * credentials. Idempotent it is NOT: a taken address is a conflict, because silently
    * returning the existing account would hand its tenant to whoever asked.
    */
-  async provisionWithGeneratedPassword(input: {
-    email: string;
-    name: string;
-    role?: Role;
-  }): Promise<User> {
+  async provisionWithGeneratedPassword(input: { email: string; name: string; role?: Role }): Promise<User> {
     const email = input.email.trim().toLowerCase();
     if (await this.users.findByEmail(email)) {
       throw new ConflictException("An account with that email already exists.");

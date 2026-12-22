@@ -3,7 +3,10 @@ import { extensionStandardSchema } from "@apeyron-engineering/shared-types/exten
 
 export class ExtensionNodeCatalogQuery {
   @IsOptional() @Matches(/^[a-f0-9]{64}$/) expectedLockDigest?: string;
-  @IsOptional() @MaxLength(128) @Matches(new RegExp(extensionStandardSchema.$defs.entry.properties.id.pattern)) cursor?: string;
+  @IsOptional()
+  @MaxLength(128)
+  @Matches(new RegExp(extensionStandardSchema.$defs.entry.properties.id.pattern))
+  cursor?: string;
 }
 
 export class ExtensionEntryDetailQuery {

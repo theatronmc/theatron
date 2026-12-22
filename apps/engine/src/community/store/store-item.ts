@@ -7,7 +7,11 @@ import {
   type ContentDefinitionDocument,
 } from "@apeyron-engineering/shared-types";
 import type { ManifestFile, StoreInstallFailure, StoreItemDocument } from "@apeyron-engineering/store-contract";
-import { ITEM_DOCUMENT_PATH, itemAssetPath, storeItemDocumentSchema } from "@apeyron-engineering/store-contract/schemas";
+import {
+  ITEM_DOCUMENT_PATH,
+  itemAssetPath,
+  storeItemDocumentSchema,
+} from "@apeyron-engineering/store-contract/schemas";
 
 /** The largest item document a manifest may deliver. */
 export const ITEM_DOCUMENT_BYTES = 2 * 1024 * 1024;
@@ -29,7 +33,7 @@ export function fileLimit(path: string): number | null {
  * than this engine accepts for its kind.
  */
 export function checkItemFiles(files: readonly ManifestFile[]): StoreInstallFailure | null {
-  if (files.length > ITEM_FILES || !files.some(file => file.path === ITEM_DOCUMENT_PATH)) return "content-invalid";
+  if (files.length > ITEM_FILES || !files.some((file) => file.path === ITEM_DOCUMENT_PATH)) return "content-invalid";
   for (const file of files) {
     const limit = fileLimit(file.path);
     if (limit === null) return "content-invalid";
@@ -61,19 +65,23 @@ export function deliveredItem(document: Uint8Array, files: readonly ManifestFile
   const item = storeItemDocumentSchema.safeParse(parsed).data;
   if (!item) return null;
   const coverage = item.bedrockCoverage;
-  if (coverage && (!(BEDROCK_COVERAGE_LEVELS as readonly string[]).includes(coverage.level))) return null;
+  if (coverage && !(BEDROCK_COVERAGE_LEVELS as readonly string[]).includes(coverage.level)) return null;
   const body = item.document as Omit<ContentDefinitionDocument, "id">;
   if (!validateContentDefinitionV2({ ...body, id: `${CUSTOM_ITEM_NAMESPACE}:${item.slug}` }).valid) return null;
 
-  const byPath = new Map(files.map(file => [file.path, file]));
+  const byPath = new Map(files.map((file) => [file.path, file]));
   const assets: DeliveredItem["assets"] = [];
   for (const binding of body.assets ?? []) {
     const kind = binding.kind;
     if ((kind !== "texture" && kind !== "model") || typeof binding.sha256 !== "string") return null;
     const file = byPath.get(itemAssetPath(binding.sha256, kind));
     if (!file || file.sha256 !== binding.sha256) return null;
-    if (!assets.some(asset => asset.sha256 === file.sha256)) {
-      assets.push({ sha256: file.sha256, contentType: kind === "texture" ? "image/png" : "application/json", size: file.size });
+    if (!assets.some((asset) => asset.sha256 === file.sha256)) {
+      assets.push({
+        sha256: file.sha256,
+        contentType: kind === "texture" ? "image/png" : "application/json",
+        size: file.size,
+      });
     }
   }
   // Every file is the document or an asset the document binds.

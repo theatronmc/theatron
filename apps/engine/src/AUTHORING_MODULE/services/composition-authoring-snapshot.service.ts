@@ -24,34 +24,19 @@ export class CompositionAuthoringSnapshotService {
   ) {}
 
   async get(compositionId: string): Promise<CompositionAuthoringSnapshot> {
-    const rows = await this.capture.captureRows(
-      compositionId,
-      ({ components, placements }) =>
-        diagnosticDefinitionKeys(this.kinds, [...components, ...placements]),
+    const rows = await this.capture.captureRows(compositionId, ({ components, placements }) =>
+      diagnosticDefinitionKeys(this.kinds, [...components, ...placements]),
     );
     const [components, placements] = await Promise.all([
-      Promise.all(
-        rows.components.map((row) =>
-          this.componentDetail(row, rows.definitions),
-        ),
-      ),
-      Promise.all(
-        rows.placements.map((row) =>
-          this.placementDetail(row, rows.definitions),
-        ),
-      ),
+      Promise.all(rows.components.map((row) => this.componentDetail(row, rows.definitions))),
+      Promise.all(rows.placements.map((row) => this.placementDetail(row, rows.definitions))),
     ]);
 
     return {
       composition: this.compositionSummary(rows.composition),
       components,
       placements,
-      revision: revisionFor(
-        rows.composition.id,
-        rows.components,
-        rows.placements,
-        rows.definitions,
-      ),
+      revision: revisionFor(rows.composition.id, rows.components, rows.placements, rows.definitions),
     };
   }
 
@@ -97,10 +82,7 @@ export class CompositionAuthoringSnapshotService {
     };
   }
 
-  private async placementDetail(
-    row: Placement,
-    definitions: ContentDefinition[],
-  ): Promise<PlacementDetail> {
+  private async placementDetail(row: Placement, definitions: ContentDefinition[]): Promise<PlacementDetail> {
     this.assertStoredCompatible(row);
     return {
       id: row.id,

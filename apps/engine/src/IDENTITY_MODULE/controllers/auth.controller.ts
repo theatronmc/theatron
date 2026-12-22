@@ -1,24 +1,9 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  HttpCode,
-  Patch,
-  Put,
-  Post,
-  Req,
-  Res,
-  UseGuards,
-} from "@nestjs/common";
+import { Body, Controller, Delete, Get, HttpCode, Patch, Put, Post, Req, Res, UseGuards } from "@nestjs/common";
 import { Throttle } from "@nestjs/throttler";
 import type { Request, Response } from "express";
 import { AuthService } from "../services/auth.service.ts";
 import { AccountService } from "../services/account.service.ts";
-import {
-  AuthCookieService,
-  REFRESH_COOKIE,
-} from "../services/auth-cookie.service.ts";
+import { AuthCookieService, REFRESH_COOKIE } from "../services/auth-cookie.service.ts";
 import { LoginDto } from "../dtos/login.dto.ts";
 import { RefreshDto } from "../dtos/refresh.dto.ts";
 import { ForgotPasswordDto } from "../dtos/forgot-password.dto.ts";
@@ -86,10 +71,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthTokens> {
     const presented = cookie(req, REFRESH_COOKIE) ?? dto.refreshToken ?? "";
-    return this.respondWithSession(
-      res,
-      await this.auth.refresh(presented, grant(req)),
-    );
+    return this.respondWithSession(res, await this.auth.refresh(presented, grant(req)));
   }
 
   /**
@@ -99,11 +81,7 @@ export class AuthController {
   @Public()
   @Post("logout")
   @HttpCode(204)
-  async logout(
-    @Body() dto: RefreshDto,
-    @Req() req: Request,
-    @Res({ passthrough: true }) res: Response,
-  ): Promise<void> {
+  async logout(@Body() dto: RefreshDto, @Req() req: Request, @Res({ passthrough: true }) res: Response): Promise<void> {
     await this.auth.logout(cookie(req, REFRESH_COOKIE) ?? dto.refreshToken);
     this.cookies.clearSession(res);
   }
@@ -123,10 +101,7 @@ export class AuthController {
   @Throttle({ short: { limit: 5, ttl: HOUR } })
   @Post("reset-password")
   @HttpCode(200)
-  async resetPassword(
-    @Body() dto: ResetPasswordDto,
-    @Res({ passthrough: true }) res: Response,
-  ) {
+  async resetPassword(@Body() dto: ResetPasswordDto, @Res({ passthrough: true }) res: Response) {
     await this.auth.resetPassword(dto.token, dto.newPassword);
     // Every session died with the reset — drop this client's cookies too.
     this.cookies.clearSession(res);
@@ -143,10 +118,7 @@ export class AuthController {
     @Req() req: Request,
     @Res({ passthrough: true }) res: Response,
   ): Promise<AuthTokens> {
-    return this.respondWithSession(
-      res,
-      await this.auth.verifyEmail(dto.token, grant(req)),
-    );
+    return this.respondWithSession(res, await this.auth.verifyEmail(dto.token, grant(req)));
   }
 
   @Public()
@@ -223,14 +195,8 @@ export class AuthController {
    * principal, never a path/body id: you can only export yourself.
    */
   @Get("me/export")
-  async exportMe(
-    @CurrentUser() user: JwtPayload,
-    @Res({ passthrough: true }) res: Response,
-  ) {
-    res.setHeader(
-      "Content-Disposition",
-      'attachment; filename="theatron-data-export.json"',
-    );
+  async exportMe(@CurrentUser() user: JwtPayload, @Res({ passthrough: true }) res: Response) {
+    res.setHeader("Content-Disposition", 'attachment; filename="theatron-data-export.json"');
     return this.account.exportData(user.sub);
   }
 
@@ -240,10 +206,7 @@ export class AuthController {
    */
   @Delete("me")
   @HttpCode(200)
-  async deleteMe(
-    @CurrentUser() user: JwtPayload,
-    @Res({ passthrough: true }) res: Response,
-  ) {
+  async deleteMe(@CurrentUser() user: JwtPayload, @Res({ passthrough: true }) res: Response) {
     await this.account.deleteAccount(user.sub);
     this.cookies.clearSession(res);
     return { status: "deleted" };

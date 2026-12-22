@@ -94,11 +94,7 @@ export function EmptyState({
       )}
       <div className="space-y-1">
         <p className="text-body-lg text-foreground">{title}</p>
-        {description && (
-          <p className="text-body text-muted-foreground mx-auto max-w-md">
-            {description}
-          </p>
-        )}
+        {description && <p className="text-body text-muted-foreground mx-auto max-w-md">{description}</p>}
       </div>
       {resolved === "error" && onRetry ? (
         <Button type="button" variant="secondary" size="sm" onClick={onRetry}>
@@ -140,11 +136,7 @@ export function EmptyState({
       data-tone={resolved}
       data-size={size}
       role={resolved === "error" ? "alert" : undefined}
-      className={cn(
-        "flex w-full flex-col items-center justify-center text-center",
-        spacing,
-        className,
-      )}
+      className={cn("flex w-full flex-col items-center justify-center text-center", spacing, className)}
     >
       {content}
     </div>

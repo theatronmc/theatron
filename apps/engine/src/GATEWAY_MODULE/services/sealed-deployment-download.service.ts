@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import {
   SEALED_DEPLOYMENT_DELIVERY_STATUS,
   type SealedDeploymentDelivery,
@@ -26,21 +22,14 @@ export class SealedDeploymentDownloadService {
     private readonly sealedDeliveries: SealedDeploymentDeliveryRepository,
   ) {}
 
-  runtimeEnvelopeBytes(
-    deliveryId: string,
-    installation: ServerInstallation,
-  ): Promise<Buffer> {
+  runtimeEnvelopeBytes(deliveryId: string, installation: ServerInstallation): Promise<Buffer> {
     return this.ctx.runAs(installation.tenantId, undefined, async () => {
       const delivery = await this.readyDelivery(deliveryId, installation);
       return Buffer.from(JSON.stringify(delivery.sealedEnvelope), "utf8");
     });
   }
 
-  assetEnvelopeBytes(
-    deliveryId: string,
-    assetHash: string,
-    installation: ServerInstallation,
-  ): Promise<Buffer> {
+  assetEnvelopeBytes(deliveryId: string, assetHash: string, installation: ServerInstallation): Promise<Buffer> {
     return this.ctx.runAs(installation.tenantId, undefined, async () => {
       const delivery = await this.readyDelivery(deliveryId, installation);
       const asset = await this.sealedAssets.findForDownload({
@@ -54,10 +43,7 @@ export class SealedDeploymentDownloadService {
     });
   }
 
-  private async readyDelivery(
-    deliveryId: string,
-    installation: ServerInstallation,
-  ): Promise<SealedDeploymentDelivery> {
+  private async readyDelivery(deliveryId: string, installation: ServerInstallation): Promise<SealedDeploymentDelivery> {
     const delivery = await this.sealedDeliveries.findForInstallation({
       deploymentDeliveryId: deliveryId,
       serverId: installation.serverId,
@@ -66,14 +52,10 @@ export class SealedDeploymentDownloadService {
     if (!delivery) throw new NotFoundException("Package not found.");
     if (
       !DOWNLOADABLE_STATUSES.has(delivery.sealStatus) ||
-      !["pending", "delivering", "staged", "delivered"].includes(
-        delivery.deploymentDelivery.status,
-      ) ||
+      !["pending", "delivering", "staged", "delivered"].includes(delivery.deploymentDelivery.status) ||
       !delivery.sealedEnvelope
     ) {
-      throw new ConflictException(
-        "The publication is not ready for this server yet.",
-      );
+      throw new ConflictException("The publication is not ready for this server yet.");
     }
     return delivery;
   }

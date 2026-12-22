@@ -5,7 +5,10 @@ import { TenantRole } from "../../TENANCY_MODULE/database/enums/tenant-role.enum
 
 @Injectable()
 export class OperatorGuard implements CanActivate {
-  constructor(private readonly config: ConfigService, private readonly ctx: TenantContextService) {}
+  constructor(
+    private readonly config: ConfigService,
+    private readonly ctx: TenantContextService,
+  ) {}
 
   canActivate(): boolean {
     const operator = this.config.get<string>("community.operatorId");

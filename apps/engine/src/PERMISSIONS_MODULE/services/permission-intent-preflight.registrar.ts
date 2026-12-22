@@ -7,8 +7,10 @@ import { AcquiredDeploymentRepository } from "../../AUTHORING_MODULE/database/re
 import { permissionDraftFromDeployment } from "../domain/active-permission-draft.ts";
 
 const TYPES = [
-  "player.permission.assign", "player.permission.remove",
-  "player.permission.promote", "player.permission.demote",
+  "player.permission.assign",
+  "player.permission.remove",
+  "player.permission.promote",
+  "player.permission.demote",
 ] as const satisfies readonly ControlIntentType[];
 
 @Injectable()
@@ -20,18 +22,27 @@ export class PermissionIntentPreflightRegistrar implements OnModuleInit, OnModul
     private readonly reconciliation: PermissionReconciliationRepository,
     private readonly deployments: AcquiredDeploymentRepository,
   ) {}
-  onModuleInit(): void { this.unregister = this.registry.register(TYPES, (input) => this.check(input)); }
-  onModuleDestroy(): void { this.unregister?.(); }
+  onModuleInit(): void {
+    this.unregister = this.registry.register(TYPES, (input) => this.check(input));
+  }
+  onModuleDestroy(): void {
+    this.unregister?.();
+  }
 
   private async check(input: { serverId: string; params: Record<string, unknown> }): Promise<string | null> {
     const state = await this.states.findByServer(input.serverId);
     if (!state?.enabled) return "permission-module-disabled";
     if (!state?.activeDeploymentId) return "permission-baseline-required";
-    if (!["provisioned_compatible", "operator_compatible"].includes(state.providerState)) return "permission-provider-unavailable";
+    if (!["provisioned_compatible", "operator_compatible"].includes(state.providerState))
+      return "permission-provider-unavailable";
     if (state.repairRequired) return "permission-repair-required";
     if (await this.reconciliation.findActive(input.serverId)) return "permission-operation-active";
-    const target = typeof input.params.roleId === "string" ? input.params.roleId
-      : typeof input.params.trackId === "string" ? input.params.trackId : null;
+    const target =
+      typeof input.params.roleId === "string"
+        ? input.params.roleId
+        : typeof input.params.trackId === "string"
+          ? input.params.trackId
+          : null;
     if (!target) return "missing-binding";
     const activeDraft = permissionDraftFromDeployment(await this.deployments.findById(state.activeDeploymentId));
     if (!activeDraft) return "missing-binding";

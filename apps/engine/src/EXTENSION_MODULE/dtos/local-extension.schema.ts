@@ -1,8 +1,22 @@
 import { BadRequestException } from "@nestjs/common";
 import { z } from "zod";
-import { canonicalExtensionJson, extensionDigest, LOCAL_EXTENSION_LIMITS, LOCAL_EXTENSION_REFUSED_REASONS, validateExtensionManifest,
-  type ExtensionManifest, type LocalExtensionSync } from "@apeyron-engineering/shared-types/extensions";
-import { extensionBlockedReason, extensionId, providerIssues, reasonMatchesState, sha256, skippedGraphs } from "./runtime-report.schema.ts";
+import {
+  canonicalExtensionJson,
+  extensionDigest,
+  LOCAL_EXTENSION_LIMITS,
+  LOCAL_EXTENSION_REFUSED_REASONS,
+  validateExtensionManifest,
+  type ExtensionManifest,
+  type LocalExtensionSync,
+} from "@apeyron-engineering/shared-types/extensions";
+import {
+  extensionBlockedReason,
+  extensionId,
+  providerIssues,
+  reasonMatchesState,
+  sha256,
+  skippedGraphs,
+} from "./runtime-report.schema.ts";
 
 const loaded = z.strictObject({
   id: extensionId,
@@ -16,7 +30,11 @@ const loaded = z.strictObject({
   skippedGraphs: skippedGraphs.optional(),
 });
 
-const refused = z.strictObject({ id: extensionId, state: z.literal("refused"), reason: z.enum(LOCAL_EXTENSION_REFUSED_REASONS) });
+const refused = z.strictObject({
+  id: extensionId,
+  state: z.literal("refused"),
+  reason: z.enum(LOCAL_EXTENSION_REFUSED_REASONS),
+});
 
 export const localExtensionSyncSchema = z.strictObject({
   protocol: z.literal(1),
@@ -35,7 +53,7 @@ export function parseLocalExtensionSync(input: unknown): LocalExtensionSync {
   const parsed = localExtensionSyncSchema.safeParse(input);
   if (!parsed.success) throw invalid("malformed body");
   const report = parsed.data;
-  const ids = report.extensions.map(row => row.id);
+  const ids = report.extensions.map((row) => row.id);
   if (new Set(ids).size !== ids.length) throw invalid("duplicate extension");
   let total = 0;
   for (const row of report.extensions) {
@@ -43,11 +61,15 @@ export function parseLocalExtensionSync(input: unknown): LocalExtensionSync {
     if (!reasonMatchesState(row.state, row.reason)) throw invalid(`${row.id} state and reason disagree`);
     if (row.state === "active" && row.providerIssues) throw invalid(`${row.id} runs and cannot be blocked`);
     let canonical: string;
-    try { canonical = canonicalExtensionJson(row.manifest); }
-    catch { throw invalid(`${row.id} manifest is not canonical JSON`); }
+    try {
+      canonical = canonicalExtensionJson(row.manifest);
+    } catch {
+      throw invalid(`${row.id} manifest is not canonical JSON`);
+    }
     const bytes = new TextEncoder().encode(canonical).length;
     total += bytes;
-    if (bytes > LOCAL_EXTENSION_LIMITS.manifestBytes || total > LOCAL_EXTENSION_LIMITS.manifestTotalBytes) throw invalid(`${row.id} manifest is too large`);
+    if (bytes > LOCAL_EXTENSION_LIMITS.manifestBytes || total > LOCAL_EXTENSION_LIMITS.manifestTotalBytes)
+      throw invalid(`${row.id} manifest is too large`);
     if (!validateExtensionManifest(row.manifest).valid) throw invalid(`${row.id} manifest is not valid`);
     if ((row.manifest as ExtensionManifest).id !== row.id) throw invalid(`${row.id} manifest names another extension`);
     if (extensionDigest(row.manifest) !== row.manifestSha256) throw invalid(`${row.id} manifest digest does not match`);

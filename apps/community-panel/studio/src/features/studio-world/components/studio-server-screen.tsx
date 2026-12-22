@@ -10,10 +10,5 @@ export function StudioServerScreen({
   serverId: string;
   initialUrlState: WorldMapUrlState;
 }) {
-  return (
-    <AuthoringWorldMap
-      serverId={serverId}
-      initialUrlState={initialUrlState}
-    />
-  );
+  return <AuthoringWorldMap serverId={serverId} initialUrlState={initialUrlState} />;
 }

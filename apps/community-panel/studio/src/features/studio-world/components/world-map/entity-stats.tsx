@@ -2,11 +2,7 @@
 
 import { Drumstick, Heart, Shield, type LucideIcon } from "lucide-react";
 import { useTranslations } from "next-intl";
-import {
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { NpcHeadAvatar, type NpcHeadImageValue } from "@/features/authoring-kernel/public";
 
 export function EntityIdentityHeader({
@@ -42,11 +38,7 @@ export function EntityIdentityHeader({
             style={{ imageRendering: "pixelated" }}
           />
         ) : (
-          <div
-            className="size-11 shrink-0 rounded-xs"
-            style={{ backgroundColor: fallbackColor }}
-            aria-hidden
-          />
+          <div className="size-11 shrink-0 rounded-xs" style={{ backgroundColor: fallbackColor }} aria-hidden />
         )}
         <div className="min-w-0 flex-1">
           <DialogTitle className="truncate text-base">{name}</DialogTitle>
@@ -92,10 +84,7 @@ export function Meter({
         </span>
         <span className="text-muted-foreground tabular-nums">{text}</span>
       </div>
-      <div
-        className="h-2.5 w-full overflow-hidden rounded-full"
-        style={{ backgroundColor: "var(--surface-raised)" }}
-      >
+      <div className="h-2.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: "var(--surface-raised)" }}>
         <div className="h-full rounded-full" style={{ width: `${r * 100}%`, backgroundColor: color }} />
       </div>
     </div>
@@ -131,22 +120,10 @@ export function VitalsMeters({
         />
       ) : null}
       {hasArmor ? (
-        <Meter
-          icon={Shield}
-          ratio={armor! / 20}
-          text={`${Math.round(armor!)} / 20`}
-          tone="armor"
-          label={t("armor")}
-        />
+        <Meter icon={Shield} ratio={armor! / 20} text={`${Math.round(armor!)} / 20`} tone="armor" label={t("armor")} />
       ) : null}
       {hasFood ? (
-        <Meter
-          icon={Drumstick}
-          ratio={foodLevel! / 20}
-          text={`${foodLevel} / 20`}
-          tone="food"
-          label={t("hunger")}
-        />
+        <Meter icon={Drumstick} ratio={foodLevel! / 20} text={`${foodLevel} / 20`} tone="food" label={t("hunger")} />
       ) : null}
     </div>
   );

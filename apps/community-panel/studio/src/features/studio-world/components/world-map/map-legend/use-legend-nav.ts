@@ -58,9 +58,7 @@ export function useLegendNav({
   const nonEmpty = categories.filter((c) => c.items.length > 0);
 
   const effectiveActiveId =
-    activeCategoryId && nonEmpty.some((c) => c.id === activeCategoryId)
-      ? activeCategoryId
-      : nonEmpty[0]?.id ?? null;
+    activeCategoryId && nonEmpty.some((c) => c.id === activeCategoryId) ? activeCategoryId : (nonEmpty[0]?.id ?? null);
 
   const indexIn = useCallback(
     (cat: LegendCategory): number => {
@@ -91,7 +89,6 @@ export function useLegendNav({
   const activeItem = activeCategory ? activeCategory.items[activeIndex] : null;
 
   const remember = useCallback((catId: string, itemId: string | null) => {
-
     setItemIdByCategory((s) => (s[catId] === itemId ? s : { ...s, [catId]: itemId }));
   }, []);
 

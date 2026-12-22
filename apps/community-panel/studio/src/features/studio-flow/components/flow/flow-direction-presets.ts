@@ -9,5 +9,7 @@ export const FLOW_DIRECTION_PRESETS = [
 ] as const;
 
 export function flowDirectionPreset(config: Record<string, unknown>) {
-  return FLOW_DIRECTION_PRESETS.find((preset) => preset.x === config.x && preset.y === config.y && preset.z === config.z);
+  return FLOW_DIRECTION_PRESETS.find(
+    (preset) => preset.x === config.x && preset.y === config.y && preset.z === config.z,
+  );
 }

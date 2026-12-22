@@ -1,6 +1,4 @@
-import {
-  ITEM_PRESENTATION_LIMITS,
-} from "@apeyron-engineering/shared-types";
+import { ITEM_PRESENTATION_LIMITS } from "@apeyron-engineering/shared-types";
 import { ItemModelPreflightService } from "./item-model-preflight.service.ts";
 import { GesturePackInputService } from "./gesture-pack-input.service.ts";
 import { createHash } from "node:crypto";
@@ -52,9 +50,12 @@ export class ResourcePackInputService {
         })),
       );
     }
-    const storyRows = (kind: string) => new Map(input.candidate.composition.components
-      .filter((component) => component.kind === kind)
-      .map((component) => [component.key, component.body as { type?: unknown }]));
+    const storyRows = (kind: string) =>
+      new Map(
+        input.candidate.composition.components
+          .filter((component) => component.kind === kind)
+          .map((component) => [component.key, component.body as { type?: unknown }]),
+      );
     const result = await normalizePresentationPublication({
       storyCatalog: { variables: storyRows(CONTENT_KIND.VARIABLE), externals: storyRows(CONTENT_KIND.EXTERNAL_VALUE) },
       items: input.candidate.composition.items ?? [],
@@ -102,9 +103,7 @@ export class ResourcePackInputService {
     bedrock?: boolean;
     compilerVersion: string;
   }): Promise<ResourcePackBuildInput> {
-    const assets = input.archive
-      ? [await this.archiveAsset(input.archive)]
-      : [];
+    const assets = input.archive ? [await this.archiveAsset(input.archive)] : [];
     const buildInput: ResourcePackBuildInput = {
       contractVersion: 1,
       exactTarget: input.exactTarget,
@@ -178,8 +177,7 @@ export class ResourcePackInputService {
   ): Promise<boolean> {
     const current = await this.buildMetadata(input);
     return (
-      current.exactTarget === expected.exactTarget &&
-      current.presentationInputHash === expected.presentationInputHash
+      current.exactTarget === expected.exactTarget && current.presentationInputHash === expected.presentationInputHash
     );
   }
 
@@ -199,10 +197,14 @@ export class ResourcePackInputService {
     });
     // Every pack carries the Gesture clips the tenant may use, whatever skins its NPCs wear (ADR-0112).
     const gesture = input.capturedGesture;
-    const presentationInputHash = createHash("sha256").update(JSON.stringify({
-      presentationInputHash: normalized.presentationInputHash,
-      gesture: { compilerVersion: gesture.compilerVersion, sources: gesture.sources.map(({ sha256 }) => sha256) },
-    })).digest("hex");
+    const presentationInputHash = createHash("sha256")
+      .update(
+        JSON.stringify({
+          presentationInputHash: normalized.presentationInputHash,
+          gesture: { compilerVersion: gesture.compilerVersion, sources: gesture.sources.map(({ sha256 }) => sha256) },
+        }),
+      )
+      .digest("hex");
     const assetRows = await this.assets.findByHashes([
       ...new Set([
         ...normalized.assets.map((asset) => asset.assetHash),
@@ -217,8 +219,7 @@ export class ResourcePackInputService {
           {
             code: "resource-pack.asset-missing",
             path: asset.bindingId,
-            message:
-              "The resource's asset no longer belongs to this tenant.",
+            message: "The resource's asset no longer belongs to this tenant.",
           },
         ]);
       }
@@ -243,11 +244,13 @@ export class ResourcePackInputService {
     }
     for (const [model, count] of texturesPerModel) {
       if (count > ITEM_PRESENTATION_LIMITS.textures)
-        throw new RuntimeCompilationError([{
-          code: "resource-pack.item-variant-textures",
-          path: "items." + model.replace(/\/$/, ""),
-          message: `A model binds at most ${ITEM_PRESENTATION_LIMITS.textures} textures, the variant models included.`,
-        }]);
+        throw new RuntimeCompilationError([
+          {
+            code: "resource-pack.item-variant-textures",
+            path: "items." + model.replace(/\/$/, ""),
+            message: `A model binds at most ${ITEM_PRESENTATION_LIMITS.textures} textures, the variant models included.`,
+          },
+        ]);
     }
     for (const pack of normalized.basePacks) {
       const owned = ownedByHash.get(pack.assetHash);
@@ -265,8 +268,7 @@ export class ResourcePackInputService {
           {
             code: "resource-pack.archive-format",
             path: "resourcePackArchive",
-            message:
-              "The base resource pack must be a valid ZIP archive.",
+            message: "The base resource pack must be a valid ZIP archive.",
           },
         ]);
       }
@@ -280,9 +282,7 @@ export class ResourcePackInputService {
         sourceKey: owned.storageKey,
       });
     }
-    const nonPngTexture = assets.find(
-      (asset) => asset.kind === "texture" && asset.mediaType !== "image/png",
-    );
+    const nonPngTexture = assets.find((asset) => asset.kind === "texture" && asset.mediaType !== "image/png");
     if (nonPngTexture) {
       throw new RuntimeCompilationError([
         {
@@ -293,10 +293,7 @@ export class ResourcePackInputService {
       ]);
     }
     for (const asset of assets) {
-      if (
-        asset.kind === "texture" &&
-        asset.sizeBytes > ITEM_PRESENTATION_LIMITS.textureBytes
-      )
+      if (asset.kind === "texture" && asset.sizeBytes > ITEM_PRESENTATION_LIMITS.textureBytes)
         throw new RuntimeCompilationError([
           {
             code: "resource-pack.item-texture-size",
@@ -306,8 +303,7 @@ export class ResourcePackInputService {
         ]);
       if (
         asset.kind === "model" &&
-        (asset.mediaType !== "application/json" ||
-          asset.sizeBytes > ITEM_PRESENTATION_LIMITS.modelBytes)
+        (asset.mediaType !== "application/json" || asset.sizeBytes > ITEM_PRESENTATION_LIMITS.modelBytes)
       )
         throw new RuntimeCompilationError([
           {
@@ -324,13 +320,12 @@ export class ResourcePackInputService {
     if (
       assets.some(
         (asset) =>
-          !Number.isSafeInteger(asset.sizeBytes) || asset.sizeBytes < 1 ||
+          !Number.isSafeInteger(asset.sizeBytes) ||
+          asset.sizeBytes < 1 ||
           asset.sizeBytes > RESOURCE_PACK_LIMITS.assetBytes,
       ) ||
       input.contributions.some(
-        (contribution) =>
-          contribution.size < 1 ||
-          contribution.size > RESOURCE_PACK_LIMITS.assetBytes,
+        (contribution) => contribution.size < 1 || contribution.size > RESOURCE_PACK_LIMITS.assetBytes,
       ) ||
       inputBytes > RESOURCE_PACK_LIMITS.aggregateInputBytes
     ) {
@@ -338,8 +333,7 @@ export class ResourcePackInputService {
         {
           code: "resource-pack.input-size",
           path: "assets",
-          message:
-            "The resource pack assets exceed the compilation limits.",
+          message: "The resource pack assets exceed the compilation limits.",
         },
       ]);
     }
@@ -350,8 +344,14 @@ export class ResourcePackInputService {
       presentationInputHash,
       modulePlanHash: input.modulePlanHash,
       requirement: "required",
-      contentResources: normalized.contentResources.map(resource => ({ ...resource, body: { ...resource.body, presentationInputHash } })),
-      hudResources: normalized.hudResources.map(resource => ({ ...resource, body: { ...resource.body, presentationInputHash } })),
+      contentResources: normalized.contentResources.map((resource) => ({
+        ...resource,
+        body: { ...resource.body, presentationInputHash },
+      })),
+      hudResources: normalized.hudResources.map((resource) => ({
+        ...resource,
+        body: { ...resource.body, presentationInputHash },
+      })),
       assets,
       contributions: input.contributions.map((contribution) => ({
         owner: contribution.moduleId,
@@ -368,11 +368,13 @@ export class ResourcePackInputService {
   private async archiveAsset(archive: ServerResourcePackArchive): Promise<ResourcePackSourceAsset> {
     const owned = await this.assets.findByHash(archive.assetHash);
     if (!owned || owned.contentType !== "application/zip") {
-      throw new RuntimeCompilationError([{
-        code: "resource-pack.archive-format",
-        path: "resourcePackArchive",
-        message: "The base resource pack must be a valid ZIP archive.",
-      }]);
+      throw new RuntimeCompilationError([
+        {
+          code: "resource-pack.archive-format",
+          path: "resourcePackArchive",
+          message: "The base resource pack must be a valid ZIP archive.",
+        },
+      ]);
     }
     return {
       ownerKey: "theatron:server-resource-pack/base",
@@ -385,9 +387,7 @@ export class ResourcePackInputService {
     };
   }
 
-  private async replacePresentationIdentity(
-    input: ResourcePackBuildInput,
-  ): Promise<ResourcePackBuildInput> {
+  private async replacePresentationIdentity(input: ResourcePackBuildInput): Promise<ResourcePackBuildInput> {
     const identity = canonicalJson({
       exactTarget: input.exactTarget,
       contentResources: input.contentResources.map((resource) => {
@@ -411,21 +411,25 @@ export class ResourcePackInputService {
         return copy;
       }),
       // A carried-over Gesture bundle is part of what the pack renders, so it stays in the identity.
-      ...(input.gesture ? { gesture: {
-        compilerVersion: input.gesture.compilerVersion,
-        sources: input.gesture.sources.map(({ sha256 }) => sha256),
-      } } : {}),
+      ...(input.gesture
+        ? {
+            gesture: {
+              compilerVersion: input.gesture.compilerVersion,
+              sources: input.gesture.sources.map(({ sha256 }) => sha256),
+            },
+          }
+        : {}),
     });
     const hash = createHash("sha256").update(identity).digest("hex");
     return {
       ...input,
       presentationInputHash: hash,
-      requirement: input.assets.length > 0 || input.hudResources.length > 0 || input.contributions.length > 0 ||
-        input.gesture
-        ? "required"
-        : input.contentResources.length > 0
-          ? "optional"
-          : "none",
+      requirement:
+        input.assets.length > 0 || input.hudResources.length > 0 || input.contributions.length > 0 || input.gesture
+          ? "required"
+          : input.contentResources.length > 0
+            ? "optional"
+            : "none",
       contentResources: input.contentResources.map((resource) => ({
         ...resource,
         body: { ...resource.body, presentationInputHash: hash },
@@ -439,9 +443,7 @@ export class ResourcePackInputService {
 
   private basePacks(candidate: PublishCaptureCandidate) {
     const component = candidate.composition.components.find(
-      (entry) =>
-        entry.kind === CONTENT_KIND.RESOURCE_PACK &&
-        entry.key === "server:resource-pack",
+      (entry) => entry.kind === CONTENT_KIND.RESOURCE_PACK && entry.key === "server:resource-pack",
     );
     const value = component?.body.archive;
     if (value === undefined || value === null) return [];

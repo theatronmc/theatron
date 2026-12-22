@@ -8,7 +8,11 @@ import { cn } from "@/components/ui/utils";
 import { useFormatLocale } from "@/i18n/use-format-locale";
 
 /** One amount in its price's currency: euros as text, coins as the number and the coin mark. */
-export function PriceAmount({ price, amount, iconClassName }: {
+export function PriceAmount({
+  price,
+  amount,
+  iconClassName,
+}: {
   price: Pick<StorePrice, "currency" | "kind" | "interval">;
   /** Minor units for EUR, whole coins for COIN, as the store sends them. */
   amount: number;
@@ -32,7 +36,12 @@ export function PriceAmount({ price, amount, iconClassName }: {
 }
 
 /** What the workspace pays now, "Free" at zero, with the list price struck beside it when the two differ. */
-export function StorePriceTag({ price, className, listClassName, iconClassName }: {
+export function StorePriceTag({
+  price,
+  className,
+  listClassName,
+  iconClassName,
+}: {
   price: StorePrice;
   className?: string;
   listClassName?: string;
@@ -41,7 +50,11 @@ export function StorePriceTag({ price, className, listClassName, iconClassName }
   const t = useTranslations("Store.product");
   return (
     <span className={cn("flex items-baseline gap-2 font-semibold tabular-nums", className)}>
-      {price.unitAmount === 0 ? t("free") : <PriceAmount price={price} amount={price.unitAmount} iconClassName={iconClassName} />}
+      {price.unitAmount === 0 ? (
+        t("free")
+      ) : (
+        <PriceAmount price={price} amount={price.unitAmount} iconClassName={iconClassName} />
+      )}
       {price.listAmount !== price.unitAmount ? (
         <s className={cn("text-muted-foreground text-caption font-normal", listClassName)}>
           <PriceAmount price={price} amount={price.listAmount} iconClassName="size-3" />

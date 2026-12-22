@@ -6,11 +6,17 @@ import { TenantContextService } from "../../../TENANCY_MODULE/context/tenant-con
 import { TenantScopedRepository } from "../../../TENANCY_MODULE/database/repositories/tenant-scoped.repository.ts";
 import { LibraryChapter } from "../entities/library-chapter.entity.ts";
 
-export type LibraryChapterInput = Pick<LibraryChapter, "label" | "pageCount" | "requirements" | "document" | "contentSha256">;
+export type LibraryChapterInput = Pick<
+  LibraryChapter,
+  "label" | "pageCount" | "requirements" | "document" | "contentSha256"
+>;
 
 @Injectable()
 export class LibraryChapterRepository extends TenantScopedRepository<LibraryChapter> {
-  constructor(private readonly dataSource: DataSource, tenantCtx: TenantContextService) {
+  constructor(
+    private readonly dataSource: DataSource,
+    tenantCtx: TenantContextService,
+  ) {
     super(dataSource.getRepository(LibraryChapter), tenantCtx);
   }
 
@@ -36,9 +42,15 @@ export class LibraryChapterRepository extends TenantScopedRepository<LibraryChap
       await xactLock(manager, `library-chapters:${tenantId}`);
       const existing = await manager.findOneBy(LibraryChapter, { tenantId, contentSha256: input.contentSha256 });
       if (existing) return { entry: existing, created: false };
-      if (await manager.countBy(LibraryChapter, { tenantId }) >= CHAPTER_LIBRARY_MAX_ENTRIES)
-        throw new ConflictException({ code: "library.full", message: `The library can hold at most ${CHAPTER_LIBRARY_MAX_ENTRIES} chapters.` });
-      return { entry: await manager.save(LibraryChapter, manager.create(LibraryChapter, { ...input, tenantId })), created: true };
+      if ((await manager.countBy(LibraryChapter, { tenantId })) >= CHAPTER_LIBRARY_MAX_ENTRIES)
+        throw new ConflictException({
+          code: "library.full",
+          message: `The library can hold at most ${CHAPTER_LIBRARY_MAX_ENTRIES} chapters.`,
+        });
+      return {
+        entry: await manager.save(LibraryChapter, manager.create(LibraryChapter, { ...input, tenantId })),
+        created: true,
+      };
     });
   }
 

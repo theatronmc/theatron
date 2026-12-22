@@ -45,7 +45,10 @@ export class ServerRepository extends TenantScopedRepository<Server> {
           .createQueryBuilder("server")
           .withDeleted()
           .addSelect(["server.creationRequestId", "server.creationPayloadHash"])
-          .where("server.tenantId = :tenantId AND server.creationRequestId = :requestId", { tenantId, requestId: receipt.requestId })
+          .where("server.tenantId = :tenantId AND server.creationRequestId = :requestId", {
+            tenantId,
+            requestId: receipt.requestId,
+          })
           .getOne();
         if (existing) {
           if (existing.creationPayloadHash !== receipt.payloadHash) {
@@ -66,7 +69,9 @@ export class ServerRepository extends TenantScopedRepository<Server> {
       );
       const tools = await manager.getRepository(Tool).find();
       if (tools.length) {
-        await manager.getRepository(ServerTool).save(tools.map((tool) => ({ tenantId, serverId: server.id, toolId: tool.id })));
+        await manager
+          .getRepository(ServerTool)
+          .save(tools.map((tool) => ({ tenantId, serverId: server.id, toolId: tool.id })));
       }
       return server;
     });
@@ -111,11 +116,7 @@ export class ServerRepository extends TenantScopedRepository<Server> {
   }
 
   /** Paged + searchable listing, filtered in Postgres rather than in the service. */
-  page(options: {
-    search?: string;
-    limit: number;
-    offset: number;
-  }): Promise<[Server[], number]> {
+  page(options: { search?: string; limit: number; offset: number }): Promise<[Server[], number]> {
     const qb = this.scopedQueryBuilder("server");
     if (options.search) {
       qb.andWhere("server.name ILIKE :q", { q: `%${options.search}%` });

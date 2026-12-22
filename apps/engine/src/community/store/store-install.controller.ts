@@ -51,9 +51,13 @@ export class StoreInstallController {
   @Post(":productId/update")
   @HttpCode(200)
   @UseGuards(TenantAdminGuard)
-  @ApiOperation({ summary: "Update one product to the newest version the store offers, verified first; the installed version stays if it fails" })
+  @ApiOperation({
+    summary:
+      "Update one product to the newest version the store offers, verified first; the installed version stays if it fails",
+  })
   async update(@Param("productId") productId: string, @Body() body: unknown): Promise<StoreInstallResult> {
-    if (!PRODUCT_ID.test(productId)) throw new BadRequestException({ code: "STORE_PRODUCT_INVALID", message: "This is not a product id." });
+    if (!PRODUCT_ID.test(productId))
+      throw new BadRequestException({ code: "STORE_PRODUCT_INVALID", message: "This is not a product id." });
     noInput(body);
     const tenantId = this.ctx.requireTenantId();
     const outcomes = await this.installs.update(tenantId, productId);

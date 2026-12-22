@@ -15,7 +15,13 @@ import { StoreProductMedia } from "./store-product-media";
  * (owned, or refunded while its copy stays, which may be bought again). The whole card opens the details; `action` sits above that and acts on its own. Every
  * card has the same anatomy, so a row of mixed kinds stands at one height.
  */
-export function StoreProductCard({ product, owned, refunded = false, action, onDetails }: {
+export function StoreProductCard({
+  product,
+  owned,
+  refunded = false,
+  action,
+  onDetails,
+}: {
   product: StoreProduct;
   owned: boolean;
   refunded?: boolean;

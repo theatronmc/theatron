@@ -9,10 +9,6 @@ export function addEdge(edges: EdgeCounts, from: string, to: string): void {
 }
 
 export function listEdges(edges: EdgeCounts): GraphEdge[] {
-  const list = [...edges].flatMap(([from, row]) =>
-    [...row].map(([to, count]) => ({ from, to, count })),
-  );
-  return list.sort(
-    (a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to),
-  );
+  const list = [...edges].flatMap(([from, row]) => [...row].map(([to, count]) => ({ from, to, count })));
+  return list.sort((a, b) => a.from.localeCompare(b.from) || a.to.localeCompare(b.to));
 }

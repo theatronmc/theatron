@@ -6,27 +6,13 @@ export function storyConditionTypeIssue(
   externalValues: Map<string, Record<string, unknown>>,
   variableKey?: string | null,
 ): string | null {
-  if (!value || typeof value !== "object")
-    return "The Story condition is malformed.";
+  if (!value || typeof value !== "object") return "The Story condition is malformed.";
   const condition = value as Record<string, unknown>;
   if (condition.op === "not")
-    return storyConditionTypeIssue(
-      condition.condition,
-      variables,
-      externalValues,
-      variableKey,
-    );
-  if (
-    (condition.op === "and" || condition.op === "or") &&
-    Array.isArray(condition.conditions)
-  ) {
+    return storyConditionTypeIssue(condition.condition, variables, externalValues, variableKey);
+  if ((condition.op === "and" || condition.op === "or") && Array.isArray(condition.conditions)) {
     for (const child of condition.conditions) {
-      const issue = storyConditionTypeIssue(
-        child,
-        variables,
-        externalValues,
-        variableKey,
-      );
+      const issue = storyConditionTypeIssue(child, variables, externalValues, variableKey);
       if (issue) return issue;
     }
     return null;
@@ -53,25 +39,15 @@ export function storyConditionTypeIssue(
   const leftType = referenceType(left);
   const rightType = referenceType(right);
   const expected = leftType || rightType;
-  if (leftType && rightType && leftType !== rightType)
-    return "The Story condition operands have incompatible types.";
-  if (!expected)
-    return "A Story comparison needs at least one typed Variable or External Value.";
+  if (leftType && rightType && leftType !== rightType) return "The Story condition operands have incompatible types.";
+  if (!expected) return "A Story comparison needs at least one typed Variable or External Value.";
   const literalValid = (operand: Record<string, unknown>): boolean =>
     operand.kind !== "literal" ||
     (expected === "boolean" && typeof operand.value === "boolean") ||
-    (expected === "integer" &&
-      typeof operand.value === "number" &&
-      Number.isSafeInteger(operand.value)) ||
-    ((expected === "decimal" || expected === "enum") &&
-      typeof operand.value === "string");
-  if (!literalValid(left) || !literalValid(right))
-    return `The Story condition needs ${expected} operands.`;
-  if (
-    ["gt", "gte", "lt", "lte"].includes(String(condition.op)) &&
-    expected !== "integer" &&
-    expected !== "decimal"
-  ) {
+    (expected === "integer" && typeof operand.value === "number" && Number.isSafeInteger(operand.value)) ||
+    ((expected === "decimal" || expected === "enum") && typeof operand.value === "string");
+  if (!literalValid(left) || !literalValid(right)) return `The Story condition needs ${expected} operands.`;
+  if (["gt", "gte", "lt", "lte"].includes(String(condition.op)) && expected !== "integer" && expected !== "decimal") {
     return `Ordering is not allowed for the ${expected} type.`;
   }
   return null;
@@ -100,17 +76,11 @@ export function storyMutationValueDiagnostic(
         ? typeof value === "number" && Number.isSafeInteger(value)
         : type === "decimal"
           ? (typeof value === "number" && Number.isFinite(value)) ||
-            (typeof value === "string" &&
-              /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value))
+            (typeof value === "string" && /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value))
           : type === "enum"
             ? typeof value === "string" &&
-              Array.isArray(
-                (body.constraints as Record<string, unknown>)?.values,
-              ) &&
-              (
-                (body.constraints as Record<string, unknown>)
-                  .values as unknown[]
-              ).includes(value)
+              Array.isArray((body.constraints as Record<string, unknown>)?.values) &&
+              ((body.constraints as Record<string, unknown>).values as unknown[]).includes(value)
             : false;
   if (!compatible)
     return {
@@ -134,9 +104,7 @@ export function storyMutationValueDiagnostic(
 }
 
 function asRecord(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 /** Draft compatibility for Flow Book; does not change legacy/scoped compiler semantics. */
@@ -146,11 +114,7 @@ export function storyValueConstraintIssue(
   operation = "set",
 ): string | null {
   const constraints = asRecord(body.constraints);
-  if (
-    body.type === "enum" &&
-    Array.isArray(constraints.values) &&
-    !constraints.values.includes(value)
-  )
+  if (body.type === "enum" && Array.isArray(constraints.values) && !constraints.values.includes(value))
     return "The value is not one of the Variable options.";
   if (
     body.type === "integer" &&
@@ -165,20 +129,14 @@ export function storyValueConstraintIssue(
     return "The value needs a canonical decimal.";
   const fraction = decimal.split(".")[1]?.replace(/0+$/, "") ?? "";
   const scale = Number(constraints.scale);
-  if (fraction.length > scale)
-    return "The value exceeds the Variable scale.";
+  if (fraction.length > scale) return "The value exceeds the Variable scale.";
   const coefficient = (raw: string) => {
     const [integer, fractional = ""] = raw.split(".");
-    return BigInt(
-      `${integer}${fractional.replace(/0+$/, "").padEnd(scale, "0")}`,
-    );
+    return BigInt(`${integer}${fractional.replace(/0+$/, "").padEnd(scale, "0")}`);
   };
   if (operation === "set") {
     const number = coefficient(decimal);
-    if (
-      number < coefficient(String(constraints.min)) ||
-      number > coefficient(String(constraints.max))
-    )
+    if (number < coefficient(String(constraints.min)) || number > coefficient(String(constraints.max)))
       return "The value does not respect the Variable limits.";
   }
   return null;
@@ -190,19 +148,10 @@ export function storyConditionConstraintIssue(
   variableKey?: string,
 ): string | null {
   const condition = asRecord(value);
-  if (condition.op === "not")
-    return storyConditionConstraintIssue(
-      condition.condition,
-      variables,
-      variableKey,
-    );
+  if (condition.op === "not") return storyConditionConstraintIssue(condition.condition, variables, variableKey);
   if (Array.isArray(condition.conditions)) {
     for (const child of condition.conditions) {
-      const issue = storyConditionConstraintIssue(
-        child,
-        variables,
-        variableKey,
-      );
+      const issue = storyConditionConstraintIssue(child, variables, variableKey);
       if (issue) return issue;
     }
     return null;

@@ -1,15 +1,7 @@
 #!/usr/bin/env bun
 import { spawn, type ChildProcess } from "node:child_process";
 import { createHash } from "node:crypto";
-import {
-  mkdir,
-  mkdtemp,
-  readFile,
-  realpath,
-  rm,
-  stat,
-  writeFile,
-} from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, realpath, rm, stat, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import {
   decodeResourcePackCompilerFailure,
@@ -23,40 +15,25 @@ import { buildModuleContribution } from "./module-contribution.ts";
 
 const MAX_GESTURE_SOURCES = 16;
 /** Arguments of the sandboxed Gesture worker: request, staged source bundles, output. */
-const GESTURE_WORKER_ARGS = [
-  "/compiler.mjs",
-  "/workspace/request.json",
-  "/workspace/sources",
-  "/workspace/files",
-];
+const GESTURE_WORKER_ARGS = ["/compiler.mjs", "/workspace/request.json", "/workspace/sources", "/workspace/files"];
 
 /** Node runtime limits shared by local and Linux Gesture compiler launches. */
-export const GESTURE_NODE_ARGS = [
-  "--jitless",
-  "--max-old-space-size=128",
-  "--max-semi-space-size=8",
-] as const;
+export const GESTURE_NODE_ARGS = ["--jitless", "--max-old-space-size=128", "--max-semi-space-size=8"] as const;
 
-export async function compileManagedResourcePack(
-  inputPath: string,
-  sources: string,
-  output: string,
-): Promise<void> {
+export async function compileManagedResourcePack(inputPath: string, sources: string, output: string): Promise<void> {
   const central = process.env.RESOURCE_PACK_CENTRAL_EXECUTABLE;
   if (!central) throw new Error("RESOURCE_PACK_CENTRAL_EXECUTABLE is required");
-  const input: ResourcePackBuildInput = JSON.parse(
-    await readFile(inputPath, "utf8"),
-  );
+  const input: ResourcePackBuildInput = JSON.parse(await readFile(inputPath, "utf8"));
   let centralInput = inputPath;
   let workspace: string | undefined;
   try {
     if (input.gesture) {
       const gesture = input.gesture;
-      if (gesture.compilerVersion !== GESTURE_SET_COMPILER_VERSION)
-        throw new Error("gesture.compiler-version");
+      if (gesture.compilerVersion !== GESTURE_SET_COMPILER_VERSION) throw new Error("gesture.compiler-version");
       // One source bundle per Bundled Gesture Catalog clip, each staged as `<sources>/<sha256>`.
-      const declared = [...(Array.isArray(gesture.sources) ? gesture.sources : [])]
-        .sort((a, b) => (a.sha256 < b.sha256 ? -1 : a.sha256 > b.sha256 ? 1 : 0));
+      const declared = [...(Array.isArray(gesture.sources) ? gesture.sources : [])].sort((a, b) =>
+        a.sha256 < b.sha256 ? -1 : a.sha256 > b.sha256 ? 1 : 0,
+      );
       if (
         declared.length < 1 ||
         declared.length > MAX_GESTURE_SOURCES ||
@@ -71,13 +48,11 @@ export async function compileManagedResourcePack(
           source.sizeBytes > 32 * 1024 * 1024
         )
           throw new Error("gesture.source-metadata");
-      if (input.contributions.some((entry) => entry.owner === "gesture"))
-        throw new Error("gesture.owner-collision");
+      if (input.contributions.some((entry) => entry.owner === "gesture")) throw new Error("gesture.owner-collision");
       const verified: Array<{ sha256: string; bytes: Uint8Array }> = [];
       for (const source of declared) {
         const sourcePath = join(sources, source.sha256);
-        if ((await stat(sourcePath)).size !== source.sizeBytes)
-          throw new Error("gesture.source-integrity");
+        if ((await stat(sourcePath)).size !== source.sizeBytes) throw new Error("gesture.source-integrity");
         const bytes = await readFile(sourcePath);
         if (createHash("sha256").update(bytes).digest("hex") !== source.sha256)
           throw new Error("gesture.source-integrity");
@@ -96,17 +71,9 @@ export async function compileManagedResourcePack(
       );
       await mkdir(join(workspace, "sources"));
       for (const source of verified)
-        await writeFile(
-          join(workspace, "sources", `${source.sha256}.zip`),
-          source.bytes,
-          { flag: "wx" },
-        );
+        await writeFile(join(workspace, "sources", `${source.sha256}.zip`), source.bytes, { flag: "wx" });
       await compileSandboxedGesture(workspace);
-      const contribution = await buildModuleContribution(
-        "gesture",
-        join(workspace, "files"),
-        input.exactTarget,
-      );
+      const contribution = await buildModuleContribution("gesture", join(workspace, "files"), input.exactTarget);
       await writeFile(join(sources, contribution.sha256), contribution.bytes, {
         flag: "wx",
       });
@@ -130,26 +97,21 @@ export async function compileManagedResourcePack(
         { flag: "wx" },
       );
     }
-    await run(
-      [central, centralInput, sources, output],
-      RESOURCE_PACK_COMPILER_BUDGET_MS.central,
-      "central",
-      {
-        // Read by the Gradle start script. A capped heap turns a pack too large for memory into
-        // this build's retryable crash; the kernel would otherwise OOM-kill the whole worker.
-        JAVA_OPTS: [
-          `-Xmx${RESOURCE_PACK_COMPILER_MEMORY_MB.centralHeap}m`,
-          "-XX:+ExitOnOutOfMemoryError",
-          // One short-lived compile: the serial collector has the smallest footprint.
-          "-XX:+UseSerialGC",
-        ].join(" "),
-        // The vanilla packs the Bedrock conversion of an uploaded pack reads (Sprint 200); without
-        // them the conversion reports them missing and the Bedrock Pack keeps only the Items.
-        ...(process.env.THEATRON_VANILLA_PACKS_DIR
-          ? { THEATRON_VANILLA_PACKS_DIR: process.env.THEATRON_VANILLA_PACKS_DIR }
-          : {}),
-      },
-    );
+    await run([central, centralInput, sources, output], RESOURCE_PACK_COMPILER_BUDGET_MS.central, "central", {
+      // Read by the Gradle start script. A capped heap turns a pack too large for memory into
+      // this build's retryable crash; the kernel would otherwise OOM-kill the whole worker.
+      JAVA_OPTS: [
+        `-Xmx${RESOURCE_PACK_COMPILER_MEMORY_MB.centralHeap}m`,
+        "-XX:+ExitOnOutOfMemoryError",
+        // One short-lived compile: the serial collector has the smallest footprint.
+        "-XX:+UseSerialGC",
+      ].join(" "),
+      // The vanilla packs the Bedrock conversion of an uploaded pack reads (Sprint 200); without
+      // them the conversion reports them missing and the Bedrock Pack keeps only the Items.
+      ...(process.env.THEATRON_VANILLA_PACKS_DIR
+        ? { THEATRON_VANILLA_PACKS_DIR: process.env.THEATRON_VANILLA_PACKS_DIR }
+        : {}),
+    });
   } finally {
     if (workspace) await rm(workspace, { recursive: true, force: true });
   }
@@ -159,10 +121,7 @@ export async function compileSandboxedGesture(workspace: string): Promise<void> 
   workspace = await realpath(workspace);
   const script = process.env.GESTURE_COMPILER_SCRIPT;
   const node = process.env.GESTURE_COMPILER_NODE;
-  if (!script || !node)
-    throw new Error(
-      "GESTURE_COMPILER_SCRIPT and GESTURE_COMPILER_NODE are required",
-    );
+  if (!script || !node) throw new Error("GESTURE_COMPILER_SCRIPT and GESTURE_COMPILER_NODE are required");
   const scriptPath = resolve(script);
   const nodePath = resolve(node);
   // OS sandbox is opt-in (engine `gesture.sandbox`, passed as GESTURE_SANDBOX). Default OFF
@@ -251,25 +210,44 @@ export async function compileSandboxedGesture(workspace: string): Promise<void> 
   if (process.platform === "darwin") {
     const container = `theatron-gesture-${crypto.randomUUID()}`;
     try {
-    await run(
-      [
-        "docker", "run", "--rm", "--pull=never", "--name", container,
-        "--network=none", "--read-only", "--cap-drop=ALL", "--security-opt=no-new-privileges",
-        "--memory=256m", "--memory-swap=256m", "--pids-limit=32", "--cpus=1",
-        "--ulimit=cpu=15:15", "--ulimit=fsize=16777216:16777216", "--ulimit=nofile=64:64",
-        "--user", `${process.getuid!()}:${process.getgid!()}`,
-        "--mount", `type=bind,src=${scriptPath},dst=/compiler.mjs,readonly`,
-        "--mount", `type=bind,src=${workspace},dst=/workspace`,
-        "--tmpfs", "/tmp:rw,noexec,nosuid,size=16777216",
-        // The worker argv is owned here, not by the image's ENTRYPOINT, so a locally built
-        // sandbox image never has to be rebuilt when the request layout changes.
-        "--entrypoint", "bun",
-        process.env.GESTURE_SANDBOX_IMAGE ?? "theatron-gesture-sandbox:local",
-        "run", ...GESTURE_WORKER_ARGS,
-      ],
-      RESOURCE_PACK_COMPILER_BUDGET_MS.gesture,
-      "gesture",
-    );
+      await run(
+        [
+          "docker",
+          "run",
+          "--rm",
+          "--pull=never",
+          "--name",
+          container,
+          "--network=none",
+          "--read-only",
+          "--cap-drop=ALL",
+          "--security-opt=no-new-privileges",
+          "--memory=256m",
+          "--memory-swap=256m",
+          "--pids-limit=32",
+          "--cpus=1",
+          "--ulimit=cpu=15:15",
+          "--ulimit=fsize=16777216:16777216",
+          "--ulimit=nofile=64:64",
+          "--user",
+          `${process.getuid!()}:${process.getgid!()}`,
+          "--mount",
+          `type=bind,src=${scriptPath},dst=/compiler.mjs,readonly`,
+          "--mount",
+          `type=bind,src=${workspace},dst=/workspace`,
+          "--tmpfs",
+          "/tmp:rw,noexec,nosuid,size=16777216",
+          // The worker argv is owned here, not by the image's ENTRYPOINT, so a locally built
+          // sandbox image never has to be rebuilt when the request layout changes.
+          "--entrypoint",
+          "bun",
+          process.env.GESTURE_SANDBOX_IMAGE ?? "theatron-gesture-sandbox:local",
+          "run",
+          ...GESTURE_WORKER_ARGS,
+        ],
+        RESOURCE_PACK_COMPILER_BUDGET_MS.gesture,
+        "gesture",
+      );
     } finally {
       await run(["docker", "rm", "--force", container], 5000, "cleanup").catch(() => undefined);
     }
@@ -331,8 +309,7 @@ async function run(
       clearTimeout(timer);
       activeChildren.delete(child);
       const envelope = decodeResourcePackCompilerFailure(stderr);
-      if (interruptedBy)
-        reject(new TransientCompilerError("compiler", `compiler.interrupted: ${interruptedBy}`));
+      if (interruptedBy) reject(new TransientCompilerError("compiler", `compiler.interrupted: ${interruptedBy}`));
       else if (timedOut) reject(new TransientCompilerError(stage, `${stage}.compiler-timeout`));
       else if (code === 0) resolve();
       // A structured envelope is the compiler rejecting this input: permanent. Re-serialized,
@@ -375,11 +352,7 @@ if (import.meta.main) {
   try {
     const [input, sources, output] = process.argv.slice(2);
     if (!input || !sources || !output) throw new Error("compiler.arguments");
-    await compileManagedResourcePack(
-      resolve(input),
-      resolve(sources),
-      resolve(output),
-    );
+    await compileManagedResourcePack(resolve(input), resolve(sources), resolve(output));
   } catch (error) {
     writeFailure(error);
     process.exitCode = 1;

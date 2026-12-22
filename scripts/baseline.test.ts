@@ -1,11 +1,5 @@
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import {
-  mkdirSync,
-  mkdtempSync,
-  readFileSync,
-  rmSync,
-  writeFileSync,
-} from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import type { AreaReport, BaselineReport } from "./baseline/types.ts";
@@ -13,14 +7,10 @@ import type { AreaReport, BaselineReport } from "./baseline/types.ts";
 const SCRIPT = resolve(import.meta.dirname, "baseline.ts");
 
 function repeatedLines(count: number): string {
-  return Array.from(
-    { length: count },
-    (_, index) => `  const value${index} = ${index};`,
-  ).join("\n");
+  return Array.from({ length: count }, (_, index) => `  const value${index} = ${index};`).join("\n");
 }
 
-const FIRST_ITEM =
-  "const list: number[] = [];\nexport const first: number = list[0];\n";
+const FIRST_ITEM = "const list: number[] = [];\nexport const first: number = list[0];\n";
 
 const FIXTURE: Record<string, string> = {
   "apps/engine/tsconfig.json": JSON.stringify({
@@ -42,22 +32,17 @@ const FIXTURE: Record<string, string> = {
   ].join("\n"),
   "apps/engine/src/A_MODULE/local.ts": "export type Local = number;\n",
   "apps/engine/src/A_MODULE/types.d.ts": "export type Skipped = number;\n",
-  "apps/engine/src/A_MODULE/node_modules/skipped.ts":
-    "export type Skipped = number;\n",
-  "apps/engine/src/B_MODULE/b.ts":
-    'import type { A } from "engine/A_MODULE/a";\nexport type B = { a?: A };\n',
+  "apps/engine/src/A_MODULE/node_modules/skipped.ts": "export type Skipped = number;\n",
+  "apps/engine/src/B_MODULE/b.ts": 'import type { A } from "engine/A_MODULE/a";\nexport type B = { a?: A };\n',
   "apps/engine/src/shared/s.ts": [
     'import type { A } from "engine/A_MODULE/a";',
     'import type { B } from "../B_MODULE/b";',
     "export type S = { a?: A; b?: B };",
     "",
   ].join("\n"),
-  "apps/engine/src/C_MODULE/c.ts":
-    'import type { D } from "../D_MODULE/d";\nexport type C = { d?: D };\n',
-  "apps/engine/src/D_MODULE/d.ts":
-    'export type D = { e?: import("../E_MODULE/e").E };\n',
-  "apps/engine/src/E_MODULE/e.ts":
-    'import type { C } from "../C_MODULE/c";\nexport type E = { c?: C };\n',
+  "apps/engine/src/C_MODULE/c.ts": 'import type { D } from "../D_MODULE/d";\nexport type C = { d?: D };\n',
+  "apps/engine/src/D_MODULE/d.ts": 'export type D = { e?: import("../E_MODULE/e").E };\n',
+  "apps/engine/src/E_MODULE/e.ts": 'import type { C } from "../C_MODULE/c";\nexport type E = { c?: C };\n',
   "apps/engine/src/community/main.ts": FIRST_ITEM,
   "apps/community-panel/studio/tsconfig.json": JSON.stringify({
     compilerOptions: {
@@ -69,19 +54,15 @@ const FIXTURE: Record<string, string> = {
     },
     include: ["src/**/*.ts", "src/**/*.tsx"],
   }),
-  "apps/community-panel/studio/src/locale.d.ts":
-    "export type Locale = string;\n",
-  "apps/community-panel/studio/src/features/alpha/public.ts":
-    "export const alpha = 1;\n",
-  "apps/community-panel/studio/src/features/alpha/components/a.ts":
-    "export const a = 1;\n",
+  "apps/community-panel/studio/src/locale.d.ts": "export type Locale = string;\n",
+  "apps/community-panel/studio/src/features/alpha/public.ts": "export const alpha = 1;\n",
+  "apps/community-panel/studio/src/features/alpha/components/a.ts": "export const a = 1;\n",
   "apps/community-panel/studio/src/features/alpha/components/c.tsx": [
     'import { beta } from "@/features/beta/public";',
     "export const c = beta;",
     "",
   ].join("\n"),
-  "apps/community-panel/studio/src/features/beta/public.ts":
-    "export const beta = 1;\n",
+  "apps/community-panel/studio/src/features/beta/public.ts": "export const beta = 1;\n",
   "apps/community-panel/studio/src/features/beta/components/b.ts": [
     'import { alpha } from "@/features/alpha/public";',
     'import { a } from "@/features/alpha/components/a";',
@@ -123,17 +104,12 @@ let workDir = "";
 let report: BaselineReport;
 let stdout = "";
 
-async function runCli(
-  args: string[],
-): Promise<{ output: string; exitCode: number }> {
+async function runCli(args: string[]): Promise<{ output: string; exitCode: number }> {
   const child = Bun.spawn([process.execPath, SCRIPT, ...args], {
     stdout: "pipe",
     stderr: "pipe",
   });
-  const [output, exitCode] = await Promise.all([
-    new Response(child.stdout).text(),
-    child.exited,
-  ]);
+  const [output, exitCode] = await Promise.all([new Response(child.stdout).text(), child.exited]);
   return { output, exitCode };
 }
 
@@ -178,9 +154,7 @@ describe("baseline command", () => {
   });
 
   test("reports mutual pairs and longer cycles between engine modules, apart from shared", () => {
-    expect(report.engineGraph.mutualPairs).toEqual([
-      { a: "A_MODULE", b: "B_MODULE", aToB: 1, bToA: 1 },
-    ]);
+    expect(report.engineGraph.mutualPairs).toEqual([{ a: "A_MODULE", b: "B_MODULE", aToB: 1, bToA: 1 }]);
     expect(report.engineGraph.cycles).toEqual([
       ["A_MODULE", "B_MODULE"],
       ["C_MODULE", "D_MODULE", "E_MODULE"],
@@ -201,9 +175,7 @@ describe("baseline command", () => {
   });
 
   test("reports what shared imports from modules", () => {
-    expect(report.engineGraph.sharedIntoModules.map((edge) => edge.to)).toEqual(
-      ["A_MODULE", "B_MODULE"],
-    );
+    expect(report.engineGraph.sharedIntoModules.map((edge) => edge.to)).toEqual(["A_MODULE", "B_MODULE"]);
   });
 
   test("counts relative imports, and those that leave their module or feature", () => {
@@ -220,9 +192,7 @@ describe("baseline command", () => {
 
   test("counts Studio imports that skip a feature's public entry", () => {
     expect(report.studioBoundaries.publicEntryBypasses).toBe(2);
-    expect(report.studioBoundaries.bypassPairs).toEqual([
-      { from: "beta", to: "alpha", count: 2 },
-    ]);
+    expect(report.studioBoundaries.bypassPairs).toEqual([{ from: "beta", to: "alpha", count: 2 }]);
   });
 
   test("counts imports from shared Studio folders into features", () => {
@@ -263,17 +233,9 @@ describe("baseline command", () => {
 
   test("leaves the typecheck out with --skip-tsc", async () => {
     const out = join(workDir, "skipped.json");
-    const result = await runCli([
-      "--root",
-      join(workDir, "repo"),
-      "--out",
-      out,
-      "--skip-tsc",
-    ]);
+    const result = await runCli(["--root", join(workDir, "repo"), "--out", out, "--skip-tsc"]);
     expect(result.exitCode).toBe(0);
-    expect(
-      (JSON.parse(readFileSync(out, "utf8")) as BaselineReport).typecheck,
-    ).toBeNull();
+    expect((JSON.parse(readFileSync(out, "utf8")) as BaselineReport).typecheck).toBeNull();
   }, 60_000);
 
   test("refuses an unknown argument", async () => {

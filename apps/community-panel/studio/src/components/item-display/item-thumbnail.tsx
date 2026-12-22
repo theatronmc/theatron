@@ -1,15 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { Box } from "lucide-react";
 import { cn } from "@/components/ui/utils";
@@ -147,10 +138,7 @@ export function ItemThumbnail({
       setVisible(true);
       return;
     }
-    const observer = new IntersectionObserver(
-      ([entry]) => setVisible(!!entry?.isIntersecting),
-      { rootMargin: "96px" },
-    );
+    const observer = new IntersectionObserver(([entry]) => setVisible(!!entry?.isIntersecting), { rootMargin: "96px" });
     observer.observe(target);
     return () => observer.disconnect();
   }, []);
@@ -162,12 +150,7 @@ export function ItemThumbnail({
   return (
     <span ref={element} className={cn("grid place-items-center", className)}>
       {url ? (
-        <img
-          src={url}
-          alt=""
-          className="size-full object-contain"
-          style={{ imageRendering: "pixelated" }}
-        />
+        <img src={url} alt="" className="size-full object-contain" style={{ imageRendering: "pixelated" }} />
       ) : (
         <Box className="size-full text-muted-foreground/60" aria-hidden />
       )}

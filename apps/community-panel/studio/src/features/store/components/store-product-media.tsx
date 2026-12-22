@@ -12,7 +12,11 @@ import { SkinThumb, StoreSkinHero } from "./store-skin-hero";
  * A product's stage, on its card and in its details, from `productArtwork`: a skin, an item's
  * render, the Cover filling the stage, or the kind's icon, all at one height.
  */
-export function StoreProductMedia({ product, live, className }: {
+export function StoreProductMedia({
+  product,
+  live,
+  className,
+}: {
   product: ArtworkSource;
   /** The details' stage: a skin stands in 3D there. */
   live?: boolean;
@@ -36,7 +40,9 @@ export function StoreProductMedia({ product, live, className }: {
     case "icon":
       return (
         <StoreCardStage className={className}>
-          <div className="bg-background/50 grid size-20 place-items-center rounded-lg border border-white/10">{glyph}</div>
+          <div className="bg-background/50 grid size-20 place-items-center rounded-lg border border-white/10">
+            {glyph}
+          </div>
         </StoreCardStage>
       );
   }
@@ -48,7 +54,11 @@ export function StoreProductThumb({ product }: { product: ArtworkSource }) {
   const glyph = <KindGlyph kind={product.kind} />;
   switch (artwork.kind) {
     case "skin":
-      return <StoreThumbStage><SkinThumb skin={artwork.skin} /></StoreThumbStage>;
+      return (
+        <StoreThumbStage>
+          <SkinThumb skin={artwork.skin} />
+        </StoreThumbStage>
+      );
     case "item":
       return (
         <StoreThumbStage style={rarityStageLight(artwork.preview.rarity)}>
@@ -56,7 +66,11 @@ export function StoreProductThumb({ product }: { product: ArtworkSource }) {
         </StoreThumbStage>
       );
     case "cover":
-      return <StoreThumbStage><StoreImage address={artwork.url} fallback={glyph} className="p-1.5" /></StoreThumbStage>;
+      return (
+        <StoreThumbStage>
+          <StoreImage address={artwork.url} fallback={glyph} className="p-1.5" />
+        </StoreThumbStage>
+      );
     case "icon":
       return <StoreThumbStage>{glyph}</StoreThumbStage>;
   }

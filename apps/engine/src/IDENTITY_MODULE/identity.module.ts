@@ -1,8 +1,5 @@
 import { CaptchaGuard } from "./guards/captcha.guard.ts";
-import {
-  Global,
-  Module,
-} from "@nestjs/common";
+import { Global, Module } from "@nestjs/common";
 import { APP_GUARD } from "@nestjs/core";
 import { ConfigModule } from "@nestjs/config";
 import { PassportModule } from "@nestjs/passport";
@@ -37,15 +34,7 @@ import { AuthController } from "./controllers/auth.controller.ts";
  */
 @Global()
 @Module({
-  imports: [
-    ConfigModule,
-    PassportModule,
-    buildJwtModule(),
-    TypeOrmModule.forFeature([
-      User,
-      RefreshToken,
-    ]),
-  ],
+  imports: [ConfigModule, PassportModule, buildJwtModule(), TypeOrmModule.forFeature([User, RefreshToken])],
   controllers: [AuthController],
   providers: [
     UserProvisioningService,
@@ -65,6 +54,16 @@ import { AuthController } from "./controllers/auth.controller.ts";
     { provide: APP_GUARD, useClass: JwtAuthGuard },
     { provide: APP_GUARD, useClass: RolesGuard },
   ],
-  exports: [AuthService, UserRepository, AuthCookieService, UserService, UserProvisioningService, TokenService, RefreshTokenService, JwtAuthGuard, RolesGuard],
+  exports: [
+    AuthService,
+    UserRepository,
+    AuthCookieService,
+    UserService,
+    UserProvisioningService,
+    TokenService,
+    RefreshTokenService,
+    JwtAuthGuard,
+    RolesGuard,
+  ],
 })
 export class IdentityModule {}

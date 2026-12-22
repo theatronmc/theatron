@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import {
   buildServerRulesProjection,
   canonicalJson,
@@ -25,14 +20,9 @@ export class ServerSettingsRepository {
     private readonly tenantCtx: TenantContextService,
   ) {}
 
-  async updateServerAndSettings(
-    serverId: string,
-    patch: UpdateServerDto,
-  ): Promise<void> {
+  async updateServerAndSettings(serverId: string, patch: UpdateServerDto): Promise<void> {
     if (!patch.expectedUpdatedAt) {
-      throw new BadRequestException(
-        "The settings version is missing. Reload the page and try again.",
-      );
+      throw new BadRequestException("The settings version is missing. Reload the page and try again.");
     }
     const tenantId = this.tenantCtx.requireTenantId();
     await this.dataSource.transaction(async (manager) => {
@@ -59,11 +49,7 @@ export class ServerSettingsRepository {
     });
   }
 
-  private async lockServer(
-    manager: EntityManager,
-    tenantId: string,
-    serverId: string,
-  ): Promise<Server> {
+  private async lockServer(manager: EntityManager, tenantId: string, serverId: string): Promise<Server> {
     const server = await manager.findOne(Server, {
       where: { tenantId, id: serverId },
       lock: { mode: "pessimistic_write" },
@@ -94,8 +80,7 @@ export class ServerSettingsRepository {
       where: { tenantId, serverId: server.id },
       lock: { mode: "pessimistic_write" },
     });
-    if (!composition)
-      throw new NotFoundException("Server Composition not found");
+    if (!composition) throw new NotFoundException("Server Composition not found");
 
     await manager
       .createQueryBuilder()
@@ -123,8 +108,7 @@ export class ServerSettingsRepository {
       withDeleted: true,
       lock: { mode: "pessimistic_write" },
     });
-    if (!component)
-      throw new NotFoundException("Settings component not found");
+    if (!component) throw new NotFoundException("Settings component not found");
 
     const projection = buildServerRulesProjection({
       difficulty: server.difficulty ?? null,
@@ -136,10 +120,7 @@ export class ServerSettingsRepository {
     // Pre-sprint-136 bodies carried the archive inline; the conversion migration stripped it,
     // and any row that predates it converges here.
     delete body.resourcePackArchive;
-    if (
-      component.deletedAt === null &&
-      canonicalJson(body) === canonicalJson(component.body)
-    ) {
+    if (component.deletedAt === null && canonicalJson(body) === canonicalJson(component.body)) {
       return projection;
     }
     const updated = await manager.update(
@@ -153,9 +134,7 @@ export class ServerSettingsRepository {
       },
     );
     if (updated.affected !== 1) {
-      throw new ConflictException(
-        "The settings were changed by another request. Try again.",
-      );
+      throw new ConflictException("The settings were changed by another request. Try again.");
     }
     return projection;
   }

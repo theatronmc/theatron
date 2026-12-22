@@ -102,8 +102,7 @@ export function ConfirmDialog({
     if (!open) setTyped("");
   }, [open]);
 
-  const typedMatches =
-    !confirmText || typed.trim().toLowerCase() === confirmText.trim().toLowerCase();
+  const typedMatches = !confirmText || typed.trim().toLowerCase() === confirmText.trim().toLowerCase();
 
   async function confirm(action = onConfirm) {
     setPending(true);
@@ -130,9 +129,7 @@ export function ConfirmDialog({
                 data-slot="confirm-consequences"
                 className="bg-surface-raised flex flex-col gap-2 rounded-sm px-4 py-3"
               >
-                <p className="text-caption text-muted-foreground">
-                  {consequencesLabel ?? t("consequences")}
-                </p>
+                <p className="text-caption text-muted-foreground">{consequencesLabel ?? t("consequences")}</p>
                 <ul className="flex flex-col gap-1.5">
                   {consequences.map((item, index) => (
                     <li key={index} className="text-body flex gap-2.5">
@@ -157,7 +154,9 @@ export function ConfirmDialog({
                 <label htmlFor={typedId} className="text-label">
                   {t.rich("typeToConfirm", {
                     text: confirmText,
-                    code: (chunks) => <code className="text-mono bg-surface-raised rounded-xs px-1.5 py-0.5 break-all">{chunks}</code>,
+                    code: (chunks) => (
+                      <code className="text-mono bg-surface-raised rounded-xs px-1.5 py-0.5 break-all">{chunks}</code>
+                    ),
                   })}
                 </label>
                 <Input

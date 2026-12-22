@@ -38,11 +38,7 @@ export function NpcInventoryGrid({
         onAmount={(n) =>
           entry ? onChange(setInventorySlot(inventory, slot, { key: entry.key, amount: n })) : undefined
         }
-        onPick={(key) =>
-          onChange(
-            setInventorySlot(inventory, slot, key ? { key, amount: entry?.amount ?? 1 } : null),
-          )
-        }
+        onPick={(key) => onChange(setInventorySlot(inventory, slot, key ? { key, amount: entry?.amount ?? 1 } : null))}
       >
         <button
           type="button"

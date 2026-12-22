@@ -27,12 +27,14 @@ export const SEALED_DEPLOYMENT_DELIVERY_STATUS = {
 } as const;
 
 export type SealedDeploymentDeliveryStatus =
-  typeof SEALED_DEPLOYMENT_DELIVERY_STATUS[keyof typeof SEALED_DEPLOYMENT_DELIVERY_STATUS];
+  (typeof SEALED_DEPLOYMENT_DELIVERY_STATUS)[keyof typeof SEALED_DEPLOYMENT_DELIVERY_STATUS];
 
 @Entity("sealed_deployment_deliveries")
 @Index("IDX_sealed_deployment_deliveries_tenant", ["tenantId"])
 @Index("IDX_sealed_deployment_deliveries_server", ["serverId"])
-@Index("UQ_sealed_deployment_deliveries_delivery_installation", ["deploymentDeliveryId", "installationId"], { unique: true })
+@Index("UQ_sealed_deployment_deliveries_delivery_installation", ["deploymentDeliveryId", "installationId"], {
+  unique: true,
+})
 @Index("UQ_sealed_deployment_deliveries_delivery_waiting", ["deploymentDeliveryId"], {
   unique: true,
   where: `"installation_id" IS NULL`,

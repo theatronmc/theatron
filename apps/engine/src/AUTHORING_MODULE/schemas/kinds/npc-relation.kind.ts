@@ -8,11 +8,13 @@ export const npcRelationKind: ContentKindSpec = {
   hint: "A portable link between two NPCs in the scenario",
   schemaVersion: 1,
   requiredCapabilities: [],
-  schema: z.object({
-    sourceKey: z.string().regex(/^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/),
-    targetKey: z.string().regex(/^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/),
-    type: z.string().min(1).max(60),
-    description: z.string().max(2000),
-    isBidirectional: z.boolean().default(false),
-  }).strict(),
+  schema: z
+    .object({
+      sourceKey: z.string().regex(/^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/),
+      targetKey: z.string().regex(/^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/),
+      type: z.string().min(1).max(60),
+      description: z.string().max(2000),
+      isBidirectional: z.boolean().default(false),
+    })
+    .strict(),
 };

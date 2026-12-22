@@ -3,8 +3,16 @@ import { useFlowNodeText } from "@/features/studio-flow/components/flow/flow-nod
 import { FlowItemSelect } from "@/features/studio-flow/components/flow/flow-inspector-controls";
 import { InspectorSelect } from "@/features/studio-flow/components/flow/inspector-select";
 import { experienceAmountMax, STUDIO_FLOW_LIMITS } from "@/features/studio-flow/components/flow/studio-flow-contract";
-import { COMMON_MINECRAFT_SOUND_KEYS, MINECRAFT_EFFECT_KEYS, effectLabelIt, soundLabelIt } from "@/features/studio-flow/components/flow/flow-registry-labels";
-import { type FlowDestinationOption, numberConfig } from "@/features/studio-flow/components/flow/scoped/scoped-flow-model";
+import {
+  COMMON_MINECRAFT_SOUND_KEYS,
+  MINECRAFT_EFFECT_KEYS,
+  effectLabelIt,
+  soundLabelIt,
+} from "@/features/studio-flow/components/flow/flow-registry-labels";
+import {
+  type FlowDestinationOption,
+  numberConfig,
+} from "@/features/studio-flow/components/flow/scoped/scoped-flow-model";
 import { RangeField, ScopedNumberField } from "@/features/studio-flow/components/flow/scoped/fields/number-fields";
 import { RepeatabilityFields } from "@/features/studio-flow/components/flow/scoped/fields/repeatability-fields";
 import { TeleportFields } from "@/features/studio-flow/components/flow/scoped/fields/teleport-fields";
@@ -60,10 +68,7 @@ export function PlayerActionConfigFields({
             onChange({
               ...config,
               mode: nextMode,
-              amount: Math.min(
-                numberConfig(config.amount, 1),
-                experienceAmountMax(nextMode),
-              ),
+              amount: Math.min(numberConfig(config.amount, 1), experienceAmountMax(nextMode)),
             })
           }
         />
@@ -81,13 +86,7 @@ export function PlayerActionConfigFields({
     );
   }
   if (actionType === "action.player-teleport") {
-    return (
-      <TeleportFields
-        config={config}
-        destinations={destinations}
-        onChange={onChange}
-      />
-    );
+    return <TeleportFields config={config} destinations={destinations} onChange={onChange} />;
   }
   if (actionType === "action.player-effect") {
     return (
@@ -108,9 +107,7 @@ export function PlayerActionConfigFields({
           min={1}
           max={STUDIO_FLOW_LIMITS.effectDurationSeconds}
           value={numberConfig(config.durationSeconds, 10)}
-          onChange={(durationSeconds) =>
-            onChange({ ...config, durationSeconds })
-          }
+          onChange={(durationSeconds) => onChange({ ...config, durationSeconds })}
         />
         <ScopedNumberField
           label={t("fields.amplifier")}
@@ -126,9 +123,7 @@ export function PlayerActionConfigFields({
             { value: "visible", label: t("fields.particlesVisible") },
             { value: "hidden", label: t("fields.particlesHidden") },
           ]}
-          onChange={(value) =>
-            onChange({ ...config, particles: value === "visible" })
-          }
+          onChange={(value) => onChange({ ...config, particles: value === "visible" })}
         />
       </div>
     );
@@ -139,9 +134,7 @@ export function PlayerActionConfigFields({
         <RegistryField
           label={t("fields.sound")}
           pickerTitle={t("fields.soundPickerTitle")}
-          value={String(
-            config.soundKey ?? "minecraft:entity.experience_orb.pickup",
-          )}
+          value={String(config.soundKey ?? "minecraft:entity.experience_orb.pickup")}
           options={COMMON_MINECRAFT_SOUND_KEYS.map((value) => ({
             value,
             label: soundLabelIt(value),
@@ -170,9 +163,5 @@ export function PlayerActionConfigFields({
       </div>
     );
   }
-  return (
-    <p className="text-muted-foreground text-sm">
-      {t("fields.noSettings")}
-    </p>
-  );
+  return <p className="text-muted-foreground text-sm">{t("fields.noSettings")}</p>;
 }

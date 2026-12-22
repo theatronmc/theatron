@@ -40,7 +40,9 @@ export class IntentSettleListener {
   async onModerateResult(event: GatewayModerateResultEvent): Promise<void> {
     await this.ctx.runAs(event.tenantId, undefined, () =>
       this.intents.settle(event.serverId, event.intentId, event.ok, event.error, {
-        outcome: event.outcome, from: event.from, to: event.to,
+        outcome: event.outcome,
+        from: event.from,
+        to: event.to,
       }),
     );
   }
@@ -48,16 +50,12 @@ export class IntentSettleListener {
   /** The `diagnostics.change.result` of an approved Server File Change (ADR-0130). */
   @OnEvent(GATEWAY_DIAGNOSTICS_CHANGE_RESULT)
   async onDiagnosticsChangeResult(event: GatewayDiagnosticsChangeResultEvent): Promise<void> {
-    await this.ctx.runAs(event.tenantId, undefined, () =>
-      this.intents.settleFileChange(event.serverId, event.result),
-    );
+    await this.ctx.runAs(event.tenantId, undefined, () => this.intents.settleFileChange(event.serverId, event.result));
   }
 
   /** The link closed — fail any intent still in flight down it (sprint 13 DoD). */
   @OnEvent(GATEWAY_SERVER_DISCONNECTED)
   async onServerDisconnected(event: GatewayServerDisconnectedEvent): Promise<void> {
-    await this.ctx.runAs(event.tenantId, undefined, () =>
-      this.intents.failInFlight(event.serverId),
-    );
+    await this.ctx.runAs(event.tenantId, undefined, () => this.intents.failInFlight(event.serverId));
   }
 }

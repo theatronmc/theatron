@@ -3,11 +3,7 @@
 import { MapPin } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { PlayerPosition } from "@apeyron-engineering/shared-types";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useServerPlayerHead } from "@/api/server-runtime";
 import { EntityIdentityHeader } from "./entity-stats";
@@ -34,7 +30,12 @@ export function TeleportConfirmModal({
   const headUrl = head.data ? `data:${head.data.contentType};base64,${head.data.bytes}` : null;
 
   return (
-    <Dialog open onOpenChange={(o) => { if (!o) onCancel(); }}>
+    <Dialog
+      open
+      onOpenChange={(o) => {
+        if (!o) onCancel();
+      }}
+    >
       <DialogContent
         data-testid="teleport-confirm-modal"
         className="outline-none focus:outline-none focus-visible:outline-none md:glass-strong md:flex md:w-full md:flex-col md:gap-0 md:overflow-hidden md:border-0 md:p-0 md:shadow-2xl md:max-w-md"
@@ -66,12 +67,7 @@ export function TeleportConfirmModal({
           <Button type="button" variant="secondary" onClick={onCancel} data-testid="teleport-cancel">
             {t("cancel")}
           </Button>
-          <Button
-            type="button"
-            onClick={onConfirm}
-            disabled={sending}
-            data-testid="teleport-confirm"
-          >
+          <Button type="button" onClick={onConfirm} disabled={sending} data-testid="teleport-confirm">
             <MapPin className="size-4" aria-hidden />
             {t("confirm")}
           </Button>

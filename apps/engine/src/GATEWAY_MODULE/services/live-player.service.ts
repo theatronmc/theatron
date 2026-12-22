@@ -15,10 +15,10 @@ function playerKey(player: PlayerPosition): string {
 }
 
 function comparePlayers(left: PlayerPosition, right: PlayerPosition): number {
-  const folded = left.name.toLocaleLowerCase("en-US")
-    .localeCompare(right.name.toLocaleLowerCase("en-US"), "en-US");
-  return folded || left.name.localeCompare(right.name, "en-US")
-    || playerKey(left).localeCompare(playerKey(right), "en-US");
+  const folded = left.name.toLocaleLowerCase("en-US").localeCompare(right.name.toLocaleLowerCase("en-US"), "en-US");
+  return (
+    folded || left.name.localeCompare(right.name, "en-US") || playerKey(left).localeCompare(playerKey(right), "en-US")
+  );
 }
 
 function compact(player: PlayerPosition): LivePlayerSummary {
@@ -42,7 +42,7 @@ export class LivePlayerService {
   async roster(serverId: string, query: LivePlayerQueryDto): Promise<LivePlayerRoster> {
     const session = await this.registry.get(serverId);
     const presenceLoaded = session?.moduleHealth?.loaded.includes("presence") === true;
-    const online = presenceLoaded ? session.positions ?? [] : [];
+    const online = presenceLoaded ? (session.positions ?? []) : [];
     const needle = query.search?.trim().toLocaleLowerCase("en-US") ?? "";
     const filtered = online
       .filter((player) => player.name.toLocaleLowerCase("en-US").includes(needle))
@@ -56,25 +56,25 @@ export class LivePlayerService {
       offset,
       total: filtered.length,
       onlineTotal: online.length,
-      snapshotState: !presenceLoaded
-        ? "unavailable"
-        : session?.positions === undefined
-          ? "pending"
-          : "ready",
+      snapshotState: !presenceLoaded ? "unavailable" : session?.positions === undefined ? "pending" : "ready",
     };
   }
 
   async detail(serverId: string, key: string): Promise<LivePlayerDetail> {
     const session = await this.registry.get(serverId);
-    const snapshotState = session?.moduleHealth?.loaded.includes("presence") !== true
-      ? "unavailable"
-      : session.positions === undefined
-        ? "pending"
-        : "ready";
+    const snapshotState =
+      session?.moduleHealth?.loaded.includes("presence") !== true
+        ? "unavailable"
+        : session.positions === undefined
+          ? "pending"
+          : "ready";
     const foldedKey = key.toLocaleLowerCase("en-US");
-    const player = snapshotState === "ready" ? session?.positions?.find((candidate) =>
-      candidate.uuid === key || candidate.name.toLocaleLowerCase("en-US") === foldedKey
-    ) ?? null : null;
+    const player =
+      snapshotState === "ready"
+        ? (session?.positions?.find(
+            (candidate) => candidate.uuid === key || candidate.name.toLocaleLowerCase("en-US") === foldedKey,
+          ) ?? null)
+        : null;
     return { player, snapshotState };
   }
 }

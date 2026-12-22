@@ -44,7 +44,7 @@ export class RefreshTokenRepository extends Repository<RefreshToken> {
   }
 
   issueFromSession(userId: string, parentHash: string, grant: Grant): Promise<boolean> {
-    return this.manager.transaction(async tx => {
+    return this.manager.transaction(async (tx) => {
       const row = await this.lockGrant(tx, parentHash);
       if (!row || row.userId !== userId || row.revokedAt || row.expiresAt.getTime() <= Date.now()) return false;
       await this.insertGrant(tx, userId, grant);
@@ -53,7 +53,7 @@ export class RefreshTokenRepository extends Repository<RefreshToken> {
   }
 
   async rotate(tokenHash: string, next: Grant): Promise<Rotation> {
-    return this.manager.transaction(async tx => {
+    return this.manager.transaction(async (tx) => {
       const row = await this.lockGrant(tx, tokenHash);
       if (!row) return { status: "invalid" };
       if (row.revokedAt) {
@@ -66,21 +66,23 @@ export class RefreshTokenRepository extends Repository<RefreshToken> {
       const successor = await this.insertGrant(tx, row.userId, next);
       const now = new Date();
       await tx.update(RefreshToken, row.id, {
-        revokedAt: now, replacedByTokenId: successor.id, lastUsedAt: now,
+        revokedAt: now,
+        replacedByTokenId: successor.id,
+        lastUsedAt: now,
       });
       return { status: "issued", userId: row.userId };
     });
   }
 
   async revoke(tokenHash: string): Promise<void> {
-    await this.manager.transaction(async tx => {
+    await this.manager.transaction(async (tx) => {
       const row = await this.lockGrant(tx, tokenHash);
       if (row) await this.revokeChain(tx, row);
     });
   }
 
   revokeAllForUser(userId: string): Promise<number> {
-    return this.manager.transaction(async tx => {
+    return this.manager.transaction(async (tx) => {
       await this.lockAccount(tx, userId);
       const result = await tx.update(RefreshToken, { userId, revokedAt: IsNull() }, { revokedAt: new Date() });
       return result.affected ?? 0;
@@ -93,7 +95,8 @@ export class RefreshTokenRepository extends Repository<RefreshToken> {
     // Serialize rotation with logout, chain replay and account-wide revocation.
     await this.lockAccount(tx, owner.userId);
     return tx.findOne(RefreshToken, {
-      where: { userId: owner.userId, tokenHash }, lock: { mode: "pessimistic_write" },
+      where: { userId: owner.userId, tokenHash },
+      lock: { mode: "pessimistic_write" },
     });
   }
 
@@ -105,7 +108,8 @@ export class RefreshTokenRepository extends Repository<RefreshToken> {
       if (!row.revokedAt) await tx.update(RefreshToken, row.id, { revokedAt: new Date() });
       if (!row.replacedByTokenId) return;
       row = await tx.findOne(RefreshToken, {
-        where: { id: row.replacedByTokenId, userId: root.userId }, lock: { mode: "pessimistic_write" },
+        where: { id: row.replacedByTokenId, userId: root.userId },
+        lock: { mode: "pessimistic_write" },
       });
     }
   }
@@ -122,10 +126,9 @@ export class RefreshTokenRepository extends Repository<RefreshToken> {
    * losing the race is a no-op.
    */
   async tryMaintenanceLock(key: number): Promise<boolean> {
-    const rows = (await this.manager.query(
-      "SELECT pg_try_advisory_lock($1) AS locked",
-      [key],
-    )) as { locked: boolean }[];
+    const rows = (await this.manager.query("SELECT pg_try_advisory_lock($1) AS locked", [key])) as {
+      locked: boolean;
+    }[];
     return rows[0]?.locked === true;
   }
 

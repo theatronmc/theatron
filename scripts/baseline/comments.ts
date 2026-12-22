@@ -6,10 +6,7 @@ const LICENSE_HEADER = /licen[sc]e|copyright|SPDX-License-Identifier/i;
 const BLANK_LINE = /\n[^\S\n]*\n/;
 
 function isJsDocNode(node: ts.Node): boolean {
-  return (
-    node.kind >= ts.SyntaxKind.FirstJSDocNode &&
-    node.kind <= ts.SyntaxKind.LastJSDocNode
-  );
+  return node.kind >= ts.SyntaxKind.FirstJSDocNode && node.kind <= ts.SyntaxKind.LastJSDocNode;
 }
 
 function collectCommentRanges(source: ts.SourceFile): ts.CommentRange[] {
@@ -38,34 +35,21 @@ function lineSpan(source: ts.SourceFile, range: ts.CommentRange): number {
   return end - start + 1;
 }
 
-function leadingCommentBlock(
-  source: ts.SourceFile,
-  ranges: ts.CommentRange[],
-): ts.CommentRange[] {
+function leadingCommentBlock(source: ts.SourceFile, ranges: ts.CommentRange[]): ts.CommentRange[] {
   const first = ranges[0];
-  if (first === undefined || source.text.slice(0, first.pos).trim() !== "")
-    return [];
+  if (first === undefined || source.text.slice(0, first.pos).trim() !== "") return [];
   const block = [first];
   for (const range of ranges.slice(1)) {
     const previous = block[block.length - 1];
-    if (
-      previous === undefined ||
-      BLANK_LINE.test(source.text.slice(previous.end, range.pos))
-    )
-      break;
+    if (previous === undefined || BLANK_LINE.test(source.text.slice(previous.end, range.pos))) break;
     block.push(range);
   }
   return block;
 }
 
-function licenseHeader(
-  source: ts.SourceFile,
-  ranges: ts.CommentRange[],
-): Set<ts.CommentRange> {
+function licenseHeader(source: ts.SourceFile, ranges: ts.CommentRange[]): Set<ts.CommentRange> {
   const block = leadingCommentBlock(source, ranges);
-  const isLicense = block.some((range) =>
-    LICENSE_HEADER.test(source.text.slice(range.pos, range.end)),
-  );
+  const isLicense = block.some((range) => LICENSE_HEADER.test(source.text.slice(range.pos, range.end)));
   return new Set(isLicense ? block : []);
 }
 
@@ -74,10 +58,6 @@ export function countCommentLines(entry: SourceFileEntry): number {
   const ranges = collectCommentRanges(source);
   const header = licenseHeader(source, ranges);
   return ranges
-    .filter(
-      (range) =>
-        !header.has(range) &&
-        !DIRECTIVE.test(source.text.slice(range.pos, range.end)),
-    )
+    .filter((range) => !header.has(range) && !DIRECTIVE.test(source.text.slice(range.pos, range.end)))
     .reduce((total, range) => total + lineSpan(source, range), 0);
 }

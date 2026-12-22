@@ -6,19 +6,12 @@ type Fraction = { numerator: bigint; denominator: bigint };
 const ZERO: Fraction = { numerator: 0n, denominator: 1n };
 const ONE: Fraction = { numerator: 1n, denominator: 1n };
 
-export function integerPolygon(
-  vertices: RegionPolygonVertex[],
-): Point[] | null {
+export function integerPolygon(vertices: RegionPolygonVertex[]): Point[] | null {
   if (
     vertices.length < 3 ||
     vertices.length > 64 ||
     !vertices.every((vertex) =>
-      [vertex.x, vertex.z].every(
-        (value) =>
-          Number.isInteger(value) &&
-          value >= -2147483648 &&
-          value <= 2147483647,
-      ),
+      [vertex.x, vertex.z].every((value) => Number.isInteger(value) && value >= -2147483648 && value <= 2147483647),
     )
   )
     return null;
@@ -56,13 +49,9 @@ const subtract = (a: Point, b: Point): Point => ({
   z: a.z - b.z,
 });
 const cross = (a: Point, b: Point): bigint => a.x * b.z - a.z * b.x;
-const between = (value: bigint, a: bigint, b: bigint): boolean =>
-  value >= (a < b ? a : b) && value <= (a > b ? a : b);
+const between = (value: bigint, a: bigint, b: bigint): boolean => value >= (a < b ? a : b) && value <= (a > b ? a : b);
 
-export function containsExactPoint(
-  point: ExactPoint,
-  polygon: Point[],
-): boolean {
+export function containsExactPoint(point: ExactPoint, polygon: Point[]): boolean {
   let inside = false;
   const scale = point.denominator;
   for (let index = 0; index < polygon.length; index++) {
@@ -70,38 +59,23 @@ export function containsExactPoint(
       b = polygon[(index + 1) % polygon.length]!;
     const offset = { x: point.x - a.x * scale, z: point.z - a.z * scale };
     const side = cross(subtract(b, a), offset);
-    if (
-      side === 0n &&
-      between(point.x, a.x * scale, b.x * scale) &&
-      between(point.z, a.z * scale, b.z * scale)
-    )
+    if (side === 0n && between(point.x, a.x * scale, b.x * scale) && between(point.z, a.z * scale, b.z * scale))
       return true;
-    if (
-      a.z * scale > point.z !== b.z * scale > point.z &&
-      (b.z > a.z ? side > 0n : side < 0n)
-    )
-      inside = !inside;
+    if (a.z * scale > point.z !== b.z * scale > point.z && (b.z > a.z ? side > 0n : side < 0n)) inside = !inside;
   }
   return inside;
 }
 
 function fraction(numerator: bigint, denominator: bigint): Fraction {
-  return denominator < 0n
-    ? { numerator: -numerator, denominator: -denominator }
-    : { numerator, denominator };
+  return denominator < 0n ? { numerator: -numerator, denominator: -denominator } : { numerator, denominator };
 }
-const within = (value: Fraction): boolean =>
-  value.numerator >= 0n && value.numerator <= value.denominator;
+const within = (value: Fraction): boolean => value.numerator >= 0n && value.numerator <= value.denominator;
 const compare = (a: Fraction, b: Fraction): number => {
   const delta = a.numerator * b.denominator - b.numerator * a.denominator;
   return delta < 0n ? -1 : delta > 0n ? 1 : 0;
 };
 
-export function pointAlong(
-  start: Point,
-  end: Point,
-  amount: Fraction,
-): ExactPoint {
+export function pointAlong(start: Point, end: Point, amount: Fraction): ExactPoint {
   return {
     x: start.x * amount.denominator + (end.x - start.x) * amount.numerator,
     z: start.z * amount.denominator + (end.z - start.z) * amount.numerator,
@@ -109,11 +83,7 @@ export function pointAlong(
   };
 }
 
-export function boundaryParameters(
-  start: Point,
-  end: Point,
-  polygon: Point[],
-): Fraction[] {
+export function boundaryParameters(start: Point, end: Point, polygon: Point[]): Fraction[] {
   const cuts = [ZERO, ONE];
   const direction = subtract(end, start);
   if (direction.x === 0n && direction.z === 0n) return cuts;
@@ -131,15 +101,11 @@ export function boundaryParameters(
       // Collinear shared edges: add both endpoints when they lie on the child edge.
       for (const point of [a, b]) {
         const t =
-          direction.x !== 0n
-            ? fraction(point.x - start.x, direction.x)
-            : fraction(point.z - start.z, direction.z);
+          direction.x !== 0n ? fraction(point.x - start.x, direction.x) : fraction(point.z - start.z, direction.z);
         if (within(t)) cuts.push(t);
       }
     }
   }
   cuts.sort(compare);
-  return cuts.filter(
-    (value, index) => index === 0 || compare(value, cuts[index - 1]!) !== 0,
-  );
+  return cuts.filter((value, index) => index === 0 || compare(value, cuts[index - 1]!) !== 0);
 }

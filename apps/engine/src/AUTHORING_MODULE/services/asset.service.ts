@@ -16,7 +16,12 @@ import { AssetRepository } from "../database/repositories/asset.repository.ts";
 import type { Asset } from "../database/entities/asset.entity.ts";
 import { tenantAssetKey } from "../domain/asset-storage.ts";
 import { isPng } from "../../shared/image-formats.ts";
-import { ENGLISH_UPLOAD_MESSAGES, assertObjectStorageConfigured, declaredType, readFilePart } from "../../shared/multipart.ts";
+import {
+  ENGLISH_UPLOAD_MESSAGES,
+  assertObjectStorageConfigured,
+  declaredType,
+  readFilePart,
+} from "../../shared/multipart.ts";
 
 /**
  * Turns an uploaded authoring file into a content-addressed {@link Asset}.
@@ -66,9 +71,12 @@ export class AssetService {
     if (!/^[a-f0-9]{64}$/.test(hash)) throw new BadRequestException("Invalid asset hash.");
     const asset = await this.assets.findByHash(hash);
     if (!asset) throw new NotFoundException("Asset not found.");
-    const limit = asset.contentType === "image/png"
-      ? ITEM_PRESENTATION_LIMITS.textureBytes
-      : asset.contentType === "application/json" ? ITEM_PRESENTATION_LIMITS.modelBytes : 0;
+    const limit =
+      asset.contentType === "image/png"
+        ? ITEM_PRESENTATION_LIMITS.textureBytes
+        : asset.contentType === "application/json"
+          ? ITEM_PRESENTATION_LIMITS.modelBytes
+          : 0;
     if (!limit || Number(asset.sizeBytes) > limit) {
       throw new BadRequestException("Preview is only available for PNG and JSON within the Item limits.");
     }
@@ -86,25 +94,16 @@ export class AssetService {
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (bytes.length === 0) throw new BadRequestException("The file is empty.");
     if (bytes.length > MAX_ASSET_BYTES) {
-      throw new PayloadTooLargeException(
-        `The file exceeds the ${MAX_ASSET_BYTES}-byte limit.`,
-      );
+      throw new PayloadTooLargeException(`The file exceeds the ${MAX_ASSET_BYTES}-byte limit.`);
     }
 
     const declaredContentType = declaredType(file) || "application/octet-stream";
     const hasPngSignature = isPng(bytes);
-    const hasZipSignature = ZIP_SIGNATURES.some((signature) =>
-      signature.every((byte, index) => bytes[index] === byte),
-    );
+    const hasZipSignature = ZIP_SIGNATURES.some((signature) => signature.every((byte, index) => bytes[index] === byte));
     if (declaredContentType === "image/png" && !hasPngSignature) {
       throw new BadRequestException("The file does not contain a valid PNG texture.");
     }
-    if (
-      ["application/zip", "application/x-zip-compressed"].includes(
-        declaredContentType,
-      ) &&
-      !hasZipSignature
-    ) {
+    if (["application/zip", "application/x-zip-compressed"].includes(declaredContentType) && !hasZipSignature) {
       throw new BadRequestException("The file does not contain a valid ZIP archive.");
     }
     if (hasPngSignature) {
@@ -122,26 +121,16 @@ export class AssetService {
         throw new BadRequestException("The file does not contain a valid PNG texture.");
       }
     }
-    const contentType = hasPngSignature
-      ? "image/png"
-      : hasZipSignature
-        ? "application/zip"
-        : declaredContentType;
+    const contentType = hasPngSignature ? "image/png" : hasZipSignature ? "application/zip" : declaredContentType;
     const safeName = this.safeFilename(file.name);
-    const filename =
-      hasZipSignature && !safeName.toLowerCase().endsWith(".zip")
-        ? `${safeName}.zip`
-        : safeName;
+    const filename = hasZipSignature && !safeName.toLowerCase().endsWith(".zip") ? `${safeName}.zip` : safeName;
     const hash = createHash("sha256").update(bytes).digest("hex");
 
     // Dedup within the tenant: the same bytes twice is one asset. The repository is
     // tenant-scoped, so this cannot see another tenant's row even on a hash collision.
     const existing = await this.assets.findByHash(hash);
     if (existing) {
-      if (
-        existing.contentType !== contentType ||
-        existing.filename !== filename
-      ) {
+      if (existing.contentType !== contentType || existing.filename !== filename) {
         await this.assets.updateMetadata(hash, { contentType, filename });
         existing.contentType = contentType;
         existing.filename = filename;

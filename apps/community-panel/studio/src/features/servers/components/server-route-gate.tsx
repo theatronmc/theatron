@@ -85,20 +85,14 @@ function ServerRouteGateView({
         <CrossFade contentKey={view} className="flex min-h-0 min-w-0 flex-1 flex-col">
           {view === "loading" ? (
             <div className="flex min-h-[calc(100dvh-11rem)] flex-1 items-center justify-center">
-              <Loader2
-                className="text-primary size-6 animate-spin"
-                aria-label={tCommon("loading")}
-              />
+              <Loader2 className="text-primary size-6 animate-spin" aria-label={tCommon("loading")} />
             </div>
           ) : view === "success" && server && link ? (
             <ServerConnectSuccess server={server} link={link} onContinue={() => setContinued(true)} />
           ) : view === "route" ? (
             children
           ) : view === "offline" && link ? (
-            <ServerOfflineGate
-              server={server ?? null}
-              lastSeenAt={link.lastSeenAt ?? null}
-            />
+            <ServerOfflineGate server={server ?? null} lastSeenAt={link.lastSeenAt ?? null} />
           ) : (
             <ServerConnectGate server={server ?? null} />
           )}

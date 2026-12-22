@@ -1,7 +1,4 @@
-import {
-  extensionStandardSchema,
-  type ExtensionResourceOption,
-} from "@apeyron-engineering/shared-types/extensions";
+import { extensionStandardSchema, type ExtensionResourceOption } from "@apeyron-engineering/shared-types/extensions";
 import { Injectable, UnprocessableEntityException } from "@nestjs/common";
 import { DataSource, type EntityManager } from "typeorm";
 import type { ExtensionResourceCatalogRequest } from "../../../CORE_MODULE/services/extension-resource.registry.ts";
@@ -36,7 +33,9 @@ export class SpatialExtensionResourceRepository extends TenantScopedRepository<P
 
   async catalog(serverId: string, kind: SpatialKind, query: ExtensionResourceCatalogRequest) {
     const manager = this.unscoped().manager;
-    const composition = await manager.findOne(ServerComposition, { where: { tenantId: this.tenantCtx.requireTenantId(), serverId } });
+    const composition = await manager.findOne(ServerComposition, {
+      where: { tenantId: this.tenantCtx.requireTenantId(), serverId },
+    });
     return composition ? this.select(composition.id, kind, query, manager, false) : [];
   }
 
@@ -55,8 +54,14 @@ export class SpatialExtensionResourceRepository extends TenantScopedRepository<P
     if (!composition) return [];
     // A stored row is locked here. A page's rows — an NPC's (Sprint 154d), a Region's or a point's
     // (Sprint 155b) — are locked with the book by `pagePlacements`.
-    const directKeys = kind === "npc" ? [] : kind === "region" ? keys.filter(key => key.startsWith("direct:placement/"))
-      .map(key => key.slice("direct:placement/".length)) : keys;
+    const directKeys =
+      kind === "npc"
+        ? []
+        : kind === "region"
+          ? keys
+              .filter((key) => key.startsWith("direct:placement/"))
+              .map((key) => key.slice("direct:placement/".length))
+          : keys;
     if (directKeys.length)
       await manager.query(
         `
@@ -101,7 +106,13 @@ export class SpatialExtensionResourceRepository extends TenantScopedRepository<P
     withBody: boolean,
   ): Promise<Array<SpatialExtensionSource | ExtensionResourceOption>> {
     const tenantId = this.tenantCtx.requireTenantId();
-    const values: unknown[] = [tenantId, compositionId, kind, kind === "world-point" ? "1" : "2", kind === "world-point" ? "theatron:world.point" : kind];
+    const values: unknown[] = [
+      tenantId,
+      compositionId,
+      kind,
+      kind === "world-point" ? "1" : "2",
+      kind === "world-point" ? "theatron:world.point" : kind,
+    ];
     const where = [
       "key ~ '^[a-zA-Z0-9]'",
       "key !~ '[^a-zA-Z0-9._:/-]'",
@@ -112,13 +123,10 @@ export class SpatialExtensionResourceRepository extends TenantScopedRepository<P
       return `$${values.length}`;
     };
     if (query.keys) where.push(`key = ANY(${parameter(query.keys)}::text[])`);
-    if (query.after)
-      where.push(`key COLLATE "C" > ${parameter(query.after)} COLLATE "C"`);
+    if (query.after) where.push(`key COLLATE "C" > ${parameter(query.after)} COLLATE "C"`);
     if (query.search) {
       const search = parameter(`%${query.search.replace(/[\\%_]/g, "\\$&")}%`);
-      where.push(
-        `(key ILIKE ${search} ESCAPE '\\' OR label ILIKE ${search} ESCAPE '\\')`,
-      );
+      where.push(`(key ILIKE ${search} ESCAPE '\\' OR label ILIKE ${search} ESCAPE '\\')`);
     }
     const limit = parameter(query.limit);
     // Pages hold places too — NPCs (Sprint 154b), Regions and points (Sprint 155b): their rows join the
@@ -154,8 +162,12 @@ export class SpatialExtensionResourceRepository extends TenantScopedRepository<P
       WHERE ${where.join(" AND ")} ORDER BY key COLLATE "C" LIMIT ${limit}`,
       values,
     );
-    if (rows.some(row => Number(row.identityCount) > 1)) throw new UnprocessableEntityException("Spatial resource identities must be unique within this server.");
-    return rows.map(({ identityCount, ...row }) => { void identityCount; return row; });
+    if (rows.some((row) => Number(row.identityCount) > 1))
+      throw new UnprocessableEntityException("Spatial resource identities must be unique within this server.");
+    return rows.map(({ identityCount, ...row }) => {
+      void identityCount;
+      return row;
+    });
   }
 
   /**
@@ -165,9 +177,12 @@ export class SpatialExtensionResourceRepository extends TenantScopedRepository<P
    */
   private async pagePlacements(compositionId: string, kind: SpatialKind, manager: EntityManager, lock: boolean) {
     const tenantId = this.tenantCtx.requireTenantId();
-    const rows = kind === "npc"
-      ? (await projectedNpcPages(manager, tenantId, compositionId, lock)).placements
-      : (await projectedPlacePages(manager, this.kinds, this.modules, tenantId, compositionId, lock)).rows.filter((row) => row.kind === kind);
+    const rows =
+      kind === "npc"
+        ? (await projectedNpcPages(manager, tenantId, compositionId, lock)).placements
+        : (await projectedPlacePages(manager, this.kinds, this.modules, tenantId, compositionId, lock)).rows.filter(
+            (row) => row.kind === kind,
+          );
     const schema_version = this.kinds.schemaVersionOf(kind);
     return rows.map(({ key, label, body }) => ({ key, label, schema_version, body }));
   }

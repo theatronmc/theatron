@@ -1,6 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import type { EntityManager } from "typeorm";
-import type { AuthoringResourceDiagnostic, RuntimeResource, PublishCaptureCandidate, RuntimeSnapshotManifest } from "@apeyron-engineering/shared-types";
+import type {
+  AuthoringResourceDiagnostic,
+  RuntimeResource,
+  PublishCaptureCandidate,
+  RuntimeSnapshotManifest,
+} from "@apeyron-engineering/shared-types";
 
 export interface ServerRuntimeContribution {
   source: unknown;
@@ -39,9 +44,17 @@ export type ServerRuntimeRebindResult =
 
 export interface ServerRuntimeContributor {
   id: string;
-  capture(serverId: string, manager?: EntityManager, source?: PublishCaptureCandidate): Promise<ServerRuntimeContribution | null>;
+  capture(
+    serverId: string,
+    manager?: EntityManager,
+    source?: PublishCaptureCandidate,
+  ): Promise<ServerRuntimeContribution | null>;
   /** Optional: re-binds what this contributor put in a published manifest, from that manifest alone (never the draft). */
-  rebind?(serverId: string, manifest: RuntimeSnapshotManifest, options: ServerRuntimeRebindOptions): Promise<ServerRuntimeRebind | null>;
+  rebind?(
+    serverId: string,
+    manifest: RuntimeSnapshotManifest,
+    options: ServerRuntimeRebindOptions,
+  ): Promise<ServerRuntimeRebind | null>;
 }
 
 @Injectable()
@@ -49,12 +62,17 @@ export class ServerRuntimeContributorRegistry {
   private readonly entries = new Map<string, ServerRuntimeContributor>();
 
   register(contributor: ServerRuntimeContributor): () => void {
-    if (this.entries.has(contributor.id)) throw new Error(`Server runtime contributor already registered: ${contributor.id}`);
+    if (this.entries.has(contributor.id))
+      throw new Error(`Server runtime contributor already registered: ${contributor.id}`);
     this.entries.set(contributor.id, contributor);
     return () => this.entries.delete(contributor.id);
   }
 
-  async capture(serverId: string, manager?: EntityManager, source?: PublishCaptureCandidate): Promise<ServerRuntimeContribution[]> {
+  async capture(
+    serverId: string,
+    manager?: EntityManager,
+    source?: PublishCaptureCandidate,
+  ): Promise<ServerRuntimeContribution[]> {
     const out: ServerRuntimeContribution[] = [];
     for (const contributor of this.sorted()) {
       const contribution = await contributor.capture(serverId, manager, source);
@@ -68,7 +86,11 @@ export class ServerRuntimeContributorRegistry {
    * the replaced contributions' sources. `current` when no contributor had anything to replace; any diagnostic means
    * nothing may be recorded, and so does a contributor that found another state than `expectedLock`.
    */
-  async rebind(serverId: string, manifest: RuntimeSnapshotManifest, options: ServerRuntimeRebindOptions = {}): Promise<ServerRuntimeRebindResult> {
+  async rebind(
+    serverId: string,
+    manifest: RuntimeSnapshotManifest,
+    options: ServerRuntimeRebindOptions = {},
+  ): Promise<ServerRuntimeRebindResult> {
     const replaced = new Map<string, RuntimeResource>();
     const sources: unknown[] = [];
     const diagnostics: AuthoringResourceDiagnostic[] = [];
@@ -76,13 +98,20 @@ export class ServerRuntimeContributorRegistry {
       const rebound = await contributor.rebind?.(serverId, manifest, options);
       if (!rebound) continue;
       if (rebound.status === "superseded") return rebound;
-      if (rebound.status === "failed") { diagnostics.push(...rebound.diagnostics); continue; }
+      if (rebound.status === "failed") {
+        diagnostics.push(...rebound.diagnostics);
+        continue;
+      }
       for (const resource of rebound.resources) replaced.set(resource.key, resource);
       sources.push(rebound.source);
     }
     if (diagnostics.length) return { status: "failed", diagnostics };
     if (!replaced.size) return { status: "current" };
-    return { status: "rebound", resources: manifest.resources.map(resource => replaced.get(resource.key) ?? resource), sources };
+    return {
+      status: "rebound",
+      resources: manifest.resources.map((resource) => replaced.get(resource.key) ?? resource),
+      sources,
+    };
   }
 
   private sorted() {

@@ -1,19 +1,8 @@
-import {
-  BadRequestException,
-  Controller,
-  Get,
-  Param,
-  Req,
-  Res,
-  UseGuards,
-} from "@nestjs/common";
+import { BadRequestException, Controller, Get, Param, Req, Res, UseGuards } from "@nestjs/common";
 import { SkipThrottle } from "@nestjs/throttler";
 import type { Request, Response } from "express";
 import { Public } from "../../IDENTITY_MODULE/decorators/public.decorator.ts";
-import {
-  InstallationProofGuard,
-  type InstallationProofRequest,
-} from "../guards/installation-proof.guard.ts";
+import { InstallationProofGuard, type InstallationProofRequest } from "../guards/installation-proof.guard.ts";
 import { SealedDeploymentDownloadService } from "../services/sealed-deployment-download.service.ts";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -73,11 +62,7 @@ function requireInstallation(request: InstallationProofRequest) {
   return request.serverInstallation;
 }
 
-function sendRangeAwareJson(
-  response: Response,
-  request: Request,
-  body: Buffer,
-): void {
+function sendRangeAwareJson(response: Response, request: Request, body: Buffer): void {
   const range = request.headers.range;
   response.setHeader("Accept-Ranges", "bytes");
   response.setHeader("Content-Type", "application/octet-stream");
@@ -110,10 +95,7 @@ function sendRangeAwareJson(
   response.status(206).send(chunk);
 }
 
-function parseRange(
-  value: string | string[] | undefined,
-  size: number,
-): { start: number; end: number } | null {
+function parseRange(value: string | string[] | undefined, size: number): { start: number; end: number } | null {
   if (Array.isArray(value) || !value) return null;
   const match = /^bytes=(\d*)-(\d*)$/.exec(value);
   if (!match) return null;
@@ -132,12 +114,7 @@ function parseRange(
     end = rawEnd ? Number(rawEnd) : size - 1;
   }
 
-  if (
-    !Number.isSafeInteger(start)
-    || !Number.isSafeInteger(end)
-    || start < 0
-    || end < start
-    || start >= size
-  ) return null;
+  if (!Number.isSafeInteger(start) || !Number.isSafeInteger(end) || start < 0 || end < start || start >= size)
+    return null;
   return { start, end: Math.min(end, size - 1) };
 }

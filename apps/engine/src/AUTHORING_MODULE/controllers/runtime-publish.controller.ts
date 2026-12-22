@@ -1,20 +1,7 @@
-import {
-  Body,
-  Controller,
-  Get,
-  HttpCode,
-  Param,
-  ParseUUIDPipe,
-  Post,
-  Query,
-  UseGuards,
-} from "@nestjs/common";
+import { Body, Controller, Get, HttpCode, Param, ParseUUIDPipe, Post, Query, UseGuards } from "@nestjs/common";
 import { TenantAdminGuard } from "../../TENANCY_MODULE/guards/tenant-admin.guard.ts";
 import { TenantGuard } from "../../TENANCY_MODULE/guards/tenant.guard.ts";
-import {
-  PublicationHistoryQueryDto,
-  PublishServerDto,
-} from "../dtos/runtime-publish.dto.ts";
+import { PublicationHistoryQueryDto, PublishServerDto } from "../dtos/runtime-publish.dto.ts";
 import { RuntimePublishService } from "../services/runtime-publish.service.ts";
 import { RuntimePublishReadService } from "../services/runtime-publish-read.service.ts";
 import { PublicationReviewService } from "../services/publication-review.service.ts";
@@ -34,10 +21,7 @@ export class RuntimePublishController {
   }
 
   @Get(":serverId/publish/history")
-  history(
-    @Param("serverId", ParseUUIDPipe) serverId: string,
-    @Query() query: PublicationHistoryQueryDto,
-  ) {
+  history(@Param("serverId", ParseUUIDPipe) serverId: string, @Query() query: PublicationHistoryQueryDto) {
     return this.reads.history(serverId, query);
   }
 
@@ -49,10 +33,7 @@ export class RuntimePublishController {
   @Post(":serverId/publish")
   @UseGuards(TenantAdminGuard)
   @HttpCode(202)
-  publishServer(
-    @Param("serverId", ParseUUIDPipe) serverId: string,
-    @Body() dto: PublishServerDto,
-  ) {
+  publishServer(@Param("serverId", ParseUUIDPipe) serverId: string, @Body() dto: PublishServerDto) {
     return this.publish.publish(serverId, dto);
   }
 

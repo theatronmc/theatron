@@ -1,6 +1,11 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { DataSource, IsNull, type EntityManager } from "typeorm";
-import { CONTENT_KIND, npcPlacementIdentity, type NpcPageBody, type PlacePageBody } from "@apeyron-engineering/shared-types";
+import {
+  CONTENT_KIND,
+  npcPlacementIdentity,
+  type NpcPageBody,
+  type PlacePageBody,
+} from "@apeyron-engineering/shared-types";
 import { TenantContextService } from "../../../TENANCY_MODULE/context/tenant-context.service.ts";
 import { TenantScopedRepository } from "../../../TENANCY_MODULE/database/repositories/tenant-scoped.repository.ts";
 import { CompositionComponent } from "../entities/composition-component.entity.ts";
@@ -15,9 +20,13 @@ export class CharacterPageRepository extends TenantScopedRepository<CompositionC
   }
 
   /** The book and the NPC pages, with their rows; a composition that is not this tenant's is not found. */
-  async readIndex(compositionId: string): Promise<{ book: CompositionComponent | null; pages: Array<{ row: CompositionComponent; page: NpcPageBody }> }> {
+  async readIndex(
+    compositionId: string,
+  ): Promise<{ book: CompositionComponent | null; pages: Array<{ row: CompositionComponent; page: NpcPageBody }> }> {
     return this.read(compositionId, async (manager, tenantId) => ({
-      book: await manager.findOne(CompositionComponent, { where: { tenantId, compositionId, kind: CONTENT_KIND.FLOW_BOOK, deletedAt: IsNull() } }),
+      book: await manager.findOne(CompositionComponent, {
+        where: { tenantId, compositionId, kind: CONTENT_KIND.FLOW_BOOK, deletedAt: IsNull() },
+      }),
       pages: await readNpcPages(manager, tenantId, compositionId, false),
     }));
   }
@@ -33,13 +42,18 @@ export class CharacterPageRepository extends TenantScopedRepository<CompositionC
       const stored = await readStoredNpcKeys(manager, tenantId, compositionId);
       const pages = await readNpcPages(manager, tenantId, compositionId, false);
       return new Set([
-        ...stored.components, ...stored.placements,
-        ...pages.flatMap(({ page }) => page.nodes.flatMap((node) => {
-          const { key, resourceKey } = node.config as { key?: unknown; resourceKey?: unknown };
-          if (node.nodeType === "npc" && typeof key === "string") return [key];
-          const rowKey = resourceKey ?? key;
-          return node.nodeType === "placement" && typeof rowKey === "string" ? [rowKey, npcPlacementIdentity(rowKey, key)] : [];
-        })),
+        ...stored.components,
+        ...stored.placements,
+        ...pages.flatMap(({ page }) =>
+          page.nodes.flatMap((node) => {
+            const { key, resourceKey } = node.config as { key?: unknown; resourceKey?: unknown };
+            if (node.nodeType === "npc" && typeof key === "string") return [key];
+            const rowKey = resourceKey ?? key;
+            return node.nodeType === "placement" && typeof rowKey === "string"
+              ? [rowKey, npcPlacementIdentity(rowKey, key)]
+              : [];
+          }),
+        ),
       ]);
     });
   }

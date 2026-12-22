@@ -2,13 +2,7 @@ import { resolveServerModulePlan } from "../domain/server-module-plan.ts";
 import type { ExtensionContractPin } from "@apeyron-engineering/shared-types/extensions";
 import { isDeepStrictEqual } from "node:util";
 import { createHash } from "node:crypto";
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from "@nestjs/common";
 import semver from "semver";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import {
@@ -45,10 +39,7 @@ import { ServerRepository } from "../database/repositories/server.repository.ts"
 import { S3Service } from "../../S3_MODULE/services/s3.service.ts";
 import { checkoutProviderPins } from "./checkout-provider-pins.ts";
 import { BedrockPlanService, kernelSupportsBedrock, laneOf, type BedrockServerInput } from "./bedrock-plan.service.ts";
-import {
-  PLUGIN_RELEASE_PUBLISHED,
-  type PluginReleasePublishedEvent,
-} from "../events/plugin-release.events.ts";
+import { PLUGIN_RELEASE_PUBLISHED, type PluginReleasePublishedEvent } from "../events/plugin-release.events.ts";
 
 /** What a server's pack build is bound to: its lane, its module plan and the Bedrock Pack it needs. */
 export interface ResourcePackPlan {
@@ -90,9 +81,7 @@ export class PluginReleaseService {
    *  - changing any immutable field is a `409` — a published artifact set cannot be silently
    *    swapped or partially rewritten (ADR-0014, ADR-0019).
    */
-  async publish(
-    input: PublishPluginReleaseInput,
-  ): Promise<PluginReleaseSummary> {
+  async publish(input: PublishPluginReleaseInput): Promise<PluginReleaseSummary> {
     this.validatePackContributions(input.targets);
     if (input.maxProtocol < input.minProtocol) {
       throw new BadRequestException(
@@ -100,19 +89,13 @@ export class PluginReleaseService {
           "an inverted window would publish but never resolve for any server.",
       );
     }
-    const minecraftVersions = input.targets.map(
-      (target) => target.minecraftVersion,
-    );
+    const minecraftVersions = input.targets.map((target) => target.minecraftVersion);
     if (new Set(minecraftVersions).size !== minecraftVersions.length) {
-      throw new BadRequestException(
-        "A logical release cannot publish the same Minecraft target twice",
-      );
+      throw new BadRequestException("A logical release cannot publish the same Minecraft target twice");
     }
     const targetNames = input.targets.map((target) => target.target);
     if (new Set(targetNames).size !== targetNames.length) {
-      throw new BadRequestException(
-        "A logical release cannot publish the same target identity twice",
-      );
+      throw new BadRequestException("A logical release cannot publish the same target identity twice");
     }
     for (const target of input.targets) {
       if (target.target !== `paper-${target.minecraftVersion}`) {
@@ -121,16 +104,9 @@ export class PluginReleaseService {
         );
       }
     }
-    await Promise.all(
-      input.targets.map((target) =>
-        this.verifyCertificationManifest(input, target),
-      ),
-    );
+    await Promise.all(input.targets.map((target) => this.verifyCertificationManifest(input, target)));
 
-    const existing = await this.releases.findByVersionChannel(
-      input.version,
-      input.channel,
-    );
+    const existing = await this.releases.findByVersionChannel(input.version, input.channel);
     if (existing) return this.handleRepublish(input, existing);
 
     const row = new PluginRelease();
@@ -157,8 +133,7 @@ export class PluginReleaseService {
       target.kernelSha256 = inputTarget.kernel.sha256;
       target.kernelSize = String(inputTarget.kernel.size);
       target.certificationManifestKey = inputTarget.certificationManifest.key;
-      target.certificationManifestSha256 =
-        inputTarget.certificationManifest.sha256;
+      target.certificationManifestSha256 = inputTarget.certificationManifest.sha256;
       target.certificationKind = inputTarget.certification.kind;
       target.certificationGates = inputTarget.certification.gates;
       target.certifiedAt = inputTarget.certification.certifiedAt
@@ -172,9 +147,7 @@ export class PluginReleaseService {
     const result = await this.releases.insertAtomic(row, targets);
     if (!result.inserted) return this.handleRepublish(input, result.release);
     const saved = result.release;
-    this.logger.log(
-      `Published plugin release ${saved.version} (${saved.channel})`,
-    );
+    this.logger.log(`Published plugin release ${saved.version} (${saved.channel})`);
     this.emitPublished(saved);
     return this.toSummary(saved);
   }
@@ -204,20 +177,14 @@ export class PluginReleaseService {
     if (!target) throw new NotFoundException("Plugin release target not found");
     target.withdrawnAt = new Date();
     await this.releases.saveTarget(target);
-    const release = await this.releases.findByVersionChannel(
-      target.release.version,
-      target.release.channel,
-    );
+    const release = await this.releases.findByVersionChannel(target.release.version, target.release.channel);
     if (!release) throw new NotFoundException("Plugin release not found");
     this.logger.warn(`Withdrew plugin release target ${target.target}`);
     return this.toSummary(release);
   }
 
   /** The operator listing — includes withdrawn targets and prereleases, newest-first, paged. */
-  async listAll(
-    limit: number,
-    offset: number,
-  ): Promise<PagedResult<PluginReleaseSummary>> {
+  async listAll(limit: number, offset: number): Promise<PagedResult<PluginReleaseSummary>> {
     const [rows, total] = await this.releases.findAllPaged(limit, offset);
     return { data: rows.map((r) => this.toSummary(r)), total, limit, offset };
   }
@@ -232,13 +199,8 @@ export class PluginReleaseService {
     // Newest-first, prerelease below its release (rcompare), across channels — the channel badge on
     // the page distinguishes them; the ordering answer to "which is newest" is version, not channel.
     const sorted = [...rows].sort((a, b) => {
-      const versionOrder = semver.rcompare(
-        a.release.version,
-        b.release.version,
-      );
-      return (
-        versionOrder || a.minecraftVersion.localeCompare(b.minecraftVersion)
-      );
+      const versionOrder = semver.rcompare(a.release.version, b.release.version);
+      return versionOrder || a.minecraftVersion.localeCompare(b.minecraftVersion);
     });
     return sorted.map((target) => ({
       ...this.toTargetDownload(target),
@@ -323,10 +285,7 @@ export class PluginReleaseService {
     const fleet = await this.releases.fleetHealth();
     return {
       ...fleet,
-      outdatedRate:
-        fleet.knownFleet === 0
-          ? null
-          : (fleet.outdated / fleet.knownFleet) * 100,
+      outdatedRate: fleet.knownFleet === 0 ? null : (fleet.outdated / fleet.knownFleet) * 100,
     };
   }
 
@@ -385,8 +344,7 @@ export class PluginReleaseService {
       semver.valid(top.release.version) !== null &&
       semver.valid(installedVersion) !== null &&
       (semver.gt(top.release.version, installedVersion) ||
-        (semver.eq(top.release.version, installedVersion) &&
-          installedTarget !== top.target));
+        (semver.eq(top.release.version, installedVersion) && installedTarget !== top.target));
 
     return {
       ...base,
@@ -413,9 +371,7 @@ export class PluginReleaseService {
     if (candidates.length === 0) return null;
     // Newest first. `semver.rcompare` treats a prerelease (`0.2.0-beta.1`) as lower than its
     // release (`0.2.0`), which is exactly the ordering we want within a channel.
-    const sorted = [...candidates].sort((a, b) =>
-      semver.rcompare(a.release.version, b.release.version),
-    );
+    const sorted = [...candidates].sort((a, b) => semver.rcompare(a.release.version, b.release.version));
     return sorted[0];
   }
 
@@ -469,8 +425,7 @@ export class PluginReleaseService {
       semver.valid(top.release.version) !== null &&
       semver.valid(installed) !== null &&
       (semver.gt(top.release.version, installed) ||
-        (semver.eq(top.release.version, installed) &&
-          params.installedTarget !== top.target));
+        (semver.eq(top.release.version, installed) && params.installedTarget !== top.target));
 
     const pluginUpdate: LinkPluginUpdate = {
       targetId: top.id,
@@ -484,11 +439,7 @@ export class PluginReleaseService {
       changelog: top.release.changelog ?? null,
     };
     const artifacts = this.withPackContributions(top);
-    const bedrock = await this.bedrockPlans.resolve(
-      params.bedrock,
-      top.target,
-      kernelSupportsBedrock(installed),
-    );
+    const bedrock = await this.bedrockPlans.resolve(params.bedrock, top.target, kernelSupportsBedrock(installed));
     const modulePlan = resolveServerModulePlan(
       artifacts,
       params.requiredCapabilities ?? [],
@@ -502,15 +453,9 @@ export class PluginReleaseService {
     return {
       pluginUpdate,
       dependencies: selected
-        .filter(
-          (artifact): artifact is PluginDependency =>
-            artifact.kind !== "module",
-        )
+        .filter((artifact): artifact is PluginDependency => artifact.kind !== "module")
         .map((artifact) => ({ ...artifact, kind: "plugin" })),
-      modules: selected.filter(
-        (artifact): artifact is PluginModuleRelease =>
-          artifact.kind === "module",
-      ),
+      modules: selected.filter((artifact): artifact is PluginModuleRelease => artifact.kind === "module"),
       modulePlan,
       bedrock: bedrock.status,
     };
@@ -548,23 +493,15 @@ export class PluginReleaseService {
       changelog: target.release.changelog ?? null,
       mandatory: target.release.mandatory,
       dependencies: target.artifacts
-        .filter(
-          (artifact): artifact is PluginDependency =>
-            artifact.kind !== "module",
-        )
+        .filter((artifact): artifact is PluginDependency => artifact.kind !== "module")
         .map((artifact) => ({ ...artifact, kind: "plugin" })),
       modules: target.artifacts
-        .filter(
-          (artifact): artifact is PluginModuleRelease =>
-            artifact.kind === "module",
-        )
+        .filter((artifact): artifact is PluginModuleRelease => artifact.kind === "module")
         .map((module) => ({
           ...module,
           ...(contributionByModule.has(`${module.id}@${module.version}`)
             ? {
-                packContribution: contributionByModule.get(
-                  `${module.id}@${module.version}`,
-                )!,
+                packContribution: contributionByModule.get(`${module.id}@${module.version}`)!,
               }
             : {}),
         })),
@@ -579,8 +516,7 @@ export class PluginReleaseService {
     const server = await this.servers.findById(serverId);
     if (!server) throw new NotFoundException("Server not found");
     const payload = await this.resolveLinkPayload({
-      minecraftVersion:
-        server.minecraftVersion ?? server.declaredMinecraftVersion,
+      minecraftVersion: server.minecraftVersion ?? server.declaredMinecraftVersion,
       installedPluginVersion: server.pluginVersion,
       installedTarget: server.pluginTarget,
       protocol: GATEWAY_PROTOCOL_VERSION,
@@ -591,20 +527,13 @@ export class PluginReleaseService {
       bedrock: { serverId: server.id, bedrockSupport: server.bedrockSupport },
     });
     const target = payload.pluginUpdate?.target;
-    if (
-      !target ||
-      !RESOURCE_PACK_EXACT_TARGETS.includes(target as ResourcePackExactTarget)
-    )
-      return null;
-    if (!payload.modulePlan || payload.modulePlan.state !== "ready")
-      return null;
+    if (!target || !RESOURCE_PACK_EXACT_TARGETS.includes(target as ResourcePackExactTarget)) return null;
+    if (!payload.modulePlan || payload.modulePlan.state !== "ready") return null;
     return {
       exactTarget: target as ResourcePackExactTarget,
       modulePlanHash: payload.modulePlan.hash,
       contributions: payload.modulePlan.modules
-        .flatMap((module) =>
-          module.packContribution ? [module.packContribution] : [],
-        )
+        .flatMap((module) => (module.packContribution ? [module.packContribution] : []))
         .sort((left, right) => left.moduleId.localeCompare(right.moduleId)),
       bedrock: payload.modulePlan.bedrock !== undefined,
     };
@@ -622,8 +551,7 @@ export class PluginReleaseService {
   ): Promise<ResourcePackPlan | null> {
     const server = await this.servers.findById(serverId);
     if (!server) throw new NotFoundException("Server not found");
-    const minecraftVersion =
-      server.minecraftVersion ?? server.declaredMinecraftVersion;
+    const minecraftVersion = server.minecraftVersion ?? server.declaredMinecraftVersion;
     const target = server.pluginTarget;
     if (
       !minecraftVersion ||
@@ -633,9 +561,9 @@ export class PluginReleaseService {
     )
       return null;
     const lane = laneOf({ pluginTarget: target, minecraftVersion, declaredMinecraftVersion: null });
-    const bedrock = (await this.bedrockPlans.resolve(
-      { serverId: server.id, bedrockSupport: server.bedrockSupport }, lane, true,
-    )).input !== null;
+    const bedrock =
+      (await this.bedrockPlans.resolve({ serverId: server.id, bedrockSupport: server.bedrockSupport }, lane, true))
+        .input !== null;
     return {
       exactTarget: target as ResourcePackExactTarget,
       modulePlanHash: createHash("sha256")
@@ -647,9 +575,7 @@ export class PluginReleaseService {
             pluginVersion: server.pluginVersion ?? null,
             requiredCapabilities: [...new Set(requiredCapabilities)].sort(),
             requiredExtensionContracts: [...requiredExtensionContracts].sort(
-              (left, right) =>
-                left.id.localeCompare(right.id) ||
-                left.version.localeCompare(right.version),
+              (left, right) => left.id.localeCompare(right.id) || left.version.localeCompare(right.version),
             ),
             ...(bedrock ? { bedrock } : {}),
           }),
@@ -683,7 +609,11 @@ export class PluginReleaseService {
       this.logger.warn(`The checkout's provider manifest pins nothing for Minecraft ${minecraftVersion}.`);
       return {};
     }
-    const lane = laneOf({ pluginTarget: params.installedTarget ?? null, minecraftVersion, declaredMinecraftVersion: null });
+    const lane = laneOf({
+      pluginTarget: params.installedTarget ?? null,
+      minecraftVersion,
+      declaredMinecraftVersion: null,
+    });
     const bedrock = await this.bedrockPlans.resolve(params.bedrock, lane, true);
     if (!bedrock.input) return { dependencies: pins };
     const modulePlan = resolveServerModulePlan(pins, [], [], bedrock.input);
@@ -696,23 +626,24 @@ export class PluginReleaseService {
   }
 
   private withPackContributions(target: PluginReleaseTarget): PluginReleaseArtifact[] {
-    const contributions = new Map((target.packContributions ?? []).map(contribution => [
-      `${contribution.moduleId}@${contribution.moduleVersion}`,
-      contribution,
-    ]));
-    return target.artifacts.map(artifact => artifact.kind === "module"
-      ? { ...artifact, packContribution: contributions.get(`${artifact.id}@${artifact.version}`) }
-      : artifact);
+    const contributions = new Map(
+      (target.packContributions ?? []).map((contribution) => [
+        `${contribution.moduleId}@${contribution.moduleVersion}`,
+        contribution,
+      ]),
+    );
+    return target.artifacts.map((artifact) =>
+      artifact.kind === "module"
+        ? { ...artifact, packContribution: contributions.get(`${artifact.id}@${artifact.version}`) }
+        : artifact,
+    );
   }
 
   private validatePackContributions(targets: PluginReleaseTargetInput[]): void {
     for (const target of targets) {
       const modules = new Set(
         target.artifacts
-          .filter(
-            (artifact): artifact is PluginModuleRelease =>
-              artifact.kind === "module",
-          )
+          .filter((artifact): artifact is PluginModuleRelease => artifact.kind === "module")
           .map((module) => `${module.id}@${module.version}`),
       );
       const seen = new Set<string>();
@@ -724,9 +655,7 @@ export class PluginReleaseService {
           );
         }
         if (seen.has(identity)) {
-          throw new BadRequestException(
-            `Pack contribution ${identity} is duplicated in target ${target.target}`,
-          );
+          throw new BadRequestException(`Pack contribution ${identity} is duplicated in target ${target.target}`);
         }
         seen.add(identity);
       }
@@ -766,21 +695,14 @@ export class PluginReleaseService {
     input: PublishPluginReleaseInput,
     existing: PluginRelease,
   ): Promise<PluginReleaseSummary> {
-    if (
-      !isDeepStrictEqual(
-        this.releaseImmutablePayload(existing),
-        this.releaseInputImmutablePayload(input),
-      )
-    ) {
+    if (!isDeepStrictEqual(this.releaseImmutablePayload(existing), this.releaseInputImmutablePayload(input))) {
       throw new ConflictException(
         `Release ${input.version} (${input.channel}) is already published with a different ` +
           "immutable payload; a published version cannot be overwritten. Ship the fix as a new version.",
       );
     }
 
-    const withdrawn = existing.targets.filter(
-      (target) => target.withdrawnAt != null,
-    );
+    const withdrawn = existing.targets.filter((target) => target.withdrawnAt != null);
     let reactivated = 0;
     if (withdrawn.length > 0) {
       reactivated = await this.releases.reactivateTargets(existing.id);
@@ -800,15 +722,11 @@ export class PluginReleaseService {
       changelog: release.changelog ?? null,
       featured: release.featured,
       mandatory: release.mandatory,
-      targets: release.targets.map((target) =>
-        this.targetImmutablePayload(target),
-      ),
+      targets: release.targets.map((target) => this.targetImmutablePayload(target)),
     });
   }
 
-  private releaseInputImmutablePayload(
-    input: PublishPluginReleaseInput,
-  ): unknown {
+  private releaseInputImmutablePayload(input: PublishPluginReleaseInput): unknown {
     return this.canonicalReleasePayload({
       minProtocol: input.minProtocol,
       maxProtocol: input.maxProtocol,
@@ -860,8 +778,7 @@ export class PluginReleaseService {
   }
 
   private stableValue(value: unknown): unknown {
-    if (Array.isArray(value))
-      return value.map((entry) => this.stableValue(entry));
+    if (Array.isArray(value)) return value.map((entry) => this.stableValue(entry));
     if (value !== null && typeof value === "object") {
       return Object.fromEntries(
         Object.entries(value as Record<string, unknown>)
@@ -902,11 +819,7 @@ export class PluginReleaseService {
     let bytes: Buffer;
     try {
       const metadata = await this.s3.head(target.certificationManifest.key);
-      if (
-        !metadata?.ContentLength ||
-        metadata.ContentLength >
-          PluginReleaseService.MAX_CERTIFICATION_MANIFEST_BYTES
-      ) {
+      if (!metadata?.ContentLength || metadata.ContentLength > PluginReleaseService.MAX_CERTIFICATION_MANIFEST_BYTES) {
         throw new Error("Certification manifest has no bounded non-zero size");
       }
       bytes = (await this.s3.download(target.certificationManifest.key)).buffer;
@@ -915,27 +828,18 @@ export class PluginReleaseService {
         `Certification manifest is unavailable for ${target.target}; upload and verify it before catalog publish`,
       );
     }
-    if (
-      bytes.length === 0 ||
-      bytes.length > PluginReleaseService.MAX_CERTIFICATION_MANIFEST_BYTES
-    ) {
-      throw new BadRequestException(
-        `Certification manifest is too large or empty for ${target.target}`,
-      );
+    if (bytes.length === 0 || bytes.length > PluginReleaseService.MAX_CERTIFICATION_MANIFEST_BYTES) {
+      throw new BadRequestException(`Certification manifest is too large or empty for ${target.target}`);
     }
     const digest = createHash("sha256").update(bytes).digest("hex");
     if (digest !== target.certificationManifest.sha256.toLowerCase()) {
-      throw new BadRequestException(
-        `Certification manifest digest mismatch for ${target.target}`,
-      );
+      throw new BadRequestException(`Certification manifest digest mismatch for ${target.target}`);
     }
     let manifest: Record<string, unknown>;
     try {
       manifest = JSON.parse(bytes.toString("utf8")) as Record<string, unknown>;
     } catch {
-      throw new BadRequestException(
-        `Certification manifest is not valid JSON for ${target.target}`,
-      );
+      throw new BadRequestException(`Certification manifest is not valid JSON for ${target.target}`);
     }
     const expected = {
       schemaVersion: 1,
@@ -951,9 +855,7 @@ export class PluginReleaseService {
     };
     for (const [field, value] of Object.entries(expected)) {
       if (!isDeepStrictEqual(manifest[field], value)) {
-        throw new BadRequestException(
-          `Certification manifest ${field} disagrees with target ${target.target}`,
-        );
+        throw new BadRequestException(`Certification manifest ${field} disagrees with target ${target.target}`);
       }
     }
   }

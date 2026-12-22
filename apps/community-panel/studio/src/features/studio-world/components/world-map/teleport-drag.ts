@@ -17,17 +17,12 @@ export function resolveRenderedPlayers(
   if (!drag && !pending) return players;
   return players.map((p) => {
     const key = playerKey(p);
-    const o =
-      drag && drag.key === key ? drag : pending && pending.key === key ? pending : null;
+    const o = drag && drag.key === key ? drag : pending && pending.key === key ? pending : null;
     return o ? { ...p, x: o.x, z: o.z } : p;
   });
 }
 
-export function isNear(
-  a: { x: number; z: number },
-  b: { x: number; z: number },
-  blocks: number,
-): boolean {
+export function isNear(a: { x: number; z: number }, b: { x: number; z: number }, blocks: number): boolean {
   const dx = a.x - b.x;
   const dz = a.z - b.z;
   return dx * dx + dz * dz <= blocks * blocks;

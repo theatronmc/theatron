@@ -1,8 +1,4 @@
-import {
-  scopedFlowNodeConfigIssues,
-  type ConversationActionConfigByType,
-  type ConversationActionType,
-} from "./flow";
+import { scopedFlowNodeConfigIssues, type ConversationActionConfigByType, type ConversationActionType } from "./flow";
 import { canonicalJson } from "./runtime-snapshot";
 import type { StyledTextDecoration, StyledTextDecorations, StyledTextPaint } from "./permission-styled-text";
 import { analyzeStoryCondition, type StoryCondition } from "./story";
@@ -25,20 +21,22 @@ export type ConversationTextDecorations = StyledTextDecorations;
 export type ConversationTextPaint = StyledTextPaint;
 export type ConversationTextInlineSegment =
   | {
-    kind: "text";
-    text: string;
-    decorations?: ConversationTextDecorations;
-    paint?: ConversationTextPaint;
-  }
+      kind: "text";
+      text: string;
+      decorations?: ConversationTextDecorations;
+      paint?: ConversationTextPaint;
+    }
   | { kind: "lineBreak" };
 export interface ConversationTextListItem {
   segments: ConversationTextInlineSegment[];
 }
-export type ConversationTextSegment = ConversationTextInlineSegment | {
-  kind: "list";
-  listType: "ordered" | "unordered";
-  items: ConversationTextListItem[];
-};
+export type ConversationTextSegment =
+  | ConversationTextInlineSegment
+  | {
+      kind: "list";
+      listType: "ordered" | "unordered";
+      items: ConversationTextListItem[];
+    };
 
 export interface ConversationText {
   segments: ConversationTextSegment[];
@@ -84,15 +82,19 @@ export interface ConversationPredicateNode extends ConversationNodeBase {
   condition?: StoryCondition;
 }
 
-export function conversationGateCondition(conversation: ConversationDefinition, gate: ConversationConditionNode): StoryCondition | undefined {
-  const inputs = conversation.edges.filter(edge => edge.target === gate.id && edge.targetPort === "condition");
+export function conversationGateCondition(
+  conversation: ConversationDefinition,
+  gate: ConversationConditionNode,
+): StoryCondition | undefined {
+  const inputs = conversation.edges.filter((edge) => edge.target === gate.id && edge.targetPort === "condition");
   if (!inputs.length) return gate.condition;
-  const source = conversation.nodes.find(node => node.id === inputs[0]?.source);
+  const source = conversation.nodes.find((node) => node.id === inputs[0]?.source);
   return inputs.length === 1 && source?.kind === "predicate" ? source.condition : undefined;
 }
 
 export type ConversationBranch = "true" | "false";
-export type ConversationNode = ConversationTextNode | ConversationActionNode | ConversationConditionNode | ConversationPredicateNode;
+export type ConversationNode =
+  ConversationTextNode | ConversationActionNode | ConversationConditionNode | ConversationPredicateNode;
 
 export interface ConversationEdge {
   targetPort?: "condition";
@@ -157,12 +159,7 @@ export interface ConversationValidationResult {
   issues: ConversationValidationIssue[];
 }
 
-const DECORATIONS: readonly ConversationTextDecoration[] = [
-  "bold",
-  "italic",
-  "underline",
-  "strikethrough",
-];
+const DECORATIONS: readonly ConversationTextDecoration[] = ["bold", "italic", "underline", "strikethrough"];
 const RGB_COLOR = /^#[0-9A-F]{6}$/;
 const PORTABLE_LINE_BREAK = /\r\n|[\n\v\f\r\u0085\u2028\u2029]/;
 const DEFAULT_TEXT_COLOR = "#FFFFFF";
@@ -178,9 +175,12 @@ export function conversationTextPlainText(value: ConversationText): string {
   value.segments.forEach((segment, index) => {
     const previous = value.segments[index - 1];
     if (segment.kind === "list" && previous && previous.kind !== "lineBreak") plain += "\n";
-    plain += segment.kind === "list"
-      ? segment.items.map((item) => inlinePlainText(item.segments)).join("\n")
-      : segment.kind === "lineBreak" ? "\n" : segment.text;
+    plain +=
+      segment.kind === "list"
+        ? segment.items.map((item) => inlinePlainText(item.segments)).join("\n")
+        : segment.kind === "lineBreak"
+          ? "\n"
+          : segment.text;
     const next = value.segments[index + 1];
     if (segment.kind === "list" && next && next.kind !== "lineBreak") plain += "\n";
   });
@@ -188,7 +188,7 @@ export function conversationTextPlainText(value: ConversationText): string {
 }
 
 function inlinePlainText(segments: ConversationTextInlineSegment[]): string {
-  return segments.map((segment) => segment.kind === "lineBreak" ? "\n" : segment.text).join("");
+  return segments.map((segment) => (segment.kind === "lineBreak" ? "\n" : segment.text)).join("");
 }
 
 export function conversationGraphemeCount(value: string): number {
@@ -201,23 +201,32 @@ export function isConversationText(value: unknown): value is ConversationText {
   if (!isRecord(value) || !hasOnlyKeys(value, ["segments"]) || !Array.isArray(value.segments)) return false;
   return value.segments.every((segment) => {
     if (isConversationTextInlineSegment(segment)) return true;
-    return isRecord(segment)
-      && segment.kind === "list"
-      && hasOnlyKeys(segment, ["kind", "listType", "items"])
-      && ["ordered", "unordered"].includes(String(segment.listType))
-      && Array.isArray(segment.items)
-      && segment.items.every((item) => isRecord(item)
-        && hasOnlyKeys(item, ["segments"])
-        && Array.isArray(item.segments)
-        && item.segments.every(isConversationTextInlineSegment));
+    return (
+      isRecord(segment) &&
+      segment.kind === "list" &&
+      hasOnlyKeys(segment, ["kind", "listType", "items"]) &&
+      ["ordered", "unordered"].includes(String(segment.listType)) &&
+      Array.isArray(segment.items) &&
+      segment.items.every(
+        (item) =>
+          isRecord(item) &&
+          hasOnlyKeys(item, ["segments"]) &&
+          Array.isArray(item.segments) &&
+          item.segments.every(isConversationTextInlineSegment),
+      )
+    );
   });
 }
 
 function isConversationTextInlineSegment(value: unknown): value is ConversationTextInlineSegment {
   if (!isRecord(value) || typeof value.kind !== "string") return false;
   if (value.kind === "lineBreak") return hasOnlyKeys(value, ["kind"]);
-  if (value.kind !== "text" || typeof value.text !== "string"
-    || !hasOnlyKeys(value, ["kind", "text", "decorations", "paint"])) return false;
+  if (
+    value.kind !== "text" ||
+    typeof value.text !== "string" ||
+    !hasOnlyKeys(value, ["kind", "text", "decorations", "paint"])
+  )
+    return false;
   if (value.decorations !== undefined) {
     if (!isRecord(value.decorations) || !hasOnlyKeys(value.decorations, DECORATIONS)) return false;
     if (Object.values(value.decorations).some((enabled) => enabled !== true)) return false;
@@ -225,9 +234,9 @@ function isConversationTextInlineSegment(value: unknown): value is ConversationT
   if (value.paint === undefined) return true;
   if (!isRecord(value.paint) || typeof value.paint.kind !== "string") return false;
   if (value.paint.kind === "rainbow") return hasOnlyKeys(value.paint, ["kind"]);
-  return value.paint.kind === "solid"
-    && hasOnlyKeys(value.paint, ["kind", "color"])
-    && typeof value.paint.color === "string";
+  return (
+    value.paint.kind === "solid" && hasOnlyKeys(value.paint, ["kind", "color"]) && typeof value.paint.color === "string"
+  );
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -295,9 +304,12 @@ function appendInlineSegment(
 ): void {
   if (segment.kind === "text" && segment.text.length === 0) return;
   const previous = segments.at(-1);
-  if (segment.kind === "text" && previous?.kind === "text"
-    && JSON.stringify(previous.decorations) === JSON.stringify(segment.decorations)
-    && JSON.stringify(previous.paint) === JSON.stringify(segment.paint)) {
+  if (
+    segment.kind === "text" &&
+    previous?.kind === "text" &&
+    JSON.stringify(previous.decorations) === JSON.stringify(segment.decorations) &&
+    JSON.stringify(previous.paint) === JSON.stringify(segment.paint)
+  ) {
     previous.text += segment.text;
   } else {
     segments.push(segment);
@@ -326,12 +338,17 @@ export function createEmptyConversation(id: string, title: string): Conversation
   };
 }
 
-export function createConversationId(seed: string = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`): string {
+export function createConversationId(
+  seed: string = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
+): string {
   return `conversation_${portableSuffix(seed) || "new"}`;
 }
 
 function portableSuffix(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9_]+/g, "_").replace(/^_+|_+$/g, "");
+  return value
+    .toLowerCase()
+    .replace(/[^a-z0-9_]+/g, "_")
+    .replace(/^_+|_+$/g, "");
 }
 
 function nodeMap(conversation: ConversationDefinition): Map<string, ConversationNode> {
@@ -370,7 +387,9 @@ function reachableNodeIds(conversation: ConversationDefinition): Set<string> {
   return reachable;
 }
 
-function issue(input: Omit<ConversationValidationIssue, "message"> & { message?: string }): ConversationValidationIssue {
+function issue(
+  input: Omit<ConversationValidationIssue, "message"> & { message?: string },
+): ConversationValidationIssue {
   const messages: Partial<Record<ConversationValidationIssueCode, string>> = {
     "condition-invalid": "Choose a valid condition for If / Else.",
     "condition-branch-invalid": "If / Else allows at most one True and one False continuation.",
@@ -400,16 +419,23 @@ export function validateConversationDraft(conversation: ConversationDefinition):
       continue;
     }
     if (edge.targetPort !== undefined) {
-      if (edge.targetPort !== "condition" || source.kind !== "predicate" || target.kind !== "condition" || edge.branch !== undefined
-        || conversation.edges.filter(item => item.target === target.id && item.targetPort === "condition").length > 1) {
+      if (
+        edge.targetPort !== "condition" ||
+        source.kind !== "predicate" ||
+        target.kind !== "condition" ||
+        edge.branch !== undefined ||
+        conversation.edges.filter((item) => item.target === target.id && item.targetPort === "condition").length > 1
+      ) {
         issues.push(issue({ code: "invalid-edge-kind", edgeId: edge.id }));
       }
       continue;
     }
-    if (source.kind === "condition"
-      ? !["true", "false"].includes(edge.branch ?? "")
-        || (outgoing.get(source.id) ?? []).filter(item => item.branch === edge.branch).length > 1
-      : edge.branch !== undefined) {
+    if (
+      source.kind === "condition"
+        ? !["true", "false"].includes(edge.branch ?? "") ||
+          (outgoing.get(source.id) ?? []).filter((item) => item.branch === edge.branch).length > 1
+        : edge.branch !== undefined
+    ) {
       issues.push(issue({ code: "condition-branch-invalid", edgeId: edge.id, nodeId: source.id }));
     }
     if (!canConnectConversationNodes(source.kind, target.kind)) {
@@ -418,22 +444,26 @@ export function validateConversationDraft(conversation: ConversationDefinition):
   }
   const reachable = reachableNodeIds(conversation);
   for (const node of conversation.nodes) {
-    const parents = conversation.edges.filter(edge => edge.target === node.id && edge.targetPort !== "condition");
+    const parents = conversation.edges.filter((edge) => edge.target === node.id && edge.targetPort !== "condition");
     if (parents.length > (node.id === conversation.rootMessageId ? 0 : 1)) {
       issues.push(issue({ code: "multiple-parents", nodeId: node.id }));
     }
     if ((node.kind === "condition" || node.kind === "predicate") && node.condition !== undefined) {
-      try { analyzeStoryCondition(node.condition); }
-      catch { issues.push(issue({ code: "condition-invalid", nodeId: node.id, field: "condition" })); }
+      try {
+        analyzeStoryCondition(node.condition);
+      } catch {
+        issues.push(issue({ code: "condition-invalid", nodeId: node.id, field: "condition" }));
+      }
     }
-    const allowedFields = node.kind === "condition" || node.kind === "predicate"
-      ? new Set(["id", "kind", "condition", "pos"])
-      : node.kind === "message"
-      ? new Set(["id", "kind", "text", "pos"])
-      : node.kind === "reply"
-        ? new Set(["id", "kind", "text", "visibleWhen", "pos"]) // Legacy field is accepted but never evaluated or compiled.
-        : new Set(["id", "kind", "actionType", "config", "pos"]);
-    const unknownField = Object.keys(node).find(field => !allowedFields.has(field));
+    const allowedFields =
+      node.kind === "condition" || node.kind === "predicate"
+        ? new Set(["id", "kind", "condition", "pos"])
+        : node.kind === "message"
+          ? new Set(["id", "kind", "text", "pos"])
+          : node.kind === "reply"
+            ? new Set(["id", "kind", "text", "visibleWhen", "pos"]) // Legacy field is accepted but never evaluated or compiled.
+            : new Set(["id", "kind", "actionType", "config", "pos"]);
+    const unknownField = Object.keys(node).find((field) => !allowedFields.has(field));
     if (unknownField) issues.push(issue({ code: "node-field-invalid", nodeId: node.id, field: unknownField }));
     if (!reachable.has(node.id)) {
       issues.push(issue({ code: "unreachable-node", nodeId: node.id }));
@@ -462,9 +492,11 @@ export function validateConversationDraft(conversation: ConversationDefinition):
       }
     }
   }
-  issues.push(...conversationCycles(conversation, nodes, outgoing).map((edge) =>
-    issue({ code: "cycle-detected", edgeId: edge.id }),
-  ));
+  issues.push(
+    ...conversationCycles(conversation, nodes, outgoing).map((edge) =>
+      issue({ code: "cycle-detected", edgeId: edge.id }),
+    ),
+  );
   return { ok: issues.length === 0, issues };
 }
 
@@ -476,13 +508,21 @@ export function validateConversationForPublish(conversation: ConversationDefinit
       issues.push(issue({ code: "unreachable-node", nodeId: node.id }));
       continue;
     }
-    if (node.kind === "message" && isConversationText(node.text)
-      && conversationTextPlainText(node.text).trim().length === 0) {
+    if (
+      node.kind === "message" &&
+      isConversationText(node.text) &&
+      conversationTextPlainText(node.text).trim().length === 0
+    ) {
       issues.push(issue({ code: "message-text-required", nodeId: node.id }));
     }
-    if (node.kind === "message" && isConversationText(node.text)
-      && node.text.segments.some((segment) => segment.kind === "list"
-        && segment.items.some((item) => inlinePlainText(item.segments).trim().length === 0))) {
+    if (
+      node.kind === "message" &&
+      isConversationText(node.text) &&
+      node.text.segments.some(
+        (segment) =>
+          segment.kind === "list" && segment.items.some((item) => inlinePlainText(item.segments).trim().length === 0),
+      )
+    ) {
       issues.push(issue({ code: "message-list-item-required", nodeId: node.id }));
     }
     if (node.kind === "reply" && node.text.trim().length === 0) {
@@ -491,11 +531,21 @@ export function validateConversationForPublish(conversation: ConversationDefinit
     if (node.kind === "reply" && node.text.length > CONVERSATION_MAX_REPLY_TEXT_LENGTH) {
       issues.push(issue({ code: "reply-text-too-long", nodeId: node.id }));
     }
-    if (node.kind === "reply" || node.kind === "message" && isConversationText(node.text)) {
+    if (node.kind === "reply" || (node.kind === "message" && isConversationText(node.text))) {
       issues.push(...conversationPlaceholderIssues(node));
     }
-    if ((node.kind === "condition" && conversationGateCondition(conversation, node) === undefined || node.kind === "predicate" && node.condition === undefined)) {
-      issues.push(issue({ code: "condition-invalid", nodeId: node.id, field: "condition", message: "Connect a configured Condition to the If / Else Input." }));
+    if (
+      (node.kind === "condition" && conversationGateCondition(conversation, node) === undefined) ||
+      (node.kind === "predicate" && node.condition === undefined)
+    ) {
+      issues.push(
+        issue({
+          code: "condition-invalid",
+          nodeId: node.id,
+          field: "condition",
+          message: "Connect a configured Condition to the If / Else Input.",
+        }),
+      );
     }
     if (node.kind === "action") {
       const configIssues = scopedFlowNodeConfigIssues({
@@ -506,12 +556,14 @@ export function validateConversationForPublish(conversation: ConversationDefinit
         y: 0,
       });
       for (const configIssue of configIssues) {
-        issues.push(issue({
-          code: "action-config-invalid",
-          nodeId: node.id,
-          field: configIssue.path,
-          message: configIssue.message,
-        }));
+        issues.push(
+          issue({
+            code: "action-config-invalid",
+            nodeId: node.id,
+            field: configIssue.path,
+            message: configIssue.message,
+          }),
+        );
       }
     }
   }
@@ -527,8 +579,10 @@ function conversationTextIssues(text: unknown, nodeId: string): ConversationVali
   if (canonicalJson(normalized) !== canonicalJson(text)) {
     issues.push(issue({ code: "message-text-not-normalized", nodeId, field: "text" }));
   }
-  if (conversationGraphemeCount(conversationTextPlainText(normalized).replaceAll("\n", ""))
-    > CONVERSATION_MAX_MESSAGE_TEXT_LENGTH) {
+  if (
+    conversationGraphemeCount(conversationTextPlainText(normalized).replaceAll("\n", "")) >
+    CONVERSATION_MAX_MESSAGE_TEXT_LENGTH
+  ) {
     issues.push(issue({ code: "message-text-too-long", nodeId, field: "text" }));
   }
   if (conversationTextSegmentCount(normalized) > CONVERSATION_MAX_TEXT_SEGMENTS) {
@@ -537,8 +591,10 @@ function conversationTextIssues(text: unknown, nodeId: string): ConversationVali
   if (conversationTextLineBreakCount(normalized) > CONVERSATION_MAX_LINE_BREAKS) {
     issues.push(issue({ code: "message-text-too-many-line-breaks", nodeId, field: "text.segments" }));
   }
-  if (normalized.segments.reduce((count, segment) => count + (segment.kind === "list" ? segment.items.length : 0), 0)
-    > CONVERSATION_MAX_LIST_ITEMS) {
+  if (
+    normalized.segments.reduce((count, segment) => count + (segment.kind === "list" ? segment.items.length : 0), 0) >
+    CONVERSATION_MAX_LIST_ITEMS
+  ) {
     issues.push(issue({ code: "message-text-too-many-list-items", nodeId, field: "text.segments" }));
   }
   conversationTextRuns(normalized).forEach(({ segment, field }) => {
@@ -557,19 +613,26 @@ function conversationTextRuns(text: ConversationText): Array<{
   text.segments.forEach((segment, index) => {
     if (segment.kind === "text") runs.push({ segment, field: `text.segments.${index}` });
     if (segment.kind !== "list") return;
-    segment.items.forEach((item, itemIndex) => item.segments.forEach((inline, inlineIndex) => {
-      if (inline.kind === "text") {
-        runs.push({ segment: inline, field: `text.segments.${index}.items.${itemIndex}.segments.${inlineIndex}` });
-      }
-    }));
+    segment.items.forEach((item, itemIndex) =>
+      item.segments.forEach((inline, inlineIndex) => {
+        if (inline.kind === "text") {
+          runs.push({ segment: inline, field: `text.segments.${index}.items.${itemIndex}.segments.${inlineIndex}` });
+        }
+      }),
+    );
   });
   return runs;
 }
 
 function conversationTextSegmentCount(text: ConversationText): number {
-  return text.segments.reduce((count, segment) => count + (segment.kind === "list"
-    ? 1 + segment.items.reduce((itemCount, item) => itemCount + item.segments.length, 0)
-    : 1), 0);
+  return text.segments.reduce(
+    (count, segment) =>
+      count +
+      (segment.kind === "list"
+        ? 1 + segment.items.reduce((itemCount, item) => itemCount + item.segments.length, 0)
+        : 1),
+    0,
+  );
 }
 
 function conversationTextLineBreakCount(text: ConversationText): number {
@@ -578,11 +641,17 @@ function conversationTextLineBreakCount(text: ConversationText): number {
     if (segment.kind !== "list") return count;
     const previous = text.segments[index - 1];
     const next = text.segments[index + 1];
-    const blockBoundaries = (previous && previous.kind !== "lineBreak" ? 1 : 0)
-      + (next && next.kind !== "lineBreak" ? 1 : 0);
-    return count + blockBoundaries + Math.max(0, segment.items.length - 1)
-      + segment.items.reduce((itemCount, item) => itemCount
-        + item.segments.filter((inline) => inline.kind === "lineBreak").length, 0);
+    const blockBoundaries =
+      (previous && previous.kind !== "lineBreak" ? 1 : 0) + (next && next.kind !== "lineBreak" ? 1 : 0);
+    return (
+      count +
+      blockBoundaries +
+      Math.max(0, segment.items.length - 1) +
+      segment.items.reduce(
+        (itemCount, item) => itemCount + item.segments.filter((inline) => inline.kind === "lineBreak").length,
+        0,
+      )
+    );
   }, 0);
 }
 
@@ -623,12 +692,17 @@ export function compileConversation(conversation: ConversationDefinition): Conve
       .filter((node) => reachable.has(node.id) && node.kind !== "predicate")
       .map((node) => {
         if (node.kind === "reply") return { id: node.id, kind: node.kind, text: node.text };
-        const compiled = node.kind === "condition" ? { ...node, condition: conversationGateCondition(conversation, node) } : { ...node };
+        const compiled =
+          node.kind === "condition"
+            ? { ...node, condition: conversationGateCondition(conversation, node) }
+            : { ...node };
         delete compiled.pos;
         if (compiled.kind === "message") compiled.text = normalizeConversationText(compiled.text);
         return compiled;
       }),
-    edges: conversation.edges.filter((edge) => edge.targetPort !== "condition" && reachable.has(edge.source) && reachable.has(edge.target)),
+    edges: conversation.edges.filter(
+      (edge) => edge.targetPort !== "condition" && reachable.has(edge.source) && reachable.has(edge.target),
+    ),
   };
 }
 
@@ -644,11 +718,16 @@ export function withConversationConditionInputs(conversation: ConversationDefini
   const nodes = [...conversation.nodes];
   const edges = [...conversation.edges];
   for (const [index, node] of nodes.entries()) {
-    if (node.kind !== "condition" || node.condition === undefined || edges.some(edge => edge.target === node.id && edge.targetPort === "condition")) continue;
+    if (
+      node.kind !== "condition" ||
+      node.condition === undefined ||
+      edges.some((edge) => edge.target === node.id && edge.targetPort === "condition")
+    )
+      continue;
     let id = `${node.id}_predicate`;
-    while (nodes.some(item => item.id === id)) id += "_";
+    while (nodes.some((item) => item.id === id)) id += "_";
     let edgeId = `${id}_input`;
-    while (edges.some(edge => edge.id === edgeId)) edgeId += "_";
+    while (edges.some((edge) => edge.id === edgeId)) edgeId += "_";
     nodes.push({ id, kind: "predicate", condition: node.condition });
     const gate = { ...node };
     delete gate.condition;
@@ -665,23 +744,25 @@ export function withConversationConditionInputs(conversation: ConversationDefini
 export type ConversationRuntimeTextInlineSegment =
   | ConversationTextInlineSegment
   | {
-    kind: "value";
-    value: ConversationPlaceholder;
-    decorations?: ConversationTextDecorations;
-    paint?: ConversationTextPaint;
-  }
+      kind: "value";
+      value: ConversationPlaceholder;
+      decorations?: ConversationTextDecorations;
+      paint?: ConversationTextPaint;
+    }
   | {
-    /** A Story Variable or External Value, resolved for the conversing player (ADR-0137). */
-    kind: "variable" | "external";
-    key: string;
-    decorations?: ConversationTextDecorations;
-    paint?: ConversationTextPaint;
-  };
-export type ConversationRuntimeTextSegment = ConversationRuntimeTextInlineSegment | {
-  kind: "list";
-  listType: "ordered" | "unordered";
-  items: Array<{ segments: ConversationRuntimeTextInlineSegment[] }>;
-};
+      /** A Story Variable or External Value, resolved for the conversing player (ADR-0137). */
+      kind: "variable" | "external";
+      key: string;
+      decorations?: ConversationTextDecorations;
+      paint?: ConversationTextPaint;
+    };
+export type ConversationRuntimeTextSegment =
+  | ConversationRuntimeTextInlineSegment
+  | {
+      kind: "list";
+      listType: "ordered" | "unordered";
+      items: Array<{ segments: ConversationRuntimeTextInlineSegment[] }>;
+    };
 export interface ConversationRuntimeText {
   segments: ConversationRuntimeTextSegment[];
 }
@@ -697,17 +778,33 @@ export function isConversationPlaceholder(name: string): name is ConversationPla
 /** A `{variable:<key>}` / `{external:<key>}` token a Message or Reply may print (ADR-0137). */
 function storyToken(name: string): { kind: "variable" | "external"; key: string } | undefined {
   const [token] = storyTextTokens(`{${name}}`);
-  return token && token.kind !== "context" && storyTextKeys(token.raw)[token.kind === "variable" ? "variableKeys" : "externalKeys"].length
-    ? { kind: token.kind, key: token.name } : undefined;
+  return token &&
+    token.kind !== "context" &&
+    storyTextKeys(token.raw)[token.kind === "variable" ? "variableKeys" : "externalKeys"].length
+    ? { kind: token.kind, key: token.name }
+    : undefined;
 }
 
 /** The Variable and External keys a compiled Conversation prints, for diagnostics and capabilities. */
-export function conversationStoryTextKeys(nodes: readonly ConversationNode[]): { variableKeys: string[]; externalKeys: string[] } {
-  const variableKeys = new Set<string>(), externalKeys = new Set<string>();
-  const texts = nodes.flatMap((node) => node.kind === "reply" ? [node.text]
-    : node.kind === "message" ? normalizeConversationText(node.text).segments.flatMap((segment) => segment.kind === "list"
-      ? segment.items.flatMap((item) => item.segments.map((inline) => inline.kind === "text" ? inline.text : ""))
-      : [segment.kind === "text" ? segment.text : ""]) : []);
+export function conversationStoryTextKeys(nodes: readonly ConversationNode[]): {
+  variableKeys: string[];
+  externalKeys: string[];
+} {
+  const variableKeys = new Set<string>(),
+    externalKeys = new Set<string>();
+  const texts = nodes.flatMap((node) =>
+    node.kind === "reply"
+      ? [node.text]
+      : node.kind === "message"
+        ? normalizeConversationText(node.text).segments.flatMap((segment) =>
+            segment.kind === "list"
+              ? segment.items.flatMap((item) =>
+                  item.segments.map((inline) => (inline.kind === "text" ? inline.text : "")),
+                )
+              : [segment.kind === "text" ? segment.text : ""],
+          )
+        : [],
+  );
   for (const text of texts) {
     const keys = storyTextKeys(text);
     keys.variableKeys.forEach((key) => variableKeys.add(key));
@@ -753,12 +850,15 @@ export function compileConversationText(text: ConversationText): ConversationRun
   return {
     segments: normalizeConversationText(text).segments.flatMap((segment): ConversationRuntimeTextSegment[] =>
       segment.kind === "list"
-        ? [{
-          kind: "list",
-          listType: segment.listType,
-          items: segment.items.map((item) => ({ segments: item.segments.flatMap(compileInlineSegment) })),
-        }]
-        : compileInlineSegment(segment)),
+        ? [
+            {
+              kind: "list",
+              listType: segment.listType,
+              items: segment.items.map((item) => ({ segments: item.segments.flatMap(compileInlineSegment) })),
+            },
+          ]
+        : compileInlineSegment(segment),
+    ),
   };
 }
 
@@ -768,7 +868,8 @@ export function compileConversationReplyText(text: string): ConversationRuntimeR
   let offset = 0;
   for (const token of placeholderTokens(text)) {
     const story = storyToken(token.name);
-    if (!story && !isConversationPlaceholder(token.name)) throw new Error(`Unknown Conversation Placeholder: ${token.name}`);
+    if (!story && !isConversationPlaceholder(token.name))
+      throw new Error(`Unknown Conversation Placeholder: ${token.name}`);
     if (token.start > offset) parts.push({ kind: "text", text: text.slice(offset, token.start) });
     parts.push(story ?? { kind: "value", value: token.name as ConversationPlaceholder });
     offset = token.end;
@@ -801,8 +902,10 @@ function placeholderTokens(text: string): Array<{ name: string; start: number; e
 function placeholderGroups(text: ConversationText): Array<Array<{ text: string; field: string }>> {
   const groups: Array<Array<{ text: string; field: string }>> = [];
   let current: Array<{ text: string; field: string }> = [];
-  const inline = (segment: ConversationTextInlineSegment, field: string) =>
-    ({ text: segment.kind === "text" ? segment.text : "\n", field });
+  const inline = (segment: ConversationTextInlineSegment, field: string) => ({
+    text: segment.kind === "text" ? segment.text : "\n",
+    field,
+  });
   text.segments.forEach((segment, index) => {
     if (segment.kind !== "list") {
       current.push(inline(segment, `text.segments.${index}`));
@@ -810,8 +913,13 @@ function placeholderGroups(text: ConversationText): Array<Array<{ text: string; 
     }
     groups.push(current);
     current = [];
-    segment.items.forEach((item, itemIndex) => groups.push(item.segments.map((itemSegment, inlineIndex) =>
-      inline(itemSegment, `text.segments.${index}.items.${itemIndex}.segments.${inlineIndex}`))));
+    segment.items.forEach((item, itemIndex) =>
+      groups.push(
+        item.segments.map((itemSegment, inlineIndex) =>
+          inline(itemSegment, `text.segments.${index}.items.${itemIndex}.segments.${inlineIndex}`),
+        ),
+      ),
+    );
   });
   groups.push(current);
   return groups.filter((group) => group.length > 0);
@@ -827,8 +935,9 @@ function placeholderIssue(
     code,
     nodeId,
     field,
-    message: code === "placeholder-unknown"
-      ? `The placeholder {${name}} does not exist in dialogues: use {player}, {npc} or a value copied from the Variables.`
-      : `The placeholder {${name}} is broken by formatting or a line break: apply the same style to the whole placeholder.`,
+    message:
+      code === "placeholder-unknown"
+        ? `The placeholder {${name}} does not exist in dialogues: use {player}, {npc} or a value copied from the Variables.`
+        : `The placeholder {${name}} is broken by formatting or a line break: apply the same style to the whole placeholder.`,
   });
 }

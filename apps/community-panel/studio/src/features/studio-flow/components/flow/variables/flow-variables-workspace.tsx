@@ -27,9 +27,7 @@ export interface FlowVariablesWorkspaceProps {
     input: UpdateCompositionComponentInput,
   ) => Promise<CompositionComponentDetail | void>;
   onDelete: (variable: CompositionComponentDetail) => Promise<void>;
-  onCreate: (
-    variable: PendingStoryResource,
-  ) => Promise<CompositionComponentDetail | void>;
+  onCreate: (variable: PendingStoryResource) => Promise<CompositionComponentDetail | void>;
   selectedVariableId?: string | null;
   detail?: FlowVariableDetail | null;
   detailLoading?: boolean;
@@ -43,9 +41,7 @@ export interface FlowVariablesWorkspaceProps {
   /** Omit when resetting is forbidden. An `unavailableReason` disables the controls. */
   stateReset?: {
     unavailableReason: string | null;
-    onReset: (
-      target: VariableStateResetTarget,
-    ) => Promise<VariableStateResetOutcome>;
+    onReset: (target: VariableStateResetTarget) => Promise<VariableStateResetOutcome>;
   };
 }
 

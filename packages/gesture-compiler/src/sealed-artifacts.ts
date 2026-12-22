@@ -1,8 +1,5 @@
 import { createHash } from "node:crypto";
-import {
-  compileGestureBundles,
-  GESTURE_SET_COMPILER_VERSION,
-} from "./clip-set.ts";
+import { compileGestureBundles, GESTURE_SET_COMPILER_VERSION } from "./clip-set.ts";
 import { buildGestureSkinMaterials } from "./skin-materials.ts";
 import {
   PLUGIN_EXACT_TARGET_NAMES,
@@ -39,37 +36,18 @@ export function sealGestureArtifacts(
     exactTarget: GestureExactTarget;
   },
 ): { manifest: GestureArtifactManifest; files: Record<string, Uint8Array> } {
-  if (expected.compilerVersion !== GESTURE_SET_COMPILER_VERSION)
-    throw new Error("gesture.compiler-version");
-  if (
-    !(PLUGIN_EXACT_TARGET_NAMES as readonly string[]).includes(
-      expected.exactTarget,
-    )
-  )
+  if (expected.compilerVersion !== GESTURE_SET_COMPILER_VERSION) throw new Error("gesture.compiler-version");
+  if (!(PLUGIN_EXACT_TARGET_NAMES as readonly string[]).includes(expected.exactTarget))
     throw new Error("gesture.exact-target");
-  if (
-    !Array.isArray(expected.sources) ||
-    sources.length === 0 ||
-    sources.length !== expected.sources.length
-  )
+  if (!Array.isArray(expected.sources) || sources.length === 0 || sources.length !== expected.sources.length)
     throw new Error("gesture.source-count");
   sources.forEach((source, index) => {
-    if (
-      createHash("sha256").update(source).digest("hex") !==
-      expected.sources[index]?.sha256
-    )
+    if (createHash("sha256").update(source).digest("hex") !== expected.sources[index]?.sha256)
       throw new Error("gesture.source-integrity");
   });
   const compiled = compileGestureBundles(sources);
-  if (
-    !compiled.ok ||
-    !compiled.rigArtifact ||
-    !compiled.clipArtifact ||
-    !compiled.provenanceArtifact
-  ) {
-    throw new Error(
-      `gesture.invalid-source: ${JSON.stringify(compiled.diagnostics).slice(0, 1024)}`,
-    );
+  if (!compiled.ok || !compiled.rigArtifact || !compiled.clipArtifact || !compiled.provenanceArtifact) {
+    throw new Error(`gesture.invalid-source: ${JSON.stringify(compiled.diagnostics).slice(0, 1024)}`);
   }
   // The skin-independent pixel models are ordinary pack files; their skin index is sealed.
   const materials = buildGestureSkinMaterials(compiled.rig!);
@@ -98,7 +76,6 @@ export function sealGestureArtifacts(
     exactTarget: expected.exactTarget,
     artifacts,
   };
-  files["assets/theatron/gesture/artifacts/manifest.json"] =
-    new TextEncoder().encode(`${JSON.stringify(manifest)}\n`);
+  files["assets/theatron/gesture/artifacts/manifest.json"] = new TextEncoder().encode(`${JSON.stringify(manifest)}\n`);
   return { manifest, files };
 }

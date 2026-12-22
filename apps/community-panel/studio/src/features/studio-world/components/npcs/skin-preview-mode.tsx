@@ -11,11 +11,7 @@ import { useWorkspaceLinks } from "@/components/navigation/workspace-links";
 import Link from "@/components/navigation/guarded-link";
 import { usePresetSkin, usePresetSkins } from "@/api/preset-skins";
 import { FloatingPanel } from "./floating-panel";
-import {
-  categoryFilterItems,
-  categoryLabel,
-  subcategoryFilterItems,
-} from "./skin-catalog-filters";
+import { categoryFilterItems, categoryLabel, subcategoryFilterItems } from "./skin-catalog-filters";
 import { SkeletonReveal } from "@apeyron-engineering/shared-components/motion";
 import { NpcCatalogCard } from "./npc-catalog-card";
 
@@ -31,7 +27,7 @@ type PageToken = number | "leading-ellipsis" | "trailing-ellipsis";
 function pageTokens(current: number, total: number): PageToken[] {
   if (total <= 5) return Array.from({ length: total }, (_, index) => index + 1);
   const pages = new Set([1, total, current - 1, current, current + 1]);
-  const visible = [...pages].filter(page => page >= 1 && page <= total).sort((a, b) => a - b);
+  const visible = [...pages].filter((page) => page >= 1 && page <= total).sort((a, b) => a - b);
   const tokens: PageToken[] = [];
   for (const page of visible) {
     const previous = tokens.at(-1);
@@ -59,9 +55,7 @@ export function SkinPreviewMode({
   const catalogHref = useWorkspaceLinks()?.catalog;
   const t = useTranslations("NpcSkinCatalog");
   const [candidate, setCandidate] = useState<NpcSkinSource>(() =>
-    initialSource?.type === "preset"
-      ? initialSource
-      : { type: "preset", presetKey: "" },
+    initialSource?.type === "preset" ? initialSource : { type: "preset", presetKey: "" },
   );
   const [query, setQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
@@ -148,9 +142,7 @@ export function SkinPreviewMode({
 
           <div className="my-5 flex min-h-0 flex-1 flex-col">
             {catalog.data ? (
-              <p className="text-muted-foreground mb-2 text-[11px]">
-                {t("available", { count: catalog.data.total })}
-              </p>
+              <p className="text-muted-foreground mb-2 text-[11px]">{t("available", { count: catalog.data.total })}</p>
             ) : null}
 
             <SkeletonReveal
@@ -167,7 +159,9 @@ export function SkinPreviewMode({
               {catalog.isError ? (
                 <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-xs">
                   <p>{t("unavailable")}</p>
-                  <Button size="sm" variant="ghost" onClick={() => catalog.refetch()}>{t("tryAgain")}</Button>
+                  <Button size="sm" variant="ghost" onClick={() => catalog.refetch()}>
+                    {t("tryAgain")}
+                  </Button>
                 </div>
               ) : catalog.data?.items.length === 0 ? (
                 <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
@@ -225,21 +219,25 @@ export function SkinPreviewMode({
             >
               <ChevronLeft className="size-4" />
             </Button>
-            {pagination.map(token => typeof token === "number" ? (
-              <Button
-                key={token}
-                size="icon"
-                variant={token === currentPage ? "default" : "ghost"}
-                className="size-8 text-xs"
-                aria-label={t("page", { number: token })}
-                aria-current={token === currentPage ? "page" : undefined}
-                onClick={() => goToPage(token)}
-              >
-                {token}
-              </Button>
-            ) : (
-              <span key={token} className="text-muted-foreground flex size-8 items-center justify-center text-xs">…</span>
-            ))}
+            {pagination.map((token) =>
+              typeof token === "number" ? (
+                <Button
+                  key={token}
+                  size="icon"
+                  variant={token === currentPage ? "default" : "ghost"}
+                  className="size-8 text-xs"
+                  aria-label={t("page", { number: token })}
+                  aria-current={token === currentPage ? "page" : undefined}
+                  onClick={() => goToPage(token)}
+                >
+                  {token}
+                </Button>
+              ) : (
+                <span key={token} className="text-muted-foreground flex size-8 items-center justify-center text-xs">
+                  …
+                </span>
+              ),
+            )}
             <Button
               size="icon"
               variant="ghost"
@@ -278,9 +276,7 @@ export function SkinPreviewMode({
                   <p className="text-muted-foreground mt-1 line-clamp-2 text-[11px] leading-relaxed">
                     {selectedPreset.description ?? t("noDescription")}
                   </p>
-                  <p className="text-muted-foreground mt-2 text-[10px]">
-                    {categoryLabel(selectedPreset.subcategory)}
-                  </p>
+                  <p className="text-muted-foreground mt-2 text-[10px]">{categoryLabel(selectedPreset.subcategory)}</p>
                 </div>
               </div>
             ) : (
@@ -320,7 +316,9 @@ export function SkinPreviewMode({
             >
               {t("apply")}
             </Button>
-            <Button variant="ghost" className="w-full" onClick={onCancel}>{t("cancel")}</Button>
+            <Button variant="ghost" className="w-full" onClick={onCancel}>
+              {t("cancel")}
+            </Button>
           </div>
         </div>
       </FloatingPanel>

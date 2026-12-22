@@ -16,27 +16,17 @@ const EMPTY_LIVE_PRESENCE_STORE = createStore<WorldMapLivePresenceState>(() => (
   players: [],
   npcs: [],
 }));
-const WorldMapLivePresenceContext = createContext<WorldMapLivePresenceStore>(
-  EMPTY_LIVE_PRESENCE_STORE,
-);
+const WorldMapLivePresenceContext = createContext<WorldMapLivePresenceStore>(EMPTY_LIVE_PRESENCE_STORE);
 
 export function WorldMapLivePresenceProvider({ children }: PropsWithChildren) {
-  const [store] = useState(() =>
-    createStore<WorldMapLivePresenceState>(() => ({ players: [], npcs: [] })),
-  );
-  return (
-    <WorldMapLivePresenceContext.Provider value={store}>
-      {children}
-    </WorldMapLivePresenceContext.Provider>
-  );
+  const [store] = useState(() => createStore<WorldMapLivePresenceState>(() => ({ players: [], npcs: [] })));
+  return <WorldMapLivePresenceContext.Provider value={store}>{children}</WorldMapLivePresenceContext.Provider>;
 }
 
 export function useWorldMapLivePresenceStore(): WorldMapLivePresenceStore {
   return useContext(WorldMapLivePresenceContext);
 }
 
-export function useWorldMapLivePresence<T>(
-  selector: (state: WorldMapLivePresenceState) => T,
-): T {
+export function useWorldMapLivePresence<T>(selector: (state: WorldMapLivePresenceState) => T): T {
   return useStore(useWorldMapLivePresenceStore(), selector);
 }

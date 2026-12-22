@@ -2,13 +2,7 @@
 
 import * as React from "react";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
-import {
-  AnimatePresence,
-  MotionConfig,
-  motion,
-  useDragControls,
-  type PanInfo,
-} from "framer-motion";
+import { AnimatePresence, MotionConfig, motion, useDragControls, type PanInfo } from "framer-motion";
 import { AlertTriangleIcon, XIcon } from "lucide-react";
 
 import { Button } from "./button";
@@ -48,40 +42,27 @@ const DialogOpenContext = React.createContext<{
   onOpenChange?: (open: boolean) => void;
 } | null>(null);
 
-function Dialog({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Root>) {
+function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
   return (
-    <DialogOpenContext.Provider
-      value={{ open: props.open, onOpenChange: props.onOpenChange }}
-    >
+    <DialogOpenContext.Provider value={{ open: props.open, onOpenChange: props.onOpenChange }}>
       <DialogPrimitive.Root data-slot="dialog" {...props} />
     </DialogOpenContext.Provider>
   );
 }
 
-function DialogTrigger({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Trigger>) {
+function DialogTrigger({ ...props }: React.ComponentProps<typeof DialogPrimitive.Trigger>) {
   return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
 }
 
-function DialogPortal({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Portal>) {
+function DialogPortal({ ...props }: React.ComponentProps<typeof DialogPrimitive.Portal>) {
   return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
 }
 
-function DialogClose({
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Close>) {
+function DialogClose({ ...props }: React.ComponentProps<typeof DialogPrimitive.Close>) {
   return <DialogPrimitive.Close data-slot="dialog-close" {...props} />;
 }
 
-function DialogOverlay({
-  className,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
+function DialogOverlay({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Overlay>) {
   return (
     <DialogPrimitive.Overlay
       data-slot="dialog-overlay"
@@ -99,13 +80,7 @@ function DialogOverlay({
  * the accessible name in a sr-only label. `className` places it (the desktop corner, the phone's
  * top edge beside the drag handle).
  */
-function DialogCloseButton({
-  label,
-  className,
-}: {
-  label: string;
-  className?: string;
-}) {
+function DialogCloseButton({ label, className }: { label: string; className?: string }) {
   return (
     <DialogPrimitive.Close asChild>
       <Button
@@ -113,10 +88,7 @@ function DialogCloseButton({
         variant="ghost"
         size="icon-sm"
         data-slot="dialog-close"
-        className={cn(
-          "text-muted-foreground hover:text-foreground absolute",
-          className,
-        )}
+        className={cn("text-muted-foreground hover:text-foreground absolute", className)}
       >
         <XIcon />
         <span className="sr-only">{label}</span>
@@ -191,12 +163,8 @@ function DialogContent({
           )}
           {...props}
         >
-          <DialogToneContext.Provider value={tone}>
-            {children}
-          </DialogToneContext.Provider>
-          {showCloseButton && (
-            <DialogCloseButton label={closeLabel} className="top-5 right-5" />
-          )}
+          <DialogToneContext.Provider value={tone}>{children}</DialogToneContext.Provider>
+          {showCloseButton && <DialogCloseButton label={closeLabel} className="top-5 right-5" />}
         </DialogPrimitive.Content>
       </DialogPortal>
     );
@@ -205,8 +173,7 @@ function DialogContent({
   // MOBILE — a framer-motion bottom sheet.
   const open = ctx?.open ?? false;
   function onDragEnd(_: unknown, info: PanInfo) {
-    if (info.offset.y > 120 || info.velocity.y > 700)
-      ctx?.onOpenChange?.(false);
+    if (info.offset.y > 120 || info.velocity.y > 700) ctx?.onOpenChange?.(false);
   }
 
   return (
@@ -216,11 +183,7 @@ function DialogContent({
           throughout hands mount/unmount to AnimatePresence instead of Radix, so the exit plays. */}
       <AnimatePresence>
         {open && (
-          <DialogPrimitive.Portal
-            forceMount
-            data-slot="dialog-portal"
-            key="dialog-portal"
-          >
+          <DialogPrimitive.Portal forceMount data-slot="dialog-portal" key="dialog-portal">
             <DialogPrimitive.Overlay asChild forceMount>
               <motion.div
                 initial={{ opacity: 0 }}
@@ -267,21 +230,14 @@ function DialogContent({
                   <span className="bg-border-strong h-1.5 w-10 rounded-full" />
                 </div>
 
-                {showCloseButton && (
-                  <DialogCloseButton
-                    label={closeLabel}
-                    className="top-3 right-3"
-                  />
-                )}
+                {showCloseButton && <DialogCloseButton label={closeLabel} className="top-3 right-3" />}
 
                 {/* The body mirrors the desktop panel's own `gap-4 p-6`, so a dialog that relied on
                     the panel for its spacing is not flush to the sheet edges on a phone. Full-bleed
                     modals (their content owns the padding) opt out by targeting this via their own
                     layout. */}
                 <div className="flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain p-6">
-                  <DialogToneContext.Provider value={tone}>
-                    {children}
-                  </DialogToneContext.Provider>
+                  <DialogToneContext.Provider value={tone}>{children}</DialogToneContext.Provider>
                 </div>
               </motion.div>
             </DialogPrimitive.Content>
@@ -294,11 +250,7 @@ function DialogContent({
 
 function DialogHeader({ className, ...props }: React.ComponentProps<"div">) {
   return (
-    <div
-      data-slot="dialog-header"
-      className={cn("flex flex-col gap-2 text-left sm:pr-10", className)}
-      {...props}
-    />
+    <div data-slot="dialog-header" className={cn("flex flex-col gap-2 text-left sm:pr-10", className)} {...props} />
   );
 }
 
@@ -318,43 +270,27 @@ function DialogFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       data-slot="dialog-footer"
-      className={cn(
-        "flex flex-col-reverse gap-2 sm:flex-row sm:justify-end",
-        className,
-      )}
+      className={cn("flex flex-col-reverse gap-2 sm:flex-row sm:justify-end", className)}
       {...props}
     />
   );
 }
 
-function DialogTitle({
-  className,
-  children,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Title>) {
+function DialogTitle({ className, children, ...props }: React.ComponentProps<typeof DialogPrimitive.Title>) {
   const destructive = React.useContext(DialogToneContext) === "destructive";
   return (
     <DialogPrimitive.Title
       data-slot="dialog-title"
-      className={cn(
-        "text-title-3",
-        destructive && "text-destructive-text flex items-center gap-2.5",
-        className,
-      )}
+      className={cn("text-title-3", destructive && "text-destructive-text flex items-center gap-2.5", className)}
       {...props}
     >
-      {destructive && (
-        <AlertTriangleIcon className="size-5 shrink-0" aria-hidden />
-      )}
+      {destructive && <AlertTriangleIcon className="size-5 shrink-0" aria-hidden />}
       {children}
     </DialogPrimitive.Title>
   );
 }
 
-function DialogDescription({
-  className,
-  ...props
-}: React.ComponentProps<typeof DialogPrimitive.Description>) {
+function DialogDescription({ className, ...props }: React.ComponentProps<typeof DialogPrimitive.Description>) {
   return (
     <DialogPrimitive.Description
       data-slot="dialog-description"

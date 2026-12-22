@@ -1,32 +1,16 @@
 import { TOP_COUNT } from "./functions.ts";
-import type {
-  AreaReport,
-  BaselineReport,
-  GraphEdge,
-  TypecheckName,
-  TypecheckResult,
-} from "./types.ts";
+import type { AreaReport, BaselineReport, GraphEdge, TypecheckName, TypecheckResult } from "./types.ts";
 
 type Row = (string | number)[];
 
 function renderTable(header: string[], rows: Row[]): string {
   const cells = [header, ...rows.map((row) => row.map(String))];
-  const widths = header.map((_, column) =>
-    Math.max(...cells.map((row) => (row[column] ?? "").length)),
-  );
+  const widths = header.map((_, column) => Math.max(...cells.map((row) => (row[column] ?? "").length)));
   const line = (row: string[]): string =>
     row
-      .map((cell, column) =>
-        column === 0
-          ? cell.padEnd(widths[column] ?? 0)
-          : cell.padStart(widths[column] ?? 0),
-      )
+      .map((cell, column) => (column === 0 ? cell.padEnd(widths[column] ?? 0) : cell.padStart(widths[column] ?? 0)))
       .join("  ");
-  return [
-    line(header),
-    widths.map((width) => "-".repeat(width)).join("  "),
-    ...cells.slice(1).map(line),
-  ].join("\n");
+  return [line(header), widths.map((width) => "-".repeat(width)).join("  "), ...cells.slice(1).map(line)].join("\n");
 }
 
 function section(title: string, body: string): string {
@@ -48,33 +32,18 @@ function areaTable(areas: AreaReport[]): string {
     area.commentLines,
     nullable(area.unformattedFiles),
   ]);
-  const header = [
-    "area",
-    "files",
-    "relative",
-    "crossing",
-    "fn>300",
-    "fn>150",
-    "comment lines",
-    "unformatted",
-  ];
+  const header = ["area", "files", "relative", "crossing", "fn>300", "fn>150", "comment lines", "unformatted"];
   return renderTable(header, rows);
 }
 
 function edgeLines(edges: GraphEdge[]): string {
-  return edges
-    .map((edge) => `  ${edge.from} -> ${edge.to}: ${edge.count}`)
-    .join("\n");
+  return edges.map((edge) => `  ${edge.from} -> ${edge.to}: ${edge.count}`).join("\n");
 }
 
 function engineGraphText(report: BaselineReport): string {
   const graph = report.engineGraph;
-  const mutual = graph.mutualPairs
-    .map((pair) => `  ${pair.a} <-> ${pair.b}: ${pair.aToB} / ${pair.bToA}`)
-    .join("\n");
-  const cycles = graph.cycles
-    .map((cycle) => `  ${cycle.join(", ")}`)
-    .join("\n");
+  const mutual = graph.mutualPairs.map((pair) => `  ${pair.a} <-> ${pair.b}: ${pair.aToB} / ${pair.bToA}`).join("\n");
+  const cycles = graph.cycles.map((cycle) => `  ${cycle.join(", ")}`).join("\n");
   const shared = edgeLines(graph.sharedIntoModules);
   return [
     `${graph.edges.length} module edges over ${graph.modules.length} modules`,
@@ -101,30 +70,19 @@ function functionsText(areas: AreaReport[]): string {
     .flatMap((area) => area.functions.top)
     .sort((a, b) => b.lines - a.lines)
     .slice(0, TOP_COUNT);
-  return top
-    .map(
-      (fn) =>
-        `  ${String(fn.lines).padStart(5)}  ${fn.file}:${fn.line}  ${fn.name}`,
-    )
-    .join("\n");
+  return top.map((fn) => `  ${String(fn.lines).padStart(5)}  ${fn.file}:${fn.line}  ${fn.name}`).join("\n");
 }
 
 const TYPECHECK_NAMES: TypecheckName[] = ["engine", "studio"];
 
-function typecheckText(
-  typecheck: Record<TypecheckName, TypecheckResult> | null,
-): string {
+function typecheckText(typecheck: Record<TypecheckName, TypecheckResult> | null): string {
   if (typecheck === null) return "skipped";
   const rows = TYPECHECK_NAMES.map((name) => {
-    const { errors, errorsWithNoUncheckedIndexedAccess: strict } =
-      typecheck[name];
+    const { errors, errorsWithNoUncheckedIndexedAccess: strict } = typecheck[name];
     const delta = errors === null || strict === null ? "n/a" : strict - errors;
     return [name, nullable(errors), nullable(strict), delta];
   });
-  return renderTable(
-    ["project", "errors", "with noUncheckedIndexedAccess", "delta"],
-    rows,
-  );
+  return renderTable(["project", "errors", "with noUncheckedIndexedAccess", "delta"], rows);
 }
 
 export function renderReport(report: BaselineReport): string {

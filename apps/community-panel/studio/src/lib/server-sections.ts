@@ -205,8 +205,7 @@ export const SERVER_SECTION_GROUPS: SectionGroup[] = [
 /** True when a section should be rendered — `ready`, or `flagged` with its flag on. */
 export function isSectionVisible(section: ServerSection): boolean {
   if (section.status === "ready") return true;
-  if (section.status === "flagged" && section.flag)
-    return featureFlags[section.flag];
+  if (section.status === "flagged" && section.flag) return featureFlags[section.flag];
   return false;
 }
 
@@ -216,22 +215,18 @@ export function isSectionVisible(section: ServerSection): boolean {
  * A group whose every section is still `planned` must not render its heading — an
  * "Operations" label over nothing reads as a failed fetch rather than as work not yet done.
  */
-export function visibleSectionGroups(options?: {
-  mobile?: boolean;
-  operations?: ServerSection[];
-}): SectionGroup[] {
+export function visibleSectionGroups(options?: { mobile?: boolean; operations?: ServerSection[] }): SectionGroup[] {
   return SERVER_SECTION_GROUPS.map((group) => ({
     ...group,
-    sections: group.sections.concat(group.title === "Operations" ? options?.operations ?? [] : [])
+    sections: group.sections
+      .concat(group.title === "Operations" ? (options?.operations ?? []) : [])
       .filter(isSectionVisible)
       .filter((section) => !options?.mobile || !section.hideOnMobile),
   })).filter((group) => group.sections.length > 0);
 }
 
 /** Every visible section, flattened — for "is this URL a known section" checks. */
-export function visibleSections(options?: {
-  mobile?: boolean;
-}): ServerSection[] {
+export function visibleSections(options?: { mobile?: boolean }): ServerSection[] {
   return visibleSectionGroups(options).flatMap((group) => group.sections);
 }
 

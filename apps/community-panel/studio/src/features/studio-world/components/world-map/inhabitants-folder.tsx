@@ -8,11 +8,7 @@ import { toast } from "sonner";
 import type { NpcPageSummary } from "@apeyron-engineering/shared-types";
 import { Button } from "@/components/ui/button";
 import { useServerNavigationGuard } from "@/components/navigation/server-save-guard";
-import {
-  useAuthoringServer,
-  populationPageLabel,
-  type PopulationRegion,
-} from "@/features/authoring-kernel/public";
+import { useAuthoringServer, populationPageLabel, type PopulationRegion } from "@/features/authoring-kernel/public";
 import { canonicalStudioFlowPagePath, npcSheetPath } from "@/lib/studio-route-contract";
 import { useCreatePopulationPage } from "./population-page-hooks";
 
@@ -47,7 +43,12 @@ export function InhabitantsFolder({
   const createPage = async () => {
     if (!region || !population.compositionId) return;
     try {
-      const pageId = await create({ compositionId: population.compositionId, label: populationPageLabel(region, moduleId), region: region.key, module: moduleId });
+      const pageId = await create({
+        compositionId: population.compositionId,
+        label: populationPageLabel(region, moduleId),
+        region: region.key,
+        module: moduleId,
+      });
       requestTransition(() => router.push(canonicalStudioFlowPagePath(serverId, pageId)));
     } catch (error) {
       toast.error(error instanceof Error ? error.message : t("createFailed"));

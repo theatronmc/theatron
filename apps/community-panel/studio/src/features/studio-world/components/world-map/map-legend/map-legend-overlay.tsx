@@ -28,19 +28,10 @@ const CATEGORY_META: Record<LegendCategoryId, { icon: LucideIcon; color: string 
   ruleZones: { icon: Shield, color: "var(--destructive)" },
 };
 
-export function MapLegendOverlay({
-  serverId,
-  nav,
-}: {
-  serverId: string;
-  nav: LegendNav;
-}) {
+export function MapLegendOverlay({ serverId, nav }: { serverId: string; nav: LegendNav }) {
   const t = useTranslations("MapLegend");
   return (
-    <div
-      className="pointer-events-none absolute top-2 right-2 flex flex-col items-end gap-1.5"
-      aria-label={t("title")}
-    >
+    <div className="pointer-events-none absolute top-2 right-2 flex flex-col items-end gap-1.5" aria-label={t("title")}>
       {nav.pills.map((pill) => (
         <Pill
           key={pill.id}
@@ -94,40 +85,28 @@ function Pill({
       className={cn(
         "pointer-events-auto flex w-52 cursor-pointer items-center gap-2 rounded-full py-1 pr-3 pl-1.5 lg:w-60 lg:gap-2.5 lg:py-1.5 lg:pr-4 lg:pl-2",
         "transition-colors duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]",
-        pill.active
-          ? "bg-foreground text-background"
-          : "glass text-muted-foreground hover:text-foreground",
+        pill.active ? "bg-foreground text-background" : "glass text-muted-foreground hover:text-foreground",
       )}
     >
       <PillAvatar serverId={serverId} item={pill.item} icon={meta.icon} color={iconColor} />
 
       <span className="min-w-0 flex-1 truncate text-[13px] font-medium lg:text-sm">{pill.item.label}</span>
-      {pill.item.population ? <span className="shrink-0 text-[11px] opacity-70">{t("population", { count: pill.item.population })}</span> : null}
+      {pill.item.population ? (
+        <span className="shrink-0 text-[11px] opacity-70">{t("population", { count: pill.item.population })}</span>
+      ) : null}
 
       <span className="flex shrink-0 items-center gap-1">
-        {pill.active && pill.hasPrev ? (
-          <Chevron dir={-1} onStep={onStep} play={() => play("hover")} />
-        ) : null}
+        {pill.active && pill.hasPrev ? <Chevron dir={-1} onStep={onStep} play={() => play("hover")} /> : null}
         <span className="font-mono text-[11px] tabular-nums">
           {pill.index + 1}/{pill.count}
         </span>
-        {pill.active && pill.hasNext ? (
-          <Chevron dir={1} onStep={onStep} play={() => play("hover")} />
-        ) : null}
+        {pill.active && pill.hasNext ? <Chevron dir={1} onStep={onStep} play={() => play("hover")} /> : null}
       </span>
     </div>
   );
 }
 
-function Chevron({
-  dir,
-  onStep,
-  play,
-}: {
-  dir: 1 | -1;
-  onStep: (dir: 1 | -1) => void;
-  play: () => void;
-}) {
+function Chevron({ dir, onStep, play }: { dir: 1 | -1; onStep: (dir: 1 | -1) => void; play: () => void }) {
   const t = useTranslations("MapLegend");
   const Icon = dir === -1 ? ChevronLeft : ChevronRight;
   return (
@@ -166,8 +145,7 @@ function PillAvatar({
   const npcSource = item.avatar && item.avatar.type !== "player" ? item.avatar : null;
   const head = useServerPlayerHead(serverId, playerAvatar?.key, playerAvatar?.name);
   const npcHead = useResolvedNpcHead(serverId, npcSource);
-  const dataUrl =
-    playerAvatar && head.data ? `data:${head.data.contentType};base64,${head.data.bytes}` : null;
+  const dataUrl = playerAvatar && head.data ? `data:${head.data.contentType};base64,${head.data.bytes}` : null;
 
   if (npcHead) {
     return (

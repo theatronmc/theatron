@@ -84,7 +84,5 @@ export function serverSectionRailStatus(
 ): RailStatus {
   if (segment === "publish") return publishRailStatus(state, copy);
   const section = SECTION_OF_SEGMENT[segment];
-  return section && state.sections.has(section)
-    ? { indicator: { tone: "primary", label: copy.savedChanges } }
-    : {};
+  return section && state.sections.has(section) ? { indicator: { tone: "primary", label: copy.savedChanges } } : {};
 }

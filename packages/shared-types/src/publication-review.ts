@@ -3,22 +3,14 @@ import type { ContentPropertyValue } from "./content-definition-v2";
 import { itemMechanicPresetName, itemMechanicPresetSummary, type ItemMechanicReview } from "./item-mechanic-review";
 import { ITEM_MECHANIC_PRESET_TYPES } from "./item-mechanic-presets";
 import type { CapturedFlowBook } from "./authoring";
-import {
-  canonicalJson,
-  type RuntimeResource,
-  type RuntimeSnapshotManifest,
-} from "./runtime-snapshot";
-import {
-  NPC_APPEARANCE_SCALE_PROPERTY,
-  resolveEffectiveNpcScale,
-} from "./npc-scale";
+import { canonicalJson, type RuntimeResource, type RuntimeSnapshotManifest } from "./runtime-snapshot";
+import { NPC_APPEARANCE_SCALE_PROPERTY, resolveEffectiveNpcScale } from "./npc-scale";
 import { REGION_POLICY_LABELS } from "./region-policy";
 import { flowBookReviewChanges } from "./flow-book-review";
 import type { PublicationScope } from "./publication-scope";
 
 export type PublicationChangeType = "added" | "modified" | "removed";
-export type PublicationGroupId =
-  "quests" | "npcs" | "items" | "world" | "server-rules" | "permissions";
+export type PublicationGroupId = "quests" | "npcs" | "items" | "world" | "server-rules" | "permissions";
 
 export interface PublicationChangeCounts {
   added: number;
@@ -97,7 +89,10 @@ export function buildPublicationFlowRuntimeSummary(
   let commandCount = 0;
   const commandModes = { server: 0, player: 0 };
   const visit = (value: unknown): void => {
-    if (Array.isArray(value)) { value.forEach(visit); return; }
+    if (Array.isArray(value)) {
+      value.forEach(visit);
+      return;
+    }
     if (!value || typeof value !== "object") {
       if (typeof value === "string") {
         const matches = value.matchAll(/\{variable:([^{}]+)\}/g);
@@ -112,7 +107,12 @@ export function buildPublicationFlowRuntimeSummary(
       if (record.nodeType.startsWith("action.")) actions.add(record.nodeType);
       if (record.nodeType === "action.command") {
         commandCount += 1;
-        const mode = record.config && typeof record.config === "object" && (record.config as Record<string, unknown>).executeAs === "player" ? "player" : "server";
+        const mode =
+          record.config &&
+          typeof record.config === "object" &&
+          (record.config as Record<string, unknown>).executeAs === "player"
+            ? "player"
+            : "server";
         commandModes[mode] += 1;
       }
     }
@@ -120,8 +120,10 @@ export function buildPublicationFlowRuntimeSummary(
   };
   for (const resource of manifest?.resources ?? []) {
     if (!resource.kind.startsWith("theatron:flow.")) continue;
-    const body = resource.kind === "theatron:flow.global" && resource.body.flow && typeof resource.body.flow === "object"
-      ? resource.body.flow : resource.body;
+    const body =
+      resource.kind === "theatron:flow.global" && resource.body.flow && typeof resource.body.flow === "object"
+        ? resource.body.flow
+        : resource.body;
     visit(body);
   }
   return {
@@ -163,28 +165,17 @@ export function buildPublicationReviewDiff(
   }
   const before = indexed(active?.resources ?? []);
   const after = indexed(candidate.resources);
-  const activePermissionNames = permissionPresentationNames(
-    active?.resources ?? [],
-  );
-  const candidatePermissionNames = permissionPresentationNames(
-    candidate.resources,
-  );
-  const changes: Array<
-    PublicationChange & { group: PublicationGroupId; resource: RuntimeResource }
-  > = [];
+  const activePermissionNames = permissionPresentationNames(active?.resources ?? []);
+  const candidatePermissionNames = permissionPresentationNames(candidate.resources);
+  const changes: Array<PublicationChange & { group: PublicationGroupId; resource: RuntimeResource }> = [];
 
   for (const key of [...new Set([...before.keys(), ...after.keys()])].sort()) {
     const previous = before.get(key);
     const next = after.get(key);
     const presentation = presentationFor(next ?? previous!);
     if (!presentation) continue;
-    if (previous && next && semanticBytes(previous) === semanticBytes(next))
-      continue;
-    const type: PublicationChangeType = previous
-      ? next
-        ? "modified"
-        : "removed"
-      : "added";
+    if (previous && next && semanticBytes(previous) === semanticBytes(next)) continue;
+    const type: PublicationChangeType = previous ? (next ? "modified" : "removed") : "added";
     const workflow = scopedProgramOwner(next ?? previous!, new Map([...before, ...after]));
     const globalPage = globalProgramPage(next ?? previous!, new Map([...before, ...after]));
     changes.push({
@@ -192,12 +183,7 @@ export function buildPublicationReviewDiff(
       resource: next ?? previous!,
       key,
       type,
-      category: contextualCategory(
-        next ?? previous!,
-        presentation.category,
-        before,
-        after,
-      ),
+      category: contextualCategory(next ?? previous!, presentation.category, before, after),
       label: resourceLabel(next ?? previous!),
       summary: summary(type, presentation.noun),
       children: presentation.childChanges?.(presentationBody(previous), presentationBody(next)),
@@ -209,10 +195,7 @@ export function buildPublicationReviewDiff(
               activePermissionNames,
               candidatePermissionNames,
             )
-          : presentation.fieldChanges(
-        presentationBody(previous),
-        presentationBody(next),
-      ),
+          : presentation.fieldChanges(presentationBody(previous), presentationBody(next)),
     });
   }
 
@@ -229,9 +212,7 @@ export function buildPublicationReviewDiff(
 }
 
 function nestProductChanges(
-  changes: Array<
-    PublicationChange & { group: PublicationGroupId; resource: RuntimeResource }
-  >,
+  changes: Array<PublicationChange & { group: PublicationGroupId; resource: RuntimeResource }>,
   before: Map<string, RuntimeResource>,
   after: Map<string, RuntimeResource>,
 ): PublicationChange[] {
@@ -277,41 +258,56 @@ function nestProductChanges(
   return [...roots.values()]
     .map((change) => ({
       ...change,
-      children: change.children?.sort((a, b) =>
-        a.label.localeCompare(b.label, "en"),
-      ),
+      children: change.children?.sort((a, b) => a.label.localeCompare(b.label, "en")),
     }))
     .sort((a, b) => a.label.localeCompare(b.label, "en"));
 }
 
 /** Cloud-only authoring evidence; never changes or serializes the executable manifest. */
 function withBookReview(manifest: RuntimeSnapshotManifest, book?: CapturedFlowBook | null): RuntimeSnapshotManifest {
-  const resources = manifest.resources.filter(resource => resource.kind !== "theatron:flow.book");
+  const resources = manifest.resources.filter((resource) => resource.kind !== "theatron:flow.book");
   if (book) {
-    const executable = manifest.resources.find(resource => resource.kind === "theatron:flow.book");
-    resources.push({ key: "direct:component/server:flow-book", kind: "theatron:flow.book", schemaVersion: 3,
-      body: { ...book, triggers: executable?.body.triggers ?? [] }, labels: { it: "Flow Book" }, requiredCapabilities: [] });
+    const executable = manifest.resources.find((resource) => resource.kind === "theatron:flow.book");
+    resources.push({
+      key: "direct:component/server:flow-book",
+      kind: "theatron:flow.book",
+      schemaVersion: 3,
+      body: { ...book, triggers: executable?.body.triggers ?? [] },
+      labels: { it: "Flow Book" },
+      requiredCapabilities: [],
+    });
   }
   return { ...manifest, resources };
 }
 
-function scopedProgramOwner(resource: RuntimeResource, resources: Map<string, RuntimeResource>): RuntimeResource | undefined {
+function scopedProgramOwner(
+  resource: RuntimeResource,
+  resources: Map<string, RuntimeResource>,
+): RuntimeResource | undefined {
   if (resource.kind !== "theatron:flow.graph" || !resource.key.startsWith("module:gameplay/")) return undefined;
-  return [...resources.values()].find(owner => owner.kind === "theatron:flow.scoped"
-    && Array.isArray(owner.body.triggers) && owner.body.triggers.some(value => {
-      if (!value || typeof value !== "object") return false;
-      const program = (value as Record<string, unknown>).program;
-      return program && typeof program === "object" && (program as Record<string, unknown>).key === resource.key;
-    }));
+  return [...resources.values()].find(
+    (owner) =>
+      owner.kind === "theatron:flow.scoped" &&
+      Array.isArray(owner.body.triggers) &&
+      owner.body.triggers.some((value) => {
+        if (!value || typeof value !== "object") return false;
+        const program = (value as Record<string, unknown>).program;
+        return program && typeof program === "object" && (program as Record<string, unknown>).key === resource.key;
+      }),
+  );
 }
 
-function globalProgramPage(resource: RuntimeResource, resources: Map<string, RuntimeResource>): { key: string; label: string; category: string } | null {
+function globalProgramPage(
+  resource: RuntimeResource,
+  resources: Map<string, RuntimeResource>,
+): { key: string; label: string; category: string } | null {
   if (resource.kind !== "theatron:flow.graph" || !resource.key.startsWith("module:global/")) return null;
   for (const owner of resources.values()) {
     if (owner.kind !== "theatron:flow.book" || !Array.isArray(owner.body.triggers)) continue;
     for (const value of owner.body.triggers) {
       if (!value || typeof value !== "object") continue;
-      const trigger = value as Record<string, unknown>, program = trigger.program;
+      const trigger = value as Record<string, unknown>,
+        program = trigger.program;
       if (program && typeof program === "object" && (program as Record<string, unknown>).key === resource.key)
         return { key: String(trigger.ownerKey), label: String(trigger.ownerLabel), category: "Flow Book" };
     }
@@ -328,10 +324,7 @@ function productParent(
   const workflow = scopedProgramOwner(resource, resources);
   if (workflow) return productParent(workflow, resources);
   if (resource.kind === "theatron:flow.scoped") {
-    const ownerKey =
-      typeof resource.body.ownerKey === "string"
-        ? resource.body.ownerKey
-        : null;
+    const ownerKey = typeof resource.body.ownerKey === "string" ? resource.body.ownerKey : null;
     const owner = ownerKey
       ? resource.body.scope === "npc"
         ? findNpcOwner(resources, ownerKey)
@@ -341,10 +334,7 @@ function productParent(
       ? {
           key: owner.key,
           label: resourceLabel(owner),
-          category:
-            resource.body.scope === "npc"
-              ? "Characters"
-              : scopeLabel(String(resource.body.scope ?? "world")),
+          category: resource.body.scope === "npc" ? "Characters" : scopeLabel(String(resource.body.scope ?? "world")),
         }
       : null;
   }
@@ -375,99 +365,58 @@ function contextualCategory(
   after: Map<string, RuntimeResource>,
 ): string {
   const resources = new Map([...before, ...after]);
-  if (
-    resource.kind === "theatron:flow.scoped" &&
-    resource.body.scope === "npc"
-  ) {
-    const ownerKey =
-      typeof resource.body.ownerKey === "string"
-        ? resource.body.ownerKey
-        : null;
+  if (resource.kind === "theatron:flow.scoped" && resource.body.scope === "npc") {
+    const ownerKey = typeof resource.body.ownerKey === "string" ? resource.body.ownerKey : null;
     const owner = ownerKey ? findNpcOwner(resources, ownerKey) : null;
     return owner ? `Interactions · ${resourceLabel(owner)}` : fallback;
   }
   if (resource.kind === "theatron:flow.scoped") {
-    const ownerKey =
-      typeof resource.body.ownerKey === "string"
-        ? resource.body.ownerKey
-        : null;
+    const ownerKey = typeof resource.body.ownerKey === "string" ? resource.body.ownerKey : null;
     const owner = ownerKey ? findSpatialOwner(resources, ownerKey) : null;
-    return owner
-      ? `${scopeLabel(String(resource.body.scope ?? "world"))} · ${resourceLabel(owner)}`
-      : fallback;
+    return owner ? `${scopeLabel(String(resource.body.scope ?? "world"))} · ${resourceLabel(owner)}` : fallback;
   }
   if (resource.kind === "conversation") {
     const owners = conversationOwners(resource, resources)
       .map(resourceLabel)
       .filter((label, index, labels) => labels.indexOf(label) === index);
     if (owners.length === 1) return `Conversations · ${owners[0]}`;
-    if (owners.length > 1)
-      return `Shared conversations · ${owners.join(", ")}`;
+    if (owners.length > 1) return `Shared conversations · ${owners.join(", ")}`;
   }
   return fallback;
 }
 
-function conversationOwners(
-  conversation: RuntimeResource,
-  resources: Map<string, RuntimeResource>,
-): RuntimeResource[] {
+function conversationOwners(conversation: RuntimeResource, resources: Map<string, RuntimeResource>): RuntimeResource[] {
   return [...resources.values()]
-    .filter(
-      (candidate) =>
-        candidate.kind === "theatron:flow.scoped" &&
-        candidate.body.scope === "npc",
-    )
-    .filter((candidate) =>
-      collectStringField(candidate.body, "conversationId").has(
-        conversation.key,
-      ),
-    )
+    .filter((candidate) => candidate.kind === "theatron:flow.scoped" && candidate.body.scope === "npc")
+    .filter((candidate) => collectStringField(candidate.body, "conversationId").has(conversation.key))
     .map((candidate) =>
-      typeof candidate.body.ownerKey === "string"
-        ? findNpcOwner(resources, candidate.body.ownerKey)
-        : null,
+      typeof candidate.body.ownerKey === "string" ? findNpcOwner(resources, candidate.body.ownerKey) : null,
     )
     .filter((candidate): candidate is RuntimeResource => candidate !== null)
-    .filter(
-      (candidate, index, candidates) =>
-        candidates.findIndex((other) => other.key === candidate.key) === index,
-    );
+    .filter((candidate, index, candidates) => candidates.findIndex((other) => other.key === candidate.key) === index);
 }
 
-function findSpatialOwner(
-  resources: Map<string, RuntimeResource>,
-  ownerKey: string,
-): RuntimeResource | null {
+function findSpatialOwner(resources: Map<string, RuntimeResource>, ownerKey: string): RuntimeResource | null {
   return (
     [...resources.values()].find(
-      (candidate) =>
-        candidate.key === ownerKey ||
-        candidate.key.endsWith(`placement/${ownerKey}`),
+      (candidate) => candidate.key === ownerKey || candidate.key.endsWith(`placement/${ownerKey}`),
     ) ?? null
   );
 }
 
-function findNpcOwner(
-  resources: Map<string, RuntimeResource>,
-  ownerKey: string,
-): RuntimeResource | null {
+function findNpcOwner(resources: Map<string, RuntimeResource>, ownerKey: string): RuntimeResource | null {
   const placement = [...resources.values()].find(
     (candidate) =>
       ["npc", "theatron:npc", "marketplace-npc"].includes(candidate.kind) &&
-      (candidate.key === ownerKey ||
-        candidate.key.endsWith(`placement/${ownerKey}`)),
+      (candidate.key === ownerKey || candidate.key.endsWith(`placement/${ownerKey}`)),
   );
-  const definitionKey =
-    typeof placement?.body.definitionKey === "string"
-      ? placement.body.definitionKey
-      : null;
+  const definitionKey = typeof placement?.body.definitionKey === "string" ? placement.body.definitionKey : null;
   return (
     (definitionKey
       ? [...resources.values()].find(
           (candidate) =>
-            ["npc", "theatron:npc", "marketplace-npc"].includes(
-              candidate.kind,
-            ) && candidate.key.endsWith(`component/${definitionKey}`),
+            ["npc", "theatron:npc", "marketplace-npc"].includes(candidate.kind) &&
+            candidate.key.endsWith(`component/${definitionKey}`),
         )
       : null) ??
     placement ??
@@ -475,11 +424,7 @@ function findNpcOwner(
   );
 }
 
-function collectStringField(
-  value: unknown,
-  field: string,
-  out = new Set<string>(),
-): Set<string> {
+function collectStringField(value: unknown, field: string, out = new Set<string>()): Set<string> {
   if (Array.isArray(value)) {
     value.forEach((child) => collectStringField(child, field, out));
     return out;
@@ -492,18 +437,12 @@ function collectStringField(
   return out;
 }
 
-function presentationBody(
-  resource: RuntimeResource | undefined,
-): Record<string, unknown> | null {
+function presentationBody(resource: RuntimeResource | undefined): Record<string, unknown> | null {
   if (!resource) return null;
   if (resource.kind === "theatron:content.item") {
     return { ...resource.body, appearanceAssets: [...(resource.assetHashes ?? [])].sort() };
   }
-  if (
-    resource.kind === "theatron:flow.global" &&
-    resource.body.flow &&
-    typeof resource.body.flow === "object"
-  ) {
+  if (resource.kind === "theatron:flow.global" && resource.body.flow && typeof resource.body.flow === "object") {
     return resource.body.flow as Record<string, unknown>;
   }
   return resource.body;
@@ -511,9 +450,7 @@ function presentationBody(
 
 function indexed(resources: RuntimeResource[]): Map<string, RuntimeResource> {
   return new Map(
-    resources
-      .filter((resource) => presentationFor(resource) !== null)
-      .map((resource) => [resource.key, resource]),
+    resources.filter((resource) => presentationFor(resource) !== null).map((resource) => [resource.key, resource]),
   );
 }
 
@@ -523,8 +460,12 @@ function semanticBytes(resource: RuntimeResource): string {
     // Review compares this item's own behavior and assets rather than that shared marker.
     const body = { ...resource.body };
     delete body.presentationInputHash;
-    return canonicalJson({ kind: resource.kind, schemaVersion: resource.schemaVersion,
-      body, assetHashes: [...(resource.assetHashes ?? [])].sort() });
+    return canonicalJson({
+      kind: resource.kind,
+      schemaVersion: resource.schemaVersion,
+      body,
+      assetHashes: [...(resource.assetHashes ?? [])].sort(),
+    });
   }
   if (resource.kind === "theatron:gesture.bundle") {
     // Same shared pack marker: the clip set is modified by its sources or compiler only.
@@ -562,28 +503,18 @@ export class PublicationPresentationRegistry {
 
   register(contribution: PublicationPresentationContribution): this {
     if (this.contributions.some((entry) => entry.id === contribution.id))
-      throw new Error(
-        `Publication presentation already registered: ${contribution.id}`,
-      );
+      throw new Error(`Publication presentation already registered: ${contribution.id}`);
     this.contributions.push(contribution);
     return this;
   }
 
   resolve(resource: RuntimeResource): ResolvedPublicationPresentation | null {
-    return (
-      this.contributions
-        .find((entry) => entry.matches(resource))
-        ?.resolve(resource) ?? null
-    );
+    return this.contributions.find((entry) => entry.matches(resource))?.resolve(resource) ?? null;
   }
 }
 
 const fields =
-  (labels: Record<string, string>) =>
-  (
-    before: Record<string, unknown> | null,
-    after: Record<string, unknown> | null,
-  ) =>
+  (labels: Record<string, string>) => (before: Record<string, unknown> | null, after: Record<string, unknown> | null) =>
     fieldChanges(before, after, labels);
 
 const publicationPresentations = new PublicationPresentationRegistry()
@@ -596,7 +527,9 @@ const publicationPresentations = new PublicationPresentationRegistry()
     id: "flow-book",
     matches: (resource) => resource.kind === "theatron:flow.book",
     resolve: () => ({
-      group: "quests", category: "Flow Book", noun: "Flow Book",
+      group: "quests",
+      category: "Flow Book",
+      noun: "Flow Book",
       fieldChanges: () => [],
       childChanges: flowBookReviewChanges,
     }),
@@ -649,15 +582,27 @@ const publicationPresentations = new PublicationPresentationRegistry()
   })
   .register({
     id: "standard-flow-graph",
-    matches: resource => resource.kind === "theatron:flow.graph",
-    resolve: () => ({ group: "server-rules", category: "Game rules", noun: "Flow Graph",
-      fieldChanges: extensionRevisionChanges({ compiled: "Rules and connections", lockSha256: "Required extensions" }) }),
+    matches: (resource) => resource.kind === "theatron:flow.graph",
+    resolve: () => ({
+      group: "server-rules",
+      category: "Game rules",
+      noun: "Flow Graph",
+      fieldChanges: extensionRevisionChanges({ compiled: "Rules and connections", lockSha256: "Required extensions" }),
+    }),
   })
   .register({
     id: "extension-runtime-lock",
-    matches: resource => resource.kind === "theatron:extensions.lock",
-    resolve: () => ({ group: "server-rules", category: "Extensions", noun: "rule extensions",
-      fieldChanges: extensionRevisionChanges({ dependencyLock: "Required extensions", resources: "Resources used", runtimeAbi: "Compatibility" }) }),
+    matches: (resource) => resource.kind === "theatron:extensions.lock",
+    resolve: () => ({
+      group: "server-rules",
+      category: "Extensions",
+      noun: "rule extensions",
+      fieldChanges: extensionRevisionChanges({
+        dependencyLock: "Required extensions",
+        resources: "Resources used",
+        runtimeAbi: "Compatibility",
+      }),
+    }),
   })
   .register({
     id: "server-permissions",
@@ -692,10 +637,7 @@ const publicationPresentations = new PublicationPresentationRegistry()
   })
   .register({
     id: "npc",
-    matches: (resource) =>
-      ["npc", "theatron:npc", "marketplace-npc", "npc-relation"].includes(
-        resource.kind,
-      ),
+    matches: (resource) => ["npc", "theatron:npc", "marketplace-npc", "npc-relation"].includes(resource.kind),
     resolve: () => ({
       group: "npcs",
       category: "Characters",
@@ -717,8 +659,7 @@ const publicationPresentations = new PublicationPresentationRegistry()
     id: "scoped-flow",
     matches: (resource) => resource.kind === "theatron:flow.scoped",
     resolve: (resource) => {
-      const scope =
-        typeof resource.body.scope === "string" ? resource.body.scope : "world";
+      const scope = typeof resource.body.scope === "string" ? resource.body.scope : "world";
       return {
         group: scope === "npc" ? "npcs" : "world",
         category: scope === "npc" ? "Interactions" : scopeLabel(scope),
@@ -755,12 +696,10 @@ const publicationPresentations = new PublicationPresentationRegistry()
   })
   .register({
     id: "world-point",
-    matches: (resource) =>
-      resource.kind === "world-point" || resource.key.includes("placement/"),
+    matches: (resource) => resource.kind === "world-point" || resource.key.includes("placement/"),
     resolve: (resource) => {
       const kind = resource.body.kind;
-      const category =
-        kind === "spawn" ? "Spawn" : kind === "poi" ? "Points" : "World";
+      const category = kind === "spawn" ? "Spawn" : kind === "poi" ? "Points" : "World";
       return {
         group: "world",
         category,
@@ -775,8 +714,7 @@ const publicationPresentations = new PublicationPresentationRegistry()
   })
   .register({
     id: "global-flow",
-    matches: (resource) =>
-      resource.kind === "theatron:flow.global",
+    matches: (resource) => resource.kind === "theatron:flow.global",
     resolve: () => ({
       group: "world",
       category: "Global Flow",
@@ -787,9 +725,7 @@ const publicationPresentations = new PublicationPresentationRegistry()
   .register({
     id: "server-settings",
     matches: (resource) =>
-      resource.kind === "server-settings" ||
-      resource.kind === "gamemode" ||
-      resource.key.includes("server:settings"),
+      resource.kind === "server-settings" || resource.kind === "gamemode" || resource.key.includes("server:settings"),
     resolve: () => ({
       group: "server-rules",
       category: "Server rules",
@@ -798,32 +734,45 @@ const publicationPresentations = new PublicationPresentationRegistry()
     }),
   });
 
-function presentationFor(
-  resource: RuntimeResource,
-): ResolvedPublicationPresentation | null {
-  if (resource.key.startsWith("scenario:") || resource.kind === "item")
-    return null;
+function presentationFor(resource: RuntimeResource): ResolvedPublicationPresentation | null {
+  if (resource.key.startsWith("scenario:") || resource.kind === "item") return null;
   return publicationPresentations.resolve(resource);
 }
 
-export function publicationResourceHasPresentation(
-  resource: RuntimeResource,
-): boolean {
+export function publicationResourceHasPresentation(resource: RuntimeResource): boolean {
   return presentationFor(resource) !== null;
 }
 
 /** Review identifies semantic changes without exposing artifact hashes or compiler internals. */
 function extensionRevisionChanges(labels: Record<string, string>) {
   return (before: Record<string, unknown> | null, after: Record<string, unknown> | null): PublicationFieldChange[] =>
-    Object.entries(labels).filter(([field]) => canonicalJson(fieldSemanticValue(before?.[field])) !== canonicalJson(fieldSemanticValue(after?.[field])))
-      .map(([field, label]) => ({ field, label, before: before ? "Previous version" : null, after: after ? "Updated version" : null }));
+    Object.entries(labels)
+      .filter(
+        ([field]) =>
+          canonicalJson(fieldSemanticValue(before?.[field])) !== canonicalJson(fieldSemanticValue(after?.[field])),
+      )
+      .map(([field, label]) => ({
+        field,
+        label,
+        before: before ? "Previous version" : null,
+        after: after ? "Updated version" : null,
+      }));
 }
 
 /** Labelled plain values that changed, with no "Content" fallback: for values listed beside digests. */
 function valueChanges(labels: Record<string, string>) {
   return (before: Record<string, unknown> | null, after: Record<string, unknown> | null): PublicationFieldChange[] =>
-    Object.entries(labels).filter(([field]) => canonicalJson(fieldSemanticValue(before?.[field])) !== canonicalJson(fieldSemanticValue(after?.[field])))
-      .map(([field, label]) => ({ field, label, before: displayValue(before?.[field]), after: displayValue(after?.[field]) }));
+    Object.entries(labels)
+      .filter(
+        ([field]) =>
+          canonicalJson(fieldSemanticValue(before?.[field])) !== canonicalJson(fieldSemanticValue(after?.[field])),
+      )
+      .map(([field, label]) => ({
+        field,
+        label,
+        before: displayValue(before?.[field]),
+        after: displayValue(after?.[field]),
+      }));
 }
 
 function fieldChanges(
@@ -836,7 +785,8 @@ function fieldChanges(
     // Presentation strings intentionally collapse arrays and objects to a short summary.
     // Compare their canonical semantic values first so same-shaped edits (for example a
     // different Story condition or Objective body) still appear as a field-level change.
-    if (canonicalJson(fieldSemanticValue(before?.[field])) === canonicalJson(fieldSemanticValue(after?.[field]))) continue;
+    if (canonicalJson(fieldSemanticValue(before?.[field])) === canonicalJson(fieldSemanticValue(after?.[field])))
+      continue;
     const previous = displayValue(before?.[field]);
     const next = displayValue(after?.[field]);
     out.push({ field, label, before: previous, after: next });
@@ -856,57 +806,100 @@ function fieldSemanticValue(value: unknown): unknown {
   return value === undefined || value === null || value === "" ? null : value;
 }
 
-function withItemMechanicReview(manifest: RuntimeSnapshotManifest, evidence?: ItemMechanicReview): RuntimeSnapshotManifest {
-  const guidedPrograms = new Set(Object.entries(evidence ?? {}).flatMap(([key, presets]) =>
-    presets.flatMap(preset => preset.type === "charged-thrust"
-      ? ["preset:charged-thrust:charge", "preset:charged-thrust:release"]
-      : [`preset:${preset.type}`]).map(id => `item:interaction/${key}/${id}`)));
-  return { ...manifest, resources: manifest.resources
-    .filter(resource => resource.kind !== "theatron:flow.graph" || !guidedPrograms.has(resource.key))
-    .map(resource => resource.kind === "theatron:content.item"
-      ? { ...resource, body: { ...resource.body, itemMechanicReview: evidence?.[resource.key] ?? [] } }
-      : resource) };
+function withItemMechanicReview(
+  manifest: RuntimeSnapshotManifest,
+  evidence?: ItemMechanicReview,
+): RuntimeSnapshotManifest {
+  const guidedPrograms = new Set(
+    Object.entries(evidence ?? {}).flatMap(([key, presets]) =>
+      presets
+        .flatMap((preset) =>
+          preset.type === "charged-thrust"
+            ? ["preset:charged-thrust:charge", "preset:charged-thrust:release"]
+            : [`preset:${preset.type}`],
+        )
+        .map((id) => `item:interaction/${key}/${id}`),
+    ),
+  );
+  return {
+    ...manifest,
+    resources: manifest.resources
+      .filter((resource) => resource.kind !== "theatron:flow.graph" || !guidedPrograms.has(resource.key))
+      .map((resource) =>
+        resource.kind === "theatron:content.item"
+          ? { ...resource, body: { ...resource.body, itemMechanicReview: evidence?.[resource.key] ?? [] } }
+          : resource,
+      ),
+  };
 }
 
-function itemFieldChanges(before: Record<string, unknown> | null, after: Record<string, unknown> | null): PublicationFieldChange[] {
-  const values = (body: Record<string, unknown> | null) => body ? {
-    name: recordValue(body.presentation).name,
-    material: recordValue(body.carrier).material,
-    lore: recordValue(body.presentation).lore,
-  } : null;
-  const changes = fieldChanges(values(before), values(after), { name: "Name", material: "Minecraft base", lore: "In-game description" })
-    .filter(change => change.field !== "content");
-  const presets = (body: Record<string, unknown> | null) => Array.isArray(body?.itemMechanicReview)
-    ? body.itemMechanicReview as NonNullable<ItemMechanicReview[string]> : [];
+function itemFieldChanges(
+  before: Record<string, unknown> | null,
+  after: Record<string, unknown> | null,
+): PublicationFieldChange[] {
+  const values = (body: Record<string, unknown> | null) =>
+    body
+      ? {
+          name: recordValue(body.presentation).name,
+          material: recordValue(body.carrier).material,
+          lore: recordValue(body.presentation).lore,
+        }
+      : null;
+  const changes = fieldChanges(values(before), values(after), {
+    name: "Name",
+    material: "Minecraft base",
+    lore: "In-game description",
+  }).filter((change) => change.field !== "content");
+  const presets = (body: Record<string, unknown> | null) =>
+    Array.isArray(body?.itemMechanicReview) ? (body.itemMechanicReview as NonNullable<ItemMechanicReview[string]>) : [];
   for (const type of ITEM_MECHANIC_PRESET_TYPES) {
-    const old = presets(before).find(preset => preset.type === type);
-    const next = presets(after).find(preset => preset.type === type);
+    const old = presets(before).find((preset) => preset.type === type);
+    const next = presets(after).find((preset) => preset.type === type);
     if (canonicalJson(old ?? null) === canonicalJson(next ?? null)) continue;
-    changes.push({ field: `mechanic.${type}`, label: itemMechanicPresetName(type),
-      before: old ? itemMechanicPresetSummary(old) : null, after: next ? itemMechanicPresetSummary(next) : null });
+    changes.push({
+      field: `mechanic.${type}`,
+      label: itemMechanicPresetName(type),
+      before: old ? itemMechanicPresetSummary(old) : null,
+      after: next ? itemMechanicPresetSummary(next) : null,
+    });
   }
-  const oldAttack = decodeItemBaseAttack(before?.dataComponents), nextAttack = decodeItemBaseAttack(after?.dataComponents);
-  if (canonicalJson(oldAttack ?? null) !== canonicalJson(nextAttack ?? null)) changes.push({
-    field: "baseAttack", label: "Attack",
-    before: oldAttack ? itemBaseAttackSummary(oldAttack) : "Base configuration",
-    after: nextAttack ? itemBaseAttackSummary(nextAttack) : "Base configuration",
-  });
+  const oldAttack = decodeItemBaseAttack(before?.dataComponents),
+    nextAttack = decodeItemBaseAttack(after?.dataComponents);
+  if (canonicalJson(oldAttack ?? null) !== canonicalJson(nextAttack ?? null))
+    changes.push({
+      field: "baseAttack",
+      label: "Attack",
+      before: oldAttack ? itemBaseAttackSummary(oldAttack) : "Base configuration",
+      after: nextAttack ? itemBaseAttackSummary(nextAttack) : "Base configuration",
+    });
   const oldRecipes = Array.isArray(before?.recipes) ? before.recipes : [];
   const nextRecipes = Array.isArray(after?.recipes) ? after.recipes : [];
   if (canonicalJson(oldRecipes) !== canonicalJson(nextRecipes)) {
     const beforeSummary = itemRecipeReviewSummary(oldRecipes);
     const afterSummary = itemRecipeReviewSummary(nextRecipes);
     changes.push({
-      field: "recipes", label: "Crafting",
+      field: "recipes",
+      label: "Crafting",
       before: beforeSummary,
-      after: oldRecipes.length > 0 && nextRecipes.length > 0 && beforeSummary === afterSummary
-        ? `${afterSummary} · configuration changed`
-        : afterSummary,
+      after:
+        oldRecipes.length > 0 && nextRecipes.length > 0 && beforeSummary === afterSummary
+          ? `${afterSummary} · configuration changed`
+          : afterSummary,
     });
   }
-  const withoutGuidedAttack = (body: Record<string, unknown> | null) => !body || !decodeItemBaseAttack(body.dataComponents) ? body
-    : { ...body, dataComponents: replaceItemBaseAttack(body.dataComponents as Record<string, ContentPropertyValue>, null) };
-  changes.push(...extensionRevisionChanges({ appearanceAssets: "Appearance", dataComponents: "Item properties" })(withoutGuidedAttack(before), withoutGuidedAttack(after)));
+  const withoutGuidedAttack = (body: Record<string, unknown> | null) =>
+    !body || !decodeItemBaseAttack(body.dataComponents)
+      ? body
+      : {
+          ...body,
+          dataComponents: replaceItemBaseAttack(body.dataComponents as Record<string, ContentPropertyValue>, null),
+        };
+  changes.push(
+    ...extensionRevisionChanges({ appearanceAssets: "Appearance", dataComponents: "Item properties" })(
+      withoutGuidedAttack(before),
+      withoutGuidedAttack(after),
+    ),
+  );
   return changes;
 }
 
@@ -914,18 +907,17 @@ function itemRecipeReviewSummary(recipes: unknown[]): string {
   if (!recipes.length) return "No recipe";
   const recipe = recordValue(recipes[0]);
   const amount = typeof recipe.resultAmount === "number" ? recipe.resultAmount : 1;
-  const kind = {
-    shaped: "Shaped recipe",
-    shapeless: "Shapeless recipe",
-    furnace: "Furnace smelting",
-    blasting: "Blast furnace smelting",
-    smoking: "Smoker cooking",
-    campfire: "Campfire cooking",
-    stonecutting: "Stonecutting",
-  }[typeof recipe.type === "string" ? recipe.type : ""] ?? "Recipe";
-  return recipes.length === 1
-    ? `${kind} · makes ${amount}`
-    : `${recipes.length} recipes`;
+  const kind =
+    {
+      shaped: "Shaped recipe",
+      shapeless: "Shapeless recipe",
+      furnace: "Furnace smelting",
+      blasting: "Blast furnace smelting",
+      smoking: "Smoker cooking",
+      campfire: "Campfire cooking",
+      stonecutting: "Stonecutting",
+    }[typeof recipe.type === "string" ? recipe.type : ""] ?? "Recipe";
+  return recipes.length === 1 ? `${kind} · makes ${amount}` : `${recipes.length} recipes`;
 }
 
 function npcFieldChanges(
@@ -942,9 +934,7 @@ function npcFieldChanges(
     yaw: "Orientation",
     pitch: "Orientation",
   };
-  const changes = fieldChanges(before, after, presentedLabels).filter(
-    (change) => change.field !== "content",
-  );
+  const changes = fieldChanges(before, after, presentedLabels).filter((change) => change.field !== "content");
   const scaleChange = npcScaleChange(before, after);
   if (scaleChange) {
     changes.unshift({
@@ -956,9 +946,7 @@ function npcFieldChanges(
   }
   if (npcUnpresentedBodyChanged(before, after, Object.keys(presentedLabels)))
     return [...changes.slice(0, 5), fieldChanges(before, after, {})[0]];
-  return changes.length > 0
-    ? changes.slice(0, 6)
-    : fieldChanges(before, after, {});
+  return changes.length > 0 ? changes.slice(0, 6) : fieldChanges(before, after, {});
 }
 
 function npcScaleChange(
@@ -974,9 +962,7 @@ function npcScaleChange(
       after: next.exists ? next.effective : null,
     };
   }
-  return previous.effective === next.effective
-    ? null
-    : { before: previous.effective, after: next.effective };
+  return previous.effective === next.effective ? null : { before: previous.effective, after: next.effective };
 }
 
 function regionFieldChanges(
@@ -989,14 +975,7 @@ function regionFieldChanges(
     shape: "Area",
     parentResourceKey: "Parent region",
   }).filter((change) => change.field !== "content" && change.field !== "flags");
-  changes.push(
-    ...regionPolicyChanges(
-      before,
-      after,
-      beforePermissionNames,
-      afterPermissionNames,
-    ),
-  );
+  changes.push(...regionPolicyChanges(before, after, beforePermissionNames, afterPermissionNames));
   changes.push(...regionBehaviorChanges(before, after));
   const scaleChanges = regionPopulationScaleChanges(before, after);
   const scaleChange = scaleChanges[0];
@@ -1010,9 +989,7 @@ function regionFieldChanges(
   }
   if (scaleChanges.length > 1 || regionUnpresentedBodyChanged(before, after))
     return [...changes.slice(0, 5), fieldChanges(before, after, {})[0]];
-  return changes.length > 0
-    ? changes.slice(0, 6)
-    : fieldChanges(before, after, {});
+  return changes.length > 0 ? changes.slice(0, 6) : fieldChanges(before, after, {});
 }
 
 function regionPolicyChanges(
@@ -1055,22 +1032,15 @@ function regionBehaviorChanges(
   for (const id of [...new Set([...previous.keys(), ...next.keys()])].sort()) {
     const left = previous.get(id);
     const right = next.get(id);
-    if (
-      canonicalJson(withoutNpcScale(left)) ===
-      canonicalJson(withoutNpcScale(right))
-    )
-      continue;
+    if (canonicalJson(withoutNpcScale(left)) === canonicalJson(withoutNpcScale(right))) continue;
     const module = right ?? left!;
-    const type =
-      typeof module.type === "string" ? module.type : "Behavior";
+    const type = typeof module.type === "string" ? module.type : "Behavior";
     const label =
       typeof module.label === "string" && module.label.trim()
-      ? module.label
+        ? module.label
         : type
             .split("-")
-            .map((part) =>
-              part ? `${part[0]!.toUpperCase()}${part.slice(1)}` : part,
-            )
+            .map((part) => (part ? `${part[0]!.toUpperCase()}${part.slice(1)}` : part))
             .join(" ");
     changes.push({
       field: `modules.${id}`,
@@ -1086,8 +1056,7 @@ function regionPolicyValue(
   value: unknown,
   permissionNames: PermissionPresentationNames = EMPTY_PERMISSION_PRESENTATION_NAMES,
 ): string | null {
-  if (value === undefined || value === null || value === "inherit")
-    return "Inherit";
+  if (value === undefined || value === null || value === "inherit") return "Inherit";
   if (value === "allow" || value === "on") return "Allow";
   if (value === "deny" || value === "off") return "Block";
   const enums: Record<string, string> = {
@@ -1109,27 +1078,17 @@ function regionPolicyValue(
       .filter((id): id is string => typeof id === "string")
       .map((id) => permissionNames.roles.get(id) ?? "Role not available");
     const minimumRank = recordValue(object.minimumRank);
-    if (
-      typeof minimumRank.trackId === "string" &&
-      typeof minimumRank.minimumRoleId === "string"
-    ) {
-      const role =
-        permissionNames.roles.get(minimumRank.minimumRoleId) ??
-        "Role not available";
-      const track =
-        permissionNames.tracks.get(minimumRank.trackId) ??
-        "Track not available";
+    if (typeof minimumRank.trackId === "string" && typeof minimumRank.minimumRoleId === "string") {
+      const role = permissionNames.roles.get(minimumRank.minimumRoleId) ?? "Role not available";
+      const track = permissionNames.tracks.get(minimumRank.trackId) ?? "Track not available";
       roles.push(`from ${role} in ${track}`);
     }
     return roles.join(" · ") || "No role";
   }
   if (object.mode === "silent") return "Silent";
-  if (object.mode === "custom" && typeof object.text === "string")
-    return object.text || "Empty text";
+  if (object.mode === "custom" && typeof object.text === "string") return object.text || "Empty text";
   if (object.mode === "custom" && Array.isArray(object.entities))
-    return object.entities.length
-      ? object.entities.join(", ")
-      : "No creatures";
+    return object.entities.length ? object.entities.join(", ") : "No creatures";
   if (object.mode === "disabled") return "Disabled";
   if (["heal", "damage", "feed", "drain"].includes(String(object.mode))) {
     const modes: Record<string, string> = {
@@ -1153,9 +1112,7 @@ const EMPTY_PERMISSION_PRESENTATION_NAMES: PermissionPresentationNames = {
   tracks: new Map(),
 };
 
-function permissionPresentationNames(
-  resources: RuntimeResource[],
-): PermissionPresentationNames {
+function permissionPresentationNames(resources: RuntimeResource[]): PermissionPresentationNames {
   const names: PermissionPresentationNames = {
     roles: new Map(),
     tracks: new Map(),
@@ -1170,10 +1127,7 @@ function permissionPresentationNames(
       if (!Array.isArray(entries)) continue;
       for (const entry of entries) {
         const item = recordValue(entry);
-        if (
-          typeof item.id === "string" &&
-          typeof item.displayName === "string"
-        ) {
+        if (typeof item.id === "string" && typeof item.displayName === "string") {
           target.set(item.id, item.displayName);
         }
       }
@@ -1200,8 +1154,7 @@ function regionPopulationScaleChanges(
       });
       continue;
     }
-    if (left.effective !== right.effective)
-      changes.push({ before: left.effective, after: right.effective });
+    if (left.effective !== right.effective) changes.push({ before: left.effective, after: right.effective });
   }
   return changes;
 }
@@ -1236,10 +1189,7 @@ function regionUnpresentedBodyChanged(
   before: Record<string, unknown> | null,
   after: Record<string, unknown> | null,
 ): boolean {
-  return (
-    canonicalJson(regionUnpresentedBody(before)) !==
-    canonicalJson(regionUnpresentedBody(after))
-  );
+  return canonicalJson(regionUnpresentedBody(before)) !== canonicalJson(regionUnpresentedBody(after));
 }
 
 function regionUnpresentedBody(body: Record<string, unknown> | null): unknown {
@@ -1334,9 +1284,7 @@ function serverRuleFieldChanges(
   }).filter((change) => change.field !== "content");
   const previousRules = recordValue(before?.gameRules);
   const nextRules = recordValue(after?.gameRules);
-  const keys = [
-    ...new Set([...Object.keys(previousRules), ...Object.keys(nextRules)]),
-  ].sort();
+  const keys = [...new Set([...Object.keys(previousRules), ...Object.keys(nextRules)])].sort();
   for (const key of keys) {
     const previous = displayValue(previousRules[key]);
     const next = displayValue(nextRules[key]);
@@ -1352,16 +1300,13 @@ function serverRuleFieldChanges(
 }
 
 function recordValue(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 function displayValue(value: unknown): string | null {
   if (value === undefined || value === null || value === "") return null;
   if (Array.isArray(value)) return `${value.length}`;
-  if (typeof value === "object")
-    return `${Object.keys(value as Record<string, unknown>).length} fields`;
+  if (typeof value === "object") return `${Object.keys(value as Record<string, unknown>).length} fields`;
   if (typeof value === "boolean") return value ? "On" : "Off";
   return String(value).slice(0, 120);
 }
@@ -1370,16 +1315,12 @@ function resourceLabel(resource: RuntimeResource): string {
   if (resource.kind === "theatron:content.item") {
     const name = recordValue(resource.body.presentation).name;
     if (typeof name === "string" && name.trim()) {
-      return name.replace(/(?<!\\)<\/?(?:color:#[0-9a-f]{6}|color|rainbow|bold|italic|underlined|strikethrough)>/gi, "")
+      return name
+        .replace(/(?<!\\)<\/?(?:color:#[0-9a-f]{6}|color|rainbow|bold|italic|underlined|strikethrough)>/gi, "")
         .replace(/\\([\\<])/g, "$1");
     }
   }
-  return (
-    resource.labels?.it ??
-    resource.labels?.en ??
-    resource.key.split("/").at(-1) ??
-    resource.key
-  );
+  return resource.labels?.it ?? resource.labels?.en ?? resource.key.split("/").at(-1) ?? resource.key;
 }
 
 function summary(type: PublicationChangeType, noun: string): string {
@@ -1395,9 +1336,7 @@ function scopeLabel(scope: string): string {
   return "World";
 }
 
-function count(
-  changes: Array<{ type: PublicationChangeType }>,
-): PublicationChangeCounts {
+function count(changes: Array<{ type: PublicationChangeType }>): PublicationChangeCounts {
   return {
     added: changes.filter((change) => change.type === "added").length,
     modified: changes.filter((change) => change.type === "modified").length,

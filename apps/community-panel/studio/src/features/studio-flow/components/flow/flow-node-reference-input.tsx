@@ -46,8 +46,7 @@ export function FlowNodeReferenceInputControl({
   const inputLabel = fieldLabel(input.label);
   const kindOf = (nodeType: string) => kindLabel(nodeType, flowPageNodeSpec(nodeType)?.label ?? nodeType);
   const id = typeof value === "string" && value ? value : null;
-  const matches =
-    id === null ? [] : nodeIndex.filter((entry) => entry.nodeId === id);
+  const matches = id === null ? [] : nodeIndex.filter((entry) => entry.nodeId === id);
   const target = matches.length === 1 ? matches[0] : undefined;
   const error =
     value !== null && value !== undefined && id === null
@@ -58,36 +57,22 @@ export function FlowNodeReferenceInputControl({
           ? null
           : !target
             ? t("missingNode")
-            : !input.acceptsNodeTypes.includes(target.nodeType) ||
-                (!input.allowSelf && id === nodeId)
+            : !input.acceptsNodeTypes.includes(target.nodeType) || (!input.allowSelf && id === nodeId)
               ? t("incompatibleType")
               : null;
 
   return (
-    <section
-      className="space-y-3 border-t border-border/50 pt-4"
-      aria-label={inputLabel}
-    >
+    <section className="space-y-3 border-t border-border/50 pt-4" aria-label={inputLabel}>
       <p className="text-xs font-semibold">{inputLabel}</p>
-      {description ? (
-        <p className="text-muted-foreground text-xs">{description}</p>
-      ) : null}
+      {description ? <p className="text-muted-foreground text-xs">{description}</p> : null}
       {id === null && !error ? (
-        <p className="text-muted-foreground text-xs">
-          {input.required
-            ? t("missingRequired")
-            : t("noReference")}
-        </p>
+        <p className="text-muted-foreground text-xs">{input.required ? t("missingRequired") : t("noReference")}</p>
       ) : null}
       {id !== null || error ? (
         <div className="flex items-center gap-3 rounded-[28px] bg-primary/10 p-4 text-xs">
           <div className="min-w-0 flex-1 space-y-1">
             {id !== null ? (
-              <p className="truncate font-medium">
-                {target
-                  ? `${kindOf(target.nodeType)} · ${target.nodeLabel}`
-                  : id}
-              </p>
+              <p className="truncate font-medium">{target ? `${kindOf(target.nodeType)} · ${target.nodeLabel}` : id}</p>
             ) : null}
             {preview ? <p className="text-muted-foreground">{preview}</p> : null}
             {onOpen && target ? (
@@ -96,17 +81,11 @@ export function FlowNodeReferenceInputControl({
               </p>
             ) : null}
             {error ? (
-              <p
-                role="alert"
-                className="bg-destructive/10 text-destructive-text rounded-xs px-2 py-1"
-              >
+              <p role="alert" className="bg-destructive/10 text-destructive-text rounded-xs px-2 py-1">
                 {id ? t("blockedWithId", { error, id }) : t("blocked", { error })}
               </p>
             ) : issue && id ? (
-              <p
-                role="alert"
-                className="bg-destructive/10 text-destructive-text rounded-xs px-2 py-1"
-              >
+              <p role="alert" className="bg-destructive/10 text-destructive-text rounded-xs px-2 py-1">
                 {t("issueBlocked", { issue })}
               </p>
             ) : null}
@@ -141,8 +120,10 @@ export function FlowNodeReferenceInputControl({
         title={t("choose", { label: inputLabel })}
         searchPlaceholder={t("searchPlaceholder")}
         items={nodeIndex
-          .filter((entry) => input.acceptsNodeTypes.includes(entry.nodeType)
-            && (!candidates || candidates.includes(entry.nodeId)))
+          .filter(
+            (entry) =>
+              input.acceptsNodeTypes.includes(entry.nodeType) && (!candidates || candidates.includes(entry.nodeId)),
+          )
           .map((entry) => ({
             id: entry.nodeId,
             label: entry.nodeLabel,
@@ -153,9 +134,7 @@ export function FlowNodeReferenceInputControl({
             selected: id === entry.nodeId,
             disabled:
               (!input.allowSelf && entry.nodeId === nodeId) ||
-              nodeIndex.filter(
-                (candidate) => candidate.nodeId === entry.nodeId,
-              ).length !== 1,
+              nodeIndex.filter((candidate) => candidate.nodeId === entry.nodeId).length !== 1,
             disabledReason: t("disabledReason"),
           }))}
         onPick={(selectedId) => {

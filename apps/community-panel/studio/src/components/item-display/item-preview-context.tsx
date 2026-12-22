@@ -43,7 +43,5 @@ export function ItemPreviewProvider({ children }: { children: ReactNode }) {
     },
     [],
   );
-  return (
-    <PreviewContext.Provider value={draw}>{children}</PreviewContext.Provider>
-  );
+  return <PreviewContext.Provider value={draw}>{children}</PreviewContext.Provider>;
 }

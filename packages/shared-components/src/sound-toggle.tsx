@@ -42,11 +42,7 @@ export const DEFAULT_SOUND_TOGGLE_LABELS: SoundToggleLabels = {
  * repeats it in words. §6 rule 2 is a rule about the whole interface, and a control that
  * reported its own state only by a glyph would break it at the first place it is stated.
  */
-export function SoundToggle({
-  labels = DEFAULT_SOUND_TOGGLE_LABELS,
-}: {
-  labels?: SoundToggleLabels;
-}) {
+export function SoundToggle({ labels = DEFAULT_SOUND_TOGGLE_LABELS }: { labels?: SoundToggleLabels }) {
   const { enabled, setEnabled, supported, play } = useSound();
 
   if (!supported) return null;
@@ -67,16 +63,10 @@ export function SoundToggle({
       className={cn(
         "flex size-13 shrink-0 items-center justify-center rounded-xs",
         "transition-colors duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]",
-        enabled
-          ? "text-primary"
-          : "text-muted-foreground hover:text-foreground",
+        enabled ? "text-primary" : "text-muted-foreground hover:text-foreground",
       )}
     >
-      {enabled ? (
-        <Volume2 className="size-[26px]" aria-hidden />
-      ) : (
-        <VolumeX className="size-[26px]" aria-hidden />
-      )}
+      {enabled ? <Volume2 className="size-[26px]" aria-hidden /> : <VolumeX className="size-[26px]" aria-hidden />}
     </button>
   );
 }

@@ -21,9 +21,7 @@ export class ItemModelPreflightService {
       const path = "items." + asset.ownerKey + ".assets." + asset.bindingId;
       if (asset.kind !== "model") continue;
       const fail = (message: string) =>
-        new RuntimeCompilationError([
-          { code: "resource-pack.item-model", path, message },
-        ]);
+        new RuntimeCompilationError([{ code: "resource-pack.item-model", path, message }]);
       if (
         asset.mediaType !== "application/json" ||
         !Number.isSafeInteger(asset.sizeBytes) ||
@@ -41,24 +39,16 @@ export class ItemModelPreflightService {
       } catch {
         throw fail("The hash-bound item model could not be read.");
       }
-      if (
-        bytes.length !== asset.sizeBytes ||
-        createHash("sha256").update(bytes).digest("hex") !== asset.sha256
-      )
-        throw fail(
-          "Item model bytes do not match their captured hash and size.",
-        );
+      if (bytes.length !== asset.sizeBytes || createHash("sha256").update(bytes).digest("hex") !== asset.sha256)
+        throw fail("Item model bytes do not match their captured hash and size.");
       let model: unknown;
       try {
-        model = JSON.parse(
-          new TextDecoder("utf-8", { fatal: true }).decode(bytes),
-        );
+        model = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
       } catch {
         throw fail("Item model must contain valid UTF-8 JSON.");
       }
-      const presentation = input.contentResources.find(
-        (resource) => resource.key === asset.ownerKey,
-      )?.body.presentation.key;
+      const presentation = input.contentResources.find((resource) => resource.key === asset.ownerKey)?.body.presentation
+        .key;
       if (!presentation || !isSupportedItemModel(model, presentation))
         throw fail(
           "Model must use supported Minecraft geometry or a generated/handheld parent; every active texture reference must resolve to an owned PNG.",

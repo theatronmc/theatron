@@ -43,7 +43,9 @@ export interface UploadOptions {
 export type ByteRange = { offset: number; length: number } | { suffixLength: number };
 
 function rangeHeader(range: ByteRange): string {
-  return "suffixLength" in range ? `bytes=-${range.suffixLength}` : `bytes=${range.offset}-${range.offset + range.length - 1}`;
+  return "suffixLength" in range
+    ? `bytes=-${range.suffixLength}`
+    : `bytes=${range.offset}-${range.offset + range.length - 1}`;
 }
 
 export interface DownloadedObject {
@@ -139,9 +141,7 @@ export class S3Service {
       // pair suppresses the SDK's default credential-provider chain, so a deployment
       // relying on an IAM role signs with an empty access key and every call fails
       // with 403 InvalidAccessKeyId instead of transparently using the role.
-      ...(accessKeyId && secretAccessKey
-        ? { credentials: { accessKeyId, secretAccessKey } }
-        : {}),
+      ...(accessKeyId && secretAccessKey ? { credentials: { accessKeyId, secretAccessKey } } : {}),
       // Bun's native fetch, not the SDK's default node:https handler. Under Bun (1.3.11) a
       // node:https response body stops mid-object at a 16 KiB boundary and never resumes: 23 of
       // 640 GETs from the production worker on 2026-11-03, against 0 of 640 through fetch.
@@ -151,11 +151,7 @@ export class S3Service {
   }
 
   /** Upload raw bytes under `key`; returns the public URL. */
-  async upload(
-    body: UploadBody,
-    key: string,
-    options: UploadOptions = {},
-  ): Promise<string> {
+  async upload(body: UploadBody, key: string, options: UploadOptions = {}): Promise<string> {
     const acl = this.acl;
     try {
       await this.client.send(
@@ -188,15 +184,23 @@ export class S3Service {
   async presignPrivateGetUrl(key: string, expiresInSeconds: number): Promise<string> {
     if (!Number.isInteger(expiresInSeconds) || expiresInSeconds < 1 || expiresInSeconds > 60)
       throw new Error("Private artifact grants must expire within 60 seconds");
-    return getSignedUrl(this.client, new GetObjectCommand({ Bucket: this.privateBucket, Key: key }), { expiresIn: expiresInSeconds });
+    return getSignedUrl(this.client, new GetObjectCommand({ Bucket: this.privateBucket, Key: key }), {
+      expiresIn: expiresInSeconds,
+    });
   }
 
   async uploadPrivate(body: UploadBody, key: string): Promise<void> {
-    await this.client.send(new PutObjectCommand({
-      Bucket: this.privateBucket, Key: key, Body: body.buffer,
-      ContentType: body.contentType, ContentLength: body.buffer.length,
-      ContentDisposition: "attachment", CacheControl: "private, no-store",
-    }));
+    await this.client.send(
+      new PutObjectCommand({
+        Bucket: this.privateBucket,
+        Key: key,
+        Body: body.buffer,
+        ContentType: body.contentType,
+        ContentLength: body.buffer.length,
+        ContentDisposition: "attachment",
+        CacheControl: "private, no-store",
+      }),
+    );
   }
 
   /**
@@ -206,11 +210,17 @@ export class S3Service {
    */
   async uploadDependency(body: UploadBody, key: string): Promise<void> {
     try {
-      await this.client.send(new PutObjectCommand({
-        Bucket: this.bucket, Key: key, Body: body.buffer,
-        ContentType: body.contentType, ContentLength: body.buffer.length,
-        ContentDisposition: "attachment", CacheControl: "private, no-store",
-      }));
+      await this.client.send(
+        new PutObjectCommand({
+          Bucket: this.bucket,
+          Key: key,
+          Body: body.buffer,
+          ContentType: body.contentType,
+          ContentLength: body.buffer.length,
+          ContentDisposition: "attachment",
+          CacheControl: "private, no-store",
+        }),
+      );
     } catch (error) {
       this.fail("s3.upload_failed", key, error);
     }
@@ -223,13 +233,15 @@ export class S3Service {
   async copy(fromKey: string, toKey: string): Promise<void> {
     const acl = this.acl;
     try {
-      await this.client.send(new CopyObjectCommand({
-        Bucket: this.bucket,
-        Key: toKey,
-        CopySource: `${this.bucket}/${fromKey.split("/").map(encodeURIComponent).join("/")}`,
-        MetadataDirective: "COPY",
-        ...(acl ? { ACL: acl } : {}),
-      }));
+      await this.client.send(
+        new CopyObjectCommand({
+          Bucket: this.bucket,
+          Key: toKey,
+          CopySource: `${this.bucket}/${fromKey.split("/").map(encodeURIComponent).join("/")}`,
+          MetadataDirective: "COPY",
+          ...(acl ? { ACL: acl } : {}),
+        }),
+      );
     } catch (error) {
       this.fail("s3.copy_failed", toKey, error);
     }
@@ -240,11 +252,7 @@ export class S3Service {
    * `file.type` is attacker-controlled — see UploadOptions for why the stored object is
    * marked `attachment` unless you say otherwise.
    */
-  async uploadFile(
-    file: File,
-    key: string,
-    options: UploadOptions = {},
-  ): Promise<string> {
+  async uploadFile(file: File, key: string, options: UploadOptions = {}): Promise<string> {
     const buffer = Buffer.from(await file.arrayBuffer());
     return this.upload({ buffer, contentType: file.type }, key, options);
   }
@@ -316,10 +324,7 @@ export class S3Service {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const armStallTimer = () => {
       clearTimeout(timer);
-      timer = setTimeout(
-        () => abort.abort(new S3DownloadStalledError(stallTimeoutMs)),
-        stallTimeoutMs,
-      );
+      timer = setTimeout(() => abort.abort(new S3DownloadStalledError(stallTimeoutMs)), stallTimeoutMs);
     };
     let body: unknown;
     try {
@@ -422,16 +427,17 @@ export class S3Service {
         CacheControl: headers["Cache-Control"],
         IfNoneMatch: headers["If-None-Match"],
       }),
-      { expiresIn: options.ttlSeconds, signableHeaders: new Set(Object.keys(headers).map((name) => name.toLowerCase())) },
+      {
+        expiresIn: options.ttlSeconds,
+        signableHeaders: new Set(Object.keys(headers).map((name) => name.toLowerCase())),
+      },
     );
     return { url, headers };
   }
 
   async delete(key: string): Promise<void> {
     try {
-      await this.client.send(
-        new DeleteObjectCommand({ Bucket: this.bucket, Key: key }),
-      );
+      await this.client.send(new DeleteObjectCommand({ Bucket: this.bucket, Key: key }));
     } catch (error) {
       this.fail("s3.delete_failed", key, error);
     }
@@ -486,12 +492,9 @@ export class S3Service {
    */
   async head(key: string): Promise<HeadObjectCommandOutput | null> {
     try {
-      return await this.client.send(
-        new HeadObjectCommand({ Bucket: this.bucket, Key: key }),
-      );
+      return await this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: key }));
     } catch (error) {
-      const status = (error as { $metadata?: { httpStatusCode?: number } })
-        .$metadata?.httpStatusCode;
+      const status = (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode;
       if (status === 404 || (error as { name?: string }).name === "NotFound") {
         return null;
       }
@@ -511,11 +514,9 @@ export class S3Service {
    * so a stale `link.ready` never carries an expired URL. `getPublicUrl` stays for the public jar.
    */
   presignGetUrl(key: string, ttlSeconds: number): Promise<string> {
-    return getSignedUrl(
-      this.client,
-      new GetObjectCommand({ Bucket: this.bucket, Key: key }),
-      { expiresIn: ttlSeconds },
-    );
+    return getSignedUrl(this.client, new GetObjectCommand({ Bucket: this.bucket, Key: key }), {
+      expiresIn: ttlSeconds,
+    });
   }
 
   getPublicUrl(key: string): string {
@@ -532,9 +533,7 @@ export class S3Service {
   /** Log-safe description of a key batch: a count plus a few samples (keys may be PII). */
   private summarizeKeys(keys: string[]): string {
     const sample = keys.slice(0, 3).join(",");
-    return keys.length > 3
-      ? `${keys.length} keys (sample: ${sample}, …)`
-      : `${keys.length} keys (${sample})`;
+    return keys.length > 3 ? `${keys.length} keys (sample: ${sample}, …)` : `${keys.length} keys (${sample})`;
   }
 
   private fail(event: string, key: string, error: unknown): never {

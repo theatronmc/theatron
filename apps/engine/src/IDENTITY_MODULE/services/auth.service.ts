@@ -10,20 +10,9 @@ import {
 import { ConfigService } from "@nestjs/config";
 import { UserService } from "./user.service.ts";
 import { TokenService } from "./token.service.ts";
-import {
-  RefreshTokenService,
-  ttlToMs,
-  type GrantContext,
-} from "./refresh-token.service.ts";
-import {
-  burnPasswordCompare,
-  hashPassword,
-  verifyPassword,
-} from "../security/password.util.ts";
-import type {
-  AuthTokens,
-  JwtPayload,
-} from "../types/auth.types.ts";
+import { RefreshTokenService, ttlToMs, type GrantContext } from "./refresh-token.service.ts";
+import { burnPasswordCompare, hashPassword, verifyPassword } from "../security/password.util.ts";
+import type { AuthTokens, JwtPayload } from "../types/auth.types.ts";
 import type { LoginDto } from "../dtos/login.dto.ts";
 import { User } from "../database/entities/user.entity.ts";
 import { recipientLanguage, type InterfaceLanguage } from "@apeyron-engineering/shared-types";
@@ -88,8 +77,7 @@ export class AuthService {
     this.devLogLinks = config.get<boolean>("auth.devLogLinks") === true;
     // Unset means "on when a mailer is wired, off otherwise" — the sane default; an
     // explicit boolean in the YAML overrides it.
-    this.requireVerification =
-      config.get<boolean>("auth.requireEmailVerification") ?? !!this.mailer;
+    this.requireVerification = config.get<boolean>("auth.requireEmailVerification") ?? !!this.mailer;
   }
 
   async login(dto: LoginDto, ctx: GrantContext = {}): Promise<AuthTokens> {
@@ -203,7 +191,11 @@ export class AuthService {
       throw new BadRequestException("Invalid or expired reset token");
     }
 
-    const changed = await this.users.resetPasswordOnce(user.id, user.passwordChangedAt, await hashPassword(newPassword));
+    const changed = await this.users.resetPasswordOnce(
+      user.id,
+      user.passwordChangedAt,
+      await hashPassword(newPassword),
+    );
     if (!changed) throw new BadRequestException("Invalid or expired reset token");
     // A password reset is the user's response to a compromise. Every outstanding refresh
     // grant dies with it; access tokens still expire on their own (`auth.accessTtl`).
@@ -272,7 +264,10 @@ export class AuthService {
     await this.sendVerification(user, "resend");
   }
 
-  async sendVerification(user: User, reason: "registered" | "already-registered" | "resend" | "login-unverified"): Promise<void> {
+  async sendVerification(
+    user: User,
+    reason: "registered" | "already-registered" | "resend" | "login-unverified",
+  ): Promise<void> {
     if (user.verified) return;
     const token = await this.tokens.signEmailVerification(user.id);
     await this.deliverLink({
@@ -316,17 +311,11 @@ export class AuthService {
       this.logger.warn({
         event: `${args.event}.no_mailer`,
         userId: args.user.id,
-        message:
-          "No mailer is configured (add the Email module) — the link could not be delivered.",
+        message: "No mailer is configured (add the Email module) — the link could not be delivered.",
       });
     }
-    if (
-      process.env.NODE_ENV !== "production" &&
-      this.devLogLinks
-    ) {
-      this.logger.warn(
-        `[auth.devLogLinks] ${args.event} for ${args.user.id}: ${args.url}`,
-      );
+    if (process.env.NODE_ENV !== "production" && this.devLogLinks) {
+      this.logger.warn(`[auth.devLogLinks] ${args.event} for ${args.user.id}: ${args.url}`);
     }
   }
 

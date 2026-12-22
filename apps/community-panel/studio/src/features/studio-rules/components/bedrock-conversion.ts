@@ -1,7 +1,4 @@
-import {
-  BEDROCK_CONVERSION_SKIP_REASONS,
-  type ResourcePackBedrockOutcome,
-} from "@apeyron-engineering/shared-types";
+import { BEDROCK_CONVERSION_SKIP_REASONS, type ResourcePackBedrockOutcome } from "@apeyron-engineering/shared-types";
 import type { BedrockSupportT } from "./bedrock-support";
 
 export interface BedrockConversionView {
@@ -12,7 +9,10 @@ export interface BedrockConversionView {
 }
 
 /** Failed Bedrock packs deliver nothing even when conversion produced files. */
-export function describeBedrockConversion(outcome: ResourcePackBedrockOutcome, t: BedrockSupportT): BedrockConversionView | null {
+export function describeBedrockConversion(
+  outcome: ResourcePackBedrockOutcome,
+  t: BedrockSupportT,
+): BedrockConversionView | null {
   const failure = outcome.failure ?? outcome.conversion?.failure;
   if (failure) return { summary: t("conversion.failed", { failure }), extras: null, skipped: [], more: 0 };
   const conversion = outcome.conversion;
@@ -23,9 +23,9 @@ export function describeBedrockConversion(outcome: ResourcePackBedrockOutcome, t
     glyphs ? t("conversion.glyphs", { count: glyphs }) : null,
     flipbooks ? t("conversion.flipbooks", { count: flipbooks }) : null,
   ].filter((part): part is string => part !== null);
-  const kinds = BEDROCK_CONVERSION_SKIP_REASONS
-    .filter((reason) => conversion.skipped.some((file) => file.reason === reason))
-    .map((reason) => t(`conversion.kind.${reason}`));
+  const kinds = BEDROCK_CONVERSION_SKIP_REASONS.filter((reason) =>
+    conversion.skipped.some((file) => file.reason === reason),
+  ).map((reason) => t(`conversion.kind.${reason}`));
   return {
     summary: kinds.length
       ? t("conversion.summaryKinds", { textures, skipped: conversion.skippedCount, kinds: kinds.join(", ") })

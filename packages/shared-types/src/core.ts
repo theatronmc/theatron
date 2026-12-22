@@ -247,9 +247,7 @@ export interface CreateCoinInput {
   isPrimary?: boolean;
 }
 
-export type UpdateCoinInput = Partial<
-  Omit<CreateCoinInput, "serverId" | "isPrimary">
->;
+export type UpdateCoinInput = Partial<Omit<CreateCoinInput, "serverId" | "isPrimary">>;
 
 export interface CreateScenarioInput {
   serverId: string;
@@ -280,9 +278,7 @@ export interface CreateNPCRelationInput {
   isBidirectional?: boolean;
 }
 
-export type UpdateNPCRelationInput = Partial<
-  Omit<CreateNPCRelationInput, "sourceNpcId" | "targetNpcId">
->;
+export type UpdateNPCRelationInput = Partial<Omit<CreateNPCRelationInput, "sourceNpcId" | "targetNpcId">>;
 
 export interface CreateMarketplaceNPCInput {
   name: string;
@@ -298,9 +294,7 @@ export interface CreateMarketplaceItemInput {
   price: number;
 }
 
-export type UpdateMarketplaceItemInput = Partial<
-  Omit<CreateMarketplaceItemInput, "itemId">
->;
+export type UpdateMarketplaceItemInput = Partial<Omit<CreateMarketplaceItemInput, "itemId">>;
 
 /** Whole-set replacement, so the plugin never observes a half-applied grant list. */
 export interface SetServerToolsInput {

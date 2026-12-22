@@ -1,10 +1,7 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { OnEvent } from "@nestjs/event-emitter";
 import { BedrockRolloutService } from "../../CORE_MODULE/services/bedrock-rollout.service.ts";
-import {
-  GATEWAY_BEDROCK_STATUS_REPORTED,
-  type GatewayBedrockStatusReportedEvent,
-} from "../events/gateway.events.ts";
+import { GATEWAY_BEDROCK_STATUS_REPORTED, type GatewayBedrockStatusReportedEvent } from "../events/gateway.events.ts";
 
 /**
  * Turns the `bedrock` module's reported status into Set evidence (ADR-0147 §5): CORE records the

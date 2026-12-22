@@ -61,17 +61,22 @@ import {
   type ConversationTextPaint,
   type ConversationTextSegment,
 } from "@apeyron-engineering/shared-types";
-import { Bold, Check, Italic, List, ListOrdered, Palette, Rainbow, RemoveFormatting, Strikethrough, Underline } from "lucide-react";
+import {
+  Bold,
+  Check,
+  Italic,
+  List,
+  ListOrdered,
+  Palette,
+  Rainbow,
+  RemoveFormatting,
+  Strikethrough,
+  Underline,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/utils";
-import {
-  lexicalPaintStyle,
-  paintFromLexicalStyle,
-} from "./conversation-text-presentation";
-import {
-  conversationTextToolbarState,
-  type ConversationTextToolbarState,
-} from "./conversation-text-toolbar-state";
+import { lexicalPaintStyle, paintFromLexicalStyle } from "./conversation-text-presentation";
+import { conversationTextToolbarState, type ConversationTextToolbarState } from "./conversation-text-toolbar-state";
 import { PlaceholderChips } from "@/features/studio-flow/components/flow/placeholder-chips";
 import {
   $insertConversationPlaceholder,
@@ -83,8 +88,22 @@ import {
 const EDITOR_NAMESPACE = "TheatronConversationText";
 const LEXICAL_MIME = "application/x-lexical-editor";
 const SEMANTIC_COLORS = [
-  "#FFFFFF", "#AAAAAA", "#555555", "#000000", "#FF5555", "#AA0000", "#FFAA00", "#FFFF55",
-  "#55FF55", "#00AA00", "#55FFFF", "#00AAAA", "#5555FF", "#0000AA", "#FF55FF", "#AA00AA",
+  "#FFFFFF",
+  "#AAAAAA",
+  "#555555",
+  "#000000",
+  "#FF5555",
+  "#AA0000",
+  "#FFAA00",
+  "#FFFF55",
+  "#55FF55",
+  "#00AA00",
+  "#55FFFF",
+  "#00AAAA",
+  "#5555FF",
+  "#0000AA",
+  "#FF55FF",
+  "#AA00AA",
 ] as const;
 const EMPTY_TOOLBAR_STATE: ConversationTextToolbarState = {
   bold: false,
@@ -103,42 +122,60 @@ export function ConversationTextEditor({
 }) {
   const t = useTranslations("ConversationTextEditor");
   const initialValue = useRef(value).current;
-  const initialConfig = useMemo(() => ({
-    namespace: EDITOR_NAMESPACE,
-    onError(error: Error) { throw error; },
-    editorState: () => seedEditor(initialValue),
-    nodes: [ListNode, ListItemNode],
-    theme: {
-      list: {
-        ol: "list-decimal space-y-1 pl-6",
-        ul: "list-disc space-y-1 pl-6",
-        listitem: "pl-1",
+  const initialConfig = useMemo(
+    () => ({
+      namespace: EDITOR_NAMESPACE,
+      onError(error: Error) {
+        throw error;
       },
-      text: {
-        bold: "font-bold",
-        italic: "italic",
-        underline: "underline decoration-[1.5px] underline-offset-[3px]",
-        strikethrough: "line-through",
-        underlineStrikethrough: "underline decoration-[1.5px] underline-offset-[3px] line-through",
+      editorState: () => seedEditor(initialValue),
+      nodes: [ListNode, ListItemNode],
+      theme: {
+        list: {
+          ol: "list-decimal space-y-1 pl-6",
+          ul: "list-disc space-y-1 pl-6",
+          listitem: "pl-1",
+        },
+        text: {
+          bold: "font-bold",
+          italic: "italic",
+          underline: "underline decoration-[1.5px] underline-offset-[3px]",
+          strikethrough: "line-through",
+          underlineStrikethrough: "underline decoration-[1.5px] underline-offset-[3px] line-through",
+        },
       },
-    },
-  }), [initialValue]);
+    }),
+    [initialValue],
+  );
   const visibleCount = conversationGraphemeCount(conversationTextPlainText(value).replaceAll("\n", ""));
-  const segmentCount = value.segments.reduce((count, segment) => count + (segment.kind === "list"
-    ? 1 + segment.items.reduce((itemCount, item) => itemCount + item.segments.length, 0)
-    : 1), 0);
-  const listItemCount = value.segments.reduce((count, segment) => count
-    + (segment.kind === "list" ? segment.items.length : 0), 0);
+  const segmentCount = value.segments.reduce(
+    (count, segment) =>
+      count +
+      (segment.kind === "list"
+        ? 1 + segment.items.reduce((itemCount, item) => itemCount + item.segments.length, 0)
+        : 1),
+    0,
+  );
+  const listItemCount = value.segments.reduce(
+    (count, segment) => count + (segment.kind === "list" ? segment.items.length : 0),
+    0,
+  );
   const breakCount = value.segments.reduce((count, segment, index) => {
     if (segment.kind === "lineBreak") return count + 1;
     if (segment.kind !== "list") return count;
     const previous = value.segments[index - 1];
     const next = value.segments[index + 1];
-    const blockBoundaries = (previous && previous.kind !== "lineBreak" ? 1 : 0)
-      + (next && next.kind !== "lineBreak" ? 1 : 0);
-    return count + blockBoundaries + Math.max(0, segment.items.length - 1)
-      + segment.items.reduce((itemCount, item) => itemCount
-        + item.segments.filter((inline) => inline.kind === "lineBreak").length, 0);
+    const blockBoundaries =
+      (previous && previous.kind !== "lineBreak" ? 1 : 0) + (next && next.kind !== "lineBreak" ? 1 : 0);
+    return (
+      count +
+      blockBoundaries +
+      Math.max(0, segment.items.length - 1) +
+      segment.items.reduce(
+        (itemCount, item) => itemCount + item.segments.filter((inline) => inline.kind === "lineBreak").length,
+        0,
+      )
+    );
   }, 0);
 
   return (
@@ -147,13 +184,17 @@ export function ConversationTextEditor({
         <ConversationTextToolbar />
         <div className="relative min-h-0 flex-1 overflow-y-auto rounded-[28px] bg-background/40">
           <RichTextPlugin
-            contentEditable={(
+            contentEditable={
               <ContentEditable
                 aria-label={t("messageText")}
                 className="min-h-full whitespace-pre-wrap px-5 py-5 text-base leading-7 outline-none sm:px-6"
               />
-            )}
-            placeholder={<p className="pointer-events-none absolute top-5 left-5 text-muted-foreground sm:left-6">{t("placeholder")}</p>}
+            }
+            placeholder={
+              <p className="pointer-events-none absolute top-5 left-5 text-muted-foreground sm:left-6">
+                {t("placeholder")}
+              </p>
+            }
             ErrorBoundary={LexicalErrorBoundary}
           />
           <HistoryPlugin />
@@ -166,10 +207,20 @@ export function ConversationTextEditor({
         </div>
       </LexicalComposer>
       <div className="flex flex-wrap gap-2 px-1 text-xs text-muted-foreground">
-        <CounterPill invalid={visibleCount > CONVERSATION_MAX_MESSAGE_TEXT_LENGTH}>{t("characters", { count: String(visibleCount), max: String(CONVERSATION_MAX_MESSAGE_TEXT_LENGTH) })}</CounterPill>
-        <CounterPill invalid={segmentCount > CONVERSATION_MAX_TEXT_SEGMENTS}>{t("segments", { count: String(segmentCount), max: String(CONVERSATION_MAX_TEXT_SEGMENTS) })}</CounterPill>
-        <CounterPill invalid={breakCount > CONVERSATION_MAX_LINE_BREAKS}>{t("lineBreaks", { count: String(breakCount), max: String(CONVERSATION_MAX_LINE_BREAKS) })}</CounterPill>
-        {listItemCount > 0 ? <CounterPill invalid={listItemCount > CONVERSATION_MAX_LIST_ITEMS}>{t("listItems", { count: String(listItemCount), max: String(CONVERSATION_MAX_LIST_ITEMS) })}</CounterPill> : null}
+        <CounterPill invalid={visibleCount > CONVERSATION_MAX_MESSAGE_TEXT_LENGTH}>
+          {t("characters", { count: String(visibleCount), max: String(CONVERSATION_MAX_MESSAGE_TEXT_LENGTH) })}
+        </CounterPill>
+        <CounterPill invalid={segmentCount > CONVERSATION_MAX_TEXT_SEGMENTS}>
+          {t("segments", { count: String(segmentCount), max: String(CONVERSATION_MAX_TEXT_SEGMENTS) })}
+        </CounterPill>
+        <CounterPill invalid={breakCount > CONVERSATION_MAX_LINE_BREAKS}>
+          {t("lineBreaks", { count: String(breakCount), max: String(CONVERSATION_MAX_LINE_BREAKS) })}
+        </CounterPill>
+        {listItemCount > 0 ? (
+          <CounterPill invalid={listItemCount > CONVERSATION_MAX_LIST_ITEMS}>
+            {t("listItems", { count: String(listItemCount), max: String(CONVERSATION_MAX_LIST_ITEMS) })}
+          </CounterPill>
+        ) : null}
       </div>
     </div>
   );
@@ -184,35 +235,46 @@ function ConversationTextToolbar() {
   // Chips stay draggable, so pressing one may blur the editor; clicks reuse the last caret.
   const lastSelection = useRef<RangeSelection | null>(null);
 
-  useEffect(() => editor.registerUpdateListener(({ editorState }) => {
-    editorState.read(() => {
-      const selection = $getSelection();
-      if ($isRangeSelection(selection)) lastSelection.current = selection.clone();
-      if (!$isRangeSelection(selection)) {
-        setToolbarState(EMPTY_TOOLBAR_STATE);
-        setActiveList(undefined);
-        return;
-      }
-      const textNode = selection.getNodes().find($isTextNode);
-      let ancestor: LexicalNode | null = selection.anchor.getNode();
-      while (ancestor && !$isListNode(ancestor)) ancestor = ancestor.getParent();
-      setActiveList($isListNode(ancestor)
-        ? ancestor.getListType() === "number" ? "ordered" : "unordered"
-        : undefined);
-      setToolbarState(conversationTextToolbarState({
-        formats: (["bold", "italic", "underline", "strikethrough"] as TextFormatType[])
-          .filter((formatType) => selection.hasFormat(formatType)),
-        lexicalStyle: textNode?.getStyle() ?? "",
-      }));
-    });
-  }), [editor]);
+  useEffect(
+    () =>
+      editor.registerUpdateListener(({ editorState }) => {
+        editorState.read(() => {
+          const selection = $getSelection();
+          if ($isRangeSelection(selection)) lastSelection.current = selection.clone();
+          if (!$isRangeSelection(selection)) {
+            setToolbarState(EMPTY_TOOLBAR_STATE);
+            setActiveList(undefined);
+            return;
+          }
+          const textNode = selection.getNodes().find($isTextNode);
+          let ancestor: LexicalNode | null = selection.anchor.getNode();
+          while (ancestor && !$isListNode(ancestor)) ancestor = ancestor.getParent();
+          setActiveList(
+            $isListNode(ancestor) ? (ancestor.getListType() === "number" ? "ordered" : "unordered") : undefined,
+          );
+          setToolbarState(
+            conversationTextToolbarState({
+              formats: (["bold", "italic", "underline", "strikethrough"] as TextFormatType[]).filter((formatType) =>
+                selection.hasFormat(formatType),
+              ),
+              lexicalStyle: textNode?.getStyle() ?? "",
+            }),
+          );
+        });
+      }),
+    [editor],
+  );
 
   const format = (formatType: TextFormatType) => editor.dispatchCommand(FORMAT_TEXT_COMMAND, formatType);
-  const toggleList = (listType: "ordered" | "unordered") => editor.dispatchCommand(
-    activeList === listType ? REMOVE_LIST_COMMAND
-      : listType === "ordered" ? INSERT_ORDERED_LIST_COMMAND : INSERT_UNORDERED_LIST_COMMAND,
-    undefined,
-  );
+  const toggleList = (listType: "ordered" | "unordered") =>
+    editor.dispatchCommand(
+      activeList === listType
+        ? REMOVE_LIST_COMMAND
+        : listType === "ordered"
+          ? INSERT_ORDERED_LIST_COMMAND
+          : INSERT_UNORDERED_LIST_COMMAND,
+      undefined,
+    );
   const applyPaint = (paint?: ConversationTextPaint) => {
     editor.update(() => {
       const selection = $getSelection();
@@ -232,8 +294,12 @@ function ConversationTextToolbar() {
   const insertPlaceholder = (token: string) => {
     editor.update(() => {
       const saved = lastSelection.current;
-      if (!$isRangeSelection($getSelection()) && saved
-        && $getNodeByKey(saved.anchor.key) && $getNodeByKey(saved.focus.key)) {
+      if (
+        !$isRangeSelection($getSelection()) &&
+        saved &&
+        $getNodeByKey(saved.anchor.key) &&
+        $getNodeByKey(saved.focus.key)
+      ) {
         $setSelection(saved.clone());
       }
       $insertConversationPlaceholder(token);
@@ -246,19 +312,45 @@ function ConversationTextToolbar() {
         <span className="text-sm font-medium">{t("format")}</span>
         <div>
           <div className="flex items-center gap-1 rounded-full bg-background/45 p-1">
-            <FormatButton label={t("bold")} active={toolbarState.bold} onClick={() => format("bold")}><Bold /></FormatButton>
-            <FormatButton label={t("italic")} active={toolbarState.italic} onClick={() => format("italic")}><Italic /></FormatButton>
-            <FormatButton label={t("underline")} active={toolbarState.underline} onClick={() => format("underline")}><Underline /></FormatButton>
-            <FormatButton label={t("strikethrough")} active={toolbarState.strikethrough} onClick={() => format("strikethrough")}><Strikethrough /></FormatButton>
-            <FormatButton label={t("bulletedList")} active={activeList === "unordered"} onClick={() => toggleList("unordered")}><List /></FormatButton>
-            <FormatButton label={t("numberedList")} active={activeList === "ordered"} onClick={() => toggleList("ordered")}><ListOrdered /></FormatButton>
+            <FormatButton label={t("bold")} active={toolbarState.bold} onClick={() => format("bold")}>
+              <Bold />
+            </FormatButton>
+            <FormatButton label={t("italic")} active={toolbarState.italic} onClick={() => format("italic")}>
+              <Italic />
+            </FormatButton>
+            <FormatButton label={t("underline")} active={toolbarState.underline} onClick={() => format("underline")}>
+              <Underline />
+            </FormatButton>
+            <FormatButton
+              label={t("strikethrough")}
+              active={toolbarState.strikethrough}
+              onClick={() => format("strikethrough")}
+            >
+              <Strikethrough />
+            </FormatButton>
+            <FormatButton
+              label={t("bulletedList")}
+              active={activeList === "unordered"}
+              onClick={() => toggleList("unordered")}
+            >
+              <List />
+            </FormatButton>
+            <FormatButton
+              label={t("numberedList")}
+              active={activeList === "ordered"}
+              onClick={() => toggleList("ordered")}
+            >
+              <ListOrdered />
+            </FormatButton>
           </div>
         </div>
       </div>
 
       <div className="space-y-2.5">
         <div className="flex items-center justify-between gap-3">
-          <span className="flex items-center gap-2 text-sm font-medium"><Palette className="size-4 text-muted-foreground" aria-hidden /> {t("textColor")}</span>
+          <span className="flex items-center gap-2 text-sm font-medium">
+            <Palette className="size-4 text-muted-foreground" aria-hidden /> {t("textColor")}
+          </span>
           <Button
             type="button"
             size="sm"
@@ -291,7 +383,10 @@ function ConversationTextToolbar() {
               </button>
             );
           })}
-          <label className="group relative grid size-9 cursor-pointer place-items-center rounded-full bg-surface-raised text-xs font-semibold transition-colors hover:bg-overlay" title={t("customColor")}>
+          <label
+            className="group relative grid size-9 cursor-pointer place-items-center rounded-full bg-surface-raised text-xs font-semibold transition-colors hover:bg-overlay"
+            title={t("customColor")}
+          >
             RGB
             <input
               aria-label={t("customRgb")}
@@ -314,11 +409,7 @@ function ConversationTextToolbar() {
         </div>
       </div>
 
-      <PlaceholderChips
-        title={t("placeholders")}
-        placeholders={placeholderChips}
-        onInsert={insertPlaceholder}
-      />
+      <PlaceholderChips title={t("placeholders")} placeholders={placeholderChips} onInsert={insertPlaceholder} />
     </div>
   );
 }
@@ -368,20 +459,42 @@ function ConversationPlaceholderHighlightPlugin() {
 
 function ConversationPlaceholderDropPlugin() {
   const [editor] = useLexicalComposerContext();
-  useEffect(() => editor.registerCommand(DROP_COMMAND, (event) => {
-    const token = event.dataTransfer?.getData("text/plain") ?? "";
-    if (!isConversationPlaceholderToken(token)) return false;
-    event.preventDefault();
-    const caret = caretFromPoint(event.clientX, event.clientY, editor.getRootElement());
-    editor.update(() => $insertConversationPlaceholder(token,
-      caret ? { node: $getNearestNodeFromDOMNode(caret.node), offset: caret.offset } : undefined));
-    editor.focus();
-    return true;
-  }, COMMAND_PRIORITY_HIGH), [editor]);
+  useEffect(
+    () =>
+      editor.registerCommand(
+        DROP_COMMAND,
+        (event) => {
+          const token = event.dataTransfer?.getData("text/plain") ?? "";
+          if (!isConversationPlaceholderToken(token)) return false;
+          event.preventDefault();
+          const caret = caretFromPoint(event.clientX, event.clientY, editor.getRootElement());
+          editor.update(() =>
+            $insertConversationPlaceholder(
+              token,
+              caret ? { node: $getNearestNodeFromDOMNode(caret.node), offset: caret.offset } : undefined,
+            ),
+          );
+          editor.focus();
+          return true;
+        },
+        COMMAND_PRIORITY_HIGH,
+      ),
+    [editor],
+  );
   return null;
 }
 
-function FormatButton({ label, active, onClick, children }: { label: string; active: boolean; onClick: () => void; children: ReactNode }) {
+function FormatButton({
+  label,
+  active,
+  onClick,
+  children,
+}: {
+  label: string;
+  active: boolean;
+  onClick: () => void;
+  children: ReactNode;
+}) {
   return (
     <Button
       type="button"
@@ -400,7 +513,13 @@ function FormatButton({ label, active, onClick, children }: { label: string; act
 }
 
 function CounterPill({ invalid, children }: { invalid: boolean; children: ReactNode }) {
-  return <span className={cn("rounded-full bg-background/35 px-3 py-1", invalid && "bg-destructive/10 text-destructive-text")}>{children}</span>;
+  return (
+    <span
+      className={cn("rounded-full bg-background/35 px-3 py-1", invalid && "bg-destructive/10 text-destructive-text")}
+    >
+      {children}
+    </span>
+  );
 }
 
 function keepEditorSelection(event: ReactMouseEvent): void {
@@ -409,36 +528,61 @@ function keepEditorSelection(event: ReactMouseEvent): void {
 
 function ConversationClipboardPlugin() {
   const [editor] = useLexicalComposerContext();
-  useEffect(() => editor.registerCommand(PASTE_COMMAND, (event) => {
-    if (!(event instanceof ClipboardEvent) || !event.clipboardData) return false;
-    const selection = $getSelection();
-    if (!$isRangeSelection(selection)) return false;
-    const lexical = event.clipboardData.getData(LEXICAL_MIME);
-    let internal = false;
-    if (lexical) {
-      try { internal = (JSON.parse(lexical) as { namespace?: unknown }).namespace === EDITOR_NAMESPACE; } catch { internal = false; }
-    }
-    if (internal) $insertDataTransferForRichText(event.clipboardData, selection, editor);
-    else $insertDataTransferForPlainText(event.clipboardData, selection);
-    event.preventDefault();
-    return true;
-  }, COMMAND_PRIORITY_HIGH), [editor]);
+  useEffect(
+    () =>
+      editor.registerCommand(
+        PASTE_COMMAND,
+        (event) => {
+          if (!(event instanceof ClipboardEvent) || !event.clipboardData) return false;
+          const selection = $getSelection();
+          if (!$isRangeSelection(selection)) return false;
+          const lexical = event.clipboardData.getData(LEXICAL_MIME);
+          let internal = false;
+          if (lexical) {
+            try {
+              internal = (JSON.parse(lexical) as { namespace?: unknown }).namespace === EDITOR_NAMESPACE;
+            } catch {
+              internal = false;
+            }
+          }
+          if (internal) $insertDataTransferForRichText(event.clipboardData, selection, editor);
+          else $insertDataTransferForPlainText(event.clipboardData, selection);
+          event.preventDefault();
+          return true;
+        },
+        COMMAND_PRIORITY_HIGH,
+      ),
+    [editor],
+  );
   return null;
 }
 
 function ConversationKeyboardShortcutsPlugin() {
   const [editor] = useLexicalComposerContext();
-  useEffect(() => editor.registerCommand(KEY_DOWN_COMMAND, (event) => {
-    if (!(event.metaKey || event.ctrlKey) || event.altKey) return false;
-    const format = event.key.toLowerCase() === "b" ? "bold"
-      : event.key.toLowerCase() === "i" ? "italic"
-        : event.key.toLowerCase() === "u" ? "underline"
-          : event.shiftKey && event.key.toLowerCase() === "x" ? "strikethrough"
-            : null;
-    if (!format) return false;
-    event.preventDefault();
-    return editor.dispatchCommand(FORMAT_TEXT_COMMAND, format);
-  }, COMMAND_PRIORITY_HIGH), [editor]);
+  useEffect(
+    () =>
+      editor.registerCommand(
+        KEY_DOWN_COMMAND,
+        (event) => {
+          if (!(event.metaKey || event.ctrlKey) || event.altKey) return false;
+          const format =
+            event.key.toLowerCase() === "b"
+              ? "bold"
+              : event.key.toLowerCase() === "i"
+                ? "italic"
+                : event.key.toLowerCase() === "u"
+                  ? "underline"
+                  : event.shiftKey && event.key.toLowerCase() === "x"
+                    ? "strikethrough"
+                    : null;
+          if (!format) return false;
+          event.preventDefault();
+          return editor.dispatchCommand(FORMAT_TEXT_COMMAND, format);
+        },
+        COMMAND_PRIORITY_HIGH,
+      ),
+    [editor],
+  );
   return null;
 }
 
@@ -494,11 +638,14 @@ function readConversationText(): ConversationText {
   const children = $getRoot().getChildren();
   children.forEach((child, index) => {
     if ($isListNode(child)) {
-      const items: ConversationTextListItem[] = child.getChildren().filter($isListItemNode).map((item) => {
-        const inline: ConversationTextInlineSegment[] = [];
-        for (const itemChild of item.getChildren()) readInlineNode(itemChild, inline);
-        return { segments: inline };
-      });
+      const items: ConversationTextListItem[] = child
+        .getChildren()
+        .filter($isListItemNode)
+        .map((item) => {
+          const inline: ConversationTextInlineSegment[] = [];
+          for (const itemChild of item.getChildren()) readInlineNode(itemChild, inline);
+          return { segments: inline };
+        });
       segments.push({
         kind: "list",
         listType: child.getListType() === "number" ? "ordered" : "unordered",

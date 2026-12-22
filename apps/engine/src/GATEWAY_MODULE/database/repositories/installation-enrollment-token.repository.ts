@@ -18,17 +18,10 @@ export class InstallationEnrollmentTokenRepository extends TenantScopedRepositor
   }
 
   revokePendingForServer(serverId: string, at: Date): Promise<number> {
-    return this.update(
-      { serverId, consumedAt: IsNull(), revokedAt: IsNull() },
-      { revokedAt: at },
-    );
+    return this.update({ serverId, consumedAt: IsNull(), revokedAt: IsNull() }, { revokedAt: at });
   }
 
-  createToken(input: {
-    serverId: string;
-    tokenHash: string;
-    expiresAt: Date;
-  }): Promise<InstallationEnrollmentToken> {
+  createToken(input: { serverId: string; tokenHash: string; expiresAt: Date }): Promise<InstallationEnrollmentToken> {
     return this.save({
       serverId: input.serverId,
       tokenHash: input.tokenHash,

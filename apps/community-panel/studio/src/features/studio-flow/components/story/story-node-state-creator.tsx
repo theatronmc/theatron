@@ -36,17 +36,11 @@ export function StoryNodeStateCreator({
 }) {
   const t = useTranslations("StoryNodeStateCreator");
   const options = TYPE_OPTIONS.filter(
-    (option) =>
-      (option.type === "boolean" || option.type === "integer") &&
-      request.allowedTypes.includes(option.type),
+    (option) => (option.type === "boolean" || option.type === "integer") && request.allowedTypes.includes(option.type),
   );
-  const [type, setType] = useState<StoryValueType | null>(() =>
-    options.length === 1 ? options[0]!.type : null,
-  );
+  const [type, setType] = useState<StoryValueType | null>(() => (options.length === 1 ? options[0]!.type : null));
   const [name, setName] = useState("");
-  const [scope, setScope] = useState<StoryValueScope>(
-    () => request.allowedScopes[0] ?? "player",
-  );
+  const [scope, setScope] = useState<StoryValueScope>(() => request.allowedScopes[0] ?? "player");
 
   const create = () => {
     if (!type || !name.trim()) return;
@@ -59,31 +53,27 @@ export function StoryNodeStateCreator({
         <>
           <div>
             <h3 className="text-sm font-semibold">{t("whatToRemember")}</h3>
-            <p className="text-muted-foreground mt-1 text-xs leading-5">
-              {t("chooseFormat")}
-            </p>
+            <p className="text-muted-foreground mt-1 text-xs leading-5">{t("chooseFormat")}</p>
           </div>
           <div className="space-y-2">
-            {options.map(
-              ({ type: optionType, icon: Icon }) => (
-                <button
-                  key={optionType}
-                  type="button"
-                  className="bg-surface-raised/60 hover:bg-surface-raised focus-visible:ring-primary/60 flex min-h-20 w-full items-center gap-3 rounded-md p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
-                  onClick={() => setType(optionType)}
-                >
-                  <span className="bg-primary/10 text-primary grid size-10 shrink-0 place-items-center rounded-xs">
-                    <Icon className="size-4" />
+            {options.map(({ type: optionType, icon: Icon }) => (
+              <button
+                key={optionType}
+                type="button"
+                className="bg-surface-raised/60 hover:bg-surface-raised focus-visible:ring-primary/60 flex min-h-20 w-full items-center gap-3 rounded-md p-4 text-left transition-colors focus-visible:ring-2 focus-visible:outline-none"
+                onClick={() => setType(optionType)}
+              >
+                <span className="bg-primary/10 text-primary grid size-10 shrink-0 place-items-center rounded-xs">
+                  <Icon className="size-4" />
+                </span>
+                <span>
+                  <strong className="block text-sm">{t(`types.${optionType}.label`)}</strong>
+                  <span className="text-muted-foreground mt-1 block text-xs leading-5">
+                    {t(`types.${optionType}.description`)}
                   </span>
-                  <span>
-                    <strong className="block text-sm">{t(`types.${optionType}.label`)}</strong>
-                    <span className="text-muted-foreground mt-1 block text-xs leading-5">
-                      {t(`types.${optionType}.description`)}
-                    </span>
-                  </span>
-                </button>
-              ),
-            )}
+                </span>
+              </button>
+            ))}
           </div>
         </>
       ) : (
@@ -99,9 +89,7 @@ export function StoryNodeStateCreator({
           ) : null}
           <div>
             <h3 className="text-sm font-semibold">{t("nameTheState")}</h3>
-            <p className="text-muted-foreground mt-1 text-xs leading-5">
-              {t("nameHint")}
-            </p>
+            <p className="text-muted-foreground mt-1 text-xs leading-5">{t("nameHint")}</p>
           </div>
           <label className="block space-y-2">
             <span className="text-sm font-medium">{t("stateName")}</span>
@@ -115,9 +103,7 @@ export function StoryNodeStateCreator({
           </label>
           {request.allowedScopes.length > 1 ? (
             <fieldset className="space-y-2">
-              <legend className="text-sm font-medium">
-                {t("whoHasOwn")}
-              </legend>
+              <legend className="text-sm font-medium">{t("whoHasOwn")}</legend>
               <div className="bg-surface-raised grid grid-cols-2 rounded-full p-1">
                 {request.allowedScopes.map((optionScope) => (
                   <button
@@ -137,16 +123,9 @@ export function StoryNodeStateCreator({
             <p className="text-sm font-medium">
               {t(type === "boolean" ? "initial.boolean" : type === "enum" ? "initial.enum" : "initial.number")}
             </p>
-            <p className="text-muted-foreground mt-1 text-xs leading-5">
-              {t("changeLater")}
-            </p>
+            <p className="text-muted-foreground mt-1 text-xs leading-5">{t("changeLater")}</p>
           </div>
-          <Button
-            type="button"
-            className="w-full"
-            disabled={!name.trim()}
-            onClick={create}
-          >
+          <Button type="button" className="w-full" disabled={!name.trim()} onClick={create}>
             {t("create")}
           </Button>
         </>
@@ -161,16 +140,11 @@ export function buildPendingStoryResource(
   scope: StoryValueScope,
   existing: StoryAuthoringResource[],
 ): PendingStoryResource {
-  const aliases = new Set(
-    existing
-      .map((resource) => resource.publicAlias)
-      .filter((alias): alias is string => !!alias),
-  );
+  const aliases = new Set(existing.map((resource) => resource.publicAlias).filter((alias): alias is string => !!alias));
   const identity = contextualResourceIdentity(name, "variable", aliases);
   let key = identity.key;
   let suffix = 2;
-  while (existing.some((resource) => resource.key === key))
-    key = `${identity.key}-${suffix++}`;
+  while (existing.some((resource) => resource.key === key)) key = `${identity.key}-${suffix++}`;
   return {
     ...identity,
     key,

@@ -2,12 +2,14 @@ import { z } from "zod";
 import { CONTENT_KIND } from "@apeyron-engineering/shared-types";
 import type { ContentKindSpec } from "../content-kind.ts";
 
-const schema = z.object({
-  type: z.enum(["boolean", "integer", "decimal"]),
-  scope: z.enum(["player", "server"]),
-  publicAlias: z.string().regex(/^[a-z][a-z0-9_]{0,63}$/),
-  papiToken: z.string().regex(/^%[^%\r\n]{1,126}%$/),
-}).strict();
+const schema = z
+  .object({
+    type: z.enum(["boolean", "integer", "decimal"]),
+    scope: z.enum(["player", "server"]),
+    publicAlias: z.string().regex(/^[a-z][a-z0-9_]{0,63}$/),
+    papiToken: z.string().regex(/^%[^%\r\n]{1,126}%$/),
+  })
+  .strict();
 
 export const externalValueKind: ContentKindSpec = {
   kind: CONTENT_KIND.EXTERNAL_VALUE,

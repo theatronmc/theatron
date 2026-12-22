@@ -4,9 +4,7 @@ import type {
   ResourcePackExactTarget,
 } from "@apeyron-engineering/shared-types";
 
-export const RESOURCE_PACK_ARTIFACT_STORAGE = Symbol(
-  "RESOURCE_PACK_ARTIFACT_STORAGE",
-);
+export const RESOURCE_PACK_ARTIFACT_STORAGE = Symbol("RESOURCE_PACK_ARTIFACT_STORAGE");
 
 export interface StoredResourcePackArtifact {
   objectKey: string;
@@ -26,10 +24,7 @@ export interface StoredBedrockPack {
 }
 
 export interface ResourcePackArtifactStorage {
-  publish(
-    bytes: Buffer,
-    artifact: ResourcePackArtifact,
-  ): Promise<StoredResourcePackArtifact>;
+  publish(bytes: Buffer, artifact: ResourcePackArtifact): Promise<StoredResourcePackArtifact>;
   publishBedrock(
     files: ResourcePackBedrockFiles,
     exactTarget: ResourcePackExactTarget,

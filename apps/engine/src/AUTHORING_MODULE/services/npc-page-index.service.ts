@@ -14,7 +14,11 @@ export class NpcPageIndexService {
     const byId = new Map(pages.map((stored) => [stored.page.pageId, stored]));
     return requireFlowBookBody(book.body).pages.flatMap((entry) => {
       const stored = byId.get(entry.id);
-      return stored ? stored.page.nodes.filter((node) => node.nodeType === "npc" || node.nodeType === "crowd").map((node) => summarizeNpcPage(stored.page, entry.label, stored.row.lockVersion, node.id)) : [];
+      return stored
+        ? stored.page.nodes
+            .filter((node) => node.nodeType === "npc" || node.nodeType === "crowd")
+            .map((node) => summarizeNpcPage(stored.page, entry.label, stored.row.lockVersion, node.id))
+        : [];
     });
   }
 

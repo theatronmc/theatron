@@ -1,15 +1,7 @@
-export type CaptchaAction =
-  | "login"
-  | "register"
-  | "forgot_password"
-  | "resend_verification";
+export type CaptchaAction = "login" | "register" | "forgot_password" | "resend_verification";
 
 export type CaptchaRejectReason =
-  | "missing_token"
-  | "refused_by_google"
-  | "action_mismatch"
-  | "hostname_mismatch"
-  | "low_score";
+  "missing_token" | "refused_by_google" | "action_mismatch" | "hostname_mismatch" | "low_score";
 
 /**
  * `unavailable` is deliberately NOT a refusal: Google being down, slow, over quota or handed a
@@ -17,9 +9,7 @@ export type CaptchaRejectReason =
  * limits and the login lockout stay in force.
  */
 export type CaptchaOutcome =
-  | { kind: "pass" }
-  | { kind: "reject"; reason: CaptchaRejectReason }
-  | { kind: "unavailable" };
+  { kind: "pass" } | { kind: "reject"; reason: CaptchaRejectReason } | { kind: "unavailable" };
 
 export const CAPTCHA_FAILED_MESSAGE = "Captcha verification failed";
 

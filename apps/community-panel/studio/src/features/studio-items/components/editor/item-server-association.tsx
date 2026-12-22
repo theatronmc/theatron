@@ -30,24 +30,20 @@ export function ItemServerAssociation({
     setAssociationError(null);
     try {
       await mutation.mutateAsync({ serverId, itemId, included: !included });
-      toast.success(
-        included
-          ? t("removed")
-          : t("included"),
-      );
+      toast.success(included ? t("removed") : t("included"));
     } catch (cause) {
-      setAssociationError(
-        cause instanceof Error
-          ? cause.message
-          : t("updateFailed"),
-      );
+      setAssociationError(cause instanceof Error ? cause.message : t("updateFailed"));
     } finally {
       inFlight.current = false;
     }
   }
 
   if (refs.isPending) {
-    return <span role="status" className="text-xs text-muted-foreground">{t("checking")}</span>;
+    return (
+      <span role="status" className="text-xs text-muted-foreground">
+        {t("checking")}
+      </span>
+    );
   }
   if (refs.isError) {
     return (
@@ -65,14 +61,24 @@ export function ItemServerAssociation({
           disabled={mutation.isPending}
           onClick={() => void toggleIncluded()}
         >
-          {mutation.isPending
-            ? t("saving")
-            : included
-              ? <><Trash2 /> {t("remove")}</>
-              : <><Plus /> {t("add")}</>}
+          {mutation.isPending ? (
+            t("saving")
+          ) : included ? (
+            <>
+              <Trash2 /> {t("remove")}
+            </>
+          ) : (
+            <>
+              <Plus /> {t("add")}
+            </>
+          )}
         </Button>
       )}
-      {associationError && <span role="alert" className="text-xs text-destructive-text">{associationError}</span>}
+      {associationError && (
+        <span role="alert" className="text-xs text-destructive-text">
+          {associationError}
+        </span>
+      )}
     </div>
   );
 }

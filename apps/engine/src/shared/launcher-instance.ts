@@ -7,22 +7,26 @@ export interface LauncherInstance {
 
 function linkHost(hostname: string) {
   if (hostname.startsWith("[")) return !hostname.startsWith("[::ffff:");
-  return hostname.split(".").every(label => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label));
+  return hostname.split(".").every((label) => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/.test(label));
 }
 
 export function launcherInstance(settings: LauncherInstance): LauncherInstance {
-  const origins = [settings.apiOrigin, settings.panelOrigin].map(origin => {
+  const origins = [settings.apiOrigin, settings.panelOrigin].map((origin) => {
     const url = new URL(origin);
     if (url.origin !== origin || url.port === "0" || !["http:", "https:"].includes(url.protocol)) {
       throw new Error("Launcher requires canonical HTTP or HTTPS origins");
     }
     return url;
   });
-  const local = origins.every(url => ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname));
-  if (!local && origins.some(url => url.protocol !== "https:")) {
+  const local = origins.every((url) => ["127.0.0.1", "localhost", "[::1]"].includes(url.hostname));
+  if (!local && origins.some((url) => url.protocol !== "https:")) {
     throw new Error("Launcher requires HTTPS outside local development");
   }
-  if (!linkHost(origins[0].hostname) || settings.apiOrigin.length > 100 || !/^[a-f0-9]{64}$/.test(settings.rootFingerprint)) {
+  if (
+    !linkHost(origins[0].hostname) ||
+    settings.apiOrigin.length > 100 ||
+    !/^[a-f0-9]{64}$/.test(settings.rootFingerprint)
+  ) {
     throw new Error("Invalid Launcher API origin or trust root");
   }
   return settings;

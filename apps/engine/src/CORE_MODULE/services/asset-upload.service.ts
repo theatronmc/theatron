@@ -1,8 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  PayloadTooLargeException,
-} from "@nestjs/common";
+import { BadRequestException, Injectable, PayloadTooLargeException } from "@nestjs/common";
 import type { Request } from "express";
 import { createHash } from "node:crypto";
 import { S3Service } from "../../S3_MODULE/services/s3.service.ts";
@@ -120,14 +116,10 @@ export class AssetUploadService {
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (bytes.length === 0) throw new BadRequestException("Uploaded file is empty.");
     if (bytes.length > MAX_UPLOAD_BYTES) {
-      throw new PayloadTooLargeException(
-        `File exceeds the ${MAX_UPLOAD_BYTES}-byte upload limit.`,
-      );
+      throw new PayloadTooLargeException(`File exceeds the ${MAX_UPLOAD_BYTES}-byte upload limit.`);
     }
     if (!accepted.sniff(bytes)) {
-      throw new BadRequestException(
-        `File contents are not a valid ${declared} payload.`,
-      );
+      throw new BadRequestException(`File contents are not a valid ${declared} payload.`);
     }
 
     // From the frame, never the body — see the class doc.

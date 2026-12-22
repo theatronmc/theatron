@@ -5,12 +5,18 @@ import { ServerExtensionDesiredRepository } from "../database/repositories/serve
 @Injectable()
 export class ExtensionModuleRequirementsProvider implements OnModuleInit, OnModuleDestroy {
   private unregister?: () => void;
-  constructor(private readonly registry: ServerModuleRequirementsRegistry,
-    private readonly desired: ServerExtensionDesiredRepository) {}
+  constructor(
+    private readonly registry: ServerModuleRequirementsRegistry,
+    private readonly desired: ServerExtensionDesiredRepository,
+  ) {}
 
   onModuleInit() {
-    this.unregister = this.registry.register("extensions", async serverId =>
-      (await this.desired.forServer(serverId))?.dependencyLock.modules ?? []);
+    this.unregister = this.registry.register(
+      "extensions",
+      async (serverId) => (await this.desired.forServer(serverId))?.dependencyLock.modules ?? [],
+    );
   }
-  onModuleDestroy() { this.unregister?.(); }
+  onModuleDestroy() {
+    this.unregister?.();
+  }
 }

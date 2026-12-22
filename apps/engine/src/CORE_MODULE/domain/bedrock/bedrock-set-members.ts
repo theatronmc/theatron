@@ -11,8 +11,9 @@ export interface BedrockSetMemberIds {
 
 /** The Set's member artifact ids, Geyser first, the Via members only when present. */
 export function setMemberIds(set: BedrockSetMemberIds): string[] {
-  return [set.geyserArtifactId, set.floodgateArtifactId, set.viaversionArtifactId, set.viabackwardsArtifactId]
-    .filter((id): id is string => id !== null);
+  return [set.geyserArtifactId, set.floodgateArtifactId, set.viaversionArtifactId, set.viabackwardsArtifactId].filter(
+    (id): id is string => id !== null,
+  );
 }
 
 export function sameSetMembers(a: BedrockSetMemberIds, b: BedrockSetMemberIds): boolean {

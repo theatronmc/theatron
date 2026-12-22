@@ -30,17 +30,25 @@ const FAILURE_STATUS: Record<StoreFailure, number> = {
 
 /** What each failure says about the store `name`; Studio words its own copy from the code. */
 const FAILURE_MESSAGE: Record<StoreFailure, (name: string) => string> = {
-  STORE_UNAVAILABLE: name => `${name} could not be reached.`,
-  STORE_INCOMPATIBLE: name => `${name} answered something this version of Theatron does not understand.`,
-  RATE_LIMITED: name => `${name} is limiting how often this engine may ask.`,
-  STORE_REQUEST_INVALID: name => `${name} refused the request as malformed.`,
+  STORE_UNAVAILABLE: (name) => `${name} could not be reached.`,
+  STORE_INCOMPATIBLE: (name) => `${name} answered something this version of Theatron does not understand.`,
+  RATE_LIMITED: (name) => `${name} is limiting how often this engine may ask.`,
+  STORE_REQUEST_INVALID: (name) => `${name} refused the request as malformed.`,
 };
 
 /** A store read that failed: the one place that builds every failure the engine reports. */
 export class StoreReadFailure extends HttpException {
-  constructor(readonly failure: StoreFailure, name: string, private readonly retryAfterSeconds?: number) {
+  constructor(
+    readonly failure: StoreFailure,
+    name: string,
+    private readonly retryAfterSeconds?: number,
+  ) {
     super(
-      { code: failure, message: FAILURE_MESSAGE[failure](name), ...(retryAfterSeconds !== undefined && { retryAfterSeconds }) },
+      {
+        code: failure,
+        message: FAILURE_MESSAGE[failure](name),
+        ...(retryAfterSeconds !== undefined && { retryAfterSeconds }),
+      },
       FAILURE_STATUS[failure],
     );
   }
@@ -130,7 +138,11 @@ export class HttpStoreSource implements StoreSource {
     const code = refusal.success ? refusal.data.error.code : undefined;
     if (code === "CONTRACT_VERSION_UNSUPPORTED") throw new StoreReadFailure("STORE_INCOMPATIBLE", this.name);
     if (response.status === 429 || code === "RATE_LIMITED") {
-      throw new StoreReadFailure("RATE_LIMITED", this.name, refusal.success ? refusal.data.error.retryAfterSeconds : undefined);
+      throw new StoreReadFailure(
+        "RATE_LIMITED",
+        this.name,
+        refusal.success ? refusal.data.error.retryAfterSeconds : undefined,
+      );
     }
     if (response.status === 400) throw new StoreReadFailure("STORE_REQUEST_INVALID", this.name);
     throw new StoreReadFailure("STORE_UNAVAILABLE", this.name);

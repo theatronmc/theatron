@@ -17,10 +17,7 @@ import {
   type Nameplate,
   type PatrolRoute,
 } from "./inhabitant";
-import {
-  readNpcSkinSource,
-  type NpcSkinSource,
-} from "@apeyron-engineering/shared-types";
+import { readNpcSkinSource, type NpcSkinSource } from "@apeyron-engineering/shared-types";
 import type { MapMarker } from "./model";
 
 export interface SpawnSettings {
@@ -38,24 +35,14 @@ export const YAW_CHOICES: Array<{ value: number; direction: "north" | "east" | "
 ];
 
 export function readSpawn(raw: unknown): SpawnSettings {
-  const s = (raw && typeof raw === "object" ? raw : {}) as Record<
-    string,
-    unknown
-  >;
+  const s = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   return { yaw: typeof s.yaw === "number" ? s.yaw : 0 };
 }
 
 export const POI_DISPLAYS = ["actionbar", "chat", "title"] as const;
 export type PoiDisplay = (typeof POI_DISPLAYS)[number];
 
-export const POI_SOUNDS = [
-  "none",
-  "chime",
-  "bell",
-  "level",
-  "portal",
-  "pop",
-] as const;
+export const POI_SOUNDS = ["none", "chime", "bell", "level", "portal", "pop"] as const;
 export type PoiSound = (typeof POI_SOUNDS)[number];
 
 /** Announces arrival within a horizontal radius, regardless of height. */
@@ -78,21 +65,11 @@ export const DEFAULT_POI: PoiSettings = {
 };
 
 export function readPoi(raw: unknown): PoiSettings {
-  const s = (raw && typeof raw === "object" ? raw : {}) as Record<
-    string,
-    unknown
-  >;
-  const display = POI_DISPLAYS.includes(s.display as PoiDisplay)
-    ? (s.display as PoiDisplay)
-    : DEFAULT_POI.display;
-  const sound = POI_SOUNDS.includes(s.sound as PoiSound)
-    ? (s.sound as PoiSound)
-    : DEFAULT_POI.sound;
+  const s = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
+  const display = POI_DISPLAYS.includes(s.display as PoiDisplay) ? (s.display as PoiDisplay) : DEFAULT_POI.display;
+  const sound = POI_SOUNDS.includes(s.sound as PoiSound) ? (s.sound as PoiSound) : DEFAULT_POI.sound;
   return {
-    radius:
-      typeof s.radius === "number"
-        ? Math.max(1, Math.min(128, s.radius))
-        : DEFAULT_POI.radius,
+    radius: typeof s.radius === "number" ? Math.max(1, Math.min(128, s.radius)) : DEFAULT_POI.radius,
     message: typeof s.message === "string" && s.message ? s.message : null,
     display,
     sound,
@@ -150,10 +127,7 @@ export const DEFAULT_NPC_POINT: NpcPointSettings = {
 };
 
 export function readNpcPoint(raw: unknown): NpcPointSettings {
-  const s = (raw && typeof raw === "object" ? raw : {}) as Record<
-    string,
-    unknown
-  >;
+  const s = (raw && typeof raw === "object" ? raw : {}) as Record<string, unknown>;
   const movement = NPC_MOVEMENTS.includes(s.movement as NpcMovement)
     ? (s.movement as NpcMovement)
     : DEFAULT_NPC_POINT.movement;
@@ -167,14 +141,10 @@ export function readNpcPoint(raw: unknown): NpcPointSettings {
     skinSource: readNpcSkinSource(s.skinSource, s.skin),
     movement,
     roamRadius:
-      typeof s.roamRadius === "number"
-        ? Math.max(1, Math.min(128, s.roamRadius))
-        : DEFAULT_NPC_POINT.roamRadius,
+      typeof s.roamRadius === "number" ? Math.max(1, Math.min(128, s.roamRadius)) : DEFAULT_NPC_POINT.roamRadius,
     speed,
     pauseSeconds:
-      typeof s.pauseSeconds === "number"
-        ? Math.max(0, Math.min(120, s.pauseSeconds))
-        : DEFAULT_NPC_POINT.pauseSeconds,
+      typeof s.pauseSeconds === "number" ? Math.max(0, Math.min(120, s.pauseSeconds)) : DEFAULT_NPC_POINT.pauseSeconds,
     equipment: readEquipment(s.equipment),
     goal: readGoal(s.goal) ?? DEFAULT_GOAL,
     inventory: readInventory(s.inventory),
@@ -199,10 +169,7 @@ export interface PointPayload {
 }
 
 /** Projects a spawn or POI. A null height lets the runtime resolve the ground. */
-export function pointPayload(
-  marker: MapMarker & { kind: "spawn" | "poi" },
-  world = "world",
-): PointPayload {
+export function pointPayload(marker: MapMarker & { kind: "spawn" | "poi" }, world = "world"): PointPayload {
   const base = {
     key: marker.key,
     kind: marker.kind,

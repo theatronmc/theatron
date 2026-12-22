@@ -1,6 +1,12 @@
 "use client";
 
-import { infiniteQueryOptions, keepPreviousData, queryOptions, useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import {
+  infiniteQueryOptions,
+  keepPreviousData,
+  queryOptions,
+  useInfiniteQuery,
+  useQuery,
+} from "@tanstack/react-query";
 import type { FlowVariableDetail, FlowVariablesCatalogProjection } from "@apeyron-engineering/shared-types";
 import { useApi, type Api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";

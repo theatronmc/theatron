@@ -1,4 +1,13 @@
-import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, type Relation } from "typeorm";
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+  type Relation,
+} from "typeorm";
 import type { PageNodeCommandResult, PageNodeCommandBatchResult } from "@apeyron-engineering/shared-types";
 import { ServerComposition } from "./server-composition.entity.ts";
 
@@ -14,6 +23,9 @@ export class NodeCommandReceipt {
   @CreateDateColumn({ name: "created_at", type: "timestamptz" }) createdAt: Date;
 
   @ManyToOne(() => ServerComposition, { onDelete: "CASCADE" })
-  @JoinColumn([{ name: "tenant_id", referencedColumnName: "tenantId" }, { name: "composition_id", referencedColumnName: "id" }])
+  @JoinColumn([
+    { name: "tenant_id", referencedColumnName: "tenantId" },
+    { name: "composition_id", referencedColumnName: "id" },
+  ])
   composition: Relation<ServerComposition>;
 }

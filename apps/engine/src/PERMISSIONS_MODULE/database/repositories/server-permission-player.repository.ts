@@ -9,16 +9,20 @@ export class ServerPermissionPlayerRepository extends TenantScopedRepository<Ser
   constructor(
     private readonly dataSource: DataSource,
     private readonly tenantContext: TenantContextService,
-  ) { super(dataSource.getRepository(ServerPermissionPlayer), tenantContext); }
+  ) {
+    super(dataSource.getRepository(ServerPermissionPlayer), tenantContext);
+  }
   countWithProviderRole(serverId: string, providerKey: string) {
     return this.scopedQueryBuilder("player")
       .andWhere("player.serverId = :serverId", { serverId })
-      .andWhere(`player.snapshot -> 'directRoles' ? :providerKey`, { providerKey }).getCount();
+      .andWhere(`player.snapshot -> 'directRoles' ? :providerKey`, { providerKey })
+      .getCount();
   }
 
   async uuidsWithProviderRole(serverId: string, providerKey: string, limit: number, manager?: EntityManager) {
     const tenantId = this.tenantContext.requireTenantId();
-    const rows: Array<{ minecraftUuid: string }> = await (manager ?? this.dataSource.manager).getRepository(ServerPermissionPlayer)
+    const rows: Array<{ minecraftUuid: string }> = await (manager ?? this.dataSource.manager)
+      .getRepository(ServerPermissionPlayer)
       .createQueryBuilder("player")
       .select("player.minecraftUuid", "minecraftUuid")
       .where("player.tenantId = :tenantId", { tenantId })

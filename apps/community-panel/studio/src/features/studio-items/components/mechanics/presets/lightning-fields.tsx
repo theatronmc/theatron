@@ -3,7 +3,11 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { type MechanicSelection } from "@/features/studio-items/components/mechanics/use-mechanic-selection";
 import { Numeric } from "@/features/studio-items/components/mechanics/mechanic-fields";
 
-export function LightningFields({ active, disabled, selection }: {
+export function LightningFields({
+  active,
+  disabled,
+  selection,
+}: {
   active: Extract<ItemMechanicPreset, { type: "lightning" }>;
   disabled: boolean;
   selection: Pick<MechanicSelection, "t" | "update">;
@@ -42,37 +46,26 @@ export function LightningFields({ active, disabled, selection }: {
         />
       </div>
       <div>
-        <p
-          id="mechanic-mode-label"
-          className="mb-2 text-xs font-medium"
-        >
+        <p id="mechanic-mode-label" className="mb-2 text-xs font-medium">
           {t("form.effect")}
         </p>
         <Select
           disabled={disabled}
           value={active.mode}
           onValueChange={(mode) => {
-            if (mode === "visual" || mode === "damaging")
-              update({ ...active, mode });
+            if (mode === "visual" || mode === "damaging") update({ ...active, mode });
           }}
         >
-          <SelectTrigger
-            aria-labelledby="mechanic-mode-label"
-            className="h-10 w-full rounded-[28px] bg-surface-raised"
-          >
+          <SelectTrigger aria-labelledby="mechanic-mode-label" className="h-10 w-full rounded-[28px] bg-surface-raised">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             <SelectItem value="visual">{t("form.visualOnly")}</SelectItem>
-            <SelectItem value="damaging">
-              {t("form.damagingLightning")}
-            </SelectItem>
+            <SelectItem value="damaging">{t("form.damagingLightning")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
-      <p className="text-xs text-muted-foreground">
-        {t("form.lightningNote")}
-      </p>
+      <p className="text-xs text-muted-foreground">{t("form.lightningNote")}</p>
     </>
   );
 }

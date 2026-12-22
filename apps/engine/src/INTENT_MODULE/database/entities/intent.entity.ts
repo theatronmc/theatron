@@ -1,10 +1,4 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  Index,
-  PrimaryGeneratedColumn,
-} from "typeorm";
+import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn } from "typeorm";
 import type { StoryVariablesResetOutcome } from "@apeyron-engineering/shared-types";
 import type { IntentType } from "../../domain/intent.catalog.ts";
 
@@ -16,8 +10,7 @@ import type { IntentType } from "../../domain/intent.catalog.ts";
  * then moves to `dispatched`. `proposed` is carried for B1's agent path, which pauses there
  * until a human approves.
  */
-export type IntentStatus =
-  "proposed" | "approved" | "dispatched" | "acked" | "failed" | "rejected";
+export type IntentStatus = "proposed" | "approved" | "dispatched" | "acked" | "failed" | "rejected";
 
 /**
  * The outcome the plugin reported, snapshotted onto the row when it settles. `null` while the

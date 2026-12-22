@@ -104,17 +104,11 @@ export interface CrowdDefaults {
 export function crowdDefaults(config: Record<string, unknown>): CrowdDefaults {
   return {
     genericName:
-      typeof config.genericName === "string" && config.genericName.trim()
-        ? config.genericName.trim()
-        : "Citizen",
+      typeof config.genericName === "string" && config.genericName.trim() ? config.genericName.trim() : "Citizen",
   };
 }
 
-export function inhabitantName(
-  defaults: CrowdDefaults,
-  _index: number,
-  override?: Override,
-): string {
+export function inhabitantName(defaults: CrowdDefaults, _index: number, override?: Override): string {
   if (override?.name && override.name.trim()) return override.name;
   return defaults.genericName;
 }
@@ -159,16 +153,13 @@ export function isCustomised(o: Override | undefined): boolean {
       (o.inventory?.length ?? 0) > 0 ||
       o.lookClose != null ||
       (o.pose != null && o.pose !== "stand") ||
-      (o.nameplate != null &&
-        (!o.nameplate.visible || o.nameplate.lines.length > 0)) ||
+      (o.nameplate != null && (!o.nameplate.visible || o.nameplate.lines.length > 0)) ||
       isPatrolling(o.patrol) ||
       Object.keys(o.properties ?? {}).length > 0)
   );
 }
 
-export function readNpcProperties(
-  raw: unknown,
-): Record<NamespacedKey, ContentPropertyValue> {
+export function readNpcProperties(raw: unknown): Record<NamespacedKey, ContentPropertyValue> {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   return Object.fromEntries(
     Object.entries(raw as Record<string, unknown>).filter(

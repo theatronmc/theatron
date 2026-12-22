@@ -3,21 +3,9 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, ChevronsUpDown } from "lucide-react";
-import {
-  Command,
-  CommandGroup,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  COMBOBOX_POPOVER_PROPS,
-  COMBOBOX_TRIGGER_CLASS,
-} from "@/components/ui/combobox";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Command, CommandGroup, CommandItem, CommandList } from "@/components/ui/command";
+import { COMBOBOX_POPOVER_PROPS, COMBOBOX_TRIGGER_CLASS } from "@/components/ui/combobox";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/components/ui/utils";
 
 const EMPTY_VALUE = "__flow-empty-selection__";
@@ -48,9 +36,7 @@ export function FlowSelect({
   const t = useTranslations("FlowControls");
   const [open, setOpen] = useState(false);
   const hasEmptyChoice = placeholder !== undefined;
-  const selected = value
-    ? options.find((option) => option.value === value)
-    : undefined;
+  const selected = value ? options.find((option) => option.value === value) : undefined;
   return (
     <Popover {...COMBOBOX_POPOVER_PROPS} open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
@@ -63,9 +49,7 @@ export function FlowSelect({
           disabled={disabled}
           className={cn(COMBOBOX_TRIGGER_CLASS, className)}
         >
-          <span className="min-w-0 flex-1 truncate text-left">
-            {selected?.label ?? placeholder ?? t("select")}
-          </span>
+          <span className="min-w-0 flex-1 truncate text-left">{selected?.label ?? placeholder ?? t("select")}</span>
           <ChevronsUpDown className="text-muted-foreground size-4 shrink-0" />
         </button>
       </PopoverTrigger>
@@ -130,12 +114,7 @@ function FlowSelectItem({
       className="rounded-sm data-[selected=true]:text-foreground"
     >
       <span className="min-w-0 flex-1 truncate text-sm">{label}</span>
-      <Check
-        className={cn(
-          "size-4 shrink-0",
-          selected ? "opacity-100" : "opacity-0",
-        )}
-      />
+      <Check className={cn("size-4 shrink-0", selected ? "opacity-100" : "opacity-0")} />
     </CommandItem>
   );
 }

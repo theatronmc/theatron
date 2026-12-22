@@ -39,14 +39,21 @@ export function StoreScreen({ action, detailsAction, holding, aside }: StoreScre
       <PageHeader
         title={t("title")}
         description={store?.enabled ? t("description", { name: givenName ?? store.name }) : undefined}
-        actions={store?.enabled ? (typeof aside === "function" ? aside({ name: givenName ?? store.name }) : aside) : undefined}
+        actions={
+          store?.enabled ? (typeof aside === "function" ? aside({ name: givenName ?? store.name }) : aside) : undefined
+        }
       />
       {!tenantId ? (
         <EmptyState icon={Store} title={t("noWorkspace")} />
       ) : status.isPending ? (
         <Skeleton className="h-64 w-full rounded-lg" />
       ) : status.isError ? (
-        <EmptyState tone="error" title={t("loadFailed")} onRetry={() => void status.refetch()} retryLabel={t("tryAgain")} />
+        <EmptyState
+          tone="error"
+          title={t("loadFailed")}
+          onRetry={() => void status.refetch()}
+          retryLabel={t("tryAgain")}
+        />
       ) : status.data.enabled ? (
         <StoreShelf
           action={action}

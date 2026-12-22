@@ -55,10 +55,7 @@ export type RegionFlags = RegionPolicy;
 
 export const DEFAULT_FLAGS: RegionFlags = DEFAULT_REGION_POLICY;
 
-export function regionPresetFlags(
-  kind: ZoneKind,
-  current: RegionFlags = DEFAULT_FLAGS,
-): RegionFlags {
+export function regionPresetFlags(kind: ZoneKind, current: RegionFlags = DEFAULT_FLAGS): RegionFlags {
   const flags = normalizeRegionPolicy(current);
   if (kind === "pvp") return { ...flags, pvp: { mode: "everyone" } };
   if (kind === "safe") return { ...flags, pvp: { mode: "nobody" } };
@@ -76,22 +73,16 @@ export function regionPresetKind(flags: RegionFlags): ZoneKind {
   return preset === "standard" || preset === "custom" ? "region" : preset;
 }
 
-export function regionPresetSelection(
-  flags: RegionFlags,
-): "standard" | "pvp" | "safe" | "protected" | "custom" {
+export function regionPresetSelection(flags: RegionFlags): "standard" | "pvp" | "safe" | "protected" | "custom" {
   const policy = normalizeRegionPolicy(flags);
   const pvp = regionPermissionState(policy.pvp);
   const build = regionPermissionState(policy.build);
   const entry = regionPermissionState(policy.entry);
   if (regionPolicyHasAdditionalOverrides(policy)) return "custom";
-  if (pvp === "allow" && build === "inherit" && entry === "inherit")
-    return "pvp";
-  if (pvp === "deny" && build === "inherit" && entry === "inherit")
-    return "safe";
-  if (pvp === "inherit" && build === "deny" && entry === "inherit")
-    return "protected";
-  if (pvp === "inherit" && build === "inherit" && entry === "inherit")
-    return "standard";
+  if (pvp === "allow" && build === "inherit" && entry === "inherit") return "pvp";
+  if (pvp === "deny" && build === "inherit" && entry === "inherit") return "safe";
+  if (pvp === "inherit" && build === "deny" && entry === "inherit") return "protected";
+  if (pvp === "inherit" && build === "inherit" && entry === "inherit") return "standard";
   return "custom";
 }
 
@@ -135,9 +126,7 @@ export function mapYawToSvgRotation(yaw: number): number {
   return normalizeNpcYaw(yaw);
 }
 
-export function normalizeWorldMap(
-  map: Partial<WorldMap> | null | undefined,
-): WorldMap {
+export function normalizeWorldMap(map: Partial<WorldMap> | null | undefined): WorldMap {
   return {
     markers: map?.markers ?? [],
     zones: map?.zones ?? [],
@@ -145,8 +134,7 @@ export function normalizeWorldMap(
   };
 }
 
-export type Tool =
-  "select" | "npc" | "poi" | "spawn" | "pvp" | "safe" | "region";
+export type Tool = "select" | "npc" | "poi" | "spawn" | "pvp" | "safe" | "region";
 
 export interface ToolSpec {
   tool: Tool;

@@ -11,21 +11,12 @@ import {
 } from "react";
 import { createPortal } from "react-dom";
 import { useTranslations } from "next-intl";
-import type {
-  PermissionCatalogItemView,
-  PermissionNodePresentation,
-} from "@apeyron-engineering/shared-types";
+import type { PermissionCatalogItemView, PermissionNodePresentation } from "@apeyron-engineering/shared-types";
 import { ChevronLeft, ChevronRight, Plus } from "lucide-react";
 import { Presence } from "@apeyron-engineering/shared-components/motion";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Command,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
+import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { normalizePermissionNode } from "@/features/permissions/utils/permission-presentation-model";
 import {
@@ -89,9 +80,7 @@ export function PermissionCatalogBrowser({
     top: number;
     width: number;
   } | null>(null);
-  const [internalOpen, setInternalOpen] = useState(
-    () => search.trim().length > 0,
-  );
+  const [internalOpen, setInternalOpen] = useState(() => search.trim().length > 0);
   const [activeCategory, setActiveCategory] = useState("All");
   const [overflow, setOverflow] = useState({ left: false, right: false });
   const open = controlledOpen ?? internalOpen;
@@ -109,10 +98,7 @@ export function PermissionCatalogBrowser({
       [
         ...new Set(
           curatedItems
-            .map(
-              (item) =>
-                presentationForCatalogItem(item, presentationsByNode)?.category,
-            )
+            .map((item) => presentationForCatalogItem(item, presentationsByNode)?.category)
             .filter((category): category is string => Boolean(category)),
         ),
       ].sort(compareCategories),
@@ -124,19 +110,9 @@ export function PermissionCatalogBrowser({
       .filter((item) => !assignedNodes.has(normalizePermissionNode(item.node)))
       .filter((item) => {
         if (searching || activeCategory === "All") return true;
-        return (
-          presentationForCatalogItem(item, presentationsByNode)?.category ===
-          activeCategory
-        );
+        return presentationForCatalogItem(item, presentationsByNode)?.category === activeCategory;
       });
-  }, [
-    activeCategory,
-    assignedNodes,
-    curatedItems,
-    presentationsByNode,
-    searchItems,
-    searching,
-  ]);
+  }, [activeCategory, assignedNodes, curatedItems, presentationsByNode, searchItems, searching]);
   const canAddCustom =
     searching &&
     !pending &&
@@ -184,10 +160,7 @@ export function PermissionCatalogBrowser({
       const viewportWidth = window.innerWidth || rect.width || 320;
       const width = Math.min(rect.width, Math.max(0, viewportWidth - 16));
       setOverlayPosition({
-        left: Math.min(
-          Math.max(8, rect.left),
-          Math.max(8, viewportWidth - width - 8),
-        ),
+        left: Math.min(Math.max(8, rect.left), Math.max(8, viewportWidth - width - 8)),
         top: rect.bottom + 8,
         width,
       });
@@ -270,35 +243,21 @@ export function PermissionCatalogBrowser({
                 ) : (
                   <CommandGroup>
                     {visibleItems.map((item) => {
-                      const presentation = presentationForCatalogItem(
-                        item,
-                        presentationsByNode,
-                      );
+                      const presentation = presentationForCatalogItem(item, presentationsByNode);
                       return (
                         <CommandItem
                           key={item.node}
                           value={item.node}
-                          aria-label={permissionAccessibleName(
-                            item.node,
-                            presentation,
-                          )}
+                          aria-label={permissionAccessibleName(item.node, presentation)}
                           title={`${item.provenance}${item.description ? ` · ${item.description}` : ""}`}
                           onSelect={() => select(item, presentation)}
                           className="hover:bg-surface-raised flex cursor-pointer gap-3 rounded-[14px] px-3 py-2.5"
                         >
                           <Plus className="text-primary size-4" />
-                          <PermissionNodeLabel
-                            node={item.node}
-                            presentation={presentation}
-                            showSummary
-                          />
+                          <PermissionNodeLabel node={item.node} presentation={presentation} showSummary />
                           <PermissionKindBadge presentation={presentation} />
-                          {presentation?.risk === "critical" && (
-                            <Badge tone="danger">{t("critical")}</Badge>
-                          )}
-                          <span className="text-muted-foreground text-xs">
-                            {item.provenance}
-                          </span>
+                          {presentation?.risk === "critical" && <Badge tone="danger">{t("critical")}</Badge>}
+                          <span className="text-muted-foreground text-xs">{item.provenance}</span>
                         </CommandItem>
                       );
                     })}
@@ -311,9 +270,7 @@ export function PermissionCatalogBrowser({
                       >
                         <Plus className="text-primary size-4" />
                         <PermissionNodeLabel node={normalizedSearch} />
-                        <span className="text-muted-foreground text-xs">
-                          {t("customNode")}
-                        </span>
+                        <span className="text-muted-foreground text-xs">{t("customNode")}</span>
                       </CommandItem>
                     )}
                     {!pending && !canAddCustom && visibleItems.length === 0 && (
@@ -358,16 +315,10 @@ function CategoryTabs({
     <div className="relative">
       {/* Fade only: a transform on the wrapper would become the containing block of the absolute control. */}
       <Presence show={overflow.left} enter="fade" initial={false}>
-        <ScrollControl
-          direction="left"
-          onClick={() => scrollCategories(scrollerRef.current, -1)}
-        />
+        <ScrollControl direction="left" onClick={() => scrollCategories(scrollerRef.current, -1)} />
       </Presence>
       <Tabs value={activeCategory} onValueChange={onSelect}>
-        <TabsList
-          ref={scrollerRef}
-          className="scrollbar-hide w-full max-w-full justify-start overflow-x-auto"
-        >
+        <TabsList ref={scrollerRef} className="scrollbar-hide w-full max-w-full justify-start overflow-x-auto">
           {["All", ...categories].map((category) => {
             const label = categoryLabel(category, t);
             return (
@@ -384,22 +335,13 @@ function CategoryTabs({
         </TabsList>
       </Tabs>
       <Presence show={overflow.right} enter="fade" initial={false}>
-        <ScrollControl
-          direction="right"
-          onClick={() => scrollCategories(scrollerRef.current, 1)}
-        />
+        <ScrollControl direction="right" onClick={() => scrollCategories(scrollerRef.current, 1)} />
       </Presence>
     </div>
   );
 }
 
-function ScrollControl({
-  direction,
-  onClick,
-}: {
-  direction: "left" | "right";
-  onClick: () => void;
-}) {
+function ScrollControl({ direction, onClick }: { direction: "left" | "right"; onClick: () => void }) {
   const t = useTranslations("PermissionCatalog");
   const left = direction === "left";
   return (
@@ -428,9 +370,7 @@ function CatalogError({ onRetry }: { onRetry?: () => void }) {
   const t = useTranslations("PermissionCatalog");
   return (
     <div className="flex min-h-32 flex-col items-center justify-center gap-3 px-4 text-center">
-      <p className="text-muted-foreground text-sm">
-        {t("loadFailed")}
-      </p>
+      <p className="text-muted-foreground text-sm">{t("loadFailed")}</p>
       {onRetry && (
         <Button type="button" size="sm" variant="secondary" onClick={onRetry}>
           {t("tryAgain")}
@@ -441,10 +381,7 @@ function CatalogError({ onRetry }: { onRetry?: () => void }) {
 }
 
 /** The nine categories the engine's catalogue uses are translated; any other is shown as sent. */
-function categoryLabel(
-  category: string,
-  t: ReturnType<typeof useTranslations<"PermissionCatalog">>,
-): string {
+function categoryLabel(category: string, t: ReturnType<typeof useTranslations<"PermissionCatalog">>): string {
   if (category === "All") return t("all");
   const index = CATEGORY_ORDER.indexOf(category as (typeof CATEGORY_ORDER)[number]);
   return index === -1 ? category : t(`categories.${index}` as `categories.0`);

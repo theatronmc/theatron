@@ -1,25 +1,14 @@
-import {
-  BeforeApplicationShutdown,
-  Injectable,
-  Logger,
-  OnApplicationShutdown,
-} from "@nestjs/common";
+import { BeforeApplicationShutdown, Injectable, Logger, OnApplicationShutdown } from "@nestjs/common";
 import { readFileSync } from "node:fs";
 import { Queue, Worker, type ConnectionOptions, type Job } from "bullmq";
 import { RESOURCE_PACK_COMPILER_MEMORY_MB } from "@apeyron-engineering/shared-types";
-import type {
-  ResourcePackBuildJob,
-  ResourcePackBuildQueue,
-} from "../ports/resource-pack-build-queue.port.ts";
+import type { ResourcePackBuildJob, ResourcePackBuildQueue } from "../ports/resource-pack-build-queue.port.ts";
 
 export const RESOURCE_PACK_QUEUE_NAME = "resource-pack-builds-v1";
 
 @Injectable()
 export class RedisResourcePackBuildQueue
-  implements
-    ResourcePackBuildQueue,
-    BeforeApplicationShutdown,
-    OnApplicationShutdown
+  implements ResourcePackBuildQueue, BeforeApplicationShutdown, OnApplicationShutdown
 {
   private readonly logger = new Logger(RedisResourcePackBuildQueue.name);
   private queue?: Queue<ResourcePackBuildJob>;
@@ -35,8 +24,7 @@ export class RedisResourcePackBuildQueue
       // 2026-09-11 after a lease-exhausted build was retried). Waiting or active jobs still
       // deduplicate, so a double enqueue of live work stays a no-op.
       const finished = await queue.getJob(jobId);
-      if (finished && ((await finished.isCompleted()) || (await finished.isFailed())))
-        await finished.remove();
+      if (finished && ((await finished.isCompleted()) || (await finished.isFailed()))) await finished.remove();
       return queue.add("compile", job, {
         jobId,
         attempts: 30,
@@ -46,15 +34,7 @@ export class RedisResourcePackBuildQueue
       });
     })();
     try {
-      await withTimeout(
-        operation,
-        positiveInt(
-          "RESOURCE_PACK_REDIS_ENQUEUE_TIMEOUT_MS",
-          3_000,
-          500,
-          10_000,
-        ),
-      );
+      await withTimeout(operation, positiveInt("RESOURCE_PACK_REDIS_ENQUEUE_TIMEOUT_MS", 3_000, 500, 10_000));
     } catch (error) {
       operation.catch(() => undefined);
       if (this.queue === queue) this.queue = undefined;
@@ -63,12 +43,8 @@ export class RedisResourcePackBuildQueue
     }
   }
 
-  start(
-    handler: (job: ResourcePackBuildJob) => Promise<void>,
-    onReady: () => Promise<void>,
-  ): void {
-    if (this.worker)
-      throw new Error("Resource-pack queue consumer is already running");
+  start(handler: (job: ResourcePackBuildJob) => Promise<void>, onReady: () => Promise<void>): void {
+    if (this.worker) throw new Error("Resource-pack queue consumer is already running");
     this.worker = new Worker<ResourcePackBuildJob>(
       RESOURCE_PACK_QUEUE_NAME,
       (job: Job<ResourcePackBuildJob>) => handler(job.data),
@@ -116,22 +92,14 @@ export class RedisResourcePackBuildQueue
   }
 }
 
-async function withTimeout<T>(
-  operation: Promise<T>,
-  timeoutMs: number,
-): Promise<T> {
+async function withTimeout<T>(operation: Promise<T>, timeoutMs: number): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   try {
     return await Promise.race([
       operation,
       new Promise<never>((_, reject) => {
         timer = setTimeout(
-          () =>
-            reject(
-              new Error(
-                `resource-pack Redis enqueue timed out after ${timeoutMs}ms`,
-              ),
-            ),
+          () => reject(new Error(`resource-pack Redis enqueue timed out after ${timeoutMs}ms`)),
           timeoutMs,
         );
       }),
@@ -143,10 +111,7 @@ async function withTimeout<T>(
 
 export function redisConnection(role: "producer" | "worker"): ConnectionOptions {
   const value = process.env.RESOURCE_PACK_REDIS_URL;
-  if (!value)
-    throw new Error(
-      "RESOURCE_PACK_REDIS_URL is required for resource-pack jobs",
-    );
+  if (!value) throw new Error("RESOURCE_PACK_REDIS_URL is required for resource-pack jobs");
   const url = new URL(value);
   if (url.protocol !== "redis:" && url.protocol !== "rediss:") {
     throw new Error("RESOURCE_PACK_REDIS_URL must use redis:// or rediss://");
@@ -163,25 +128,14 @@ export function redisConnection(role: "producer" | "worker"): ConnectionOptions 
       : {
           maxRetriesPerRequest: 1,
           enableOfflineQueue: false,
-          connectTimeout: positiveInt(
-            "RESOURCE_PACK_REDIS_CONNECT_TIMEOUT_MS",
-            3_000,
-            500,
-            10_000,
-          ),
+          connectTimeout: positiveInt("RESOURCE_PACK_REDIS_CONNECT_TIMEOUT_MS", 3_000, 500, 10_000),
         }),
   };
 }
 
-function positiveInt(
-  name: string,
-  fallback: number,
-  min = 1,
-  max = 32,
-): number {
+function positiveInt(name: string, fallback: number, min = 1, max = 32): number {
   const value = Number(process.env[name] ?? fallback);
-  if (!Number.isSafeInteger(value) || value < min || value > max)
-    throw new Error(`${name} is invalid`);
+  if (!Number.isSafeInteger(value) || value < min || value > max) throw new Error(`${name} is invalid`);
   return value;
 }
 
@@ -191,8 +145,7 @@ const WORKER_BASE_MEMORY_MB = 512;
  * One build at its peak: the sources read from S3 (up to 256 MB), the compiled pack plus its
  * verification (up to 2 × 128 MB), and the central compiler's JVM (heap plus off-heap overhead).
  */
-export const RESOURCE_PACK_BUILD_PEAK_MEMORY_MB =
-  256 + 2 * 128 + RESOURCE_PACK_COMPILER_MEMORY_MB.centralHeap + 256;
+export const RESOURCE_PACK_BUILD_PEAK_MEMORY_MB = 256 + 2 * 128 + RESOURCE_PACK_COMPILER_MEMORY_MB.centralHeap + 256;
 
 /**
  * Builds run at once when RESOURCE_PACK_WORKER_CONCURRENCY is unset: as many as the container's
@@ -207,10 +160,7 @@ export function resourcePackConcurrencyForMemory(limitBytes: number | null): num
 
 /** The cgroup memory limit (v2, then v1), or null when the process is not limited. */
 function containerMemoryLimitBytes(): number | null {
-  for (const path of [
-    "/sys/fs/cgroup/memory.max",
-    "/sys/fs/cgroup/memory/memory.limit_in_bytes",
-  ]) {
+  for (const path of ["/sys/fs/cgroup/memory.max", "/sys/fs/cgroup/memory/memory.limit_in_bytes"]) {
     try {
       const value = Number(readFileSync(path, "utf8").trim());
       // v2 writes "max" (NaN here); v1 writes a page-rounded 2^63 when unlimited.

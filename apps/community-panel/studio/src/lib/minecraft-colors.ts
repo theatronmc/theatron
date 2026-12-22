@@ -38,12 +38,8 @@ export const MINECRAFT_COLOR_HEX: Record<MinecraftColor, string> = {
   black: "#000000",
 };
 
-export function minecraftColorValue(
-  value: unknown,
-): MinecraftColor | undefined {
-  return MINECRAFT_COLORS.some(([color]) => color === value)
-    ? (value as MinecraftColor)
-    : undefined;
+export function minecraftColorValue(value: unknown): MinecraftColor | undefined {
+  return MINECRAFT_COLORS.some(([color]) => color === value) ? (value as MinecraftColor) : undefined;
 }
 
 export function minecraftColorCss(color: MinecraftColor): string {

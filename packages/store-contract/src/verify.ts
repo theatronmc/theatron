@@ -73,7 +73,7 @@ function publicKeyObject(publicKey: string) {
 function filesAreWellFormed(files: unknown): files is readonly VerifiableFile[] {
   return (
     Array.isArray(files) &&
-    files.every(file => file && isManifestPath(file.path) && isStoreUrlPath(file.url)) &&
+    files.every((file) => file && isManifestPath(file.path) && isStoreUrlPath(file.url)) &&
     hasUniquePaths(files)
   );
 }
@@ -92,16 +92,20 @@ export function verifyManifest(manifest: VerifiableManifest, published: StoreKey
     }
     if (manifest.contract !== STORE_CONTRACT_VERSION) return { ok: false, reason: "contract-unsupported" };
     const listed: unknown[] = Array.isArray(published?.keys) ? published.keys : [];
-    const entry = listed.find(key => (key as { keyId?: unknown } | null)?.keyId === manifest.keyId) as
-      | StoreKeys["keys"][number]
-      | undefined;
+    const entry = listed.find((key) => (key as { keyId?: unknown } | null)?.keyId === manifest.keyId) as
+      StoreKeys["keys"][number] | undefined;
     // A list with an entry that is not an object cannot be trusted to hold the key it should.
-    if (!entry) return { ok: false, reason: listed.some(key => !key || typeof key !== "object") ? "key-invalid" : "key-unknown" };
+    if (!entry)
+      return {
+        ok: false,
+        reason: listed.some((key) => !key || typeof key !== "object") ? "key-invalid" : "key-unknown",
+      };
 
     const digest = manifestDigest(manifest);
     if (manifest.digest !== digest) return { ok: false, reason: "digest-mismatch" };
 
-    const key = entry.algorithm === "Ed25519" && typeof entry.publicKey === "string" ? publicKeyObject(entry.publicKey) : null;
+    const key =
+      entry.algorithm === "Ed25519" && typeof entry.publicKey === "string" ? publicKeyObject(entry.publicKey) : null;
     if (!key) return { ok: false, reason: "key-invalid" };
     if (typeof manifest.signature !== "string" || !SIGNATURE_TEXT.test(manifest.signature)) {
       return { ok: false, reason: "signature-invalid" };

@@ -61,8 +61,17 @@ export interface PageTrigger {
   runtimeType: string;
 }
 
-const subject = (id: string, label: string, valueType: FlowValueType, families: readonly string[], owner: string): PageTriggerSubject =>
-  ({ input: { id, label, direction: "input", kind: "data", valueType, required: true }, families, owner });
+const subject = (
+  id: string,
+  label: string,
+  valueType: FlowValueType,
+  families: readonly string[],
+  owner: string,
+): PageTriggerSubject => ({
+  input: { id, label, direction: "input", kind: "data", valueType, required: true },
+  families,
+  owner,
+});
 
 /**
  * The characters that feed triggers, by the page kind they make: an NPC or a population's crowd, a
@@ -103,17 +112,25 @@ const INSIDE_INTERVAL: IntegerSetting = {
 const PLAYER_SUBJECT: FixedSetting = { key: "subject", value: "player", message: "The Region fires only for players." };
 
 /** Each integer field within its bounds. */
-function invalidSettings(config: Readonly<Record<string, unknown>>, fields: readonly IntegerSetting[]): PageTriggerIssue[] {
+function invalidSettings(
+  config: Readonly<Record<string, unknown>>,
+  fields: readonly IntegerSetting[],
+): PageTriggerIssue[] {
   return fields.flatMap((field) => {
     const value = config[field.key];
-    const valid = typeof value === "number" && Number.isInteger(value) && value >= field.bounds.min && value <= field.bounds.max;
+    const valid =
+      typeof value === "number" && Number.isInteger(value) && value >= field.bounds.min && value <= field.bounds.max;
     return valid ? [] : [{ path: field.key, message: field.message }];
   });
 }
 
 /** Settings of integer fields only, each within its bounds; an unknown field is refused. */
-function integerSettingsIssues(config: Readonly<Record<string, unknown>>, fields: readonly IntegerSetting[]): PageTriggerIssue[] {
-  const unknown = Object.keys(config).filter((key) => !fields.some((field) => field.key === key))
+function integerSettingsIssues(
+  config: Readonly<Record<string, unknown>>,
+  fields: readonly IntegerSetting[],
+): PageTriggerIssue[] {
+  const unknown = Object.keys(config)
+    .filter((key) => !fields.some((field) => field.key === key))
     .map((key) => ({ path: key, message: "The trigger has no such setting." }));
   return [...unknown, ...invalidSettings(config, fields)];
 }
@@ -171,27 +188,36 @@ export const NPC_PAGE_TRIGGERS: readonly PageTrigger[] = [
     },
     defaultConfig: { trigger: "right-click", cooldownSeconds: 1 },
     fields: [fieldOf(CLICK_COOLDOWN)],
-    configIssues: startSettingsIssues({ key: "trigger", value: "right-click", message: "Right click fires only with the right mouse button." }, [CLICK_COOLDOWN]),
+    configIssues: startSettingsIssues(
+      { key: "trigger", value: "right-click", message: "Right click fires only with the right mouse button." },
+      [CLICK_COOLDOWN],
+    ),
     subject: PAGE_TRIGGER_SUBJECTS.npc,
     programId: npcProgramId("event.npc-right-click"),
     runtimeType: "event.npc-right-click",
   },
   npcTriggerEntry(
-    "event.npc-left-click", "Left click",
+    "event.npc-left-click",
+    "Left click",
     "Fires when a player hits this NPC with a left click, even if the NPC takes no damage.",
-    "flow:npc-left-click", { cooldownSeconds: 1 },
+    "flow:npc-left-click",
+    { cooldownSeconds: 1 },
     [CLICK_COOLDOWN],
   ),
   npcTriggerEntry(
-    "event.npc-damaged", "When damaged",
+    "event.npc-damaged",
+    "When damaged",
     "Fires when a player hurts this NPC, if the NPC can be hurt.",
-    "flow:npc-damaged", { cooldownSeconds: 1 },
+    "flow:npc-damaged",
+    { cooldownSeconds: 1 },
     [cooldown(NPC_TRIGGER_LIMITS.clickCooldownSeconds, "damage")],
   ),
   npcTriggerEntry(
-    "event.npc-proximity", "Near the NPC",
+    "event.npc-proximity",
+    "Near the NPC",
     "Fires when a player enters the NPC's radius; rearms when they leave it.",
-    "flow:npc-proximity", { radius: 4, cooldownSeconds: 30 },
+    "flow:npc-proximity",
+    { radius: 4, cooldownSeconds: 30 },
     [
       {
         key: "radius",
@@ -209,7 +235,13 @@ export const NPC_PAGE_TRIGGERS: readonly PageTrigger[] = [
  * its runtime type and its default settings, today's start spec its label and hint. Starts need no
  * runtime capability of their own.
  */
-function startTrigger(scope: FlowScope, startId: string, type: string, fixed: FixedSetting | null, fields: readonly IntegerSetting[] = []): PageTrigger {
+function startTrigger(
+  scope: FlowScope,
+  startId: string,
+  type: string,
+  fixed: FixedSetting | null,
+  fields: readonly IntegerSetting[] = [],
+): PageTrigger {
   const start = SCOPED_FLOW_START_NODES[scope].find((node) => node.id === startId)!;
   const { label, hint } = flowNodeSpecsFor(scope).find((spec) => spec.type === start.nodeType)!;
   return {
@@ -236,7 +268,11 @@ export const REGION_PAGE_TRIGGERS: readonly PageTrigger[] = [
 
 /** A Point page's trigger (Sprint 155): a player coming within the point's radius. It keeps today's type. */
 export const POINT_PAGE_TRIGGERS: readonly PageTrigger[] = [
-  startTrigger("point", "start:point:proximity", "event.point-proximity", { key: "trigger", value: "proximity", message: "The point fires only on proximity." }),
+  startTrigger("point", "start:point:proximity", "event.point-proximity", {
+    key: "trigger",
+    value: "proximity",
+    message: "The point fires only on proximity.",
+  }),
 ];
 
 /** A Spawn page's triggers (Sprint 155): a player's first entry, and each respawn. They keep today's types. */
@@ -267,7 +303,10 @@ export interface PageTriggerRuleIssue {
  * of each type, its settings valid, and fed a node of `entityType` on its subject's input.
  */
 export function pageTriggerIssues(
-  page: { nodes: readonly FlowPageNode[]; edges: ReadonlyArray<{ source: string; target: string; targetPort?: string }> },
+  page: {
+    nodes: readonly FlowPageNode[];
+    edges: ReadonlyArray<{ source: string; target: string; targetPort?: string }>;
+  },
   table: readonly PageTrigger[],
   entityType: string,
 ): PageTriggerRuleIssue[] {
@@ -279,12 +318,24 @@ export function pageTriggerIssues(
     if (!entry) return [];
     const issues: PageTriggerRuleIssue[] = [];
     if (seen.has(node.nodeType))
-      issues.push({ rule: "count", path: `nodes.${index}`, message: `The page already has a «${entry.spec.label}» trigger.` });
+      issues.push({
+        rule: "count",
+        path: `nodes.${index}`,
+        message: `The page already has a «${entry.spec.label}» trigger.`,
+      });
     seen.add(node.nodeType);
     for (const issue of entry.configIssues(node.config))
       issues.push({ rule: "config", path: `nodes.${index}.config.${issue.path}`, message: issue.message });
-    if (!page.edges.some((edge) => edge.target === node.id && edge.targetPort === entry.subject.input.id && entities.has(edge.source)))
-      issues.push({ rule: "unbound", path: `nodes.${index}`, message: `The «${entry.spec.label}» trigger must receive ${entry.subject.owner}.` });
+    if (
+      !page.edges.some(
+        (edge) => edge.target === node.id && edge.targetPort === entry.subject.input.id && entities.has(edge.source),
+      )
+    )
+      issues.push({
+        rule: "unbound",
+        path: `nodes.${index}`,
+        message: `The «${entry.spec.label}» trigger must receive ${entry.subject.owner}.`,
+      });
     return issues;
   });
 }

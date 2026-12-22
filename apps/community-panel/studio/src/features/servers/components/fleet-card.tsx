@@ -8,7 +8,13 @@ import { useTranslations } from "next-intl";
 import type { ServerLinkState, ServerSummary } from "@apeyron-engineering/shared-types";
 import { useFleetLabels } from "@/i18n/shared-component-labels";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuthorization } from "@/components/auth/authorization";
 import { useSound } from "@/components/ui/sound";

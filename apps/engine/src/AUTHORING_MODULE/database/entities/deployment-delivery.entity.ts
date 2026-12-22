@@ -22,8 +22,7 @@ export const DEPLOYMENT_DELIVERY_STATUS = {
   FAILED: "failed",
 } as const;
 
-export type DeploymentDeliveryStatus =
-  typeof DEPLOYMENT_DELIVERY_STATUS[keyof typeof DEPLOYMENT_DELIVERY_STATUS];
+export type DeploymentDeliveryStatus = (typeof DEPLOYMENT_DELIVERY_STATUS)[keyof typeof DEPLOYMENT_DELIVERY_STATUS];
 
 @Entity("deployment_deliveries")
 @Index("IDX_deployment_deliveries_tenant", ["tenantId"])

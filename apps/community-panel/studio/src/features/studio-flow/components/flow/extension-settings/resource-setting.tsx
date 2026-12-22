@@ -4,13 +4,7 @@ import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useDebouncedValue } from "@/hooks/debounce";
 import { useResourceCatalog } from "./resource-catalog";
 import { settingObject } from "./setting-values";
@@ -40,10 +34,7 @@ export function ResourceSetting({
   const [search, setSearch] = useState("");
   const [cursor, setCursor] = useState<string | null>(null);
   const reference = settingObject(value);
-  const selected =
-    reference?.kind === kind && typeof reference.key === "string"
-      ? name(kind, reference.key)
-      : null;
+  const selected = reference?.kind === kind && typeof reference.key === "string" ? name(kind, reference.key) : null;
   const absent = value === undefined || value === null;
   const summary = absent
     ? t("noneSelected")
@@ -57,17 +48,13 @@ export function ResourceSetting({
         }[selected.state];
   return (
     <fieldset className="min-w-0 space-y-2">
-      <legend className="text-sm font-medium [overflow-wrap:anywhere]">
-        {label}
-      </legend>
+      <legend className="text-sm font-medium [overflow-wrap:anywhere]">{label}</legend>
       {help && <p className="text-muted-foreground text-sm">{help}</p>}
       <p role="status" className="text-sm [overflow-wrap:anywhere]">
         {summary}
       </p>
       {selected && selected.state !== "found" && (
-        <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">
-          {reference!.key as string}
-        </p>
+        <p className="text-muted-foreground text-xs [overflow-wrap:anywhere]">{reference!.key as string}</p>
       )}
       <Dialog
         open={open && !disabled}
@@ -89,9 +76,7 @@ export function ResourceSetting({
           </Button>
         </DialogTrigger>
         <DialogContent className="max-h-[85dvh] overflow-y-auto">
-          <DialogTitle className="pr-6 [overflow-wrap:anywhere]">
-            {t("choose", { label })}
-          </DialogTitle>
+          <DialogTitle className="pr-6 [overflow-wrap:anywhere]">{t("choose", { label })}</DialogTitle>
           <DialogDescription>{t("dialogDescription")}</DialogDescription>
           {open && !disabled && (
             <ResourceChoices
@@ -162,9 +147,7 @@ function ResourceChoices({
         <p role="status">{t("loading")}</p>
       ) : (
         <>
-          {!query.data.items.length && (
-            <p role="status">{t("none")}</p>
-          )}
+          {!query.data.items.length && <p role="status">{t("none")}</p>}
           <ul className="space-y-2" aria-label={t("available")}>
             {query.data.items.map((row) => (
               <li key={row.key}>
@@ -175,9 +158,7 @@ function ResourceChoices({
                   onClick={() => onSelect(row.key)}
                 >
                   <span>{row.label}</span>
-                  <span className="text-muted-foreground text-xs font-normal">
-                    {row.key}
-                  </span>
+                  <span className="text-muted-foreground text-xs font-normal">{row.key}</span>
                 </Button>
               </li>
             ))}
@@ -189,10 +170,7 @@ function ResourceChoices({
               </Button>
             )}
             {query.data.nextCursor && (
-              <Button
-                variant="outline"
-                onClick={() => setCursor(query.data.nextCursor)}
-              >
+              <Button variant="outline" onClick={() => setCursor(query.data.nextCursor)}>
                 {t("more")}
               </Button>
             )}

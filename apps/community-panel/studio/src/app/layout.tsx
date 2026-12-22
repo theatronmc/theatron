@@ -10,7 +10,11 @@ export const metadata = { title: "Theatron Community", robots: { index: false, f
 export default async function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang={await getLocale()} className="dark">
-      <body><NextIntlClientProvider><Providers>{children}</Providers></NextIntlClientProvider></body>
+      <body>
+        <NextIntlClientProvider>
+          <Providers>{children}</Providers>
+        </NextIntlClientProvider>
+      </body>
     </html>
   );
 }

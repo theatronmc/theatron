@@ -8,12 +8,20 @@ import { ExtensionResourceCatalogService } from "../services/extension-resource-
 export class ExtensionResourceController {
   constructor(private readonly catalogs: ExtensionResourceCatalogService) {}
   @Get(":kind")
-  list(@Param("serverId", ParseUUIDPipe) serverId: string, @Param("kind") kind: string, @Query() query: ExtensionResourceCatalogQuery) {
+  list(
+    @Param("serverId", ParseUUIDPipe) serverId: string,
+    @Param("kind") kind: string,
+    @Query() query: ExtensionResourceCatalogQuery,
+  ) {
     return this.catalogs.list(serverId, kind, query);
   }
-  @Post(":kind/names") @HttpCode(200)
-  names(@Param("serverId", ParseUUIDPipe) serverId: string, @Param("kind") kind: string, @Body() input: ExtensionResourceNamesDto) {
+  @Post(":kind/names")
+  @HttpCode(200)
+  names(
+    @Param("serverId", ParseUUIDPipe) serverId: string,
+    @Param("kind") kind: string,
+    @Body() input: ExtensionResourceNamesDto,
+  ) {
     return this.catalogs.names(serverId, kind, input.keys);
   }
-
 }

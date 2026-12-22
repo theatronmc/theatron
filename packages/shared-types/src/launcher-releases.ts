@@ -16,7 +16,10 @@ export function isLauncherReleaseDraft(release: { status: LauncherReleaseStatus 
 }
 
 /** A release's Installer for one platform — engine rows and API summaries alike carry `platform`. */
-export function launcherInstallerFor<T extends { platform: LauncherPlatform }>(installers: readonly T[], platform: LauncherPlatform): T | undefined {
+export function launcherInstallerFor<T extends { platform: LauncherPlatform }>(
+  installers: readonly T[],
+  platform: LauncherPlatform,
+): T | undefined {
   return installers.find((installer) => installer.platform === platform);
 }
 

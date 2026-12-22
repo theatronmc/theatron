@@ -12,7 +12,11 @@ import {
 } from "@/features/authoring-kernel/public";
 import type { ReachLocationTarget } from "./quest-editor-model";
 
-export interface PlacementGroupLabels { current: string; regions: string; pois: string }
+export interface PlacementGroupLabels {
+  current: string;
+  regions: string;
+  pois: string;
+}
 
 type QuestPlacementItem = ComboboxItem & { placement?: PlacementPickerItem; target?: ReachLocationTarget };
 
@@ -56,11 +60,12 @@ export function locationPickerItems(
 ): QuestPlacementItem[] {
   const byValue = new Map<string, QuestPlacementItem>();
   for (const placement of (pages ?? []).flatMap((page) => page.items)) {
-    const target = placement.kind === "region"
-      ? { kind: "region" as const, key: placement.key }
-      : placement.kind === "world-point" && placement.semanticKind === "poi"
-        ? { kind: "poi" as const, key: placement.key }
-        : null;
+    const target =
+      placement.kind === "region"
+        ? { kind: "region" as const, key: placement.key }
+        : placement.kind === "world-point" && placement.semanticKind === "poi"
+          ? { kind: "poi" as const, key: placement.key }
+          : null;
     if (!target) continue;
     const value = `${target.kind}:${target.key}`;
     if (byValue.has(value)) continue;
@@ -105,19 +110,21 @@ export function QuestPlacementPicker({
   const groups = { current: t("groups.current"), regions: t("groups.regions"), pois: t("groups.pois") };
   const label = kind === "npc" ? t("character") : t("region");
 
-  return <RemotePlacementCombobox
-    compositionId={compositionId}
-    serverId={serverId}
-    query={{ kind }}
-    selectedKey={value}
-    value={value}
-    buildItems={(pages, pinnedSelection) => placementPickerItems(pages, value, pinnedSelection, groups)}
-    onValueChange={(nextValue) => onValueChange(nextValue)}
-    ariaLabel={label}
-    placeholder={kind === "npc" ? t("chooseNpc") : t("chooseRegion")}
-    searchPlaceholder={kind === "npc" ? t("searchNpcs") : t("searchRegions")}
-    emptyMessage={kind === "npc" ? t("noNpcs") : t("noRegions")}
-  />;
+  return (
+    <RemotePlacementCombobox
+      compositionId={compositionId}
+      serverId={serverId}
+      query={{ kind }}
+      selectedKey={value}
+      value={value}
+      buildItems={(pages, pinnedSelection) => placementPickerItems(pages, value, pinnedSelection, groups)}
+      onValueChange={(nextValue) => onValueChange(nextValue)}
+      ariaLabel={label}
+      placeholder={kind === "npc" ? t("chooseNpc") : t("chooseRegion")}
+      searchPlaceholder={kind === "npc" ? t("searchNpcs") : t("searchRegions")}
+      emptyMessage={kind === "npc" ? t("noNpcs") : t("noRegions")}
+    />
+  );
 }
 
 export function QuestLocationPicker({
@@ -137,25 +144,27 @@ export function QuestLocationPicker({
   const groups = { current: t("groups.current"), regions: t("groups.regions"), pois: t("groups.pois") };
   const selectedValue = value ? `${value.kind}:${value.key}` : "";
 
-  return <RemotePlacementCombobox
-    compositionId={compositionId}
-    serverId={serverId}
-    query={{ kinds: ["region", "poi"] }}
-    selectedKey={value?.key ?? ""}
-    value={selectedValue}
-    buildItems={(pages, pinnedSelection) => locationPickerItems(pages, value, pinnedSelection, groups)}
-    onValueChange={(_nextValue, item) => {
-      onValueChange(item?.target);
-      onValidityChange?.(!!item?.target);
-    }}
-    onSelectedItemResolved={(item) => onValidityChange?.(
-      !!value && !!item && locationTargetMatchesPlacement(value, item),
-    )}
-    ariaLabel={t("location")}
-    placeholder={t("chooseLocation")}
-    searchPlaceholder={t("searchLocations")}
-    emptyMessage={t("noLocations")}
-  />;
+  return (
+    <RemotePlacementCombobox
+      compositionId={compositionId}
+      serverId={serverId}
+      query={{ kinds: ["region", "poi"] }}
+      selectedKey={value?.key ?? ""}
+      value={selectedValue}
+      buildItems={(pages, pinnedSelection) => locationPickerItems(pages, value, pinnedSelection, groups)}
+      onValueChange={(_nextValue, item) => {
+        onValueChange(item?.target);
+        onValidityChange?.(!!item?.target);
+      }}
+      onSelectedItemResolved={(item) =>
+        onValidityChange?.(!!value && !!item && locationTargetMatchesPlacement(value, item))
+      }
+      ariaLabel={t("location")}
+      placeholder={t("chooseLocation")}
+      searchPlaceholder={t("searchLocations")}
+      emptyMessage={t("noLocations")}
+    />
+  );
 }
 
 type RemotePlacementComboboxProps = {
@@ -204,8 +213,7 @@ function RemotePlacementCombobox({
     if (!selectedKey || !pages) return null;
     const selectedFromEngine = pages.find((currentPage) => currentPage.selectedItem !== undefined)?.selectedItem;
     if (selectedFromEngine !== undefined) return selectedFromEngine;
-    return pages.flatMap((currentPage) => currentPage.items)
-      .find((item) => item.key === selectedKey) ?? null;
+    return pages.flatMap((currentPage) => currentPage.items).find((item) => item.key === selectedKey) ?? null;
   }, [pages, selectedKey]);
 
   useEffect(() => {
@@ -225,27 +233,39 @@ function RemotePlacementCombobox({
     [buildItems, pages, pinnedSelection, resolvedSelection],
   );
 
-  return <Combobox
-    items={items}
-    value={value}
-    onValueChange={(nextValue) => onValueChange(nextValue, items.find((item) => item.value === nextValue))}
-    ariaLabel={ariaLabel}
-    placeholder={placeholder}
-    searchPlaceholder={searchPlaceholder}
-    emptyMessage={emptyMessage}
-    onSearchChange={setSearch}
-    minSearchLength={2}
-    debounceMs={300}
-    loading={page.isLoading || page.isFetching && !page.isFetchingNextPage}
-    hasNextPage={!!page.hasNextPage}
-    loadingNextPage={page.isFetchingNextPage}
-    onLoadMore={() => void page.fetchNextPage()}
-    onOpenChange={(nextOpen) => { setOpen(nextOpen); if (!nextOpen) setSearch(""); }}
-    renderItem={(item) => <PlacementPickerRow item={item as QuestPlacementItem} serverId={serverId} />}
-    renderSelectedItem={(item) => <PlacementPickerRow item={item as QuestPlacementItem} serverId={serverId} compact />}
-    errorMessage={page.isError ? t("loadError") : undefined}
-    onRetry={page.isError ? () => void page.refetch() : undefined}
-  />;
+  return (
+    <Combobox
+      items={items}
+      value={value}
+      onValueChange={(nextValue) =>
+        onValueChange(
+          nextValue,
+          items.find((item) => item.value === nextValue),
+        )
+      }
+      ariaLabel={ariaLabel}
+      placeholder={placeholder}
+      searchPlaceholder={searchPlaceholder}
+      emptyMessage={emptyMessage}
+      onSearchChange={setSearch}
+      minSearchLength={2}
+      debounceMs={300}
+      loading={page.isLoading || (page.isFetching && !page.isFetchingNextPage)}
+      hasNextPage={!!page.hasNextPage}
+      loadingNextPage={page.isFetchingNextPage}
+      onLoadMore={() => void page.fetchNextPage()}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        if (!nextOpen) setSearch("");
+      }}
+      renderItem={(item) => <PlacementPickerRow item={item as QuestPlacementItem} serverId={serverId} />}
+      renderSelectedItem={(item) => (
+        <PlacementPickerRow item={item as QuestPlacementItem} serverId={serverId} compact />
+      )}
+      errorMessage={page.isError ? t("loadError") : undefined}
+      onRetry={page.isError ? () => void page.refetch() : undefined}
+    />
+  );
 }
 
 function locationTargetMatchesPlacement(target: ReachLocationTarget, placement: PlacementPickerItem): boolean {
@@ -254,15 +274,35 @@ function locationTargetMatchesPlacement(target: ReachLocationTarget, placement: 
     : placement.kind === "world-point" && placement.semanticKind === "poi" && placement.key === target.key;
 }
 
-function PlacementPickerRow({ item, serverId, compact = false }: { item: QuestPlacementItem; serverId: string; compact?: boolean }) {
+function PlacementPickerRow({
+  item,
+  serverId,
+  compact = false,
+}: {
+  item: QuestPlacementItem;
+  serverId: string;
+  compact?: boolean;
+}) {
   const source = npcHeadSource(item.placement);
   const head = useResolvedNpcHead(serverId, source);
-  return <div className="flex min-w-0 flex-1 items-center gap-3">
-    {item.placement?.kind === "npc" ? <span className={`bg-surface-raised grid shrink-0 place-items-center overflow-hidden ${compact ? "size-6 rounded-xs" : "size-8 rounded-xs"}`}>
-      {head ? <NpcHeadAvatar image={head} alt="" size={compact ? 24 : 32} className={compact ? "size-6" : "size-8"} /> : <span aria-hidden className="text-muted-foreground text-xs font-semibold">{item.label.slice(0, 1).toUpperCase()}</span>}
-    </span> : null}
-    <span className="min-w-0 flex-1 truncate text-sm font-medium">{item.label}</span>
-  </div>;
+  return (
+    <div className="flex min-w-0 flex-1 items-center gap-3">
+      {item.placement?.kind === "npc" ? (
+        <span
+          className={`bg-surface-raised grid shrink-0 place-items-center overflow-hidden ${compact ? "size-6 rounded-xs" : "size-8 rounded-xs"}`}
+        >
+          {head ? (
+            <NpcHeadAvatar image={head} alt="" size={compact ? 24 : 32} className={compact ? "size-6" : "size-8"} />
+          ) : (
+            <span aria-hidden className="text-muted-foreground text-xs font-semibold">
+              {item.label.slice(0, 1).toUpperCase()}
+            </span>
+          )}
+        </span>
+      ) : null}
+      <span className="min-w-0 flex-1 truncate text-sm font-medium">{item.label}</span>
+    </div>
+  );
 }
 
 function npcHeadSource(placement: PlacementPickerItem | undefined): NpcHeadSource | null {

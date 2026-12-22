@@ -23,7 +23,11 @@ export function BedrockStatusCard({ serverId }: { serverId: string }) {
     t,
   });
   const pack = useLatestResourcePackBuild(serverId)?.bedrock ?? null;
-  const customItems = describeBedrockCustomItems(link?.status === "online" ? link.moduleHealth?.bedrock : undefined, pack, t);
+  const customItems = describeBedrockCustomItems(
+    link?.status === "online" ? link.moduleHealth?.bedrock : undefined,
+    pack,
+    t,
+  );
   return (
     <div className="glass flex flex-col gap-2 rounded-2xl p-4" role="status" data-testid="bedrock-status-card">
       <div className="flex items-center gap-2">
@@ -33,7 +37,9 @@ export function BedrockStatusCard({ serverId }: { serverId: string }) {
       {view.detail ? <p className="text-muted-foreground text-sm">{view.detail}</p> : null}
       {customItems.length ? (
         <ul aria-label={t("customItemsAria")} className="text-muted-foreground list-disc space-y-1 pl-5 text-sm">
-          {customItems.map((line) => <li key={line}>{line}</li>)}
+          {customItems.map((line) => (
+            <li key={line}>{line}</li>
+          ))}
         </ul>
       ) : null}
     </div>

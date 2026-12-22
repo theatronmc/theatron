@@ -60,15 +60,31 @@ export function resolveServerModulePlan(
   const pending = modules.map((module) => module.id);
   const capabilities = [...new Set(requiredCapabilities)].sort();
 
-  const contracts = [...requiredExtensionContracts].sort((a, b) => a.id.localeCompare(b.id) || a.version.localeCompare(b.version));
+  const contracts = [...requiredExtensionContracts].sort(
+    (a, b) => a.id.localeCompare(b.id) || a.version.localeCompare(b.version),
+  );
   for (const contract of contracts) {
-    const candidates = modules.filter(module => module.extensionContracts?.some(pin => pin.id === contract.id));
-    if (candidates.length > 1) return { state: "conflict", code: "ambiguous-capability", message: `Multiple modules provide public contract ${contract.id}` };
-    if (candidates.length === 0) return { state: "conflict", code: "missing-capability", message: `No module provides public contract ${contract.id}` };
+    const candidates = modules.filter((module) => module.extensionContracts?.some((pin) => pin.id === contract.id));
+    if (candidates.length > 1)
+      return {
+        state: "conflict",
+        code: "ambiguous-capability",
+        message: `Multiple modules provide public contract ${contract.id}`,
+      };
+    if (candidates.length === 0)
+      return {
+        state: "conflict",
+        code: "missing-capability",
+        message: `No module provides public contract ${contract.id}`,
+      };
     // One provider must serve every pin of the contract: two pins of one major resolve to its
     // newer minor, pins of two majors can never both be served and stay a conflict.
-    if (!candidates[0]!.extensionContracts!.some(provided => contractServes(provided, contract))) {
-      return { state: "conflict", code: "version-conflict", message: `Public contract ${contract.id} ${contract.version} is unavailable` };
+    if (!candidates[0]!.extensionContracts!.some((provided) => contractServes(provided, contract))) {
+      return {
+        state: "conflict",
+        code: "version-conflict",
+        message: `Public contract ${contract.id} ${contract.version} is unavailable`,
+      };
     }
   }
 
@@ -90,7 +106,11 @@ export function resolveServerModulePlan(
     for (const requirement of module.requiresModules ?? []) {
       const dependency = moduleById.get(requirement.id);
       if (!dependency) {
-        return { state: "conflict", code: "missing-module", message: `${id} requires unavailable module ${requirement.id}` };
+        return {
+          state: "conflict",
+          code: "missing-module",
+          message: `${id} requires unavailable module ${requirement.id}`,
+        };
       }
       if (!semver.satisfies(dependency.version, requirement.version, { includePrerelease: true })) {
         return {
@@ -104,13 +124,16 @@ export function resolveServerModulePlan(
     for (const requirement of module.requiresPlugins ?? []) {
       const dependency = pluginByName.get(requirement.name.toLocaleLowerCase("en-US"));
       if (!dependency) {
-        return { state: "conflict", code: "missing-provider", message: `${id} requires unavailable provider ${requirement.name}` };
+        return {
+          state: "conflict",
+          code: "missing-provider",
+          message: `${id} requires unavailable provider ${requirement.name}`,
+        };
       }
-      if (requirement.version !== "*" && !semver.satisfies(
-        dependency.version,
-        requirement.version,
-        { includePrerelease: true },
-      )) {
+      if (
+        requirement.version !== "*" &&
+        !semver.satisfies(dependency.version, requirement.version, { includePrerelease: true })
+      ) {
         return {
           state: "conflict",
           code: "version-conflict",
@@ -120,9 +143,7 @@ export function resolveServerModulePlan(
       selectedPlugins.set(dependency.name, dependency);
     }
     for (const requirement of module.requiresProviders ?? []) {
-      const candidateNames = new Set(
-        requirement.candidates.map((candidate) => candidate.toLocaleLowerCase("en-US")),
-      );
+      const candidateNames = new Set(requirement.candidates.map((candidate) => candidate.toLocaleLowerCase("en-US")));
       const recommendedName = requirement.recommended.toLocaleLowerCase("en-US");
       if (!candidateNames.has(recommendedName)) {
         return {
@@ -131,9 +152,10 @@ export function resolveServerModulePlan(
           message: `${id} recommends ${requirement.recommended} for ${requirement.capability} but does not accept that identity`,
         };
       }
-      const alternativesWithArtifacts = dependencies.filter((dependency) =>
-        candidateNames.has(dependency.name.toLocaleLowerCase("en-US")) &&
-        dependency.name.toLocaleLowerCase("en-US") !== recommendedName
+      const alternativesWithArtifacts = dependencies.filter(
+        (dependency) =>
+          candidateNames.has(dependency.name.toLocaleLowerCase("en-US")) &&
+          dependency.name.toLocaleLowerCase("en-US") !== recommendedName,
       );
       if (alternativesWithArtifacts.length > 0) {
         return {
@@ -143,7 +165,7 @@ export function resolveServerModulePlan(
         };
       }
       const recommendations = dependencies.filter((dependency) =>
-        dependency.providesCapabilities?.includes(requirement.capability)
+        dependency.providesCapabilities?.includes(requirement.capability),
       );
       if (recommendations.length !== 1) {
         return {
@@ -170,27 +192,43 @@ export function resolveServerModulePlan(
     .map((module) => ({
       ...module,
       ...(module.provides ? { provides: [...module.provides].sort() } : {}),
-      ...(module.extensionContracts ? { extensionContracts: [...module.extensionContracts].sort((a, b) => a.id.localeCompare(b.id)) } : {}),
-      ...(module.requiresModules ? { requiresModules: [...module.requiresModules].sort((a, b) =>
-        a.id.localeCompare(b.id) || a.version.localeCompare(b.version)) } : {}),
-      ...(module.requiresPlugins ? { requiresPlugins: [...module.requiresPlugins].sort((a, b) =>
-        a.name.localeCompare(b.name) || a.version.localeCompare(b.version)) } : {}),
-      ...(module.requiresProviders ? {
-        requiresProviders: [...module.requiresProviders]
-          .map((requirement) => ({
-            ...requirement,
-            candidates: [...requirement.candidates].sort(),
-          }))
-          .sort((a, b) => a.capability.localeCompare(b.capability)),
-      } : {}),
+      ...(module.extensionContracts
+        ? { extensionContracts: [...module.extensionContracts].sort((a, b) => a.id.localeCompare(b.id)) }
+        : {}),
+      ...(module.requiresModules
+        ? {
+            requiresModules: [...module.requiresModules].sort(
+              (a, b) => a.id.localeCompare(b.id) || a.version.localeCompare(b.version),
+            ),
+          }
+        : {}),
+      ...(module.requiresPlugins
+        ? {
+            requiresPlugins: [...module.requiresPlugins].sort(
+              (a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version),
+            ),
+          }
+        : {}),
+      ...(module.requiresProviders
+        ? {
+            requiresProviders: [...module.requiresProviders]
+              .map((requirement) => ({
+                ...requirement,
+                candidates: [...requirement.candidates].sort(),
+              }))
+              .sort((a, b) => a.capability.localeCompare(b.capability)),
+          }
+        : {}),
     }))
     .sort((a, b) => a.id.localeCompare(b.id));
   const exactDependencies = [...selectedPlugins.values()]
     .map((dependency) => ({
       ...dependency,
-      ...(dependency.providesCapabilities ? {
-        providesCapabilities: [...dependency.providesCapabilities].sort(),
-      } : {}),
+      ...(dependency.providesCapabilities
+        ? {
+            providesCapabilities: [...dependency.providesCapabilities].sort(),
+          }
+        : {}),
     }))
     .sort((a, b) => a.name.localeCompare(b.name));
   const projection = {
@@ -204,10 +242,12 @@ export function resolveServerModulePlan(
       provides: [...(module.provides ?? [])].sort(),
       extensionContracts: module.extensionContracts ?? [],
       required: module.required,
-      requiresModules: [...(module.requiresModules ?? [])].sort((a, b) =>
-        a.id.localeCompare(b.id) || a.version.localeCompare(b.version)),
-      requiresPlugins: [...(module.requiresPlugins ?? [])].sort((a, b) =>
-        a.name.localeCompare(b.name) || a.version.localeCompare(b.version)),
+      requiresModules: [...(module.requiresModules ?? [])].sort(
+        (a, b) => a.id.localeCompare(b.id) || a.version.localeCompare(b.version),
+      ),
+      requiresPlugins: [...(module.requiresPlugins ?? [])].sort(
+        (a, b) => a.name.localeCompare(b.name) || a.version.localeCompare(b.version),
+      ),
       ...(module.requiresProviders ? { requiresProviders: module.requiresProviders } : {}),
       sha256: module.sha256,
       size: module.size,
@@ -220,9 +260,11 @@ export function resolveServerModulePlan(
       required: dependency.required,
       sha256: dependency.sha256,
       version: dependency.version,
-      ...(dependency.providesCapabilities ? {
-        providesCapabilities: dependency.providesCapabilities,
-      } : {}),
+      ...(dependency.providesCapabilities
+        ? {
+            providesCapabilities: dependency.providesCapabilities,
+          }
+        : {}),
       ...(dependency.upstreamUrl ? { upstreamUrl: dependency.upstreamUrl } : {}),
     })),
     ...(bedrock ? { bedrock: bedrock.section } : {}),
@@ -237,4 +279,3 @@ export function resolveServerModulePlan(
     ...(bedrock ? { bedrock: bedrock.section } : {}),
   };
 }
-

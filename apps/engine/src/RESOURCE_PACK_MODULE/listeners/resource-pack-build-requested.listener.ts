@@ -6,10 +6,7 @@ import {
   type ResourcePackBuildRequestedEvent,
   type ResourcePackBuildResolvedEvent,
 } from "../../AUTHORING_MODULE/events/runtime-publication.events.ts";
-import {
-  RESOURCE_PACK_BUILD_QUEUE,
-  type ResourcePackBuildQueue,
-} from "../ports/resource-pack-build-queue.port.ts";
+import { RESOURCE_PACK_BUILD_QUEUE, type ResourcePackBuildQueue } from "../ports/resource-pack-build-queue.port.ts";
 
 @Injectable()
 export class ResourcePackBuildRequestedListener {

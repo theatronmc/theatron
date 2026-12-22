@@ -38,61 +38,30 @@ export function validateResourcePackLaunchShape(input: {
 }): ResourcePackContractIssue[] {
   const issues: ResourcePackContractIssue[] = [];
   const add = (path: string, code: string, message: string) => {
-    if (issues.length < RESOURCE_PACK_LIMITS.diagnostics) issues.push({ path: path.slice(0, RESOURCE_PACK_LIMITS.diagnosticCharacters), code, message });
+    if (issues.length < RESOURCE_PACK_LIMITS.diagnostics)
+      issues.push({ path: path.slice(0, RESOURCE_PACK_LIMITS.diagnosticCharacters), code, message });
   };
   // HUD packs and module pack contributions are not gameplay Items: their MVP sequencing stands.
-  if (input.hudDefinitions?.length)
-    add("hudDefinitions", "mvp-hud-deferred", "HUD packs remain deferred.");
+  if (input.hudDefinitions?.length) add("hudDefinitions", "mvp-hud-deferred", "HUD packs remain deferred.");
   if (input.moduleContributions?.length)
-    add(
-      "moduleContributions",
-      "mvp-contributions-deferred",
-      "Module pack contributions remain deferred.",
-    );
+    add("moduleContributions", "mvp-contributions-deferred", "Module pack contributions remain deferred.");
   const items = input.candidate.composition.items ?? [];
   const isItem = targetItemMaterial(input.exactTarget, input.targetRegistries);
   if (items.length > ITEM_PRESENTATION_LIMITS.items) {
-    add(
-      "items",
-      "item-count",
-      `At most ${ITEM_PRESENTATION_LIMITS.items} custom items can be assigned to one pack.`,
-    );
+    add("items", "item-count", `At most ${ITEM_PRESENTATION_LIMITS.items} custom items can be assigned to one pack.`);
     return issues;
   }
   for (const [index, item] of items.entries()) {
     const path = `items.${index}`;
     const body = item.body;
-    if (item.kind !== "item")
-      add(
-        `${path}.kind`,
-        "mvp-item-only",
-        "Only custom item resources are supported.",
-      );
+    if (item.kind !== "item") add(`${path}.kind`, "mvp-item-only", "Only custom item resources are supported.");
     if (item.schemaVersion !== 2 || body.schemaVersion !== 2)
-      add(
-        `${path}.schemaVersion`,
-        "mvp-schema",
-        "Current authoring schema 2 is required.",
-      );
-    if (body.preset !== "item")
-      add(
-        `${path}.body.preset`,
-        "mvp-preset",
-        "Only the basic item preset is supported.",
-      );
-    if (
-      item.key
-        .split(/[:/]/)
-        .some((part) => !part || part === "." || part === "..")
-    )
-      add(
-        `${path}.key`,
-        "item-path",
-        "Resource Key paths must contain no empty or relative segments.",
-      );
+      add(`${path}.schemaVersion`, "mvp-schema", "Current authoring schema 2 is required.");
+    if (body.preset !== "item") add(`${path}.body.preset`, "mvp-preset", "Only the basic item preset is supported.");
+    if (item.key.split(/[:/]/).some((part) => !part || part === "." || part === ".."))
+      add(`${path}.key`, "item-path", "Resource Key paths must contain no empty or relative segments.");
     for (const key of Object.keys(body))
-      if (!BODY_FIELDS.has(key))
-        add(`${path}.body.${key}`, "item-field", "Unknown item field.");
+      if (!BODY_FIELDS.has(key)) add(`${path}.body.${key}`, "item-field", "Unknown item field.");
     // Capabilities, recipes and persistent data publish through the shared Item validators, which also refuse
     // legacy mechanics with their own code. Tags and extensions reach no runtime contract, so publishing them
     // would drop authored data silently: they stay refused.
@@ -111,77 +80,38 @@ export function validateResourcePackLaunchShape(input: {
     const components = record(body.dataComponents) ? body.dataComponents : {};
     for (const [key, value] of Object.entries(components)) {
       const componentPath = `${path}.body.dataComponents.${key}`;
-      if (
-        !record(value) ||
-        Object.keys(value).some(
-          (field) => field !== "type" && field !== "value",
-        )
-      ) {
+      if (!record(value) || Object.keys(value).some((field) => field !== "type" && field !== "value")) {
         add(componentPath, "item-component", "Unsupported component fields.");
         continue;
       }
       if (
         key === "minecraft:rarity" &&
         (value.type !== "namespaced-key" ||
-          ![
-            "minecraft:common",
-            "minecraft:uncommon",
-            "minecraft:rare",
-            "minecraft:epic",
-          ].includes(String(value.value)))
+          !["minecraft:common", "minecraft:uncommon", "minecraft:rare", "minecraft:epic"].includes(String(value.value)))
       )
-        add(
-          componentPath,
-          "item-rarity",
-          "Rarity must be common, uncommon, rare or epic.",
-        );
+        add(componentPath, "item-rarity", "Rarity must be common, uncommon, rare or epic.");
       if (
         key === "minecraft:enchantment_glint_override" &&
         (value.type !== "boolean" || typeof value.value !== "boolean")
       )
         add(componentPath, "item-glint", "Glint must be a boolean.");
-      if (
-        key === "minecraft:lore" &&
-        (value.type !== "rich-text" || !validLore(value.value))
-      )
-        add(
-          componentPath,
-          "item-lore-limit",
-          "Lore accepts at most eight lines of 256 characters.",
-        );
+      if (key === "minecraft:lore" && (value.type !== "rich-text" || !validLore(value.value)))
+        add(componentPath, "item-lore-limit", "Lore accepts at most eight lines of 256 characters.");
     }
     const presentation = record(body.presentation) ? body.presentation : {};
     for (const key of Object.keys(presentation))
       if (!["name", "nameStyle", "description", "lore", "textureAssetId", "modelAssetId", "variants"].includes(key))
-        add(
-          `${path}.body.presentation.${key}`,
-          "item-field",
-          "Unknown presentation field.",
-        );
+        add(`${path}.body.presentation.${key}`, "item-field", "Unknown presentation field.");
     if (presentation.lore !== undefined && !validLore(presentation.lore))
-      add(
-        `${path}.body.presentation.lore`,
-        "item-lore-limit",
-        "Lore accepts at most eight lines of 256 characters.",
-      );
-    if (
-      presentation.lore !== undefined &&
-      components["minecraft:lore"] !== undefined
-    )
+      add(`${path}.body.presentation.lore`, "item-lore-limit", "Lore accepts at most eight lines of 256 characters.");
+    if (presentation.lore !== undefined && components["minecraft:lore"] !== undefined)
       add(
         `${path}.body.presentation.lore`,
         "item-lore-authority",
         "Use presentation lore or the lore component, never both.",
       );
-    if (
-      record(body.carrier) &&
-      Object.keys(body.carrier).some((key) => key !== "material")
-    )
-      add(
-        `${path}.body.carrier`,
-        "item-field",
-        "Only carrier material is supported.",
-      );
+    if (record(body.carrier) && Object.keys(body.carrier).some((key) => key !== "material"))
+      add(`${path}.body.carrier`, "item-field", "Only carrier material is supported.");
     if (!record(body.carrier) || typeof body.carrier.material !== "string" || !isItem(body.carrier.material))
       add(
         `${path}.body.carrier.material`,
@@ -189,7 +119,10 @@ export function validateResourcePackLaunchShape(input: {
         `Base material must be an inventory item on ${input.exactTarget}.`,
       );
     // Presentation Variants (ADR-0138): the list is bounded here; its rules are the shared validator's.
-    if (presentation.variants !== undefined && (!Array.isArray(presentation.variants) || presentation.variants.length > ITEM_VARIANT_LIMIT))
+    if (
+      presentation.variants !== undefined &&
+      (!Array.isArray(presentation.variants) || presentation.variants.length > ITEM_VARIANT_LIMIT)
+    )
       add(
         `${path}.body.presentation.variants`,
         "item-variant-limit",
@@ -197,24 +130,22 @@ export function validateResourcePackLaunchShape(input: {
       );
     const variantModels = itemVariantModelIds(Array.isArray(presentation.variants) ? presentation.variants : undefined);
     const assets = Array.isArray(body.assets) ? body.assets : [];
-    const textures = assets.filter(
-      (asset) => record(asset) && asset.kind === "texture",
-    );
-    const models = assets.filter(
-      (asset) => record(asset) && asset.kind === "model",
-    );
+    const textures = assets.filter((asset) => record(asset) && asset.kind === "texture");
+    const models = assets.filter((asset) => record(asset) && asset.kind === "model");
     // Slots run layer0… per model: the base model's textures and each variant model's own set.
     const slotsByModel = new Map<string, unknown[]>();
     for (const asset of textures) {
       const owner = record(asset) && typeof asset.forModel === "string" ? asset.forModel : "";
       slotsByModel.set(owner, [...(slotsByModel.get(owner) ?? []), record(asset) ? asset.slot : undefined]);
     }
-    const sequential = (slots: unknown[]) => slots.length >= 1 && slots.length <= 32
-      && slots.every((slot, index) => slot === `layer${index}`);
+    const sequential = (slots: unknown[]) =>
+      slots.length >= 1 && slots.length <= 32 && slots.every((slot, index) => slot === `layer${index}`);
     const baseModels = models.filter((asset) => record(asset) && !variantModels.has(String(asset.id)));
     if (
       !sequential(slotsByModel.get("") ?? []) ||
-      [...slotsByModel.entries()].some(([owner, slots]) => owner !== "" && (!variantModels.has(owner) || !sequential(slots))) ||
+      [...slotsByModel.entries()].some(
+        ([owner, slots]) => owner !== "" && (!variantModels.has(owner) || !sequential(slots)),
+      ) ||
       baseModels.length > 1 ||
       models.length !== baseModels.length + variantModels.size ||
       assets.length !== textures.length + models.length
@@ -231,19 +162,13 @@ export function validateResourcePackLaunchShape(input: {
           (key) => !["id", "kind", "assetId", "sha256", "slot", "sourceRef", "forModel"].includes(key),
         )
       )
-        add(
-          `${path}.body.assets.${assetIndex}`,
-          "item-field",
-          "Unknown asset binding field.",
-        );
+        add(`${path}.body.assets.${assetIndex}`, "item-field", "Unknown asset binding field.");
   }
   return issues;
 }
 function validLore(value: unknown): boolean {
   return (
-    Array.isArray(value) &&
-    value.length <= 8 &&
-    value.every((line) => typeof line === "string" && line.length <= 256)
+    Array.isArray(value) && value.length <= 8 && value.every((line) => typeof line === "string" && line.length <= 256)
   );
 }
 function record(value: unknown): value is Record<string, unknown> {

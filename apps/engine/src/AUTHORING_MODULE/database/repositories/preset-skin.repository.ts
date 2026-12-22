@@ -39,12 +39,16 @@ export class PresetSkinRepository extends Repository<PresetSkin> implements Pres
       .take(query.limit)
       .skip(query.offset);
     if (query.search) {
-      builder.andWhere(new Brackets(where => where
-        .where("skin.label ILIKE :search", { search: `%${query.search}%` })
-        .orWhere("COALESCE(skin.description, '') ILIKE :search", { search: `%${query.search}%` })
-        .orWhere("skin.key ILIKE :search", { search: `%${query.search}%` })
-        .orWhere("skin.category ILIKE :search", { search: `%${query.search}%` })
-        .orWhere("skin.subcategory ILIKE :search", { search: `%${query.search}%` })));
+      builder.andWhere(
+        new Brackets((where) =>
+          where
+            .where("skin.label ILIKE :search", { search: `%${query.search}%` })
+            .orWhere("COALESCE(skin.description, '') ILIKE :search", { search: `%${query.search}%` })
+            .orWhere("skin.key ILIKE :search", { search: `%${query.search}%` })
+            .orWhere("skin.category ILIKE :search", { search: `%${query.search}%` })
+            .orWhere("skin.subcategory ILIKE :search", { search: `%${query.search}%` }),
+        ),
+      );
     }
     if (query.category) builder.andWhere("skin.category = :category", { category: query.category });
     if (query.subcategory) builder.andWhere("skin.subcategory = :subcategory", { subcategory: query.subcategory });
@@ -56,7 +60,7 @@ export class PresetSkinRepository extends Repository<PresetSkin> implements Pres
       .select("DISTINCT skin.category", "category")
       .orderBy("skin.category", "ASC")
       .getRawMany();
-    return rows.map(row => row.category);
+    return rows.map((row) => row.category);
   }
 
   async listAvailableSubcategories(category: string, only: readonly string[] | null): Promise<string[]> {
@@ -65,7 +69,7 @@ export class PresetSkinRepository extends Repository<PresetSkin> implements Pres
       .andWhere("skin.category = :category", { category })
       .orderBy("skin.subcategory", "ASC")
       .getRawMany();
-    return rows.map(row => row.subcategory);
+    return rows.map((row) => row.subcategory);
   }
 
   findByKey(key: string): Promise<PresetSkin | null> {

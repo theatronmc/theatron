@@ -35,7 +35,7 @@ export class InstallationDiagnosticsService {
     const active = rows.find((row) => row.status === "active");
     const status = !server.active
       ? "server_inactive"
-      : active?.status ?? (rows.length > 0 ? "superseded" : "not_linked");
+      : (active?.status ?? (rows.length > 0 ? "superseded" : "not_linked"));
     return {
       serverId: server.id,
       serverName: server.name,
@@ -48,8 +48,7 @@ export class InstallationDiagnosticsService {
         createdAt: row.createdAt.toISOString(),
         supersededAt: row.supersededAt?.toISOString() ?? null,
         lastConnectionAt:
-          sessions.find((session) => session.installationId === row.id)?.connectedAt.toISOString() ??
-          null,
+          sessions.find((session) => session.installationId === row.id)?.connectedAt.toISOString() ?? null,
       })),
     };
   }

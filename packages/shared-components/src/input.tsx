@@ -20,15 +20,7 @@ type InputProps = Omit<React.ComponentProps<"input">, "size"> & {
   wrapperClassName?: string;
 };
 
-function Input({
-  className,
-  type,
-  size = "default",
-  leading,
-  trailing,
-  wrapperClassName,
-  ...props
-}: InputProps) {
+function Input({ className, type, size = "default", leading, trailing, wrapperClassName, ...props }: InputProps) {
   const input = (
     <input
       type={type}

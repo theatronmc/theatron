@@ -9,7 +9,10 @@ export interface SubjectTriggerIssue {
 }
 
 /** Trigger cardinality belongs to its subject, never to the page containing it. */
-export function validateSubjectTriggers(page: CharacterPageBody, triggers: readonly PageTrigger[]): SubjectTriggerIssue[] {
+export function validateSubjectTriggers(
+  page: CharacterPageBody,
+  triggers: readonly PageTrigger[],
+): SubjectTriggerIssue[] {
   const nodes = new Map(page.nodes.map((node) => [node.id, node]));
   const table = new Map(triggers.map((trigger) => [trigger.spec.type, trigger]));
   const seen = new Set<string>();
@@ -19,16 +22,32 @@ export function validateSubjectTriggers(page: CharacterPageBody, triggers: reado
     if (!trigger) continue;
     for (const invalid of trigger.configIssues(node.config))
       issues.push({ rule: "config", path: `nodes.${index}.config.${invalid.path}`, message: invalid.message });
-    const bindings = page.edges.filter((edge) => edge.target === node.id && edge.targetPort === trigger.subject.input.id);
+    const bindings = page.edges.filter(
+      (edge) => edge.target === node.id && edge.targetPort === trigger.subject.input.id,
+    );
     const binding = bindings.length === 1 ? bindings[0] : undefined;
     const subject = binding && nodes.get(binding.source);
-    if (!binding || binding.sourcePort !== trigger.subject.input.id || !subject || !trigger.subject.families.includes(subject.nodeType)) {
+    if (
+      !binding ||
+      binding.sourcePort !== trigger.subject.input.id ||
+      !subject ||
+      !trigger.subject.families.includes(subject.nodeType)
+    ) {
       // Name the trigger and its character, as the page rules do (`pageTriggerIssues`): authors fix what they can read.
-      issues.push({ rule: "unbound", path: `nodes.${index}`, message: `The «${trigger.spec.label}» trigger must receive ${trigger.subject.owner}.` });
+      issues.push({
+        rule: "unbound",
+        path: `nodes.${index}`,
+        message: `The «${trigger.spec.label}» trigger must receive ${trigger.subject.owner}.`,
+      });
       continue;
     }
     const identity = `${subject.id}\u0000${node.nodeType}`;
-    if (seen.has(identity)) issues.push({ rule: "count", path: `nodes.${index}`, message: `The subject already has a «${trigger.spec.label}» trigger.` });
+    if (seen.has(identity))
+      issues.push({
+        rule: "count",
+        path: `nodes.${index}`,
+        message: `The subject already has a «${trigger.spec.label}» trigger.`,
+      });
     seen.add(identity);
   }
   return issues;
@@ -57,7 +76,11 @@ export function subjectProgramPage(
 }
 
 /** Execution reachability and incoming data dependencies for a module's explicit root nodes. */
-export function rootedProgramPage(page: CharacterPageBody, roots: readonly string[], ports: (nodeType: string) => readonly FlowPortSpec[]): CharacterPageBody {
+export function rootedProgramPage(
+  page: CharacterPageBody,
+  roots: readonly string[],
+  ports: (nodeType: string) => readonly FlowPortSpec[],
+): CharacterPageBody {
   const nodes = new Map(page.nodes.map((node) => [node.id, node]));
   const incoming = new Map<string, CharacterPageEdge[]>();
   const outgoing = new Map<string, CharacterPageEdge[]>();
@@ -94,6 +117,8 @@ export function rootedProgramPage(page: CharacterPageBody, roots: readonly strin
   return {
     ...page,
     nodes: page.nodes.filter((node) => included.has(node.id)),
-    edges: page.edges.filter((edge) => included.has(edge.source) && included.has(edge.target) && (!execution(edge) || active.has(edge.source))),
+    edges: page.edges.filter(
+      (edge) => included.has(edge.source) && included.has(edge.target) && (!execution(edge) || active.has(edge.source)),
+    ),
   };
 }

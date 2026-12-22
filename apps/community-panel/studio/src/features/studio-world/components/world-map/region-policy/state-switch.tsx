@@ -1,6 +1,9 @@
 import { useTranslations } from "next-intl";
 import { Check, Slash, X } from "lucide-react";
-import { type RegionPolicyState, regionPolicyInheritLabel } from "@/features/studio-world/components/world-map/region-policy/policy-copy";
+import {
+  type RegionPolicyState,
+  regionPolicyInheritLabel,
+} from "@/features/studio-world/components/world-map/region-policy/policy-copy";
 import { PolicyIconSwitch } from "@/features/studio-world/components/world-map/region-policy/policy-icon-switch";
 
 export function RegionPolicyStateSwitch({
@@ -39,12 +42,5 @@ export function RegionPolicyStateSwitch({
     },
   ] as const;
 
-  return (
-    <PolicyIconSwitch
-      label={label}
-      value={value}
-      options={options}
-      onChange={onChange}
-    />
-  );
+  return <PolicyIconSwitch label={label} value={value} options={options} onChange={onChange} />;
 }

@@ -4,7 +4,10 @@ import { StoreClient } from "../../STORE_MODULE/ports/store-client.ts";
 import { StoreLinkService } from "./store-link.service.ts";
 
 function notLinked() {
-  return new ConflictException({ code: "STORE_NOT_LINKED", message: "Connect this workspace to its store before buying." });
+  return new ConflictException({
+    code: "STORE_NOT_LINKED",
+    message: "Connect this workspace to its store before buying.",
+  });
 }
 
 /**
@@ -33,7 +36,8 @@ export class StoreCheckoutService {
   }
 
   private async linked(tenantId: string): Promise<{ store: StoreClient; token: string }> {
-    if (!this.store) throw new ConflictException({ code: "STORE_OFF", message: "This engine has no store to buy from." });
+    if (!this.store)
+      throw new ConflictException({ code: "STORE_OFF", message: "This engine has no store to buy from." });
     const token = await this.links.credential(tenantId);
     if (!token) throw notLinked();
     return { store: this.store, token };

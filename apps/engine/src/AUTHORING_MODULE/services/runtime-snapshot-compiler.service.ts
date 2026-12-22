@@ -11,10 +11,7 @@ import {
   type RuntimeResource,
   type RuntimeSnapshotManifest,
 } from "@apeyron-engineering/shared-types";
-import {
-  RuntimeCompilationError,
-  RuntimeKindCompilerRegistry,
-} from "./runtime-kind-compiler.registry.ts";
+import { RuntimeCompilationError, RuntimeKindCompilerRegistry } from "./runtime-kind-compiler.registry.ts";
 import { AssetRepository } from "../database/repositories/asset.repository.ts";
 import { PresetSkinRepository } from "../database/repositories/preset-skin.repository.ts";
 import { ModuleRegistry } from "../modules/module.registry.ts";
@@ -31,10 +28,7 @@ import {
   labelRegionBehaviors,
   unavailableRegionBehaviorDiagnostics,
 } from "./runtime-compilation/regions.ts";
-import {
-  validateRegionModuleIds,
-  validatePopulationPatrols,
-} from "./runtime-compilation/population.ts";
+import { validateRegionModuleIds, validatePopulationPatrols } from "./runtime-compilation/population.ts";
 import { withoutScopedFlow } from "./runtime-compilation/scoped-flow-model.ts";
 import { validateScopedFlows } from "./runtime-compilation/scoped-flow-validation.ts";
 import { conversationResources } from "./runtime-compilation/conversations.ts";
@@ -57,9 +51,7 @@ export class RuntimeSnapshotCompilerService {
     private readonly modules: ModuleRegistry,
   ) {}
 
-  async compile(
-    candidate: PublishCaptureCandidate,
-  ): Promise<RuntimeSnapshotManifest> {
+  async compile(candidate: PublishCaptureCandidate): Promise<RuntimeSnapshotManifest> {
     if (!candidate.publishable || candidate.diagnostics.length > 0) {
       throw new RuntimeCompilationError(candidate.diagnostics);
     }
@@ -94,14 +86,18 @@ export class RuntimeSnapshotCompilerService {
           runtimeKey: runtimeKey("direct", "component", component.key),
           resource: authoredResource("component", runtimeComponent),
         });
-        const compiledResources = component.kind === CONTENT_KIND.VARIABLE
-          ? withStoryIdentity(result.resources, candidate.composition.storyNamespace, component.key)
-          : component.kind === CONTENT_KIND.QUEST
-            ? withQuestIdentity(result.resources, candidate.composition.storyNamespace, component.key)
-            : component.kind === CONTENT_KIND.EXTERNAL_VALUE
-              ? result.resources.map(resource => ({ ...resource, body: { ...resource.body, externalKey: component.key } }))
-            : result.resources;
-        resources.push(...await this.resolvePresetSkins(compiledResources));
+        const compiledResources =
+          component.kind === CONTENT_KIND.VARIABLE
+            ? withStoryIdentity(result.resources, candidate.composition.storyNamespace, component.key)
+            : component.kind === CONTENT_KIND.QUEST
+              ? withQuestIdentity(result.resources, candidate.composition.storyNamespace, component.key)
+              : component.kind === CONTENT_KIND.EXTERNAL_VALUE
+                ? result.resources.map((resource) => ({
+                    ...resource,
+                    body: { ...resource.body, externalKey: component.key },
+                  }))
+                : result.resources;
+        resources.push(...(await this.resolvePresetSkins(compiledResources)));
         assetHashes.push(...result.assetHashes);
         requiredCapabilities.push(...result.requiredCapabilities);
       }
@@ -132,11 +128,8 @@ export class RuntimeSnapshotCompilerService {
       resources = labelRegionBehaviors(resources, this.modules);
       validateVariableAliases(resources);
       const compatibilityDiagnostics = unavailableRegionBehaviorDiagnostics(resources, this.modules);
-      if (compatibilityDiagnostics.length > 0)
-        throw new RuntimeCompilationError(compatibilityDiagnostics);
-      const collision = firstDuplicate(
-        resources.map((resource) => resource.key),
-      );
+      if (compatibilityDiagnostics.length > 0) throw new RuntimeCompilationError(compatibilityDiagnostics);
+      const collision = firstDuplicate(resources.map((resource) => resource.key));
       if (collision) {
         throw new RuntimeCompilationError([
           {
@@ -148,31 +141,40 @@ export class RuntimeSnapshotCompilerService {
         ]);
       }
     } catch (error) {
-      if (error instanceof RuntimeCompilationError) throw new RuntimeCompilationError(attributeQuestFlowDiagnostics(candidate.flowBook, error.diagnostics));
+      if (error instanceof RuntimeCompilationError)
+        throw new RuntimeCompilationError(attributeQuestFlowDiagnostics(candidate.flowBook, error.diagnostics));
       throw new RuntimeCompilationError([unknownCompilerDiagnostic(error)]);
     }
 
     const draft = {
       resources,
-      assets: mergeAssets([
-        ...assets,
-        ...(await this.assetsFromHashes(assetHashes)),
-      ]),
+      assets: mergeAssets([...assets, ...(await this.assetsFromHashes(assetHashes))]),
       requiredCapabilities,
     };
     let canonical: string;
-    try { canonical = canonicalRuntimeSnapshotJson(draft); }
-    catch { throw new RuntimeCompilationError([{ code: "compile.snapshot-json", path: "resources",
-      message: "The publication contains values the runtime format cannot represent." }]); }
+    try {
+      canonical = canonicalRuntimeSnapshotJson(draft);
+    } catch {
+      throw new RuntimeCompilationError([
+        {
+          code: "compile.snapshot-json",
+          path: "resources",
+          message: "The publication contains values the runtime format cannot represent.",
+        },
+      ]);
+    }
     if (Buffer.byteLength(canonical, "utf8") > RUNTIME_SNAPSHOT_MAX_BYTES)
-      throw new RuntimeCompilationError([{ code: "compile.snapshot-size", path: "resources",
-        message: "The publication exceeds the runtime's 16 MiB limit. Reduce the content before publishing." }]);
+      throw new RuntimeCompilationError([
+        {
+          code: "compile.snapshot-size",
+          path: "resources",
+          message: "The publication exceeds the runtime's 16 MiB limit. Reduce the content before publishing.",
+        },
+      ]);
     return finalizeRuntimeSnapshot(draft);
   }
 
-  private async assetsFromHashes(
-    assetHashes: string[],
-  ): Promise<RuntimeAsset[]> {
+  private async assetsFromHashes(assetHashes: string[]): Promise<RuntimeAsset[]> {
     const hashes = [...new Set(assetHashes)].sort((a, b) => a.localeCompare(b));
     const rows = await this.assets.findByHashes(hashes);
     const byHash = new Map(rows.map((asset) => [asset.hash, asset]));
@@ -197,16 +199,10 @@ export class RuntimeSnapshotCompilerService {
     });
   }
 
-  private async resolvePresetSkins(
-    resources: RuntimeResource[],
-  ): Promise<RuntimeResource[]> {
-    const cache = new Map<
-      string,
-      Awaited<ReturnType<PresetSkinRepository["findByKey"]>>
-    >();
+  private async resolvePresetSkins(resources: RuntimeResource[]): Promise<RuntimeResource[]> {
+    const cache = new Map<string, Awaited<ReturnType<PresetSkinRepository["findByKey"]>>>();
     const resolveKey = async (key: string) => {
-      if (!cache.has(key))
-        cache.set(key, await this.presetSkins.findByKey(key));
+      if (!cache.has(key)) cache.set(key, await this.presetSkins.findByKey(key));
       const preset = cache.get(key);
       if (!preset) {
         throw new RuntimeCompilationError([
@@ -226,17 +222,14 @@ export class RuntimeSnapshotCompilerService {
       if (!value || typeof value !== "object") return value;
       const source = value as Record<string, unknown>;
       const out: Record<string, unknown> = {};
-      for (const [key, child] of Object.entries(source))
-        out[key] = await visit(child);
+      for (const [key, child] of Object.entries(source)) out[key] = await visit(child);
 
       const presetProperty = out["theatron:npc.skin.preset"];
       if (presetProperty && typeof presetProperty === "object") {
         const property = presetProperty as Record<string, unknown>;
         const propertyValue = property.value;
         const presetKey =
-          propertyValue && typeof propertyValue === "object"
-            ? (propertyValue as Record<string, unknown>).key
-            : null;
+          propertyValue && typeof propertyValue === "object" ? (propertyValue as Record<string, unknown>).key : null;
         if (typeof presetKey === "string") {
           const preset = await resolveKey(presetKey);
           delete out["theatron:npc.skin.preset"];
@@ -257,10 +250,7 @@ export class RuntimeSnapshotCompilerService {
       const skinSource = out.skinSource;
       if (skinSource && typeof skinSource === "object") {
         const authored = skinSource as Record<string, unknown>;
-        if (
-          authored.type === "preset" &&
-          typeof authored.presetKey === "string"
-        ) {
+        if (authored.type === "preset" && typeof authored.presetKey === "string") {
           const preset = await resolveKey(authored.presetKey);
           delete out.skinSource;
           delete out.skin;
@@ -271,10 +261,7 @@ export class RuntimeSnapshotCompilerService {
             textureValue: preset.textureValue,
             textureSignature: preset.textureSignature,
           };
-        } else if (
-          authored.type === "mojang-account" &&
-          typeof authored.username === "string"
-        ) {
+        } else if (authored.type === "mojang-account" && typeof authored.username === "string") {
           out.skin = authored.username;
           delete out.skinSource;
         }
@@ -291,9 +278,7 @@ export class RuntimeSnapshotCompilerService {
   }
 }
 
-function withoutResourcePackAuthoring(
-  body: Record<string, unknown>,
-): Record<string, unknown> {
+function withoutResourcePackAuthoring(body: Record<string, unknown>): Record<string, unknown> {
   const runtimeBody = { ...body };
   delete runtimeBody.resourcePackArchive;
   return runtimeBody;

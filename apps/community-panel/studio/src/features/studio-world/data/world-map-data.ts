@@ -40,9 +40,7 @@ export function useAuthoringWorldMapData(serverId: string) {
   );
   const readSnapshotCache = useCallback(
     (compositionId: string) =>
-      queryClient.getQueryState<CompositionAuthoringSnapshot>(
-        queryKeys.composition.snapshot(compositionId),
-      ),
+      queryClient.getQueryState<CompositionAuthoringSnapshot>(queryKeys.composition.snapshot(compositionId)),
     [queryClient],
   );
   return {
@@ -56,17 +54,11 @@ export function useAuthoringWorldMapData(serverId: string) {
   };
 }
 
-export function useOperatorWorldMap(
-  serverId: string,
-  worldKey = "world",
-  discoveredWorldCount = 1,
-) {
+export function useOperatorWorldMap(serverId: string, worldKey = "world", discoveredWorldCount = 1) {
   const compositionQuery = useServerComposition(serverId);
   const snapshotQuery = useCompositionAuthoringSnapshot(compositionQuery.data?.id);
   return useMemo(
-    () => snapshotQuery.data
-      ? mapFromComposition(snapshotQuery.data, worldKey, discoveredWorldCount)
-      : null,
+    () => (snapshotQuery.data ? mapFromComposition(snapshotQuery.data, worldKey, discoveredWorldCount) : null),
     [discoveredWorldCount, snapshotQuery.data, worldKey],
   );
 }

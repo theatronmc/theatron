@@ -57,7 +57,8 @@ export async function readMultipartForm(
 ): Promise<FormData> {
   const { messages } = options;
   const contentType = req.headers["content-type"] ?? "";
-  if (!contentType.toLowerCase().startsWith("multipart/form-data")) throw new BadRequestException(messages.notMultipart);
+  if (!contentType.toLowerCase().startsWith("multipart/form-data"))
+    throw new BadRequestException(messages.notMultipart);
 
   const ceiling = options.maxBytes + (options.extraBytes ?? 0) + ENVELOPE_BYTES;
   const chunks: Buffer[] = [];
@@ -74,7 +75,9 @@ export async function readMultipartForm(
   if (total > ceiling) throw new PayloadTooLargeException(messages.tooLarge(options.maxBytes));
 
   try {
-    return await new Response(new Uint8Array(Buffer.concat(chunks)), { headers: { "content-type": contentType } }).formData();
+    return await new Response(new Uint8Array(Buffer.concat(chunks)), {
+      headers: { "content-type": contentType },
+    }).formData();
   } catch {
     throw new BadRequestException(messages.malformed);
   }

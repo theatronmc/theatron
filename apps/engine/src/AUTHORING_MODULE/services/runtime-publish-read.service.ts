@@ -35,11 +35,11 @@ export class RuntimePublishReadService {
     }
 
     const currentSourceHash = await this.currentSourceHash(serverId, deployment.publicationScope);
-    const acceptedSourceHash = deployment.publicationScope === PUBLICATION_SCOPE.RESOURCE_PACK
-      ? deployment.publicationState.slices[PUBLICATION_SCOPE.RESOURCE_PACK]?.sourceHash ?? deployment.sourceHash
-      : deployment.sourceHash;
-    const superseded =
-      currentSourceHash !== null && currentSourceHash !== acceptedSourceHash;
+    const acceptedSourceHash =
+      deployment.publicationScope === PUBLICATION_SCOPE.RESOURCE_PACK
+        ? (deployment.publicationState.slices[PUBLICATION_SCOPE.RESOURCE_PACK]?.sourceHash ?? deployment.sourceHash)
+        : deployment.sourceHash;
+    const superseded = currentSourceHash !== null && currentSourceHash !== acceptedSourceHash;
 
     return {
       publication: { status: superseded ? "superseded" : "accepted" },
@@ -53,41 +53,35 @@ export class RuntimePublishReadService {
 
   async history(serverId: string, query: PublicationHistoryQueryDto) {
     await this.assertServer(serverId);
-    const deployments = await this.acquisitions.findHistoryByServer(
-      serverId,
-      query.limit + 1,
-      query.offset,
-    );
+    const deployments = await this.acquisitions.findHistoryByServer(serverId, query.limit + 1, query.offset);
     const hasMore = deployments.length > query.limit;
     return {
       items: deployments
         .slice(0, query.limit)
-        .map((deployment, index) =>
-          publicHistoryItem(deployment, query.offset === 0 && index === 0),
-        ),
+        .map((deployment, index) => publicHistoryItem(deployment, query.offset === 0 && index === 0)),
       nextOffset: hasMore ? query.offset + query.limit : null,
     };
   }
 
   private async assertServer(serverId: string): Promise<void> {
-    if (!(await this.servers.findById(serverId)))
-      throw new NotFoundException("Server not found");
+    if (!(await this.servers.findById(serverId))) throw new NotFoundException("Server not found");
   }
 
-  private async currentSourceHash(serverId: string, scope: AcquiredDeployment["publicationScope"]): Promise<string | null> {
+  private async currentSourceHash(
+    serverId: string,
+    scope: AcquiredDeployment["publicationScope"],
+  ): Promise<string | null> {
     const composition = await this.compositions.findByServerId(serverId);
     if (!composition) return null;
     const candidate = await this.capture.capture(composition.id);
     return scope === PUBLICATION_SCOPE.RESOURCE_PACK
-      ? candidate.publicationSlices?.find((slice) => slice.scope === PUBLICATION_SCOPE.RESOURCE_PACK)?.sourceHash ?? null
+      ? (candidate.publicationSlices?.find((slice) => slice.scope === PUBLICATION_SCOPE.RESOURCE_PACK)?.sourceHash ??
+          null)
       : candidate.sourceHash;
   }
 }
 
-function publicHistoryItem(
-  deployment: AcquiredDeployment,
-  latestPublication = false,
-) {
+function publicHistoryItem(deployment: AcquiredDeployment, latestPublication = false) {
   const delivery = latestDelivery(deployment.deliveries);
   return {
     publicationId: deployment.id,
@@ -105,9 +99,7 @@ function publicHistoryItem(
       ? {
           status: delivery.status,
           updatedAt: delivery.updatedAt.toISOString(),
-          lastError: delivery.lastError
-            ? simplifyLastError(delivery.lastError)
-            : null,
+          lastError: delivery.lastError ? simplifyLastError(delivery.lastError) : null,
         }
       : null,
   };
@@ -133,9 +125,8 @@ function publicDeployment(deployment: AcquiredDeployment) {
       ? {
           status: deployment.resourcePackBuild.status,
           failureCode: deployment.resourcePackBuild.failureCode,
-          message: deployment.resourcePackBuild.status === "failed"
-            ? buildFailureMessage(deployment.resourcePackBuild)
-            : null,
+          message:
+            deployment.resourcePackBuild.status === "failed" ? buildFailureMessage(deployment.resourcePackBuild) : null,
         }
       : null,
     runtimeSnapshot: {
@@ -151,27 +142,17 @@ function publicDeployment(deployment: AcquiredDeployment) {
           attemptCount: delivery.attemptCount,
           requestedAt: delivery.requestedAt.toISOString(),
           updatedAt: delivery.updatedAt.toISOString(),
-          lastError: delivery.lastError
-            ? simplifyLastError(delivery.lastError)
-            : null,
+          lastError: delivery.lastError ? simplifyLastError(delivery.lastError) : null,
         }
       : null,
   };
 }
 
-function latestDelivery(
-  deliveries: DeploymentDelivery[],
-): DeploymentDelivery | null {
-  return (
-    [...deliveries].sort(
-      (a, b) => b.requestedAt.getTime() - a.requestedAt.getTime(),
-    )[0] ?? null
-  );
+function latestDelivery(deliveries: DeploymentDelivery[]): DeploymentDelivery | null {
+  return [...deliveries].sort((a, b) => b.requestedAt.getTime() - a.requestedAt.getTime())[0] ?? null;
 }
 
-function resourceLabels(
-  manifest: RuntimeSnapshotManifest,
-): Array<{ kind: string; label: string }> {
+function resourceLabels(manifest: RuntimeSnapshotManifest): Array<{ kind: string; label: string }> {
   return manifest.resources
     .map((resource) => ({
       kind: resource.kind,
@@ -185,12 +166,7 @@ function simplifyLastError(lastError: Record<string, unknown>): {
   code?: "server-restart-required";
 } {
   return {
-    ...(lastError.code === "server-restart-required"
-      ? { code: "server-restart-required" as const }
-      : {}),
-    message:
-      typeof lastError.message === "string"
-        ? lastError.message
-        : "Delivery failed.",
+    ...(lastError.code === "server-restart-required" ? { code: "server-restart-required" as const } : {}),
+    message: typeof lastError.message === "string" ? lastError.message : "Delivery failed.",
   };
 }

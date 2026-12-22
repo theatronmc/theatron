@@ -1,10 +1,4 @@
-import {
-  BadRequestException,
-  Injectable,
-  Logger,
-  NotFoundException,
-  UnauthorizedException,
-} from "@nestjs/common";
+import { BadRequestException, Injectable, Logger, NotFoundException, UnauthorizedException } from "@nestjs/common";
 import { UserRepository } from "../database/repositories/user.repository.ts";
 import { AccountEvents, LinkedAccounts } from "../ports/account-data.ts";
 import { RefreshTokenRepository } from "../database/repositories/refresh-token.repository.ts";
@@ -95,9 +89,7 @@ export class AccountService {
   async getProfile(userId: string): Promise<AccountProfile> {
     const user = await this.users.findById(userId);
     if (!user) throw new NotFoundException("Account not found");
-    const providers = (await this.oauthAccounts.findAllForUser(userId)).map(
-      (a) => a.provider,
-    );
+    const providers = (await this.oauthAccounts.findAllForUser(userId)).map((a) => a.provider);
     return {
       id: user.id,
       email: user.email,
@@ -129,9 +121,7 @@ export class AccountService {
     if (dto.avatarUrl !== undefined) {
       const next = dto.avatarUrl;
       if (next !== null && !this.s3.extractKeyFromUrl(next)) {
-        throw new BadRequestException(
-          "avatarUrl must be a URL returned by the asset uploader",
-        );
+        throw new BadRequestException("avatarUrl must be a URL returned by the asset uploader");
       }
       if (user.avatarUrl && user.avatarUrl !== next) {
         // Best-effort: a failed cleanup must not fail the profile update. Orphaned avatars are
@@ -171,17 +161,11 @@ export class AccountService {
    * caller: changing your password signs out your other devices but keeps you here. The
    * controller sets the returned tokens as cookies.
    */
-  async changePassword(
-    userId: string,
-    dto: ChangePasswordDto,
-    ctx: GrantContext = {},
-  ): Promise<AuthTokens> {
+  async changePassword(userId: string, dto: ChangePasswordDto, ctx: GrantContext = {}): Promise<AuthTokens> {
     const user = await this.users.findById(userId);
     if (!user) throw new NotFoundException("Account not found");
     if (!user.passwordHash) {
-      throw new BadRequestException(
-        "This account has no password — set one through the password-reset email instead",
-      );
+      throw new BadRequestException("This account has no password — set one through the password-reset email instead");
     }
     if (!(await verifyPassword(dto.currentPassword, user.passwordHash))) {
       throw new UnauthorizedException("Current password is incorrect");
@@ -239,7 +223,12 @@ export class AccountService {
         userAgent: s.userAgent,
       })),
       policyAcceptances: acceptances,
-      productEvents: events.map((e) => ({ name: e.name, props: e.props, tenantId: e.tenantId, createdAt: e.createdAt })),
+      productEvents: events.map((e) => ({
+        name: e.name,
+        props: e.props,
+        tenantId: e.tenantId,
+        createdAt: e.createdAt,
+      })),
       // ponytail: the compliance CONSENT ledger and tenant memberships are not in this dump
       // yet — no consent rows are written anywhere in the product today, and memberships are
       // already visible in-app. Add both here when a flow starts writing them.

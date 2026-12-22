@@ -38,10 +38,14 @@ export function NpcNodePanel({
   const t = useTranslations("FlowCanvasNpc");
   const NpcPointMovementControls = useNpcPointMovementControls();
   const nameId = useId();
-  const marker = useMemo(() => npcPageMarker({ id: "", key: "", label: "", body: page as NpcPageBody }, null, node.id), [page, node.id]);
+  const marker = useMemo(
+    () => npcPageMarker({ id: "", key: "", label: "", body: page as NpcPageBody }, null, node.id),
+    [page, node.id],
+  );
   const npc = readNpcPoint(marker.npc);
   const [name, setName] = useState(marker.label);
-  const save = (patch: Partial<MapMarker>) => onChange(withPageCharacter(page as NpcPageBody, { ...marker, ...patch }) as FlowPageBody);
+  const save = (patch: Partial<MapMarker>) =>
+    onChange(withPageCharacter(page as NpcPageBody, { ...marker, ...patch }) as FlowPageBody);
 
   return (
     <div className="space-y-4">
@@ -69,7 +73,11 @@ export function NpcNodePanel({
       {npc.movement === "patrol" && patrolMapHref ? (
         <p className="text-muted-foreground text-xs">
           {t.rich("patrolOnMap", {
-            map: (chunks) => <Link href={patrolMapHref} className="text-primary underline-offset-4 hover:underline">{chunks}</Link>,
+            map: (chunks) => (
+              <Link href={patrolMapHref} className="text-primary underline-offset-4 hover:underline">
+                {chunks}
+              </Link>
+            ),
           })}
         </p>
       ) : null}
@@ -102,16 +110,28 @@ export function PlacementNodePanel({
   const orientation: NpcOrientation = { ...DEFAULT_NPC_ORIENTATION, ...(hasOrientation ? authored : {}) };
   const subject = npcPlacementSubject(page as NpcPageBody, node.id);
   const npc = useMemo(
-    () => npcPointSettings((subject?.config.definition ?? null) as Record<string, unknown> | null, (node.config.overrides ?? null) as Record<string, unknown> | null),
+    () =>
+      npcPointSettings(
+        (subject?.config.definition ?? null) as Record<string, unknown> | null,
+        (node.config.overrides ?? null) as Record<string, unknown> | null,
+      ),
     [node.config.overrides, subject],
   );
   const others = page.nodes
     .filter((entry) => entry.nodeType === "placement" && entry.id !== node.id && entry.config.world === world)
     .map((entry) => (entry.config.position ?? {}) as Point)
-    .filter((point) => point.x != null && point.z != null && Number.isFinite(Number(point.x)) && Number.isFinite(Number(point.z)))
+    .filter(
+      (point) =>
+        point.x != null && point.z != null && Number.isFinite(Number(point.x)) && Number.isFinite(Number(point.z)),
+    )
     .map((point) => ({ x: Number(point.x), z: Number(point.z) }));
   const configure = (config: Record<string, unknown>) =>
-    onChange({ ...page, nodes: page.nodes.map((entry) => (entry.id === node.id ? { ...entry, config: { ...entry.config, ...config } } : entry)) });
+    onChange({
+      ...page,
+      nodes: page.nodes.map((entry) =>
+        entry.id === node.id ? { ...entry, config: { ...entry.config, ...config } } : entry,
+      ),
+    });
 
   return (
     <div className="space-y-4">
@@ -126,8 +146,12 @@ export function PlacementNodePanel({
         onPick={(point) => configure({ position: { ...position, x: point.x, z: point.z } })}
       />
       {hasOrientation ? (
-        <NpcOrientationPreview npc={npc} orientation={orientation} hasAuthoredOrientation
-          onChange={(next: NpcOrientation) => configure({ orientation: { yaw: next.yaw, pitch: next.pitch } })} />
+        <NpcOrientationPreview
+          npc={npc}
+          orientation={orientation}
+          hasAuthoredOrientation
+          onChange={(next: NpcOrientation) => configure({ orientation: { yaw: next.yaw, pitch: next.pitch } })}
+        />
       ) : null}
     </div>
   );

@@ -57,14 +57,9 @@ function normalizeAvailableState(
   const fallbackWorld =
     worlds.fallbackWorld && availableWorlds.has(worlds.fallbackWorld)
       ? worlds.fallbackWorld
-      : worlds.worldKeys[0] ?? null;
-  const world =
-    state.world && availableWorlds.has(state.world)
-      ? state.world
-      : fallbackWorld;
-  const worldResources = resources?.find(
-    (candidate) => candidate.worldKey === world,
-  );
+      : (worlds.worldKeys[0] ?? null);
+  const world = state.world && availableWorlds.has(state.world) ? state.world : fallbackWorld;
+  const worldResources = resources?.find((candidate) => candidate.worldKey === world);
   const normalizedWorld = normalizeWorldMapUrlState(state, {
     worldKeys: worlds.worldKeys,
     fallbackWorld: worlds.fallbackWorld,
@@ -103,8 +98,7 @@ export function useWorldMapNavigation({
   const worldsRef = useRef(worlds);
   const resourcesRef = useRef(resources);
   const pendingNavigationRef = useRef<PendingWorldNavigation | null>(null);
-  const ignoredRestoredNavigationRef =
-    useRef<IgnoredRestoredNavigation | null>(null);
+  const ignoredRestoredNavigationRef = useRef<IgnoredRestoredNavigation | null>(null);
   const consumedIgnoredInitialStateRef = useRef<WorldMapUrlState | null>(null);
   const nextNavigationRevisionRef = useRef(0);
   const previousInitialHrefRef = useRef(worldMapHref("", initialState));
@@ -115,17 +109,13 @@ export function useWorldMapNavigation({
   resourcesRef.current = resources;
 
   const normalizedState = useMemo(
-    () => worlds
-      ? normalizeAvailableState(state, worlds, resources)
-      : state,
+    () => (worlds ? normalizeAvailableState(state, worlds, resources) : state),
     [resources, state, worlds],
   );
 
   useEffect(() => {
     if (!worlds) return;
-    if (
-      previousInitialHrefRef.current !== worldMapHref("", initialState)
-    ) {
+    if (previousInitialHrefRef.current !== worldMapHref("", initialState)) {
       return;
     }
     const href = worldMapHref(pathname, normalizedState);
@@ -161,8 +151,7 @@ export function useWorldMapNavigation({
       const previousPending = pendingNavigationRef.current;
       if (
         previousPending &&
-        (previousPending.source === source ||
-          (previousPending.source !== "deliberate" && source !== "deliberate")) &&
+        (previousPending.source === source || (previousPending.source !== "deliberate" && source !== "deliberate")) &&
         previousPending.targetHref === targetHref &&
         previousPending.restoredHref === restoredHref
       ) {
@@ -194,15 +183,11 @@ export function useWorldMapNavigation({
       if (!worlds?.worldKeys.includes(worldKey)) return;
       const current = stateRef.current;
       if (current.world === worldKey) return;
-      const targetResources = resources?.find(
-        (candidate) => candidate.worldKey === worldKey,
-      );
+      const targetResources = resources?.find((candidate) => candidate.worldKey === worldKey);
       const selection =
-        current.selection?.type === "marker" &&
-        targetResources?.markerIds.includes(current.selection.id)
+        current.selection?.type === "marker" && targetResources?.markerIds.includes(current.selection.id)
           ? current.selection
-          : current.selection?.type === "region" &&
-              targetResources?.regionIds.includes(current.selection.id)
+          : current.selection?.type === "region" && targetResources?.regionIds.includes(current.selection.id)
             ? current.selection
             : null;
       const next = normalizeAvailableState(
@@ -210,8 +195,7 @@ export function useWorldMapNavigation({
           ...current,
           world: worldKey,
           selection,
-          panel:
-            selection && current.panel === "inspector" ? "inspector" : null,
+          panel: selection && current.panel === "inspector" ? "inspector" : null,
         },
         worlds,
         resources,
@@ -264,9 +248,7 @@ export function useWorldMapNavigation({
     const restoreFromHistory = () => {
       ignoredRestoredNavigationRef.current = null;
       consumedIgnoredInitialStateRef.current = null;
-      const parsed = parseWorldMapUrlState(
-        new URLSearchParams(window.location.search),
-      );
+      const parsed = parseWorldMapUrlState(new URLSearchParams(window.location.search));
       const next = normalizeAvailableState(parsed, worlds, resources);
       if (stageDirtyWorldTransition(next, "history")) return;
       const href = worldMapHref(pathname, next);
@@ -294,8 +276,7 @@ export function useWorldMapNavigation({
     const ignored = ignoredRestoredNavigationRef.current;
     if (
       ignored?.targetHref === nextHref &&
-      (browserHref() === ignored.restoredHref ||
-        lastNavigationHrefRef.current === ignored.restoredHref)
+      (browserHref() === ignored.restoredHref || lastNavigationHrefRef.current === ignored.restoredHref)
     ) {
       ignoredRestoredNavigationRef.current = null;
       consumedIgnoredInitialStateRef.current = initialState;
@@ -314,14 +295,7 @@ export function useWorldMapNavigation({
     setState(next);
     lastNavigationHrefRef.current = href;
     if (browserHref() !== href) router.replace(href);
-  }, [
-    initialState,
-    pathname,
-    resources,
-    router,
-    stageDirtyWorldTransition,
-    worlds,
-  ]);
+  }, [initialState, pathname, resources, router, stageDirtyWorldTransition, worlds]);
 
   const confirmPendingNavigation = useCallback(() => {
     const pending = pendingNavigationRef.current;
@@ -331,22 +305,12 @@ export function useWorldMapNavigation({
     ignoredRestoredNavigationRef.current = null;
     consumedIgnoredInitialStateRef.current = null;
     const currentWorlds = worldsRef.current;
-    if (
-      !currentWorlds ||
-      !pending.state.world ||
-      !currentWorlds.worldKeys.includes(pending.state.world)
-    ) {
+    if (!currentWorlds || !pending.state.world || !currentWorlds.worldKeys.includes(pending.state.world)) {
       return;
     }
     const currentResources = resourcesRef.current;
-    let next = normalizeAvailableState(
-      pending.state,
-      currentWorlds,
-      currentResources,
-    );
-    const targetResources = currentResources?.find(
-      (candidate) => candidate.worldKey === next.world,
-    );
+    let next = normalizeAvailableState(pending.state, currentWorlds, currentResources);
+    const targetResources = currentResources?.find((candidate) => candidate.worldKey === next.world);
     if (next.selection && !targetResources) {
       next = { ...next, selection: null, panel: null };
     }

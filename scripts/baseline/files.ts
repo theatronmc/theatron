@@ -24,11 +24,7 @@ function listSourcePaths(dir: string): string[] {
   const paths: string[] = [];
   for (const entry of readdirSync(dir, { withFileTypes: true })) {
     if (entry.isDirectory()) {
-      if (
-        SKIPPED_DIRECTORIES.has(entry.name) ||
-        entry.name.startsWith(".local")
-      )
-        continue;
+      if (SKIPPED_DIRECTORIES.has(entry.name) || entry.name.startsWith(".local")) continue;
       paths.push(...listSourcePaths(join(dir, entry.name)));
     } else if (entry.isFile() && isSourceName(entry.name)) {
       paths.push(join(dir, entry.name));
@@ -38,16 +34,8 @@ function listSourcePaths(dir: string): string[] {
 }
 
 function parse(absolutePath: string, text: string): ts.SourceFile {
-  const kind = absolutePath.endsWith(".tsx")
-    ? ts.ScriptKind.TSX
-    : ts.ScriptKind.TS;
-  return ts.createSourceFile(
-    absolutePath,
-    text,
-    ts.ScriptTarget.Latest,
-    true,
-    kind,
-  );
+  const kind = absolutePath.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
+  return ts.createSourceFile(absolutePath, text, ts.ScriptTarget.Latest, true, kind);
 }
 
 function isGenerated(text: string): boolean {

@@ -118,34 +118,63 @@ export interface GatewayDeploymentAppliedEvent {
   deliveryId: string;
 }
 export const GATEWAY_DEPLOYMENT_FAILED = "gateway.deployment.failed";
-export interface GatewayDeploymentFailedEvent { tenantId: string; serverId: string; deliveryId: string; reasonCode?: string; }
+export interface GatewayDeploymentFailedEvent {
+  tenantId: string;
+  serverId: string;
+  deliveryId: string;
+  reasonCode?: string;
+}
 
 export const GATEWAY_PERMISSION_SNAPSHOT_STRUCTURAL = "gateway.permission.snapshot.structural";
 export const GATEWAY_PERMISSION_SNAPSHOT_USERS = "gateway.permission.snapshot.users";
 export const GATEWAY_PERMISSION_SNAPSHOT_FAILED = "gateway.permission.snapshot.failed";
 export interface GatewayPermissionSnapshotStructuralEvent {
-  tenantId: string; serverId: string; jobId: string; fingerprint: string; totalUsers: number;
+  tenantId: string;
+  serverId: string;
+  jobId: string;
+  fingerprint: string;
+  totalUsers: number;
   state: Record<string, unknown>;
 }
 export interface GatewayPermissionSnapshotUsersEvent {
-  tenantId: string; serverId: string; jobId: string; cursor: string | null; nextCursor: string | null;
-  totalUsers: number; complete: boolean; users: Array<Record<string, unknown>>;
+  tenantId: string;
+  serverId: string;
+  jobId: string;
+  cursor: string | null;
+  nextCursor: string | null;
+  totalUsers: number;
+  complete: boolean;
+  users: Array<Record<string, unknown>>;
 }
 export interface GatewayPermissionSnapshotFailedEvent {
-  tenantId: string; serverId: string; jobId: string; reason: string;
+  tenantId: string;
+  serverId: string;
+  jobId: string;
+  reason: string;
 }
 export const GATEWAY_PERMISSION_CATALOG = "gateway.permission.catalog";
 export interface GatewayPermissionCatalogEvent {
-  tenantId: string; serverId: string; nonExhaustive: true; items: Array<Record<string, unknown>>;
+  tenantId: string;
+  serverId: string;
+  nonExhaustive: true;
+  items: Array<Record<string, unknown>>;
 }
 export const GATEWAY_PERMISSION_CATALOG_MANIFEST = "gateway.permission.catalog.manifest";
 export interface GatewayPermissionCatalogManifestEvent {
-  tenantId: string; serverId: string; requestId: string; syncId: string;
-  revision: string; totalItems: number; nonExhaustive: true;
+  tenantId: string;
+  serverId: string;
+  requestId: string;
+  syncId: string;
+  revision: string;
+  totalItems: number;
+  nonExhaustive: true;
 }
 export const GATEWAY_PERMISSION_CATALOG_PAGE = "gateway.permission.catalog.page";
 export interface GatewayPermissionCatalogPageEvent {
-  tenantId: string; serverId: string; syncId: string; revision: string;
-  pageIndex: number; items: Array<Record<string, unknown>>;
+  tenantId: string;
+  serverId: string;
+  syncId: string;
+  revision: string;
+  pageIndex: number;
+  items: Array<Record<string, unknown>>;
 }
-

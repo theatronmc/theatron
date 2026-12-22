@@ -5,13 +5,28 @@ export function validateItemInteractionBindingPolicy(
   existingIds: Set<string>,
 ): Array<{ path: string; code: string; message: string }> {
   const issues: Array<{ path: string; code: string; message: string }> = [];
-  if (typeof policy.id !== "string" || !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,63}$/.test(policy.id) || existingIds.has(policy.id))
-    issues.push({ path: "id", code: "identity", message: "Interaction identity must be valid and unique within the Item." });
+  if (
+    typeof policy.id !== "string" ||
+    !/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,63}$/.test(policy.id) ||
+    existingIds.has(policy.id)
+  )
+    issues.push({
+      path: "id",
+      code: "identity",
+      message: "Interaction identity must be valid and unique within the Item.",
+    });
   else existingIds.add(policy.id);
-  if (policy.permission !== undefined && (typeof policy.permission !== "string" || !/^[a-zA-Z0-9.*_-]{1,128}$/.test(policy.permission)))
+  if (
+    policy.permission !== undefined &&
+    (typeof policy.permission !== "string" || !/^[a-zA-Z0-9.*_-]{1,128}$/.test(policy.permission))
+  )
     issues.push({ path: "permission", code: "format", message: "Permission is invalid." });
-  if (typeof policy.cooldownTicks !== "number" || !Number.isSafeInteger(policy.cooldownTicks)
-    || policy.cooldownTicks < 0 || policy.cooldownTicks > 72000)
+  if (
+    typeof policy.cooldownTicks !== "number" ||
+    !Number.isSafeInteger(policy.cooldownTicks) ||
+    policy.cooldownTicks < 0 ||
+    policy.cooldownTicks > 72000
+  )
     issues.push({ path: "cooldownTicks", code: "range", message: "Cooldown must be between 0 and 72000 ticks." });
   if (typeof policy.consumeOne !== "boolean")
     issues.push({ path: "consumeOne", code: "type", message: "Consumption must be explicit." });
@@ -22,7 +37,11 @@ export function validateItemInteractionBindingPolicy(
 export const ITEM_COMMAND_ENTRY = "theatron:player.command";
 export const ITEM_COMMAND_NOT_ALLOWED = "item.command-not-allowed";
 
-export interface ItemInteractionPolicyIssue { path: string; code: string; message: string }
+export interface ItemInteractionPolicyIssue {
+  path: string;
+  code: string;
+  message: string;
+}
 
 /**
  * Whether an Item definition may carry an Item Command: a Platform Item, or a tenant row locked to a
@@ -58,4 +77,3 @@ export function validateItemInteractionPolicy(
   });
   return issues;
 }
-

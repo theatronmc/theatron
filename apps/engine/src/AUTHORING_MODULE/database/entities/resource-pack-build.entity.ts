@@ -105,7 +105,7 @@ export class ResourcePackBuild {
   ])
   server: Relation<Server>;
 
-  @ManyToOne(() => ResourcePackArtifactEntity, artifact => artifact.builds, {
+  @ManyToOne(() => ResourcePackArtifactEntity, (artifact) => artifact.builds, {
     nullable: true,
     onDelete: "RESTRICT",
   })

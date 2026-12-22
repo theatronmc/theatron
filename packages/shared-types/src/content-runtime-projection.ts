@@ -43,19 +43,13 @@ import {
  * preflight refuses a bed item on a server that cannot show it. Furniture without beds is untouched. */
 export const FURNITURE_BEDS_RUNTIME_CAPABILITY = "content:furniture-beds-v1";
 import { itemBindingPlacedRoot } from "./item-interactions";
-import {
-  validateRuntimeContentItemResource,
-  type ResourcePackContractIssue,
-} from "./resource-pack-validation";
+import { validateRuntimeContentItemResource, type ResourcePackContractIssue } from "./resource-pack-validation";
 import { validateRecipeTargetReferences } from "./item-recipe-target";
 import { canonicalShapedRecipeSignature } from "./guided-item-recipe";
 
 const SHA256 = /^[a-f0-9]{64}$/;
 const NAMESPACED_KEY = /^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/;
-const COMPILER_OWNED_COMPONENTS = new Set([
-  "minecraft:custom_model_data",
-  "minecraft:item_model",
-]);
+const COMPILER_OWNED_COMPONENTS = new Set(["minecraft:custom_model_data", "minecraft:item_model"]);
 const RUNTIME_COMPONENTS = new Set([
   "minecraft:max_stack_size",
   "minecraft:max_damage",
@@ -115,7 +109,7 @@ export function runtimeItemCapabilityVersion(id: string): number {
 
 /** The bindings Content admits: those on a held Item, not on a placed block or furniture of it. */
 function admissionBindings<T>(bindings: readonly T[] | undefined): T[] {
-  return (bindings ?? []).filter(binding => itemBindingPlacedRoot(binding) === undefined);
+  return (bindings ?? []).filter((binding) => itemBindingPlacedRoot(binding) === undefined);
 }
 /** Blocks a bedrock-breaking tool may enable. Every entry is an explicit opt-in; nothing is enabled by default. */
 const BEDROCK_BREAKING_MATERIALS = new Set(["minecraft:bedrock"]);
@@ -175,17 +169,14 @@ export async function normalizeContentPublication(
   if (!RESOURCE_PACK_EXACT_TARGETS.includes(exactTarget)) {
     return {
       valid: false,
-      issues: [
-        issue("exactTarget", "unsupported", "Exact target is unsupported."),
-      ],
+      issues: [issue("exactTarget", "unsupported", "Exact target is unsupported.")],
     };
   }
 
   const prepared = captured
     .slice()
     .sort((left, right) => left.key.localeCompare(right.key))
-    .map((resource, index) =>
-      prepareItem(resource, `items.${index}`, issues, targetRegistries))
+    .map((resource, index) => prepareItem(resource, `items.${index}`, issues, targetRegistries))
     .filter((item): item is PreparedItem => item !== null);
   rejectDuplicateKeys(prepared, issues);
   rejectRecipeCycles(prepared, issues);
@@ -204,13 +195,9 @@ export async function normalizeContentPublication(
   const assets = prepared
     .flatMap((item) => item.assets)
     .sort(
-      (left, right) =>
-        left.ownerKey.localeCompare(right.ownerKey) ||
-        left.bindingId.localeCompare(right.bindingId),
+      (left, right) => left.ownerKey.localeCompare(right.ownerKey) || left.bindingId.localeCompare(right.bindingId),
     );
-  const presentationKeys = prepared
-    .map((item) => item.body.presentation.key)
-    .sort();
+  const presentationKeys = prepared.map((item) => item.body.presentation.key).sort();
   const presentationInputHash = await sha256(
     canonicalJson({
       contractVersion: 1,
@@ -237,18 +224,14 @@ export async function normalizeContentPublication(
     schemaVersion: 1 as const,
     body: { presentationInputHash, ...item.body },
     requiredCapabilities: [
-      "content", "content:item-runtime-v1",
+      "content",
+      "content:item-runtime-v1",
       ...(itemHasBeds(item.body.capabilities) ? [FURNITURE_BEDS_RUNTIME_CAPABILITY] : []),
     ],
     assetHashes: [...new Set(item.assets.map((asset) => asset.assetHash))].sort(),
   }));
   for (const [index, resource] of resources.entries()) {
-    validateTargetRegistryReferences(
-      resource.body.dataComponents,
-      `items.${index}`,
-      targetRegistries,
-      issues,
-    );
+    validateTargetRegistryReferences(resource.body.dataComponents, `items.${index}`, targetRegistries, issues);
     validateRecipeTargetReferences(resource.body.recipes, `items.${index}`, exactTarget, targetRegistries, issues);
     const validation = validateRuntimeContentItemResource(resource);
     if (!validation.valid) {
@@ -286,48 +269,32 @@ function prepareItem(
   let normalized: ContentDefinitionV2;
   if (document.schemaVersion === 2) {
     if (Array.isArray(document.mechanics) && document.mechanics.length > 0) {
-      issues.push(issue(
-        `${path}.mechanics`,
-        "legacy-mechanics-unsupported",
-        "Legacy mechanics cannot be published. Convert the mutable Item definition to canonical Item Extension programs and create a fresh publication; do not rewrite signed snapshots.",
-      ));
-      return null;
-    }
-    const validation = validateContentDefinitionV2(document);
-    if (!validation.valid) {
       issues.push(
-        ...validation.issues.map((entry) =>
-          issue(`${path}.${entry.path}`, entry.code, entry.message),
+        issue(
+          `${path}.mechanics`,
+          "legacy-mechanics-unsupported",
+          "Legacy mechanics cannot be published. Convert the mutable Item definition to canonical Item Extension programs and create a fresh publication; do not rewrite signed snapshots.",
         ),
       );
       return null;
     }
+    const validation = validateContentDefinitionV2(document);
+    if (!validation.valid) {
+      issues.push(...validation.issues.map((entry) => issue(`${path}.${entry.path}`, entry.code, entry.message)));
+      return null;
+    }
     normalized = document;
   } else {
-    issues.push(
-      issue(
-        `${path}.schemaVersion`,
-        "unsupported",
-        "Content schema version is unsupported.",
-      ),
-    );
+    issues.push(issue(`${path}.schemaVersion`, "unsupported", "Content schema version is unsupported."));
     return null;
   }
   if (!NAMESPACED_KEY.test(normalized.id) || normalized.id !== resource.key) {
-    issues.push(
-      issue(
-        `${path}.id`,
-        "identity",
-        "Captured key and Content definition id must match.",
-      ),
-    );
+    issues.push(issue(`${path}.id`, "identity", "Captured key and Content definition id must match."));
     return null;
   }
 
   const assets: ContentPresentationAsset[] = [];
-  const textureCount = normalized.assets.filter(
-    (asset) => asset.kind === "texture",
-  ).length;
+  const textureCount = normalized.assets.filter((asset) => asset.kind === "texture").length;
   // 32 textures is a per-model ceiling (ADR-0138 §4): the base model's and each variant model's own set.
   const texturesPerModel = new Map<string, number>();
   for (const asset of normalized.assets) {
@@ -368,13 +335,7 @@ function prepareItem(
       }
       const slotOwner = `${asset.forModel ?? ""}/${slot}`;
       if (textureSlots.has(slotOwner)) {
-        issues.push(
-          issue(
-            `${path}.assets.${index}.slot`,
-            "duplicate",
-            `Texture slot "${slot}" is duplicated.`,
-          ),
-        );
+        issues.push(issue(`${path}.assets.${index}.slot`, "duplicate", `Texture slot "${slot}" is duplicated.`));
         continue;
       }
       textureSlots.add(slotOwner);
@@ -390,18 +351,14 @@ function prepareItem(
         continue;
       }
       // A variant model is one more model beside the base; the shared validator already bounds their number.
-      if (variantModels.has(asset.id)) { /* variant model */ }
-      else if (modelSeen) {
+      if (variantModels.has(asset.id)) {
+        /* variant model */
+      } else if (modelSeen) {
         issues.push(
-          issue(
-            `${path}.assets.${index}.kind`,
-            "duplicate",
-            "Only one model asset can be bound to an item.",
-          ),
+          issue(`${path}.assets.${index}.kind`, "duplicate", "Only one model asset can be bound to an item."),
         );
         continue;
-      }
-      else modelSeen = true;
+      } else modelSeen = true;
     }
     if (!asset.sha256 || !SHA256.test(asset.sha256)) {
       issues.push(
@@ -423,10 +380,7 @@ function prepareItem(
     });
   }
   for (const componentKey of Object.keys(normalized.dataComponents)) {
-    if (
-      !RUNTIME_COMPONENTS.has(componentKey) &&
-      !COMPILER_OWNED_COMPONENTS.has(componentKey)
-    ) {
+    if (!RUNTIME_COMPONENTS.has(componentKey) && !COMPILER_OWNED_COMPONENTS.has(componentKey)) {
       issues.push(
         issue(
           `${path}.dataComponents.${componentKey}`,
@@ -457,8 +411,9 @@ function prepareItem(
     if (capability.id === "theatron:repair-action") {
       const bindingId = capability.config?.bindingId;
       // Only a held-Item binding is admitted, which is where a repair action is charged.
-      const bound = typeof bindingId === "string"
-        && admissionBindings(normalized.interactions).some(binding => binding.id === bindingId);
+      const bound =
+        typeof bindingId === "string" &&
+        admissionBindings(normalized.interactions).some((binding) => binding.id === bindingId);
       if (!bound) {
         issues.push(
           issue(
@@ -509,8 +464,10 @@ function prepareItem(
       // Bounded where Oraxen is not: its factory advertises 0-100 while its runtime compares a
       // fraction, so an author writing 50 loses the item on every death.
       const loseChance = capability.config?.loseChance;
-      if (loseChance !== undefined && (typeof loseChance !== "number" || !Number.isFinite(loseChance)
-        || loseChance < 0 || loseChance > 1)) {
+      if (
+        loseChance !== undefined &&
+        (typeof loseChance !== "number" || !Number.isFinite(loseChance) || loseChance < 0 || loseChance > 1)
+      ) {
         issues.push(
           issue(
             `${path}.capabilities.${index}.config.loseChance`,
@@ -523,13 +480,23 @@ function prepareItem(
     if (capability.id === "theatron:smelting") {
       // v1 has no configuration; the reference's play_sound is presentation, which is not required.
       for (const field of Object.keys(capability.config ?? {})) {
-        issues.push(issue(`${path}.capabilities.${index}.config.${field}`, "unsupported",
-          `Automatic smelting has no "${field}" field.`));
+        issues.push(
+          issue(
+            `${path}.capabilities.${index}.config.${field}`,
+            "unsupported",
+            `Automatic smelting has no "${field}" field.`,
+          ),
+        );
       }
     }
     if (capability.id === "theatron:equipped-effects") {
-      validateEquippedEffects(capability.config ?? {}, `${path}.capabilities.${index}.config`, path,
-        targetRegistries, issues);
+      validateEquippedEffects(
+        capability.config ?? {},
+        `${path}.capabilities.${index}.config`,
+        path,
+        targetRegistries,
+        issues,
+      );
     }
     if (capability.id === "theatron:bedrock-breaking") {
       validateBedrockBreaking(capability.config ?? {}, `${path}.capabilities.${index}.config`, issues);
@@ -550,13 +517,15 @@ function prepareItem(
     }
     if (capability.id === "theatron:vanilla-policy") {
       // The one validator authoring and the runtime contract also use, in its authored form.
-      issues.push(...validateVanillaPolicyConfig(capability.config ?? {},
-        `${path}.capabilities.${index}.config`, "authored"));
+      issues.push(
+        ...validateVanillaPolicyConfig(capability.config ?? {}, `${path}.capabilities.${index}.config`, "authored"),
+      );
     }
     if (capability.id === TOOL_CLASS_CAPABILITY) {
       // The one validator authoring and the runtime contract also use, in its authored form.
-      issues.push(...validateToolClassConfig(capability.config ?? {},
-        `${path}.capabilities.${index}.config`, "authored"));
+      issues.push(
+        ...validateToolClassConfig(capability.config ?? {}, `${path}.capabilities.${index}.config`, "authored"),
+      );
     }
     if (capability.id === BLOCK_PROFILE_CAPABILITY) {
       // The shared validator, here with the exact target's block and item registries.
@@ -564,52 +533,78 @@ function prepareItem(
       const blockTags = targetRegistries?.registries["minecraft:block_tag"];
       const items = targetRegistries?.registries["minecraft:item"];
       const itemTags = targetRegistries?.registries["minecraft:item_tag"];
-      issues.push(...validateBlockProfileConfig(capability.config ?? {}, `${path}.capabilities.${index}.config`, "authored", {
-        ...(blocks ? { blocks: new Set(blocks) } : {}), ...(blockTags ? { blockTags: new Set(blockTags) } : {}),
-        ...(items ? { items: new Set(items) } : {}), ...(itemTags ? { itemTags: new Set(itemTags) } : {}),
-      }));
+      issues.push(
+        ...validateBlockProfileConfig(capability.config ?? {}, `${path}.capabilities.${index}.config`, "authored", {
+          ...(blocks ? { blocks: new Set(blocks) } : {}),
+          ...(blockTags ? { blockTags: new Set(blockTags) } : {}),
+          ...(items ? { items: new Set(items) } : {}),
+          ...(itemTags ? { itemTags: new Set(itemTags) } : {}),
+        }),
+      );
     }
     if (capability.id === FURNITURE_CAPABILITY) {
       // The shared validator, here with the exact target's block registries for the support filters.
       const blocks = targetRegistries?.registries["minecraft:block"];
       const blockTags = targetRegistries?.registries["minecraft:block_tag"];
-      issues.push(...validateFurnitureCapability(capability.version, capability.config ?? {},
-        `${path}.capabilities.${index}.config`, `${path}.capabilities.${index}.version`, "authored", {
-          ...(blocks ? { blocks: new Set(blocks) } : {}), ...(blockTags ? { blockTags: new Set(blockTags) } : {}),
-        }));
+      issues.push(
+        ...validateFurnitureCapability(
+          capability.version,
+          capability.config ?? {},
+          `${path}.capabilities.${index}.config`,
+          `${path}.capabilities.${index}.version`,
+          "authored",
+          {
+            ...(blocks ? { blocks: new Set(blocks) } : {}),
+            ...(blockTags ? { blockTags: new Set(blockTags) } : {}),
+          },
+        ),
+      );
     }
   }
-  issues.push(...validateBlockProfileCoexistence(normalized.capabilities.map((capability) => capability.id),
-    `${path}.capabilities`));
-  issues.push(...validateFurnitureCoexistence(normalized.capabilities, normalized.dataComponents, normalized.persistentData,
-    `${path}.capabilities`));
+  issues.push(
+    ...validateBlockProfileCoexistence(
+      normalized.capabilities.map((capability) => capability.id),
+      `${path}.capabilities`,
+    ),
+  );
+  issues.push(
+    ...validateFurnitureCoexistence(
+      normalized.capabilities,
+      normalized.dataComponents,
+      normalized.persistentData,
+      `${path}.capabilities`,
+    ),
+  );
   if (issues.length > issueCount) return null;
 
   const namespace = normalized.id.split(":", 1)[0]!;
-  const dataComponents = normalizeComponents(
-    normalized.dataComponents,
-    normalized.id,
-  );
+  const dataComponents = normalizeComponents(normalized.dataComponents, normalized.id);
   // Content admits held-Item bindings only; a binding on a placed block or furniture is a subscribed graph with no admission.
   const admitted = admissionBindings(normalized.interactions);
   const body: Omit<RuntimeContentItemBody, "presentationInputHash"> = {
     definitionSha256: itemDefinitionDigest(normalized.id, normalized),
-    ...(admitted.length ? { interactions: admitted.map(binding => ({
-      id: binding.id,
-      ...(binding.permission !== undefined ? { permission: binding.permission } : {}),
-      cooldownTicks: binding.cooldownTicks,
-      consumeOne: binding.consumeOne,
-    })) } : {}),
+    ...(admitted.length
+      ? {
+          interactions: admitted.map((binding) => ({
+            id: binding.id,
+            ...(binding.permission !== undefined ? { permission: binding.permission } : {}),
+            cooldownTicks: binding.cooldownTicks,
+            consumeOne: binding.consumeOne,
+          })),
+        }
+      : {}),
     presentation: {
       key: presentationKey(normalized.id),
       name: itemNameMiniMessage(normalized.presentation.name, normalized.presentation.nameStyle),
-      ...(normalized.presentation.lore
-        ? { lore: normalized.presentation.lore }
-        : {}),
+      ...(normalized.presentation.lore ? { lore: normalized.presentation.lore } : {}),
       ...(normalized.presentation.variants?.length
-        ? { variants: normalized.presentation.variants.map(variant => ({
-            state: variant.state, ...(variant.index !== undefined ? { index: variant.index } : {}), model: variant.model,
-          })) }
+        ? {
+            variants: normalized.presentation.variants.map((variant) => ({
+              state: variant.state,
+              ...(variant.index !== undefined ? { index: variant.index } : {}),
+              model: variant.model,
+            })),
+          }
         : {}),
     },
     carrier: { material: normalizeMinecraftKey(normalized.carrier.material) },
@@ -619,9 +614,7 @@ function prepareItem(
       version: capability.version,
       config: normalizeCapabilityConfig(capability.id, capability.config, capability.version),
     })),
-    recipes: normalized.recipes.map((recipe) =>
-      normalizeRecipe(recipe, namespace),
-    ),
+    recipes: normalized.recipes.map((recipe) => normalizeRecipe(recipe, namespace)),
     mechanics: [],
     persistentData: (normalized.persistentData ?? []).map((entry) => ({
       key: entry.key,
@@ -645,11 +638,13 @@ function validateTargetRegistryReferences(
       attributes.value.forEach((raw, index) => {
         const attribute = asRecord(raw)?.attribute;
         if (typeof attribute === "string" && !available.has(attribute)) {
-          issues.push(issue(
-            `${path}.dataComponents.minecraft:attribute_modifiers.value.${index}.attribute`,
-            "target-registry-reference",
-            `Attribute "${attribute}" is absent from the selected target registry.`,
-          ));
+          issues.push(
+            issue(
+              `${path}.dataComponents.minecraft:attribute_modifiers.value.${index}.attribute`,
+              "target-registry-reference",
+              `Attribute "${attribute}" is absent from the selected target registry.`,
+            ),
+          );
         }
       });
     }
@@ -660,28 +655,33 @@ function validateTargetRegistryReferences(
     if (available) {
       for (const [enchantment, level] of Object.entries(enchantments.value)) {
         if (!available.has(enchantment)) {
-          issues.push(issue(
-            `${path}.dataComponents.minecraft:enchantments.value.${enchantment}`,
-            "target-registry-reference",
-            `Enchantment "${enchantment}" is absent from the selected target registry.`,
-          ));
+          issues.push(
+            issue(
+              `${path}.dataComponents.minecraft:enchantments.value.${enchantment}`,
+              "target-registry-reference",
+              `Enchantment "${enchantment}" is absent from the selected target registry.`,
+            ),
+          );
           continue;
         }
-        const maximum = registries?.registryConstraints?.["minecraft:enchantment"]?.[
-          enchantment as NamespacedKey
-        ]?.maxLevel;
+        const maximum =
+          registries?.registryConstraints?.["minecraft:enchantment"]?.[enchantment as NamespacedKey]?.maxLevel;
         if (maximum === undefined) {
-          issues.push(issue(
-            `${path}.dataComponents.minecraft:enchantments.value.${enchantment}`,
-            "target-registry-constraint-unavailable",
-            `Selected target did not report the maximum level for "${enchantment}".`,
-          ));
+          issues.push(
+            issue(
+              `${path}.dataComponents.minecraft:enchantments.value.${enchantment}`,
+              "target-registry-constraint-unavailable",
+              `Selected target did not report the maximum level for "${enchantment}".`,
+            ),
+          );
         } else if (typeof level === "number" && level > maximum) {
-          issues.push(issue(
-            `${path}.dataComponents.minecraft:enchantments.value.${enchantment}`,
-            "target-registry-level",
-            `Enchantment level exceeds the selected target maximum of ${maximum}.`,
-          ));
+          issues.push(
+            issue(
+              `${path}.dataComponents.minecraft:enchantments.value.${enchantment}`,
+              "target-registry-level",
+              `Enchantment level exceeds the selected target maximum of ${maximum}.`,
+            ),
+          );
         }
       }
     }
@@ -690,17 +690,24 @@ function validateTargetRegistryReferences(
   if (consumable?.type === "object") {
     const value = consumable.value;
     const effects = Array.isArray(value.effects) ? value.effects : [];
-    const mobEffects = effects.some(raw => {
+    const mobEffects = effects.some((raw) => {
       const type = asRecord(raw)?.type;
       return type === "apply-status-effects" || type === "remove-status-effects";
-    }) ? targetRegistry("minecraft:mob_effect", path, registries, issues) : null;
-    const sounds = typeof value.sound === "string" || effects.some(raw =>
-      asRecord(raw)?.type === "play-sound")
-      ? targetRegistry("minecraft:sound_event", path, registries, issues)
+    })
+      ? targetRegistry("minecraft:mob_effect", path, registries, issues)
       : null;
+    const sounds =
+      typeof value.sound === "string" || effects.some((raw) => asRecord(raw)?.type === "play-sound")
+        ? targetRegistry("minecraft:sound_event", path, registries, issues)
+        : null;
     if (sounds && typeof value.sound === "string" && !sounds.has(value.sound)) {
-      issues.push(issue(`${path}.dataComponents.minecraft:consumable.value.sound`,
-        "target-registry-reference", `Sound "${value.sound}" is absent from the selected target registry.`));
+      issues.push(
+        issue(
+          `${path}.dataComponents.minecraft:consumable.value.sound`,
+          "target-registry-reference",
+          `Sound "${value.sound}" is absent from the selected target registry.`,
+        ),
+      );
     }
     effects.forEach((raw, effectIndex) => {
       const effect = asRecord(raw);
@@ -708,21 +715,36 @@ function validateTargetRegistryReferences(
       if (effect.type === "apply-status-effects" && Array.isArray(effect.effects) && mobEffects) {
         effect.effects.forEach((entry, index) => {
           const key = asRecord(entry)?.effect;
-          if (typeof key === "string" && !mobEffects.has(key)) issues.push(issue(
-            `${path}.dataComponents.minecraft:consumable.value.effects.${effectIndex}.effects.${index}.effect`,
-            "target-registry-reference", `Mob effect "${key}" is absent from the selected target registry.`));
+          if (typeof key === "string" && !mobEffects.has(key))
+            issues.push(
+              issue(
+                `${path}.dataComponents.minecraft:consumable.value.effects.${effectIndex}.effects.${index}.effect`,
+                "target-registry-reference",
+                `Mob effect "${key}" is absent from the selected target registry.`,
+              ),
+            );
         });
       }
       if (effect.type === "remove-status-effects" && Array.isArray(effect.effects) && mobEffects) {
         effect.effects.forEach((key, index) => {
-          if (typeof key === "string" && !mobEffects.has(key)) issues.push(issue(
-            `${path}.dataComponents.minecraft:consumable.value.effects.${effectIndex}.effects.${index}`,
-            "target-registry-reference", `Mob effect "${key}" is absent from the selected target registry.`));
+          if (typeof key === "string" && !mobEffects.has(key))
+            issues.push(
+              issue(
+                `${path}.dataComponents.minecraft:consumable.value.effects.${effectIndex}.effects.${index}`,
+                "target-registry-reference",
+                `Mob effect "${key}" is absent from the selected target registry.`,
+              ),
+            );
         });
       }
       if (effect.type === "play-sound" && sounds && typeof effect.sound === "string" && !sounds.has(effect.sound)) {
-        issues.push(issue(`${path}.dataComponents.minecraft:consumable.value.effects.${effectIndex}.sound`,
-          "target-registry-reference", `Sound "${effect.sound}" is absent from the selected target registry.`));
+        issues.push(
+          issue(
+            `${path}.dataComponents.minecraft:consumable.value.effects.${effectIndex}.sound`,
+            "target-registry-reference",
+            `Sound "${effect.sound}" is absent from the selected target registry.`,
+          ),
+        );
       }
     });
   }
@@ -733,23 +755,35 @@ function validateTargetRegistryReferences(
       const entries = rule?.[key];
       return Array.isArray(entries) && entries.length > 0;
     };
-    const hasBlocks = tool.value.rules.some(raw => hasEntries(raw, "blocks"));
-    const hasTags = tool.value.rules.some(raw => hasEntries(raw, "tags"));
+    const hasBlocks = tool.value.rules.some((raw) => hasEntries(raw, "blocks"));
+    const hasTags = tool.value.rules.some((raw) => hasEntries(raw, "tags"));
     const blocks = hasBlocks ? targetRegistry("minecraft:block", path, registries, issues) : null;
     const tags = hasTags ? targetRegistry("minecraft:block_tag", path, registries, issues) : null;
     tool.value.rules.forEach((raw, ruleIndex) => {
       const rule = asRecord(raw);
       if (!rule) return;
-      if (Array.isArray(rule.blocks) && blocks) rule.blocks.forEach((block, blockIndex) => {
-        if (typeof block === "string" && !blocks.has(block)) issues.push(issue(
-          `${path}.dataComponents.minecraft:tool.value.rules.${ruleIndex}.blocks.${blockIndex}`,
-          "target-registry-reference", `Block "${block}" is absent from the selected target registry.`));
-      });
-      if (Array.isArray(rule.tags) && tags) rule.tags.forEach((tag, tagIndex) => {
-        if (typeof tag === "string" && !tags.has(tag)) issues.push(issue(
-          `${path}.dataComponents.minecraft:tool.value.rules.${ruleIndex}.tags.${tagIndex}`,
-          "target-registry-reference", `Block tag "${tag}" is absent from the selected target registry.`));
-      });
+      if (Array.isArray(rule.blocks) && blocks)
+        rule.blocks.forEach((block, blockIndex) => {
+          if (typeof block === "string" && !blocks.has(block))
+            issues.push(
+              issue(
+                `${path}.dataComponents.minecraft:tool.value.rules.${ruleIndex}.blocks.${blockIndex}`,
+                "target-registry-reference",
+                `Block "${block}" is absent from the selected target registry.`,
+              ),
+            );
+        });
+      if (Array.isArray(rule.tags) && tags)
+        rule.tags.forEach((tag, tagIndex) => {
+          if (typeof tag === "string" && !tags.has(tag))
+            issues.push(
+              issue(
+                `${path}.dataComponents.minecraft:tool.value.rules.${ruleIndex}.tags.${tagIndex}`,
+                "target-registry-reference",
+                `Block tag "${tag}" is absent from the selected target registry.`,
+              ),
+            );
+        });
     });
   }
   const repairable = components["minecraft:repairable"];
@@ -757,25 +791,40 @@ function validateTargetRegistryReferences(
     const items = targetRegistry("minecraft:item", path, registries, issues);
     if (items) {
       repairable.value.materials.forEach((material, index) => {
-        if (typeof material === "string" && !items.has(material)) issues.push(issue(
-          `${path}.dataComponents.minecraft:repairable.value.materials.${index}`,
-          "target-registry-reference", `Repair material "${material}" is absent from the selected target registry.`));
+        if (typeof material === "string" && !items.has(material))
+          issues.push(
+            issue(
+              `${path}.dataComponents.minecraft:repairable.value.materials.${index}`,
+              "target-registry-reference",
+              `Repair material "${material}" is absent from the selected target registry.`,
+            ),
+          );
       });
     }
   }
   const jukebox = components["minecraft:jukebox_playable"];
   if (jukebox?.type === "namespaced-key" && typeof jukebox.value === "string") {
     const songs = targetRegistry("minecraft:jukebox_song", path, registries, issues);
-    if (songs && !songs.has(jukebox.value)) issues.push(issue(
-      `${path}.dataComponents.minecraft:jukebox_playable`,
-      "target-registry-reference", `Jukebox song "${jukebox.value}" is absent from the selected target registry.`));
+    if (songs && !songs.has(jukebox.value))
+      issues.push(
+        issue(
+          `${path}.dataComponents.minecraft:jukebox_playable`,
+          "target-registry-reference",
+          `Jukebox song "${jukebox.value}" is absent from the selected target registry.`,
+        ),
+      );
   }
   const resistant = components["minecraft:damage_resistant"];
   if (resistant?.type === "namespaced-key" && typeof resistant.value === "string") {
     const tags = targetRegistry("minecraft:damage_type_tag", path, registries, issues);
-    if (tags && !tags.has(resistant.value)) issues.push(issue(
-      `${path}.dataComponents.minecraft:damage_resistant`,
-      "target-registry-reference", `Damage type tag "${resistant.value}" is absent from the selected target registry.`));
+    if (tags && !tags.has(resistant.value))
+      issues.push(
+        issue(
+          `${path}.dataComponents.minecraft:damage_resistant`,
+          "target-registry-reference",
+          `Damage type tag "${resistant.value}" is absent from the selected target registry.`,
+        ),
+      );
   }
 }
 
@@ -790,46 +839,54 @@ function validateToolCarrier(
   const carrierPath = `${path}.carrier.material`;
   const materials = registries?.registries["minecraft:material"];
   if (!materials) {
-    issues.push(issue(
-      carrierPath,
-      "target-registry-unavailable",
-      "Selected target did not report minecraft:material registry values.",
-    ));
+    issues.push(
+      issue(
+        carrierPath,
+        "target-registry-unavailable",
+        "Selected target did not report minecraft:material registry values.",
+      ),
+    );
     return;
   }
   if (!materials.includes(definition.carrier.material)) {
-    issues.push(issue(
-      carrierPath,
-      "target-registry-reference",
-      `Carrier material "${definition.carrier.material}" is absent from the selected target registry.`,
-    ));
+    issues.push(
+      issue(
+        carrierPath,
+        "target-registry-reference",
+        `Carrier material "${definition.carrier.material}" is absent from the selected target registry.`,
+      ),
+    );
     return;
   }
-  const material = registries?.registryConstraints?.["minecraft:material"]?.[
-    definition.carrier.material
-  ];
+  const material = registries?.registryConstraints?.["minecraft:material"]?.[definition.carrier.material];
   if (!material) {
-    issues.push(issue(
-      carrierPath,
-      "target-registry-constraint-unavailable",
-      `Selected target did not prove that carrier "${definition.carrier.material}" is an item material.`,
-    ));
+    issues.push(
+      issue(
+        carrierPath,
+        "target-registry-constraint-unavailable",
+        `Selected target did not prove that carrier "${definition.carrier.material}" is an item material.`,
+      ),
+    );
     return;
   }
   const maxDamage = definition.dataComponents["minecraft:max_damage"];
   if (maxDamage?.type === "integer") return;
   if (material?.maxDurability === undefined) {
-    issues.push(issue(
-      carrierPath,
-      "target-registry-constraint-unavailable",
-      `Selected target did not report max durability for carrier "${definition.carrier.material}".`,
-    ));
+    issues.push(
+      issue(
+        carrierPath,
+        "target-registry-constraint-unavailable",
+        `Selected target did not report max durability for carrier "${definition.carrier.material}".`,
+      ),
+    );
   } else if (material.maxDurability <= 0) {
-    issues.push(issue(
-      `${path}.dataComponents.minecraft:tool`,
-      "combination",
-      "Tool requires a damageable carrier material or explicit max damage.",
-    ));
+    issues.push(
+      issue(
+        `${path}.dataComponents.minecraft:tool`,
+        "combination",
+        "Tool requires a damageable carrier material or explicit max damage.",
+      ),
+    );
   }
 }
 
@@ -844,86 +901,113 @@ function validateRepairableCarrier(
   const carrierPath = `${path}.carrier.material`;
   const materials = registries?.registries["minecraft:material"];
   if (!materials) {
-    issues.push(issue(
-      carrierPath,
-      "target-registry-unavailable",
-      "Selected target did not report minecraft:material registry values.",
-    ));
+    issues.push(
+      issue(
+        carrierPath,
+        "target-registry-unavailable",
+        "Selected target did not report minecraft:material registry values.",
+      ),
+    );
     return;
   }
   if (!materials.includes(definition.carrier.material)) {
-    issues.push(issue(
-      carrierPath,
-      "target-registry-reference",
-      `Carrier material "${definition.carrier.material}" is absent from the selected target registry.`,
-    ));
+    issues.push(
+      issue(
+        carrierPath,
+        "target-registry-reference",
+        `Carrier material "${definition.carrier.material}" is absent from the selected target registry.`,
+      ),
+    );
     return;
   }
-  const material = registries?.registryConstraints?.["minecraft:material"]?.[
-    definition.carrier.material
-  ];
+  const material = registries?.registryConstraints?.["minecraft:material"]?.[definition.carrier.material];
   if (!material) {
-    issues.push(issue(
-      carrierPath,
-      "target-registry-constraint-unavailable",
-      `Selected target did not prove that carrier "${definition.carrier.material}" is an item material.`,
-    ));
+    issues.push(
+      issue(
+        carrierPath,
+        "target-registry-constraint-unavailable",
+        `Selected target did not prove that carrier "${definition.carrier.material}" is an item material.`,
+      ),
+    );
     return;
   }
   const maxDamage = definition.dataComponents["minecraft:max_damage"];
   if (maxDamage?.type === "integer") return;
   if (material?.maxDurability === undefined) {
-    issues.push(issue(
-      carrierPath,
-      "target-registry-constraint-unavailable",
-      `Selected target did not report max durability for carrier "${definition.carrier.material}".`,
-    ));
+    issues.push(
+      issue(
+        carrierPath,
+        "target-registry-constraint-unavailable",
+        `Selected target did not report max durability for carrier "${definition.carrier.material}".`,
+      ),
+    );
   } else if (material.maxDurability <= 0) {
-    issues.push(issue(
-      `${path}.dataComponents.minecraft:repairable`,
-      "combination",
-      "Repairable requires a damageable carrier material or explicit max damage.",
-    ));
+    issues.push(
+      issue(
+        `${path}.dataComponents.minecraft:repairable`,
+        "combination",
+        "Repairable requires a damageable carrier material or explicit max damage.",
+      ),
+    );
   }
 }
 
 function rejectMissingRemainders(items: PreparedItem[], issues: ResourcePackContractIssue[]): void {
-  const keys = new Set(items.map(item => item.key));
+  const keys = new Set(items.map((item) => item.key));
   items.forEach((item, index) => {
     const remainder = item.body.dataComponents["minecraft:use_remainder"];
     if (remainder?.type === "namespaced-key" && !keys.has(remainder.value)) {
-      issues.push(issue(`items.${index}.dataComponents.minecraft:use_remainder.value`,
-        "dependency", `Use remainder "${remainder.value}" is not in the captured publication.`));
+      issues.push(
+        issue(
+          `items.${index}.dataComponents.minecraft:use_remainder.value`,
+          "dependency",
+          `Use remainder "${remainder.value}" is not in the captured publication.`,
+        ),
+      );
     }
   });
 }
 
 /** A custom block drops only Items of its own publication: an Item outside it would have no Definition to create. */
 function rejectMissingBlockDrops(items: PreparedItem[], issues: ResourcePackContractIssue[]): void {
-  const keys = new Set<string>(items.map(item => item.key));
-  items.forEach((item, index) => item.body.capabilities.forEach((capability, capabilityIndex) => {
-    if (capability.id !== BLOCK_PROFILE_CAPABILITY) return;
-    for (const drop of blockProfileItemDrops(capability.config as Record<string, unknown>)) {
-      if (!keys.has(drop.item)) {
-        issues.push(issue(`items.${index}.capabilities.${capabilityIndex}.config.${drop.path}`, "dependency",
-          `Dropped Item "${drop.item}" is not in the captured publication.`));
+  const keys = new Set<string>(items.map((item) => item.key));
+  items.forEach((item, index) =>
+    item.body.capabilities.forEach((capability, capabilityIndex) => {
+      if (capability.id !== BLOCK_PROFILE_CAPABILITY) return;
+      for (const drop of blockProfileItemDrops(capability.config as Record<string, unknown>)) {
+        if (!keys.has(drop.item)) {
+          issues.push(
+            issue(
+              `items.${index}.capabilities.${capabilityIndex}.config.${drop.path}`,
+              "dependency",
+              `Dropped Item "${drop.item}" is not in the captured publication.`,
+            ),
+          );
+        }
       }
-    }
-  }));
+    }),
+  );
 }
 
 function rejectRemainderCycles(items: PreparedItem[], issues: ResourcePackContractIssue[]): void {
-  const graph = new Map(items.map(item => {
-    const remainder = item.body.dataComponents["minecraft:use_remainder"];
-    return [item.key, remainder?.type === "namespaced-key" ? remainder.value : null] as const;
-  }));
+  const graph = new Map(
+    items.map((item) => {
+      const remainder = item.body.dataComponents["minecraft:use_remainder"];
+      return [item.key, remainder?.type === "namespaced-key" ? remainder.value : null] as const;
+    }),
+  );
   for (const start of graph.keys()) {
     const seen = new Set<string>();
     let current: NamespacedKey | null | undefined = start;
     while (current && graph.has(current)) {
       if (seen.has(current)) {
-        issues.push(issue(`items.${start}.dataComponents.minecraft:use_remainder`, "cycle",
-          "Use-remainder dependencies contain a cycle."));
+        issues.push(
+          issue(
+            `items.${start}.dataComponents.minecraft:use_remainder`,
+            "cycle",
+            "Use-remainder dependencies contain a cycle.",
+          ),
+        );
         return;
       }
       seen.add(current);
@@ -972,8 +1056,13 @@ function validateEquippedEffects(
         issues.push(issue(`${effectPath}.effect`, "type", "An equipped effect must name a namespaced mob effect."));
       } else {
         if (mobEffects && !mobEffects.has(key)) {
-          issues.push(issue(`${effectPath}.effect`, "target-registry-reference",
-            `Mob effect "${key}" is absent from the selected target registry.`));
+          issues.push(
+            issue(
+              `${effectPath}.effect`,
+              "target-registry-reference",
+              `Mob effect "${key}" is absent from the selected target registry.`,
+            ),
+          );
         }
         // Two grants of one type from one Item would have no defined winner.
         if (granted.has(key)) {
@@ -982,9 +1071,13 @@ function validateEquippedEffects(
         granted.add(key);
       }
       const amplifier = effect.amplifier;
-      if (amplifier !== undefined && (typeof amplifier !== "number" || !Number.isInteger(amplifier)
-        || amplifier < 0 || amplifier > 255)) {
-        issues.push(issue(`${effectPath}.amplifier`, "range", "Effect amplifier must be an integer between 0 and 255."));
+      if (
+        amplifier !== undefined &&
+        (typeof amplifier !== "number" || !Number.isInteger(amplifier) || amplifier < 0 || amplifier > 255)
+      ) {
+        issues.push(
+          issue(`${effectPath}.amplifier`, "range", "Effect amplifier must be an integer between 0 and 255."),
+        );
       }
       for (const flag of ["ambient", "particles", "icon"]) {
         if (effect[flag] !== undefined && typeof effect[flag] !== "boolean") {
@@ -1009,14 +1102,21 @@ function validateEquippedEffects(
   if (fullSet !== undefined) {
     if (typeof fullSet !== "string" || !NAMESPACED_KEY.test(fullSet)) {
       issues.push(issue(`${configPath}.fullSet`, "type", "A full set must be a namespaced key."));
-    } else if (Array.isArray(slots) && slots.some(slot => !ARMOR_SLOTS.includes(slot as string))) {
+    } else if (Array.isArray(slots) && slots.some((slot) => !ARMOR_SLOTS.includes(slot as string))) {
       issues.push(issue(`${configPath}.slots`, "enum", "A full set is worn, so its slots must be armor slots."));
     }
   }
 }
 
 const BEDROCK_BREAKING_FIELDS = new Set([
-  "materials", "breakTicks", "worlds", "regions", "floorLayers", "ceilingLayers", "dropChance", "toolDamage",
+  "materials",
+  "breakTicks",
+  "worlds",
+  "regions",
+  "floorLayers",
+  "ceilingLayers",
+  "dropChance",
+  "toolDamage",
 ]);
 
 /** The plugin's bounds for theatron:bedrock-breaking, so publication refuses what activation would. */
@@ -1037,7 +1137,9 @@ function validateBedrockBreaking(
   } else {
     for (const material of materials) {
       if (typeof material !== "string" || !BEDROCK_BREAKING_MATERIALS.has(material)) {
-        issues.push(issue(`${configPath}.materials`, "enum", `Unsupported bedrock-breaking block "${String(material)}".`));
+        issues.push(
+          issue(`${configPath}.materials`, "enum", `Unsupported bedrock-breaking block "${String(material)}".`),
+        );
       }
     }
   }
@@ -1056,7 +1158,13 @@ function validateBedrockBreaking(
     const value = config[field];
     if (value === undefined && !required) return;
     if (!Array.isArray(value) || (required && value.length === 0) || new Set(value).size > 16) {
-      issues.push(issue(`${configPath}.${field}`, "limit", `Bedrock breaking needs ${required ? "one to" : "at most"} sixteen ${label}s.`));
+      issues.push(
+        issue(
+          `${configPath}.${field}`,
+          "limit",
+          `Bedrock breaking needs ${required ? "one to" : "at most"} sixteen ${label}s.`,
+        ),
+      );
       return;
     }
     value.forEach((entry, entryIndex) => {
@@ -1068,9 +1176,13 @@ function validateBedrockBreaking(
   names("worlds", WORLD_NAME, true, "world name");
   names("regions", REGION_KEY, false, "region key");
   const dropChance = config.dropChance;
-  if (dropChance !== undefined && (typeof dropChance !== "number" || !Number.isFinite(dropChance)
-    || dropChance < 0 || dropChance > 1)) {
-    issues.push(issue(`${configPath}.dropChance`, "range", "Bedrock drop chance must be a probability between 0 and 1."));
+  if (
+    dropChance !== undefined &&
+    (typeof dropChance !== "number" || !Number.isFinite(dropChance) || dropChance < 0 || dropChance > 1)
+  ) {
+    issues.push(
+      issue(`${configPath}.dropChance`, "range", "Bedrock drop chance must be a probability between 0 and 1."),
+    );
   }
 }
 
@@ -1082,11 +1194,13 @@ function targetRegistry(
 ): Set<string> | null {
   const values = registries?.registries[key];
   if (!values) {
-    issues.push(issue(
-      `${path}.dataComponents`,
-      "target-registry-unavailable",
-      `Selected target did not report ${key} registry values.`,
-    ));
+    issues.push(
+      issue(
+        `${path}.dataComponents`,
+        "target-registry-unavailable",
+        `Selected target did not report ${key} registry values.`,
+      ),
+    );
     return null;
   }
   return new Set(values);
@@ -1097,29 +1211,20 @@ function normalizeComponents(
   itemKey: string,
 ): RuntimeContentItemBody["dataComponents"] {
   const normalized: RuntimeContentItemBody["dataComponents"] = {};
-  for (const [key, component] of Object.entries(components).sort(
-    ([left], [right]) => left.localeCompare(right),
-  )) {
+  for (const [key, component] of Object.entries(components).sort(([left], [right]) => left.localeCompare(right))) {
     if (COMPILER_OWNED_COMPONENTS.has(key)) continue;
     if (key === "minecraft:attribute_modifiers" && component.type === "list") {
       normalized[key as NamespacedKey] = {
         type: "list",
         value: component.value.map((raw, index) => {
           const value = raw as Record<string, unknown>;
-          const attribute =
-            typeof value.attribute === "string" ? value.attribute : "";
+          const attribute = typeof value.attribute === "string" ? value.attribute : "";
           return {
             key: String(value.key ?? `${itemKey}/attribute_${index}`),
             attribute,
             amount: value.amount,
-            operation:
-              typeof value.operation === "string"
-                ? value.operation.replaceAll("_", "-")
-                : "",
-            slot:
-              typeof value.slot === "string"
-                ? normalizeEquipmentSlot(value.slot)
-                : "",
+            operation: typeof value.operation === "string" ? value.operation.replaceAll("_", "-") : "",
+            slot: typeof value.slot === "string" ? normalizeEquipmentSlot(value.slot) : "",
           };
         }),
       };
@@ -1128,17 +1233,10 @@ function normalizeComponents(
         type: "object",
         value: {
           ...component.value,
-          slot:
-            typeof component.value.slot === "string"
-              ? normalizeEquipmentSlot(component.value.slot)
-              : "",
+          slot: typeof component.value.slot === "string" ? normalizeEquipmentSlot(component.value.slot) : "",
         },
       };
-    } else if (
-      component.type !== "decimal" &&
-      component.type !== "text" &&
-      component.type !== "color"
-    ) {
+    } else if (component.type !== "decimal" && component.type !== "text" && component.type !== "color") {
       normalized[key as NamespacedKey] = component;
     }
   }
@@ -1165,13 +1263,15 @@ function normalizeCapabilityConfig(
   if (id === "theatron:equipped-effects") {
     // Every default is published so the plugin never invents one: Oraxen's amplifier 0, ambient off,
     // particles and icon on, and its four armor slots. Effects and slots are sets, so both are sorted.
-    const effects = (config.effects as Array<Record<string, unknown>>).map((effect) => ({
-      effect: effect.effect as string,
-      amplifier: effect.amplifier ?? 0,
-      ambient: effect.ambient ?? false,
-      particles: effect.particles ?? true,
-      icon: effect.icon ?? true,
-    })).sort((left, right) => (left.effect < right.effect ? -1 : left.effect > right.effect ? 1 : 0));
+    const effects = (config.effects as Array<Record<string, unknown>>)
+      .map((effect) => ({
+        effect: effect.effect as string,
+        amplifier: effect.amplifier ?? 0,
+        ambient: effect.ambient ?? false,
+        particles: effect.particles ?? true,
+        icon: effect.icon ?? true,
+      }))
+      .sort((left, right) => (left.effect < right.effect ? -1 : left.effect > right.effect ? 1 : 0));
     return {
       effects,
       slots: Array.isArray(config.slots) ? [...new Set(config.slots as string[])].sort() : [...ARMOR_SLOTS],
@@ -1221,10 +1321,7 @@ function normalizeCapabilityConfig(
   return config;
 }
 
-function normalizeRecipe(
-  recipe: ContentDefinitionV2["recipes"][number],
-  namespace: string,
-): RuntimeContentRecipe {
+function normalizeRecipe(recipe: ContentDefinitionV2["recipes"][number], namespace: string): RuntimeContentRecipe {
   const common = {
     key: normalizeKey(recipe.id, namespace),
     resultAmount: recipe.resultAmount ?? 1,
@@ -1232,7 +1329,12 @@ function normalizeRecipe(
   };
   if (recipe.type === "shaped") {
     const shape = trimShapeBorders(recipe.shape);
-    const used = new Set(shape.join("").split("").filter((symbol) => symbol !== " "));
+    const used = new Set(
+      shape
+        .join("")
+        .split("")
+        .filter((symbol) => symbol !== " "),
+    );
     return {
       ...common,
       type: "shaped",
@@ -1312,17 +1414,13 @@ function mergeShapelessIngredients(
     }));
 }
 
-function normalizeIngredient(
-  ingredient: RecipeIngredient,
-  namespace: string,
-): RuntimeRecipeIngredient {
+function normalizeIngredient(ingredient: RecipeIngredient, namespace: string): RuntimeRecipeIngredient {
   if (ingredient.type === "content")
     return {
       type: "content",
       contentKey: normalizeKey(String(ingredient.contentId), namespace),
     };
-  if (ingredient.type === "tag")
-    return { type: "tag", tag: normalizeMinecraftKey(String(ingredient.tag)) };
+  if (ingredient.type === "tag") return { type: "tag", tag: normalizeMinecraftKey(String(ingredient.tag)) };
   return {
     type: "material",
     material: normalizeMinecraftKey(String(ingredient.material)),
@@ -1330,10 +1428,7 @@ function normalizeIngredient(
 }
 
 /** What the server will actually match on, once a content ingredient widens to its carrier. */
-function effectiveSignature(
-  ingredient: RuntimeRecipeIngredient,
-  carriers: Map<string, string>,
-): string {
+function effectiveSignature(ingredient: RuntimeRecipeIngredient, carriers: Map<string, string>): string {
   if (ingredient.type === "content") {
     const carrier = carriers.get(ingredient.contentKey);
     return carrier === undefined ? `content:${ingredient.contentKey}` : `material:${carrier}`;
@@ -1347,29 +1442,16 @@ function ingredientSignature(ingredient: RuntimeRecipeIngredient): string {
   return `material:${ingredient.material}`;
 }
 
-function rejectDuplicateKeys(
-  items: PreparedItem[],
-  issues: ResourcePackContractIssue[],
-): void {
+function rejectDuplicateKeys(items: PreparedItem[], issues: ResourcePackContractIssue[]): void {
   const seen = new Set<string>();
   for (const item of items) {
-    if (seen.has(item.key))
-      issues.push(
-        issue(
-          `items.${item.key}`,
-          "duplicate",
-          "Content item key is duplicated.",
-        ),
-      );
+    if (seen.has(item.key)) issues.push(issue(`items.${item.key}`, "duplicate", "Content item key is duplicated."));
     seen.add(item.key);
   }
 }
 
 /** Every content ingredient must resolve inside the same publication, mirroring use remainders. */
-function rejectMissingRecipeIngredients(
-  items: PreparedItem[],
-  issues: ResourcePackContractIssue[],
-): void {
+function rejectMissingRecipeIngredients(items: PreparedItem[], issues: ResourcePackContractIssue[]): void {
   const keys = new Set(items.map((item) => item.key));
   for (const item of items) {
     for (const recipe of item.body.recipes) {
@@ -1392,10 +1474,7 @@ function rejectMissingRecipeIngredients(
  * An item carrying per-instance state cannot be an ingredient in this release: consuming one
  * would silently destroy the state, and its grant-time identity defeats exact-stack matching.
  */
-function rejectStatefulRecipeIngredients(
-  items: PreparedItem[],
-  issues: ResourcePackContractIssue[],
-): void {
+function rejectStatefulRecipeIngredients(items: PreparedItem[], issues: ResourcePackContractIssue[]): void {
   const stateful = statefulKeys(items);
   if (stateful.size === 0) return;
   for (const item of items) {
@@ -1424,10 +1503,12 @@ function itemHasBeds(capabilities: Array<{ id: string; config: Record<string, un
 
 function isStatefulItem(item: PreparedItem): boolean {
   const components = item.body.dataComponents;
-  return item.body.persistentData.some((entry) => entry.key === "theatron:item_instance")
-    || item.body.capabilities.some((capability) => capability.id === "theatron:charges")
-    || components["minecraft:max_damage"] !== undefined
-    || components["minecraft:damage"] !== undefined;
+  return (
+    item.body.persistentData.some((entry) => entry.key === "theatron:item_instance") ||
+    item.body.capabilities.some((capability) => capability.id === "theatron:charges") ||
+    components["minecraft:max_damage"] !== undefined ||
+    components["minecraft:damage"] !== undefined
+  );
 }
 
 /**
@@ -1457,10 +1538,7 @@ function statefulKeys(items: PreparedItem[]): Set<string> {
  * Two owned recipes may not share a key, nor an equivalent pattern: a duplicate pattern makes
  * which output a player receives depend on registration order rather than on what they built.
  */
-function rejectDuplicateRecipes(
-  items: PreparedItem[],
-  issues: ResourcePackContractIssue[],
-): void {
+function rejectDuplicateRecipes(items: PreparedItem[], issues: ResourcePackContractIssue[]): void {
   const keys = new Set<string>();
   const patterns = new Map<string, string>();
   // A content ingredient is registered to the server as its carrier material, so two recipes that
@@ -1491,7 +1569,7 @@ function rejectDuplicateRecipes(
 /** Symbol-independent: the grid is compared by the ingredient in each cell, not by its letter. */
 function recipePattern(recipe: RuntimeContentRecipe, carriers: Map<string, string>): string {
   if (recipe.type === "shaped") {
-    return canonicalShapedRecipeSignature(recipe.shape, symbol => {
+    return canonicalShapedRecipeSignature(recipe.shape, (symbol) => {
       const ingredient = recipe.ingredients[symbol];
       return ingredient ? effectiveSignature(ingredient, carriers) : undefined;
     });
@@ -1514,10 +1592,7 @@ function recipeIngredients(recipe: RuntimeContentRecipe): RuntimeRecipeIngredien
   return [recipe.ingredient];
 }
 
-function rejectRecipeCycles(
-  items: PreparedItem[],
-  issues: ResourcePackContractIssue[],
-): void {
+function rejectRecipeCycles(items: PreparedItem[], issues: ResourcePackContractIssue[]): void {
   const graph = new Map<string, Set<string>>(
     items.map((item) => [
       item.key,
@@ -1536,21 +1611,14 @@ function rejectRecipeCycles(
     if (visiting.has(key)) return true;
     if (visited.has(key)) return false;
     visiting.add(key);
-    for (const dependency of graph.get(key) ?? [])
-      if (graph.has(dependency) && visit(dependency)) return true;
+    for (const dependency of graph.get(key) ?? []) if (graph.has(dependency) && visit(dependency)) return true;
     visiting.delete(key);
     visited.add(key);
     return false;
   };
   for (const key of graph.keys()) {
     if (visit(key)) {
-      issues.push(
-        issue(
-          `items.${key}.recipes`,
-          "cycle",
-          "Content recipe dependencies contain a cycle.",
-        ),
-      );
+      issues.push(issue(`items.${key}.recipes`, "cycle", "Content recipe dependencies contain a cycle."));
       return;
     }
   }
@@ -1562,53 +1630,38 @@ function presentationKey(itemKey: NamespacedKey): NamespacedKey {
 }
 
 function normalizeMinecraftKey(value: string): NamespacedKey {
-  return (
-    value.includes(":")
-      ? value.toLowerCase()
-      : `minecraft:${value.toLowerCase()}`
-  ) as NamespacedKey;
+  return (value.includes(":") ? value.toLowerCase() : `minecraft:${value.toLowerCase()}`) as NamespacedKey;
 }
 
 function normalizeKey(value: string, namespace: string): NamespacedKey {
-  return (
-    value.includes(":") ? value : `${namespace}:${value}`
-  ) as NamespacedKey;
+  return (value.includes(":") ? value : `${namespace}:${value}`) as NamespacedKey;
 }
 
 function normalizeEquipmentSlot(value: string): string {
   return (
-    ({
-      mainhand: "main-hand",
-      main_hand: "main-hand",
-      offhand: "off-hand",
-      off_hand: "off-hand",
-      helmet: "head",
-      torso: "chest",
-      boots: "feet",
-    } as Record<string, string>)[value] ?? value
+    (
+      {
+        mainhand: "main-hand",
+        main_hand: "main-hand",
+        offhand: "off-hand",
+        off_hand: "off-hand",
+        helmet: "head",
+        torso: "chest",
+        boots: "feet",
+      } as Record<string, string>
+    )[value] ?? value
   );
 }
 
 function asRecord(value: unknown): Record<string, unknown> | null {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : null;
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : null;
 }
 
-function issue(
-  path: string,
-  code: string,
-  message: string,
-): ResourcePackContractIssue {
+function issue(path: string, code: string, message: string): ResourcePackContractIssue {
   return { path, code, message };
 }
 
 async function sha256(value: string): Promise<string> {
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(value),
-  );
-  return [...new Uint8Array(digest)]
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(value));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }

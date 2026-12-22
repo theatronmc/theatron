@@ -29,7 +29,13 @@ export interface LivePlayerSheetProps {
   onClose: () => void;
 }
 
-export function LivePlayersScreen({ serverId, PlayerSheet }: { serverId: string; PlayerSheet: ComponentType<LivePlayerSheetProps> }) {
+export function LivePlayersScreen({
+  serverId,
+  PlayerSheet,
+}: {
+  serverId: string;
+  PlayerSheet: ComponentType<LivePlayerSheetProps>;
+}) {
   const t = useTranslations("LivePlayers");
   const router = useRouter();
   const pathname = usePathname();
@@ -84,7 +90,10 @@ export function LivePlayersScreen({ serverId, PlayerSheet }: { serverId: string;
           </p>
         </div>
         <div className="relative w-full sm:max-w-sm">
-          <Search className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2" aria-hidden />
+          <Search
+            className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2"
+            aria-hidden
+          />
           <Input
             value={search}
             onChange={(event) => setSearch(event.target.value)}
@@ -113,12 +122,22 @@ export function LivePlayersScreen({ serverId, PlayerSheet }: { serverId: string;
           <Empty icon={Search} title={t("noMatch")} />
         ) : (
           <div
-            className={cn(entityGridClassName, "stagger-children transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]", turning && "pointer-events-none opacity-50")}
+            className={cn(
+              entityGridClassName,
+              "stagger-children transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]",
+              turning && "pointer-events-none opacity-50",
+            )}
             aria-busy={turning || undefined}
             inert={turning || undefined}
           >
             {data?.items.map((player, index) => (
-              <LivePlayerCard key={player.key} serverId={serverId} player={player} index={index} onOpen={() => setSelected(player)} />
+              <LivePlayerCard
+                key={player.key}
+                serverId={serverId}
+                player={player}
+                index={index}
+                onOpen={() => setSelected(player)}
+              />
             ))}
           </div>
         )}
@@ -126,9 +145,27 @@ export function LivePlayersScreen({ serverId, PlayerSheet }: { serverId: string;
 
       {data && Math.ceil(data.total / PAGE_SIZE) > 1 ? (
         <nav className="flex items-center justify-center gap-3" aria-label={t("pages")}>
-          <Button variant="secondary" size="icon" disabled={requestedPage <= 1} onClick={() => navigate(urlSearch, requestedPage - 1, "paginate")} aria-label={t("previous")}><ChevronLeft /></Button>
-          <span className="text-muted-foreground text-sm">{t("page", { page: requestedPage, pages: Math.ceil(data.total / PAGE_SIZE) })}</span>
-          <Button variant="secondary" size="icon" disabled={requestedPage >= Math.ceil(data.total / PAGE_SIZE)} onClick={() => navigate(urlSearch, requestedPage + 1, "paginate")} aria-label={t("next")}><ChevronRight /></Button>
+          <Button
+            variant="secondary"
+            size="icon"
+            disabled={requestedPage <= 1}
+            onClick={() => navigate(urlSearch, requestedPage - 1, "paginate")}
+            aria-label={t("previous")}
+          >
+            <ChevronLeft />
+          </Button>
+          <span className="text-muted-foreground text-sm">
+            {t("page", { page: requestedPage, pages: Math.ceil(data.total / PAGE_SIZE) })}
+          </span>
+          <Button
+            variant="secondary"
+            size="icon"
+            disabled={requestedPage >= Math.ceil(data.total / PAGE_SIZE)}
+            onClick={() => navigate(urlSearch, requestedPage + 1, "paginate")}
+            aria-label={t("next")}
+          >
+            <ChevronRight />
+          </Button>
         </nav>
       ) : null}
 

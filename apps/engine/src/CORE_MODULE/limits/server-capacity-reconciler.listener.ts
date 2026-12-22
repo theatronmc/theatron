@@ -1,7 +1,10 @@
 import { Injectable, Logger } from "@nestjs/common";
 import { EventEmitter2, OnEvent } from "@nestjs/event-emitter";
 import { TenantContextService } from "../../TENANCY_MODULE/context/tenant-context.service.ts";
-import { WORKSPACE_POLICY_CHANGED, type WorkspacePolicyChanged } from "../../TENANCY_MODULE/limits/tenant-limits.port.ts";
+import {
+  WORKSPACE_POLICY_CHANGED,
+  type WorkspacePolicyChanged,
+} from "../../TENANCY_MODULE/limits/tenant-limits.port.ts";
 import { ServerRepository } from "../database/repositories/server.repository.ts";
 import { SERVER_DEACTIVATED, type ServerDeactivatedEvent } from "../events/server.events.ts";
 

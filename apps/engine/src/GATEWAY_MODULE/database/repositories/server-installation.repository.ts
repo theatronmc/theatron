@@ -5,10 +5,7 @@ import { Server } from "../../../CORE_MODULE/database/entities/server.entity.ts"
 import { TenantScopedRepository } from "../../../TENANCY_MODULE/database/repositories/tenant-scoped.repository.ts";
 import { TenantContextService } from "../../../TENANCY_MODULE/context/tenant-context.service.ts";
 import { InstallationEnrollmentToken } from "../entities/installation-enrollment-token.entity.ts";
-import {
-  ServerInstallation,
-  type ServerInstallationCertificate,
-} from "../entities/server-installation.entity.ts";
+import { ServerInstallation, type ServerInstallationCertificate } from "../entities/server-installation.entity.ts";
 import { InstallationProofNonce } from "../entities/installation-proof-nonce.entity.ts";
 
 export interface InstallationProofNonceReplay {
@@ -94,9 +91,12 @@ export class ServerInstallationRepository extends TenantScopedRepository<ServerI
 
       // Match session-open lock order: parent server before installation rows. This
       // also serializes concurrent enrollment tokens for the same physical runtime.
-      const server = await manager.getRepository(Server).createQueryBuilder("server")
+      const server = await manager
+        .getRepository(Server)
+        .createQueryBuilder("server")
         .where("server.id = :id AND server.tenantId = :tenantId", { id: token.serverId, tenantId: token.tenantId })
-        .setLock("pessimistic_write").getOne();
+        .setLock("pessimistic_write")
+        .getOne();
       if (!server || !server.active) {
         throw new UnauthorizedException("Enrollment token is not valid for an active server.");
       }
@@ -134,9 +134,7 @@ export class ServerInstallationRepository extends TenantScopedRepository<ServerI
         issuedAt: issuedAt.toISOString(),
       };
       await installationRepo.update({ id: saved.id }, { certificate });
-      await manager
-        .getRepository(InstallationEnrollmentToken)
-        .update({ id: token.id }, { consumedAt: new Date() });
+      await manager.getRepository(InstallationEnrollmentToken).update({ id: token.id }, { consumedAt: new Date() });
       await manager
         .getRepository(Server)
         .update({ id: server.id }, { lastEnrollmentFailure: null, lastEnrollmentFailureAt: null });

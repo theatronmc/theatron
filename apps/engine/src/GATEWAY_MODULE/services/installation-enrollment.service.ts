@@ -57,11 +57,13 @@ export class InstallationEnrollmentService {
         if (err instanceof EnrollmentRefusedError) {
           this.attempts.inc({ outcome: err.refusal.reason });
           // Diagnostic only: the plugin's 401 must survive a failed write.
-          await this.installations.recordEnrollmentFailureAcrossTenants(err.refusal).catch((writeErr: Error) =>
-            this.logger.error(
-              `Failed to record enrollment failure ${err.refusal.reason} for server ${err.refusal.serverId}: ${writeErr.message}`,
-            ),
-          );
+          await this.installations
+            .recordEnrollmentFailureAcrossTenants(err.refusal)
+            .catch((writeErr: Error) =>
+              this.logger.error(
+                `Failed to record enrollment failure ${err.refusal.reason} for server ${err.refusal.serverId}: ${writeErr.message}`,
+              ),
+            );
         } else if (err instanceof UnauthorizedException) {
           this.attempts.inc({ outcome: "unknown" });
         }
@@ -103,19 +105,13 @@ export class InstallationEnrollmentService {
   }
 }
 
-function parseInstallationPublicKeys(input: {
-  proofPublicKeyPem: string;
-  wrappingPublicKeyPem: string;
-}): {
+function parseInstallationPublicKeys(input: { proofPublicKeyPem: string; wrappingPublicKeyPem: string }): {
   proofPublicKeyPem: string;
   proofKeyFingerprint: string;
   wrappingPublicKeyPem: string;
   wrappingKeyFingerprint: string;
 } {
-  const proof = parsePublicKey(
-    input.proofPublicKeyPem,
-    "Proof public key is not a valid Ed25519 public key.",
-  );
+  const proof = parsePublicKey(input.proofPublicKeyPem, "Proof public key is not a valid Ed25519 public key.");
   if (proof.asymmetricKeyType !== "ed25519") {
     throw new BadRequestException("Proof public key is not a valid Ed25519 public key.");
   }

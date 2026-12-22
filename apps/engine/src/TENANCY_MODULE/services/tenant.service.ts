@@ -61,10 +61,7 @@ export class TenantService {
     let ownerId = dto.ownerUserId ?? callerUserId;
 
     if (dto.accountEmail) {
-      const fullName = [dto.accountName, dto.accountSurname]
-        .filter(Boolean)
-        .join(" ")
-        .trim();
+      const fullName = [dto.accountName, dto.accountSurname].filter(Boolean).join(" ").trim();
       const account = await this.provisioning.provisionWithGeneratedPassword({
         email: dto.accountEmail,
         // Identity's User carries one `name`; the form still asks for both because that is

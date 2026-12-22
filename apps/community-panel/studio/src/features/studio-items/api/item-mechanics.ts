@@ -13,8 +13,7 @@ type ItemMechanicsPreflightInput = {
   itemId?: string;
 };
 
-const mechanicsPath = (serverId: string) =>
-  `/api/tenants/authoring/servers/${serverId}/item-mechanic-presets`;
+const mechanicsPath = (serverId: string) => `/api/tenants/authoring/servers/${serverId}/item-mechanic-presets`;
 
 export const getItemMechanics = (api: Api, serverId: string) =>
   api.get<ItemMechanicPresetCatalog>(mechanicsPath(serverId));

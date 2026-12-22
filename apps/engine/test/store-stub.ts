@@ -116,43 +116,50 @@ export function stubLinkStore() {
   let checkoutPage: ((id: string) => string) | null = null;
   const credentialOf = (request: Request) => {
     const token = request.headers.get("authorization")?.replace(/^Bearer /, "");
-    return [...links.values()].some(link => link.state === "exchanged" && link.token === token) ? token! : null;
+    return [...links.values()].some((link) => link.state === "exchanged" && link.token === token) ? token! : null;
   };
   const delivery = stubDelivery();
   /** The delivery half: what the linked workspace owns, signed manifests and their files. */
   const deliver = (pathname: string): Response => {
-    if (pathname === ENTITLEMENTS_PATH) return Response.json({ entitlements: delivery.entitlements.map(sold => sold.entitlement) });
-    const route = /^\/v1\/store\/entitlements\/([^/]+)\/versions\/([0-9]+)\/(manifest|files\/([0-9a-f]{64}))$/.exec(pathname);
-    const sold = route && delivery.entitlements.find(entry => entry.entitlement.id === decodeURIComponent(route[1]!));
+    if (pathname === ENTITLEMENTS_PATH)
+      return Response.json({ entitlements: delivery.entitlements.map((sold) => sold.entitlement) });
+    const route = /^\/v1\/store\/entitlements\/([^/]+)\/versions\/([0-9]+)\/(manifest|files\/([0-9a-f]{64}))$/.exec(
+      pathname,
+    );
+    const sold = route && delivery.entitlements.find((entry) => entry.entitlement.id === decodeURIComponent(route[1]!));
     if (!route || !sold || delivery.foreign.has(sold.entitlement.id)) return refuse("ENTITLEMENT_NOT_FOUND", 404);
-    if (sold.entitlement.state === "refunded" || sold.entitlement.withdrawalPending) return refuse("ENTITLEMENT_REFUNDED", 410);
+    if (sold.entitlement.state === "refunded" || sold.entitlement.withdrawalPending)
+      return refuse("ENTITLEMENT_REFUNDED", 410);
     const version = Number(route[2]);
-    const item = [sold.item, ...(sold.older ?? [])].find(entry => entry.version === version);
+    const item = [sold.item, ...(sold.older ?? [])].find((entry) => entry.version === version);
     if (!item) return refuse("MANIFEST_NOT_FOUND", 404);
     if (route[3] === "manifest") {
       const manifest = delivery.manifestOf({ ...sold, item });
       delivery.served.push(manifest);
       return Response.json(manifest);
     }
-    const file = item.files.find(entry => entry.sha256 === route[4]);
+    const file = item.files.find((entry) => entry.sha256 === route[4]);
     if (!file) return refuse("MANIFEST_NOT_FOUND", 404);
     delivery.downloads.push(file.path);
     const bytes = delivery.tamper.file?.(file.path, file.bytes) ?? file.bytes;
     if (delivery.tamper.breakOff === file.path) {
       // Sends half the file, then fails the connection.
       const half = bytes.subarray(0, Math.floor(bytes.length / 2));
-      return new Response(new ReadableStream({
-        start(controller) {
-          controller.enqueue(half);
-          controller.error(new Error("connection reset"));
-        },
-      }), { headers: { "content-type": "application/octet-stream" } });
+      return new Response(
+        new ReadableStream({
+          start(controller) {
+            controller.enqueue(half);
+            controller.error(new Error("connection reset"));
+          },
+        }),
+        { headers: { "content-type": "application/octet-stream" } },
+      );
     }
     return new Response(bytes, { headers: { "content-type": "application/octet-stream" } });
   };
   /** While true, the store answers nothing but `STORE_UNAVAILABLE`, as one that is down. */
   const outage = { down: false };
-  const server = stubStoreServer(async request => {
+  const server = stubStoreServer(async (request) => {
     const { pathname } = new URL(request.url);
     if (outage.down) return refuse("STORE_UNAVAILABLE", 503);
     if (request.headers.get(STORE_CONTRACT_HEADER) !== "1") return refuse("CONTRACT_VERSION_UNSUPPORTED", 400);
@@ -161,15 +168,18 @@ export function stubLinkStore() {
       if (!token) return refuse("CREDENTIAL_INVALID", 401);
       const body = checkoutSessionRequestSchema.safeParse(await request.json());
       if (!body.success) return refuse("CHECKOUT_INVALID", 400);
-      if (body.data.lines.some(line => line.ref.id === OFF_SALE)) return refuse("PRODUCT_NOT_SELLABLE", 422);
-      if (body.data.lines.some(line => line.ref.id === ALREADY_OWNED)) return refuse("PRODUCT_ALREADY_OWNED", 409);
+      if (body.data.lines.some((line) => line.ref.id === OFF_SALE)) return refuse("PRODUCT_NOT_SELLABLE", 422);
+      if (body.data.lines.some((line) => line.ref.id === ALREADY_OWNED)) return refuse("PRODUCT_ALREADY_OWNED", 409);
       const id = "cs_" + randomBytes(24).toString("base64url");
       sessions.set(id, { id, token, request: body.data, state: "pending", createdAt: new Date().toISOString() });
-      return Response.json({
-        sessionId: id,
-        checkoutUrl: checkoutPage?.(id) ?? `https://store.example.test/checkout/${id}`,
-        expiresAt: new Date(Date.now() + 1_800_000).toISOString(),
-      }, { status: 201 });
+      return Response.json(
+        {
+          sessionId: id,
+          checkoutUrl: checkoutPage?.(id) ?? `https://store.example.test/checkout/${id}`,
+          expiresAt: new Date(Date.now() + 1_800_000).toISOString(),
+        },
+        { status: 201 },
+      );
     }
     if (request.method === "GET" && pathname.startsWith(CHECKOUT_SESSION_PATH + "/")) {
       const token = credentialOf(request);
@@ -182,7 +192,7 @@ export function stubLinkStore() {
         id: session.id,
         sessionId: session.id,
         state: session.state,
-        lines: session.request.lines.map(line => ({ ref: line.ref, quantity: line.quantity, title: "Sword" })),
+        lines: session.request.lines.map((line) => ({ ref: line.ref, quantity: line.quantity, title: "Sword" })),
         total: settled ? { currency: "EUR", unitAmount: 499 } : null,
         waiverVersion: settled ? "3" : null,
         waiverAcceptedAt: settled ? session.createdAt : null,
@@ -203,11 +213,14 @@ export function stubLinkStore() {
       if (!start.success) return refuse("STORE_REQUEST_INVALID", 400);
       const linkId = crypto.randomUUID();
       links.set(linkId, { linkId, start: start.data, state: "pending" });
-      return Response.json({
-        linkId,
-        approveUrl: `https://store.example.test/connect?link=${linkId}`,
-        expiresAt: new Date(Date.now() + 600_000).toISOString(),
-      }, { status: 201 });
+      return Response.json(
+        {
+          linkId,
+          approveUrl: `https://store.example.test/connect?link=${linkId}`,
+          expiresAt: new Date(Date.now() + 600_000).toISOString(),
+        },
+        { status: 201 },
+      );
     }
     if (request.method === "GET" && pathname.startsWith(INSTANCE_LINK_PATH + "/")) {
       const link = links.get(decodeURIComponent(pathname.slice(INSTANCE_LINK_PATH.length + 1)));
@@ -337,7 +350,10 @@ export function stubItem(
     productId,
     version,
     slug,
-    files: [fileOf(ITEM_DOCUMENT_PATH, new TextEncoder().encode(canonicalJson(document))), fileOf(itemAssetPath(sha(art), "texture"), art)],
+    files: [
+      fileOf(ITEM_DOCUMENT_PATH, new TextEncoder().encode(canonicalJson(document))),
+      fileOf(itemAssetPath(sha(art), "texture"), art),
+    ],
   };
 }
 
@@ -355,7 +371,9 @@ interface Sold {
 function stubDelivery() {
   const { publicKey, privateKey } = generateKeyPairSync("ed25519");
   const raw = (key: KeyObject) => key.export({ type: "spki", format: "der" }).subarray(12).toString("base64url");
-  const keys: StoreKeys = { keys: [{ keyId: "stub-key-1", algorithm: "Ed25519", publicKey: raw(publicKey), retiredAt: null }] };
+  const keys: StoreKeys = {
+    keys: [{ keyId: "stub-key-1", algorithm: "Ed25519", publicKey: raw(publicKey), retiredAt: null }],
+  };
   const state = {
     keys,
     entitlements: [] as Sold[],
@@ -405,18 +423,18 @@ function stubDelivery() {
       }
     },
     refund(entitlementId: string) {
-      const sold = state.entitlements.find(entry => entry.entitlement.id === entitlementId)!;
+      const sold = state.entitlements.find((entry) => entry.entitlement.id === entitlementId)!;
       const { withdrawalPending: _settled, ...entitlement } = sold.entitlement;
       sold.entitlement = { ...entitlement, state: "refunded", refundedAt: new Date().toISOString() };
     },
     /** The buyer asks to withdraw: the purchase still stands, but nothing of it is served until settled. */
     withdraw(entitlementId: string) {
-      const sold = state.entitlements.find(entry => entry.entitlement.id === entitlementId)!;
+      const sold = state.entitlements.find((entry) => entry.entitlement.id === entitlementId)!;
       sold.entitlement = { ...sold.entitlement, withdrawalPending: true };
     },
     manifestOf({ entitlement, item }: Sold) {
       const { tamper } = state;
-      const files: ManifestFile[] = item.files.map(file => {
+      const files: ManifestFile[] = item.files.map((file) => {
         const entry = {
           path: file.path,
           size: file.bytes.length,

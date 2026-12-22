@@ -108,4 +108,5 @@ export const EXTENSION_AVAILABILITY_CODES = {
   missing: "extension.missing",
 } as const;
 
-export type ExtensionAvailabilityCode = (typeof EXTENSION_AVAILABILITY_CODES)[keyof typeof EXTENSION_AVAILABILITY_CODES];
+export type ExtensionAvailabilityCode =
+  (typeof EXTENSION_AVAILABILITY_CODES)[keyof typeof EXTENSION_AVAILABILITY_CODES];

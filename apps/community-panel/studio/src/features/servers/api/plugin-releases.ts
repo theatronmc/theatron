@@ -13,8 +13,7 @@ import type { QueryConfig } from "@/lib/react-query";
 
 const pluginReleasesPath = "/api/tenants/plugin-releases";
 
-export const getLatestPluginRelease = (api: Api) =>
-  api.get<LatestPluginRelease>(`${pluginReleasesPath}/latest`);
+export const getLatestPluginRelease = (api: Api) => api.get<LatestPluginRelease>(`${pluginReleasesPath}/latest`);
 
 export const latestPluginReleaseQueryOptions = (api: Api) =>
   queryOptions({
@@ -52,8 +51,7 @@ export function usePluginReleasePage(
   return useQuery({ ...pluginReleasePageQueryOptions(api, query), ...config });
 }
 
-export const getReleaseMinecraftVersions = (api: Api) =>
-  api.get<string[]>(`${pluginReleasesPath}/minecraft-versions`);
+export const getReleaseMinecraftVersions = (api: Api) => api.get<string[]>(`${pluginReleasesPath}/minecraft-versions`);
 
 export const releaseMinecraftVersionsQueryOptions = (api: Api) =>
   queryOptions({

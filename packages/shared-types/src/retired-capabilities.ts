@@ -33,12 +33,19 @@ export function retiredCapabilityIssue(id: unknown, path: string): RetiredCapabi
 }
 
 /** The issue for a retired version of a capability, reported at `path` (the version's own path), or null for any other. */
-export function retiredCapabilityVersionIssue(id: unknown, version: unknown, path: string): RetiredCapabilityIssue | null {
+export function retiredCapabilityVersionIssue(
+  id: unknown,
+  version: unknown,
+  path: string,
+): RetiredCapabilityIssue | null {
   if (typeof id !== "string" || typeof version !== "number") return null;
-  const versions = Object.prototype.hasOwnProperty.call(RETIRED_CAPABILITY_VERSIONS, id) ? RETIRED_CAPABILITY_VERSIONS[id] : undefined;
+  const versions = Object.prototype.hasOwnProperty.call(RETIRED_CAPABILITY_VERSIONS, id)
+    ? RETIRED_CAPABILITY_VERSIONS[id]
+    : undefined;
   if (!versions || !Object.prototype.hasOwnProperty.call(versions, version)) return null;
   return {
-    path, code: RETIRED_CAPABILITY_CODE,
+    path,
+    code: RETIRED_CAPABILITY_CODE,
     message: `Capability "${id}" version ${version} is retired: ${versions[version]}`,
   };
 }

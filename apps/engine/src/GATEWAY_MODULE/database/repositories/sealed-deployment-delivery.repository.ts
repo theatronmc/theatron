@@ -36,7 +36,10 @@ const RECONNECTABLE_STATUSES = [
 ] as const;
 
 @Injectable()
-export class SealedDeploymentDeliveryRepository extends TenantScopedRepository<SealedDeploymentDelivery> implements DeploymentActivity {
+export class SealedDeploymentDeliveryRepository
+  extends TenantScopedRepository<SealedDeploymentDelivery>
+  implements DeploymentActivity
+{
   constructor(
     private readonly dataSource: DataSource,
     tenantCtx: TenantContextService,
@@ -45,10 +48,7 @@ export class SealedDeploymentDeliveryRepository extends TenantScopedRepository<S
   }
 
   /** A replacement installation gets its own attempt without rewriting applied history. */
-  forInstallationRebind(
-    serverId: string,
-    installationId: string,
-  ): Promise<DeploymentDelivery | null> {
+  forInstallationRebind(serverId: string, installationId: string): Promise<DeploymentDelivery | null> {
     const tenantId = this.tenantCtx.requireTenantId();
     return this.dataSource.transaction(async (manager) => {
       const server = await manager.findOne(Server, {
@@ -70,12 +70,7 @@ export class SealedDeploymentDeliveryRepository extends TenantScopedRepository<S
         order: { requestedAt: "DESC", id: "DESC" },
         relations: { acquiredDeployment: { runtimeSnapshot: true } },
       });
-      if (
-        !latest ||
-        latest.status === "failed" ||
-        latest.status === "superseded"
-      )
-        return null;
+      if (!latest || latest.status === "failed" || latest.status === "superseded") return null;
       if (latest.status !== "applied") return latest;
       const alreadyApplied = await manager.findOne(SealedDeploymentDelivery, {
         where: {
@@ -143,20 +138,14 @@ export class SealedDeploymentDeliveryRepository extends TenantScopedRepository<S
       const superseded =
         (activeInstallation?.id ?? null) !== input.installationId ||
         latest?.id !== delivery.id ||
-        !["pending", "delivering", "delivered", "staged"].includes(
-          delivery.status,
-        );
+        !["pending", "delivering", "delivered", "staged"].includes(delivery.status);
       const saved = await manager.save(
         SealedDeploymentDelivery,
         manager.create(SealedDeploymentDelivery, {
           ...input,
           tenantId,
           requestedAt: delivery.requestedAt,
-          sealStatus: superseded
-            ? "superseded"
-            : input.installationId
-              ? "pending_seal"
-              : "waiting_for_installation",
+          sealStatus: superseded ? "superseded" : input.installationId ? "pending_seal" : "waiting_for_installation",
           sealError: input.installationId
             ? null
             : {
@@ -172,14 +161,11 @@ export class SealedDeploymentDeliveryRepository extends TenantScopedRepository<S
           .createQueryBuilder()
           .update(SealedDeploymentDelivery)
           .set({ sealStatus: "superseded" })
-          .where(
-            "tenant_id = :tenantId AND server_id = :serverId AND id <> :id",
-            {
-              tenantId,
-              serverId: input.serverId,
-              id: saved.id,
-            },
-          )
+          .where("tenant_id = :tenantId AND server_id = :serverId AND id <> :id", {
+            tenantId,
+            serverId: input.serverId,
+            id: saved.id,
+          })
           .andWhere("seal_status IN (:...statuses)", {
             statuses: [...ACTIONABLE_STATUSES],
           })
@@ -188,10 +174,7 @@ export class SealedDeploymentDeliveryRepository extends TenantScopedRepository<S
     });
   }
 
-  async markReady(
-    id: string,
-    envelope: SealedDeploymentEnvelope,
-  ): Promise<SealedDeploymentDelivery> {
+  async markReady(id: string, envelope: SealedDeploymentEnvelope): Promise<SealedDeploymentDelivery> {
     await this.update(
       {
         id,
@@ -207,10 +190,7 @@ export class SealedDeploymentDeliveryRepository extends TenantScopedRepository<S
     return this.requireById(id);
   }
 
-  async markFailed(
-    id: string,
-    sealError: Record<string, unknown>,
-  ): Promise<SealedDeploymentDelivery> {
+  async markFailed(id: string, sealError: Record<string, unknown>): Promise<SealedDeploymentDelivery> {
     await this.update(
       {
         id,
@@ -254,38 +234,33 @@ export class SealedDeploymentDeliveryRepository extends TenantScopedRepository<S
     });
   }
 
-  listArtifactReadyForReconciliation(
-    limit = 100,
-  ): Promise<SealedDeploymentDelivery[]> {
-    if (
-      !this.tenantCtx.isPlatform() ||
-      this.tenantCtx.getTenantIdOrPlatform() !== null
-    ) {
-      throw new Error(
-        "Sealed-delivery reconciliation requires a system tenant frame",
-      );
+  listArtifactReadyForReconciliation(limit = 100): Promise<SealedDeploymentDelivery[]> {
+    if (!this.tenantCtx.isPlatform() || this.tenantCtx.getTenantIdOrPlatform() !== null) {
+      throw new Error("Sealed-delivery reconciliation requires a system tenant frame");
     }
-    return this.unscoped()
-      .createQueryBuilder("delivery")
-      .innerJoin("delivery.acquiredDeployment", "acquisition")
-      .leftJoin("acquisition.resourcePackBuild", "build")
-      // Only a delivery the ledger still owes: a failed or superseded one is never pushed.
-      .innerJoin("delivery.deploymentDelivery", "ledger")
-      .where("delivery.sealStatus = :status", {
-        status: SEALED_DEPLOYMENT_DELIVERY_STATUS.PENDING_SEAL,
-      })
-      .andWhere("ledger.status IN (:...owed)", { owed: ["pending", "delivering", "delivered", "staged"] })
-      .andWhere("delivery.installationId IS NOT NULL")
-      .andWhere(
-        `(acquisition.resourcePackBuildId IS NULL OR (
+    return (
+      this.unscoped()
+        .createQueryBuilder("delivery")
+        .innerJoin("delivery.acquiredDeployment", "acquisition")
+        .leftJoin("acquisition.resourcePackBuild", "build")
+        // Only a delivery the ledger still owes: a failed or superseded one is never pushed.
+        .innerJoin("delivery.deploymentDelivery", "ledger")
+        .where("delivery.sealStatus = :status", {
+          status: SEALED_DEPLOYMENT_DELIVERY_STATUS.PENDING_SEAL,
+        })
+        .andWhere("ledger.status IN (:...owed)", { owed: ["pending", "delivering", "delivered", "staged"] })
+        .andWhere("delivery.installationId IS NOT NULL")
+        .andWhere(
+          `(acquisition.resourcePackBuildId IS NULL OR (
           build.status = 'succeeded'
           AND build.artifactId IS NOT NULL
           AND "acquisition"."resource_pack_artifact_id" = "build"."artifact_id"
         ))`,
-      )
-      .orderBy("delivery.requestedAt", "ASC")
-      .limit(Math.min(Math.max(limit, 1), 1_000))
-      .getMany();
+        )
+        .orderBy("delivery.requestedAt", "ASC")
+        .limit(Math.min(Math.max(limit, 1), 1_000))
+        .getMany()
+    );
   }
 
   async acknowledge(input: {
@@ -320,33 +295,24 @@ export class SealedDeploymentDeliveryRepository extends TenantScopedRepository<S
           serverId: input.serverId,
         },
       });
-      if (!sealed || !delivery || delivery.status === "superseded")
-        return false;
-      if (
-        input.status === "applied" &&
-        sealed.sealStatus === "applied" &&
-        delivery.status === "applied"
-      ) {
+      if (!sealed || !delivery || delivery.status === "superseded") return false;
+      if (input.status === "applied" && sealed.sealStatus === "applied" && delivery.status === "applied") {
         return true;
       }
       if (
         !(ACKABLE_STATUSES as readonly string[]).includes(sealed.sealStatus) ||
-        !["pending", "delivering", "delivered", "staged"].includes(
-          delivery.status,
-        )
+        !["pending", "delivering", "delivered", "staged"].includes(delivery.status)
       )
         return false;
       if (input.status === "deferred") {
-        if (sealed.sealStatus === "staged" || delivery.status === "staged")
-          return false;
+        if (sealed.sealStatus === "staged" || delivery.status === "staged") return false;
         await manager.update(
           DeploymentDelivery,
           { id: delivery.id, tenantId },
           {
             lastError: {
               code: "server-restart-required",
-              message:
-                "Restart the server: the publication will resume automatically.",
+              message: "Restart the server: the publication will resume automatically.",
             },
           },
         );
@@ -411,8 +377,7 @@ export class SealedDeploymentDeliveryRepository extends TenantScopedRepository<S
 
   private async requireById(id: string): Promise<SealedDeploymentDelivery> {
     const delivery = await this.findOneBy({ id });
-    if (!delivery)
-      throw new Error(`Sealed delivery ${id} was not found after update.`);
+    if (!delivery) throw new Error(`Sealed delivery ${id} was not found after update.`);
     return delivery;
   }
 }

@@ -4,11 +4,7 @@ import { useCallback, useMemo } from "react";
 import { useTranslations } from "next-intl";
 import type { FileExplorerLabels } from "@/components/ui/file-explorer";
 import type { FleetTab } from "@/components/ui/fleet-model";
-import type {
-  FleetServerCardLabels,
-  FleetStatLabels,
-  FleetToolbarLabels,
-} from "@/components/ui/fleet-dashboard";
+import type { FleetServerCardLabels, FleetStatLabels, FleetToolbarLabels } from "@/components/ui/fleet-dashboard";
 import type { LinkStatusLabels } from "@/components/ui/link-status";
 import type { ServerLinkStatus } from "@apeyron-engineering/shared-types";
 

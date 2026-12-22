@@ -2,7 +2,14 @@ import { describe, expect, test } from "bun:test";
 import { createHash, generateKeyPairSync, sign } from "node:crypto";
 import { signedManifestSchema } from "./schemas.ts";
 import type { StoreKeys } from "./schemas.ts";
-import { hasUniquePaths, isManifestPath, isStoreUrlPath, manifestDigest, verifyFile, verifyManifest } from "./verify.ts";
+import {
+  hasUniquePaths,
+  isManifestPath,
+  isStoreUrlPath,
+  manifestDigest,
+  verifyFile,
+  verifyManifest,
+} from "./verify.ts";
 import type { VerifiableManifest } from "./verify.ts";
 
 const sha = (text: string) => createHash("sha256").update(text).digest("hex");
@@ -17,7 +24,7 @@ const pair = keyPair();
 
 /** What a store publishes at `STORE_KEYS_PATH`. */
 const published = (...entries: { keyId: string; publicKey: string; retiredAt?: string | null }[]): StoreKeys => ({
-  keys: entries.map(entry => ({ algorithm: "Ed25519" as const, retiredAt: null, ...entry })),
+  keys: entries.map((entry) => ({ algorithm: "Ed25519" as const, retiredAt: null, ...entry })),
 });
 const keys = { ...pair, list: published({ keyId: "key-1", publicKey: pair.publicKey }) };
 
@@ -132,7 +139,10 @@ describe("verifyManifest", () => {
   });
 
   test("rejects the wrong key", () => {
-    expect(verifyManifest(signed(), published({ keyId: "key-1", publicKey: keyPair().publicKey }))).toEqual({ ok: false, reason: "signature-invalid" });
+    expect(verifyManifest(signed(), published({ keyId: "key-1", publicKey: keyPair().publicKey }))).toEqual({
+      ok: false,
+      reason: "signature-invalid",
+    });
   });
 
   test("rejects a published key that is not 32 bytes", () => {
@@ -223,7 +233,22 @@ describe("path rules", () => {
   });
 
   test("refuse traversal, absolute, drive, backslash, NUL and reserved names", () => {
-    for (const path of ["", "..", "a/../b", "./a", "a/", "/a", "a//b", "a\\b", "a:b", "a\0b", "NUL", "aux.txt", "dir/COM1", "a".repeat(513)]) {
+    for (const path of [
+      "",
+      "..",
+      "a/../b",
+      "./a",
+      "a/",
+      "/a",
+      "a//b",
+      "a\\b",
+      "a:b",
+      "a\0b",
+      "NUL",
+      "aux.txt",
+      "dir/COM1",
+      "a".repeat(513),
+    ]) {
       expect(isManifestPath(path)).toBe(false);
     }
     expect(isManifestPath(3)).toBe(false);

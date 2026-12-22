@@ -1,10 +1,10 @@
-import { PageNodeCommandRepository, type NodeCommandExecutionPolicy } from "../database/repositories/page-node-command.repository.ts";
+import {
+  PageNodeCommandRepository,
+  type NodeCommandExecutionPolicy,
+} from "../database/repositories/page-node-command.repository.ts";
 import type { PageNodeCommandRequest, PageNodeCommandBatchRequest } from "@apeyron-engineering/shared-types";
 import { Inject, Injectable, UnprocessableEntityException } from "@nestjs/common";
-import type {
-  SaveCompositionUnitDto,
-  SaveCompositionUnitOptions,
-} from "../dtos/composition-save-unit.dto.ts";
+import type { SaveCompositionUnitDto, SaveCompositionUnitOptions } from "../dtos/composition-save-unit.dto.ts";
 import { CompositionSaveUnitRepository } from "../database/repositories/composition-save-unit.repository.ts";
 import { CompositionAuthoringSnapshotService } from "./composition-authoring-snapshot.service.ts";
 
@@ -33,17 +33,22 @@ export class CompositionSaveUnitService {
     return {
       saveOptions: { validateFlowReferences: true },
       assertAllowed: async (previous, next) => {
-        const diagnostics = await newNodeFeatureIssues({ nodes: next, stored: previous, features: () => this.limits.gatedValues() });
-        if (diagnostics.length) throw new UnprocessableEntityException({ code: "node-command.node-locked", message: "The document adds nodes that the workspace plan does not include.", diagnostics });
+        const diagnostics = await newNodeFeatureIssues({
+          nodes: next,
+          stored: previous,
+          features: () => this.limits.gatedValues(),
+        });
+        if (diagnostics.length)
+          throw new UnprocessableEntityException({
+            code: "node-command.node-locked",
+            message: "The document adds nodes that the workspace plan does not include.",
+            diagnostics,
+          });
       },
     };
   }
 
-  async save(
-    compositionId: string,
-    dto: SaveCompositionUnitDto,
-    options: SaveCompositionUnitOptions = {},
-  ) {
+  async save(compositionId: string, dto: SaveCompositionUnitDto, options: SaveCompositionUnitOptions = {}) {
     const result = await this.saveUnits.save(compositionId, dto, options);
     const snapshot = await this.snapshots.get(compositionId);
     return { ...result, revision: snapshot.revision };

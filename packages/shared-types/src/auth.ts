@@ -89,9 +89,7 @@ const DESKTOP_REDIRECT = /^http:\/\/127\.0\.0\.1:([1-9][0-9]{0,4})\/oauth\/callb
  * with the engine's own shape rules. `null` when absent or malformed — the page is then the
  * ordinary sign-in page. The engine checks again; this only decides the page's mode.
  */
-export function desktopAuthorizationFrom(params: {
-  get(name: string): string | null;
-}): DesktopAuthorization | null {
+export function desktopAuthorizationFrom(params: { get(name: string): string | null }): DesktopAuthorization | null {
   const redirectUri = params.get("desktop_redirect_uri");
   const codeChallenge = params.get("desktop_code_challenge");
   const state = params.get("desktop_state");
@@ -195,10 +193,8 @@ export function authErrorFrom(status: number, body: unknown): AuthRequestError {
   let code: AuthErrorCode;
   if (status === 429) code = "rate_limited";
   else if (status >= 500) code = "server";
-  else if (status === 403)
-    code = message === CAPTCHA_FAILED_MESSAGE ? "captcha_failed" : "email_not_verified";
-  else if (status === 401)
-    code = message === "Invalid refresh token" ? "invalid_refresh" : "invalid_credentials";
+  else if (status === 403) code = message === CAPTCHA_FAILED_MESSAGE ? "captcha_failed" : "email_not_verified";
+  else if (status === 401) code = message === "Invalid refresh token" ? "invalid_refresh" : "invalid_credentials";
   else if (status === 400) code = messageIsArray ? "validation" : "expired_token";
   else code = "unknown";
 

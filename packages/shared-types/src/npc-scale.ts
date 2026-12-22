@@ -9,9 +9,7 @@ export interface NpcScaleValue {
   scale: number;
 }
 
-export type NpcScaleParseResult =
-  | { valid: true; value: NpcScaleValue }
-  | { valid: false; reason: "type" | "scale" };
+export type NpcScaleParseResult = { valid: true; value: NpcScaleValue } | { valid: false; reason: "type" | "scale" };
 
 /** Validates the one persisted scale member while tolerating removable legacy members. */
 export function parseNpcScale(value: unknown): NpcScaleParseResult {

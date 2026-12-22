@@ -34,11 +34,7 @@ export function TeleportFields({
           onChange({
             ...config,
             destination:
-              kind === "world-point"
-                ? { kind, pointKey: "" }
-                : kind === "spawn"
-                  ? { kind, spawnKey: "" }
-                  : { kind },
+              kind === "world-point" ? { kind, pointKey: "" } : kind === "spawn" ? { kind, spawnKey: "" } : { kind },
           })
         }
       />
@@ -46,9 +42,7 @@ export function TeleportFields({
         <DestinationSelect
           label={t("fields.worldPoint")}
           emptyLabel={t("fields.noWorldPoints")}
-          options={destinations.filter(
-            (option) => option.kind === "world-point",
-          )}
+          options={destinations.filter((option) => option.kind === "world-point")}
           value={String(destination.pointKey ?? "")}
           onChange={(pointKey) =>
             onChange({
@@ -63,9 +57,7 @@ export function TeleportFields({
           emptyLabel={t("fields.noSpawns")}
           options={destinations.filter((option) => option.kind === "spawn")}
           value={String(destination.spawnKey ?? "")}
-          onChange={(spawnKey) =>
-            onChange({ ...config, destination: { kind: "spawn", spawnKey } })
-          }
+          onChange={(spawnKey) => onChange({ ...config, destination: { kind: "spawn", spawnKey } })}
         />
       ) : null}
     </div>
@@ -86,11 +78,7 @@ function DestinationSelect({
   onChange: (value: string) => void;
 }) {
   if (options.length === 0)
-    return (
-      <p className="rounded-2xl bg-surface-raised px-3 py-2 text-xs text-muted-foreground">
-        {emptyLabel}
-      </p>
-    );
+    return <p className="rounded-2xl bg-surface-raised px-3 py-2 text-xs text-muted-foreground">{emptyLabel}</p>;
   return (
     <InspectorSelect
       label={label}

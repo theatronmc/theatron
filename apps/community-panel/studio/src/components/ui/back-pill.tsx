@@ -65,5 +65,9 @@ export function BackPill({
   // Zero-height sticky anchor: sticks on scroll, reserves no space (so it never breaks a
   // breakout hero). `pointer-events-none` so the invisible box never eats a tap meant for the
   // content beneath it; the pill itself opts back in.
-  return <div className="pointer-events-none sticky top-[calc(env(safe-area-inset-top)+0.5rem)] z-40 h-0 lg:hidden">{link}</div>;
+  return (
+    <div className="pointer-events-none sticky top-[calc(env(safe-area-inset-top)+0.5rem)] z-40 h-0 lg:hidden">
+      {link}
+    </div>
+  );
 }

@@ -21,7 +21,7 @@
   white-space: pre;
   transition:
     opacity var(--text-morph-dur) var(--text-morph-ease),
-    filter  var(--text-morph-dur) var(--text-morph-ease);
+    filter var(--text-morph-dur) var(--text-morph-ease);
 }
 .t-morph-new {
   opacity: 0;
@@ -38,5 +38,7 @@
 
 @media (prefers-reduced-motion: reduce) {
   .t-morph-swap,
-  .t-morph-swap > span { transition: none !important; }
+  .t-morph-swap > span {
+    transition: none !important;
+  }
 }

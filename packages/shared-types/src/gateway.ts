@@ -377,14 +377,7 @@ export interface DiagnosticsChangePreviewRequest {
 }
 
 export type DiagnosticsChangeOutcome =
-  | "applied"
-  | "conflict"
-  | "not_found"
-  | "denied"
-  | "exists"
-  | "masked"
-  | "invalid"
-  | "failed";
+  "applied" | "conflict" | "not_found" | "denied" | "exists" | "masked" | "invalid" | "failed";
 
 export interface DiagnosticsChangePreview {
   requestId: string;
@@ -838,8 +831,16 @@ export interface PlayerGamemode {
   mode: ServerGameMode;
 }
 
-export interface PlayerPermissionRoleAction { intentId: string; uuid: string; roleId: string; }
-export interface PlayerPermissionTrackAction { intentId: string; uuid: string; trackId: string; }
+export interface PlayerPermissionRoleAction {
+  intentId: string;
+  uuid: string;
+  roleId: string;
+}
+export interface PlayerPermissionTrackAction {
+  intentId: string;
+  uuid: string;
+  trackId: string;
+}
 
 /**
  * engine → plugin: teleport a player to a point the operator picked on the world map.
@@ -947,12 +948,7 @@ export type MapProjection = "top-down-ortho";
 export const WORLD_LIFECYCLES = ["LOADED", "UNLOADED", "UNKNOWN"] as const;
 export type WorldLifecycle = (typeof WORLD_LIFECYCLES)[number];
 
-export const MAP_VIEW_AVAILABILITIES = [
-  "LIVE",
-  "CACHED",
-  "UNAVAILABLE",
-  "UNKNOWN",
-] as const;
+export const MAP_VIEW_AVAILABILITIES = ["LIVE", "CACHED", "UNAVAILABLE", "UNKNOWN"] as const;
 export type MapViewAvailability = (typeof MAP_VIEW_AVAILABILITIES)[number];
 
 export const MAP_TILE_COVERAGES = ["EMPTY", "PARTIAL"] as const;
@@ -964,19 +960,11 @@ export type MapRenderJobState = (typeof MAP_RENDER_JOB_STATES)[number];
 export const MAP_RENDERING_POLICIES = ["ACTIVE", "PAUSED", "UNKNOWN"] as const;
 export type MapRenderingPolicy = (typeof MAP_RENDERING_POLICIES)[number];
 
-export const MAP_RENDER_CAPABILITIES = [
-  "FULL_RENDER_START",
-  "FULL_RENDER_RESUME",
-  "WORLD_RENDER_CANCEL",
-] as const;
+export const MAP_RENDER_CAPABILITIES = ["FULL_RENDER_START", "FULL_RENDER_RESUME", "WORLD_RENDER_CANCEL"] as const;
 export type MapRenderCapability = (typeof MAP_RENDER_CAPABILITIES)[number];
 
-export const MAP_RENDERING_POLICY_CAPABILITIES = [
-  "RENDERING_PAUSE",
-  "RENDERING_RESUME",
-] as const;
-export type MapRenderingPolicyCapability =
-  (typeof MAP_RENDERING_POLICY_CAPABILITIES)[number];
+export const MAP_RENDERING_POLICY_CAPABILITIES = ["RENDERING_PAUSE", "RENDERING_RESUME"] as const;
+export type MapRenderingPolicyCapability = (typeof MAP_RENDERING_POLICY_CAPABILITIES)[number];
 
 /** One manager-agnostic Minecraft coordinate space and the current map-provider observations for it. */
 export interface ServerWorldCatalogEntry {
@@ -1116,13 +1104,7 @@ export interface MapViewportRejected {
   reason?: string;
 }
 
-export type MapViewportStatus =
-  | "pending"
-  | "ready"
-  | "unavailable"
-  | "unsupported"
-  | "expired"
-  | "rejected";
+export type MapViewportStatus = "pending" | "ready" | "unavailable" | "unsupported" | "expired" | "rejected";
 
 /** Atomic HTTP view: complete terrain bytes are exposed exactly once after snapshot completion. */
 export interface MapViewportView {
@@ -1134,10 +1116,16 @@ export interface MapViewportView {
   tiles: MapTile[];
 }
 
-export interface RegionCatalogVertex { x: number; z: number }
+export interface RegionCatalogVertex {
+  x: number;
+  z: number;
+}
 export type RegionCatalogType = "polygon" | "cuboid" | "global";
 export type RegionCatalogOwnership = "managed" | "external";
-export interface RegionCatalogFlag { type: string; value: string }
+export interface RegionCatalogFlag {
+  type: string;
+  value: string;
+}
 export interface RegionCatalogItem {
   providerId: string;
   authoredKey?: string;
@@ -1210,8 +1198,7 @@ export const GatewayCloseCode = {
   REQUIRED_UPDATE: 4008,
 } as const;
 
-export type GatewayCloseCode =
-  (typeof GatewayCloseCode)[keyof typeof GatewayCloseCode];
+export type GatewayCloseCode = (typeof GatewayCloseCode)[keyof typeof GatewayCloseCode];
 
 /**
  * Close codes a plugin must NOT retry after — because no amount of retrying changes the

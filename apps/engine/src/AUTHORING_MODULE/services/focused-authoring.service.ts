@@ -1,9 +1,5 @@
 import { createHash } from "node:crypto";
-import {
-  BadRequestException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
 import {
   pageAuthoringIssues,
   projectFlowQuests,
@@ -74,14 +70,8 @@ export class FocusedAuthoringService {
     private readonly kinds: ContentKindRegistry,
   ) {}
 
-  async conversationContext(
-    compositionId: string,
-    worldKey: string,
-  ): Promise<ConversationAuthoringContextProjection> {
-    const rows = await this.rows.readConversationContext(
-      compositionId,
-      worldKey,
-    );
+  async conversationContext(compositionId: string, worldKey: string): Promise<ConversationAuthoringContextProjection> {
+    const rows = await this.rows.readConversationContext(compositionId, worldKey);
     rows.destinations.forEach((place) => this.assertCompatible(place.source));
     rows.storyResources.forEach((row) => this.assertCompatible(row));
     return {
@@ -93,23 +83,15 @@ export class FocusedAuthoringService {
     };
   }
 
-  async conversation(
-    compositionId: string,
-    conversationId: string,
-  ): Promise<ConversationAuthoringProjection> {
-    const rows = await this.rows.readConversation(
-      compositionId,
-      conversationId,
-    );
+  async conversation(compositionId: string, conversationId: string): Promise<ConversationAuthoringProjection> {
+    const rows = await this.rows.readConversation(compositionId, conversationId);
     this.assertCompatible(rows.conversation);
     rows.destinations.forEach((place) => this.assertCompatible(place.source));
     rows.storyResources.forEach((row) => this.assertCompatible(row));
     // "Dialogue - " is what the canvas names a new dialogue today; "Dialogo - " is the legacy
     // Italian prefix still stored on older conversations.
     const prefix = ["Dialogue - ", "Dialogo - "].find((candidate) => rows.conversation.label.startsWith(candidate));
-    const fallbackName = prefix
-      ? rows.conversation.label.slice(prefix.length).trim()
-      : rows.conversation.label.trim();
+    const fallbackName = prefix ? rows.conversation.label.slice(prefix.length).trim() : rows.conversation.label.trim();
     return {
       family: "conversation",
       composition: compositionSummary(rows.composition),
@@ -127,15 +109,14 @@ export class FocusedAuthoringService {
     worldKey: string,
     resourceKey?: string,
   ): Promise<NpcProfileAuthoringProjection> {
-    const rows = await this.rows.readNpcProfile(
-      compositionId,
-      worldKey,
-      resourceKey,
-    );
+    const rows = await this.rows.readNpcProfile(compositionId, worldKey, resourceKey);
     const npcPages = rows.npcPages.filter(({ page }) => npcPageInWorld(page, worldKey));
     const regions = rows.regions.filter((row) => inWorld(row, worldKey));
-    [...npcPages.map(({ row }) => row), ...regions, ...[...rows.pageRegions, ...rows.patrolPoints].map((place) => place.source)]
-      .forEach((row) => this.assertCompatible(row));
+    [
+      ...npcPages.map(({ row }) => row),
+      ...regions,
+      ...[...rows.pageRegions, ...rows.patrolPoints].map((place) => place.source),
+    ].forEach((row) => this.assertCompatible(row));
     if (rows.focus && !focusInWorld(rows.focus, worldKey)) {
       throw new NotFoundException("NPC profile not found");
     }
@@ -145,7 +126,15 @@ export class FocusedAuthoringService {
       family: "npc-profile",
       composition: compositionSummary(rows.composition),
       focus: npcFocus(rows.focus, resourceKey),
-      roster: npcRoster(npcPages.map(({ page }) => page), regions, populationCrowds(rows.npcPages.map(({ page }) => page), regions), worldKey),
+      roster: npcRoster(
+        npcPages.map(({ page }) => page),
+        regions,
+        populationCrowds(
+          rows.npcPages.map(({ page }) => page),
+          regions,
+        ),
+        worldKey,
+      ),
       patrol: {
         regions: [...regions, ...rows.pageRegions].map((region) => ({
           key: region.key,
@@ -167,11 +156,7 @@ export class FocusedAuthoringService {
     worldKey: string,
     requestedScope: string | undefined,
   ): Promise<ScopedFlowAuthoringProjection> {
-    const rows = await this.rows.readScopedFlow(
-      compositionId,
-      ownerHandle,
-      worldKey,
-    );
+    const rows = await this.rows.readScopedFlow(compositionId, ownerHandle, worldKey);
     if (!inWorld(rows.focus, worldKey)) {
       throw new NotFoundException("Flow owner not found");
     }
@@ -179,11 +164,7 @@ export class FocusedAuthoringService {
     rows.destinations.forEach((place) => this.assertCompatible(place.source));
     rows.storyResources.forEach((row) => this.assertCompatible(row));
     const owner = scopedOwner(rows.focus);
-    if (
-      requestedScope &&
-      requestedScope !== "point-like" &&
-      requestedScope !== owner.scope
-    ) {
+    if (requestedScope && requestedScope !== "point-like" && requestedScope !== owner.scope) {
       throw new NotFoundException("Flow owner not found");
     }
     return {
@@ -199,18 +180,14 @@ export class FocusedAuthoringService {
     };
   }
 
-  async flowBook(
-    compositionId: string,
-    pageId?: string,
-  ): Promise<FlowBookAuthoringProjection> {
+  async flowBook(compositionId: string, pageId?: string): Promise<FlowBookAuthoringProjection> {
     const rows = await this.rows.readFlowBook(compositionId, pageId);
     if (rows.book) this.assertCompatible(rows.book);
     if (rows.page) this.assertCompatible(rows.page);
     const book = rows.book?.body as FlowBookBody | undefined;
     const pages = rows.pages.map((row) => {
       this.assertCompatible(row);
-      return this.kinds.projectStored(row.kind, row.schemaVersion, row.body)
-        .body as BookPageBody;
+      return this.kinds.projectStored(row.kind, row.schemaVersion, row.body).body as BookPageBody;
     });
     const graph = inspectFlowBookGraph(
       book ?? { schemaVersion: 1, chapters: [], pages: [] },
@@ -220,17 +197,11 @@ export class FocusedAuthoringService {
     if (
       rows.pages.length > FLOW_BOOK_MAX_ALL_PAGES ||
       rows.pages.some(
-        (entry) =>
-          Array.isArray(entry.body.nodes) &&
-          entry.body.nodes.length > FLOW_BOOK_CANVAS_LIMITS.nodes,
+        (entry) => Array.isArray(entry.body.nodes) && entry.body.nodes.length > FLOW_BOOK_CANVAS_LIMITS.nodes,
       ) ||
-      graph.diagnostics.some(
-        (issue) => issue.code === "flow-book.graph-limit-exceeded",
-      )
+      graph.diagnostics.some((issue) => issue.code === "flow-book.graph-limit-exceeded")
     ) {
-      throw new BadRequestException(
-        "The Flow Book exceeds the Variable index limits.",
-      );
+      throw new BadRequestException("The Flow Book exceeds the Variable index limits.");
     }
     return {
       family: "flow-book",
@@ -239,45 +210,28 @@ export class FocusedAuthoringService {
       nodeReferences: graph.references,
       storyResources: storyAuthoringResources(rows.storyResources),
       composition: compositionSummary(rows.composition),
-      book: rows.book
-        ? (componentDetail(rows.book) as unknown as FlowBookComponentDetail)
-        : null,
+      book: rows.book ? (componentDetail(rows.book) as unknown as FlowBookComponentDetail) : null,
       page: rows.page
         ? ({
             ...componentDetail(rows.page),
-            ...this.kinds.projectStored(
-              rows.page.kind,
-              rows.page.schemaVersion,
-              rows.page.body,
-            ),
+            ...this.kinds.projectStored(rows.page.kind, rows.page.schemaVersion, rows.page.body),
           } as unknown as BookPageComponentDetail)
         : null,
-      revision: revisionFor(
-        [rows.book, rows.page].filter(
-          (row): row is CompositionComponent => row !== null,
-        ),
-      ),
+      revision: revisionFor([rows.book, rows.page].filter((row): row is CompositionComponent => row !== null)),
     };
   }
 
   /** What still keeps the given pages from working in the game, judged against the whole Flow Book. */
-  async pageIssues(
-    compositionId: string,
-    pageIds: readonly string[],
-  ): Promise<PageAuthoringIssue[]> {
+  async pageIssues(compositionId: string, pageIds: readonly string[]): Promise<PageAuthoringIssue[]> {
     const rows = await this.rows.readFlowBookContents(compositionId);
     const pages = rows.pages.map((row) => {
       this.assertCompatible(row);
-      return this.kinds.projectStored(row.kind, row.schemaVersion, row.body)
-        .body as BookPageBody;
+      return this.kinds.projectStored(row.kind, row.schemaVersion, row.body).body as BookPageBody;
     });
     return pageAuthoringIssues(pages, pageIds);
   }
 
-  async questFlow(
-    compositionId: string,
-    mode?: "guided",
-  ): Promise<QuestFlowAuthoringProjection> {
+  async questFlow(compositionId: string, mode?: "guided"): Promise<QuestFlowAuthoringProjection> {
     const rows = await this.rows.readFlowBook(compositionId);
     const details = rows.pages.map(
       (row) =>
@@ -289,28 +243,16 @@ export class FocusedAuthoringService {
     // Every page may contain Quest nodes alongside other families.
     const pages = details as FlowPageComponentDetail[];
     const characterPages: CharacterPageComponentDetail[] = [];
-    const book = rows.book
-      ? (componentDetail(rows.book) as FlowBookComponentDetail)
-      : null;
+    const book = rows.book ? (componentDetail(rows.book) as FlowBookComponentDetail) : null;
     const graph = inspectFlowBookGraph(
       book?.body ?? { schemaVersion: 1, chapters: [], pages: [] },
       details.map((detail) => detail.body),
       rows.storyResources,
     );
-    if (
-      graph.diagnostics.some(
-        (issue) => issue.code === "flow-book.graph-limit-exceeded",
-      )
-    )
-      throw new BadRequestException(
-        "The Flow Book exceeds the Quest projection limits.",
-      );
-    const advancedQuestKeys = Array.isArray(
-      book?.authoringMetadata.advancedQuestKeys,
-    )
-      ? book.authoringMetadata.advancedQuestKeys.filter(
-          (key): key is string => typeof key === "string",
-        )
+    if (graph.diagnostics.some((issue) => issue.code === "flow-book.graph-limit-exceeded"))
+      throw new BadRequestException("The Flow Book exceeds the Quest projection limits.");
+    const advancedQuestKeys = Array.isArray(book?.authoringMetadata.advancedQuestKeys)
+      ? book.authoringMetadata.advancedQuestKeys.filter((key): key is string => typeof key === "string")
       : [];
     const quests = projectFlowQuests(
       pages.map((page) => page.body),
@@ -320,85 +262,52 @@ export class FocusedAuthoringService {
       book,
       pages,
       characterPages,
-      quests:
-        mode === "guided"
-          ? quests.filter((quest) => quest.mode === "simple")
-          : quests,
+      quests: mode === "guided" ? quests.filter((quest) => quest.mode === "simple") : quests,
       storyResources: storyAuthoringResources(rows.storyResources),
-      variables: rows.storyResources
-        .filter((row) => row.kind === CONTENT_KIND.VARIABLE)
-        .map(componentDetail),
+      variables: rows.storyResources.filter((row) => row.kind === CONTENT_KIND.VARIABLE).map(componentDetail),
     };
   }
 
-  async flowBookNavigation(
-    compositionId: string,
-  ): Promise<FlowBookNavigationProjection> {
+  async flowBookNavigation(compositionId: string): Promise<FlowBookNavigationProjection> {
     const rows = await this.rows.readFlowBookNavigation(compositionId);
     if (rows.book) this.assertCompatible(rows.book);
-    const book = rows.book
-      ? (componentDetail(rows.book) as FlowBookComponentDetail)
-      : null;
+    const book = rows.book ? (componentDetail(rows.book) as FlowBookComponentDetail) : null;
     return {
       family: "flow-book",
       destination: "navigation",
       book,
-      revision: revisionFor(
-        [rows.book].filter((row): row is CompositionComponent => row !== null),
-      ),
+      revision: revisionFor([rows.book].filter((row): row is CompositionComponent => row !== null)),
     };
   }
 
-  async flowVariables(
-    compositionId: string,
-    query: FlowVariablesQueryDto,
-  ): Promise<FlowVariablesCatalogProjection> {
+  async flowVariables(compositionId: string, query: FlowVariablesQueryDto): Promise<FlowVariablesCatalogProjection> {
     return this.flowVariableCatalog(compositionId, query);
   }
 
-  async flowVariableDetail(
-    id: string,
-    query: FlowVariableDetailQueryDto,
-  ): Promise<FlowVariableDetail> {
+  async flowVariableDetail(id: string, query: FlowVariableDetailQueryDto): Promise<FlowVariableDetail> {
     const rows = await this.rows.readFlowVariable(id);
     this.assertCompatible(rows.variable);
-    const projected = this.kinds.projectStored(
-      rows.variable.kind,
-      rows.variable.schemaVersion,
-      rows.variable.body,
-    );
+    const projected = this.kinds.projectStored(rows.variable.kind, rows.variable.schemaVersion, rows.variable.body);
     const book = rows.book?.body as FlowBookBody | undefined;
     const pages = rows.pages.map(
-      (row) =>
-        this.kinds.projectStored(row.kind, row.schemaVersion, row.body)
-          .body as FlowPageBody,
+      (row) => this.kinds.projectStored(row.kind, row.schemaVersion, row.body).body as FlowPageBody,
     );
     const graph = inspectFlowBookGraph(
       book ?? { schemaVersion: 1, chapters: [], pages: [] },
       pages,
       rows.storyResources,
     );
-    const usages = [
-      ...graph.variableUsages,
-      ...rows.outsideVariableUsages,
-    ].filter((usage) => usage.variableKey === rows.variable.key);
+    const usages = [...graph.variableUsages, ...rows.outsideVariableUsages].filter(
+      (usage) => usage.variableKey === rows.variable.key,
+    );
     const readers = usages.filter((usage) => usage.access === "read");
     const writers = usages.filter((usage) => usage.access === "write");
-    const incompatibleUsages = graph.diagnostics.filter(
-      (issue) => issue.details?.variableKey === rows.variable.key,
-    );
-    const generatedByObjective = isRecord(
-      rows.variable.authoringMetadata.generatedByObjective,
-    )
-      ? stringValue(
-          rows.variable.authoringMetadata.generatedByObjective.objectiveNodeId,
-        )
+    const incompatibleUsages = graph.diagnostics.filter((issue) => issue.details?.variableKey === rows.variable.key);
+    const generatedByObjective = isRecord(rows.variable.authoringMetadata.generatedByObjective)
+      ? stringValue(rows.variable.authoringMetadata.generatedByObjective.objectiveNodeId)
       : null;
     const origin = generatedByObjective
-      ? usages.find(
-          (usage) =>
-            usage.nodeId === generatedByObjective && !usage.authoredResource,
-        )
+      ? usages.find((usage) => usage.nodeId === generatedByObjective && !usage.authoredResource)
       : undefined;
     const detail: FlowVariableDetail = {
       ...componentDetail(rows.variable),
@@ -412,14 +321,10 @@ export class FocusedAuthoringService {
       },
     };
     if (query.includeUsages) {
-      const filtered = query.usageAccess
-        ? usages.filter((usage) => usage.access === query.usageAccess)
-        : usages;
+      const filtered = query.usageAccess ? usages.filter((usage) => usage.access === query.usageAccess) : usages;
       const ordered = [...filtered].sort(compareVariableUsage);
       const after = decodeVariableUsageCursor(query.usageCursor);
-      const start = after
-        ? ordered.findIndex((usage) => compareVariableUsage(usage, after) > 0)
-        : 0;
+      const start = after ? ordered.findIndex((usage) => compareVariableUsage(usage, after) > 0) : 0;
       const visible = ordered.slice(
         start < 0 ? ordered.length : start,
         (start < 0 ? ordered.length : start) + query.usageLimit,
@@ -429,8 +334,7 @@ export class FocusedAuthoringService {
         items: visible,
         total: ordered.length,
         nextCursor:
-          ordered.length >
-            (start < 0 ? ordered.length : start) + visible.length && tail
+          ordered.length > (start < 0 ? ordered.length : start) + visible.length && tail
             ? encodeVariableUsageCursor(tail)
             : null,
       };
@@ -438,10 +342,7 @@ export class FocusedAuthoringService {
     return detail;
   }
 
-  async flowVariableUsages(
-    id: string,
-    query: FlowVariableUsageQueryDto,
-  ): Promise<FlowVariableUsagePage> {
+  async flowVariableUsages(id: string, query: FlowVariableUsageQueryDto): Promise<FlowVariableUsagePage> {
     const detail = await this.flowVariableDetail(id, {
       focused: true,
       includeUsages: true,
@@ -524,9 +425,7 @@ function detailBase(row: CompositionComponent | Placement) {
   };
 }
 
-function componentDetail(
-  row: CompositionComponent,
-): CompositionComponentDetail {
+function componentDetail(row: CompositionComponent): CompositionComponentDetail {
   return { ...detailBase(row), compositionId: row.compositionId };
 }
 
@@ -558,9 +457,7 @@ function propertyText(value: unknown): string | null {
   return property?.type === "text" ? stringValue(property.value) : null;
 }
 
-function patrolPointSummary(
-  row: PlaceEntry,
-): NpcProfileAuthoringProjection["patrol"]["points"][number] {
+function patrolPointSummary(row: PlaceEntry): NpcProfileAuthoringProjection["patrol"]["points"][number] {
   return {
     key: stringValue(row.body.key) ?? row.key,
     label: stringValue(row.body.label) ?? row.label,
@@ -570,32 +467,21 @@ function patrolPointSummary(
   };
 }
 
-function conversationSummaries(
-  rows: CompositionComponent[],
-): ConversationReferenceSummary[] {
+function conversationSummaries(rows: CompositionComponent[]): ConversationReferenceSummary[] {
   return rows.flatMap((row) =>
-    row.key.startsWith("conversation:")
-      ? [{ id: row.key.slice("conversation:".length), title: row.label }]
-      : [],
+    row.key.startsWith("conversation:") ? [{ id: row.key.slice("conversation:".length), title: row.label }] : [],
   );
 }
 
-function storyAuthoringResources(
-  rows: CompositionComponent[],
-): StoryAuthoringResourceSummary[] {
+function storyAuthoringResources(rows: CompositionComponent[]): StoryAuthoringResourceSummary[] {
   return rows.flatMap((row) => {
     const type = stringValue(row.body.type);
     const scope = stringValue(row.body.scope);
-    if (
-      !["boolean", "integer", "decimal", "enum"].includes(type ?? "") ||
-      (scope !== "player" && scope !== "server")
-    )
+    if (!["boolean", "integer", "decimal", "enum"].includes(type ?? "") || (scope !== "player" && scope !== "server"))
       return [];
     const constraints = recordValue(row.body.constraints);
     const enumValues = Array.isArray(constraints?.values)
-      ? constraints.values.filter(
-          (value): value is string => typeof value === "string",
-        )
+      ? constraints.values.filter((value): value is string => typeof value === "string")
       : undefined;
     return [
       {
@@ -605,19 +491,14 @@ function storyAuthoringResources(
         kind: row.kind === CONTENT_KIND.VARIABLE ? "variable" : "external",
         type: type as StoryAuthoringResourceSummary["type"],
         scope,
-        ...(typeof row.body.publicAlias === "string"
-          ? { publicAlias: row.body.publicAlias }
-          : {}),
+        ...(typeof row.body.publicAlias === "string" ? { publicAlias: row.body.publicAlias } : {}),
         ...(enumValues ? { enumValues } : {}),
       },
     ];
   });
 }
 
-function npcFocus(
-  focus: NpcProfileFocusRows,
-  requestedResourceKey?: string,
-): NpcProfileAuthoringProjection["focus"] {
+function npcFocus(focus: NpcProfileFocusRows, requestedResourceKey?: string): NpcProfileAuthoringProjection["focus"] {
   if (!focus) return null;
   if (focus.kind === "page") {
     return {
@@ -630,13 +511,12 @@ function npcFocus(
   }
   return {
     kind: "population",
-    resourceKey:
-      requestedResourceKey ?? `${focus.moduleId}#${focus.inhabitantIndex}`,
+    resourceKey: requestedResourceKey ?? `${focus.moduleId}#${focus.inhabitantIndex}`,
     region: placementDetail(focus.region),
     moduleId: focus.moduleId,
     inhabitantIndex: focus.inhabitantIndex,
-    page: focus.page ? componentDetail(focus.page) as unknown as NpcPageComponentDetail : null,
-    book: focus.book ? componentDetail(focus.book) as unknown as FlowBookComponentDetail : null,
+    page: focus.page ? (componentDetail(focus.page) as unknown as NpcPageComponentDetail) : null,
+    book: focus.book ? (componentDetail(focus.book) as unknown as FlowBookComponentDetail) : null,
   };
 }
 
@@ -657,13 +537,17 @@ function npcRoster(
   const pages = npcPages.flatMap((page) => {
     const characters = page.nodes.filter((node) => node.nodeType === "npc");
     const pageResourceKey = characters.length === 1 ? `page:${page.pageId}` : undefined;
-    return characters.filter((node) => npcPageInWorld(page, worldKey, node.id)).map((node) => ({
-      resourceKey: `node:${node.id}`,
-      ...(pageResourceKey ? { pageResourceKey } : {}),
-      kind: "page" as const,
-      label: npcPageLabel(page, node.id),
-      groupLabel: npcPagePlacements(page).some((placement) => npcPlacementSubject(page, placement.id)?.id === node.id) ? "On the map" : "No position",
-    }));
+    return characters
+      .filter((node) => npcPageInWorld(page, worldKey, node.id))
+      .map((node) => ({
+        resourceKey: `node:${node.id}`,
+        ...(pageResourceKey ? { pageResourceKey } : {}),
+        kind: "page" as const,
+        label: npcPageLabel(page, node.id),
+        groupLabel: npcPagePlacements(page).some((placement) => npcPlacementSubject(page, placement.id)?.id === node.id)
+          ? "On the map"
+          : "No position",
+      }));
   });
   return [...population, ...pages];
 }
@@ -673,19 +557,24 @@ function npcRoster(
  * bindings capture honours. Read from every page, not the world's: a crowd page stands in no world
  * of its own, its Region does.
  */
-function populationCrowds(pages: readonly NpcPageBody[], regions: readonly Placement[]): Map<string, Record<string, unknown>> {
+function populationCrowds(
+  pages: readonly NpcPageBody[],
+  regions: readonly Placement[],
+): Map<string, Record<string, unknown>> {
   const projected = projectNpcNodes(pages);
   if (!projected.ok) return new Map();
-  return new Map(projected.rows.populations
-    .filter((binding) => !populationBindingIssue(binding, regions))
-    .map((binding) => [populationKey(binding), binding.crowd]));
+  return new Map(
+    projected.rows.populations
+      .filter((binding) => !populationBindingIssue(binding, regions))
+      .map((binding) => [populationKey(binding), binding.crowd]),
+  );
 }
 
-function focusRevisionRows(
-  focus: NpcProfileFocusRows,
-): Array<CompositionComponent | Placement> {
+function focusRevisionRows(focus: NpcProfileFocusRows): Array<CompositionComponent | Placement> {
   if (!focus) return [];
-  return focus.kind === "page" ? [focus.page, focus.book] : [focus.region, focus.page, focus.book].filter((row) => row !== null);
+  return focus.kind === "page"
+    ? [focus.page, focus.book]
+    : [focus.region, focus.page, focus.book].filter((row) => row !== null);
 }
 
 function focusInWorld(focus: NpcProfileFocusRows, worldKey: string): boolean {
@@ -715,23 +604,27 @@ function npcPageInWorld(page: NpcPageBody, worldKey: string, subjectNodeId?: str
 function npcPageLabel(page: NpcPageBody, subjectNodeId?: string): string {
   const character = npcDefinitionNode(page, subjectNodeId);
   const definition = recordValue(character?.config.definition);
-  return stringValue(definition?.name)
-    ?? propertyText(recordValue(definition?.properties)?.["theatron:npc.identity.name"])
-    ?? stringValue(character?.config.label)
-    ?? "NPC";
+  return (
+    stringValue(definition?.name) ??
+    propertyText(recordValue(definition?.properties)?.["theatron:npc.identity.name"]) ??
+    stringValue(character?.config.label) ??
+    "NPC"
+  );
 }
 
 function npcPagePatrolPoints(page: NpcPageBody, worldKey: string): NpcProfileAuthoringProjection["patrol"]["points"] {
-  return npcPagePlacements(page).filter((node) => node.config.world === worldKey).map((node) => {
-    const position = recordValue(node.config.position);
-    return {
-      key: stringValue(node.config.key) ?? String(node.config.resourceKey),
-      label: npcPageLabel(page, npcPlacementSubject(page, node.id)?.id),
-      kind: "npc" as const,
-      x: numberValue(position?.x) ?? 0,
-      z: numberValue(position?.z) ?? 0,
-    };
-  });
+  return npcPagePlacements(page)
+    .filter((node) => node.config.world === worldKey)
+    .map((node) => {
+      const position = recordValue(node.config.position);
+      return {
+        key: stringValue(node.config.key) ?? String(node.config.resourceKey),
+        label: npcPageLabel(page, npcPlacementSubject(page, node.id)?.id),
+        kind: "npc" as const,
+        x: numberValue(position?.x) ?? 0,
+        z: numberValue(position?.z) ?? 0,
+      };
+    });
 }
 
 /** A scoped flow's owner: a Region, a point or a spawn. An NPC acts from its page (Sprint 154e-3c). */
@@ -744,17 +637,19 @@ function scopedOwner(focus: Placement): ScopedFlowAuthoringProjection["owner"] {
 }
 
 /** A Region's inhabitants, named by their profiles — a population page's crowd's, when one owns the module (Sprint 154e-3b). */
-function populationInhabitants(region: Placement, crowds: ReadonlyMap<string, Record<string, unknown>>): Array<{
+function populationInhabitants(
+  region: Placement,
+  crowds: ReadonlyMap<string, Record<string, unknown>>,
+): Array<{
   moduleId: string;
   inhabitantIndex: number;
   label: string;
 }> {
   return populationModules(region).flatMap((module) => {
-    const count = Math.max(
-      0,
-      Math.floor(numberValue(module.config.count) ?? 0),
-    );
-    const profiles = crowds.get(populationKey({ region: regionRuntimeKey(region), module: module.id }))?.inhabitants ?? module.config.inhabitants;
+    const count = Math.max(0, Math.floor(numberValue(module.config.count) ?? 0));
+    const profiles =
+      crowds.get(populationKey({ region: regionRuntimeKey(region), module: module.id }))?.inhabitants ??
+      module.config.inhabitants;
     return Array.from({ length: count }, (_, inhabitantIndex) => ({
       moduleId: module.id,
       inhabitantIndex,
@@ -763,15 +658,10 @@ function populationInhabitants(region: Placement, crowds: ReadonlyMap<string, Re
   });
 }
 
-function populationModules(
-  region: Placement,
-): Array<{ id: string; config: Record<string, unknown> }> {
+function populationModules(region: Placement): Array<{ id: string; config: Record<string, unknown> }> {
   return Array.isArray(region.body.modules)
     ? region.body.modules.flatMap((value) =>
-        isRecord(value) &&
-        value.type === "population" &&
-        typeof value.id === "string" &&
-        isRecord(value.config)
+        isRecord(value) && value.type === "population" && typeof value.id === "string" && isRecord(value.config)
           ? [{ id: value.id, config: value.config }]
           : [],
       )
@@ -782,9 +672,7 @@ function regionVertices(region: { body: Record<string, unknown> }): Array<{ x: n
   const shape = recordValue(region.body.shape);
   return Array.isArray(shape?.vertices)
     ? shape.vertices.flatMap((value) =>
-        isRecord(value) &&
-        typeof value.x === "number" &&
-        typeof value.z === "number"
+        isRecord(value) && typeof value.x === "number" && typeof value.z === "number"
           ? [{ x: value.x, z: value.z }]
           : [],
       )
@@ -792,11 +680,7 @@ function regionVertices(region: { body: Record<string, unknown> }): Array<{ x: n
 }
 
 function inWorld(row: Placement, worldKey: string): boolean {
-  return (
-    (stringValue(row.body.worldKey) ??
-      stringValue(row.body.world) ??
-      "world") === worldKey
-  );
+  return (stringValue(row.body.worldKey) ?? stringValue(row.body.world) ?? "world") === worldKey;
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -848,15 +732,10 @@ interface VariableUsageCursor {
   id: string;
 }
 
-function variableUsagePosition(
-  value: FlowVariableUsage | VariableUsageCursor,
-): VariableUsageCursor {
+function variableUsagePosition(value: FlowVariableUsage | VariableUsageCursor): VariableUsageCursor {
   if ("nodeId" in value) {
     return {
-      label:
-        `${value.chapterLabel ?? ""}/${value.pageLabel}/${value.nodeLabel}`.toLocaleLowerCase(
-          "it",
-        ),
+      label: `${value.chapterLabel ?? ""}/${value.pageLabel}/${value.nodeLabel}`.toLocaleLowerCase("it"),
       id: `${value.authoredResource?.id ?? value.pageId}:${value.nodeId}:${value.access}`,
     };
   }
@@ -869,25 +748,17 @@ function compareVariableUsage(
 ): number {
   const leftPosition = variableUsagePosition(left);
   const rightPosition = variableUsagePosition(right);
-  return (
-    leftPosition.label.localeCompare(rightPosition.label) ||
-    leftPosition.id.localeCompare(rightPosition.id)
-  );
+  return leftPosition.label.localeCompare(rightPosition.label) || leftPosition.id.localeCompare(rightPosition.id);
 }
 
 function encodeVariableUsageCursor(usage: FlowVariableUsage): string {
-  return Buffer.from(
-    JSON.stringify({ v: 1, ...variableUsagePosition(usage) }),
-    "utf8",
-  ).toString("base64url");
+  return Buffer.from(JSON.stringify({ v: 1, ...variableUsagePosition(usage) }), "utf8").toString("base64url");
 }
 
 function decodeVariableUsageCursor(value?: string): VariableUsageCursor | null {
   if (!value) return null;
   try {
-    const parsed = JSON.parse(
-      Buffer.from(value, "base64url").toString("utf8"),
-    ) as Record<string, unknown>;
+    const parsed = JSON.parse(Buffer.from(value, "base64url").toString("utf8")) as Record<string, unknown>;
     if (
       parsed.v !== 1 ||
       typeof parsed.label !== "string" ||

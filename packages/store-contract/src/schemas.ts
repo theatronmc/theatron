@@ -21,7 +21,8 @@ import { hasUniquePaths, isManifestPath, isStoreUrlPath } from "./paths.ts";
 
 const id = z.string().min(1).max(128);
 const timestamp = z.iso.datetime();
-const base64url = (length: number) => z.string().regex(new RegExp(`^[A-Za-z0-9_-]{${length}}$`), "Expected unpadded base64url");
+const base64url = (length: number) =>
+  z.string().regex(new RegExp(`^[A-Za-z0-9_-]{${length}}$`), "Expected unpadded base64url");
 
 /** The kinds a linked instance may buy. */
 export const SELF_HOSTED_PRODUCT_KINDS = ["item", "bundle"] as const satisfies readonly ProductKind[];
@@ -57,16 +58,23 @@ export const storeKindsSchema = z.array(z.enum(PRODUCT_KINDS)).max(PRODUCT_KINDS
  * and bundles. Only the fields a reader relies on are checked; the rest is the shelf's own shape.
  */
 export const catalogPageSchema = z.object({
-  items: z.array(
-    z.custom<StoreProduct>(value => {
-      if (typeof value !== "object" || value === null) return false;
-      const product = value as Partial<StoreProduct>;
-      return typeof product.id === "string" && typeof product.slug === "string"
-        && typeof product.title === "string" && typeof product.version === "number"
-        && (SELF_HOSTED_PRODUCT_KINDS as readonly string[]).includes(product.kind as string)
-        && Array.isArray(product.prices) && Array.isArray(product.components);
-    }, "Expected an item or bundle product"),
-  ).max(MAX_SHELF_PAGE),
+  items: z
+    .array(
+      z.custom<StoreProduct>((value) => {
+        if (typeof value !== "object" || value === null) return false;
+        const product = value as Partial<StoreProduct>;
+        return (
+          typeof product.id === "string" &&
+          typeof product.slug === "string" &&
+          typeof product.title === "string" &&
+          typeof product.version === "number" &&
+          (SELF_HOSTED_PRODUCT_KINDS as readonly string[]).includes(product.kind as string) &&
+          Array.isArray(product.prices) &&
+          Array.isArray(product.components)
+        );
+      }, "Expected an item or bundle product"),
+    )
+    .max(MAX_SHELF_PAGE),
   total: z.int().min(0),
   /** Optional: a store that names itself is shown by that name. */
   store: z.object({ name: z.string().min(1).max(80) }).optional(),
@@ -106,13 +114,15 @@ export const LINK_RETURN_QUERY = "link";
 /** The return address's query carrying the approval code, present only after an approval. */
 export const LINK_CODE_QUERY = "code";
 
-const origin = z.url().refine(value => {
+const origin = z.url().refine((value) => {
   const url = new URL(value);
   return ["http:", "https:"].includes(url.protocol) && value === url.origin;
 }, "Expected an origin without a path");
 
 /** A PKCE verifier (RFC 7636): 43 to 128 characters of `A-Z a-z 0-9 - . _ ~`. */
-const verifier = z.string().regex(/^[A-Za-z0-9\-._~]{43,128}$/, "Expected a verifier of 43 to 128 unreserved characters");
+const verifier = z
+  .string()
+  .regex(/^[A-Za-z0-9\-._~]{43,128}$/, "Expected a verifier of 43 to 128 unreserved characters");
 
 /** A link's id, as a store issues it. */
 export const instanceLinkIdSchema = id;
@@ -253,23 +263,25 @@ export type OrderLine = z.infer<typeof orderLineSchema>;
  * after the payment provider's signed confirmation reaches the store: `paid` never comes from the
  * browser's return alone.
  */
-export const orderSchema = z.object({
-  id,
-  sessionId: id,
-  state: z.enum(ORDER_STATES),
-  lines: z.array(orderLineSchema).min(1).max(MAX_CHECKOUT_LINES),
-  /** Null until the order is priced. */
-  total: moneySchema.nullable(),
-  /** The withdrawal waiver the buyer accepted before paying; both are null until they accept it. */
-  waiverVersion: z.string().min(1).max(64).nullable(),
-  waiverAcceptedAt: timestamp.nullable(),
-  createdAt: timestamp,
-  updatedAt: timestamp,
-}).refine(
-  order => !["paid", "refunded"].includes(order.state)
-    || (order.waiverVersion !== null && order.waiverAcceptedAt !== null),
-  { message: "A paid or refunded order carries its waiver", path: ["waiverVersion"] },
-);
+export const orderSchema = z
+  .object({
+    id,
+    sessionId: id,
+    state: z.enum(ORDER_STATES),
+    lines: z.array(orderLineSchema).min(1).max(MAX_CHECKOUT_LINES),
+    /** Null until the order is priced. */
+    total: moneySchema.nullable(),
+    /** The withdrawal waiver the buyer accepted before paying; both are null until they accept it. */
+    waiverVersion: z.string().min(1).max(64).nullable(),
+    waiverAcceptedAt: timestamp.nullable(),
+    createdAt: timestamp,
+    updatedAt: timestamp,
+  })
+  .refine(
+    (order) =>
+      !["paid", "refunded"].includes(order.state) || (order.waiverVersion !== null && order.waiverAcceptedAt !== null),
+    { message: "A paid or refunded order carries its waiver", path: ["waiverVersion"] },
+  );
 export type Order = z.infer<typeof orderSchema>;
 
 export const ENTITLEMENT_STATES = ["active", "refunded"] as const;
@@ -353,7 +365,9 @@ export const storeItemDocumentSchema = z.looseObject({
   /** The key the engine allocates from, `_2`, `_3`… on a clash. */
   slug: z.string().regex(/^[a-z0-9][a-z0-9_]{0,95}$/),
   /** What a Bedrock player gets of the item, as the version was sold with; null when not known. */
-  bedrockCoverage: z.looseObject({ level: z.string().max(32), reasons: z.array(z.string().max(500)).max(50) }).nullable(),
+  bedrockCoverage: z
+    .looseObject({ level: z.string().max(32), reasons: z.array(z.string().max(500)).max(50) })
+    .nullable(),
   document: z.record(z.string(), z.unknown()),
 });
 export type StoreItemDocument = z.infer<typeof storeItemDocumentSchema>;
@@ -408,14 +422,16 @@ export type SignedManifest = z.infer<typeof signedManifestSchema>;
 export const STORE_KEYS_PATH = "/v1/store/keys";
 
 export const storeKeysSchema = z.object({
-  keys: z.array(z.object({
-    keyId: id,
-    algorithm: z.literal("Ed25519"),
-    /** The 32 raw public-key bytes, unpadded base64url. */
-    publicKey: base64url(43),
-    /** Null while the key still signs; a retired key still verifies what it signed. */
-    retiredAt: timestamp.nullable(),
-  })),
+  keys: z.array(
+    z.object({
+      keyId: id,
+      algorithm: z.literal("Ed25519"),
+      /** The 32 raw public-key bytes, unpadded base64url. */
+      publicKey: base64url(43),
+      /** Null while the key still signs; a retired key still verifies what it signed. */
+      retiredAt: timestamp.nullable(),
+    }),
+  ),
 });
 export type StoreKeys = z.infer<typeof storeKeysSchema>;
 

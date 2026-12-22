@@ -22,10 +22,7 @@ export class CompositionScenarioRefService {
     return rows.map((row) => this.toSummary(row));
   }
 
-  async add(
-    compositionId: string,
-    dto: CreateCompositionScenarioRefInput,
-  ): Promise<CompositionScenarioRefSummary> {
+  async add(compositionId: string, dto: CreateCompositionScenarioRefInput): Promise<CompositionScenarioRefSummary> {
     await this.requireComposition(compositionId);
     const version = await this.versions.findById(dto.scenarioVersionId);
     if (!version) throw new NotFoundException("Scenario version not found");

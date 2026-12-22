@@ -23,37 +23,50 @@ const propertyValue = z.discriminatedUnion("type", [
   z.object({ type: z.literal("object"), value: z.record(z.string(), z.unknown()) }).strict(),
 ]);
 
-const npcV2Schema = z.object({
-  schemaVersion: z.literal(NPC_SCHEMA_VERSION_V2),
-  id: namespacedKey,
-  name: z.string().trim().min(1).max(64),
-  entityType: namespacedKey,
-  lifecycle: z.object({
-    mode: z.enum(["persistent", "temporary", "unspawned", "per-viewer"]),
-    ttlSeconds: z.number().int().min(1).optional(),
-    respawn: z.object({
-      enabled: z.boolean(),
-      delaySeconds: z.number().int().min(0).max(86_400),
-    }).strict(),
-  }).strict(),
-  properties: z.record(namespacedKey, propertyValue),
-  traits: z.array(z.object({
+const npcV2Schema = z
+  .object({
+    schemaVersion: z.literal(NPC_SCHEMA_VERSION_V2),
     id: namespacedKey,
-    version: z.number().int().min(1),
-    config: z.record(z.string(), z.unknown()),
-  }).strict()).max(64),
-  tags: z.array(namespacedKey).max(64).optional(),
-  extensions: z.record(namespacedKey, z.unknown()).optional(),
-}).strict().superRefine((value, ctx) => {
-  for (const issue of validateNpcDefinitionV2(value).issues) {
-    ctx.addIssue({
-      code: "custom",
-      path: issue.path ? issue.path.split(".") : [],
-      message: issue.message,
-      params: { npcCode: issue.code },
-    });
-  }
-});
+    name: z.string().trim().min(1).max(64),
+    entityType: namespacedKey,
+    lifecycle: z
+      .object({
+        mode: z.enum(["persistent", "temporary", "unspawned", "per-viewer"]),
+        ttlSeconds: z.number().int().min(1).optional(),
+        respawn: z
+          .object({
+            enabled: z.boolean(),
+            delaySeconds: z.number().int().min(0).max(86_400),
+          })
+          .strict(),
+      })
+      .strict(),
+    properties: z.record(namespacedKey, propertyValue),
+    traits: z
+      .array(
+        z
+          .object({
+            id: namespacedKey,
+            version: z.number().int().min(1),
+            config: z.record(z.string(), z.unknown()),
+          })
+          .strict(),
+      )
+      .max(64),
+    tags: z.array(namespacedKey).max(64).optional(),
+    extensions: z.record(namespacedKey, z.unknown()).optional(),
+  })
+  .strict()
+  .superRefine((value, ctx) => {
+    for (const issue of validateNpcDefinitionV2(value).issues) {
+      ctx.addIssue({
+        code: "custom",
+        path: issue.path ? issue.path.split(".") : [],
+        message: issue.message,
+        params: { npcCode: issue.code },
+      });
+    }
+  });
 
 /**
  * Universal NPC Definition v2 (ADR-0058): one portable document composed from typed

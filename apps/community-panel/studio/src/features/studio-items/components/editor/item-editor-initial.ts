@@ -1,4 +1,11 @@
-import type { ContentRecipe, ItemBaseAttack, ItemDraftBody, ItemMechanicPreset, ItemNameStyle, OfficialCopyInfo } from "@apeyron-engineering/shared-types";
+import type {
+  ContentRecipe,
+  ItemBaseAttack,
+  ItemDraftBody,
+  ItemMechanicPreset,
+  ItemNameStyle,
+  OfficialCopyInfo,
+} from "@apeyron-engineering/shared-types";
 
 export type ItemEditorInitial = {
   nameStyle?: ItemNameStyle;

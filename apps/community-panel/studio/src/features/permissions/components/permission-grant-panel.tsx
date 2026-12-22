@@ -14,11 +14,7 @@ import { Button } from "@/components/ui/button";
 import { PermissionCatalogBrowser } from "./permission-catalog-browser";
 import { formatContexts } from "@/features/permissions/utils/permission-form-values";
 import type { InheritedPermissionGrant } from "@/features/permissions/utils/permission-draft-model";
-import {
-  PermissionKindBadge,
-  PermissionNodeLabel,
-  permissionAccessibleName,
-} from "./permission-node-presentation";
+import { PermissionKindBadge, PermissionNodeLabel, permissionAccessibleName } from "./permission-node-presentation";
 import {
   normalizePermissionNode,
   permissionPresentationMap,
@@ -61,10 +57,7 @@ export function PermissionGrantPanel({
     () => permissionPresentationMap(presentationOverlay),
     [presentationOverlay.authoritative, presentationOverlay.transient],
   );
-  const assignedNodes = useMemo(
-    () => new Set(grants.map((grant) => normalizePermissionNode(grant.node))),
-    [grants],
-  );
+  const assignedNodes = useMemo(() => new Set(grants.map((grant) => normalizePermissionNode(grant.node))), [grants]);
 
   return (
     <section className="flex min-h-0 flex-col">
@@ -83,37 +76,27 @@ export function PermissionGrantPanel({
         onAdd={add}
       />
       <div className="scroll-fade-y mt-2 grid min-h-0 gap-2 overflow-y-auto pt-3 pr-1 pb-4 [--scroll-fade-bottom:1rem] [--scroll-fade-top:0.75rem]">
-        {inheritedGrants.map(
-          ({ grant, sourceRoleId, sourceRoleName }, index) => (
-            <PermissionGrantRow
-              key={`${sourceRoleId}-${grant.node}-${index}`}
-              grant={grant}
-              presentation={presentationsByNode.get(
-                normalizePermissionNode(grant.node),
-              )}
-              sourceRoleName={sourceRoleName}
-            />
-          ),
-        )}
+        {inheritedGrants.map(({ grant, sourceRoleId, sourceRoleName }, index) => (
+          <PermissionGrantRow
+            key={`${sourceRoleId}-${grant.node}-${index}`}
+            grant={grant}
+            presentation={presentationsByNode.get(normalizePermissionNode(grant.node))}
+            sourceRoleName={sourceRoleName}
+          />
+        ))}
         {grants.map((grant, index) => (
           <PermissionGrantRow
             key={`${grant.node}-${index}`}
             grant={grant}
-            presentation={presentationsByNode.get(
-              normalizePermissionNode(grant.node),
-            )}
+            presentation={presentationsByNode.get(normalizePermissionNode(grant.node))}
             onToggle={() =>
               onChange(
                 grants.map((current, currentIndex) =>
-                  currentIndex === index
-                    ? { ...current, value: !current.value }
-                    : current,
+                  currentIndex === index ? { ...current, value: !current.value } : current,
                 ),
               )
             }
-            onRemove={() =>
-              onChange(grants.filter((_, current) => current !== index))
-            }
+            onRemove={() => onChange(grants.filter((_, current) => current !== index))}
           />
         ))}
         {grants.length === 0 && inheritedGrants.length === 0 && (
@@ -173,19 +156,13 @@ function PermissionGrantRow({
             : "bg-destructive/15 text-destructive-text flex h-9 min-w-24 items-center justify-center gap-2 rounded-full px-3 text-xs font-medium"
         }
       >
-        {grant.value ? (
-          <Check className="size-4" />
-        ) : (
-          <Ban className="size-4" />
-        )}
+        {grant.value ? <Check className="size-4" /> : <Ban className="size-4" />}
         {action}
       </button>
       <div className="flex min-w-0 flex-1 flex-wrap items-start gap-2">
         <PermissionNodeLabel node={grant.node} presentation={presentation} />
         <PermissionKindBadge presentation={presentation} />
-        {presentation?.risk === "critical" && (
-          <Badge tone="danger">{t("critical")}</Badge>
-        )}
+        {presentation?.risk === "critical" && <Badge tone="danger">{t("critical")}</Badge>}
         {sourceRoleName && (
           <span className="bg-surface-raised text-muted-foreground ml-auto rounded-full px-2.5 py-1 text-[11px] font-medium">
             {t("inheritedFrom", { role: sourceRoleName })}
@@ -193,12 +170,8 @@ function PermissionGrantRow({
         )}
         {(grant.contexts.length > 0 || grant.expiresAt) && (
           <p className="text-muted-foreground mt-1 w-full truncate text-xs">
-            {grant.contexts.length
-              ? formatContexts(grant.contexts)
-              : t("allContexts")}
-            {grant.expiresAt
-              ? ` · ${t("until", { date: new Date(grant.expiresAt).toLocaleString(locale) })}`
-              : ""}
+            {grant.contexts.length ? formatContexts(grant.contexts) : t("allContexts")}
+            {grant.expiresAt ? ` · ${t("until", { date: new Date(grant.expiresAt).toLocaleString(locale) })}` : ""}
           </p>
         )}
       </div>

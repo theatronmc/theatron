@@ -98,9 +98,9 @@ export function parseDiagnosticsChange(raw: unknown): DiagnosticsChange {
     case "edit": {
       const { replacements } = change;
       if (
-        !Array.isArray(replacements)
-        || replacements.length < 1
-        || replacements.length > DIAGNOSTICS_CHANGE_MAX_REPLACEMENTS
+        !Array.isArray(replacements) ||
+        replacements.length < 1 ||
+        replacements.length > DIAGNOSTICS_CHANGE_MAX_REPLACEMENTS
       ) {
         throw new BadRequestException(
           `change.replacements must hold 1 to ${DIAGNOSTICS_CHANGE_MAX_REPLACEMENTS} replacements`,
@@ -111,14 +111,19 @@ export function parseDiagnosticsChange(raw: unknown): DiagnosticsChange {
           throw new BadRequestException("change.replacements must hold { find, replace } objects");
         }
         const { find, replace } = replacement as Record<string, unknown>;
-        return { find: requireText(find, "replacements.find", false), replace: requireText(replace, "replacements.replace", true) };
+        return {
+          find: requireText(find, "replacements.find", false),
+          replace: requireText(replace, "replacements.replace", true),
+        };
       });
       const total = parsed.reduce(
         (bytes, { find, replace }) => bytes + Buffer.byteLength(find, "utf8") + Buffer.byteLength(replace, "utf8"),
         0,
       );
       if (total > DIAGNOSTICS_CHANGE_CONTENT_MAX_BYTES) {
-        throw new BadRequestException(`change.replacements must total at most ${DIAGNOSTICS_CHANGE_CONTENT_MAX_BYTES} bytes`);
+        throw new BadRequestException(
+          `change.replacements must total at most ${DIAGNOSTICS_CHANGE_CONTENT_MAX_BYTES} bytes`,
+        );
       }
       return {
         op: "edit",
@@ -128,9 +133,17 @@ export function parseDiagnosticsChange(raw: unknown): DiagnosticsChange {
       };
     }
     case "create":
-      return { op: "create", path: requireFilePath(change.path, "path"), content: requireText(change.content, "content", true) };
+      return {
+        op: "create",
+        path: requireFilePath(change.path, "path"),
+        content: requireText(change.content, "content", true),
+      };
     case "delete":
-      return { op: "delete", path: requireFilePath(change.path, "path"), expectedSha256: requireSha256(change.expectedSha256) };
+      return {
+        op: "delete",
+        path: requireFilePath(change.path, "path"),
+        expectedSha256: requireSha256(change.expectedSha256),
+      };
     case "move":
       return {
         op: "move",
@@ -163,10 +176,7 @@ export function serverFileChangesAvailability(
   return "available";
 }
 
-type ServiceState =
-  | DiagnosticsSlotState
-  | { status: "offline" }
-  | { status: "module_missing" };
+type ServiceState = DiagnosticsSlotState | { status: "offline" } | { status: "module_missing" };
 
 /**
  * The Diagnostics Module reads: Server Log Snapshot and Server File Listing (ADR-0129), shared by

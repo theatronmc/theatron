@@ -31,7 +31,12 @@ import { FirstPartyExtensionReconciler } from "./listeners/first-party-extension
 import { LivePublicationRepublisher } from "./listeners/live-publication-republisher.listener.ts";
 
 @Module({
-  imports: [forwardRef(() => AuthoringModule), GatewayModule, forwardRef(() => CoreModule), TypeOrmModule.forFeature([ExtensionRelease, ServerExtensionDesired, ServerExtensionObserved, ServerLocalExtension])],
+  imports: [
+    forwardRef(() => AuthoringModule),
+    GatewayModule,
+    forwardRef(() => CoreModule),
+    TypeOrmModule.forFeature([ExtensionRelease, ServerExtensionDesired, ServerExtensionObserved, ServerLocalExtension]),
+  ],
   controllers: [
     ExtensionResourceController,
     ExtensionGraphController,

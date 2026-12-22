@@ -35,11 +35,7 @@ export function TextureAssignmentWorkspace({
   const safeIndex = Math.min(selectedIndex, assignments.length - 1);
   const selected = assignments[safeIndex]!;
   const previewUrl = usePreviewUrl(selected);
-  const selectedState = selected.file
-    ? t("modified")
-    : selected.hash
-      ? t("saved")
-      : t("required");
+  const selectedState = selected.file ? t("modified") : selected.hash ? t("saved") : t("required");
 
   return (
     <section
@@ -72,10 +68,12 @@ export function TextureAssignmentWorkspace({
                   selectedRow ? "bg-primary/10" : "bg-surface hover:bg-overlay",
                 )}
               >
-                <span className={cn(
-                  "grid size-9 shrink-0 place-items-center rounded-[12px]",
-                  selectedRow ? "bg-primary/15 text-primary" : "bg-surface-raised text-muted-foreground",
-                )}>
+                <span
+                  className={cn(
+                    "grid size-9 shrink-0 place-items-center rounded-[12px]",
+                    selectedRow ? "bg-primary/15 text-primary" : "bg-surface-raised text-muted-foreground",
+                  )}
+                >
                   <FileImage className="size-4" />
                 </span>
                 <span className="min-w-0 flex-1">
@@ -103,12 +101,14 @@ export function TextureAssignmentWorkspace({
               {selected.reference}
             </code>
           </div>
-          <span className={cn(
-            "rounded-full px-3 py-1 text-xs font-medium",
-            selected.hash || selected.file
-              ? "bg-status-success/10 text-status-success"
-              : "bg-status-warning/10 text-status-warning",
-          )}>
+          <span
+            className={cn(
+              "rounded-full px-3 py-1 text-xs font-medium",
+              selected.hash || selected.file
+                ? "bg-status-success/10 text-status-success"
+                : "bg-status-warning/10 text-status-warning",
+            )}
+          >
             {selectedState}
           </span>
         </div>
@@ -126,10 +126,12 @@ export function TextureAssignmentWorkspace({
               <FileImage className="size-10 text-muted-foreground/50" aria-hidden />
             )}
           </div>
-          <label className={cn(
-            "flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-md bg-surface p-5 text-center transition-colors hover:bg-overlay",
-            disabled && "pointer-events-none opacity-60",
-          )}>
+          <label
+            className={cn(
+              "flex min-h-36 cursor-pointer flex-col items-center justify-center gap-2 rounded-md bg-surface p-5 text-center transition-colors hover:bg-overlay",
+              disabled && "pointer-events-none opacity-60",
+            )}
+          >
             <span className="grid size-10 place-items-center rounded-full bg-primary/10 text-primary">
               <Upload className="size-5" />
             </span>
@@ -245,15 +247,10 @@ export function AssetDropzone({
         onDrop={onDrop}
         className={cn(
           "flex min-h-32 flex-1 flex-col gap-3 rounded-md border border-dashed bg-surface-raised p-4 transition-colors focus-within:ring-2 focus-within:ring-primary",
-          dragging
-            ? "border-primary bg-primary/10"
-            : "border-border hover:border-primary/60",
+          dragging ? "border-primary bg-primary/10" : "border-border hover:border-primary/60",
         )}
       >
-        <label
-          htmlFor={id}
-          className="flex min-w-0 cursor-pointer items-center gap-3"
-        >
+        <label htmlFor={id} className="flex min-w-0 cursor-pointer items-center gap-3">
           <Input
             id={id}
             type="file"
@@ -269,24 +266,15 @@ export function AssetDropzone({
           />
           <Upload className="size-5 shrink-0 text-primary" />
           <span className="min-w-0">
-            <span
-              className="block truncate text-sm font-medium"
-              title={fileName ?? undefined}
-            >
+            <span className="block truncate text-sm font-medium" title={fileName ?? undefined}>
               {fileName ?? t("uploadFile")}
             </span>
             <span className="mt-1 block text-xs text-muted-foreground">
-              {fileName
-                ? t("clickReplace")
-                : t("clickHere")}
+              {fileName ? t("clickReplace") : t("clickHere")}
             </span>
           </span>
         </label>
-        {note && (
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {note}
-          </p>
-        )}
+        {note && <p className="text-xs leading-relaxed text-muted-foreground">{note}</p>}
         <div className="mt-auto flex min-h-7 items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">{detail}</span>
           {onRemove && (

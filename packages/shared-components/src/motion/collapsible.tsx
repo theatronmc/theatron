@@ -37,13 +37,7 @@ export function Collapsible({
     return () => clearTimeout(id);
   }, [open, lazy]);
   return (
-    <div
-      id={id}
-      className={cn("t-acc-panel", className)}
-      data-open={open}
-      inert={!open}
-      aria-hidden={!open}
-    >
+    <div id={id} className={cn("t-acc-panel", className)} data-open={open} inert={!open} aria-hidden={!open}>
       <div className="t-acc-panel-inner">
         <div className={innerClassName}>{!lazy || mounted ? children : null}</div>
       </div>

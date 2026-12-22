@@ -12,7 +12,10 @@ import { FlowCanvasMiniMap, FlowCanvasToolDock } from "@/features/studio-flow/co
 import type { StoryAuthoringResource } from "@/features/studio-flow/components/story/story-authoring-model";
 import { ConversationGraphNode } from "@/features/studio-flow/components/conversations/editor/nodes/conversation-graph-node";
 import { InsertReplyNode, LinearCreateNode, MessageCreateNode } from "./nodes/conversation-create-nodes";
-import { conversationEdgeOptions, type ConversationNodeData } from "@/features/studio-flow/components/conversations/editor/conversation-graph-model";
+import {
+  conversationEdgeOptions,
+  type ConversationNodeData,
+} from "@/features/studio-flow/components/conversations/editor/conversation-graph-model";
 import type { ConversationEditorProps } from "@/features/studio-flow/components/conversations/editor/conversation-editor-props";
 import { useConversationControlState } from "@/features/studio-flow/components/conversations/editor/use-conversation-control-state";
 import { useConversationEditing } from "@/features/studio-flow/components/conversations/editor/use-conversation-editing";
@@ -35,7 +38,11 @@ function hasDraggedFiles(event: DragEvent): boolean {
 }
 
 export function EmbeddedConversationEditor(props: ConversationEditorProps) {
-  return <ReactFlowProvider><ConversationEditor {...props} /></ReactFlowProvider>;
+  return (
+    <ReactFlowProvider>
+      <ConversationEditor {...props} />
+    </ReactFlowProvider>
+  );
 }
 
 export function ConversationEditor({
@@ -50,32 +57,74 @@ export function ConversationEditor({
   onImportFile,
 }: ConversationEditorProps) {
   const {
-    t, actions, conditions, placeholderChips, conversation, editingId, setEditingId, selectedId,
-    setSelectedId, pendingDeleteId, setPendingDeleteId, pendingActionSourceId, setPendingActionSourceId,
-    dragDepth, setDragDepth, reactFlow, setReactFlow, canvasRef, play,
+    t,
+    actions,
+    conditions,
+    placeholderChips,
+    conversation,
+    editingId,
+    setEditingId,
+    selectedId,
+    setSelectedId,
+    pendingDeleteId,
+    setPendingDeleteId,
+    pendingActionSourceId,
+    setPendingActionSourceId,
+    dragDepth,
+    setDragDepth,
+    reactFlow,
+    setReactFlow,
+    canvasRef,
+    play,
   } = useConversationControlState({
     authoredConversation,
   });
 
   const {
-    addMessageBelowMessage, addReply, insertReply, addMessage, addAction, openActionPicker,
-    requestDeleteNode, confirmDeleteNode,
+    addMessageBelowMessage,
+    addReply,
+    insertReply,
+    addMessage,
+    addAction,
+    openActionPicker,
+    requestDeleteNode,
+    confirmDeleteNode,
   } = useConversationEditing({
-    conversation, onChange, setSelectedId, setEditingId, setPendingActionSourceId, setPendingDeleteId,
+    conversation,
+    onChange,
+    setSelectedId,
+    setEditingId,
+    setPendingActionSourceId,
+    setPendingDeleteId,
     pendingDeleteId,
   });
 
-  const {
-    nodes, edges,
-  } = useConversationGraph({
-    conversation, selectedId, npcName, npcHead, destinations, storyResources, t, actions, conditions,
-    addMessageBelowMessage, addReply, insertReply, addMessage, openActionPicker, requestDeleteNode,
+  const { nodes, edges } = useConversationGraph({
+    conversation,
+    selectedId,
+    npcName,
+    npcHead,
+    destinations,
+    storyResources,
+    t,
+    actions,
+    conditions,
+    addMessageBelowMessage,
+    addReply,
+    insertReply,
+    addMessage,
+    openActionPicker,
+    requestDeleteNode,
   });
 
-  const {
-    closeEditor, navigate,
-  } = useConversationNavigation({
-    nodes, setSelectedId, reactFlow, editingId, setEditingId, selectedId, conversation,
+  const { closeEditor, navigate } = useConversationNavigation({
+    nodes,
+    setSelectedId,
+    reactFlow,
+    editingId,
+    setEditingId,
+    selectedId,
+    conversation,
   });
 
   const replyFieldRef = useRef<HTMLTextAreaElement>(null);
@@ -155,7 +204,11 @@ export function ConversationEditor({
           nodeColor={(node) => {
             if (node.type !== "conversation") return "transparent";
             const kind = (node.data as unknown as ConversationNodeData).node.kind;
-            return kind === "message" ? "var(--primary)" : kind === "reply" ? "var(--status-online)" : "var(--border-strong)";
+            return kind === "message"
+              ? "var(--primary)"
+              : kind === "reply"
+                ? "var(--status-online)"
+                : "var(--border-strong)";
           }}
         />
         <FlowCanvasToolDock keyboardHint={t("keyboardHint")} />
@@ -217,7 +270,13 @@ export function ConversationEditor({
         onOpenChange={(open) => {
           if (!open) setPendingDeleteId(null);
         }}
-        title={pendingDeleteNode?.kind === "message" ? t("deleteMessageTitle") : pendingDeleteNode?.kind === "action" ? t("deleteActionTitle") : t("deleteReplyTitle")}
+        title={
+          pendingDeleteNode?.kind === "message"
+            ? t("deleteMessageTitle")
+            : pendingDeleteNode?.kind === "action"
+              ? t("deleteActionTitle")
+              : t("deleteReplyTitle")
+        }
         description={t("deleteDescription")}
         confirmLabel={t("delete")}
         onConfirm={confirmDeleteNode}

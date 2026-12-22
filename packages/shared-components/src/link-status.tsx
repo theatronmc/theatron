@@ -54,13 +54,7 @@ const TEXT: Record<ServerLinkStatus, string> = {
   "never-connected": "text-status-pending",
 };
 
-export function LinkStatusDot({
-  status,
-  className,
-}: {
-  status: ServerLinkStatus;
-  className?: string;
-}) {
+export function LinkStatusDot({ status, className }: { status: ServerLinkStatus; className?: string }) {
   // A state that CHANGED while the dot is on screen (offline to online) rings once; mounting in a
   // state is not a change, so a list of cards does not ring on load. The ring is on the wrapper:
   // an animation on the dot would, with its fill, replace the online dot's inline glow for good.
@@ -89,9 +83,7 @@ export function LinkStatusDot({
       )}
       <span
         className={cn("relative inline-flex size-2 rounded-full", DOT[status])}
-        style={
-          status === "online" ? { boxShadow: "var(--glow-online)" } : undefined
-        }
+        style={status === "online" ? { boxShadow: "var(--glow-online)" } : undefined}
       />
     </span>
   );
@@ -128,9 +120,7 @@ export function LinkStatus({
       className={cn(
         "inline-flex items-center gap-2 font-medium",
         size === "sm" ? "text-caption" : "text-label",
-        appearance === "pill"
-          ? cn("bg-surface-raised rounded-full px-2.5 py-1", TEXT[status])
-          : "text-foreground",
+        appearance === "pill" ? cn("bg-surface-raised rounded-full px-2.5 py-1", TEXT[status]) : "text-foreground",
         className,
       )}
       data-testid={`link-status-${status}`}
@@ -146,10 +136,7 @@ export function LinkStatus({
  * operator reads this for is "is it current", and a duration answers that without arithmetic.
  * The exact instant stays in the `title` for when someone genuinely needs it.
  */
-export function relativeTime(
-  iso: string | null,
-  labels: LinkStatusLabels = DEFAULT_LINK_STATUS_LABELS,
-): string | null {
+export function relativeTime(iso: string | null, labels: LinkStatusLabels = DEFAULT_LINK_STATUS_LABELS): string | null {
   if (!iso) return null;
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return null;

@@ -14,7 +14,12 @@ export class PermissionDeploymentFinalizer {
 
   async finalize(serverId: string, deploymentId: string): Promise<boolean> {
     const deployment = await this.deployments.findById(deploymentId);
-    if (!deployment || deployment.serverId !== serverId || !deployment.deliveries.some((delivery) => delivery.status === "applied")) return false;
+    if (
+      !deployment ||
+      deployment.serverId !== serverId ||
+      !deployment.deliveries.some((delivery) => delivery.status === "applied")
+    )
+      return false;
     if (!deployment.runtimeSnapshot.manifest.requiredCapabilities.includes("permissions")) {
       await this.states.clearActiveDeployment(serverId);
       return true;
@@ -25,9 +30,7 @@ export class PermissionDeploymentFinalizer {
     if (!deployedDraft) return false;
     await this.states.establishBaseline(serverId, deploymentId, deployedDraft);
     const finalized = await this.states.findByServer(serverId);
-    await this.reconciliation.establishManagedBindings(
-      serverId, deployedDraft, finalized?.providerFingerprint ?? null,
-    );
+    await this.reconciliation.establishManagedBindings(serverId, deployedDraft, finalized?.providerFingerprint ?? null);
     return true;
   }
 }

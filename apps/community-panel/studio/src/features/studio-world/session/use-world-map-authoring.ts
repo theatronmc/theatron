@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useSyncExternalStore,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { CONTENT_KIND, canonicalJson } from "@apeyron-engineering/shared-types";
 import {
   didCompositionSnapshotRefreshSucceed,
@@ -80,30 +74,22 @@ export function useAuthoringWorldMap(
 
   const providerStore = useOptionalWorldMapAuthoringSessionStore();
   const fallbackStoreRef = useRef<WorldMapAuthoringSessionStore | null>(null);
-  const store = providerStore ?? (() => {
-    fallbackStoreRef.current ??= (
-      options.createAuthoringSession ?? createWorldMapAuthoringSession
-    )({
-      key: scopeKey,
-      historyLimit: 100,
-    });
-    return fallbackStoreRef.current;
-  })();
+  const store =
+    providerStore ??
+    (() => {
+      fallbackStoreRef.current ??= (options.createAuthoringSession ?? createWorldMapAuthoringSession)({
+        key: scopeKey,
+        historyLimit: 100,
+      });
+      return fallbackStoreRef.current;
+    })();
   const sessionDraft = useSessionSelector(
     store,
-    (state) => options.subscribeToDraft === false ? null : state.draft,
+    (state) => (options.subscribeToDraft === false ? null : state.draft),
     null,
   );
-  const sessionLifecycle = useSessionSelector(
-    store,
-    (state) => state.lifecycle,
-    null,
-  );
-  const sessionDirty = useSessionSelector(
-    store,
-    isWorldMapSessionDirty,
-    false,
-  );
+  const sessionLifecycle = useSessionSelector(store, (state) => state.lifecycle, null);
+  const sessionDirty = useSessionSelector(store, isWorldMapSessionDirty, false);
 
   const ensureCompositionMutate = ensureComposition.mutate;
   const ensureAttemptRef = useRef<{
@@ -117,8 +103,7 @@ export function useAuthoringWorldMap(
       !compositionQuery.isSuccess ||
       compositionQuery.data ||
       ensureComposition.isPending ||
-      (attempt?.serverId === serverId &&
-        attempt.queryUpdatedAt === compositionQuery.dataUpdatedAt)
+      (attempt?.serverId === serverId && attempt.queryUpdatedAt === compositionQuery.dataUpdatedAt)
     )
       return;
     ensureAttemptRef.current = {
@@ -153,12 +138,9 @@ export function useAuthoringWorldMap(
     [discoveredWorldCount, scopeKey, snapshotQuery.data, worldKey],
   );
   const acceptedSnapshotRef = useRef<WorldMapRemoteSnapshot | null>(null);
-  const rememberAcceptedSnapshot = useCallback(
-    (snapshot: WorldMapRemoteSnapshot) => {
-      acceptedSnapshotRef.current = snapshot;
-    },
-    [],
-  );
+  const rememberAcceptedSnapshot = useCallback((snapshot: WorldMapRemoteSnapshot) => {
+    acceptedSnapshotRef.current = snapshot;
+  }, []);
   useWorldMapSessionCoordinator(
     store,
     remoteSnapshot,
@@ -169,23 +151,25 @@ export function useAuthoringWorldMap(
   const map = sessionDraft;
   const rows: CompositionRows = snapshotQuery.data ?? EMPTY_ROWS;
 
-  const patch = useCallback((updater: (previous: WorldMap) => WorldMap) => {
-    store.getState().apply((previous) => normalizeWorldMap(updater(previous)));
-  }, [store]);
-  const replace = useCallback((updater: (previous: WorldMap) => WorldMap) => {
-    store
-      ?.getState()
-      .apply((previous) => normalizeWorldMap(updater(previous)), false);
-  }, [store]);
+  const patch = useCallback(
+    (updater: (previous: WorldMap) => WorldMap) => {
+      store.getState().apply((previous) => normalizeWorldMap(updater(previous)));
+    },
+    [store],
+  );
+  const replace = useCallback(
+    (updater: (previous: WorldMap) => WorldMap) => {
+      store?.getState().apply((previous) => normalizeWorldMap(updater(previous)), false);
+    },
+    [store],
+  );
   const undo = useCallback(() => store?.getState().undo(), [store]);
   const redo = useCallback(() => store?.getState().redo(), [store]);
 
   const pendingMapBatch = useRef<{ fingerprint: string; requestId: string } | null>(null);
   const saveUnit = useCallback(
     async (unit: AuthoringSaveUnit, override?: WorldMap) => {
-      const capture = store
-        .getState()
-        .beginSave(unit, override ? normalizeWorldMap(override) : undefined);
+      const capture = store.getState().beginSave(unit, override ? normalizeWorldMap(override) : undefined);
       if (!capture) return;
       const capturedCompositionId = compositionQuery.data?.id;
       const capturedWorldKey = worldKey;
@@ -197,10 +181,7 @@ export function useAuthoringWorldMap(
       let capturedRows: CompositionRows;
       const acceptedAtSave = acceptedSnapshotRef.current;
       try {
-        capturedRows = rowsForWorldMapSave(
-          capture,
-          acceptedAtSave,
-        );
+        capturedRows = rowsForWorldMapSave(capture, acceptedAtSave);
       } catch (error) {
         store.getState().cancelSave(capture);
         throw error;
@@ -236,7 +217,10 @@ export function useAuthoringWorldMap(
         if (fingerprint && pendingMapBatch.current?.fingerprint !== fingerprint)
           pendingMapBatch.current = { fingerprint, requestId: crypto.randomUUID() };
         const saveResult = batch
-          ? await executePageNodeCommandBatchAsync({ compositionId: capturedCompositionId, input: { ...batch, requestId: pendingMapBatch.current!.requestId } })
+          ? await executePageNodeCommandBatchAsync({
+              compositionId: capturedCompositionId,
+              input: { ...batch, requestId: pendingMapBatch.current!.requestId },
+            })
           : await saveCompositionUnitAsync({ compositionId: capturedCompositionId, input: operations });
         pendingMapBatch.current = null;
         const cacheAfterSave = readSnapshotCache(capturedCompositionId);
@@ -263,21 +247,13 @@ export function useAuthoringWorldMap(
           saveResult.changedRows,
           didCompositionSnapshotRefreshSucceed(saveResult),
         );
-        const candidate =
-          refreshedSnapshot ??
-          (saveResult.changedRows === 0 ? acceptedAtSave : null);
-        const acceptedAfterSave = acceptWorldMapWrite(
-          store,
-          capture,
-          saveResult.changedRows,
-          candidate,
-        );
+        const candidate = refreshedSnapshot ?? (saveResult.changedRows === 0 ? acceptedAtSave : null);
+        const acceptedAfterSave = acceptWorldMapWrite(store, capture, saveResult.changedRows, candidate);
         if (store.getState().scopeKey === capture.scopeKey) {
           acceptedSnapshotRef.current = acceptedAfterSave;
         }
       } catch (error) {
-        if (isWorldMapConflict(error))
-          store.getState().conflict(capture);
+        if (isWorldMapConflict(error)) store.getState().conflict(capture);
         else store.getState().saveFailed(capture);
         throw error;
       }
@@ -293,10 +269,7 @@ export function useAuthoringWorldMap(
     ],
   );
 
-  const save = useCallback(
-    (override?: WorldMap) => saveUnit({ type: "map" }, override),
-    [saveUnit],
-  );
+  const save = useCallback((override?: WorldMap) => saveUnit({ type: "map" }, override), [saveUnit]);
   const reloadUnit = useCallback(async () => {
     const result = await refetchSnapshot();
     if (!result.data) return;
@@ -307,26 +280,18 @@ export function useAuthoringWorldMap(
       worldKey,
       discoveredWorldCount,
     };
-    store.getState().reload(
-      mapFromComposition(result.data, worldKey, discoveredWorldCount),
-      result.data.revision,
-      scopeKey,
-    );
+    store
+      .getState()
+      .reload(mapFromComposition(result.data, worldKey, discoveredWorldCount), result.data.revision, scopeKey);
     acceptedSnapshotRef.current = reloaded;
   }, [discoveredWorldCount, refetchSnapshot, scopeKey, store, worldKey]);
 
   const unresolvedPlacements = useMemo(() => {
     const known = new Set(discoveredWorldKeys);
     return rows.placements
-      .filter((placement) =>
-        [CONTENT_KIND.REGION, AUTHORING_WORLD_POINT_KIND].includes(placement.kind),
-      )
+      .filter((placement) => [CONTENT_KIND.REGION, AUTHORING_WORLD_POINT_KIND].includes(placement.kind))
       .filter((placement) => {
-        const resolved = resolvePlacementWorldKey(
-          placement,
-          discoveredWorldCount,
-          worldKey,
-        );
+        const resolved = resolvePlacementWorldKey(placement, discoveredWorldCount, worldKey);
         return resolved === null || !known.has(resolved);
       })
       .map((placement) => ({
@@ -342,29 +307,35 @@ export function useAuthoringWorldMap(
       }));
   }, [discoveredWorldCount, discoveredWorldKeys, rows.placements, worldKey]);
 
-  const reassignPlacement = useCallback(async (placementId: string, targetWorldKey: string) => {
-    const compositionId = compositionQuery.data?.id;
-    if (!compositionId) throw new Error("The map hasn't loaded yet.");
-    const placement = rows.placements.find((candidate) => candidate.id === placementId);
-    if (!placement) throw new Error("Placement to reassign not found.");
-    const reassignment = planPlacementReassignment(placement, targetWorldKey);
-    if (reassignment.owner === "map") {
-      await saveCompositionUnitAsync({ compositionId, input: reassignment.input });
-    } else {
-      await updatePlacementAsync({ id: reassignment.id, compositionId, input: reassignment.input });
-    }
-  }, [compositionQuery.data?.id, rows.placements, saveCompositionUnitAsync, updatePlacementAsync]);
+  const reassignPlacement = useCallback(
+    async (placementId: string, targetWorldKey: string) => {
+      const compositionId = compositionQuery.data?.id;
+      if (!compositionId) throw new Error("The map hasn't loaded yet.");
+      const placement = rows.placements.find((candidate) => candidate.id === placementId);
+      if (!placement) throw new Error("Placement to reassign not found.");
+      const reassignment = planPlacementReassignment(placement, targetWorldKey);
+      if (reassignment.owner === "map") {
+        await saveCompositionUnitAsync({ compositionId, input: reassignment.input });
+      } else {
+        await updatePlacementAsync({ id: reassignment.id, compositionId, input: reassignment.input });
+      }
+    },
+    [compositionQuery.data?.id, rows.placements, saveCompositionUnitAsync, updatePlacementAsync],
+  );
 
   /** Save a new NPC page independently of the map draft. */
-  const createNpc = useCallback(async (npc: { pageId: string; position: { x: number; z: number } }) => {
-    const compositionId = compositionQuery.data?.id;
-    if (!compositionId || !snapshotQuery.data) throw new Error("The map hasn't loaded yet.");
-    const input = await planAuthoringSaveUnit(
-      { compositionId, worldKey, discoveredWorldCount, map: normalizeWorldMap(null), rows },
-      { type: "new-npc", ...npc },
-    );
-    await saveCompositionUnitAsync({ compositionId, input });
-  }, [compositionQuery.data?.id, discoveredWorldCount, rows, saveCompositionUnitAsync, snapshotQuery.data, worldKey]);
+  const createNpc = useCallback(
+    async (npc: { pageId: string; position: { x: number; z: number } }) => {
+      const compositionId = compositionQuery.data?.id;
+      if (!compositionId || !snapshotQuery.data) throw new Error("The map hasn't loaded yet.");
+      const input = await planAuthoringSaveUnit(
+        { compositionId, worldKey, discoveredWorldCount, map: normalizeWorldMap(null), rows },
+        { type: "new-npc", ...npc },
+      );
+      await saveCompositionUnitAsync({ compositionId, input });
+    },
+    [compositionQuery.data?.id, discoveredWorldCount, rows, saveCompositionUnitAsync, snapshotQuery.data, worldKey],
+  );
 
   return {
     map,

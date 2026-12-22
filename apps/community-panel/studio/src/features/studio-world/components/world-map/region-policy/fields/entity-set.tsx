@@ -30,21 +30,13 @@ export function EntitySetField({
         value={value.mode}
         parentLabel={parentLabel}
         values={{ inherit: t("mode.inherit"), custom: t("entities.custom") }}
-        onChange={(mode) =>
-          onChange(
-            mode === "custom"
-              ? { mode, entities: selected }
-              : { mode: "inherit" },
-          )
-        }
+        onChange={(mode) => onChange(mode === "custom" ? { mode, entities: selected } : { mode: "inherit" })}
       />
       {value.mode === "custom" ? (
         <MultiCombobox
           items={REGION_POLICY_ENTITY_OPTIONS}
           values={selected}
-          onValuesChange={(entities) =>
-            onChange({ mode: "custom", entities: entities.toSorted() })
-          }
+          onValuesChange={(entities) => onChange({ mode: "custom", entities: entities.toSorted() })}
           placeholder={t("entities.none")}
           searchPlaceholder={t("entities.search")}
           emptyMessage={t("entities.empty")}

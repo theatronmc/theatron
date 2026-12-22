@@ -1,9 +1,5 @@
 import type { ModuleDescriptor } from "@apeyron-engineering/shared-types";
-import {
-  buildInitialValue,
-  type RegionBehaviorLayout,
-  type ZoneModule,
-} from "@/features/authoring-kernel/public";
+import { buildInitialValue, type RegionBehaviorLayout, type ZoneModule } from "@/features/authoring-kernel/public";
 import type {
   RegionBehaviorAdapter,
   RegionBehaviorDraft,
@@ -13,46 +9,40 @@ import type {
 import { RegionBehaviorConflictError } from "./region-behavior-adapter";
 
 function isPolicyDenied(value: unknown): boolean {
-  return value === "deny" || (
-    !!value &&
-    typeof value === "object" &&
-    !Array.isArray(value) &&
-    (value as { mode?: unknown }).mode === "nobody"
+  return (
+    value === "deny" ||
+    (!!value && typeof value === "object" && !Array.isArray(value) && (value as { mode?: unknown }).mode === "nobody")
   );
 }
 
 function semanticValueEqual(left: unknown, right: unknown): boolean {
   if (Object.is(left, right)) return true;
   if (Array.isArray(left) || Array.isArray(right)) {
-    return Array.isArray(left) &&
+    return (
+      Array.isArray(left) &&
       Array.isArray(right) &&
       left.length === right.length &&
-      left.every((value, index) => semanticValueEqual(value, right[index]));
+      left.every((value, index) => semanticValueEqual(value, right[index]))
+    );
   }
-  if (
-    !left ||
-    !right ||
-    typeof left !== "object" ||
-    typeof right !== "object"
-  ) return false;
+  if (!left || !right || typeof left !== "object" || typeof right !== "object") return false;
   const leftEntries = Object.entries(left);
   const rightRecord = right as Record<string, unknown>;
-  return leftEntries.length === Object.keys(rightRecord).length &&
-    leftEntries.every(([key, value]) =>
-      Object.hasOwn(rightRecord, key) && semanticValueEqual(value, rightRecord[key])
-    );
+  return (
+    leftEntries.length === Object.keys(rightRecord).length &&
+    leftEntries.every(([key, value]) => Object.hasOwn(rightRecord, key) && semanticValueEqual(value, rightRecord[key]))
+  );
 }
 
 function regionBehaviorDescriptors(descriptors: ModuleDescriptor[]): ModuleDescriptor[] {
   return descriptors.filter(
-    (descriptor) =>
-      descriptor.ownerKind === "region" &&
-      descriptor.behaviorKind === "persistent",
+    (descriptor) => descriptor.ownerKind === "region" && descriptor.behaviorKind === "persistent",
   );
 }
 
 function descriptorEqual(left: ModuleDescriptor, right: ModuleDescriptor): boolean {
-  return left.type === right.type &&
+  return (
+    left.type === right.type &&
     left.label === right.label &&
     left.hint === right.hint &&
     left.category === right.category &&
@@ -65,19 +55,17 @@ function descriptorEqual(left: ModuleDescriptor, right: ModuleDescriptor): boole
     left.repeatable === right.repeatable &&
     left.authoringAvailability === right.authoringAvailability &&
     left.runtimeSupport === right.runtimeSupport &&
-    left.authoringReason === right.authoringReason;
+    left.authoringReason === right.authoringReason
+  );
 }
 
-function descriptorCatalogEqual(
-  left: ModuleDescriptor[],
-  right: ModuleDescriptor[],
-): boolean {
+function descriptorCatalogEqual(left: ModuleDescriptor[], right: ModuleDescriptor[]): boolean {
   const leftRegionDescriptors = regionBehaviorDescriptors(left);
   const rightRegionDescriptors = regionBehaviorDescriptors(right);
-  return leftRegionDescriptors.length === rightRegionDescriptors.length &&
-    leftRegionDescriptors.every((descriptor, index) =>
-      descriptorEqual(descriptor, rightRegionDescriptors[index]!)
-    );
+  return (
+    leftRegionDescriptors.length === rightRegionDescriptors.length &&
+    leftRegionDescriptors.every((descriptor, index) => descriptorEqual(descriptor, rightRegionDescriptors[index]!))
+  );
 }
 
 export interface RegionBehaviorIssue {
@@ -152,11 +140,9 @@ export function createRegionBehaviorSession(input: {
     notify();
   };
 
-  const regionDescriptors = () =>
-    regionBehaviorDescriptors(descriptors);
+  const regionDescriptors = () => regionBehaviorDescriptors(descriptors);
 
-  const descriptorFor = (type: string) =>
-    regionDescriptors().find((descriptor) => descriptor.type === type);
+  const descriptorFor = (type: string) => regionDescriptors().find((descriptor) => descriptor.type === type);
 
   const positionFor = (module: ZoneModule, index: number, layout: RegionBehaviorLayout) =>
     layout[module.id] ?? {
@@ -167,8 +153,7 @@ export function createRegionBehaviorSession(input: {
   const isDirty = () =>
     !!baseline &&
     !!draft &&
-    JSON.stringify({ behaviors: baseline.behaviors, layout: baseline.layout }) !==
-      JSON.stringify(draft);
+    JSON.stringify({ behaviors: baseline.behaviors, layout: baseline.layout }) !== JSON.stringify(draft);
 
   const issuesFor = (module: ZoneModule): RegionBehaviorIssue[] => {
     const policy = baseline?.policy;
@@ -186,44 +171,26 @@ export function createRegionBehaviorSession(input: {
       (!Array.isArray(requiredRoleKeys) || requiredRoleKeys.length === 0) &&
       (typeof requiresItemKey !== "string" || requiresItemKey.trim().length === 0)
     ) {
-      add(
-        `entry-requirement-incomplete:${module.id}`,
-        t("issues.entryRequirementIncomplete"),
-      );
+      add(`entry-requirement-incomplete:${module.id}`, t("issues.entryRequirementIncomplete"));
     }
-    if (
-      ["mob-spawner", "animal-population", "wave-spawner"].includes(module.type) &&
-      policy.mobSpawning === "deny"
-    ) {
-      add(
-        `policy-mob-spawning:${module.id}`,
-        t("issues.policyMobSpawning"),
-      );
+    if (["mob-spawner", "animal-population", "wave-spawner"].includes(module.type) && policy.mobSpawning === "deny") {
+      add(`policy-mob-spawning:${module.id}`, t("issues.policyMobSpawning"));
     }
     if (module.type === "entry-requirement" && isPolicyDenied(policy.entry)) {
-      add(
-        `policy-entry:${module.id}`,
-        t("issues.policyEntry"),
-      );
+      add(`policy-entry:${module.id}`, t("issues.policyEntry"));
     }
     if (
       module.type === "potion-effects" &&
       module.config.effect === "regeneration" &&
       policy.periodicHealth.mode === "heal"
     ) {
-      add(
-        `policy-periodic-health:${module.id}`,
-        t("issues.policyPeriodicHealth"),
-      );
+      add(`policy-periodic-health:${module.id}`, t("issues.policyPeriodicHealth"));
     }
     if (
       module.type === "item-use-restriction" &&
       [policy.use, policy.interact, policy.blockPlace].every(isPolicyDenied)
     ) {
-      add(
-        `policy-item-use:${module.id}`,
-        t("issues.policyItemUse"),
-      );
+      add(`policy-item-use:${module.id}`, t("issues.policyItemUse"));
     }
     return issues;
   };
@@ -231,9 +198,7 @@ export function createRegionBehaviorSession(input: {
   const itemFor = (module: ZoneModule, index: number): RegionBehaviorItem => {
     const descriptor = descriptorFor(module.type);
     const readOnly = !descriptor || descriptor.authoringAvailability !== "available";
-    const reason = readOnly
-      ? descriptor?.authoringReason ?? t("session.unknownBehaviorReason")
-      : undefined;
+    const reason = readOnly ? (descriptor?.authoringReason ?? t("session.unknownBehaviorReason")) : undefined;
     return {
       module: structuredClone(module),
       ...(descriptor ? { descriptor } : {}),
@@ -248,12 +213,10 @@ export function createRegionBehaviorSession(input: {
   const available = () => {
     if (!draft) return [];
     const typeCounts = new Map<string, number>();
-    for (const module of draft.behaviors)
-      typeCounts.set(module.type, (typeCounts.get(module.type) ?? 0) + 1);
+    for (const module of draft.behaviors) typeCounts.set(module.type, (typeCounts.get(module.type) ?? 0) + 1);
     return regionDescriptors().filter(
       (descriptor) =>
-        descriptor.authoringAvailability === "available" &&
-        (descriptor.repeatable || !typeCounts.has(descriptor.type)),
+        descriptor.authoringAvailability === "available" && (descriptor.repeatable || !typeCounts.has(descriptor.type)),
     );
   };
 
@@ -329,17 +292,12 @@ export function createRegionBehaviorSession(input: {
     },
     load,
     reportLoadError: (error) => {
-      if (
-        state.status === "ready" &&
-        (state.dirty || state.saving || state.conflict)
-      ) return;
+      if (state.status === "ready" && (state.dirty || state.saving || state.conflict)) return;
       baseline = null;
       draft = null;
       setState({
         status: "error",
-        message: error instanceof Error
-          ? error.message
-          : t("session.loadFailed"),
+        message: error instanceof Error ? error.message : t("session.loadFailed"),
       });
     },
     refreshDescriptors: (nextDescriptors) => {
@@ -353,8 +311,7 @@ export function createRegionBehaviorSession(input: {
       if (
         !descriptor ||
         descriptor.authoringAvailability !== "available" ||
-        (!descriptor.repeatable &&
-          currentDraft.behaviors.some((module) => module.type === type))
+        (!descriptor.repeatable && currentDraft.behaviors.some((module) => module.type === type))
       ) {
         throw new Error(t("session.behaviorUnavailable"));
       }
@@ -366,11 +323,7 @@ export function createRegionBehaviorSession(input: {
       currentDraft.behaviors.push(module);
       currentDraft.layout[module.id] = requestedPosition
         ? structuredClone(requestedPosition)
-        : structuredClone(positionFor(
-            module,
-            currentDraft.behaviors.length - 1,
-            currentDraft.layout,
-          ));
+        : structuredClone(positionFor(module, currentDraft.behaviors.length - 1, currentDraft.layout));
       publishReadyState();
       return module.id;
     },
@@ -405,10 +358,7 @@ export function createRegionBehaviorSession(input: {
       saveInFlight = true;
       publishReadyState();
       try {
-        const saved = await input.adapter.save(
-          structuredClone(baseline),
-          structuredClone(currentDraft),
-        );
+        const saved = await input.adapter.save(structuredClone(baseline), structuredClone(currentDraft));
         baseline = structuredClone(saved);
         draft = {
           behaviors: structuredClone(saved.behaviors),

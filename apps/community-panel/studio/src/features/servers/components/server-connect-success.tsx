@@ -19,7 +19,9 @@ import { Button } from "@/components/ui/button";
 function NextRow({ icon, title, body, action }: { icon: ReactNode; title: string; body: string; action: ReactNode }) {
   return (
     <div className="flex items-center gap-4 py-5">
-      <div className="bg-surface-raised text-foreground grid size-10 shrink-0 place-items-center rounded-full">{icon}</div>
+      <div className="bg-surface-raised text-foreground grid size-10 shrink-0 place-items-center rounded-full">
+        {icon}
+      </div>
       <div className="min-w-0 flex-1 space-y-1">
         <h3 className="text-base font-medium">{title}</h3>
         <p className="text-muted-foreground text-sm">{body}</p>

@@ -1,11 +1,5 @@
-import type {
-  PermissionMetaValue,
-  PermissionPresetCatalogueView,
-} from "@apeyron-engineering/shared-types";
-import {
-  normalizePermissionNode,
-  permissionPresentationFor,
-} from "./permission-node-presentations.ts";
+import type { PermissionMetaValue, PermissionPresetCatalogueView } from "@apeyron-engineering/shared-types";
+import { normalizePermissionNode, permissionPresentationFor } from "./permission-node-presentations.ts";
 
 interface CuratedPermissionPresetRole {
   key: string;
@@ -25,12 +19,7 @@ interface CuratedPermissionPreset {
   tracks: Array<{ key: string; displayName: string; roleKeys: string[] }>;
 }
 
-function prefix(
-  text: string,
-  color: string,
-  priority: number,
-  bold = false,
-): PermissionMetaValue {
+function prefix(text: string, color: string, priority: number, bold = false): PermissionMetaValue {
   return {
     value: text,
     style: {
@@ -48,8 +37,7 @@ export const PERMISSION_PRESETS: readonly CuratedPermissionPreset[] = [
   {
     key: "staff",
     title: "Staff",
-    description:
-      "Adds a ready-to-edit Player, Helper, Moderator and Admin hierarchy, with a Staff promotion track.",
+    description: "Adds a ready-to-edit Player, Helper, Moderator and Admin hierarchy, with a Staff promotion track.",
     defaultRoleKey: "player",
     roles: [
       {
@@ -73,11 +61,7 @@ export const PERMISSION_PRESETS: readonly CuratedPermissionPreset[] = [
         displayName: "Moderator",
         weight: 20,
         parentKey: "helper",
-        abilities: [
-          "minecraft.command.ban",
-          "minecraft.command.pardon",
-          "minecraft.command.banlist",
-        ],
+        abilities: ["minecraft.command.ban", "minecraft.command.pardon", "minecraft.command.banlist"],
         prefixes: [prefix("[Mod]", "#FFAA00", 20)],
       },
       {
@@ -112,9 +96,7 @@ export function resolvePermissionPresetCatalogue(
   catalogRevision: string | null,
 ): PermissionPresetCatalogueView {
   const observedNodes = new Set(
-    catalog.flatMap((item) =>
-      typeof item.node === "string" ? [normalizePermissionNode(item.node)] : [],
-    ),
+    catalog.flatMap((item) => (typeof item.node === "string" ? [normalizePermissionNode(item.node)] : [])),
   );
 
   return {
@@ -135,9 +117,7 @@ export function resolvePermissionPresetCatalogue(
         displayName: role.displayName,
         weight: role.weight,
         parentKey: role.parentKey,
-        permissionNodes: role.abilities.filter((node) =>
-          observedNodes.has(normalizePermissionNode(node)),
-        ),
+        permissionNodes: role.abilities.filter((node) => observedNodes.has(normalizePermissionNode(node))),
         prefixes: structuredClone(role.prefixes),
       })),
       tracks: preset.tracks.map((track) => ({

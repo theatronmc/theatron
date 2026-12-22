@@ -178,13 +178,14 @@ export class BedrockProviderSetRepository {
       const set = await this.lock(manager, setId);
       if (!set) throw new NotFoundException("Bedrock Provider Set not found");
       if (set.state === "blocked") return { outcome: "already-blocked" };
-      const previous = set.state === "certified"
-        ? await manager.findOne(BedrockProviderSet, {
-          where: { lane: set.lane, state: "superseded", seq: LessThan(set.seq) },
-          order: { seq: "DESC" },
-          lock: { mode: "pessimistic_write" },
-        })
-        : null;
+      const previous =
+        set.state === "certified"
+          ? await manager.findOne(BedrockProviderSet, {
+              where: { lane: set.lane, state: "superseded", seq: LessThan(set.seq) },
+              order: { seq: "DESC" },
+              lock: { mode: "pessimistic_write" },
+            })
+          : null;
       if (rule === "rollback" && !previous) return { outcome: "no-predecessor" };
       await manager.update(BedrockProviderSet, { id: set.id }, { state: "blocked", blockedReason: reason });
       const recertified = previous ? await this.certifyLocked(manager, previous, rule) : null;

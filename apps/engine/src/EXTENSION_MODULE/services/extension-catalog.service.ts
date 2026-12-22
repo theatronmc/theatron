@@ -1,6 +1,9 @@
 import { BadRequestException, Injectable, ServiceUnavailableException } from "@nestjs/common";
 import type { Request } from "express";
-import type { ExtensionManifest, ExtensionRelease as ReleaseEnvelope } from "@apeyron-engineering/shared-types/extensions";
+import type {
+  ExtensionManifest,
+  ExtensionRelease as ReleaseEnvelope,
+} from "@apeyron-engineering/shared-types/extensions";
 import { S3Service } from "../../S3_MODULE/services/s3.service.ts";
 import type { ExtensionRelease } from "../database/entities/extension-release.entity.ts";
 import { ExtensionReleaseRepository } from "../database/repositories/extension-release.repository.ts";
@@ -33,16 +36,37 @@ export class ExtensionCatalogService {
 
   private async store(upload: Admission, manifest: ExtensionManifest, release: ReleaseEnvelope, runtimeAbi: number) {
     const artifactKey = `extensions/artifacts/${release.artifactSha256}.jar`;
-    try { await this.s3.uploadPrivate({ buffer: upload.bytes, contentType: "application/java-archive" }, artifactKey); }
-    catch { throw new ServiceUnavailableException("Private extension artifact storage is unavailable"); }
+    try {
+      await this.s3.uploadPrivate({ buffer: upload.bytes, contentType: "application/java-archive" }, artifactKey);
+    } catch {
+      throw new ServiceUnavailableException("Private extension artifact storage is unavailable");
+    }
     // A rejected transaction may leave an inert content-addressed object. Never delete it
     // here: a concurrent admitted release may reference the same digest.
-    return { extensionId: manifest.id, version: manifest.version, target: release.target, runtimeAbi,
-      title: upload.title, description: upload.description, visibility: "public" as const, manifest, releaseEnvelope: release,
-      artifactSha256: release.artifactSha256, artifactSize: upload.bytes.length, artifactKey, admittedBy: PLATFORM_ACTOR_ID };
+    return {
+      extensionId: manifest.id,
+      version: manifest.version,
+      target: release.target,
+      runtimeAbi,
+      title: upload.title,
+      description: upload.description,
+      visibility: "public" as const,
+      manifest,
+      releaseEnvelope: release,
+      artifactSha256: release.artifactSha256,
+      artifactSize: upload.bytes.length,
+      artifactKey,
+      admittedBy: PLATFORM_ACTOR_ID,
+    };
   }
 
   private summary(row: ExtensionRelease) {
-    return { id: row.id, extensionId: row.extensionId, version: row.version, target: row.target, createdAt: row.createdAt };
+    return {
+      id: row.id,
+      extensionId: row.extensionId,
+      version: row.version,
+      target: row.target,
+      createdAt: row.createdAt,
+    };
   }
 }

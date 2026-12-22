@@ -1,7 +1,12 @@
 import { subjectProgramPage, validateSubjectTriggers } from "./subject-program";
 import { nodeFamily } from "./families";
 import type { BookPageBody } from "./book-pages";
-import { NPC_CHAPTER, canonicalWorldMapLocalId, type CapturedNpcProgram, type CapturedNpcProgramOwner } from "../authoring";
+import {
+  NPC_CHAPTER,
+  canonicalWorldMapLocalId,
+  type CapturedNpcProgram,
+  type CapturedNpcProgramOwner,
+} from "../authoring";
 import type { ConversationDefinition } from "../conversation";
 import { flowNodeSpecsFor, type FlowNodeSpec, type FlowPageNode, type FlowVocabulary, type ScopedFlow } from "../flow";
 import {
@@ -39,7 +44,10 @@ export type NpcPageEdge = CharacterPageEdge;
 /** An NPC page as stored: page nodes, and edges that keep today's scoped-flow shape. */
 export type NpcPageBody = CharacterPageBody;
 
-const NPC_PAGE_CODES = characterPageCodes("npc", { "character-count": "npc-page.npc-count", "standing-invalid": "npc-page.population-invalid" });
+const NPC_PAGE_CODES = characterPageCodes("npc", {
+  "character-count": "npc-page.npc-count",
+  "standing-invalid": "npc-page.population-invalid",
+});
 
 export type NpcPageIssueCode = (typeof NPC_PAGE_CODES)[CharacterPageRule];
 export type NpcPageIssue = CharacterPageIssue<NpcPageIssueCode>;
@@ -102,10 +110,23 @@ export const NPC_PAGE_KIND: CharacterPageKind<NpcPageIssueCode> = {
     mismatch: "An NPC stands in a Placement, a population in a Population module.",
   },
   // Where each placement stands (ADR-0118, Sprint 154d); a placement is the page's to add.
-  map: { fields: { placement: ["world", "position", "orientation"] }, standing: { nodeType: "placement", drawn: null } },
+  map: {
+    fields: { placement: ["world", "position", "orientation"] },
+    standing: { nodeType: "placement", drawn: null },
+  },
   triggers: NPC_PAGE_TRIGGERS,
   interaction: NPC_INTERACTION_SPECS,
-  fillers: [{ id: RIGHT_CLICK.programId, nodeType: NPC_RIGHT_CLICK, config: { ...RIGHT_CLICK.defaultConfig }, x: 0, y: 0, start: true, deletable: false }],
+  fillers: [
+    {
+      id: RIGHT_CLICK.programId,
+      nodeType: NPC_RIGHT_CLICK,
+      config: { ...RIGHT_CLICK.defaultConfig },
+      x: 0,
+      y: 0,
+      start: true,
+      deletable: false,
+    },
+  ],
   programIdPrefix: "start:npc:",
   claims: claimedKeys,
   codes: NPC_PAGE_CODES,
@@ -126,13 +147,22 @@ export function isNpcPage(page: { nodes: readonly FlowPageNode[] }): boolean {
  * The name an NPC page takes while it is named after its NPC (`generatedName`, as a quest's page is
  * after its quest): its NPC's name, else the NPC node's label; none on a page without an NPC.
  */
-export function npcDefinitionNode(page: { nodes: readonly FlowPageNode[] }, subjectNodeId?: string): FlowPageNode | undefined {
+export function npcDefinitionNode(
+  page: { nodes: readonly FlowPageNode[] },
+  subjectNodeId?: string,
+): FlowPageNode | undefined {
   const characters = page.nodes.filter((node) => node.nodeType === "npc");
-  return subjectNodeId ? characters.find((node) => node.id === subjectNodeId) : characters.length === 1 ? characters[0] : undefined;
+  return subjectNodeId
+    ? characters.find((node) => node.id === subjectNodeId)
+    : characters.length === 1
+      ? characters[0]
+      : undefined;
 }
 
 export function npcPlacementSubject(page: BookPageBody, placementNodeId: string): FlowPageNode | undefined {
-  const bindings = page.edges.filter((edge) => edge.target === placementNodeId && edge.targetPort === "subject" && edge.sourcePort === "npc");
+  const bindings = page.edges.filter(
+    (edge) => edge.target === placementNodeId && edge.targetPort === "subject" && edge.sourcePort === "npc",
+  );
   return bindings.length === 1 ? npcDefinitionNode(page, bindings[0]!.source) : undefined;
 }
 
@@ -141,17 +171,38 @@ export function npcPageName(page: { nodes: readonly FlowPageNode[] }): string | 
   const character = npcDefinitionNode(page);
   if (character?.nodeType !== "npc") return null;
   const definition = character.config.definition as { name?: unknown } | undefined;
-  const name = typeof definition?.name === "string" && definition.name.trim() ? definition.name : character.config.label;
+  const name =
+    typeof definition?.name === "string" && definition.name.trim() ? definition.name : character.config.label;
   return typeof name === "string" && name.trim() ? name.trim() : null;
 }
 
 /** What a palette or catalog shows for an NPC page's entities; their families hold the rules. */
 const NPC_PAGE_ENTITY_SPECS: ReadonlyArray<Pick<FlowNodeSpec, "type" | "label" | "hint">> = [
-  { type: "npc", label: "NPC", hint: "The character: name, appearance and interactions. Its output carries the NPC to the nodes that use it." },
-  { type: "crowd", label: "Population", hint: "The inhabitants of a Population module: the common name, the goal and the profiles by index. Its output carries the NPCs to the triggers." },
-  { type: "placement", label: "Placement", hint: "Where the character stands: world, coordinates and orientation. Receives the NPC." },
-  { type: "population", label: "Population module", hint: "The Region and the Population module where the inhabitants live; the Region decides how many and when. Receives the population." },
-  { type: "dialogue", label: "Dialogue", hint: "One of the character's conversations, opened by «Open dialogue» with its id." },
+  {
+    type: "npc",
+    label: "NPC",
+    hint: "The character: name, appearance and interactions. Its output carries the NPC to the nodes that use it.",
+  },
+  {
+    type: "crowd",
+    label: "Population",
+    hint: "The inhabitants of a Population module: the common name, the goal and the profiles by index. Its output carries the NPCs to the triggers.",
+  },
+  {
+    type: "placement",
+    label: "Placement",
+    hint: "Where the character stands: world, coordinates and orientation. Receives the NPC.",
+  },
+  {
+    type: "population",
+    label: "Population module",
+    hint: "The Region and the Population module where the inhabitants live; the Region decides how many and when. Receives the population.",
+  },
+  {
+    type: "dialogue",
+    label: "Dialogue",
+    hint: "One of the character's conversations, opened by «Open dialogue» with its id.",
+  },
 ];
 
 /**
@@ -168,7 +219,10 @@ export function flowVocabularySpecs(vocabulary: FlowVocabulary): readonly FlowNo
  * ports, and its interaction vocabulary, every trigger taking the character on its `npc` input. MCP's
  * catalog reads it; `validateNpcPage` is the rule.
  */
-export const NPC_PAGE_NODE_SPECS: readonly FlowNodeSpec[] = characterPageNodeSpecs(NPC_PAGE_KIND, NPC_PAGE_ENTITY_SPECS);
+export const NPC_PAGE_NODE_SPECS: readonly FlowNodeSpec[] = characterPageNodeSpecs(
+  NPC_PAGE_KIND,
+  NPC_PAGE_ENTITY_SPECS,
+);
 
 /**
  * A new NPC's page contents (Sprint 154c): its character — the definition given, or the least a
@@ -181,17 +235,40 @@ export function newNpcPage(input: {
   key: string;
   newId: () => string;
   definition?: Record<string, unknown>;
-  placement?: { world: string; position: { x: number; y?: number | null; z: number }; orientation?: { yaw?: number; pitch?: number } };
+  placement?: {
+    world: string;
+    position: { x: number; y?: number | null; z: number };
+    orientation?: { yaw?: number; pitch?: number };
+  };
 }): Pick<NpcPageBody, "nodes" | "edges" | "viewport"> {
   const { label, key, newId, placement } = input;
   const definition = input.definition ?? {
-    schemaVersion: 2, name: label.slice(0, 64), entityType: "minecraft:player",
-    lifecycle: { mode: "persistent", respawn: { enabled: true, delaySeconds: 5 } }, properties: {}, traits: [],
+    schemaVersion: 2,
+    name: label.slice(0, 64),
+    entityType: "minecraft:player",
+    lifecycle: { mode: "persistent", respawn: { enabled: true, delaySeconds: 5 } },
+    properties: {},
+    traits: [],
   };
   const standing = placement
-    ? { nodeType: "placement", config: { label, key, world: placement.world, position: placement.position, ...(placement.orientation ? { orientation: placement.orientation } : {}) } }
+    ? {
+        nodeType: "placement",
+        config: {
+          label,
+          key,
+          world: placement.world,
+          position: placement.position,
+          ...(placement.orientation ? { orientation: placement.orientation } : {}),
+        },
+      }
     : null;
-  return newCharacterPage(NPC_PAGE_KIND, { nodeType: "npc", config: { label, key, definition: { ...definition, id: key } } }, standing, [RIGHT_CLICK], newId);
+  return newCharacterPage(
+    NPC_PAGE_KIND,
+    { nodeType: "npc", config: { label, key, definition: { ...definition, id: key } } },
+    standing,
+    [RIGHT_CLICK],
+    newId,
+  );
 }
 
 /**
@@ -207,7 +284,13 @@ export function newPopulationPage(input: {
   newId: () => string;
 }): Pick<NpcPageBody, "nodes" | "edges" | "viewport"> {
   const { label, region, module, crowd, newId } = input;
-  return newCharacterPage(NPC_PAGE_KIND, { nodeType: "crowd", config: { ...crowd, label } }, { nodeType: "population", config: { region, module } }, [RIGHT_CLICK], newId);
+  return newCharacterPage(
+    NPC_PAGE_KIND,
+    { nodeType: "crowd", config: { ...crowd, label } },
+    { nodeType: "population", config: { region, module } },
+    [RIGHT_CLICK],
+    newId,
+  );
 }
 
 /**
@@ -266,7 +349,9 @@ export function validateNpcPage(page: NpcPageBody): NpcPageIssue[] {
  * bind the same population module. Node ids are the book's to keep unique (`inspectFlowBookGraph`).
  */
 export function projectNpcPages(pages: readonly NpcPageBody[]): NpcPageProjection {
-  const issues = pages.flatMap((page) => validateNpcPage(page).map((entry) => ({ ...entry, path: `pages.${page.pageId}.${entry.path}` })));
+  const issues = pages.flatMap((page) =>
+    validateNpcPage(page).map((entry) => ({ ...entry, path: `pages.${page.pageId}.${entry.path}` })),
+  );
   if (issues.length) return { ok: false, issues };
   return projectNpcNodes(pages);
 }
@@ -274,63 +359,134 @@ export function projectNpcPages(pages: readonly NpcPageBody[]): NpcPageProjectio
 /** NPC module contribution after graph validation; page membership does not select the subject. */
 export function projectNpcNodes(pages: readonly BookPageBody[]): NpcPageProjection {
   const issues: NpcPageIssue[] = [];
-  const rows: NpcCaptureRows = { definitions: [], placements: [], programs: [], owners: [], dialogues: [], populations: [] };
+  const rows: NpcCaptureRows = {
+    definitions: [],
+    placements: [],
+    programs: [],
+    owners: [],
+    dialogues: [],
+    populations: [],
+  };
   const vocabulary = new Map(NPC_PAGE_NODE_SPECS.map((spec) => [spec.type, spec.ports]));
   const entityTypes = new Set<string>(NPC_PAGE_ENTITY_TYPES);
   for (const page of pages) {
     const previousIssueCount = issues.length;
-    const characters = new Map(page.nodes.filter((node) => node.nodeType === "npc" || node.nodeType === "crowd").map((node) => [node.id, node]));
+    const characters = new Map(
+      page.nodes.filter((node) => node.nodeType === "npc" || node.nodeType === "crowd").map((node) => [node.id, node]),
+    );
     const populationSubjects = new Set<string>();
     for (const [index, node] of page.nodes.entries()) {
       if (!entityTypes.has(node.nodeType)) continue;
       for (const invalid of nodeFamily(node.nodeType)!.schema(node.config))
-        issues.push({ code: "npc-page.node-config-invalid", path: `pages.${page.pageId}.nodes.${index}.config.${invalid.path}`, message: invalid.message });
+        issues.push({
+          code: "npc-page.node-config-invalid",
+          path: `pages.${page.pageId}.nodes.${index}.config.${invalid.path}`,
+          message: invalid.message,
+        });
     }
     for (const invalid of validateSubjectTriggers(page, NPC_PAGE_TRIGGERS)) {
-      const code = invalid.rule === "config" ? "npc-page.node-config-invalid" : invalid.rule === "count" ? "npc-page.trigger-count" : "npc-page.unbound";
+      const code =
+        invalid.rule === "config"
+          ? "npc-page.node-config-invalid"
+          : invalid.rule === "count"
+            ? "npc-page.trigger-count"
+            : "npc-page.unbound";
       issues.push({ code, path: `pages.${page.pageId}.${invalid.path}`, message: invalid.message });
     }
     if (issues.length > previousIssueCount) continue;
     for (const character of characters.values()) {
-      const definitionKey = character.nodeType === "npc" ? character.config.key as string : null;
-      const programPage = subjectProgramPage(page, character.id, NPC_PAGE_TRIGGERS, (type) => vocabulary.get(type) ?? []);
+      const definitionKey = character.nodeType === "npc" ? (character.config.key as string) : null;
+      const programPage = subjectProgramPage(
+        page,
+        character.id,
+        NPC_PAGE_TRIGGERS,
+        (type) => vocabulary.get(type) ?? [],
+      );
       const interaction = programPage && characterPageProgram(programPage, NPC_PAGE_KIND);
-      if (interaction) rows.programs.push({ subjectNodeId: character.id, pageId: page.pageId, ...interaction, definitionKey });
+      if (interaction)
+        rows.programs.push({ subjectNodeId: character.id, pageId: page.pageId, ...interaction, definitionKey });
       if (character.nodeType === "npc")
-        rows.definitions.push({ key: definitionKey!, label: character.config.label as string, body: character.config.definition as Record<string, unknown> });
+        rows.definitions.push({
+          key: definitionKey!,
+          label: character.config.label as string,
+          body: character.config.definition as Record<string, unknown>,
+        });
     }
     for (const [index, node] of page.nodes.entries()) {
       if (node.nodeType === "placement" || node.nodeType === "population") {
-        const bindings = page.edges.filter((edge) => edge.target === node.id && edge.targetPort === "subject" && edge.sourcePort === "npc");
+        const bindings = page.edges.filter(
+          (edge) => edge.target === node.id && edge.targetPort === "subject" && edge.sourcePort === "npc",
+        );
         const character = bindings.length === 1 ? characters.get(bindings[0]!.source) : undefined;
         const expected = node.nodeType === "placement" ? "npc" : "crowd";
         if (!character || character.nodeType !== expected) {
-          issues.push({ code: "npc-page.unbound", path: `pages.${page.pageId}.nodes.${index}`, message: `The ${node.nodeType} node must receive a single ${expected}.` });
+          issues.push({
+            code: "npc-page.unbound",
+            path: `pages.${page.pageId}.nodes.${index}`,
+            message: `The ${node.nodeType} node must receive a single ${expected}.`,
+          });
           continue;
         }
         if (node.nodeType === "placement") {
-          const placement = { key: (node.config.resourceKey ?? node.config.key) as string, label: node.config.label as string, body: placementBody(node.config, character.config.key as string) };
+          const placement = {
+            key: (node.config.resourceKey ?? node.config.key) as string,
+            label: node.config.label as string,
+            body: placementBody(node.config, character.config.key as string),
+          };
           rows.placements.push(placement);
-          rows.owners.push({ subjectNodeId: character.id, origin: "placement", ownerKey: npcPlacementIdentity(placement.key, placement.body.key), label: placement.label, pageId: page.pageId, sourceKey: placement.key });
+          rows.owners.push({
+            subjectNodeId: character.id,
+            origin: "placement",
+            ownerKey: npcPlacementIdentity(placement.key, placement.body.key),
+            label: placement.label,
+            pageId: page.pageId,
+            sourceKey: placement.key,
+          });
         } else {
           if (populationSubjects.has(character.id)) {
-            issues.push({ code: "npc-page.population-invalid", path: `pages.${page.pageId}.nodes.${index}`, message: "The population can be connected to a single module." });
+            issues.push({
+              code: "npc-page.population-invalid",
+              path: `pages.${page.pageId}.nodes.${index}`,
+              message: "The population can be connected to a single module.",
+            });
             continue;
           }
           populationSubjects.add(character.id);
-          rows.populations.push({ subjectNodeId: character.id, pageId: page.pageId, region: node.config.region as string, module: node.config.module as string, crowd: crowdFields(character.config) });
+          rows.populations.push({
+            subjectNodeId: character.id,
+            pageId: page.pageId,
+            region: node.config.region as string,
+            module: node.config.module as string,
+            crowd: crowdFields(character.config),
+          });
         }
       }
       if (node.nodeType === "dialogue") {
         const conversation = node.config.conversation as ConversationDefinition;
-        rows.dialogues.push({ key: `conversation:${conversation.id}`, label: node.config.label as string, body: { conversation } });
+        rows.dialogues.push({
+          key: `conversation:${conversation.id}`,
+          label: node.config.label as string,
+          body: { conversation },
+        });
       }
     }
   }
   if (issues.length) return { ok: false, issues };
-  const duplicates = [rows.definitions, rows.placements, rows.dialogues, rows.populations.map((row) => ({ key: populationKey(row) }))].flatMap(duplicateKeys);
+  const duplicates = [
+    rows.definitions,
+    rows.placements,
+    rows.dialogues,
+    rows.populations.map((row) => ({ key: populationKey(row) })),
+  ].flatMap(duplicateKeys);
   if (duplicates.length)
-    return { ok: false, issues: duplicates.map((key) => ({ code: "npc-page.key-duplicate", path: "pages", message: `The key ${key} appears on two NPC pages.` })) };
+    return {
+      ok: false,
+      issues: duplicates.map((key) => ({
+        code: "npc-page.key-duplicate",
+        path: "pages",
+        message: `The key ${key} appears on two NPC pages.`,
+      })),
+    };
   return { ok: true, rows };
 }
 
@@ -357,29 +513,59 @@ export interface NpcPageSummary {
   /** Its character: an NPC by its key, or a population's crowd, which has none (Sprint 154e-3). */
   character: { key: string | null; label: string };
   /** Each placement by its node, its runtime identity and its world position. */
-  placements: Array<{ nodeId: string; key: string; world: string; position: { x: number; y?: number | null; z: number } }>;
+  placements: Array<{
+    nodeId: string;
+    key: string;
+    world: string;
+    position: { x: number; y?: number | null; z: number };
+  }>;
   /** The Region module a crowd lives in; `null` for an NPC, or a crowd not bound yet. */
   population: { region: string; module: string } | null;
 }
 
 /** A stored NPC page passed `validateNpcPage`: one character, and entity configs in their families' shapes. */
-export function summarizeNpcPage(page: NpcPageBody, label: string, lockVersion: number, subjectNodeId?: string): NpcPageSummary {
+export function summarizeNpcPage(
+  page: NpcPageBody,
+  label: string,
+  lockVersion: number,
+  subjectNodeId?: string,
+): NpcPageSummary {
   const characters = page.nodes.filter((node) => node.nodeType === "npc" || node.nodeType === "crowd");
-  const character = subjectNodeId ? characters.find((node) => node.id === subjectNodeId) : characters.length === 1 ? characters[0] : undefined;
+  const character = subjectNodeId
+    ? characters.find((node) => node.id === subjectNodeId)
+    : characters.length === 1
+      ? characters[0]
+      : undefined;
   if (!character) throw new Error("The summary needs an explicit subject.");
-  const bound = new Set(page.edges.filter((edge) => edge.source === character.id && edge.sourcePort === "npc" && edge.targetPort === "subject").map((edge) => edge.target));
+  const bound = new Set(
+    page.edges
+      .filter((edge) => edge.source === character.id && edge.sourcePort === "npc" && edge.targetPort === "subject")
+      .map((edge) => edge.target),
+  );
   const population = page.nodes.find((node) => node.nodeType === "population" && bound.has(node.id));
   return {
     pageId: page.pageId,
     subjectNodeId: character.id,
     label,
     lockVersion,
-    character: { key: character.nodeType === "npc" ? String(character.config.key) : null, label: String(character.config.label) },
-    placements: page.nodes.filter((node) => node.nodeType === "placement" && bound.has(node.id)).map((node) => {
-      const { key, resourceKey, world, position } = node.config as { key?: unknown; resourceKey?: unknown; world: string; position: { x: number; y?: number | null; z: number } };
-      return { nodeId: node.id, key: npcPlacementIdentity(String(resourceKey ?? key), key), world, position };
-    }),
-    population: population ? { region: String(population.config.region), module: String(population.config.module) } : null,
+    character: {
+      key: character.nodeType === "npc" ? String(character.config.key) : null,
+      label: String(character.config.label),
+    },
+    placements: page.nodes
+      .filter((node) => node.nodeType === "placement" && bound.has(node.id))
+      .map((node) => {
+        const { key, resourceKey, world, position } = node.config as {
+          key?: unknown;
+          resourceKey?: unknown;
+          world: string;
+          position: { x: number; y?: number | null; z: number };
+        };
+        return { nodeId: node.id, key: npcPlacementIdentity(String(resourceKey ?? key), key), world, position };
+      }),
+    population: population
+      ? { region: String(population.config.region), module: String(population.config.module) }
+      : null,
   };
 }
 
@@ -390,13 +576,21 @@ export function npcPlacementIdentity(rowKey: string, key: unknown): string {
 
 /** The keys an entity node claims among capture's rows: a placement's row key and identity, a dialogue's id. */
 function claimedKeys(node: FlowPageNode): Array<{ token: string; key: string }> {
-  const { key, resourceKey, conversation } = node.config as { key?: unknown; resourceKey?: unknown; conversation?: { id?: unknown } };
+  const { key, resourceKey, conversation } = node.config as {
+    key?: unknown;
+    resourceKey?: unknown;
+    conversation?: { id?: unknown };
+  };
   const rowKey = resourceKey ?? key;
   if (node.nodeType === "placement" && typeof rowKey === "string") {
     const identity = npcPlacementIdentity(rowKey, key);
-    return [{ token: `placement ${rowKey}`, key: rowKey }, { token: `npc ${identity}`, key: identity }];
+    return [
+      { token: `placement ${rowKey}`, key: rowKey },
+      { token: `npc ${identity}`, key: identity },
+    ];
   }
-  if (node.nodeType === "dialogue" && typeof conversation?.id === "string") return [{ token: `dialogue ${conversation.id}`, key: conversation.id }];
+  if (node.nodeType === "dialogue" && typeof conversation?.id === "string")
+    return [{ token: `dialogue ${conversation.id}`, key: conversation.id }];
   return [];
 }
 
@@ -406,18 +600,34 @@ function claimedKeys(node: FlowPageNode): Array<{ token: string; key: string }> 
  * sheet saves a population inhabitant with it.
  */
 /** Resolve a crowd by its explicit population module binding. */
-export function populationSubject(page: NpcPageBody, binding: { region: string; module: string }): FlowPageNode | undefined {
-  const populations = page.nodes.filter((node) => node.nodeType === "population" && node.config.region === binding.region && node.config.module === binding.module);
+export function populationSubject(
+  page: NpcPageBody,
+  binding: { region: string; module: string },
+): FlowPageNode | undefined {
+  const populations = page.nodes.filter(
+    (node) =>
+      node.nodeType === "population" && node.config.region === binding.region && node.config.module === binding.module,
+  );
   if (populations.length !== 1) return undefined;
-  const edges = page.edges.filter((edge) => edge.target === populations[0]!.id && edge.targetPort === "subject" && edge.sourcePort === "npc");
+  const edges = page.edges.filter(
+    (edge) => edge.target === populations[0]!.id && edge.targetPort === "subject" && edge.sourcePort === "npc",
+  );
   if (edges.length !== 1) return undefined;
   return page.nodes.find((node) => node.id === edges[0]!.source && node.nodeType === "crowd");
 }
 
-export function withCrowdInhabitant(page: NpcPageBody, index: number, profile: Record<string, unknown> | null, subjectNodeId?: string): NpcPageBody {
-  const crowds = page.nodes.filter((node) => node.nodeType === "crowd" && (!subjectNodeId || node.id === subjectNodeId));
+export function withCrowdInhabitant(
+  page: NpcPageBody,
+  index: number,
+  profile: Record<string, unknown> | null,
+  subjectNodeId?: string,
+): NpcPageBody {
+  const crowds = page.nodes.filter(
+    (node) => node.nodeType === "crowd" && (!subjectNodeId || node.id === subjectNodeId),
+  );
   if (crowds.length !== 1) throw new Error("Select exactly one crowd node before editing an inhabitant.");
-  if (!Number.isInteger(index) || index < 0) throw new RangeError(`Inhabitant index ${index} is not a population index.`);
+  if (!Number.isInteger(index) || index < 0)
+    throw new RangeError(`Inhabitant index ${index} is not a population index.`);
   const indexOf = (entry: unknown) => Number((entry as { index?: unknown } | null)?.index);
   return {
     ...page,
@@ -425,7 +635,9 @@ export function withCrowdInhabitant(page: NpcPageBody, index: number, profile: R
       if (node.id !== crowds[0]!.id) return node;
       const stored = Array.isArray(node.config.inhabitants) ? node.config.inhabitants : undefined;
       const others = (stored ?? []).filter((entry) => indexOf(entry) !== index);
-      const inhabitants = (profile ? [...others, { ...profile, index }] : others).sort((a, b) => indexOf(a) - indexOf(b));
+      const inhabitants = (profile ? [...others, { ...profile, index }] : others).sort(
+        (a, b) => indexOf(a) - indexOf(b),
+      );
       return { ...node, config: { ...node.config, ...(stored || inhabitants.length ? { inhabitants } : {}) } };
     }),
   };

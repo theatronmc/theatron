@@ -3,18 +3,12 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, ChevronLeft, Pencil } from "lucide-react";
-import {
-  isFlowValueRef,
-  type StoryScalar,
-} from "@apeyron-engineering/shared-types";
+import { isFlowValueRef, type StoryScalar } from "@apeyron-engineering/shared-types";
 import { Button } from "@/components/ui/button";
 import { StoryNumberInput } from "./story-number-input";
 
 import { ConditionResourcePicker } from "./story-condition-builder";
-import {
-  FlowValueField,
-  type FlowEventValue,
-} from "@/features/studio-flow/components/flow/flow-value-field";
+import { FlowValueField, type FlowEventValue } from "@/features/studio-flow/components/flow/flow-value-field";
 import {
   initialStoryValue,
   type StoryAuthoringResource,
@@ -36,12 +30,8 @@ export function StoryVariableMutationEditor({
 }) {
   const t = useTranslations("StoryVariableMutation");
   const [choosingResource, setChoosingResource] = useState(false);
-  const variables = resources.filter(
-    (resource) => resource.kind === "variable",
-  );
-  const selected = variables.find(
-    (resource) => resource.key === config.variableKey,
-  );
+  const variables = resources.filter((resource) => resource.kind === "variable");
+  const selected = variables.find((resource) => resource.key === config.variableKey);
 
   const chooseResource = (resource: StoryAuthoringResource) =>
     onChange({
@@ -76,17 +66,12 @@ export function StoryVariableMutationEditor({
     );
 
   const operation = config.operation === "add" ? "add" : "set";
-  const value = isFlowValueRef(config.value)
-    ? config.value
-    : mutationValue(config.value, selected);
+  const value = isFlowValueRef(config.value) ? config.value : mutationValue(config.value, selected);
   const numeric = selected.type === "integer" || selected.type === "decimal";
 
   return (
     <div className="space-y-5">
-      <SelectedStateCard
-        resource={selected}
-        onChange={() => setChoosingResource(true)}
-      />
+      <SelectedStateCard resource={selected} onChange={() => setChoosingResource(true)} />
 
       <section className="space-y-3" aria-labelledby="mutation-value-label">
         <div>
@@ -97,9 +82,7 @@ export function StoryVariableMutationEditor({
         {numeric ? (
           <div className="space-y-3">
             <fieldset className="space-y-2">
-              <legend className="text-xs font-medium text-muted-foreground">
-                {t("operation")}
-              </legend>
+              <legend className="text-xs font-medium text-muted-foreground">{t("operation")}</legend>
               <div className="bg-surface-raised grid grid-cols-2 rounded-full p-1">
                 {(["set", "add"] as const).map((next) => (
                   <button
@@ -115,9 +98,7 @@ export function StoryVariableMutationEditor({
               </div>
             </fieldset>
             <label className="block space-y-2">
-              <span className="text-xs font-medium text-muted-foreground">
-                {t("value")}
-              </span>
+              <span className="text-xs font-medium text-muted-foreground">{t("value")}</span>
               <StoryNumberInput
                 type={selected.type as "integer" | "decimal"}
                 value={value}
@@ -131,19 +112,13 @@ export function StoryVariableMutationEditor({
             value={value}
             expected={selected.type === "boolean" ? "boolean" : "string"}
             eventValues={eventValues}
-            onChange={(next) =>
-              onChange({ ...config, operation: "set", value: next })
-            }
+            onChange={(next) => onChange({ ...config, operation: "set", value: next })}
           >
             {(next, update) => (
               <ChoiceRows
                 type={selected.type as "boolean" | "enum"}
                 value={next as StoryScalar}
-                options={
-                  selected.type === "boolean"
-                    ? [false, true]
-                    : (selected.enumValues ?? [])
-                }
+                options={selected.type === "boolean" ? [false, true] : (selected.enumValues ?? [])}
                 onChange={update}
               />
             )}
@@ -154,13 +129,7 @@ export function StoryVariableMutationEditor({
   );
 }
 
-function SelectedStateCard({
-  resource,
-  onChange,
-}: {
-  resource: StoryAuthoringResource;
-  onChange: () => void;
-}) {
+function SelectedStateCard({ resource, onChange }: { resource: StoryAuthoringResource; onChange: () => void }) {
   const t = useTranslations("StoryVariableMutation");
   const conditions = useTranslations("StoryConditions");
   return (
@@ -266,26 +235,12 @@ function ResourceChoice({
           <ChevronLeft className="size-4" /> {t("backToSelected")}
         </button>
       ) : null}
-      <ConditionResourcePicker
-        compact
-        resources={resources}
-        label={label}
-        onSelect={onSelect}
-        onCreate={onCreate}
-      />
+      <ConditionResourcePicker compact resources={resources} label={label} onSelect={onSelect} onCreate={onCreate} />
     </div>
   );
 }
 
-function mutationValue(
-  value: unknown,
-  resource: StoryAuthoringResource,
-): StoryScalar {
-  if (
-    typeof value === "boolean" ||
-    typeof value === "number" ||
-    typeof value === "string"
-  )
-    return value;
+function mutationValue(value: unknown, resource: StoryAuthoringResource): StoryScalar {
+  if (typeof value === "boolean" || typeof value === "number" || typeof value === "string") return value;
   return resource.enumValues?.[0] ?? initialStoryValue(resource.type);
 }

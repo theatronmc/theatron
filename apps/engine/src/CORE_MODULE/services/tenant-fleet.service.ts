@@ -21,22 +21,25 @@ export class TenantFleetService {
     const outdated = await this.pluginReleases.outdatedServerIds(servers.map((server) => server.id));
     const serversByTenant = Map.groupBy(servers, (server) => server.tenantId);
 
-    return ids.filter((id) => existing.has(id)).map((tenantId) => {
-      const own = serversByTenant.get(tenantId) ?? [];
-      const connected = own.filter((server) => isConnectedServerState(server.state));
-      const lastSeen = own.reduce<Date | null>(
-        (latest, server) => (server.lastSeenAt && (!latest || server.lastSeenAt > latest) ? server.lastSeenAt : latest),
-        null,
-      );
-      return {
-        tenantId,
-        servers: own.map((server) => ({ id: server.id, name: server.name, state: server.state })),
-        connected: connected.length,
-        online: own.filter((server) => server.state === "online").length,
-        lastActivityAt: lastSeen?.toISOString() ?? null,
-        pluginVersion: oldestVersions.get(tenantId) ?? null,
-        pluginOutdated: own.some((server) => outdated.has(server.id)),
-      };
-    });
+    return ids
+      .filter((id) => existing.has(id))
+      .map((tenantId) => {
+        const own = serversByTenant.get(tenantId) ?? [];
+        const connected = own.filter((server) => isConnectedServerState(server.state));
+        const lastSeen = own.reduce<Date | null>(
+          (latest, server) =>
+            server.lastSeenAt && (!latest || server.lastSeenAt > latest) ? server.lastSeenAt : latest,
+          null,
+        );
+        return {
+          tenantId,
+          servers: own.map((server) => ({ id: server.id, name: server.name, state: server.state })),
+          connected: connected.length,
+          online: own.filter((server) => server.state === "online").length,
+          lastActivityAt: lastSeen?.toISOString() ?? null,
+          pluginVersion: oldestVersions.get(tenantId) ?? null,
+          pluginOutdated: own.some((server) => outdated.has(server.id)),
+        };
+      });
   }
 }

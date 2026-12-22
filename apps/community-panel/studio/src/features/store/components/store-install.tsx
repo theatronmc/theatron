@@ -13,7 +13,8 @@ import { StoreActionColumn, StoreNote } from "./store-note";
  * Why an install failed, in the words Studio has for it. A tampered or unverifiable delivery reads
  * as one sentence: nothing was installed, and trying again fetches it afresh.
  */
-type FailureCopy = "unverified" | "invalid" | "tooLarge" | "refunded" | "notFound" | "unreachable" | "edited" | "failed";
+type FailureCopy =
+  "unverified" | "invalid" | "tooLarge" | "refunded" | "notFound" | "unreachable" | "edited" | "failed";
 const FAILURE_COPY: Record<StoreInstallFailure, FailureCopy> = {
   malformed: "unverified",
   "contract-unsupported": "unverified",
@@ -33,10 +34,13 @@ const FAILURE_COPY: Record<StoreInstallFailure, FailureCopy> = {
   "install-failed": "failed",
 };
 
-export const installFailureCopy = (failure: StoreInstallFailure | undefined): FailureCopy => (failure ? FAILURE_COPY[failure] : "failed");
+export const installFailureCopy = (failure: StoreInstallFailure | undefined): FailureCopy =>
+  failure ? FAILURE_COPY[failure] : "failed";
 
 /** The engine's refusals of an install or update that Studio words itself; anything else is `requestFailed`. */
-const REQUEST_REFUSALS: Partial<Record<string, "refundedRequest" | "withdrawalPendingRequest" | "connectToUpdate" | "connectAgain">> = {
+const REQUEST_REFUSALS: Partial<
+  Record<string, "refundedRequest" | "withdrawalPendingRequest" | "connectToUpdate" | "connectAgain">
+> = {
   STORE_PRODUCT_REFUNDED: "refundedRequest",
   STORE_PRODUCT_WITHDRAWAL_PENDING: "withdrawalPendingRequest",
   STORE_NOT_LINKED: "connectToUpdate",
@@ -56,7 +60,9 @@ export function StoreInstall({ productId, storeName }: { productId: string; stor
   const library = useStoreLibrary();
   const install = useStoreInstall();
   const update = useStoreUpdate();
-  const owned: StoreOwnedProduct | undefined = library.data?.products.find((product) => product.productId === productId);
+  const owned: StoreOwnedProduct | undefined = library.data?.products.find(
+    (product) => product.productId === productId,
+  );
   if (!owned) return null;
   const link = library.data?.link ?? "linked";
   const name = { name: storeName };
@@ -85,14 +91,35 @@ export function StoreInstall({ productId, storeName }: { productId: string; stor
     // While an update runs, the last one's failure is not shown; afterwards the answer replaces it.
     const updateFailure =
       owned.updateFailure && offered
-        ? t("updateFailures", { reason: t(`failures.${installFailureCopy(owned.updateFailure)}`, name), version: owned.installedVersion ?? 1 })
+        ? t("updateFailures", {
+            reason: t(`failures.${installFailureCopy(owned.updateFailure)}`, name),
+            version: owned.installedVersion ?? 1,
+          })
         : null;
     const reason = updating ? null : (requestFailure(update.error) ?? updateFailure);
     const versions = { installed: owned.installedVersion ?? 1, latest: owned.latestVersion ?? 0, ...name };
-    const note = installedNote({ owned, linkNote, reachable: library.data?.reachable ?? false, offered, updating, reason, isWorkspaceAdmin });
+    const note = installedNote({
+      owned,
+      linkNote,
+      reachable: library.data?.reachable ?? false,
+      offered,
+      updating,
+      reason,
+      isWorkspaceAdmin,
+    });
     const noteText = note && (note === "installedWithoutLink" ? t(note, { note: linkNote! }) : t(note, versions));
     return (
-      <StoreActionColumn data-testid={owned.refunded ? "store-refunded" : pending ? "store-withdrawal-pending" : offered ? "store-update" : "store-installed"}>
+      <StoreActionColumn
+        data-testid={
+          owned.refunded
+            ? "store-refunded"
+            : pending
+              ? "store-withdrawal-pending"
+              : offered
+                ? "store-update"
+                : "store-installed"
+        }
+      >
         <div className="flex flex-wrap justify-end gap-1.5">
           <Badge tone="success">
             <CircleCheck aria-hidden />
@@ -113,7 +140,11 @@ export function StoreInstall({ productId, storeName }: { productId: string; stor
           ) : null}
         </div>
         {offered && isWorkspaceAdmin ? (
-          <Button variant={owned.updateFailure ? "secondary" : "default"} loading={updating} onClick={() => update.mutate(productId)}>
+          <Button
+            variant={owned.updateFailure ? "secondary" : "default"}
+            loading={updating}
+            onClick={() => update.mutate(productId)}
+          >
             {owned.updateFailure ? <RotateCcw aria-hidden /> : <CircleArrowUp aria-hidden />}
             {t(owned.updateFailure ? "tryAgain" : "update", { version: owned.latestVersion ?? 0 })}
           </Button>
@@ -134,7 +165,8 @@ export function StoreInstall({ productId, storeName }: { productId: string; stor
   }
 
   const failed = owned.state === "failed";
-  const reason = requestFailure(install.error) ?? (failed ? t(`failures.${installFailureCopy(owned.failure)}`, name) : null);
+  const reason =
+    requestFailure(install.error) ?? (failed ? t(`failures.${installFailureCopy(owned.failure)}`, name) : null);
   const failedBadge = failed ? (
     <Badge tone="danger">
       <CircleAlert aria-hidden />
@@ -170,10 +202,26 @@ export function StoreInstall({ productId, storeName }: { productId: string; stor
   );
 }
 
-type InstalledNote = "refundedNote" | "withdrawalPendingInstalledNote" | "installedWithoutLink" | "installedUnreachable" | "installedNote" | "updating" | "updateNote" | "adminsUpdate";
+type InstalledNote =
+  | "refundedNote"
+  | "withdrawalPendingInstalledNote"
+  | "installedWithoutLink"
+  | "installedUnreachable"
+  | "installedNote"
+  | "updating"
+  | "updateNote"
+  | "adminsUpdate";
 
 /** The sentence under an installed product, the first that applies; null when its failure already says it. */
-function installedNote({ owned, linkNote, reachable, offered, updating, reason, isWorkspaceAdmin }: {
+function installedNote({
+  owned,
+  linkNote,
+  reachable,
+  offered,
+  updating,
+  reason,
+  isWorkspaceAdmin,
+}: {
   owned: StoreOwnedProduct;
   linkNote: string | null;
   reachable: boolean;
@@ -194,7 +242,10 @@ function installedNote({ owned, linkNote, reachable, offered, updating, reason, 
 }
 
 /** Why nothing installs or updates without a working link, or null when linked. */
-function linkNoteKey(link: StoreLibraryLink, installed: boolean): "connectAgain" | "connectToUpdate" | "connectToInstall" | null {
+function linkNoteKey(
+  link: StoreLibraryLink,
+  installed: boolean,
+): "connectAgain" | "connectToUpdate" | "connectToInstall" | null {
   if (link === "linked") return null;
   if (link === "refused") return "connectAgain";
   return installed ? "connectToUpdate" : "connectToInstall";

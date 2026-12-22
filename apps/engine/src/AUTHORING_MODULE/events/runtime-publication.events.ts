@@ -1,6 +1,5 @@
 export const RUNTIME_DEPLOYMENT_ACQUIRED = "deployment.acquired";
-export const RUNTIME_DEPLOYMENT_DELIVERY_REQUESTED =
-  "deployment.delivery_requested";
+export const RUNTIME_DEPLOYMENT_DELIVERY_REQUESTED = "deployment.delivery_requested";
 export const RESOURCE_PACK_BUILD_REQUESTED = "resource-pack.build.requested";
 export const RESOURCE_PACK_BUILD_RESOLVED = "resource-pack.build.resolved";
 

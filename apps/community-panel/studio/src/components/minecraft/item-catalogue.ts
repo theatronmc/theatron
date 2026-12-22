@@ -15,9 +15,7 @@ export interface Pickable {
   custom: boolean;
 }
 
-export function buildItemCatalogue(
-  refs: CompositionItemRefSummary[] | undefined,
-): Pickable[] {
+export function buildItemCatalogue(refs: CompositionItemRefSummary[] | undefined): Pickable[] {
   const byKey = new Map<string, Pickable>();
   for (const key of MINECRAFT_ITEM_KEYS) {
     byKey.set(`minecraft:${key}`, {
@@ -41,8 +39,6 @@ export function buildItemCatalogue(
   // Pickers cap or virtualize the 1,500+ vanilla registry. Custom rows must lead the catalogue,
   // otherwise they sit beyond the initial window and look absent until an exact search is typed.
   return [...byKey.values()].sort(
-    (left, right) =>
-      Number(right.custom) - Number(left.custom) ||
-      left.label.localeCompare(right.label, "en"),
+    (left, right) => Number(right.custom) - Number(left.custom) || left.label.localeCompare(right.label, "en"),
   );
 }

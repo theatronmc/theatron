@@ -2,7 +2,13 @@ import { Injectable } from "@nestjs/common";
 import { EntityManager } from "typeorm";
 import type { FleetAttention } from "@apeyron-engineering/shared-types";
 import type { GrowthBucket, ReportingWindow, SharedOverview } from "../../platform-overview/platform-overview.types.ts";
-import { ATTENTION_LIMIT, attentionList, comparison, count, type AggregateRow } from "../../platform-overview/aggregates.ts";
+import {
+  ATTENTION_LIMIT,
+  attentionList,
+  comparison,
+  count,
+  type AggregateRow,
+} from "../../platform-overview/aggregates.ts";
 import { FIRST_SERVER_LINK, SERVER_FLEET_STATES } from "./server-fleet-state.sql.ts";
 
 const NEVER_CONNECTED_AFTER_HOURS = 48;
@@ -14,7 +20,8 @@ export class PlatformOverviewRepository {
   async shared(window: ReportingWindow): Promise<SharedOverview> {
     const parameters = [window.start, window.endExclusive, window.previousStart];
     const [totalsRows, growthRows, adoptionRows, fleetRows, seriesRows, activationRows] = await Promise.all([
-      this.manager.query<AggregateRow[]>(`
+      this.manager.query<AggregateRow[]>(
+        `
         SELECT
           COUNT(*) FILTER (WHERE tenant.active)::int AS "activeTenants",
           COUNT(*) FILTER (WHERE NOT tenant.active)::int AS "suspendedTenants",
@@ -27,8 +34,11 @@ export class PlatformOverviewRepository {
           (SELECT COUNT(*)::int FROM servers WHERE deleted_at IS NULL AND created_at >= $1 AND created_at < $2) AS "newServers",
           (SELECT COUNT(*)::int FROM servers WHERE deleted_at IS NULL AND created_at >= $3 AND created_at < $1) AS "previousServers"
         FROM tenants tenant
-      `, parameters),
-      this.manager.query<AggregateRow[]>(`
+      `,
+        parameters,
+      ),
+      this.manager.query<AggregateRow[]>(
+        `
         WITH buckets AS (
           SELECT generate_series(
             date_trunc($3, $1::timestamptz AT TIME ZONE 'Europe/Rome'),
@@ -51,8 +61,11 @@ export class PlatformOverviewRepository {
         LEFT JOIN tenant_counts USING (bucket)
         LEFT JOIN server_counts USING (bucket)
         ORDER BY buckets.bucket
-      `, [window.start, window.endExclusive, window.granularity]),
-      this.manager.query<AggregateRow[]>(`
+      `,
+        [window.start, window.endExclusive, window.granularity],
+      ),
+      this.manager.query<AggregateRow[]>(
+        `
         WITH cohort AS (
           SELECT tenant.id,
                  EXISTS (SELECT 1 FROM servers server WHERE server.tenant_id = tenant.id AND server.deleted_at IS NULL) AS has_server,
@@ -64,8 +77,11 @@ export class PlatformOverviewRepository {
           (SELECT COUNT(*)::int FROM cohort) AS "cohortTenants",
           (SELECT COUNT(*)::int FROM cohort WHERE has_server) AS "cohortWithServer",
           (SELECT COUNT(*)::int FROM cohort WHERE linked) AS "cohortLinked"
-      `, parameters.slice(0, 2)),
-      this.manager.query<AggregateRow[]>(`
+      `,
+        parameters.slice(0, 2),
+      ),
+      this.manager.query<AggregateRow[]>(
+        `
         WITH fleet AS (${SERVER_FLEET_STATES}), first_link AS (${FIRST_SERVER_LINK})
         SELECT
           COUNT(*)::int AS created,
@@ -75,7 +91,9 @@ export class PlatformOverviewRepository {
           COUNT(*) FILTER (WHERE state = 'never')::int AS never,
           (SELECT COUNT(*)::int FROM first_link WHERE first_at >= $1 AND first_at < $2) AS "newConnected"
         FROM fleet
-      `, parameters.slice(0, 2)),
+      `,
+        parameters.slice(0, 2),
+      ),
       this.manager.query<AggregateRow[]>(`
         WITH first_link AS (${FIRST_SERVER_LINK}), days AS (
           SELECT (now() AT TIME ZONE 'Europe/Rome')::date - (29 - step) AS day
@@ -190,7 +208,10 @@ export class PlatformOverviewRepository {
       `),
     ]);
     return {
-      neverConnected: attentionList(neverConnectedRows, (row) => ({ tenantId: String(row.tenantId), tenantName: String(row.tenantName) })),
+      neverConnected: attentionList(neverConnectedRows, (row) => ({
+        tenantId: String(row.tenantId),
+        tenantName: String(row.tenantName),
+      })),
       silentServers: attentionList(silentRows, (row) => ({
         serverId: String(row.serverId),
         serverName: String(row.serverName),

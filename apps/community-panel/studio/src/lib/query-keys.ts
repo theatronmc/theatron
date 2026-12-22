@@ -75,45 +75,21 @@ export const queryKeys = {
   // Live viewport requests are connection-bound and must not invalidate the server list.
   map: {
     all: ["server-map"] as const,
-    viewport: (
-      serverId: string,
-      worldKey: string,
-      liveConnectionToken: string,
-      requestId: string,
-    ) =>
-      [
-        "server-map",
-        "viewport",
-        serverId,
-        worldKey,
-        liveConnectionToken,
-        requestId,
-      ] as const,
+    viewport: (serverId: string, worldKey: string, liveConnectionToken: string, requestId: string) =>
+      ["server-map", "viewport", serverId, worldKey, liveConnectionToken, requestId] as const,
   },
   worldCatalog: aggregateKeys("server-world-catalog"),
   placeholderSuggestions: {
-    page: (
-      serverId: string,
-      liveConnectionToken: string,
-      requestId: string,
-      search: string,
-    ) => [
-      "placeholder-suggestions",
-      serverId,
-      liveConnectionToken,
-      requestId,
-      search,
-    ] as const,
+    page: (serverId: string, liveConnectionToken: string, requestId: string, search: string) =>
+      ["placeholder-suggestions", serverId, liveConnectionToken, requestId, search] as const,
   },
   // Avatar heads stay stable for a server session.
   heads: {
-    detail: (serverId: string, key: string) =>
-      ["player-head", serverId, key] as const,
+    detail: (serverId: string, key: string) => ["player-head", serverId, key] as const,
   },
   // Inventory queries are independent of server-list invalidation.
   inventory: {
-    detail: (serverId: string, uuid: string) =>
-      ["player-inventory", serverId, uuid] as const,
+    detail: (serverId: string, uuid: string) => ["player-inventory", serverId, uuid] as const,
   },
   gestureClips: {
     all: ["gesture-clips"] as const,
@@ -136,13 +112,8 @@ export const queryKeys = {
     components: (compositionId: string) => ["composition-components", compositionId] as const,
     placements: compositionPlacements,
     // Cursor-paginated placement pickers, under the composition's placements.
-    placementPage: (
-      compositionId: string,
-      kind: string,
-      selectedKey: string,
-      search: string,
-      limit: number,
-    ) => [...compositionPlacements(compositionId), "page", kind, selectedKey, search, limit] as const,
+    placementPage: (compositionId: string, kind: string, selectedKey: string, search: string, limit: number) =>
+      [...compositionPlacements(compositionId), "page", kind, selectedKey, search, limit] as const,
     // Every composition's aggregate snapshot, and one composition's.
     snapshots: () => ["composition-authoring-snapshot"] as const,
     snapshot: (compositionId: string) => ["composition-authoring-snapshot", compositionId] as const,
@@ -180,7 +151,10 @@ export const queryKeys = {
   // resource lookups of a graph node sit beside them under their own `extension-resources` prefix.
   extensions: {
     flowPageCatalog: (
-      tenantId: string | null, serverId: string | undefined, desiredDigest: string | null | undefined, reportedAt: string | null | undefined,
+      tenantId: string | null,
+      serverId: string | undefined,
+      desiredDigest: string | null | undefined,
+      reportedAt: string | null | undefined,
     ) => ["flow-page-extension-catalog", tenantId, serverId, desiredDigest, reportedAt] as const,
     server: extensionsOf,
     installation: (tenantId: string | null, serverId: string) =>
@@ -188,19 +162,10 @@ export const queryKeys = {
     catalog: (tenantId: string | null, serverId: string) => [...extensionsOf(tenantId, serverId), "catalog"] as const,
     savedPreview: (tenantId: string | null, serverId: string, generation: number) =>
       [...extensionsOf(tenantId, serverId), "saved-preview", generation] as const,
-    resourceNames: (
-      tenantId: string | null,
-      serverId: string,
-      kind: string,
-      keys: readonly string[],
-    ) => ["extension-resources", tenantId, serverId, "names", kind, keys] as const,
-    resourceCatalog: (
-      tenantId: string | null,
-      serverId: string,
-      kind: string,
-      term: string,
-      cursor: string | null,
-    ) => ["extension-resources", tenantId, serverId, "catalog", kind, term, cursor] as const,
+    resourceNames: (tenantId: string | null, serverId: string, kind: string, keys: readonly string[]) =>
+      ["extension-resources", tenantId, serverId, "names", kind, keys] as const,
+    resourceCatalog: (tenantId: string | null, serverId: string, kind: string, term: string, cursor: string | null) =>
+      ["extension-resources", tenantId, serverId, "catalog", kind, term, cursor] as const,
   },
   // The extension graph editor of one server: its composition, flow-graph pages, installation, node
   // catalogue (per lock digest) and the entries opened from it.
@@ -227,14 +192,7 @@ export const queryKeys = {
       [...permissions.all, serverId, "player", uuid ?? ""] as const,
     presets: (serverId: string) => [...permissions.all, serverId, "presets"] as const,
     catalog: (serverId: string, revision: string | null, mode: "browse" | "search", search = "") =>
-      [
-        ...permissions.all,
-        serverId,
-        "catalog",
-        revision,
-        mode,
-        ...(mode === "search" ? [search.trim()] : []),
-      ] as const,
+      [...permissions.all, serverId, "catalog", revision, mode, ...(mode === "search" ? [search.trim()] : [])] as const,
   },
   resourcePackBuilds: aggregateKeys("resource-pack-builds"),
   coins: aggregateKeys("coins"),

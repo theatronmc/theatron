@@ -50,7 +50,9 @@ export function NpcDetailsSheet({
   return (
     <EntitySheet
       open
-      onOpenChange={(open) => { if (!open) onClose(); }}
+      onOpenChange={(open) => {
+        if (!open) onClose();
+      }}
       size="md"
       modal={modal}
       data-testid="npc-details-sheet"
@@ -80,11 +82,7 @@ export function NpcDetailsSheet({
       }
     >
       <EntitySheetSection title={t("characterStatus")}>
-        {npc ? (
-          <NpcFacts npc={npc} />
-        ) : (
-          <p className="text-muted-foreground text-sm">{t("gone")}</p>
-        )}
+        {npc ? <NpcFacts npc={npc} /> : <p className="text-muted-foreground text-sm">{t("gone")}</p>}
       </EntitySheetSection>
     </EntitySheet>
   );

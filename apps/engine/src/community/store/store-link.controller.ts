@@ -20,7 +20,10 @@ function noInput(body: unknown) {
 function completionOf(body: unknown): StoreLinkCompletion {
   const parsed = storeLinkCompletionSchema.safeParse(body);
   if (!parsed.success) {
-    throw new BadRequestException({ code: "STORE_LINK_COMPLETION_INVALID", message: "Expected the link's id and code only." });
+    throw new BadRequestException({
+      code: "STORE_LINK_COMPLETION_INVALID",
+      message: "Expected the link's id and code only.",
+    });
   }
   return parsed.data;
 }

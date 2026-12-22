@@ -1,10 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { createHash, createPublicKey, timingSafeEqual, verify } from "node:crypto";
 import type { IncomingHttpHeaders } from "node:http";
-import {
-  ServerTokenService,
-  type ServerJwtPayload,
-} from "./server-token.service.ts";
+import { ServerTokenService, type ServerJwtPayload } from "./server-token.service.ts";
 import { ServerInstallationRepository } from "../database/repositories/server-installation.repository.ts";
 import type { ServerInstallation } from "../database/entities/server-installation.entity.ts";
 
@@ -136,30 +133,19 @@ export class InstallationProofService {
   }
 
   private verifyBodyHash(rawBody: Buffer | undefined, bodyHash: string): void {
-    const actual = createHash("sha256").update(rawBody ?? Buffer.alloc(0)).digest("hex");
+    const actual = createHash("sha256")
+      .update(rawBody ?? Buffer.alloc(0))
+      .digest("hex");
     if (!safeEqualHex(actual, bodyHash)) {
       throw new InstallationProofError("Invalid installation proof.");
     }
   }
 
-  private proofPayload(
-    method: string,
-    path: string,
-    proof: InstallationProofHeaders,
-  ): string {
-    return [
-      method.toUpperCase(),
-      path,
-      proof.timestamp,
-      proof.nonce,
-      proof.bodyHash,
-    ].join("\n");
+  private proofPayload(method: string, path: string, proof: InstallationProofHeaders): string {
+    return [method.toUpperCase(), path, proof.timestamp, proof.nonce, proof.bodyHash].join("\n");
   }
 
-  private async consumeNonce(
-    installation: ServerInstallation,
-    nonce: string,
-  ): Promise<void> {
+  private async consumeNonce(installation: ServerInstallation, nonce: string): Promise<void> {
     try {
       await this.installations.recordProofNonceAcrossTenants({
         tenantId: installation.tenantId,

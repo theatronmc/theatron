@@ -1,8 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import {
-  GATEWAY_PROTOCOL_VERSION,
-  type DeploymentAvailableNotice,
-} from "@apeyron-engineering/shared-types";
+import { GATEWAY_PROTOCOL_VERSION, type DeploymentAvailableNotice } from "@apeyron-engineering/shared-types";
 import type { ServerInstallation } from "../database/entities/server-installation.entity.ts";
 import type { SealedDeploymentDelivery } from "../database/entities/sealed-deployment-delivery.entity.ts";
 import { SealedDeploymentDeliveryRepository } from "../database/repositories/sealed-deployment-delivery.repository.ts";
@@ -15,9 +12,7 @@ export class DeploymentAvailableNoticeService {
     private readonly sealedDeliveries: SealedDeploymentDeliveryRepository,
   ) {}
 
-  latestForInstallation(
-    installation: ServerInstallation,
-  ): Promise<DeploymentAvailableNotice | undefined> {
+  latestForInstallation(installation: ServerInstallation): Promise<DeploymentAvailableNotice | undefined> {
     return this.latestForInstallationIdentity({
       tenantId: installation.tenantId,
       serverId: installation.serverId,

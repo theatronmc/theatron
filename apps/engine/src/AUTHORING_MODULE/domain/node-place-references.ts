@@ -22,11 +22,20 @@ export function nodePlaceReferences(node: Pick<FlowPageNode, "nodeType" | "confi
   const field = target.kind === "world-point" ? "pointKey" : "spawnKey";
   const key = target[field];
   return typeof key === "string"
-    ? [{ path: `destination.${field}`, key, markerKind: target.kind === "spawn" ? "spawn" : "poi", destinationKind: target.kind }]
+    ? [
+        {
+          path: `destination.${field}`,
+          key,
+          markerKind: target.kind === "spawn" ? "spawn" : "poi",
+          destinationKind: target.kind,
+        },
+      ]
     : [];
 }
 
-export function placeReferenceIndex(rows: readonly { kind: string; key: string; body: Record<string, unknown> }[]): ReadonlySet<string> {
+export function placeReferenceIndex(
+  rows: readonly { kind: string; key: string; body: Record<string, unknown> }[],
+): ReadonlySet<string> {
   return new Set(rows.filter((row) => row.kind === "world-point").map((row) => `${row.body.kind}\u0000${row.key}`));
 }
 

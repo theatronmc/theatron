@@ -18,7 +18,7 @@ export function isManifestPath(path: unknown): path is string {
     path.length <= MANIFEST_PATH_MAX &&
     !FORBIDDEN_CHARACTERS.test(path) &&
     !path.startsWith("/") &&
-    path.split("/").every(part => part !== "" && part !== "." && part !== ".." && !WINDOWS_RESERVED.test(part))
+    path.split("/").every((part) => part !== "" && part !== "." && part !== ".." && !WINDOWS_RESERVED.test(part))
   );
 }
 
@@ -32,5 +32,5 @@ export function isStoreUrlPath(url: unknown): url is string {
 
 /** No two paths may differ only by case, so a manifest installs the same on every filesystem. */
 export function hasUniquePaths(files: readonly { path: string }[]): boolean {
-  return new Set(files.map(file => file.path.toLowerCase())).size === files.length;
+  return new Set(files.map((file) => file.path.toLowerCase())).size === files.length;
 }

@@ -4,8 +4,7 @@ import { runBaseline } from "./baseline/run.ts";
 import { renderReport } from "./baseline/table.ts";
 
 const REPOSITORY_ROOT = resolve(import.meta.dirname, "..");
-const USAGE =
-  "Usage: bun scripts/baseline.ts [--root <dir>] [--out <file>] [--skip-tsc]";
+const USAGE = "Usage: bun scripts/baseline.ts [--root <dir>] [--out <file>] [--skip-tsc]";
 
 interface CliOptions {
   root: string;
@@ -22,8 +21,7 @@ function parseArgs(args: string[]): CliOptions {
     if (arg === "--skip-tsc") skipTypecheck = true;
     else if (arg === "--root" || arg === "--out") {
       const value = args[(index += 1)];
-      if (value === undefined)
-        throw new Error(`${arg} needs a value. ${USAGE}`);
+      if (value === undefined) throw new Error(`${arg} needs a value. ${USAGE}`);
       if (arg === "--root") root = resolve(value);
       else out = resolve(value);
     } else throw new Error(`Unknown argument ${String(arg)}. ${USAGE}`);

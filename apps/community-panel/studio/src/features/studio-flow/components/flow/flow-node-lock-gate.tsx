@@ -9,9 +9,14 @@ export function FlowNodeLockGate({ nodeType, children }: { nodeType: string; chi
   const NodeLimit = useWorkspaceLimits()?.NodeLimit;
   return (
     <>
-      {lock && (NodeLimit && lock.presentable
-        ? <NodeLimit {...lock} />
-        : <p role="status" className="mb-4">{lock.reason}</p>)}
+      {lock &&
+        (NodeLimit && lock.presentable ? (
+          <NodeLimit {...lock} />
+        ) : (
+          <p role="status" className="mb-4">
+            {lock.reason}
+          </p>
+        ))}
       {children}
     </>
   );

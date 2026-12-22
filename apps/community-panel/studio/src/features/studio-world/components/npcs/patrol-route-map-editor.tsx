@@ -23,10 +23,7 @@ import {
   type MapMarker,
   type WorldMap,
 } from "@/features/authoring-kernel/public";
-import {
-  acceptsPatrolPoint,
-  visiblePatrolTiles,
-} from "./patrol-route-terrain";
+import { acceptsPatrolPoint, visiblePatrolTiles } from "./patrol-route-terrain";
 
 const EMPTY_TILES: MapTile[] = [];
 
@@ -34,47 +31,25 @@ function patrolRouteWithDefaults(route: PatrolRoute | null): PatrolRoute {
   return route ?? DEFAULT_PATROL_ROUTE;
 }
 
-function withPatrolPoint(
-  route: PatrolRoute | null,
-  point: PatrolPoint,
-): PatrolRoute {
+function withPatrolPoint(route: PatrolRoute | null, point: PatrolPoint): PatrolRoute {
   const current = patrolRouteWithDefaults(route);
   return { ...current, enabled: true, points: [...current.points, point] };
 }
 
-function movePatrolPoint(
-  route: PatrolRoute,
-  index: number,
-  point: PatrolPoint,
-): PatrolRoute {
+function movePatrolPoint(route: PatrolRoute, index: number, point: PatrolPoint): PatrolRoute {
   return {
     ...route,
-    points: route.points.map((candidate, candidateIndex) =>
-      candidateIndex === index ? point : candidate,
-    ),
+    points: route.points.map((candidate, candidateIndex) => (candidateIndex === index ? point : candidate)),
   };
 }
 
 function removePatrolPoint(route: PatrolRoute, index: number): PatrolRoute {
-  const points = route.points.filter(
-    (_, candidateIndex) => candidateIndex !== index,
-  );
+  const points = route.points.filter((_, candidateIndex) => candidateIndex !== index);
   return { ...route, points, enabled: route.enabled && points.length >= 2 };
 }
 
-function reorderPatrolPoint(
-  route: PatrolRoute,
-  from: number,
-  to: number,
-): PatrolRoute {
-  if (
-    from === to ||
-    from < 0 ||
-    to < 0 ||
-    from >= route.points.length ||
-    to >= route.points.length
-  )
-    return route;
+function reorderPatrolPoint(route: PatrolRoute, from: number, to: number): PatrolRoute {
+  if (from === to || from < 0 || to < 0 || from >= route.points.length || to >= route.points.length) return route;
   const points = [...route.points];
   const [item] = points.splice(from, 1);
   if (!item) return route;
@@ -82,10 +57,7 @@ function reorderPatrolPoint(
   return { ...route, points };
 }
 
-function isAnchorMarker(
-  marker: MapMarker,
-  anchor: { x: number; z: number; label: string },
-) {
+function isAnchorMarker(marker: MapMarker, anchor: { x: number; z: number; label: string }) {
   return (
     marker.kind === "npc" &&
     Math.round(marker.x) === Math.round(anchor.x) &&
@@ -128,12 +100,8 @@ export function PatrolRouteMapEditor({
   >(null);
   const [size, setSize] = useState({ w: 800, h: 600 });
   const [view, setView] = useState({ cx: anchor.x, cz: anchor.z, span: 180 });
-  const [selectedIndex, setSelectedIndex] = useState<number | null>(
-    (patrol?.points.length ?? 0) > 0 ? 0 : null,
-  );
-  const [draggingListPoint, setDraggingListPoint] = useState<number | null>(
-    null,
-  );
+  const [selectedIndex, setSelectedIndex] = useState<number | null>((patrol?.points.length ?? 0) > 0 ? 0 : null);
+  const [draggingListPoint, setDraggingListPoint] = useState<number | null>(null);
   const [mapViewportClientId] = useState(() => crypto.randomUUID());
   const route = patrolRouteWithDefaults(patrol);
   const t = useTranslations("NpcPatrolEditor");
@@ -153,11 +121,7 @@ export function PatrolRouteMapEditor({
   const viewportGenerationRef = useRef(0);
   const [viewportRequest, setViewportRequest] = useState<MapViewportParams | null>(null);
   useEffect(() => {
-    if (
-      link.data?.status !== "online" ||
-      link.data.supportsMapViewport !== true ||
-      !link.data.liveConnectionToken
-    ) {
+    if (link.data?.status !== "online" || link.data.supportsMapViewport !== true || !link.data.liveConnectionToken) {
       setViewportRequest(null);
       return;
     }
@@ -176,19 +140,22 @@ export function PatrolRouteMapEditor({
       });
     }, 180);
     return () => window.clearTimeout(timer);
-  }, [link.data?.liveConnectionToken, link.data?.status, link.data?.supportsMapViewport, mapViewportClientId, size.h, size.w, vb]);
+  }, [
+    link.data?.liveConnectionToken,
+    link.data?.status,
+    link.data?.supportsMapViewport,
+    mapViewportClientId,
+    size.h,
+    size.w,
+    vb,
+  ]);
 
-  const mapQuery = useServerMapViewport(
-    serverId,
-    worldKey,
-    link.data?.liveConnectionToken ?? null,
-    viewportRequest,
-  );
+  const mapQuery = useServerMapViewport(serverId, worldKey, link.data?.liveConnectionToken ?? null, viewportRequest);
   const readyViewport = useReadyMapViewport(
     serverId,
     worldKey,
     link.data?.status === "online" && link.data.supportsMapViewport === true
-      ? link.data.liveConnectionToken ?? null
+      ? (link.data.liveConnectionToken ?? null)
       : null,
     mapQuery.data,
   );
@@ -196,13 +163,10 @@ export function PatrolRouteMapEditor({
   const manifest = readyViewport?.manifest ?? null;
   const mapTiles = readyViewport?.tiles ?? EMPTY_TILES;
 
-  const visibleTiles = useMemo(
-    () => visiblePatrolTiles(mapTiles, vb),
-    [mapTiles, vb],
-  );
+  const visibleTiles = useMemo(() => visiblePatrolTiles(mapTiles, vb), [mapTiles, vb]);
   const acceptsPoint = useCallback(
-    (point: PatrolPoint) => acceptsPatrolPoint(mapTiles, point)
-      && (!allowedPolygon || isPointInRegionPolygon(point, allowedPolygon)),
+    (point: PatrolPoint) =>
+      acceptsPatrolPoint(mapTiles, point) && (!allowedPolygon || isPointInRegionPolygon(point, allowedPolygon)),
     [allowedPolygon, mapTiles],
   );
 
@@ -211,8 +175,7 @@ export function PatrolRouteMapEditor({
     if (!svg) return;
     const observer = new ResizeObserver((entries) => {
       const rect = entries[0]?.contentRect;
-      if (rect)
-        setSize({ w: Math.max(1, rect.width), h: Math.max(1, rect.height) });
+      if (rect) setSize({ w: Math.max(1, rect.width), h: Math.max(1, rect.height) });
     });
     observer.observe(svg);
     return () => observer.disconnect();
@@ -221,10 +184,7 @@ export function PatrolRouteMapEditor({
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       if (event.key === "Escape") onClose();
-      if (
-        (event.key === "Backspace" || event.key === "Delete") &&
-        selectedIndex != null
-      ) {
+      if ((event.key === "Backspace" || event.key === "Delete") && selectedIndex != null) {
         const target = event.target as HTMLElement;
         if (target.tagName === "INPUT" || target.tagName === "TEXTAREA") return;
         event.preventDefault();
@@ -238,14 +198,12 @@ export function PatrolRouteMapEditor({
   const toWorld = useCallback(
     (clientX: number, clientY: number): PatrolPoint => {
       const svg = svgRef.current;
-      if (!svg)
-        return { x: Math.round(anchor.x), y: null, z: Math.round(anchor.z) };
+      if (!svg) return { x: Math.round(anchor.x), y: null, z: Math.round(anchor.z) };
       const point = svg.createSVGPoint();
       point.x = clientX;
       point.y = clientY;
       const ctm = svg.getScreenCTM();
-      if (!ctm)
-        return { x: Math.round(anchor.x), y: null, z: Math.round(anchor.z) };
+      if (!ctm) return { x: Math.round(anchor.x), y: null, z: Math.round(anchor.z) };
       const world = point.matrixTransform(ctm.inverse());
       return { x: Math.round(world.x), y: null, z: Math.round(world.y) };
     },
@@ -268,35 +226,27 @@ export function PatrolRouteMapEditor({
   function deletePoint(index: number) {
     const next = removePatrolPoint(route, index);
     onChange(next.points.length ? next : null);
-    setSelectedIndex(
-      next.points.length ? Math.min(index, next.points.length - 1) : null,
-    );
+    setSelectedIndex(next.points.length ? Math.min(index, next.points.length - 1) : null);
   }
 
-  const onPointerDown = useCallback(
-    (event: React.PointerEvent<SVGSVGElement>) => {
-      (event.target as Element).setPointerCapture?.(event.pointerId);
-      dragRef.current = {
-        mode: "canvas",
-        startX: event.clientX,
-        startY: event.clientY,
-        lastX: event.clientX,
-        lastY: event.clientY,
-        moved: false,
-      };
-    },
-    [],
-  );
+  const onPointerDown = useCallback((event: React.PointerEvent<SVGSVGElement>) => {
+    (event.target as Element).setPointerCapture?.(event.pointerId);
+    dragRef.current = {
+      mode: "canvas",
+      startX: event.clientX,
+      startY: event.clientY,
+      lastX: event.clientX,
+      lastY: event.clientY,
+      moved: false,
+    };
+  }, []);
 
-  const onPointDown = useCallback(
-    (event: React.PointerEvent<SVGGElement>, index: number) => {
-      event.stopPropagation();
-      (event.target as Element).setPointerCapture?.(event.pointerId);
-      dragRef.current = { mode: "point", index };
-      setSelectedIndex(index);
-    },
-    [],
-  );
+  const onPointDown = useCallback((event: React.PointerEvent<SVGGElement>, index: number) => {
+    event.stopPropagation();
+    (event.target as Element).setPointerCapture?.(event.pointerId);
+    dragRef.current = { mode: "point", index };
+    setSelectedIndex(index);
+  }, []);
 
   const onPointerMove = useCallback(
     (event: React.PointerEvent<SVGSVGElement>) => {
@@ -319,8 +269,7 @@ export function PatrolRouteMapEditor({
         return;
       }
       const point = toWorld(event.clientX, event.clientY);
-      if (acceptsPoint(point))
-        onChange(movePatrolPoint(route, drag.index, point));
+      if (acceptsPoint(point)) onChange(movePatrolPoint(route, drag.index, point));
     },
     [acceptsPoint, onChange, route, toWorld, worldPerPx],
   );
@@ -328,8 +277,7 @@ export function PatrolRouteMapEditor({
   const endDrag = useCallback(
     (event: React.PointerEvent<SVGSVGElement>) => {
       const drag = dragRef.current;
-      if (drag?.mode === "canvas" && !drag.moved)
-        addPoint(toWorld(event.clientX, event.clientY));
+      if (drag?.mode === "canvas" && !drag.moved) addPoint(toWorld(event.clientX, event.clientY));
       dragRef.current = null;
     },
     [addPoint, toWorld],
@@ -348,13 +296,9 @@ export function PatrolRouteMapEditor({
     [toWorld],
   );
 
-  const useNpcPosition = () =>
-    addPoint({ x: Math.round(anchor.x), y: null, z: Math.round(anchor.z) });
+  const useNpcPosition = () => addPoint({ x: Math.round(anchor.x), y: null, z: Math.round(anchor.z) });
 
-  const onListDrop = (
-    event: React.DragEvent<HTMLButtonElement>,
-    targetIndex: number,
-  ) => {
+  const onListDrop = (event: React.DragEvent<HTMLButtonElement>, targetIndex: number) => {
     event.preventDefault();
     if (draggingListPoint == null) return;
     const next = reorderPatrolPoint(route, draggingListPoint, targetIndex);
@@ -363,15 +307,10 @@ export function PatrolRouteMapEditor({
     setDraggingListPoint(null);
   };
 
-  const orderedLine = route.points
-    .map((point) => `${point.x},${point.z}`)
-    .join(" ");
+  const orderedLine = route.points.map((point) => `${point.x},${point.z}`).join(" ");
   const authoredMarkers = map?.markers ?? [];
-  const anchorMarker =
-    authoredMarkers.find((marker) => isAnchorMarker(marker, anchor)) ?? null;
-  const backgroundMarkers = authoredMarkers.filter(
-    (marker) => !isAnchorMarker(marker, anchor),
-  );
+  const anchorMarker = authoredMarkers.find((marker) => isAnchorMarker(marker, anchor)) ?? null;
+  const backgroundMarkers = authoredMarkers.filter((marker) => !isAnchorMarker(marker, anchor));
   const zones = map?.zones ?? [];
 
   return (
@@ -431,13 +370,7 @@ export function PatrolRouteMapEditor({
                 muted
               />
             ) : (
-              <circle
-                cx={marker.x}
-                cy={marker.z}
-                r={markerR * 0.72}
-                fill="var(--muted-foreground)"
-                opacity={0.42}
-              />
+              <circle cx={marker.x} cy={marker.z} r={markerR * 0.72} fill="var(--muted-foreground)" opacity={0.42} />
             )}
             <text
               x={marker.x}
@@ -453,13 +386,7 @@ export function PatrolRouteMapEditor({
         ))}
 
         <g style={{ pointerEvents: "none" }}>
-          <circle
-            cx={anchor.x}
-            cy={anchor.z}
-            r={markerR * 2.05}
-            fill="var(--primary)"
-            opacity={0.15}
-          />
+          <circle cx={anchor.x} cy={anchor.z} r={markerR * 2.05} fill="var(--primary)" opacity={0.15} />
           <PatrolNpcHead
             serverId={serverId}
             marker={anchorMarker}
@@ -504,11 +431,7 @@ export function PatrolRouteMapEditor({
         ) : null}
 
         {route.points.map((point, index) => (
-          <g
-            key={index}
-            className="cursor-grab"
-            onPointerDown={(event) => onPointDown(event, index)}
-          >
+          <g key={index} className="cursor-grab" onPointerDown={(event) => onPointDown(event, index)}>
             <circle
               cx={point.x}
               cy={point.z}
@@ -539,26 +462,16 @@ export function PatrolRouteMapEditor({
               <MapPinned className="size-4 text-primary" />
               {t("title")}
             </p>
-            <p className="text-muted-foreground mt-1 text-xs">
-              {t("hint")}
-            </p>
+            <p className="text-muted-foreground mt-1 text-xs">{t("hint")}</p>
           </div>
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={t("close")}
-            onClick={onClose}
-          >
+          <Button type="button" variant="ghost" size="icon" aria-label={t("close")} onClick={onClose}>
             <X className="size-4" />
           </Button>
         </div>
 
         <div className="mt-3 space-y-1.5">
           {route.points.length === 0 ? (
-            <p className="text-muted-foreground rounded-xs bg-surface-raised p-3 text-xs">
-              {t("addPoints")}
-            </p>
+            <p className="text-muted-foreground rounded-xs bg-surface-raised p-3 text-xs">{t("addPoints")}</p>
           ) : (
             route.points.map((_, index) => (
               <button
@@ -571,37 +484,20 @@ export function PatrolRouteMapEditor({
                 onClick={() => setSelectedIndex(index)}
                 className={cn(
                   "flex h-9 w-full items-center gap-2 rounded-full px-3 text-left text-xs transition-colors",
-                  selectedIndex === index
-                    ? "bg-primary/15 text-primary"
-                    : "bg-surface-raised text-foreground",
+                  selectedIndex === index ? "bg-primary/15 text-primary" : "bg-surface-raised text-foreground",
                 )}
               >
-                <GripVertical
-                  className="text-muted-foreground size-3.5 shrink-0"
-                  aria-hidden
-                />
-                <span className="min-w-0 flex-1 truncate">
-                  {t("point", { number: index + 1 })}
-                </span>
+                <GripVertical className="text-muted-foreground size-3.5 shrink-0" aria-hidden />
+                <span className="min-w-0 flex-1 truncate">{t("point", { number: index + 1 })}</span>
               </button>
             ))
           )}
         </div>
 
-        {route.points.length < 2 ? (
-          <p className="text-muted-foreground mt-2 text-xs">
-            {t("addPoints")}
-          </p>
-        ) : null}
+        {route.points.length < 2 ? <p className="text-muted-foreground mt-2 text-xs">{t("addPoints")}</p> : null}
 
         <div className="mt-3 grid grid-cols-2 gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            className="h-8 text-xs"
-            onClick={useNpcPosition}
-          >
+          <Button type="button" variant="outline" size="sm" className="h-8 text-xs" onClick={useNpcPosition}>
             {t("useNpcPosition")}
           </Button>
           <Button
@@ -618,12 +514,7 @@ export function PatrolRouteMapEditor({
             {t("deletePoint")}
           </Button>
         </div>
-        <Button
-          type="button"
-          size="sm"
-          className="mt-2 w-full"
-          onClick={onClose}
-        >
+        <Button type="button" size="sm" className="mt-2 w-full" onClick={onClose}>
           {t("done")}
         </Button>
       </div>
@@ -648,10 +539,7 @@ function PatrolNpcHead({
   strokeW: number;
   muted?: boolean;
 }) {
-  const head = useNpcHead(
-    serverId,
-    marker ? readNpcPoint(marker.npc) : null,
-  );
+  const head = useNpcHead(serverId, marker ? readNpcPoint(marker.npc) : null);
   const size = r * 2.4;
   const opacity = muted ? 0.62 : 1;
 
@@ -671,13 +559,7 @@ function PatrolNpcHead({
 
   return (
     <g opacity={opacity}>
-      <HeadFace
-        image={head}
-        cx={cx}
-        cz={cz}
-        size={size}
-        strokeW={strokeW}
-      />
+      <HeadFace image={head} cx={cx} cz={cz} size={size} strokeW={strokeW} />
     </g>
   );
 }
@@ -723,13 +605,7 @@ function HeadFace({
   );
 }
 
-function TerrainTile({
-  tile,
-  imageFormat,
-}: {
-  tile: MapTile;
-  imageFormat: string;
-}) {
+function TerrainTile({ tile, imageFormat }: { tile: MapTile; imageFormat: string }) {
   const mime = imageFormat === "jpg" ? "image/jpeg" : `image/${imageFormat}`;
   return (
     <image
@@ -745,13 +621,7 @@ function TerrainTile({
   );
 }
 
-function Grid({
-  vb,
-  step,
-}: {
-  vb: { x: number; z: number; w: number; h: number };
-  step: number;
-}) {
+function Grid({ vb, step }: { vb: { x: number; z: number; w: number; h: number }; step: number }) {
   const lines: React.ReactNode[] = [];
   const startX = Math.floor(vb.x / step) * step;
   const startZ = Math.floor(vb.z / step) * step;

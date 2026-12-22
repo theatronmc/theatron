@@ -35,7 +35,10 @@ export function populationRegionMoves(writes: readonly RegionWrite[]): Map<strin
   const moves = new Map<string, PopulationRegionMove>();
   for (const { before, after } of writes) {
     const move = after ? { region: regionRuntimeKey(after), modules: populationModuleIds(after) } : null;
-    const kept = move !== null && move.region === regionRuntimeKey(before) && [...populationModuleIds(before)].every((id) => move.modules.has(id));
+    const kept =
+      move !== null &&
+      move.region === regionRuntimeKey(before) &&
+      [...populationModuleIds(before)].every((id) => move.modules.has(id));
     if (!kept) moves.set(regionRuntimeKey(before), move);
   }
   return moves;
@@ -63,13 +66,23 @@ export interface PopulationBindingIssue {
  * its own — two authorities for one crowd, which capture never chooses between. (Region keys are not
  * unique yet; capture writes a page onto each Region holding its key.)
  */
-export function populationBindingIssue(binding: { region: string; module: string }, regions: readonly RegionRow[]): PopulationBindingIssue | null {
+export function populationBindingIssue(
+  binding: { region: string; module: string },
+  regions: readonly RegionRow[],
+): PopulationBindingIssue | null {
   const holders = regions.filter((row) => regionRuntimeKey(row) === binding.region);
-  if (!holders.length) return { code: "npc-page.population-region-missing", message: `The population's Region ${binding.region} does not exist.` };
+  if (!holders.length)
+    return {
+      code: "npc-page.population-region-missing",
+      message: `The population's Region ${binding.region} does not exist.`,
+    };
   for (const region of holders) {
     const module = populationModules(region).find((entry) => entry.id === binding.module);
     if (!module)
-      return { code: "npc-page.population-module-missing", message: `The Region ${binding.region} does not have the Population module ${binding.module}.` };
+      return {
+        code: "npc-page.population-module-missing",
+        message: `The Region ${binding.region} does not have the Population module ${binding.module}.`,
+      };
     if (holdsCrowd(recordOf(module.config)))
       return {
         code: "npc-page.population-coexists",
@@ -91,7 +104,9 @@ export interface RegionCrowdIssue {
  */
 export function regionCrowdIssue(before: RegionRow | null, after: RegionRow): RegionCrowdIssue | null {
   const region = regionRuntimeKey(after);
-  const previous = new Map((before ? populationModules(before) : []).map((module) => [module.id, crowdReading(recordOf(module.config))]));
+  const previous = new Map(
+    (before ? populationModules(before) : []).map((module) => [module.id, crowdReading(recordOf(module.config))]),
+  );
   for (const module of populationModules(after)) {
     const config = recordOf(module.config);
     if (holdsCrowd(config) && !isDeepStrictEqual(crowdReading(config), previous.get(module.id)))

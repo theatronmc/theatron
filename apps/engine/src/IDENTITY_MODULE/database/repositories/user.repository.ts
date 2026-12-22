@@ -48,10 +48,7 @@ export class UserRepository extends Repository<User> {
    * outstanding reset token for this user. Also clears the set-password gate.
    */
   async updatePassword(id: string, passwordHash: string): Promise<void> {
-    await this.update(
-      { id },
-      { passwordHash, mustSetPassword: false, passwordChangedAt: new Date() },
-    );
+    await this.update({ id }, { passwordHash, mustSetPassword: false, passwordChangedAt: new Date() });
   }
 
   async verifyOnce(id: string): Promise<boolean> {
@@ -66,7 +63,9 @@ export class UserRepository extends Repository<User> {
       .update(User)
       .set({ passwordHash, mustSetPassword: false, passwordChangedAt: new Date(Math.max(Date.now(), end.getTime())) })
       .where("id = :id AND active AND password_changed_at >= :revision AND password_changed_at < :end", {
-        id, revision, end,
+        id,
+        revision,
+        end,
       })
       .execute();
     return result.affected === 1;
@@ -111,11 +110,7 @@ export class UserRepository extends Repository<User> {
   }
 
   /** Bump the failed-login counter, locking the account once the threshold is hit. */
-  async recordFailedLogin(
-    id: string,
-    maxAttempts: number,
-    lockoutMs: number,
-  ): Promise<void> {
+  async recordFailedLogin(id: string, maxAttempts: number, lockoutMs: number): Promise<void> {
     const current = await this.findOne({
       where: { id },
       select: { id: true, failedLoginAttempts: true },
@@ -125,9 +120,7 @@ export class UserRepository extends Repository<User> {
       { id },
       {
         failedLoginAttempts: attempts,
-        ...(attempts >= maxAttempts
-          ? { lockedUntil: new Date(Date.now() + lockoutMs) }
-          : {}),
+        ...(attempts >= maxAttempts ? { lockedUntil: new Date(Date.now() + lockoutMs) } : {}),
       },
     );
   }

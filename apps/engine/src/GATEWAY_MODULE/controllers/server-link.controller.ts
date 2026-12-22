@@ -44,10 +44,7 @@ import { LivePlayerQueryDto } from "../dtos/live-player-query.dto.ts";
 import { MapViewportQueryDto } from "../dtos/map-viewport-query.dto.ts";
 import { PlaceholderSuggestionsQueryDto } from "../dtos/placeholder-suggestions-query.dto.ts";
 import { DiagnosticsFilesQueryDto, DiagnosticsLogQueryDto } from "../dtos/diagnostics-query.dto.ts";
-import {
-  DIAGNOSTICS_SUPPORT_LOG_LIMITS,
-  ServerDiagnosticsService,
-} from "../services/server-diagnostics.service.ts";
+import { DIAGNOSTICS_SUPPORT_LOG_LIMITS, ServerDiagnosticsService } from "../services/server-diagnostics.service.ts";
 import { gatewayFrame } from "../gateway.constants.ts";
 import {
   DISPATCH_BUS,
@@ -165,10 +162,7 @@ export class ServerLinkController {
   async get(@Param("serverId", ParseUUIDPipe) serverId: string) {
     const server = await this.requireVisibleServer(serverId);
 
-    const [state, sessions] = await Promise.all([
-      this.links.stateFor(server),
-      this.sessions.recentForServer(serverId),
-    ]);
+    const [state, sessions] = await Promise.all([this.links.stateFor(server), this.sessions.recentForServer(serverId)]);
 
     return {
       serverId: server.id,
@@ -205,30 +199,15 @@ export class ServerLinkController {
       search: (query.search ?? "").trim().toLowerCase().replace(/\s+/g, " "),
       ...(query.cursor ? { cursor: query.cursor } : {}),
     };
-    const registration = await this.registry.requestPlaceholderSuggestions(
-      serverId,
-      session.connectionId,
-      request,
-    );
+    const registration = await this.registry.requestPlaceholderSuggestions(serverId, session.connectionId, request);
     if (registration === "rejected") return { status: "unavailable" };
     if (registration === "created") {
-      const delivered = await this.bus.publish(
-        serverId,
-        gatewayFrame("placeholder.suggestions.request", request),
-      );
+      const delivered = await this.bus.publish(serverId, gatewayFrame("placeholder.suggestions.request", request));
       if (!delivered) {
-        await this.registry.setPlaceholderSuggestionsUnavailable(
-          serverId,
-          session.connectionId,
-          request,
-        );
+        await this.registry.setPlaceholderSuggestionsUnavailable(serverId, session.connectionId, request);
       }
     }
-    const result = await this.registry.getPlaceholderSuggestions(
-      serverId,
-      session.connectionId,
-      request,
-    );
+    const result = await this.registry.getPlaceholderSuggestions(serverId, session.connectionId, request);
     if (!result || result === "unavailable") return { status: "unavailable" };
     if (result === "pending") return { status: "pending" };
     return { status: "ready", items: result.items, nextCursor: result.nextCursor };
@@ -270,9 +249,7 @@ export class ServerLinkController {
    */
   @Get(":serverId/positions")
   @ApiOperation({ summary: "Live player positions for one server" })
-  async positions(
-    @Param("serverId", ParseUUIDPipe) serverId: string,
-  ): Promise<PlayerPositions> {
+  async positions(@Param("serverId", ParseUUIDPipe) serverId: string): Promise<PlayerPositions> {
     await this.requireVisibleServer(serverId);
 
     const session = await this.registry.get(serverId);
@@ -306,9 +283,7 @@ export class ServerLinkController {
    */
   @Get(":serverId/npc-positions")
   @ApiOperation({ summary: "Live NPC positions for one server" })
-  async npcPositions(
-    @Param("serverId", ParseUUIDPipe) serverId: string,
-  ): Promise<NpcPositions> {
+  async npcPositions(@Param("serverId", ParseUUIDPipe) serverId: string): Promise<NpcPositions> {
     await this.requireVisibleServer(serverId);
 
     const session = await this.registry.get(serverId);
@@ -317,9 +292,7 @@ export class ServerLinkController {
 
   @Get(":serverId/worlds")
   @ApiOperation({ summary: "Provider-neutral Server World catalog" })
-  async worlds(
-    @Param("serverId", ParseUUIDPipe) serverId: string,
-  ): Promise<WorldCatalog> {
+  async worlds(@Param("serverId", ParseUUIDPipe) serverId: string): Promise<WorldCatalog> {
     const server = await this.servers.findById(serverId);
     if (!server) throw new NotFoundException("Server not found");
 
@@ -378,28 +351,14 @@ export class ServerLinkController {
       viewportWidthPx: query.viewportWidthPx,
       viewportHeightPx: query.viewportHeightPx,
     };
-    const registration = await this.registry.requestMapViewport(
-      serverId,
-      session.connectionId,
-      request,
-    );
+    const registration = await this.registry.requestMapViewport(serverId, session.connectionId, request);
     if (registration === "rejected") return empty("rejected");
     if (registration === "created") {
-      await this.bus.publish(
-        serverId,
-        gatewayFrame("map.viewport.request", request),
-      );
+      await this.bus.publish(serverId, gatewayFrame("map.viewport.request", request));
     } else if (registration === "renew") {
-      await this.bus.publish(
-        serverId,
-        gatewayFrame("map.viewport.renew", request),
-      );
+      await this.bus.publish(serverId, gatewayFrame("map.viewport.renew", request));
     }
-    const consumed = await this.registry.consumeMapViewport(
-      serverId,
-      worldKey,
-      query.requestId,
-    );
+    const consumed = await this.registry.consumeMapViewport(serverId, worldKey, query.requestId);
     if (!consumed || consumed.status === "pending") return empty("pending");
     if (consumed.status !== "ready") return empty(consumed.status);
     return {
@@ -426,24 +385,34 @@ export class ServerLinkController {
     await this.requireVisibleServer(serverId);
     const session = await this.registry.get(serverId);
     if (!session) return { status: "unavailable", snapshot: null, reason: "Server offline" };
-    if (!session.runtimeCapabilities?.includes(REGION_CATALOG_CAPABILITY)
-      || !session.moduleHealth?.loaded.includes("regions")) {
+    if (
+      !session.runtimeCapabilities?.includes(REGION_CATALOG_CAPABILITY) ||
+      !session.moduleHealth?.loaded.includes("regions")
+    ) {
       return { status: "unsupported", snapshot: null, reason: "WorldGuard Regions capability unavailable" };
     }
     if (!session.worldCatalog?.worlds.some((world) => world.worldKey === worldKey)) {
       throw new NotFoundException("Server World not found");
     }
     const completed = await this.registry.consumeRegionCatalog(serverId, session.connectionId, worldKey);
-    const knownRevision = force ? null : completed.snapshot?.revision ?? null;
+    const knownRevision = force ? null : (completed.snapshot?.revision ?? null);
     const requestId = randomUUID();
-    if (await this.registry.requestRegionCatalog(serverId, session.connectionId, {
-      requestId, world: worldKey, knownRevision, force,
-    })) {
-      await this.bus.publish(serverId, gatewayFrame("region.catalog.request", {
+    if (
+      await this.registry.requestRegionCatalog(serverId, session.connectionId, {
         requestId,
         world: worldKey,
         knownRevision,
-      }));
+        force,
+      })
+    ) {
+      await this.bus.publish(
+        serverId,
+        gatewayFrame("region.catalog.request", {
+          requestId,
+          world: worldKey,
+          knownRevision,
+        }),
+      );
     }
     if (completed.unavailable) {
       return { status: "unavailable", snapshot: null, reason: completed.unavailable.reason };
@@ -510,10 +479,7 @@ export class ServerLinkController {
     // generates the `requestId`, and the module echoes it on `player.inventory`. A raced disconnect
     // is fine — the read below returns whatever was last held (or null).
     const payload: PlayerInventoryRequest = { uuid, requestId: randomUUID() };
-    await this.bus.publish(
-      serverId,
-      gatewayFrame("player.inventory.request", payload),
-    );
+    await this.bus.publish(serverId, gatewayFrame("player.inventory.request", payload));
 
     const inventory = await this.registry.getInventory(serverId, uuid);
     return { inventory: inventory ?? null };

@@ -1,12 +1,16 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { DataSource, EntityManager, In, QueryFailedError } from "typeorm";
 import { catalogChanged } from "../../domain/catalog-locks.ts";
-import { canonicalJson, canonicalRuntimeSnapshotJson, resourcePackBuildIdentity } from "@apeyron-engineering/shared-types";
-import { buildFailedForGood, buildFailureMessage, PLAN_SIZE_FAILURE } from "../../domain/resource-pack-build-failure.ts";
+import {
+  canonicalJson,
+  canonicalRuntimeSnapshotJson,
+  resourcePackBuildIdentity,
+} from "@apeyron-engineering/shared-types";
+import {
+  buildFailedForGood,
+  buildFailureMessage,
+  PLAN_SIZE_FAILURE,
+} from "../../domain/resource-pack-build-failure.ts";
 import type {
   AuthoringResourceDiagnostic,
   CapturedFlowBook,
@@ -22,10 +26,7 @@ import { Server } from "../../../CORE_MODULE/database/entities/server.entity.ts"
 import { RuntimeSnapshot } from "../entities/runtime-snapshot.entity.ts";
 import { AcquiredDeployment, type PublicationActorKind } from "../entities/acquired-deployment.entity.ts";
 import { ResourcePackBuild } from "../entities/resource-pack-build.entity.ts";
-import {
-  DEPLOYMENT_DELIVERY_STATUS,
-  DeploymentDelivery,
-} from "../entities/deployment-delivery.entity.ts";
+import { DEPLOYMENT_DELIVERY_STATUS, DeploymentDelivery } from "../entities/deployment-delivery.entity.ts";
 
 export interface RecordedRuntimePublication {
   runtimeSnapshot: RuntimeSnapshot;
@@ -93,95 +94,82 @@ export class RuntimePublicationRepository {
       : null;
     for (let attempt = 1; attempt <= MAX_SERIALIZATION_ATTEMPTS; attempt++) {
       try {
-        return await this.dataSource.transaction(
-          "SERIALIZABLE",
-          async (manager) => {
-            await this.lockServer(manager, tenantId, input.serverId);
-            await this.lockAuthoringRows(manager, tenantId, input.serverId);
-            if (!(await input.verifyPresentationBinding(manager))) {
-              throw new ConflictException(
-                "The server target or the workspace packages changed during publication. Refresh the review and try again.",
-              );
-            }
-            await this.assertActiveBaseline(manager, tenantId, input);
-            if (input.baselineAcquiredDeploymentId !== undefined) {
-              await this.assertLatestAcceptedBaseline(
-                manager,
-                tenantId,
-                input.serverId,
-                input.baselineAcquiredDeploymentId,
-              );
-            }
+        return await this.dataSource.transaction("SERIALIZABLE", async (manager) => {
+          await this.lockServer(manager, tenantId, input.serverId);
+          await this.lockAuthoringRows(manager, tenantId, input.serverId);
+          if (!(await input.verifyPresentationBinding(manager))) {
+            throw new ConflictException(
+              "The server target or the workspace packages changed during publication. Refresh the review and try again.",
+            );
+          }
+          await this.assertActiveBaseline(manager, tenantId, input);
+          if (input.baselineAcquiredDeploymentId !== undefined) {
+            await this.assertLatestAcceptedBaseline(
+              manager,
+              tenantId,
+              input.serverId,
+              input.baselineAcquiredDeploymentId,
+            );
+          }
+          if ((await input.verifySourceHash(manager)) !== input.review.sourceHash) {
+            throw new ConflictException(
+              "The saved draft changed during publication. Refresh the review and try again.",
+            );
+          }
+          const existing = await manager.findOne(AcquiredDeployment, {
+            where: {
+              tenantId,
+              serverId: input.serverId,
+              idempotencyKey: input.idempotencyKey,
+            },
+            relations: {
+              runtimeSnapshot: true,
+              deliveries: true,
+              resourcePackBuild: true,
+            },
+            order: { deliveries: { requestedAt: "DESC" } },
+          });
+          if (existing) {
             if (
-              (await input.verifySourceHash(manager)) !==
-              input.review.sourceHash
+              existing.sourceHash !== input.review.sourceHash ||
+              existing.runtimeSnapshot.contentHash !== input.manifest.contentHash ||
+              existing.activeBaselineContentHash !== input.review.activeContentHash ||
+              existing.activeBaselineDeploymentId !== input.review.activeDeploymentId ||
+              existing.exactTarget !== input.exactTarget ||
+              existing.presentationInputHash !== input.presentationInputHash ||
+              existing.publicationScope !== publicationScope ||
+              canonicalJson(existing.publicationState) !== canonicalJson(publicationState)
             ) {
-              throw new ConflictException(
-                "The saved draft changed during publication. Refresh the review and try again.",
-              );
+              throw new ConflictException("This publication key was already used for different content.");
             }
-            const existing = await manager.findOne(AcquiredDeployment, {
-              where: {
-                tenantId,
-                serverId: input.serverId,
-                idempotencyKey: input.idempotencyKey,
-              },
-              relations: {
-                runtimeSnapshot: true,
-                deliveries: true,
-                resourcePackBuild: true,
-              },
-              order: { deliveries: { requestedAt: "DESC" } },
-            });
-            if (existing) {
-              if (
-                existing.sourceHash !== input.review.sourceHash ||
-                existing.runtimeSnapshot.contentHash !==
-                  input.manifest.contentHash ||
-                existing.activeBaselineContentHash !==
-                  input.review.activeContentHash ||
-                existing.activeBaselineDeploymentId !==
-                  input.review.activeDeploymentId ||
-                existing.exactTarget !== input.exactTarget ||
-                existing.presentationInputHash !== input.presentationInputHash ||
-                existing.publicationScope !== publicationScope ||
-                canonicalJson(existing.publicationState) !== canonicalJson(publicationState)
-              ) {
-                throw new ConflictException(
-                  "This publication key was already used for different content.",
-                );
-              }
-              const delivery =
-                existing.deliveries[0] ??
-                (await manager.save(
-                  DeploymentDelivery,
-                  manager.create(DeploymentDelivery, {
-                    tenantId,
-                    serverId: input.serverId,
-                    acquiredDeploymentId: existing.id,
-                    attemptCount: 0,
-                    ...this.deliveryStateFor(existing.resourcePackBuild),
-                  }),
-                ));
-              return {
-                runtimeSnapshot: existing.runtimeSnapshot,
-                acquiredDeployment: existing,
-                delivery,
-                idempotent: true,
-                resourcePackBuild: existing.resourcePackBuild ?? null,
-                resourcePackBuildResult: null,
-              };
-            }
+            const delivery =
+              existing.deliveries[0] ??
+              (await manager.save(
+                DeploymentDelivery,
+                manager.create(DeploymentDelivery, {
+                  tenantId,
+                  serverId: input.serverId,
+                  acquiredDeploymentId: existing.id,
+                  attemptCount: 0,
+                  ...this.deliveryStateFor(existing.resourcePackBuild),
+                }),
+              ));
+            return {
+              runtimeSnapshot: existing.runtimeSnapshot,
+              acquiredDeployment: existing,
+              delivery,
+              idempotent: true,
+              resourcePackBuild: existing.resourcePackBuild ?? null,
+              resourcePackBuildResult: null,
+            };
+          }
 
-            return this.acquire(manager, tenantId, input, buildIdentity);
-          },
-        );
+          return this.acquire(manager, tenantId, input, buildIdentity);
+        });
       } catch (error) {
         if (!isPostgresError(error, "40001")) throw error;
         if (attempt === MAX_SERIALIZATION_ATTEMPTS) {
-          throw new ConflictException(
-            "The publication conflicts with another change. Try again.",
-          );
+          throw new ConflictException("The publication conflicts with another change. Try again.");
         }
       }
     }
@@ -215,12 +203,21 @@ export class RuntimePublicationRepository {
       try {
         return await this.dataSource.transaction("SERIALIZABLE", async (manager): Promise<RepublicationOutcome> => {
           await this.lockServer(manager, tenantId, input.serverId);
-          if (await manager.exists(AcquiredDeployment, { where: { tenantId, serverId: input.serverId, idempotencyKey: input.idempotencyKey } }))
+          if (
+            await manager.exists(AcquiredDeployment, {
+              where: { tenantId, serverId: input.serverId, idempotencyKey: input.idempotencyKey },
+            })
+          )
             return { status: "skipped", reason: "already-recorded" };
           const latest = await manager.findOne(AcquiredDeployment, {
-            where: { tenantId, serverId: input.serverId }, select: { id: true }, order: { createdAt: "DESC" },
+            where: { tenantId, serverId: input.serverId },
+            select: { id: true },
+            order: { createdAt: "DESC" },
           });
-          if (latest?.id !== baseline.id || (await this.liveAcquisition(manager, tenantId, input.serverId))?.id !== baseline.id)
+          if (
+            latest?.id !== baseline.id ||
+            (await this.liveAcquisition(manager, tenantId, input.serverId))?.id !== baseline.id
+          )
             return { status: "skipped", reason: "newer-accepted" };
           const rebuilt = await input.rebuild(manager);
           if (rebuilt.status !== "rebound") return rebuilt;
@@ -228,34 +225,39 @@ export class RuntimePublicationRepository {
           const { manifest, sourceHash } = rebuilt;
           const canonical = canonicalRuntimeSnapshotJson(manifest);
           const slices = baseline.publicationState?.slices ?? {};
-          const recorded = await this.acquire(manager, tenantId, {
-            serverId: input.serverId,
-            idempotencyKey: input.idempotencyKey,
-            review: {
-              sourceHash,
-              activeContentHash: baseline.runtimeSnapshot.contentHash,
-              activeDeploymentId: baseline.id,
-              candidateContentHash: manifest.contentHash,
+          const recorded = await this.acquire(
+            manager,
+            tenantId,
+            {
+              serverId: input.serverId,
+              idempotencyKey: input.idempotencyKey,
+              review: {
+                sourceHash,
+                activeContentHash: baseline.runtimeSnapshot.contentHash,
+                activeDeploymentId: baseline.id,
+                candidateContentHash: manifest.contentHash,
+              },
+              compilerVersion: baseline.compilerVersion,
+              manifest,
+              canonicalJson: canonical,
+              sizeBytes: String(new TextEncoder().encode(canonical).byteLength),
+              actorKind: "system",
+              actorUserId: input.actorUserId,
+              actorDisplayName: input.actorDisplayName,
+              message: input.message,
+              reviewCounts: { added: 0, modified: 0, removed: 0 },
+              flowBookReview: baseline.flowBookReview,
+              exactTarget: baseline.exactTarget,
+              presentationInputHash: baseline.presentationInputHash,
+              resourcePackBuildInput: build?.buildInput ?? null,
+              resourcePackMaxArtifactBytes: maxArtifactBytes,
+              publicationScope: "all",
+              publicationState: slices.all
+                ? { ...baseline.publicationState, slices: { ...slices, all: { ...slices.all, sourceHash } } }
+                : baseline.publicationState,
             },
-            compilerVersion: baseline.compilerVersion,
-            manifest,
-            canonicalJson: canonical,
-            sizeBytes: String(new TextEncoder().encode(canonical).byteLength),
-            actorKind: "system",
-            actorUserId: input.actorUserId,
-            actorDisplayName: input.actorDisplayName,
-            message: input.message,
-            reviewCounts: { added: 0, modified: 0, removed: 0 },
-            flowBookReview: baseline.flowBookReview,
-            exactTarget: baseline.exactTarget,
-            presentationInputHash: baseline.presentationInputHash,
-            resourcePackBuildInput: build?.buildInput ?? null,
-            resourcePackMaxArtifactBytes: maxArtifactBytes,
-            publicationScope: "all",
-            publicationState: slices.all
-              ? { ...baseline.publicationState, slices: { ...slices, all: { ...slices.all, sourceHash } } }
-              : baseline.publicationState,
-          }, buildIdentity);
+            buildIdentity,
+          );
           return { status: "recorded", recorded };
         });
       } catch (error) {
@@ -340,15 +342,17 @@ export class RuntimePublicationRepository {
    * is the same ordering outside one).
    */
   private async liveAcquisition(manager: EntityManager, tenantId: string, serverId: string) {
-    const rows = await manager.query<Array<{
-      id: string;
-      content_hash: string;
-      presentation_input_hash: string;
-      catalog?: PublicationState["catalog"];
-      bedrock: boolean;
-      compiler_version: string | null;
-      missing_bedrock_pack: boolean;
-    }>>(
+    const rows = await manager.query<
+      Array<{
+        id: string;
+        content_hash: string;
+        presentation_input_hash: string;
+        catalog?: PublicationState["catalog"];
+        bedrock: boolean;
+        compiler_version: string | null;
+        missing_bedrock_pack: boolean;
+      }>
+    >(
       `
         SELECT acquisition."id", snapshot."content_hash", acquisition."presentation_input_hash",
                acquisition."publication_state"->'catalog' AS catalog,
@@ -377,11 +381,7 @@ export class RuntimePublicationRepository {
     return rows[0] ?? null;
   }
 
-  private async lockServer(
-    manager: EntityManager,
-    tenantId: string,
-    serverId: string,
-  ): Promise<void> {
+  private async lockServer(manager: EntityManager, tenantId: string, serverId: string): Promise<void> {
     const server = await manager.findOne(Server, {
       where: { tenantId, id: serverId },
       lock: { mode: "pessimistic_write" },
@@ -394,11 +394,7 @@ export class RuntimePublicationRepository {
    * component/placement endpoints do not take the Server lock, so relying on that row alone would
    * leave a narrow race for API clients outside the new Save Unit endpoint.
    */
-  private async lockAuthoringRows(
-    manager: EntityManager,
-    tenantId: string,
-    serverId: string,
-  ): Promise<void> {
+  private async lockAuthoringRows(manager: EntityManager, tenantId: string, serverId: string): Promise<void> {
     const compositions = await manager.query<Array<{ id: string }>>(
       `
         SELECT "id"
@@ -409,16 +405,15 @@ export class RuntimePublicationRepository {
       [tenantId, serverId],
     );
     const compositionId = compositions[0]?.id;
-    if (!compositionId)
-      throw new NotFoundException("Server Composition not found");
+    if (!compositionId) throw new NotFoundException("Server Composition not found");
     await manager.query(
       `SELECT "id" FROM "composition_components" WHERE "tenant_id" = $1 AND "composition_id" = $2 FOR UPDATE`,
       [tenantId, compositionId],
     );
-    await manager.query(
-      `SELECT "id" FROM "placements" WHERE "tenant_id" = $1 AND "composition_id" = $2 FOR UPDATE`,
-      [tenantId, compositionId],
-    );
+    await manager.query(`SELECT "id" FROM "placements" WHERE "tenant_id" = $1 AND "composition_id" = $2 FOR UPDATE`, [
+      tenantId,
+      compositionId,
+    ]);
     await manager.query(
       `SELECT "id" FROM "composition_item_refs" WHERE "tenant_id" = $1 AND "composition_id" = $2 FOR UPDATE`,
       [tenantId, compositionId],
@@ -438,10 +433,9 @@ export class RuntimePublicationRepository {
       `,
       [tenantId, compositionId],
     );
-    await manager.query(
-      `SELECT "id" FROM "content_definitions" WHERE "tenant_id" = $1 ORDER BY "id" FOR SHARE`,
-      [tenantId],
-    );
+    await manager.query(`SELECT "id" FROM "content_definitions" WHERE "tenant_id" = $1 ORDER BY "id" FOR SHARE`, [
+      tenantId,
+    ]);
     await manager.query(`SELECT "key" FROM "preset_skins" FOR SHARE`);
   }
 
@@ -481,9 +475,7 @@ export class RuntimePublicationRepository {
       (live?.compiler_version ?? null) === (input.resourcePackBuildInput?.compilerVersion ?? null) &&
       !(live?.missing_bedrock_pack ?? false)
     ) {
-      throw new ConflictException(
-        "There are no new saved changes to publish.",
-      );
+      throw new ConflictException("There are no new saved changes to publish.");
     }
   }
 
@@ -582,9 +574,7 @@ export class RuntimePublicationRepository {
       ) {
         return raced;
       }
-      throw new ConflictException(
-        "This publication key was already used for different content.",
-      );
+      throw new ConflictException("This publication key was already used for different content.");
     }
   }
 
@@ -605,12 +595,7 @@ export class RuntimePublicationRepository {
       buildIdentity,
     });
     if (existing) {
-      await this.supersedePendingBuilds(
-        manager,
-        tenantId,
-        serverId,
-        existing.id,
-      );
+      await this.supersedePendingBuilds(manager, tenantId, serverId, existing.id);
       await manager.update(
         ResourcePackBuild,
         { id: existing.id, tenantId },
@@ -619,12 +604,26 @@ export class RuntimePublicationRepository {
           ...(existing.status === "superseded"
             ? { status: "pending" as const, completedAt: null }
             : existing.status === "failed" && existing.failureCode !== PLAN_SIZE_FAILURE
-              // A new publication of the same pack builds it again with fresh attempts: only a
-              // plan-size failure is a verdict on the bytes themselves.
-              ? { status: "pending" as const, attemptCount: 0, failureCode: null, diagnostics: [], startedAt: null, completedAt: null }
+              ? // A new publication of the same pack builds it again with fresh attempts: only a
+                // plan-size failure is a verdict on the bytes themselves.
+                {
+                  status: "pending" as const,
+                  attemptCount: 0,
+                  failureCode: null,
+                  diagnostics: [],
+                  startedAt: null,
+                  completedAt: null,
+                }
               : missingBedrockPack(existing)
-                // Its Java pack sealed without the Bedrock Pack (ADR-0152 §5): a new publication tries again.
-                ? { status: "pending" as const, attemptCount: 0, artifactId: null, bedrockOutcome: null, startedAt: null, completedAt: null }
+                ? // Its Java pack sealed without the Bedrock Pack (ADR-0152 §5): a new publication tries again.
+                  {
+                    status: "pending" as const,
+                    attemptCount: 0,
+                    artifactId: null,
+                    bedrockOutcome: null,
+                    startedAt: null,
+                    completedAt: null,
+                  }
                 : {}),
         },
       );
@@ -673,7 +672,10 @@ export class RuntimePublicationRepository {
     build: ResourcePackBuild | null | undefined,
   ): Pick<DeploymentDelivery, "status" | "lastError"> {
     return build && buildFailedForGood(build)
-      ? { status: DEPLOYMENT_DELIVERY_STATUS.FAILED, lastError: { code: build.failureCode, message: buildFailureMessage(build) } }
+      ? {
+          status: DEPLOYMENT_DELIVERY_STATUS.FAILED,
+          lastError: { code: build.failureCode, message: buildFailureMessage(build) },
+        }
       : { status: DEPLOYMENT_DELIVERY_STATUS.PENDING, lastError: null };
   }
 
@@ -687,12 +689,8 @@ export class RuntimePublicationRepository {
       .createQueryBuilder()
       .update(ResourcePackBuild)
       .set({ status: "superseded", completedAt: () => "now()" })
-      .where(
-        "tenant_id = :tenantId AND server_id = :serverId AND status = 'pending'",
-        { tenantId, serverId },
-      );
-    if (exceptBuildId)
-      query.andWhere("id <> :exceptBuildId", { exceptBuildId });
+      .where("tenant_id = :tenantId AND server_id = :serverId AND status = 'pending'", { tenantId, serverId });
+    if (exceptBuildId) query.andWhere("id <> :exceptBuildId", { exceptBuildId });
     await query.execute();
   }
 
@@ -734,10 +732,7 @@ export class RuntimePublicationRepository {
 }
 
 function isPostgresError(error: unknown, code: string): boolean {
-  return (
-    error instanceof QueryFailedError &&
-    (error.driverError as { code?: string }).code === code
-  );
+  return error instanceof QueryFailedError && (error.driverError as { code?: string }).code === code;
 }
 
 /** A Bedrock build whose Java pack sealed without its Bedrock Pack: the next publication builds it again. */

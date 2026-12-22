@@ -39,7 +39,7 @@ export class GesturePackInputService {
   async capture(locked: { has(clipId: string): boolean }) {
     const included = (await this.bundledSources()).filter(({ clipId }) => !locked.has(clipId));
     return {
-      clipIds: included.map(source => source.clipId),
+      clipIds: included.map((source) => source.clipId),
       gesture: {
         compilerVersion: GESTURE_SET_COMPILER_VERSION,
         sources: included.map(({ sha256, sizeBytes }) => ({
@@ -100,16 +100,11 @@ export class GesturePackInputService {
       if (clipIds.size !== bundled.length || !clipIds.has(GESTURE_TALK_ID)) throw new Error("source metadata");
       return bundled;
     } catch {
-      throw this.failure(
-        "bundled-source",
-        "The bundled Gesture sources are missing; run `bun run gesture:prepare`",
-      );
+      throw this.failure("bundled-source", "The bundled Gesture sources are missing; run `bun run gesture:prepare`");
     }
   }
 
   private failure(code: string, message: string): RuntimeCompilationError {
-    return new RuntimeCompilationError([
-      { code: `gesture.${code}`, path: "gesture", message },
-    ]);
+    return new RuntimeCompilationError([{ code: `gesture.${code}`, path: "gesture", message }]);
   }
 }

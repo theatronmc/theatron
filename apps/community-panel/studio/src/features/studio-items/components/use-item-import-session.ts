@@ -49,10 +49,13 @@ export function useItemImportSession(serverId: string) {
   const phase = useRef<"idle" | "source" | "import">("idle");
   const sourceGeneration = useRef(0);
   const activeSource = useRef<ImportWork | null>(null);
-  useEffect(() => () => {
-    sourceGeneration.current += 1;
-    activeSource.current?.cancel();
-  }, []);
+  useEffect(
+    () => () => {
+      sourceGeneration.current += 1;
+      activeSource.current?.cancel();
+    },
+    [],
+  );
 
   async function loadSource(mode: "files" | "zip", sourceFiles: File[]) {
     if (phase.current === "import") return;
@@ -68,7 +71,11 @@ export function useItemImportSession(serverId: string) {
       if (generation !== sourceGeneration.current) return;
       setFiles(nextFiles);
       setModels(discovery.models);
-      setSourceFailures(discovery.failures.map((failure) => failure.code ? { ...failure, error: t(`errors.${failure.code}`, failure.params) } : failure));
+      setSourceFailures(
+        discovery.failures.map((failure) =>
+          failure.code ? { ...failure, error: t(`errors.${failure.code}`, failure.params) } : failure,
+        ),
+      );
       if (!discovery.models.length && !discovery.failures.length) setError(t("errors.noModel"));
       setResults([]);
       setOperationId(crypto.randomUUID());
@@ -125,8 +132,17 @@ export function useItemImportSession(serverId: string) {
     setBusy(true);
     setError(null);
     try {
-      const filesByModel = new Map(ready.map((model) => [model.id, model.textures.map(({ reference }) => selectedTextureFile(model, reference, files)!)]));
-      await mapWithConcurrency(files.map(({ file }) => file), ITEM_IMPORT_LIMITS.concurrentUploads, uploadOnce);
+      const filesByModel = new Map(
+        ready.map((model) => [
+          model.id,
+          model.textures.map(({ reference }) => selectedTextureFile(model, reference, files)!),
+        ]),
+      );
+      await mapWithConcurrency(
+        files.map(({ file }) => file),
+        ITEM_IMPORT_LIMITS.concurrentUploads,
+        uploadOnce,
+      );
       const sourceFiles = files.map(({ path, file }) => ({ path, assetHash: uploaded.current.get(file)! }));
       const inputs = ready.map((model) => {
         const textureFiles = filesByModel.get(model.id)!;
@@ -139,7 +155,10 @@ export function useItemImportSession(serverId: string) {
             material: model.material,
             textureHash: textureHashes[0]!,
             textureHashes,
-            textureAssignments: model.textures.map(({ reference }, index) => ({ reference, textureHash: textureHashes[index]! })),
+            textureAssignments: model.textures.map(({ reference }, index) => ({
+              reference,
+              textureHash: textureHashes[index]!,
+            })),
             modelHash: uploaded.current.get(model.file)!,
           },
         };
@@ -148,9 +167,9 @@ export function useItemImportSession(serverId: string) {
         ? await mutation.mutateAsync({ operationId, sourceFiles, models: inputs })
         : { operationId, results: [] };
       const next = [...response.results, ...unresolved];
-      setResults((previous) => retryOnly
-        ? [...previous.filter((result) => !failed.has(result.modelId)), ...next]
-        : next);
+      setResults((previous) =>
+        retryOnly ? [...previous.filter((result) => !failed.has(result.modelId)), ...next] : next,
+      );
       const successes = next.filter((result) => result.status !== "failed").length;
       if (successes) toast.success(t("imported", { count: successes }));
     } catch (cause) {
@@ -168,7 +187,7 @@ export function useItemImportSession(serverId: string) {
       return;
     }
     setError(null);
-    setModels((current) => current.map((model) => model.id === modelId ? { ...model, selected: next } : model));
+    setModels((current) => current.map((model) => (model.id === modelId ? { ...model, selected: next } : model)));
   }
 
   return {
@@ -184,7 +203,10 @@ export function useItemImportSession(serverId: string) {
     loadSource,
     runImport,
     toggleModelSelection,
-    resetOperation: () => { setOperationId(crypto.randomUUID()); setResults([]); },
+    resetOperation: () => {
+      setOperationId(crypto.randomUUID());
+      setResults([]);
+    },
   };
 }
 
@@ -195,15 +217,22 @@ function processImportSource(mode: "files" | "zip", files: File[]): ImportWork {
     let settled = false;
     worker = new Worker(new URL("./item-import.worker.ts", import.meta.url), { type: "module" });
     const id = crypto.randomUUID();
-    worker.onmessage = (event: MessageEvent<
-      | ({ id: string; ok: true } & ImportWorkerResult)
-      | { id: string; ok: false; error: string; issue?: { code: ItemImportCode; params: ItemImportParams } }
-    >) => {
+    worker.onmessage = (
+      event: MessageEvent<
+        | ({ id: string; ok: true } & ImportWorkerResult)
+        | { id: string; ok: false; error: string; issue?: { code: ItemImportCode; params: ItemImportParams } }
+      >,
+    ) => {
       if (event.data.id !== id || settled) return;
       settled = true;
       worker!.terminate();
       if (event.data.ok) resolve({ files: event.data.files, discovery: event.data.discovery });
-      else reject(event.data.issue ? new ItemImportError(event.data.issue.code, event.data.issue.params, event.data.error) : new Error(event.data.error));
+      else
+        reject(
+          event.data.issue
+            ? new ItemImportError(event.data.issue.code, event.data.issue.params, event.data.error)
+            : new Error(event.data.error),
+        );
     };
     worker.onerror = (event) => {
       if (settled) return;

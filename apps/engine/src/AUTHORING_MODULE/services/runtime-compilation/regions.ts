@@ -15,9 +15,11 @@ export function resolveRegionPermissionRoles(resources: RuntimeResource[]): Runt
   const roles = Array.isArray(permissionBody.roles) ? permissionBody.roles.map(asRecord) : [];
   const tracks = Array.isArray(permissionBody.tracks) ? permissionBody.tracks.map(asRecord) : [];
   const roleIds = new Set(roles.map((role) => role.id).filter((id): id is string => typeof id === "string"));
-  const tracksById = new Map(tracks
-    .filter((track): track is Record<string, unknown> & { id: string } => typeof track.id === "string")
-    .map((track) => [track.id, track]));
+  const tracksById = new Map(
+    tracks
+      .filter((track): track is Record<string, unknown> & { id: string } => typeof track.id === "string")
+      .map((track) => [track.id, track]),
+  );
   const diagnostics: AuthoringResourceDiagnostic[] = [];
 
   const resolved = resources.map((resource) => {
@@ -33,12 +35,13 @@ export function resolveRegionPermissionRoles(resources: RuntimeResource[]): Runt
         ? rule.roleIds.filter((id): id is string => typeof id === "string")
         : [];
       for (const roleId of selected) {
-        if (!roleIds.has(roleId)) diagnostics.push({
-          code: "compile.region-permission-role-missing",
-          path: `resources.${resource.key}.flags.${field}.roleIds`,
-          message: `The Region uses a Permissions role that is not available: "${roleId}".`,
-          details: { regionKey: resource.key, field, roleId },
-        });
+        if (!roleIds.has(roleId))
+          diagnostics.push({
+            code: "compile.region-permission-role-missing",
+            path: `resources.${resource.key}.flags.${field}.roleIds`,
+            message: `The Region uses a Permissions role that is not available: "${roleId}".`,
+            details: { regionKey: resource.key, field, roleId },
+          });
       }
       const minimumRank = asRecord(rule.minimumRank);
       if (Object.keys(minimumRank).length > 0) {
@@ -49,43 +52,42 @@ export function resolveRegionPermissionRoles(resources: RuntimeResource[]): Runt
           ? track.roleIds.filter((id): id is string => typeof id === "string")
           : [];
         const threshold = ordered.indexOf(minimumRoleId);
-        if (!track || threshold < 0) diagnostics.push({
-          code: "compile.region-permission-rank-invalid",
-          path: `resources.${resource.key}.flags.${field}.minimumRank`,
-          message: "The Region's minimum rank is no longer available in the selected track.",
-          details: { regionKey: resource.key, field, trackId, minimumRoleId },
-        });
+        if (!track || threshold < 0)
+          diagnostics.push({
+            code: "compile.region-permission-rank-invalid",
+            path: `resources.${resource.key}.flags.${field}.minimumRank`,
+            message: "The Region's minimum rank is no longer available in the selected track.",
+            details: { regionKey: resource.key, field, trackId, minimumRoleId },
+          });
         else selected.push(...ordered.slice(threshold));
       }
       rule.roleIds = [...new Set(selected)].sort((left, right) => left.localeCompare(right));
       flags[field] = rule;
     }
     if (!restricted) return resource;
-    if (!permissionResource) diagnostics.push({
-      code: "compile.region-permission-catalog-missing",
-      path: `resources.${resource.key}.flags`,
-      message: "The Region uses roles, but the server's Permissions cannot be published.",
-      details: { regionKey: resource.key },
-    });
+    if (!permissionResource)
+      diagnostics.push({
+        code: "compile.region-permission-catalog-missing",
+        path: `resources.${resource.key}.flags`,
+        message: "The Region uses roles, but the server's Permissions cannot be published.",
+        details: { regionKey: resource.key },
+      });
     body.flags = flags;
     return {
       ...resource,
       body,
-      requiredCapabilities: [...new Set([...(resource.requiredCapabilities ?? []), "permissions"])]
-        .sort((left, right) => left.localeCompare(right)),
+      requiredCapabilities: [...new Set([...(resource.requiredCapabilities ?? []), "permissions"])].sort(
+        (left, right) => left.localeCompare(right),
+      ),
     };
   });
   if (diagnostics.length > 0) throw new RuntimeCompilationError(diagnostics);
   return resolved;
 }
 
-export function labelRegionBehaviors(
-  resources: RuntimeResource[],
-  registry: ModuleRegistry,
-): RuntimeResource[] {
+export function labelRegionBehaviors(resources: RuntimeResource[], registry: ModuleRegistry): RuntimeResource[] {
   return resources.map((resource) => {
-    if (resource.kind !== CONTENT_KIND.REGION || !Array.isArray(resource.body.modules))
-      return resource;
+    if (resource.kind !== CONTENT_KIND.REGION || !Array.isArray(resource.body.modules)) return resource;
     return {
       ...resource,
       body: {
@@ -107,8 +109,7 @@ export function unavailableRegionBehaviorDiagnostics(
 ): AuthoringResourceDiagnostic[] {
   const diagnostics: AuthoringResourceDiagnostic[] = [];
   for (const resource of resources) {
-    if (resource.kind !== CONTENT_KIND.REGION || !Array.isArray(resource.body.modules))
-      continue;
+    if (resource.kind !== CONTENT_KIND.REGION || !Array.isArray(resource.body.modules)) continue;
     const ownerKey = typeof resource.body.key === "string" ? resource.body.key : resource.key;
     const ownerLabel = resource.labels?.it ?? ownerKey;
     const seenTypes = new Set<string>();
@@ -116,9 +117,7 @@ export function unavailableRegionBehaviorDiagnostics(
       if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
       const behavior = raw as Record<string, unknown>;
       const behaviorType = typeof behavior.type === "string" ? behavior.type : "";
-      const descriptor = registry.has(behaviorType)
-        ? registry.descriptor(behaviorType)
-        : null;
+      const descriptor = registry.has(behaviorType) ? registry.descriptor(behaviorType) : null;
       const behaviorId = typeof behavior.id === "string" ? behavior.id : behaviorType;
       const path = resource.key.startsWith("direct:placement/")
         ? `placements.region.${ownerKey}.modules.${behaviorId}`
@@ -136,9 +135,10 @@ export function unavailableRegionBehaviorDiagnostics(
       const behaviorLabel = descriptor?.label ?? behaviorType;
       const availability = descriptor?.authoringAvailability ?? "unavailable";
       diagnostics.push({
-        code: availability === "compatibility-only"
-          ? "compile.region-behavior-compatibility-only"
-          : "compile.region-behavior-unavailable",
+        code:
+          availability === "compatibility-only"
+            ? "compile.region-behavior-compatibility-only"
+            : "compile.region-behavior-unavailable",
         path,
         message: `The Region “${ownerLabel}” uses “${behaviorLabel}”, which is not available on the supported runtime. ${descriptor?.authoringReason ?? "Remove the behavior before publishing."}`,
         details: {
@@ -156,9 +156,7 @@ export function unavailableRegionBehaviorDiagnostics(
   return diagnostics;
 }
 
-export function resolveRegionParentReferences(
-  resources: RuntimeResource[],
-): RuntimeResource[] {
+export function resolveRegionParentReferences(resources: RuntimeResource[]): RuntimeResource[] {
   const directRegionsByAuthoredKey = new Map<string, RuntimeResource>();
   for (const resource of resources) {
     if (
@@ -187,11 +185,7 @@ export function resolveRegionParentReferences(
   const visited = new Set<string>();
   const visit = (key: string) => {
     if (visiting.has(key)) {
-      throw regionParentError(
-        "compile.region-parent-cycle",
-        key,
-        "The parent Regions form a cycle.",
-      );
+      throw regionParentError("compile.region-parent-cycle", key, "The parent Regions form a cycle.");
     }
     if (visited.has(key)) return;
     visiting.add(key);
@@ -257,12 +251,14 @@ function regionParentError(
   message: string,
   details: Record<string, unknown> = {},
 ): RuntimeCompilationError {
-  return new RuntimeCompilationError([{
-    code,
-    path: `placements.region.${childKey}.parentKey`,
-    message,
-    details: { childKey, ...details },
-  }]);
+  return new RuntimeCompilationError([
+    {
+      code,
+      path: `placements.region.${childKey}.parentKey`,
+      message,
+      details: { childKey, ...details },
+    },
+  ]);
 }
 
 type RegionVertex = { x: number; z: number };

@@ -3,10 +3,13 @@ import type { BookPageBody } from "../book-pages";
 import { nodeFamily } from "../families";
 import { validateTypedPageGraph } from "../typed-page-graph";
 
-export interface PageConversionIssue { code: string; path: string; message: string }
+export interface PageConversionIssue {
+  code: string;
+  path: string;
+  message: string;
+}
 export type PageConversion =
-  | { ok: true; page: FlowPageBody; changedPaths: string[] }
-  | { ok: false; issues: PageConversionIssue[] };
+  { ok: true; page: FlowPageBody; changedPaths: string[] } | { ok: false; issues: PageConversionIssue[] };
 
 /**
  * Explicit, deterministic conversion for a coordinated release. Never call from a reader or save
@@ -21,14 +24,23 @@ export function convertExplicitPage(source: BookPageBody): PageConversion {
   for (const [index, edge] of page.edges.entries()) {
     const from = nodes.get(edge.source);
     const to = nodes.get(edge.target);
-    for (const [field, implicit] of [["sourcePort", "out"], ["targetPort", "in"]] as const) {
+    for (const [field, implicit] of [
+      ["sourcePort", "out"],
+      ["targetPort", "in"],
+    ] as const) {
       if (edge[field] === undefined) {
         edge[field] = implicit;
         changedPaths.push(`edges.${index}.${field}`);
       }
     }
-    if (["condition", "out"].includes(edge.sourcePort) && from?.nodeType.startsWith("condition.") && from.nodeType !== "condition.gate") {
-      const output = nodeFamily(from.nodeType)?.ports.find((port) => port.direction === "output" && port.kind === "condition");
+    if (
+      ["condition", "out"].includes(edge.sourcePort) &&
+      from?.nodeType.startsWith("condition.") &&
+      from.nodeType !== "condition.gate"
+    ) {
+      const output = nodeFamily(from.nodeType)?.ports.find(
+        (port) => port.direction === "output" && port.kind === "condition",
+      );
       if (output && output.id !== edge.sourcePort) {
         edge.sourcePort = output.id;
         changedPaths.push(`edges.${index}.sourcePort`);
@@ -42,18 +54,45 @@ export function convertExplicitPage(source: BookPageBody): PageConversion {
   // A gate with two authored sources has no safe automatic interpretation.
   for (const [index, node] of [...page.nodes].entries()) {
     if (node.nodeType !== "condition.gate" || node.config.condition == null) continue;
-    const connected = page.edges.some((edge) => edge.target === node.id && edge.targetPort === "in"
-      && nodeFamily(nodes.get(edge.source)?.nodeType ?? "")?.ports.some((port) => port.id === edge.sourcePort && port.direction === "output" && port.kind === "condition"));
+    const connected = page.edges.some(
+      (edge) =>
+        edge.target === node.id &&
+        edge.targetPort === "in" &&
+        nodeFamily(nodes.get(edge.source)?.nodeType ?? "")?.ports.some(
+          (port) => port.id === edge.sourcePort && port.direction === "output" && port.kind === "condition",
+        ),
+    );
     if (connected) {
-      issues.push({ code: "conversion.condition-ambiguous", path: `nodes.${index}.config.condition`, message: "The gate has both an inline condition and a connected condition: choose explicitly which one to keep." });
+      issues.push({
+        code: "conversion.condition-ambiguous",
+        path: `nodes.${index}.config.condition`,
+        message:
+          "The gate has both an inline condition and a connected condition: choose explicitly which one to keep.",
+      });
       continue;
     }
     const id = availableId(`${node.id.slice(0, 100)}:predicate`, new Set(page.nodes.map((entry) => entry.id)));
     const edgeId = availableId(`${id}:input`, new Set(page.edges.map((entry) => entry.id)));
-    page.nodes.push({ id, nodeType: "condition.comparison", config: { condition: node.config.condition }, x: node.x, y: node.y });
-    page.edges.push({ id: edgeId, source: id, sourcePort: nodeFamily("condition.comparison")!.ports.find((port) => port.direction === "output")!.id, target: node.id, targetPort: "in" });
+    page.nodes.push({
+      id,
+      nodeType: "condition.comparison",
+      config: { condition: node.config.condition },
+      x: node.x,
+      y: node.y,
+    });
+    page.edges.push({
+      id: edgeId,
+      source: id,
+      sourcePort: nodeFamily("condition.comparison")!.ports.find((port) => port.direction === "output")!.id,
+      target: node.id,
+      targetPort: "in",
+    });
     node.config.condition = null;
-    changedPaths.push(`nodes.${index}.config.condition`, `nodes.${page.nodes.length - 1}`, `edges.${page.edges.length - 1}`);
+    changedPaths.push(
+      `nodes.${index}.config.condition`,
+      `nodes.${page.nodes.length - 1}`,
+      `edges.${page.edges.length - 1}`,
+    );
   }
   for (const [index, node] of page.nodes.entries()) {
     const defaults = flowPageNodeSpec(node.nodeType)?.defaultConfig ?? {};
@@ -63,10 +102,16 @@ export function convertExplicitPage(source: BookPageBody): PageConversion {
       changedPaths.push(`nodes.${index}.config.${key}`);
     }
   }
-  issues.push(...validateTypedPageGraph(page, {
-    node: (type) => { const family = nodeFamily(type); return family && { configIssues: family.schema }; },
-    port: (type, id, direction) => nodeFamily(type)?.ports.find((port) => port.id === id && port.direction === direction),
-  }));
+  issues.push(
+    ...validateTypedPageGraph(page, {
+      node: (type) => {
+        const family = nodeFamily(type);
+        return family && { configIssues: family.schema };
+      },
+      port: (type, id, direction) =>
+        nodeFamily(type)?.ports.find((port) => port.id === id && port.direction === direction),
+    }),
+  );
   return issues.length ? { ok: false, issues } : { ok: true, page, changedPaths: [...new Set(changedPaths)] };
 }
 

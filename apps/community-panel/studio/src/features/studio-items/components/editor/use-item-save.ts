@@ -3,17 +3,46 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { officialCopyUpdateInput } from "@/features/studio-items/components/official-copy-editor";
 import { useServerSave } from "@/components/navigation/server-save-guard";
-import { useCreateCustomItem, useImportCustomItems, useUpdateCustomItem } from "@/features/studio-items/api/custom-items";
+import {
+  useCreateCustomItem,
+  useImportCustomItems,
+  useUpdateCustomItem,
+} from "@/features/studio-items/api/custom-items";
 import { useUploadAuthoringAsset } from "@/features/authoring-kernel/public";
 import type { ItemEditorInitial } from "./item-editor-initial";
 import type { ItemEditorState } from "./use-item-editor-state";
 
 export function useItemSave(serverId: string, initial: ItemEditorInitial | undefined, state: ItemEditorState) {
   const {
-    uploads, saved, inFlight, valid, mechanics, crafting, t, setSaving, setError,
-    textureAssignments, existingTextureHash, model, modelRemoved, existingModelHash, maxStackSize, name,
-    nameStyle, description, material, locked, zipMode, zipImport, zipModelId, zipOperationId, setSaved, base,
-    dirty, busy, gameplayStep,
+    uploads,
+    saved,
+    inFlight,
+    valid,
+    mechanics,
+    crafting,
+    t,
+    setSaving,
+    setError,
+    textureAssignments,
+    existingTextureHash,
+    model,
+    modelRemoved,
+    existingModelHash,
+    maxStackSize,
+    name,
+    nameStyle,
+    description,
+    material,
+    locked,
+    zipMode,
+    zipImport,
+    zipModelId,
+    zipOperationId,
+    setSaved,
+    base,
+    dirty,
+    busy,
+    gameplayStep,
   } = state;
   const isEditing = !!initial;
   const router = useRouter();
@@ -41,35 +70,33 @@ export function useItemSave(serverId: string, initial: ItemEditorInitial | undef
     try {
       const presetInput = await mechanics.preflight();
       const recipeInput = await crafting.preflight();
-      const resolvedAssignments = await Promise.all(textureAssignments.map(async ({ reference, hash, file }) => ({
-        reference,
-        textureHash: file ? await uploadOnce(file) : hash!,
-      })));
+      const resolvedAssignments = await Promise.all(
+        textureAssignments.map(async ({ reference, hash, file }) => ({
+          reference,
+          textureHash: file ? await uploadOnce(file) : hash!,
+        })),
+      );
       const textureHashes = resolvedAssignments.map(({ textureHash }) => textureHash);
       const textureHash = textureHashes[0] ?? existingTextureHash;
       if (!textureHash) throw new Error(t("errors.uploadPng"));
-      const modelHash = model
-        ? await uploadOnce(model.file)
-        : modelRemoved
-          ? null
-          : existingModelHash;
+      const modelHash = model ? await uploadOnce(model.file) : modelRemoved ? null : existingModelHash;
       if (isEditing && initial) {
         const full = {
-            ...presetInput,
-            ...recipeInput,
-            presetServerId: serverId,
-            recipeServerId: serverId,
-            expectedLockVersion: initial.lockVersion,
-            ...(maxStackSize !== initial.maxStackSize ? { maxStackSize } : {}),
-            name: name.trim(),
-            nameStyle: nameStyle ?? null,
-            description: description.trim(),
-            material,
-            textureHash,
-            textureHashes,
-            textureAssignments: resolvedAssignments,
-            ...(modelHash === null ? { modelHash: null } : {}),
-            ...(modelHash ? { modelHash } : {}),
+          ...presetInput,
+          ...recipeInput,
+          presetServerId: serverId,
+          recipeServerId: serverId,
+          expectedLockVersion: initial.lockVersion,
+          ...(maxStackSize !== initial.maxStackSize ? { maxStackSize } : {}),
+          name: name.trim(),
+          nameStyle: nameStyle ?? null,
+          description: description.trim(),
+          material,
+          textureHash,
+          textureHashes,
+          textureAssignments: resolvedAssignments,
+          ...(modelHash === null ? { modelHash: null } : {}),
+          ...(modelHash ? { modelHash } : {}),
         };
         await update.mutateAsync({ id: initial.id, input: locked ? officialCopyUpdateInput(full) : full });
       } else if (zipMode && model) {
@@ -86,27 +113,28 @@ export function useItemSave(serverId: string, initial: ItemEditorInitial | undef
             path,
             assetHash: uploads.current.get(file)!,
           })),
-          models: [{
-            modelId: importedModelId,
-            item: {
-              ...presetInput,
-              ...recipeInput,
-              serverId,
-              maxStackSize,
-              name: name.trim(),
-              nameStyle,
-              description: description.trim(),
-              material,
-              textureHash,
-              textureHashes,
-              textureAssignments: resolvedAssignments,
-              modelHash: modelHash!,
+          models: [
+            {
+              modelId: importedModelId,
+              item: {
+                ...presetInput,
+                ...recipeInput,
+                serverId,
+                maxStackSize,
+                name: name.trim(),
+                nameStyle,
+                description: description.trim(),
+                material,
+                textureHash,
+                textureHashes,
+                textureAssignments: resolvedAssignments,
+                modelHash: modelHash!,
+              },
             },
-          }],
+          ],
         });
         const result = response.results[0];
-        if (!result || result.status === "failed")
-          throw new Error(result?.error ?? t("errors.zipFailed"));
+        if (!result || result.status === "failed") throw new Error(result?.error ?? t("errors.zipFailed"));
       } else {
         await create.mutateAsync({
           ...presetInput,
@@ -124,21 +152,11 @@ export function useItemSave(serverId: string, initial: ItemEditorInitial | undef
         });
       }
       setSaved(true);
-      toast.success(
-        isEditing
-          ? t("toastSaved")
-          : t("toastCreated"),
-      );
+      toast.success(isEditing ? t("toastSaved") : t("toastCreated"));
       if (returnToCatalog && !isEditing) router.push(base);
     } catch (cause) {
       await Promise.all([mechanics.markConflict(cause), crafting.markConflict()]);
-      setError(
-        cause instanceof Error
-          ? cause.message
-          : isEditing
-            ? t("errors.saveFailed")
-            : t("errors.createFailed"),
-      );
+      setError(cause instanceof Error ? cause.message : isEditing ? t("errors.saveFailed") : t("errors.createFailed"));
       if (!returnToCatalog) throw cause;
     } finally {
       inFlight.current = false;

@@ -12,8 +12,16 @@ import type { ContentAssetBindingV2 } from "./content-definition-v2";
 import { furnitureHasStorage } from "./furniture-profile";
 import { ITEM_PRESENTATION_LIMITS } from "./item-presentation";
 
-export const ITEM_VARIANT_STATES = ["pulling", "charged", "firework", "blocking", "cast", "damaged", "furniture-storage-open"] as const;
-export type ItemVariantState = typeof ITEM_VARIANT_STATES[number];
+export const ITEM_VARIANT_STATES = [
+  "pulling",
+  "charged",
+  "firework",
+  "blocking",
+  "cast",
+  "damaged",
+  "furniture-storage-open",
+] as const;
+export type ItemVariantState = (typeof ITEM_VARIANT_STATES)[number];
 
 /** The model a placed furniture shows while its storage is viewed (ADR-0142); transient, never a profile state. */
 export const FURNITURE_STORAGE_OPEN_VARIANT = "furniture-storage-open" satisfies ItemVariantState;
@@ -65,13 +73,25 @@ const STATE_CARRIERS: Record<Exclude<ItemVariantState, "damaged" | "furniture-st
  * Tools and armor by tier, plus the single-material damageables.
  */
 export const DAMAGEABLE_ITEM_CARRIERS: ReadonlySet<string> = new Set([
-  ...["wooden", "stone", "iron", "golden", "diamond", "netherite"].flatMap(tier =>
-    ["sword", "pickaxe", "axe", "shovel", "hoe"].map(tool => `minecraft:${tier}_${tool}`)),
-  ...["leather", "chainmail", "iron", "golden", "diamond", "netherite"].flatMap(tier =>
-    ["helmet", "chestplate", "leggings", "boots"].map(piece => `minecraft:${tier}_${piece}`)),
-  "minecraft:turtle_helmet", "minecraft:elytra", "minecraft:bow", "minecraft:crossbow", "minecraft:trident",
-  "minecraft:mace", "minecraft:shield", "minecraft:fishing_rod", "minecraft:flint_and_steel", "minecraft:shears",
-  "minecraft:brush", "minecraft:carrot_on_a_stick", "minecraft:warped_fungus_on_a_stick",
+  ...["wooden", "stone", "iron", "golden", "diamond", "netherite"].flatMap((tier) =>
+    ["sword", "pickaxe", "axe", "shovel", "hoe"].map((tool) => `minecraft:${tier}_${tool}`),
+  ),
+  ...["leather", "chainmail", "iron", "golden", "diamond", "netherite"].flatMap((tier) =>
+    ["helmet", "chestplate", "leggings", "boots"].map((piece) => `minecraft:${tier}_${piece}`),
+  ),
+  "minecraft:turtle_helmet",
+  "minecraft:elytra",
+  "minecraft:bow",
+  "minecraft:crossbow",
+  "minecraft:trident",
+  "minecraft:mace",
+  "minecraft:shield",
+  "minecraft:fishing_rod",
+  "minecraft:flint_and_steel",
+  "minecraft:shears",
+  "minecraft:brush",
+  "minecraft:carrot_on_a_stick",
+  "minecraft:warped_fungus_on_a_stick",
 ]);
 
 export function isItemVariantState(value: unknown): value is ItemVariantState {
@@ -82,14 +102,21 @@ export function isItemVariantState(value: unknown): value is ItemVariantState {
  * The carriers a state may appear on. `damaged` is answered by `damagedCarrierAllowed` instead; `furniture-storage-open`
  * renders on any carrier (the placed display is an item display) and is gated by the Item's furniture storage.
  */
-export function itemVariantCarriers(state: Exclude<ItemVariantState, "damaged" | "furniture-storage-open">): readonly string[] {
+export function itemVariantCarriers(
+  state: Exclude<ItemVariantState, "damaged" | "furniture-storage-open">,
+): readonly string[] {
   return STATE_CARRIERS[state];
 }
 
 export function damagedCarrierAllowed(material: string, dataComponents: Record<string, unknown> | undefined): boolean {
   if (DAMAGEABLE_ITEM_CARRIERS.has(material)) return true;
   const maxDamage = dataComponents?.["minecraft:max_damage"];
-  return isRecord(maxDamage) && maxDamage.type === "integer" && Number.isInteger(maxDamage.value) && Number(maxDamage.value) > 0;
+  return (
+    isRecord(maxDamage) &&
+    maxDamage.type === "integer" &&
+    Number.isInteger(maxDamage.value) &&
+    Number(maxDamage.value) > 0
+  );
 }
 
 /**
@@ -103,15 +130,21 @@ export function itemVariantThresholds(state: "pulling" | "damaged", carrier: str
     if (carrier === "minecraft:crossbow") return [0, 0.58, 1];
   }
   return Array.from({ length: count }, (_value, index) =>
-    state === "damaged" ? (index + 1) / (count + 1) : index / count);
+    state === "damaged" ? (index + 1) / (count + 1) : index / count,
+  );
 }
 
-export interface ItemVariantIssue { path: string; code: string; message: string }
+export interface ItemVariantIssue {
+  path: string;
+  code: string;
+  message: string;
+}
 
 /** The model binding ids `variants[]` name: those models are variant models, every other model is the base. */
 export function itemVariantModelIds(variants: readonly unknown[] | undefined): Set<string> {
   const ids = new Set<string>();
-  for (const variant of variants ?? []) if (isRecord(variant) && typeof variant.model === "string") ids.add(variant.model);
+  for (const variant of variants ?? [])
+    if (isRecord(variant) && typeof variant.model === "string") ids.add(variant.model);
   return ids;
 }
 
@@ -128,9 +161,14 @@ export function validateItemPresentationVariants(input: {
   capabilities?: readonly unknown[];
 }): ItemVariantIssue[] {
   const issues: ItemVariantIssue[] = [];
-  const issue = (path: string, code: string, message: string) => issues.push({ path, code: `presentation.variant.${code}`, message });
+  const issue = (path: string, code: string, message: string) =>
+    issues.push({ path, code: `presentation.variant.${code}`, message });
   const bindings = input.assets.filter(isRecord) as Array<Record<string, unknown> & Partial<ContentAssetBindingV2>>;
-  const modelIds = new Set(bindings.filter(asset => asset.kind === "model" && typeof asset.id === "string").map(asset => asset.id as string));
+  const modelIds = new Set(
+    bindings
+      .filter((asset) => asset.kind === "model" && typeof asset.id === "string")
+      .map((asset) => asset.id as string),
+  );
   const variantModels = itemVariantModelIds(Array.isArray(input.variants) ? input.variants : undefined);
   // A texture with `forModel` belongs to a variant model; a dangling one is refused even when no variants exist.
   bindings.forEach((asset, index) => {
@@ -138,35 +176,61 @@ export function validateItemPresentationVariants(input: {
     if (asset.kind !== "texture")
       issue(`assets.${index}.forModel`, "for-model", "Only a texture binding names the variant model it belongs to.");
     else if (typeof asset.forModel !== "string" || !variantModels.has(asset.forModel))
-      issue(`assets.${index}.forModel`, "for-model", `Texture "${asset.id}" names a variant model that no variant declares.`);
+      issue(
+        `assets.${index}.forModel`,
+        "for-model",
+        `Texture "${asset.id}" names a variant model that no variant declares.`,
+      );
   });
   if (input.variants === undefined) {
     if (modelIds.size > 1) issue("assets", "model", "Only one model asset can be bound to an Item without variants.");
     return issues;
   }
-  if (!Array.isArray(input.variants)) { issue("presentation.variants", "type", "Variants must be an array."); return issues; }
+  if (!Array.isArray(input.variants)) {
+    issue("presentation.variants", "type", "Variants must be an array.");
+    return issues;
+  }
   if (input.variants.length > ITEM_VARIANT_LIMIT)
     issue("presentation.variants", "limit", `At most ${ITEM_VARIANT_LIMIT} presentation variants are allowed.`);
-  const baseModels = [...modelIds].filter(id => !variantModels.has(id));
+  const baseModels = [...modelIds].filter((id) => !variantModels.has(id));
   if (baseModels.length > 1) issue("assets", "model", "Only one base model can be bound beside the variant models.");
   const seen = new Set<string>();
   const ordered = new Map<ItemVariantState, number[]>();
   const families = new Set<"using" | "damaged" | "furniture">();
   input.variants.forEach((variant, position) => {
     const path = `presentation.variants.${position}`;
-    if (!isRecord(variant)) { issue(path, "type", "Variant must be an object."); return; }
-    for (const key of Object.keys(variant)) if (!["state", "index", "model"].includes(key)) issue(`${path}.${key}`, "type", "Unknown variant field.");
-    if (!isItemVariantState(variant.state)) { issue(`${path}.state`, "state", `Unknown variant state "${String(variant.state)}".`); return; }
+    if (!isRecord(variant)) {
+      issue(path, "type", "Variant must be an object.");
+      return;
+    }
+    for (const key of Object.keys(variant))
+      if (!["state", "index", "model"].includes(key)) issue(`${path}.${key}`, "type", "Unknown variant field.");
+    if (!isItemVariantState(variant.state)) {
+      issue(`${path}.state`, "state", `Unknown variant state "${String(variant.state)}".`);
+      return;
+    }
     const state = variant.state;
     families.add(state === "damaged" ? "damaged" : state === FURNITURE_STORAGE_OPEN_VARIANT ? "furniture" : "using");
     if (state === FURNITURE_STORAGE_OPEN_VARIANT) {
       if (!furnitureHasStorage(input.capabilities))
-        issue(`${path}.state`, "furniture-storage", "Only furniture with storage shows a model while its storage is open.");
+        issue(
+          `${path}.state`,
+          "furniture-storage",
+          "Only furniture with storage shows a model while its storage is open.",
+        );
     } else if (state === "damaged") {
       if (!damagedCarrierAllowed(input.carrier, input.dataComponents))
-        issue(`${path}.state`, "carrier", `State "damaged" needs a damageable carrier or minecraft:max_damage; ${input.carrier} has neither.`);
+        issue(
+          `${path}.state`,
+          "carrier",
+          `State "damaged" needs a damageable carrier or minecraft:max_damage; ${input.carrier} has neither.`,
+        );
     } else if (!itemVariantCarriers(state).includes(input.carrier)) {
-      issue(`${path}.state`, "carrier", `State "${state}" is not rendered on ${input.carrier}; it needs ${itemVariantCarriers(state).join(" or ")}.`);
+      issue(
+        `${path}.state`,
+        "carrier",
+        `State "${state}" is not rendered on ${input.carrier}; it needs ${itemVariantCarriers(state).join(" or ")}.`,
+      );
     }
     if (ITEM_ORDERED_STATES.includes(state)) {
       if (!Number.isInteger(variant.index) || Number(variant.index) < 0 || Number(variant.index) >= ITEM_VARIANT_LIMIT)
@@ -186,18 +250,25 @@ export function validateItemPresentationVariants(input: {
       issue(`${path}.model`, "model", `Variant ${identity} names a model binding that does not exist.`);
       return;
     }
-    if (!bindings.some(asset => asset.kind === "texture" && asset.forModel === variant.model))
+    if (!bindings.some((asset) => asset.kind === "texture" && asset.forModel === variant.model))
       issue(`${path}.model`, "texture", `Variant model "${variant.model}" has no texture bound to it.`);
   });
   if (families.size > 1)
-    issue("presentation.variants", "family", families.has("furniture")
-      ? "A storage-open model cannot coexist with in-use or damaged states on one Item."
-      : "State \"damaged\" cannot coexist with an in-use state on one Item.");
+    issue(
+      "presentation.variants",
+      "family",
+      families.has("furniture")
+        ? "A storage-open model cannot coexist with in-use or damaged states on one Item."
+        : 'State "damaged" cannot coexist with an in-use state on one Item.',
+    );
   for (const [state, indices] of ordered) {
     const sorted = [...indices].sort((left, right) => left - right);
     if (sorted.some((value, index) => value !== index))
-      issue("presentation.variants", "index-contiguous", `State "${state}" indices must run 0 … ${indices.length - 1} without gaps.`);
+      issue(
+        "presentation.variants",
+        "index-contiguous",
+        `State "${state}" indices must run 0 … ${indices.length - 1} without gaps.`,
+      );
   }
   return issues;
 }
-

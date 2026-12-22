@@ -1,10 +1,4 @@
-import {
-  Inject,
-  Injectable,
-  Logger,
-  type OnApplicationBootstrap,
-  type OnApplicationShutdown,
-} from "@nestjs/common";
+import { Inject, Injectable, Logger, type OnApplicationBootstrap, type OnApplicationShutdown } from "@nestjs/common";
 import { HttpAdapterHost } from "@nestjs/core";
 import { EventEmitter2 } from "@nestjs/event-emitter";
 import { randomUUID } from "node:crypto";
@@ -37,10 +31,7 @@ import {
   type SessionRegistry,
 } from "../ports/session-registry.port.ts";
 import { LinkSessionService } from "../services/link-session.service.ts";
-import {
-  parseContentCapabilityCatalog,
-  parseNpcCapabilityCatalog,
-} from "../parsers/capability-catalog.parser.ts";
+import { parseContentCapabilityCatalog, parseNpcCapabilityCatalog } from "../parsers/capability-catalog.parser.ts";
 import {
   describePayloadParseError,
   parseInboundGatewayFrame,
@@ -188,16 +179,10 @@ interface LinkConnection {
  * denial-of-service against us, one customer at a time.
  */
 @Injectable()
-export class LinkGatewayServer
-  implements OnApplicationBootstrap, OnApplicationShutdown
-{
+export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly logger = new Logger(LinkGatewayServer.name);
   private wss?: WebSocketServer;
-  private upgradeHandler?: (
-    req: IncomingMessage,
-    socket: Duplex,
-    head: Buffer,
-  ) => void;
+  private upgradeHandler?: (req: IncomingMessage, socket: Duplex, head: Buffer) => void;
   /** Keyed by `connectionId`, NOT by `serverId` — a reconnect must not evict its successor. */
   private readonly connections = new Map<string, LinkConnection>();
   private shuttingDown = false;
@@ -220,8 +205,7 @@ export class LinkGatewayServer
   // ---- lifecycle ---------------------------------------------------------
 
   onApplicationBootstrap(): void {
-    const httpServer = this.adapterHost.httpAdapter?.getHttpServer() as
-      HttpServer | undefined;
+    const httpServer = this.adapterHost.httpAdapter?.getHttpServer() as HttpServer | undefined;
     if (!httpServer) {
       this.logger.error("No HTTP server available; /gateway is NOT listening.");
       return;
@@ -252,23 +236,12 @@ export class LinkGatewayServer
               pendingFrames.push(Buffer.from(raw));
               return;
             }
-            ws.close(
-              GatewayCloseCode.PROTOCOL_ERROR,
-              "multiple frames received before authentication",
-            );
+            ws.close(GatewayCloseCode.PROTOCOL_ERROR, "multiple frames received before authentication");
           };
           ws.on("message", bufferPendingFrame);
-          void this.authenticateUpgrade(
-            req,
-            ws,
-            pendingFrames,
-            bufferPendingFrame,
-          ).catch((err: unknown) => {
+          void this.authenticateUpgrade(req, ws, pendingFrames, bufferPendingFrame).catch((err: unknown) => {
             const error = err instanceof Error ? err : new Error(String(err));
-            this.logger.error(
-              `Gateway upgrade failed unexpectedly: ${error.message}`,
-              error.stack,
-            );
+            this.logger.error(`Gateway upgrade failed unexpectedly: ${error.message}`, error.stack);
             if (ws.readyState === WebSocket.OPEN) {
               ws.close(GatewayCloseCode.GOING_AWAY, "gateway authentication failed");
             } else if (ws.readyState !== WebSocket.CLOSED) {
@@ -278,10 +251,7 @@ export class LinkGatewayServer
         });
       } catch (err) {
         const error = err instanceof Error ? err : new Error(String(err));
-        this.logger.error(
-          `Gateway upgrade failed unexpectedly: ${error.message}`,
-          error.stack,
-        );
+        this.logger.error(`Gateway upgrade failed unexpectedly: ${error.message}`, error.stack);
         if (!socket.destroyed) socket.destroy();
       }
     };
@@ -289,9 +259,7 @@ export class LinkGatewayServer
 
     // This replica's delivery function. With the in-memory bus it is called directly;
     // with Redis it is called by whichever replica owns the socket.
-    this.bus.onLocalDelivery((serverId, frame) =>
-      Promise.resolve(this.deliverLocally(serverId, frame)),
-    );
+    this.bus.onLocalDelivery((serverId, frame) => Promise.resolve(this.deliverLocally(serverId, frame)));
 
     this.logger.log(
       `Link gateway listening on ${GATEWAY_PATH} (protocol v${GATEWAY_PROTOCOL_VERSION}, node ${NODE_ID})`,
@@ -313,18 +281,13 @@ export class LinkGatewayServer
       this.logger.log(`Draining ${open.length} link(s) before shutdown.`);
     }
     for (const conn of open) {
-      this.closeSocket(
-        conn,
-        GatewayCloseCode.GOING_AWAY,
-        "engine shutting down",
-      );
+      this.closeSocket(conn, GatewayCloseCode.GOING_AWAY, "engine shutting down");
     }
     // Give the close frames a moment to leave the socket before the process exits;
     // otherwise every plugin sees a 1006 and logs a network error for a clean restart.
     if (open.length > 0) await new Promise((r) => setTimeout(r, 100));
 
-    const httpServer = this.adapterHost.httpAdapter?.getHttpServer() as
-      HttpServer | undefined;
+    const httpServer = this.adapterHost.httpAdapter?.getHttpServer() as HttpServer | undefined;
     if (httpServer && this.upgradeHandler) {
       httpServer.off("upgrade", this.upgradeHandler);
     }
@@ -357,8 +320,7 @@ export class LinkGatewayServer
     pendingFrames: Buffer[],
     bufferPendingFrame: (raw: Buffer) => void,
   ): Promise<void> {
-    const refuse = (code: number, reason: string) =>
-      this.refuseSocket(socket, code, reason);
+    const refuse = (code: number, reason: string) => this.refuseSocket(socket, code, reason);
 
     if (this.shuttingDown) {
       // RETRYABLE: a draining replica behind a load balancer is a normal state, and the
@@ -403,9 +365,7 @@ export class LinkGatewayServer
 
     // NO REQUEST BEHIND THIS, so no ambient tenant frame — `runAs` with the tenant from
     // the verified credential is the entry point (see TenantContextService).
-    const server = await this.ctx.runAs(tenantId, undefined, () =>
-      this.servers.findById(serverId),
-    );
+    const server = await this.ctx.runAs(tenantId, undefined, () => this.servers.findById(serverId));
     if (!server || !server.active) {
       this.logger.warn(`Refused link: server ${serverId} is not active.`);
       return refuse(GatewayCloseCode.SERVER_INACTIVE, "server is not active");
@@ -413,14 +373,18 @@ export class LinkGatewayServer
 
     socket.off("message", bufferPendingFrame);
     if (socket.readyState !== WebSocket.OPEN) return;
-    this.onConnected(socket, {
-      serverId,
-      tenantId,
-      installationId,
-      serverName: server.name,
-      remoteIp: remoteIpOf(req),
-      directPeerAddress: req.socket.remoteAddress?.slice(0, 64) ?? null,
-    }, pendingFrames);
+    this.onConnected(
+      socket,
+      {
+        serverId,
+        tenantId,
+        installationId,
+        serverName: server.name,
+        remoteIp: remoteIpOf(req),
+        directPeerAddress: req.socket.remoteAddress?.slice(0, 64) ?? null,
+      },
+      pendingFrames,
+    );
   }
 
   /**
@@ -465,14 +429,8 @@ export class LinkGatewayServer
     // bounds what one valid credential can hold open.
     conn.helloTimer = setTimeout(() => {
       if (!conn.helloReceived) {
-        this.logger.warn(
-          `Server ${conn.serverId} opened a socket but never sent link.hello; closing.`,
-        );
-        this.closeSocket(
-          conn,
-          GatewayCloseCode.PROTOCOL_ERROR,
-          "link.hello not received",
-        );
+        this.logger.warn(`Server ${conn.serverId} opened a socket but never sent link.hello; closing.`);
+        this.closeSocket(conn, GatewayCloseCode.PROTOCOL_ERROR, "link.hello not received");
       }
     }, HELLO_DEADLINE_MS);
 
@@ -483,9 +441,7 @@ export class LinkGatewayServer
       void this.onClosed(conn, code, reason.toString().slice(0, 160) || null);
     });
     socket.on("error", (err: Error) => {
-      this.logger.warn(
-        `Socket error for server ${conn.serverId}: ${err.message}`,
-      );
+      this.logger.warn(`Socket error for server ${conn.serverId}: ${err.message}`);
     });
     for (const raw of pendingFrames) {
       void this.onMessage(conn, info.serverName, raw);
@@ -494,23 +450,13 @@ export class LinkGatewayServer
 
   // ---- frames ------------------------------------------------------------
 
-  private async onMessage(
-    conn: LinkConnection,
-    serverName: string,
-    raw: Buffer,
-  ): Promise<void> {
+  private async onMessage(conn: LinkConnection, serverName: string, raw: Buffer): Promise<void> {
     let frame: InboundGatewayFrame;
     try {
       frame = parseInboundGatewayFrame(raw, MAX_FRAME_BYTES);
     } catch (err) {
-      this.logger.warn(
-        `Malformed frame from server ${conn.serverId}: ${(err as Error).message}`,
-      );
-      this.closeSocket(
-        conn,
-        GatewayCloseCode.PROTOCOL_ERROR,
-        "malformed frame",
-      );
+      this.logger.warn(`Malformed frame from server ${conn.serverId}: ${(err as Error).message}`);
+      this.closeSocket(conn, GatewayCloseCode.PROTOCOL_ERROR, "malformed frame");
       return;
     }
 
@@ -534,11 +480,7 @@ export class LinkGatewayServer
       case "link.hello": {
         const hello = parseLinkHello(frame.payload);
         if (!hello) {
-          this.closeSocket(
-            conn,
-            GatewayCloseCode.PROTOCOL_ERROR,
-            "malformed link.hello",
-          );
+          this.closeSocket(conn, GatewayCloseCode.PROTOCOL_ERROR, "malformed link.hello");
           return;
         }
         this.warnInvalidBedrockStatus(conn, frame.payload);
@@ -548,11 +490,7 @@ export class LinkGatewayServer
       case "link.heartbeat": {
         const heartbeat = parseLinkHeartbeat(frame.payload);
         if (!heartbeat) {
-          this.closeSocket(
-            conn,
-            GatewayCloseCode.PROTOCOL_ERROR,
-            "malformed link.heartbeat",
-          );
+          this.closeSocket(conn, GatewayCloseCode.PROTOCOL_ERROR, "malformed link.heartbeat");
           return;
         }
         this.warnInvalidBedrockStatus(conn, frame.payload);
@@ -567,11 +505,7 @@ export class LinkGatewayServer
         if (!conn.helloReceived) return;
         const payload = parsePlayerPositions(frame.payload);
         if (!payload) return;
-        await this.registry.setPositions(
-          conn.serverId,
-          conn.connectionId,
-          payload.players,
-        );
+        await this.registry.setPositions(conn.serverId, conn.connectionId, payload.players);
         return;
       }
       case "npc.positions": {
@@ -580,11 +514,7 @@ export class LinkGatewayServer
         if (!conn.helloReceived) return;
         const payload = parseNpcPositions(frame.payload);
         if (!payload) return;
-        await this.registry.setNpcPositions(
-          conn.serverId,
-          conn.connectionId,
-          payload.npcs,
-        );
+        await this.registry.setNpcPositions(conn.serverId, conn.connectionId, payload.npcs);
         return;
       }
       case "deployment.deferred":
@@ -603,10 +533,10 @@ export class LinkGatewayServer
           frame.type === "deployment.deferred"
             ? "deferred"
             : frame.type === "deployment.staged"
-            ? "staged"
-            : frame.type === "deployment.applied"
-              ? "applied"
-              : "failed",
+              ? "staged"
+              : frame.type === "deployment.applied"
+                ? "applied"
+                : "failed",
           ack,
         );
         if (changed && frame.type === "deployment.applied") {
@@ -618,7 +548,9 @@ export class LinkGatewayServer
         }
         if (changed && frame.type === "deployment.failed") {
           this.events.emit(GATEWAY_DEPLOYMENT_FAILED, {
-            tenantId: conn.tenantId, serverId: conn.serverId, deliveryId: ack.deliveryId,
+            tenantId: conn.tenantId,
+            serverId: conn.serverId,
+            deliveryId: ack.deliveryId,
             reasonCode: ack.reasonCode,
           } satisfies GatewayDeploymentFailedEvent);
         }
@@ -628,55 +560,35 @@ export class LinkGatewayServer
         if (!conn.helloReceived) return;
         const start = parseMapViewportStart(frame.payload);
         if (!start) return;
-        await this.registry.startMapViewport(
-          conn.serverId,
-          conn.connectionId,
-          start,
-        );
+        await this.registry.startMapViewport(conn.serverId, conn.connectionId, start);
         return;
       }
       case "map.viewport.tile": {
         if (!conn.helloReceived) return;
         const chunk = parseMapViewportTile(frame.payload);
         if (!chunk) return;
-        await this.registry.putMapViewportTile(
-          conn.serverId,
-          conn.connectionId,
-          chunk,
-        );
+        await this.registry.putMapViewportTile(conn.serverId, conn.connectionId, chunk);
         return;
       }
       case "map.viewport.complete": {
         if (!conn.helloReceived) return;
         const complete = parseMapViewportComplete(frame.payload);
         if (!complete) return;
-        await this.registry.completeMapViewport(
-          conn.serverId,
-          conn.connectionId,
-          complete,
-        );
+        await this.registry.completeMapViewport(conn.serverId, conn.connectionId, complete);
         return;
       }
       case "map.viewport.rejected": {
         if (!conn.helloReceived) return;
         const rejected = parseMapViewportRejected(frame.payload);
         if (!rejected) return;
-        await this.registry.rejectMapViewport(
-          conn.serverId,
-          conn.connectionId,
-          rejected,
-        );
+        await this.registry.rejectMapViewport(conn.serverId, conn.connectionId, rejected);
         return;
       }
       case "world.catalog": {
         if (!conn.helloReceived) return;
         const catalog = parseWorldCatalog(frame.payload);
         if (!catalog) return;
-        await this.registry.setWorldCatalog(
-          conn.serverId,
-          conn.connectionId,
-          catalog,
-        );
+        await this.registry.setWorldCatalog(conn.serverId, conn.connectionId, catalog);
         return;
       }
       case "region.catalog": {
@@ -716,34 +628,21 @@ export class LinkGatewayServer
           );
           return;
         }
-        await this.registry.setInventory(
-          conn.serverId,
-          conn.connectionId,
-          inv.uuid,
-          inv,
-        );
+        await this.registry.setInventory(conn.serverId, conn.connectionId, inv.uuid, inv);
         return;
       }
       case "placeholder.suggestions.page": {
         if (!conn.helloReceived) return;
         const page = parsePlaceholderSuggestionsPage(frame.payload);
         if (!page) return;
-        await this.registry.setPlaceholderSuggestionsPage(
-          conn.serverId,
-          conn.connectionId,
-          page,
-        );
+        await this.registry.setPlaceholderSuggestionsPage(conn.serverId, conn.connectionId, page);
         return;
       }
       case "placeholder.suggestions.unavailable": {
         if (!conn.helloReceived) return;
         const unavailable = parsePlaceholderSuggestionsUnavailable(frame.payload);
         if (!unavailable) return;
-        await this.registry.setPlaceholderSuggestionsUnavailable(
-          conn.serverId,
-          conn.connectionId,
-          unavailable,
-        );
+        await this.registry.setPlaceholderSuggestionsUnavailable(conn.serverId, conn.connectionId, unavailable);
         return;
       }
       // Diagnostics Module replies (ADR-0129): held in the volatile registry for the request on THIS
@@ -865,10 +764,7 @@ export class LinkGatewayServer
           return;
         }
         await this.ctx.runAs(conn.tenantId, undefined, () =>
-          this.servers.update(
-            { id: conn.serverId },
-            { contentCapabilities: parsed.data },
-          ),
+          this.servers.update({ id: conn.serverId }, { contentCapabilities: parsed.data }),
         );
         return;
       }
@@ -876,16 +772,11 @@ export class LinkGatewayServer
         if (!conn.helloReceived) return;
         const parsed = parseNpcCapabilityCatalog(frame.payload);
         if (!parsed.success) {
-          this.logger.warn(
-            `Server ${conn.serverId} sent an invalid NPC capability catalog; ignored: ${parsed.reason}`,
-          );
+          this.logger.warn(`Server ${conn.serverId} sent an invalid NPC capability catalog; ignored: ${parsed.reason}`);
           return;
         }
         await this.ctx.runAs(conn.tenantId, undefined, () =>
-          this.servers.update(
-            { id: conn.serverId },
-            { npcCapabilities: parsed.data },
-          ),
+          this.servers.update({ id: conn.serverId }, { npcCapabilities: parsed.data }),
         );
         return;
       }
@@ -905,7 +796,9 @@ export class LinkGatewayServer
         const value = parsePermissionSnapshotStructural(frame.payload);
         if (!value) return;
         this.events.emit(GATEWAY_PERMISSION_SNAPSHOT_STRUCTURAL, {
-          tenantId: conn.tenantId, serverId: conn.serverId, ...value,
+          tenantId: conn.tenantId,
+          serverId: conn.serverId,
+          ...value,
         } satisfies GatewayPermissionSnapshotStructuralEvent);
         return;
       }
@@ -914,7 +807,9 @@ export class LinkGatewayServer
         const value = parsePermissionSnapshotUsers(frame.payload);
         if (!value) return;
         this.events.emit(GATEWAY_PERMISSION_SNAPSHOT_USERS, {
-          tenantId: conn.tenantId, serverId: conn.serverId, ...value,
+          tenantId: conn.tenantId,
+          serverId: conn.serverId,
+          ...value,
         } satisfies GatewayPermissionSnapshotUsersEvent);
         return;
       }
@@ -923,7 +818,9 @@ export class LinkGatewayServer
         const value = parsePermissionSnapshotFailed(frame.payload);
         if (!value) return;
         this.events.emit(GATEWAY_PERMISSION_SNAPSHOT_FAILED, {
-          tenantId: conn.tenantId, serverId: conn.serverId, ...value,
+          tenantId: conn.tenantId,
+          serverId: conn.serverId,
+          ...value,
         } satisfies GatewayPermissionSnapshotFailedEvent);
         return;
       }
@@ -932,7 +829,9 @@ export class LinkGatewayServer
         const value = parsePermissionCatalog(frame.payload);
         if (!value) return;
         this.events.emit(GATEWAY_PERMISSION_CATALOG, {
-          tenantId: conn.tenantId, serverId: conn.serverId, ...value,
+          tenantId: conn.tenantId,
+          serverId: conn.serverId,
+          ...value,
         } satisfies GatewayPermissionCatalogEvent);
         return;
       }
@@ -941,7 +840,9 @@ export class LinkGatewayServer
         const value = parsePermissionCatalogManifest(frame.payload);
         if (!value) return;
         this.events.emit(GATEWAY_PERMISSION_CATALOG_MANIFEST, {
-          tenantId: conn.tenantId, serverId: conn.serverId, ...value,
+          tenantId: conn.tenantId,
+          serverId: conn.serverId,
+          ...value,
         } satisfies GatewayPermissionCatalogManifestEvent);
         return;
       }
@@ -950,7 +851,9 @@ export class LinkGatewayServer
         const value = parsePermissionCatalogPage(frame.payload);
         if (!value) return;
         this.events.emit(GATEWAY_PERMISSION_CATALOG_PAGE, {
-          tenantId: conn.tenantId, serverId: conn.serverId, ...value,
+          tenantId: conn.tenantId,
+          serverId: conn.serverId,
+          ...value,
         } satisfies GatewayPermissionCatalogPageEvent);
         return;
       }
@@ -959,26 +862,14 @@ export class LinkGatewayServer
         // Logged and ignored rather than fatal: a forward-compatible plugin may send
         // something new, and dropping the link over it would make every future rollout a
         // flag day.
-        this.logger.debug(
-          `Ignoring unexpected frame type "${frame.type}" from server ${conn.serverId}.`,
-        );
+        this.logger.debug(`Ignoring unexpected frame type "${frame.type}" from server ${conn.serverId}.`);
     }
   }
 
-  private async onHello(
-    conn: LinkConnection,
-    serverName: string,
-    hello: LinkHello,
-  ): Promise<void> {
+  private async onHello(conn: LinkConnection, serverName: string, hello: LinkHello): Promise<void> {
     if (conn.helloReceived) {
-      this.logger.warn(
-        `Server ${conn.serverId} sent link.hello twice; closing.`,
-      );
-      this.closeSocket(
-        conn,
-        GatewayCloseCode.PROTOCOL_ERROR,
-        "duplicate link.hello",
-      );
+      this.logger.warn(`Server ${conn.serverId} sent link.hello twice; closing.`);
+      this.closeSocket(conn, GatewayCloseCode.PROTOCOL_ERROR, "duplicate link.hello");
       return;
     }
     conn.helloReceived = true;
@@ -991,11 +882,7 @@ export class LinkGatewayServer
         `Server ${conn.serverId} linked with plugin ${hello.pluginVersion}, but protected runtime ` +
           `support is required after the cutover.`,
       );
-      this.closeSocket(
-        conn,
-        GatewayCloseCode.REQUIRED_UPDATE,
-        "update Theatron plugin and re-link from Studio",
-      );
+      this.closeSocket(conn, GatewayCloseCode.REQUIRED_UPDATE, "update Theatron plugin and re-link from Studio");
       return;
     }
     conn.localDevelopment = authorizeLocalDevelopmentSession({
@@ -1040,11 +927,7 @@ export class LinkGatewayServer
     if (displaced && displaced.nodeId === NODE_ID) {
       const old = this.connections.get(displaced.connectionId);
       if (old) {
-        this.closeSocket(
-          old,
-          GatewayCloseCode.SUPERSEDED,
-          "a newer link took over",
-        );
+        this.closeSocket(old, GatewayCloseCode.SUPERSEDED, "a newer link took over");
       }
     }
 
@@ -1093,11 +976,12 @@ export class LinkGatewayServer
       // lane's Bedrock Set when the server has Bedrock Support on (ADR-0147 §3).
       try {
         update = await withTimeout(
-          (async () => this.pluginReleases.resolveLocalLinkPayload({
-            minecraftVersion: hello.minecraftVersion,
-            installedTarget: hello.pluginTarget,
-            bedrock: (await this.modulePlanRequirements.forServer(conn.tenantId, conn.serverId)).bedrock,
-          }))(),
+          (async () =>
+            this.pluginReleases.resolveLocalLinkPayload({
+              minecraftVersion: hello.minecraftVersion,
+              installedTarget: hello.pluginTarget,
+              bedrock: (await this.modulePlanRequirements.forServer(conn.tenantId, conn.serverId)).bedrock,
+            }))(),
           RESOLVE_LINK_UPDATE_TIMEOUT_MS,
         );
       } catch (err) {
@@ -1107,40 +991,34 @@ export class LinkGatewayServer
         );
       }
       modulePlanResolutionSucceeded = true;
-    } else try {
-      update = await withTimeout(
-        (async () => {
-          const moduleRequirements =
-            await this.modulePlanRequirements.forServer(
-              conn.tenantId,
-              conn.serverId,
-            );
-          return this.pluginReleases.resolveLinkPayload({
-            minecraftVersion: hello.minecraftVersion,
-            installedPluginVersion: hello.pluginVersion,
-            installedTarget: hello.pluginTarget,
-            protocol: GATEWAY_PROTOCOL_VERSION,
-            ...moduleRequirements,
-          });
-        })(),
-        RESOLVE_LINK_UPDATE_TIMEOUT_MS,
-      );
-      modulePlanResolutionSucceeded = true;
-    } catch (err) {
-      this.logger.warn(
-        `Resolving plugin update for server ${conn.serverId} failed or timed out; link.ready sent ` +
-          `without it: ${(err as Error).message}`,
-      );
-    }
+    } else
+      try {
+        update = await withTimeout(
+          (async () => {
+            const moduleRequirements = await this.modulePlanRequirements.forServer(conn.tenantId, conn.serverId);
+            return this.pluginReleases.resolveLinkPayload({
+              minecraftVersion: hello.minecraftVersion,
+              installedPluginVersion: hello.pluginVersion,
+              installedTarget: hello.pluginTarget,
+              protocol: GATEWAY_PROTOCOL_VERSION,
+              ...moduleRequirements,
+            });
+          })(),
+          RESOLVE_LINK_UPDATE_TIMEOUT_MS,
+        );
+        modulePlanResolutionSucceeded = true;
+      } catch (err) {
+        this.logger.warn(
+          `Resolving plugin update for server ${conn.serverId} failed or timed out; link.ready sent ` +
+            `without it: ${(err as Error).message}`,
+        );
+      }
 
     // A conflicted or absent certified plan cannot execute the pending deployment. Settle that
     // intent explicitly: leaving the sealed row ready would make Studio poll `pending` forever.
     // Resolver infrastructure failures remain pending so a later reconnect can retry them.
-    const pendingDeployment = modulePlanResolutionSucceeded
-      ? await this.deploymentNoticeForLink(conn)
-      : undefined;
-    const runtimeDistributionReady =
-      conn.localDevelopment || update.modulePlan?.state === "ready";
+    const pendingDeployment = modulePlanResolutionSucceeded ? await this.deploymentNoticeForLink(conn) : undefined;
+    const runtimeDistributionReady = conn.localDevelopment || update.modulePlan?.state === "ready";
     if (pendingDeployment && !runtimeDistributionReady) {
       const failure = modulePlanFailure(update, hello.minecraftVersion);
       await this.deploymentAcks.acknowledge(
@@ -1152,8 +1030,7 @@ export class LinkGatewayServer
         "failed",
         {
           deliveryId: pendingDeployment.deliveryId,
-          runtimeSnapshotContentHash:
-            pendingDeployment.runtimeSnapshotContentHash,
+          runtimeSnapshotContentHash: pendingDeployment.runtimeSnapshotContentHash,
           reasonCode: failure.code,
           message: failure.message,
         },
@@ -1221,19 +1098,10 @@ export class LinkGatewayServer
   }
 
   /** Player count and TPS update volatile presence on every heartbeat; Gateway keeps no telemetry history. */
-  private async onHeartbeat(
-    conn: LinkConnection,
-    beat: LinkHeartbeat,
-  ): Promise<void> {
+  private async onHeartbeat(conn: LinkConnection, beat: LinkHeartbeat): Promise<void> {
     if (!conn.helloReceived) {
-      this.logger.warn(
-        `Server ${conn.serverId} heartbeat before link.hello; closing.`,
-      );
-      this.closeSocket(
-        conn,
-        GatewayCloseCode.PROTOCOL_ERROR,
-        "heartbeat before hello",
-      );
+      this.logger.warn(`Server ${conn.serverId} heartbeat before link.hello; closing.`);
+      this.closeSocket(conn, GatewayCloseCode.PROTOCOL_ERROR, "heartbeat before hello");
       return;
     }
 
@@ -1247,10 +1115,7 @@ export class LinkGatewayServer
     this.announceBedrockStatus(conn, beat?.moduleHealth);
 
     if (conn.sessionId) {
-      await this.linkSessions.heartbeat(
-        conn.sessionId,
-        conn.tenantId,
-      );
+      await this.linkSessions.heartbeat(conn.sessionId, conn.tenantId);
     }
     this.send(conn, "link.heartbeat.ack", { at: new Date().toISOString() });
   }
@@ -1265,33 +1130,16 @@ export class LinkGatewayServer
   private async enforceHeartbeat(conn: LinkConnection): Promise<void> {
     const session = await this.registry.get(conn.serverId);
     if (!session || session.connectionId !== conn.connectionId) {
-      this.closeSocket(
-        conn,
-        GatewayCloseCode.SUPERSEDED,
-        "no longer the active link",
-      );
+      this.closeSocket(conn, GatewayCloseCode.SUPERSEDED, "no longer the active link");
       return;
     }
-    if (
-      Date.now() - session.lastHeartbeatAt.getTime() >
-      HEARTBEAT_DEADLINE_MS
-    ) {
-      this.logger.warn(
-        `Server ${conn.serverId} missed the heartbeat deadline; closing the link.`,
-      );
-      this.closeSocket(
-        conn,
-        GatewayCloseCode.HEARTBEAT_TIMEOUT,
-        "heartbeat timeout",
-      );
+    if (Date.now() - session.lastHeartbeatAt.getTime() > HEARTBEAT_DEADLINE_MS) {
+      this.logger.warn(`Server ${conn.serverId} missed the heartbeat deadline; closing the link.`);
+      this.closeSocket(conn, GatewayCloseCode.HEARTBEAT_TIMEOUT, "heartbeat timeout");
     }
   }
 
-  private async onClosed(
-    conn: LinkConnection,
-    code: number,
-    reason: string | null,
-  ): Promise<void> {
+  private async onClosed(conn: LinkConnection, code: number, reason: string | null): Promise<void> {
     if (conn.helloTimer) clearTimeout(conn.helloTimer);
     if (conn.heartbeatTimer) clearInterval(conn.heartbeatTimer);
     this.connections.delete(conn.connectionId);
@@ -1300,14 +1148,9 @@ export class LinkGatewayServer
     // superseded, in which case the registry entry belongs to its replacement and must
     // not be touched. Same for the durable row — a superseded session was already closed
     // by the reconnect that displaced it.
-    const wasActive = await this.registry.unregister(
-      conn.serverId,
-      conn.connectionId,
-    );
+    const wasActive = await this.registry.unregister(conn.serverId, conn.connectionId);
     if (!wasActive) {
-      this.logger.debug(
-        `Close of superseded connection ${conn.connectionId} for server ${conn.serverId}.`,
-      );
+      this.logger.debug(`Close of superseded connection ${conn.connectionId} for server ${conn.serverId}.`);
       return;
     }
 
@@ -1340,22 +1183,14 @@ export class LinkGatewayServer
     for (const conn of this.connections.values()) {
       if (conn.serverId !== serverId || !conn.helloReceived) continue;
       if (conn.socket.readyState !== WebSocket.OPEN) continue;
-      if (
-        frame.type === "deployment.available" &&
-        !this.supportsProtectedRuntime(conn)
-      )
-        continue;
+      if (frame.type === "deployment.available" && !this.supportsProtectedRuntime(conn)) continue;
       conn.socket.send(JSON.stringify(frame));
       return true;
     }
     return false;
   }
 
-  private send(
-    conn: LinkConnection,
-    type: GatewayFrameType,
-    payload: unknown,
-  ): void {
+  private send(conn: LinkConnection, type: GatewayFrameType, payload: unknown): void {
     if (conn.socket.readyState !== WebSocket.OPEN) return;
     const frame: GatewayFrame = {
       v: GATEWAY_PROTOCOL_VERSION,
@@ -1410,24 +1245,13 @@ export class LinkGatewayServer
     const conn = this.connections.get(session.connectionId);
     if (!conn) return;
     this.logger.log(`Closing link for server ${serverId}: server deactivated.`);
-    this.closeSocket(
-      conn,
-      GatewayCloseCode.SERVER_INACTIVE,
-      "server deactivated",
-    );
+    this.closeSocket(conn, GatewayCloseCode.SERVER_INACTIVE, "server deactivated");
   }
 
-  private closeSocket(
-    conn: LinkConnection,
-    code: number,
-    reason: string,
-  ): void {
+  private closeSocket(conn: LinkConnection, code: number, reason: string): void {
     if (conn.helloTimer) clearTimeout(conn.helloTimer);
     if (conn.heartbeatTimer) clearInterval(conn.heartbeatTimer);
-    if (
-      conn.socket.readyState === WebSocket.OPEN ||
-      conn.socket.readyState === WebSocket.CONNECTING
-    ) {
+    if (conn.socket.readyState === WebSocket.OPEN || conn.socket.readyState === WebSocket.CONNECTING) {
       // `close` sends a close FRAME carrying the code; `terminate` would not, and the
       // plugin would see 1006 and treat a deliberate refusal as a network blip.
       conn.socket.close(code, reason);
@@ -1435,10 +1259,7 @@ export class LinkGatewayServer
   }
 }
 
-function modulePlanFailure(
-  notice: PluginUpdateNotice,
-  minecraftVersion: string,
-): { code: string; message: string } {
+function modulePlanFailure(notice: PluginUpdateNotice, minecraftVersion: string): { code: string; message: string } {
   if (notice.modulePlan?.state === "conflict") {
     return {
       code: notice.modulePlan.code,
@@ -1465,12 +1286,7 @@ const LINK_OPENING_TIMEOUT_MS = 2_000;
 function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
   return Promise.race([
     promise,
-    new Promise<T>((_resolve, reject) =>
-      setTimeout(
-        () => reject(new Error(`timed out after ${ms}ms`)),
-        ms,
-      ).unref?.(),
-    ),
+    new Promise<T>((_resolve, reject) => setTimeout(() => reject(new Error(`timed out after ${ms}ms`)), ms).unref?.()),
   ]);
 }
 
@@ -1485,4 +1301,3 @@ function remoteIpOf(req: IncomingMessage): string | null {
   }
   return req.socket.remoteAddress?.slice(0, 64) ?? null;
 }
-

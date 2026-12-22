@@ -7,7 +7,13 @@ export interface ExtensionRuntimeObservation {
   lockDigest: string;
   sequence: number;
   state: "preparing" | "restart_required" | "blocked" | "ready";
-  reason: "none" | "artifact_unavailable" | "verification_failed" | "missing_module" | "activation_failed" | "restart_required";
+  reason:
+    | "none"
+    | "artifact_unavailable"
+    | "verification_failed"
+    | "missing_module"
+    | "activation_failed"
+    | "restart_required";
   loaded: { releaseId: string; artifactSha256: string; manifestSha256: string }[];
   modules: { id: string; version: string }[];
   /** Why extensions are blocked by the Paper plugins they declare; present only on a ready or blocked report. At most 32. */

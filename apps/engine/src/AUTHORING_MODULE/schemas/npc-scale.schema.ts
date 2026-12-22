@@ -1,8 +1,4 @@
-import {
-  NPC_APPEARANCE_SCALE_PROPERTY,
-  canonicalNpcScale,
-  parseNpcScale,
-} from "@apeyron-engineering/shared-types";
+import { NPC_APPEARANCE_SCALE_PROPERTY, canonicalNpcScale, parseNpcScale } from "@apeyron-engineering/shared-types";
 
 export function npcScalePropertyIsValid(properties: Record<string, unknown> | undefined): boolean {
   const property = properties?.[NPC_APPEARANCE_SCALE_PROPERTY];
@@ -22,6 +18,10 @@ export function normalizeNpcScaleProperties<T extends Record<string, unknown>>(p
 }
 
 function isObjectProperty(value: unknown): value is { type: "object"; value: unknown } {
-  return typeof value === "object" && value !== null && !Array.isArray(value) &&
-    (value as Record<string, unknown>).type === "object";
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value) &&
+    (value as Record<string, unknown>).type === "object"
+  );
 }

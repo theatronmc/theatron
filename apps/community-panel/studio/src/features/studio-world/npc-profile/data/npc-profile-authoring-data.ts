@@ -2,10 +2,17 @@
 
 import { useNpcProfileAuthoringProjection } from "@/features/studio-world/api/get-npc-profile-authoring-projection";
 import { useSaveCompositionUnit } from "@/features/authoring-kernel/api/save-composition-unit";
-import { useExecutePageNodeCommandBatch, useExecutePageNodeCommands } from "@/features/authoring-kernel/api/page-node-commands";
+import {
+  useExecutePageNodeCommandBatch,
+  useExecutePageNodeCommands,
+} from "@/features/authoring-kernel/api/page-node-commands";
 import { useServerComposition } from "@/features/authoring-kernel/api/server-composition";
 
-export function useNpcProfileAuthoringData({ serverId, worldKey, resourceKey }: {
+export function useNpcProfileAuthoringData({
+  serverId,
+  worldKey,
+  resourceKey,
+}: {
   serverId: string;
   worldKey: string;
   resourceKey?: string;

@@ -1,7 +1,4 @@
-import {
-  npcEntityTypeDescriptor,
-  type NamespacedKey,
-} from "@apeyron-engineering/shared-types";
+import { npcEntityTypeDescriptor, type NamespacedKey } from "@apeyron-engineering/shared-types";
 
 const DIRECT_ENTITY_3D_MODELS = new Set<NamespacedKey>([
   "minecraft:allay",
@@ -105,11 +102,7 @@ export type NpcPreviewResolution =
       reason: string;
     };
 
-export function resolveNpcPreview({
-  entityType,
-}: {
-  entityType: string;
-}): NpcPreviewResolution {
+export function resolveNpcPreview({ entityType }: { entityType: string }): NpcPreviewResolution {
   if (entityType === "minecraft:player") {
     return {
       status: "ready",

@@ -28,11 +28,7 @@ export interface InstallationEnrollmentTokenStatusView {
   status: InstallationEnrollmentTokenStatus | "none";
 }
 
-export type InstallationEnrollmentTokenStatus =
-  | "pending"
-  | "consumed"
-  | "revoked"
-  | "expired";
+export type InstallationEnrollmentTokenStatus = "pending" | "consumed" | "revoked" | "expired";
 
 @Injectable()
 export class InstallationEnrollmentTokenService {
@@ -47,9 +43,7 @@ export class InstallationEnrollmentTokenService {
     const server = await this.servers.findById(serverId);
     if (!server) throw new NotFoundException("Server not found");
     if (!server.active) {
-      throw new BadRequestException(
-        `Server ${server.name} is inactive. Reactivate it before linking.`,
-      );
+      throw new BadRequestException(`Server ${server.name} is inactive. Reactivate it before linking.`);
     }
 
     const now = new Date();

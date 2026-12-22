@@ -43,7 +43,8 @@ export class BedrockUpstreamArtifactRepository {
 
   /** The highest recorded GeyserMC build number of `project` (numbered across versions), or `null`. */
   async newestBuildNumber(project: "geyser" | "floodgate"): Promise<number | null> {
-    const row = await this.repo.createQueryBuilder("artifact")
+    const row = await this.repo
+      .createQueryBuilder("artifact")
       .select(`MAX(CAST(artifact.upstream_build AS integer))`, "newest")
       .where("artifact.project = :project", { project })
       .getRawOne<{ newest: number | null }>();

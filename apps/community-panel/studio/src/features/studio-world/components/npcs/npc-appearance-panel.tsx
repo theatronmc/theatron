@@ -5,13 +5,7 @@ import { X, Plus } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Field,
   Segmented,
@@ -65,11 +59,7 @@ export function NpcAppearancePanel({
   pose: Pose | null;
   nameplate: Nameplate | null;
   glowControl?: ReactNode;
-  onPatch: (p: {
-    lookClose?: boolean | null;
-    pose?: Pose | null;
-    nameplate?: Nameplate | null;
-  }) => void;
+  onPatch: (p: { lookClose?: boolean | null; pose?: Pose | null; nameplate?: Nameplate | null }) => void;
 }) {
   const t = useTranslations("NpcAppearance");
   const np = nameplate ?? DEFAULT_NAMEPLATE;
@@ -101,9 +91,7 @@ export function NpcAppearancePanel({
         />
       </ToggleRow>
 
-      {glowControl ? (
-        <div className="border-border mt-4 border-t pt-4">{glowControl}</div>
-      ) : null}
+      {glowControl ? <div className="border-border mt-4 border-t pt-4">{glowControl}</div> : null}
 
       <Field label={t("hologram")} className="border-border mt-4 border-t pt-4">
         {hasLines ? (
@@ -117,10 +105,7 @@ export function NpcAppearancePanel({
                   className="h-9 flex-1 text-xs"
                   onChange={(e) => setLine(i, { text: e.target.value })}
                 />
-                <Select
-                  value={l.color}
-                  onValueChange={(v) => setLine(i, { color: v as NameplateColor })}
-                >
+                <Select value={l.color} onValueChange={(v) => setLine(i, { color: v as NameplateColor })}>
                   <SelectTrigger className="h-9 w-32 text-xs" aria-label={t("lineColor")}>
                     <SelectValue />
                   </SelectTrigger>
@@ -139,9 +124,7 @@ export function NpcAppearancePanel({
                   type="button"
                   aria-label={t("removeLine")}
                   className="text-muted-foreground hover:text-foreground shrink-0"
-                  onClick={() =>
-                    onPatch({ nameplate: { ...np, lines: np.lines.filter((_, k) => k !== i) } })
-                  }
+                  onClick={() => onPatch({ nameplate: { ...np, lines: np.lines.filter((_, k) => k !== i) } })}
                 >
                   <X className="size-4" aria-hidden />
                 </button>

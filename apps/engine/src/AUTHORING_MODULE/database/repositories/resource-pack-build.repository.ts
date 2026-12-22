@@ -1,8 +1,4 @@
-import {
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { DataSource, type EntityManager } from "typeorm";
 import { AcquiredDeployment } from "../entities/acquired-deployment.entity.ts";
 import type {
@@ -36,17 +32,14 @@ export class ResourcePackBuildRepository extends TenantScopedRepository<Resource
     const runner = this.dataSource.createQueryRunner();
     await runner.connect();
     try {
-      const [{ acquired }] = (await runner.query(
-        "SELECT pg_try_advisory_lock(hashtext($1)) AS acquired",
-        [RECONCILIATION_LOCK],
-      )) as Array<{ acquired: boolean }>;
+      const [{ acquired }] = (await runner.query("SELECT pg_try_advisory_lock(hashtext($1)) AS acquired", [
+        RECONCILIATION_LOCK,
+      ])) as Array<{ acquired: boolean }>;
       if (!acquired) return null;
       try {
         return await work();
       } finally {
-        await runner.query("SELECT pg_advisory_unlock(hashtext($1))", [
-          RECONCILIATION_LOCK,
-        ]);
+        await runner.query("SELECT pg_advisory_unlock(hashtext($1))", [RECONCILIATION_LOCK]);
       }
     } finally {
       await runner.release();
@@ -73,11 +66,7 @@ export class ResourcePackBuildRepository extends TenantScopedRepository<Resource
     });
   }
 
-  async claim(
-    id: string,
-    expectedAttempt: number,
-    staleAfterSeconds: number,
-  ): Promise<ResourcePackBuild | null> {
+  async claim(id: string, expectedAttempt: number, staleAfterSeconds: number): Promise<ResourcePackBuild | null> {
     const tenantId = this.tenantCtx.requireTenantId();
     const result = await this.unscoped()
       .createQueryBuilder()
@@ -89,12 +78,9 @@ export class ResourcePackBuildRepository extends TenantScopedRepository<Resource
         diagnostics: [],
       })
       .where("id = :id AND tenant_id = :tenantId", { id, tenantId })
-      .andWhere(
-        "status = 'pending' AND attempt_count = :expectedAttempt AND attempt_count < max_attempts",
-        {
-          expectedAttempt,
-        },
-      )
+      .andWhere("status = 'pending' AND attempt_count = :expectedAttempt AND attempt_count < max_attempts", {
+        expectedAttempt,
+      })
       .execute();
     if (result.affected === 1) return this.findById(id);
     const recovered = await this.unscoped()
@@ -179,10 +165,7 @@ export class ResourcePackBuildRepository extends TenantScopedRepository<Resource
    * claim consumed: the worker was interrupted, the build did not fail. The attempt check makes it
    * a no-op once the build has settled or another worker has taken the lease over.
    */
-  async releaseInterrupted(input: {
-    id: string;
-    attempt: number;
-  }): Promise<boolean> {
+  async releaseInterrupted(input: { id: string; attempt: number }): Promise<boolean> {
     return (
       (await this.update(
         { id: input.id, status: "running", attemptCount: input.attempt },
@@ -206,10 +189,7 @@ export class ResourcePackBuildRepository extends TenantScopedRepository<Resource
         lock: { mode: "pessimistic_write" },
       });
       if (!build) throw new NotFoundException("Resource-pack build not found");
-      if (build.status !== "failed")
-        throw new ConflictException(
-          "Only failed resource-pack builds can be retried",
-        );
+      if (build.status !== "failed") throw new ConflictException("Only failed resource-pack builds can be retried");
       if (build.attemptCount >= build.maxAttempts)
         throw new ConflictException("Resource-pack build retry limit reached");
       if (build.failureCode === PLAN_SIZE_FAILURE)
@@ -223,13 +203,17 @@ export class ResourcePackBuildRepository extends TenantScopedRepository<Resource
         order: { createdAt: "DESC", id: "DESC" },
       });
       await verifyBaseline(publication?.publicationState ?? { version: 1, slices: {} }, manager);
-      await manager.update(ResourcePackBuild, { tenantId, id }, {
-        status: "pending",
-        failureCode: null,
-        diagnostics: [],
-        startedAt: null,
-        completedAt: null,
-      });
+      await manager.update(
+        ResourcePackBuild,
+        { tenantId, id },
+        {
+          status: "pending",
+          failureCode: null,
+          diagnostics: [],
+          startedAt: null,
+          completedAt: null,
+        },
+      );
       return manager.findOneOrFail(ResourcePackBuild, {
         where: { tenantId, id },
         relations: { artifact: true },
@@ -239,16 +223,9 @@ export class ResourcePackBuildRepository extends TenantScopedRepository<Resource
 
   listPendingForReconciliation(
     limit = 1_000,
-  ): Promise<
-    Array<Pick<ResourcePackBuild, "id" | "tenantId" | "attemptCount">>
-  > {
-    if (
-      !this.tenantCtx.isPlatform() ||
-      this.tenantCtx.getTenantIdOrPlatform() !== null
-    ) {
-      throw new Error(
-        "Pending resource-pack reconciliation requires a system tenant frame",
-      );
+  ): Promise<Array<Pick<ResourcePackBuild, "id" | "tenantId" | "attemptCount">>> {
+    if (!this.tenantCtx.isPlatform() || this.tenantCtx.getTenantIdOrPlatform() !== null) {
+      throw new Error("Pending resource-pack reconciliation requires a system tenant frame");
     }
     return this.unscoped()
       .createQueryBuilder("build")
@@ -260,16 +237,9 @@ export class ResourcePackBuildRepository extends TenantScopedRepository<Resource
       .getMany();
   }
 
-  async recoverStaleRunningForReconciliation(
-    staleAfterSeconds: number,
-  ): Promise<number> {
-    if (
-      !this.tenantCtx.isPlatform() ||
-      this.tenantCtx.getTenantIdOrPlatform() !== null
-    ) {
-      throw new Error(
-        "Stale resource-pack recovery requires a system tenant frame",
-      );
+  async recoverStaleRunningForReconciliation(staleAfterSeconds: number): Promise<number> {
+    if (!this.tenantCtx.isPlatform() || this.tenantCtx.getTenantIdOrPlatform() !== null) {
+      throw new Error("Stale resource-pack recovery requires a system tenant frame");
     }
     const result = await this.unscoped()
       .createQueryBuilder()
@@ -284,16 +254,9 @@ export class ResourcePackBuildRepository extends TenantScopedRepository<Resource
     return result.affected ?? 0;
   }
 
-  async failExhaustedStaleRunningForReconciliation(
-    staleAfterSeconds: number,
-  ): Promise<ResourcePackExactTarget[]> {
-    if (
-      !this.tenantCtx.isPlatform() ||
-      this.tenantCtx.getTenantIdOrPlatform() !== null
-    ) {
-      throw new Error(
-        "Exhausted resource-pack recovery requires a system tenant frame",
-      );
+  async failExhaustedStaleRunningForReconciliation(staleAfterSeconds: number): Promise<ResourcePackExactTarget[]> {
+    if (!this.tenantCtx.isPlatform() || this.tenantCtx.getTenantIdOrPlatform() !== null) {
+      throw new Error("Exhausted resource-pack recovery requires a system tenant frame");
     }
     const code = "worker.lease-exhausted";
     const result = await this.unscoped()
@@ -318,8 +281,6 @@ export class ResourcePackBuildRepository extends TenantScopedRepository<Resource
       })
       .returning(["exactTarget"])
       .execute();
-    return (result.raw as Array<{ exact_target: ResourcePackExactTarget }>).map(
-      (row) => row.exact_target,
-    );
+    return (result.raw as Array<{ exact_target: ResourcePackExactTarget }>).map((row) => row.exact_target);
   }
 }

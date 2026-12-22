@@ -1,14 +1,4 @@
-import {
-  Body,
-  Controller,
-  Get,
-  Param,
-  ParseUUIDPipe,
-  Post,
-  Put,
-  Query,
-  UseGuards,
-} from "@nestjs/common";
+import { Body, Controller, Get, Param, ParseUUIDPipe, Post, Put, Query, UseGuards } from "@nestjs/common";
 import { TenantGuard } from "../../TENANCY_MODULE/guards/tenant.guard.ts";
 import { TenantAdminGuard } from "../../TENANCY_MODULE/guards/tenant-admin.guard.ts";
 import { PermissionManagementService } from "../services/permission-management.service.ts";
@@ -38,18 +28,12 @@ export class PermissionManagementController {
   }
 
   @Put("draft")
-  saveDraft(
-    @Param("serverId", ParseUUIDPipe) serverId: string,
-    @Body() dto: SavePermissionDraftDto,
-  ) {
+  saveDraft(@Param("serverId", ParseUUIDPipe) serverId: string, @Body() dto: SavePermissionDraftDto) {
     return this.permissions.saveDraft(serverId, dto);
   }
 
   @Post("import-decision")
-  decideImport(
-    @Param("serverId", ParseUUIDPipe) serverId: string,
-    @Body() dto: PermissionImportDecisionDto,
-  ) {
+  decideImport(@Param("serverId", ParseUUIDPipe) serverId: string, @Body() dto: PermissionImportDecisionDto) {
     return this.permissions.decideImport(serverId, dto.decision);
   }
 
@@ -105,10 +89,7 @@ export class PermissionManagementController {
   }
 
   @Get("roles/:roleId/retirement-impact")
-  retirementImpact(
-    @Param("serverId", ParseUUIDPipe) serverId: string,
-    @Param("roleId") roleId: string,
-  ) {
+  retirementImpact(@Param("serverId", ParseUUIDPipe) serverId: string, @Param("roleId") roleId: string) {
     return this.permissions.retirementImpact(serverId, roleId);
   }
 

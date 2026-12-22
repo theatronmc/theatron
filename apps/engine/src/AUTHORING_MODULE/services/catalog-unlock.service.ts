@@ -29,17 +29,21 @@ export class CatalogUnlockService {
   async draftDiagnostics(candidate: PublishCaptureCandidate, clipIds: string[], manager?: EntityManager) {
     const diagnostics = unownedCatalogDiagnostics(candidate, await this.tenantLocks(manager));
     if (this.access.publicationDiagnostics) {
-      diagnostics.push(...await this.access.publicationDiagnostics(
-        this.ctx.requireTenantId(), publicationCatalog(candidate, clipIds), manager,
-      ));
+      diagnostics.push(
+        ...(await this.access.publicationDiagnostics(
+          this.ctx.requireTenantId(),
+          publicationCatalog(candidate, clipIds),
+          manager,
+        )),
+      );
     }
     return diagnostics;
   }
 
   async baselineDiagnostics(state: PublicationState, manager?: EntityManager) {
-    return await this.access.publicationDiagnostics?.(
-      this.ctx.requireTenantId(), state.catalog ?? null, manager,
-    ) ?? [];
+    return (
+      (await this.access.publicationDiagnostics?.(this.ctx.requireTenantId(), state.catalog ?? null, manager)) ?? []
+    );
   }
 
   async assertBaseline(state: PublicationState, manager: EntityManager) {
@@ -62,7 +66,7 @@ export class CatalogUnlockService {
 
   async gestureClips(): Promise<GestureClipAvailability[]> {
     const { clips } = await this.tenantLocks();
-    return GESTURE_CATALOG.filter(entry => clips.get(entry.id)?.length !== 0).map((entry) => ({
+    return GESTURE_CATALOG.filter((entry) => clips.get(entry.id)?.length !== 0).map((entry) => ({
       ...entry,
       lockedBy: (clips.get(entry.id) ?? []).map(({ productId, title }) => ({ productId, title })),
     }));

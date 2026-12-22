@@ -11,7 +11,10 @@ import { StoreCheckoutService } from "./store-checkout.service.ts";
 function requestOf(body: unknown): CheckoutSessionRequest {
   const parsed = checkoutSessionRequestSchema.safeParse(body);
   if (!parsed.success) {
-    throw new BadRequestException({ code: "STORE_CHECKOUT_INVALID", message: "Expected products, prices and quantities only." });
+    throw new BadRequestException({
+      code: "STORE_CHECKOUT_INVALID",
+      message: "Expected products, prices and quantities only.",
+    });
   }
   return parsed.data;
 }

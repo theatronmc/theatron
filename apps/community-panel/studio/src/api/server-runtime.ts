@@ -33,10 +33,7 @@ export const serverLinkQueryOptions = (api: Api, serverId: string) =>
   });
 
 /** Use the same polling cadence as fleet badges. */
-export function useServerLink(
-  serverId: string | undefined,
-  config?: QueryConfig<typeof serverLinkQueryOptions>,
-) {
+export function useServerLink(serverId: string | undefined, config?: QueryConfig<typeof serverLinkQueryOptions>) {
   const api = useApi();
   return useQuery({ ...serverLinkQueryOptions(api, serverId ?? ""), enabled: !!serverId, ...config });
 }

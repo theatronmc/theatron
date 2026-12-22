@@ -5,7 +5,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { CircleCheck, CircleX, Clock, TimerOff, Undo2, type LucideIcon } from "lucide-react";
-import type { OrderLine, OrderState, StoreErrorCode, StoreInstallResult, StoreLibrary } from "@apeyron-engineering/store-contract";
+import type {
+  OrderLine,
+  OrderState,
+  StoreErrorCode,
+  StoreInstallResult,
+  StoreLibrary,
+} from "@apeyron-engineering/store-contract";
 import { CHECKOUT_RETURN_QUERY, checkoutSessionIdSchema } from "@apeyron-engineering/store-contract/schemas";
 import { storeRefusal, useStoreInstall, useStoreOrder, useStoreStatus } from "@/api/store";
 import { useAuthorization } from "@/components/auth/authorization";
@@ -76,11 +82,18 @@ function PurchaseState() {
   if (refusal) return shown(refusal);
   if (order.isError) {
     return (
-      <EmptyState tone="error" title={t("loadFailed", { name })} onRetry={() => void order.refetch()} retryLabel={t("tryAgain")} />
+      <EmptyState
+        tone="error"
+        title={t("loadFailed", { name })}
+        onRetry={() => void order.refetch()}
+        retryLabel={t("tryAgain")}
+      />
     );
   }
   if (!order.data) return <Skeleton className="h-64 w-full rounded-lg" />;
-  const products = order.data.lines.map((line) => (line.quantity > 1 ? `${line.title} × ${line.quantity}` : line.title)).join(", ");
+  const products = order.data.lines
+    .map((line) => (line.quantity > 1 ? `${line.title} × ${line.quantity}` : line.title))
+    .join(", ");
   const state = BY_STATE[order.data.state];
   if (state !== "paid") return shown(state, products);
   return (
@@ -109,7 +122,8 @@ export function purchaseInstalled(lines: readonly OrderLine[], library: StoreLib
 }
 
 /** What can be installed from a purchase: items, on their own or in a bundle. */
-const installable = (lines: readonly OrderLine[]) => lines.some((line) => line.ref.type === "item" || line.ref.type === "bundle");
+const installable = (lines: readonly OrderLine[]) =>
+  lines.some((line) => line.ref.type === "item" || line.ref.type === "bundle");
 
 /**
  * Once a purchase is paid, an administrator's return installs it at once: the engine fetches the
@@ -159,7 +173,12 @@ function PurchaseInstall({ lines, name }: { lines: readonly OrderLine[]; name: s
   if (!result) return line(t("installing"), "status", "purchase-installing");
   const failed = result.outcomes.find((outcome) => outcome.state === "failed");
   if (failed) {
-    return line(t(`failures.${installFailureCopy(failed.failure)}`, { name }), "alert", "purchase-install-failed", true);
+    return line(
+      t(`failures.${installFailureCopy(failed.failure)}`, { name }),
+      "alert",
+      "purchase-install-failed",
+      true,
+    );
   }
   return purchaseInstalled(lines, result.library)
     ? line(t("installedAfterPurchase"), "status", "purchase-installed")

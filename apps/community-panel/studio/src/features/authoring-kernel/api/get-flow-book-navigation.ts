@@ -7,10 +7,9 @@ import { queryKeys } from "@/lib/query-keys";
 import type { QueryConfig } from "@/lib/react-query";
 
 export const getFlowBookNavigation = (api: Api, compositionId: string | undefined, signal?: AbortSignal) =>
-  api.get<FlowBookNavigationProjection>(
-    `/api/tenants/authoring/compositions/${compositionId}/flow-book?navigation=1`,
-    { signal },
-  );
+  api.get<FlowBookNavigationProjection>(`/api/tenants/authoring/compositions/${compositionId}/flow-book?navigation=1`, {
+    signal,
+  });
 
 export const flowBookNavigationQueryOptions = (api: Api, compositionId: string | undefined) =>
   queryOptions({

@@ -65,28 +65,58 @@ export function npcPropertyDraft(value: ContentPropertyValue | undefined, descri
 export function npcTypedPropertyValue(descriptor: NpcCapabilityDescriptor, draft: string): ContentPropertyValue | null {
   try {
     switch (descriptor.valueKind) {
-      case "flag": return draft === "true" ? { type: "flag" } : null;
-      case "boolean": return { type: "boolean", value: draft === "true" };
-      case "integer": return draft.trim() && Number.isFinite(Number(draft)) ? { type: "integer", value: Math.trunc(Number(draft)) } : null;
-      case "decimal": return draft.trim() && Number.isFinite(Number(draft)) ? npcNumericPropertyValue(descriptor, Number(draft)) : null;
-      case "color": return /^#[0-9a-f]{6}$/i.test(draft) ? { type: "color", value: Number.parseInt(draft.slice(1), 16) } : null;
-      case "namespaced-key": return /^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(draft) ? { type: "namespaced-key", value: draft as NamespacedKey } : null;
-      case "list": { const value: unknown = JSON.parse(draft); return Array.isArray(value) ? { type: "list", value } : null; }
-      case "object": { const value: unknown = JSON.parse(draft); return value && typeof value === "object" && !Array.isArray(value) ? { type: "object", value: value as Record<string, unknown> } : null; }
-      case "rich-text": return { type: "rich-text", value: draft.includes("\n") ? draft.split("\n") : draft };
-      default: return { type: "text", value: draft };
+      case "flag":
+        return draft === "true" ? { type: "flag" } : null;
+      case "boolean":
+        return { type: "boolean", value: draft === "true" };
+      case "integer":
+        return draft.trim() && Number.isFinite(Number(draft))
+          ? { type: "integer", value: Math.trunc(Number(draft)) }
+          : null;
+      case "decimal":
+        return draft.trim() && Number.isFinite(Number(draft))
+          ? npcNumericPropertyValue(descriptor, Number(draft))
+          : null;
+      case "color":
+        return /^#[0-9a-f]{6}$/i.test(draft) ? { type: "color", value: Number.parseInt(draft.slice(1), 16) } : null;
+      case "namespaced-key":
+        return /^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(draft)
+          ? { type: "namespaced-key", value: draft as NamespacedKey }
+          : null;
+      case "list": {
+        const value: unknown = JSON.parse(draft);
+        return Array.isArray(value) ? { type: "list", value } : null;
+      }
+      case "object": {
+        const value: unknown = JSON.parse(draft);
+        return value && typeof value === "object" && !Array.isArray(value)
+          ? { type: "object", value: value as Record<string, unknown> }
+          : null;
+      }
+      case "rich-text":
+        return { type: "rich-text", value: draft.includes("\n") ? draft.split("\n") : draft };
+      default:
+        return { type: "text", value: draft };
     }
-  } catch { return null; }
+  } catch {
+    return null;
+  }
 }
 
 function npcDefaultPropertyDraft(descriptor: NpcCapabilityDescriptor): string {
   switch (descriptor.key) {
-    case "theatron:npc.appearance.glow": return JSON.stringify({ enabled: true, color: "white" });
-    case "theatron:npc.appearance.effects": return JSON.stringify([{ effect: "minecraft:speed", amplifier: 0, durationTicks: 200, particles: true }]);
-    case "theatron:npc.appearance.sounds": return JSON.stringify({ ambient: "", hurt: "", death: "", volume: 1 });
-    case "theatron:npc.appearance.scale": return JSON.stringify({ scale: 1, width: 0, height: 0, offsetY: 0 });
-    case "theatron:npc.physics.vulnerability": return JSON.stringify({ invulnerable: false, fire: true, fall: true, projectiles: true });
-    case "theatron:npc.physics.health": return "20";
+    case "theatron:npc.appearance.glow":
+      return JSON.stringify({ enabled: true, color: "white" });
+    case "theatron:npc.appearance.effects":
+      return JSON.stringify([{ effect: "minecraft:speed", amplifier: 0, durationTicks: 200, particles: true }]);
+    case "theatron:npc.appearance.sounds":
+      return JSON.stringify({ ambient: "", hurt: "", death: "", volume: 1 });
+    case "theatron:npc.appearance.scale":
+      return JSON.stringify({ scale: 1, width: 0, height: 0, offsetY: 0 });
+    case "theatron:npc.physics.vulnerability":
+      return JSON.stringify({ invulnerable: false, fire: true, fall: true, projectiles: true });
+    case "theatron:npc.physics.health":
+      return "20";
     default:
       if (descriptor.valueKind === "flag" || descriptor.valueKind === "boolean") return "true";
       if (descriptor.valueKind === "integer" || descriptor.valueKind === "decimal") return "1";
@@ -122,9 +152,9 @@ export function NpcPropertySections({
     [entityType, excludedKeys, properties, surface, values],
   );
   const [pickerOpen, setPickerOpen] = useState(false);
-    const pickerItems = useMemo(
-    () => panelModel.pickerDescriptors
-      .map((descriptor): AuthoringPickerItem<NpcCapabilityDescriptor> => ({
+  const pickerItems = useMemo(
+    () =>
+      panelModel.pickerDescriptors.map((descriptor): AuthoringPickerItem<NpcCapabilityDescriptor> => ({
         id: descriptor.key,
         label: text.label(descriptor),
         hint: text.hint(descriptor),
@@ -136,9 +166,9 @@ export function NpcPropertySections({
       })),
     [panelModel.pickerDescriptors, surface, t, text, values],
   );
-  const groupOrder = useMemo(() => [...new Set(pickerItems.map(item => item.group))], [pickerItems]);
+  const groupOrder = useMemo(() => [...new Set(pickerItems.map((item) => item.group))], [pickerItems]);
   const glowDescriptor = panelModel.directDescriptors.find(
-    descriptor => descriptor.key === "theatron:npc.appearance.glow",
+    (descriptor) => descriptor.key === "theatron:npc.appearance.glow",
   );
   const hasPickerOptions = panelModel.pickerDescriptors.length > 0;
 
@@ -153,7 +183,13 @@ export function NpcPropertySections({
       ) : null}
 
       {hasPickerOptions ? (
-        <Button type="button" size="sm" variant="secondary" className="w-full justify-center" onClick={() => setPickerOpen(true)}>
+        <Button
+          type="button"
+          size="sm"
+          variant="secondary"
+          className="w-full justify-center"
+          onClick={() => setPickerOpen(true)}
+        >
           <Plus className="size-4" />
           {t(`surfaces.${surface}.action`)}
         </Button>
@@ -168,7 +204,7 @@ export function NpcPropertySections({
 
       {panelModel.configuredDescriptors.length > 0 ? (
         <div className="divide-border divide-y">
-          {panelModel.configuredDescriptors.map(descriptor => (
+          {panelModel.configuredDescriptors.map((descriptor) => (
             <CapabilityRow
               key={descriptor.key}
               descriptor={descriptor}
@@ -229,7 +265,13 @@ function CapabilityRow({
           checked={checked}
           onCheckedChange={(next) => onUpdate(npcSwitchPropertyValue(descriptor, next))}
         />
-        <Button type="button" variant="ghost" size="icon" aria-label={t("removeNamed", { name: label })} onClick={onRemove}>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={t("removeNamed", { name: label })}
+          onClick={onRemove}
+        >
           <Trash2 className="size-4" />
         </Button>
       </div>
@@ -240,7 +282,10 @@ function CapabilityRow({
     <details className="group py-1.5">
       <summary className="flex min-h-10 cursor-pointer list-none items-center gap-3">
         <p className="min-w-0 flex-1 truncate text-xs">{label}</p>
-        <ChevronDown className="text-muted-foreground size-4 -rotate-90 transition-transform group-open:rotate-0" aria-hidden />
+        <ChevronDown
+          className="text-muted-foreground size-4 -rotate-90 transition-transform group-open:rotate-0"
+          aria-hidden
+        />
       </summary>
       <div className="space-y-3 pb-2 pt-1">
         <PropertyInlineControl descriptor={descriptor} value={value} onUpdate={onUpdate} />
@@ -282,11 +327,20 @@ function PropertyInlineControl({
     };
     return (
       <div className="space-y-1.5">
-        <label className="text-muted-foreground text-[10px] tracking-[0.14em] uppercase" htmlFor={`npc-property-${descriptor.key}`}>
+        <label
+          className="text-muted-foreground text-[10px] tracking-[0.14em] uppercase"
+          htmlFor={`npc-property-${descriptor.key}`}
+        >
           {t("value")}
         </label>
         <div className="flex items-center gap-2">
-          <Button type="button" size="icon" variant="outline" aria-label={t("decrease", { name: label })} onClick={() => update(numeric - step)}>
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            aria-label={t("decrease", { name: label })}
+            onClick={() => update(numeric - step)}
+          >
             <Minus className="size-3.5" />
           </Button>
           <Input
@@ -294,10 +348,16 @@ function PropertyInlineControl({
             type="number"
             step={step}
             value={draft}
-            onChange={event => update(Number(event.target.value) || 0)}
+            onChange={(event) => update(Number(event.target.value) || 0)}
             className="text-center"
           />
-          <Button type="button" size="icon" variant="outline" aria-label={t("increase", { name: label })} onClick={() => update(numeric + step)}>
+          <Button
+            type="button"
+            size="icon"
+            variant="outline"
+            aria-label={t("increase", { name: label })}
+            onClick={() => update(numeric + step)}
+          >
             <Plus className="size-3.5" />
           </Button>
         </div>
@@ -326,11 +386,16 @@ function PropertyInlineControl({
       <div className="flex items-end gap-3">
         <label className="space-y-1.5">
           <span className="text-muted-foreground block text-[10px] tracking-[0.14em] uppercase">{t("color")}</span>
-          <Input type="color" value={draft} onChange={event => setDraft(event.target.value)} className="h-10 w-16 p-1" />
+          <Input
+            type="color"
+            value={draft}
+            onChange={(event) => setDraft(event.target.value)}
+            className="h-10 w-16 p-1"
+          />
         </label>
         <label className="min-w-0 flex-1 space-y-1.5">
           <span className="text-muted-foreground block text-[10px] tracking-[0.14em] uppercase">{t("code")}</span>
-          <Input value={draft} onChange={event => setDraft(event.target.value)} placeholder={t("colorCode")} />
+          <Input value={draft} onChange={(event) => setDraft(event.target.value)} placeholder={t("colorCode")} />
         </label>
       </div>
     );
@@ -339,8 +404,14 @@ function PropertyInlineControl({
   if (descriptor.valueKind === "text" || descriptor.valueKind === "namespaced-key") {
     return (
       <label className="block space-y-1.5">
-        <span className="text-muted-foreground text-[10px] tracking-[0.14em] uppercase">{descriptor.valueKind === "namespaced-key" ? t("value") : t("text")}</span>
-        <Input value={draft} onChange={event => setDraft(event.target.value)} placeholder={descriptor.valueKind === "namespaced-key" ? "minecraft:value" : t("writeHere")} />
+        <span className="text-muted-foreground text-[10px] tracking-[0.14em] uppercase">
+          {descriptor.valueKind === "namespaced-key" ? t("value") : t("text")}
+        </span>
+        <Input
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          placeholder={descriptor.valueKind === "namespaced-key" ? "minecraft:value" : t("writeHere")}
+        />
       </label>
     );
   }
@@ -349,7 +420,12 @@ function PropertyInlineControl({
     return (
       <label className="block space-y-1.5">
         <span className="text-muted-foreground text-[10px] tracking-[0.14em] uppercase">{t("text")}</span>
-        <Textarea value={draft} onChange={event => setDraft(event.target.value)} rows={3} placeholder={t("oneLine")} />
+        <Textarea
+          value={draft}
+          onChange={(event) => setDraft(event.target.value)}
+          rows={3}
+          placeholder={t("oneLine")}
+        />
       </label>
     );
   }
@@ -357,7 +433,13 @@ function PropertyInlineControl({
   return null;
 }
 
-export function NpcGlowControl({ value, onUpdate }: { value: ContentPropertyValue | undefined; onUpdate: (next: ContentPropertyValue) => void }) {
+export function NpcGlowControl({
+  value,
+  onUpdate,
+}: {
+  value: ContentPropertyValue | undefined;
+  onUpdate: (next: ContentPropertyValue) => void;
+}) {
   const t = useTranslations("NpcProperties");
   const object = asObject(value, { enabled: false, color: "white" });
   const update = (patch: ObjectValue) => onUpdate({ type: "object", value: { ...object, ...patch } });
@@ -365,7 +447,11 @@ export function NpcGlowControl({ value, onUpdate }: { value: ContentPropertyValu
   const enabled = value?.type === "object" && object.enabled !== false;
   return (
     <div className="space-y-3">
-      <SettingSwitch label={t("glowingOutline")} checked={enabled} onCheckedChange={next => update({ enabled: next })} />
+      <SettingSwitch
+        label={t("glowingOutline")}
+        checked={enabled}
+        onCheckedChange={(next) => update({ enabled: next })}
+      />
       {enabled ? (
         <div className="space-y-1.5">
           <p className="text-muted-foreground text-[10px] tracking-[0.14em] uppercase">{t("outlineColor")}</p>
@@ -380,21 +466,55 @@ export function NpcGlowControl({ value, onUpdate }: { value: ContentPropertyValu
   );
 }
 
-function SoundsControl({ value, onUpdate }: { value: ContentPropertyValue | undefined; onUpdate: (next: ContentPropertyValue) => void }) {
+function SoundsControl({
+  value,
+  onUpdate,
+}: {
+  value: ContentPropertyValue | undefined;
+  onUpdate: (next: ContentPropertyValue) => void;
+}) {
   const t = useTranslations("NpcProperties");
   const object = asObject(value, { ambient: "", hurt: "", death: "", volume: 1 });
-  const update = (key: string, next: string | number) => onUpdate({ type: "object", value: { ...object, [key]: next } });
+  const update = (key: string, next: string | number) =>
+    onUpdate({ type: "object", value: { ...object, [key]: next } });
   return (
     <div className="space-y-3">
-      <TextField label={t("ambientSound")} value={String(object.ambient ?? "")} placeholder="minecraft:entity.villager.ambient" onChange={next => update("ambient", next)} />
-      <TextField label={t("hurtSound")} value={String(object.hurt ?? "")} placeholder="minecraft:entity.villager.hurt" onChange={next => update("hurt", next)} />
-      <TextField label={t("deathSound")} value={String(object.death ?? "")} placeholder="minecraft:entity.villager.death" onChange={next => update("death", next)} />
-      <NumberField label={t("volume")} value={numberFieldValue(object.volume, 1)} min={0} step={0.1} onChange={next => update("volume", next)} />
+      <TextField
+        label={t("ambientSound")}
+        value={String(object.ambient ?? "")}
+        placeholder="minecraft:entity.villager.ambient"
+        onChange={(next) => update("ambient", next)}
+      />
+      <TextField
+        label={t("hurtSound")}
+        value={String(object.hurt ?? "")}
+        placeholder="minecraft:entity.villager.hurt"
+        onChange={(next) => update("hurt", next)}
+      />
+      <TextField
+        label={t("deathSound")}
+        value={String(object.death ?? "")}
+        placeholder="minecraft:entity.villager.death"
+        onChange={(next) => update("death", next)}
+      />
+      <NumberField
+        label={t("volume")}
+        value={numberFieldValue(object.volume, 1)}
+        min={0}
+        step={0.1}
+        onChange={(next) => update("volume", next)}
+      />
     </div>
   );
 }
 
-function EffectsControl({ value, onUpdate }: { value: ContentPropertyValue | undefined; onUpdate: (next: ContentPropertyValue) => void }) {
+function EffectsControl({
+  value,
+  onUpdate,
+}: {
+  value: ContentPropertyValue | undefined;
+  onUpdate: (next: ContentPropertyValue) => void;
+}) {
   const t = useTranslations("NpcProperties");
   const list = asList(value, [{ effect: "minecraft:speed", amplifier: 0, durationTicks: 200, particles: true }]);
   const updateEntry = (index: number, patch: ObjectValue) => {
@@ -403,8 +523,13 @@ function EffectsControl({ value, onUpdate }: { value: ContentPropertyValue | und
     next[index] = { ...row, ...patch };
     onUpdate({ type: "list", value: next });
   };
-  const removeEntry = (index: number) => onUpdate({ type: "list", value: list.filter((_, entryIndex) => entryIndex !== index) });
-  const addEntry = () => onUpdate({ type: "list", value: [...list, { effect: "minecraft:speed", amplifier: 0, durationTicks: 200, particles: true }] });
+  const removeEntry = (index: number) =>
+    onUpdate({ type: "list", value: list.filter((_, entryIndex) => entryIndex !== index) });
+  const addEntry = () =>
+    onUpdate({
+      type: "list",
+      value: [...list, { effect: "minecraft:speed", amplifier: 0, durationTicks: 200, particles: true }],
+    });
   return (
     <div className="space-y-2">
       {list.map((entry, index) => {
@@ -413,16 +538,46 @@ function EffectsControl({ value, onUpdate }: { value: ContentPropertyValue | und
           <details key={index} className="group border-border border-t pt-2" open={index === 0}>
             <summary className="flex min-h-8 cursor-pointer list-none items-center gap-2">
               <span className="min-w-0 flex-1 text-xs">{t("effectN", { number: index + 1 })}</span>
-              <ChevronDown className="text-muted-foreground size-4 -rotate-90 transition-transform group-open:rotate-0" aria-hidden />
+              <ChevronDown
+                className="text-muted-foreground size-4 -rotate-90 transition-transform group-open:rotate-0"
+                aria-hidden
+              />
             </summary>
             <div className="space-y-3 pb-2 pt-2">
-              <TextField label={t("effect")} value={String(row.effect ?? "")} placeholder="minecraft:speed" onChange={next => updateEntry(index, { effect: next })} />
+              <TextField
+                label={t("effect")}
+                value={String(row.effect ?? "")}
+                placeholder="minecraft:speed"
+                onChange={(next) => updateEntry(index, { effect: next })}
+              />
               <div className="grid grid-cols-2 gap-2">
-                <NumberField label={t("level")} value={numberFieldValue(row.amplifier, 0)} min={0} step={1} onChange={next => updateEntry(index, { amplifier: Math.trunc(next) })} />
-                <NumberField label={t("duration")} value={numberFieldValue(row.durationTicks, 200)} min={1} step={1} onChange={next => updateEntry(index, { durationTicks: Math.trunc(next) })} />
+                <NumberField
+                  label={t("level")}
+                  value={numberFieldValue(row.amplifier, 0)}
+                  min={0}
+                  step={1}
+                  onChange={(next) => updateEntry(index, { amplifier: Math.trunc(next) })}
+                />
+                <NumberField
+                  label={t("duration")}
+                  value={numberFieldValue(row.durationTicks, 200)}
+                  min={1}
+                  step={1}
+                  onChange={(next) => updateEntry(index, { durationTicks: Math.trunc(next) })}
+                />
               </div>
-              <SettingSwitch label={t("particles")} checked={row.particles !== false} onCheckedChange={particles => updateEntry(index, { particles })} />
-              <Button type="button" variant="ghost" size="sm" className="h-8 px-2 text-xs" onClick={() => removeEntry(index)}>
+              <SettingSwitch
+                label={t("particles")}
+                checked={row.particles !== false}
+                onCheckedChange={(particles) => updateEntry(index, { particles })}
+              />
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                className="h-8 px-2 text-xs"
+                onClick={() => removeEntry(index)}
+              >
                 <Trash2 className="mr-1.5 size-3.5" />
                 {t("removeEffect")}
               </Button>
@@ -438,21 +593,51 @@ function EffectsControl({ value, onUpdate }: { value: ContentPropertyValue | und
   );
 }
 
-function VulnerabilityControl({ value, onUpdate }: { value: ContentPropertyValue | undefined; onUpdate: (next: ContentPropertyValue) => void }) {
+function VulnerabilityControl({
+  value,
+  onUpdate,
+}: {
+  value: ContentPropertyValue | undefined;
+  onUpdate: (next: ContentPropertyValue) => void;
+}) {
   const t = useTranslations("NpcProperties");
   const object = asObject(value, { invulnerable: false, fire: true, fall: true, projectiles: true });
   const update = (patch: ObjectValue) => onUpdate({ type: "object", value: { ...object, ...patch } });
   return (
     <div className="space-y-2">
-      <SettingSwitch label={t("invulnerable")} checked={object.invulnerable === true} onCheckedChange={invulnerable => update({ invulnerable })} />
-      <SettingSwitch label={t("fireDamage")} checked={object.fire !== false} onCheckedChange={fire => update({ fire })} />
-      <SettingSwitch label={t("fallDamage")} checked={object.fall !== false} onCheckedChange={fall => update({ fall })} />
-      <SettingSwitch label={t("projectileDamage")} checked={object.projectiles !== false} onCheckedChange={projectiles => update({ projectiles })} />
+      <SettingSwitch
+        label={t("invulnerable")}
+        checked={object.invulnerable === true}
+        onCheckedChange={(invulnerable) => update({ invulnerable })}
+      />
+      <SettingSwitch
+        label={t("fireDamage")}
+        checked={object.fire !== false}
+        onCheckedChange={(fire) => update({ fire })}
+      />
+      <SettingSwitch
+        label={t("fallDamage")}
+        checked={object.fall !== false}
+        onCheckedChange={(fall) => update({ fall })}
+      />
+      <SettingSwitch
+        label={t("projectileDamage")}
+        checked={object.projectiles !== false}
+        onCheckedChange={(projectiles) => update({ projectiles })}
+      />
     </div>
   );
 }
 
-function SettingSwitch({ label, checked, onCheckedChange }: { label: string; checked: boolean; onCheckedChange: (next: boolean) => void }) {
+function SettingSwitch({
+  label,
+  checked,
+  onCheckedChange,
+}: {
+  label: string;
+  checked: boolean;
+  onCheckedChange: (next: boolean) => void;
+}) {
   return (
     <div className="flex min-h-9 items-center gap-3">
       <span className="min-w-0 flex-1 text-xs">{label}</span>
@@ -480,11 +665,30 @@ function NumberField({
     <div className="space-y-1.5">
       <label className="text-muted-foreground text-[10px] tracking-[0.14em] uppercase">{label}</label>
       <div className="flex items-center gap-2">
-        <Button type="button" size="icon" variant="outline" aria-label={t("decrease", { name: label })} onClick={() => update(value - step)}>
+        <Button
+          type="button"
+          size="icon"
+          variant="outline"
+          aria-label={t("decrease", { name: label })}
+          onClick={() => update(value - step)}
+        >
           <Minus className="size-3.5" />
         </Button>
-        <Input type="number" step={step} min={min} value={value} onChange={event => update(Number(event.target.value) || 0)} className="text-center" />
-        <Button type="button" size="icon" variant="outline" aria-label={t("increase", { name: label })} onClick={() => update(value + step)}>
+        <Input
+          type="number"
+          step={step}
+          min={min}
+          value={value}
+          onChange={(event) => update(Number(event.target.value) || 0)}
+          className="text-center"
+        />
+        <Button
+          type="button"
+          size="icon"
+          variant="outline"
+          aria-label={t("increase", { name: label })}
+          onClick={() => update(value + step)}
+        >
           <Plus className="size-3.5" />
         </Button>
       </div>
@@ -492,11 +696,21 @@ function NumberField({
   );
 }
 
-function TextField({ label, value, placeholder, onChange }: { label: string; value: string; placeholder: string; onChange: (next: string) => void }) {
+function TextField({
+  label,
+  value,
+  placeholder,
+  onChange,
+}: {
+  label: string;
+  value: string;
+  placeholder: string;
+  onChange: (next: string) => void;
+}) {
   return (
     <label className="block space-y-1.5">
       <span className="text-muted-foreground text-[10px] tracking-[0.14em] uppercase">{label}</span>
-      <Input value={value} onChange={event => onChange(event.target.value)} placeholder={placeholder} />
+      <Input value={value} onChange={(event) => onChange(event.target.value)} placeholder={placeholder} />
     </label>
   );
 }
@@ -512,7 +726,7 @@ function asList(value: ContentPropertyValue | undefined, fallback: ListValue): L
 }
 
 function asRecord(value: unknown): ObjectValue {
-  return value && typeof value === "object" && !Array.isArray(value) ? value as ObjectValue : {};
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as ObjectValue) : {};
 }
 
 function numberFieldValue(value: unknown, fallback: number): number {

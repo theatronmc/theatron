@@ -27,6 +27,11 @@ export default intl("./src/request.ts")({
     config.module.rules.push({ test: /\.obj$/i, type: "asset/source" });
     return config;
   },
-  transpilePackages: ["@apeyron-engineering/shared-types", "@apeyron-engineering/shared-components", "deepslate", "minecraft-renderer"],
+  transpilePackages: [
+    "@apeyron-engineering/shared-types",
+    "@apeyron-engineering/shared-components",
+    "deepslate",
+    "minecraft-renderer",
+  ],
   experimental: { optimizePackageImports: ["@apeyron-engineering/shared-types"] },
 });

@@ -30,43 +30,82 @@ export function isSupportBlockShape(shape: unknown): shape is SupportBlockShape 
 }
 
 /** A well-formed native state (each property already checked by the caller) against what the shape lets a Creator set. */
-export function validateSupportShapeState(shape: SupportBlockShape, state: Record<string, unknown>, path: string, add: Add): void {
+export function validateSupportShapeState(
+  shape: SupportBlockShape,
+  state: Record<string, unknown>,
+  path: string,
+  add: Add,
+): void {
   const declarable: Readonly<Record<string, readonly string[]>> = SUPPORT_BLOCK_SHAPES[shape].declarableState;
   for (const [property, value] of Object.entries(state)) {
     const values = Object.prototype.hasOwnProperty.call(declarable, property) ? declarable[property] : undefined;
     if (!values) {
-      add(`${path}.state.${property}`, "shape-state", `A ${shape} block cannot declare "${property}": neighbours, hooks or entities set it.`);
+      add(
+        `${path}.state.${property}`,
+        "shape-state",
+        `A ${shape} block cannot declare "${property}": neighbours, hooks or entities set it.`,
+      );
     } else if (!values.includes(value as string)) {
-      add(`${path}.state.${property}`, "shape-state", `A ${shape} block's "${property}" must be one of ${values.join(", ")}.`);
+      add(
+        `${path}.state.${property}`,
+        "shape-state",
+        `A ${shape} block's "${property}" must be one of ${values.join(", ")}.`,
+      );
     }
   }
 }
 
 /** Backing, faces, declared support and break hardness of a support-dependent shape; only well-formed values are checked here. */
 export function validateSupportShapeConfig(
-  shape: SupportBlockShape, config: Record<string, unknown>, path: string, add: Add, backingValid: boolean,
+  shape: SupportBlockShape,
+  config: Record<string, unknown>,
+  path: string,
+  add: Add,
+  backingValid: boolean,
 ): void {
   const rules = SUPPORT_BLOCK_SHAPES[shape];
   if (backingValid && config.backing !== rules.backing) {
     add(`${path}.backing`, "shape-backing", `A ${shape} block is backed by ${rules.backing} only.`);
   }
   const faces = config.faces;
-  if (isRecord(faces) && [faces.floor, faces.wall, faces.ceiling].every((face) => typeof face === "boolean")
-    && (faces.floor !== true || faces.wall !== false || faces.ceiling !== false)) {
-    add(`${path}.faces`, "shape-faces", `A ${shape} block stands on its support: only the floor face may allow placement.`);
+  if (
+    isRecord(faces) &&
+    [faces.floor, faces.wall, faces.ceiling].every((face) => typeof face === "boolean") &&
+    (faces.floor !== true || faces.wall !== false || faces.ceiling !== false)
+  ) {
+    add(
+      `${path}.faces`,
+      "shape-faces",
+      `A ${shape} block stands on its support: only the floor face may allow placement.`,
+    );
   }
   const filters = config.supportFilters;
   if (filters === undefined || Array.isArray(filters)) {
     const declared = (filters ?? []).some((filter) => isRecord(filter) && filter.effect === "allow");
-    if (!declared) add(`${path}.supportFilters`, "shape-support", `A ${shape} block depends on its support: at least one allow filter must name it.`);
+    if (!declared)
+      add(
+        `${path}.supportFilters`,
+        "shape-support",
+        `A ${shape} block depends on its support: at least one allow filter must name it.`,
+      );
   }
   if (!rules.instantBreak) return;
   const outcomes: Array<[string, unknown]> = [];
-  if (Array.isArray(config.breakRules)) config.breakRules.forEach((rule, index) => outcomes.push([`${path}.breakRules.${index}`, rule]));
+  if (Array.isArray(config.breakRules))
+    config.breakRules.forEach((rule, index) => outcomes.push([`${path}.breakRules.${index}`, rule]));
   if (config.breakFallback !== undefined) outcomes.push([`${path}.breakFallback`, config.breakFallback]);
   for (const [at, outcome] of outcomes) {
-    if (isRecord(outcome) && typeof outcome.hardness === "number" && Number.isFinite(outcome.hardness) && outcome.hardness !== 0) {
-      add(`${at}.hardness`, "shape-hardness", `A ${shape} block breaks at once, as its backing does: its hardness must be 0.`);
+    if (
+      isRecord(outcome) &&
+      typeof outcome.hardness === "number" &&
+      Number.isFinite(outcome.hardness) &&
+      outcome.hardness !== 0
+    ) {
+      add(
+        `${at}.hardness`,
+        "shape-hardness",
+        `A ${shape} block breaks at once, as its backing does: its hardness must be 0.`,
+      );
     }
   }
 }

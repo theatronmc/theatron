@@ -34,21 +34,38 @@ export function captureNpcPages(
   stored: { components: readonly CaptureComponent[]; placements: readonly CapturePlacement[] },
   kinds: ContentKindRegistry,
 ): CapturedNpcPages {
-  if (!pages.length) return { components: [], placements: [], programs: [], owners: [], populations: [], diagnostics: [] };
+  if (!pages.length)
+    return { components: [], placements: [], programs: [], owners: [], populations: [], diagnostics: [] };
   const checked = pages.map(({ page }) => ({ page, issues: npcPageRowIssues(page, kinds) }));
-  const admitted = admitNpcPages(checked.filter(({ issues }) => !issues.length).map(({ page }) => page), storedNpcKeys({
-    componentKeys: stored.components.map((row) => row.key),
-    conversationAggregate: stored.components.find((row) => row.key === "server:conversations")?.body,
-    placementKeys: stored.placements.map((row) => row.key),
-  }));
+  const admitted = admitNpcPages(
+    checked.filter(({ issues }) => !issues.length).map(({ page }) => page),
+    storedNpcKeys({
+      componentKeys: stored.components.map((row) => row.key),
+      conversationAggregate: stored.components.find((row) => row.key === "server:conversations")?.body,
+      placementKeys: stored.placements.map((row) => row.key),
+    }),
+  );
   const labels = new Map(pages.map(({ page, label }) => [page.pageId, label]));
   const current = (kind: string) => kinds.get(kind).schemaVersion;
   return {
     components: [
-      ...admitted.rows.definitions.map((row) => ({ kind: CONTENT_KIND.NPC, schemaVersion: current(CONTENT_KIND.NPC), ...row })),
-      ...admitted.rows.dialogues.map((row) => ({ kind: CONTENT_KIND.GLOBAL_FLOW, schemaVersion: current(CONTENT_KIND.GLOBAL_FLOW), ...row })),
+      ...admitted.rows.definitions.map((row) => ({
+        kind: CONTENT_KIND.NPC,
+        schemaVersion: current(CONTENT_KIND.NPC),
+        ...row,
+      })),
+      ...admitted.rows.dialogues.map((row) => ({
+        kind: CONTENT_KIND.GLOBAL_FLOW,
+        schemaVersion: current(CONTENT_KIND.GLOBAL_FLOW),
+        ...row,
+      })),
     ],
-    placements: admitted.rows.placements.map((row) => ({ kind: CONTENT_KIND.NPC, schemaVersion: current(CONTENT_KIND.NPC), definitionId: null, ...row })),
+    placements: admitted.rows.placements.map((row) => ({
+      kind: CONTENT_KIND.NPC,
+      schemaVersion: current(CONTENT_KIND.NPC),
+      definitionId: null,
+      ...row,
+    })),
     programs: admitted.rows.programs.map((program) => ({ ...program, label: labels.get(program.pageId)! })),
     owners: admitted.rows.owners,
     populations: admitted.rows.populations,

@@ -15,4 +15,5 @@ export interface PointPickerProps {
   onPick: (point: { x: number; z: number }) => void;
 }
 
-export const { Provider: PointPickerProvider, usePort: usePointPicker } = createPort<PointPickerProps>("usePointPicker");
+export const { Provider: PointPickerProvider, usePort: usePointPicker } =
+  createPort<PointPickerProps>("usePointPicker");

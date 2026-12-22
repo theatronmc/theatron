@@ -9,10 +9,7 @@ export function useAuthoringNavigation() {
   const router = useRouter();
   const { requestTransition } = useServerNavigationGuard();
 
-  const push = useCallback(
-    (href: string) => requestTransition(() => router.push(href)),
-    [requestTransition, router],
-  );
+  const push = useCallback((href: string) => requestTransition(() => router.push(href)), [requestTransition, router]);
   const replace = useCallback(
     (href: string) => requestTransition(() => router.replace(href)),
     [requestTransition, router],

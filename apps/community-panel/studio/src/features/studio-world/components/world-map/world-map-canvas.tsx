@@ -1,18 +1,8 @@
 "use client";
 
 import { memo, type ComponentType, type RefObject } from "react";
-import type {
-  MapTile,
-  NpcPosition,
-  PlayerPosition,
-  RegionCatalogItem,
-} from "@apeyron-engineering/shared-types";
-import {
-  readNpcPoint,
-  type MapMarker,
-  type MapZone,
-  type Tool,
-} from "@/features/authoring-kernel/public";
+import type { MapTile, NpcPosition, PlayerPosition, RegionCatalogItem } from "@apeyron-engineering/shared-types";
+import { readNpcPoint, type MapMarker, type MapZone, type Tool } from "@/features/authoring-kernel/public";
 import {
   AuthoredMarkerReachLayer,
   AuthoredMarkersLayer,
@@ -41,10 +31,7 @@ type AuthoredNpcMarkerProps = {
 
 type SharedInteraction = {
   onSelectRegion: (zoneId: string) => void;
-  onMarkerPointerDown: (
-    event: React.PointerEvent<SVGGElement>,
-    markerId: string,
-  ) => void;
+  onMarkerPointerDown: (event: React.PointerEvent<SVGGElement>, markerId: string) => void;
 };
 
 export type OperatorWorldMapCanvasCapability = SharedInteraction & {
@@ -65,17 +52,11 @@ export type AuthoringWorldMapCanvasCapability = SharedInteraction & {
   onInsertRegionMidpoint: (zoneId: string, afterIndex: number) => void;
   onVertexLimit: () => void;
   onFocusVertex: (vertexIndex: number) => void;
-  onStartVertexDrag: (
-    zoneId: string,
-    vertexIndex: number,
-    event: React.PointerEvent<SVGCircleElement>,
-  ) => void;
+  onStartVertexDrag: (zoneId: string, vertexIndex: number, event: React.PointerEvent<SVGCircleElement>) => void;
   onCompleteDrawing: () => void;
 };
 
-export type WorldMapCanvasCapability =
-  | OperatorWorldMapCanvasCapability
-  | AuthoringWorldMapCanvasCapability;
+export type WorldMapCanvasCapability = OperatorWorldMapCanvasCapability | AuthoringWorldMapCanvasCapability;
 
 export type WorldMapCanvasProps = {
   serverId: string;
@@ -85,9 +66,7 @@ export type WorldMapCanvasProps = {
   gridStep: number;
   tiles: MapTile[];
   imageFormat: string | null;
-  serverRegions: Array<
-    Pick<RegionCatalogItem, "providerId" | "type" | "vertices">
-  >;
+  serverRegions: Array<Pick<RegionCatalogItem, "providerId" | "type" | "vertices">>;
   zones: MapZone[];
   markers: MapMarker[];
   selection: Selection;
@@ -105,21 +84,15 @@ export type WorldMapCanvasProps = {
 const EMPTY_MARKERS: MapMarker[] = [];
 const EMPTY_ZONES: MapZone[] = [];
 
-export const AuthoringSessionWorldMapCanvas = memo(
-  function AuthoringSessionWorldMapCanvas(
-    props: Omit<WorldMapCanvasProps, "markers" | "zones"> & {
-      capability: AuthoringWorldMapCanvasCapability;
-    },
-  ) {
-    const markers = useWorldMapAuthoringSession(
-      (state) => state.draft?.markers ?? EMPTY_MARKERS,
-    );
-    const zones = useWorldMapAuthoringSession(
-      (state) => state.draft?.zones ?? EMPTY_ZONES,
-    );
-    return <WorldMapCanvas {...props} markers={markers} zones={zones} />;
+export const AuthoringSessionWorldMapCanvas = memo(function AuthoringSessionWorldMapCanvas(
+  props: Omit<WorldMapCanvasProps, "markers" | "zones"> & {
+    capability: AuthoringWorldMapCanvasCapability;
   },
-);
+) {
+  const markers = useWorldMapAuthoringSession((state) => state.draft?.markers ?? EMPTY_MARKERS);
+  const zones = useWorldMapAuthoringSession((state) => state.draft?.zones ?? EMPTY_ZONES);
+  return <WorldMapCanvas {...props} markers={markers} zones={zones} />;
+});
 
 export const WorldMapCanvas = memo(function WorldMapCanvas({
   serverId,
@@ -161,9 +134,7 @@ export const WorldMapCanvas = memo(function WorldMapCanvas({
         onPointerLeave={onPointerLeave}
         onWheel={onWheel}
       >
-        {imageFormat ? (
-          <TerrainLayer tiles={tiles} imageFormat={imageFormat} vb={viewBox} />
-        ) : null}
+        {imageFormat ? <TerrainLayer tiles={tiles} imageFormat={imageFormat} vb={viewBox} /> : null}
         <GridLayer vb={viewBox} step={gridStep} />
         <ServerRegionsLayer regions={serverRegions} worldPerPx={worldPerPx} />
         <AuthoredRegionsLayer

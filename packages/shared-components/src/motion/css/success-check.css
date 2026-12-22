@@ -27,7 +27,10 @@
 }
 /* overflow: visible keeps the stroke from clipping while it draws; display: block kills the
    inline whitespace under SVGs. */
-.t-success-check svg { display: block; overflow: visible; }
+.t-success-check svg {
+  display: block;
+  overflow: visible;
+}
 /* `--check-path-len` is the path's getTotalLength() rounded up, written by the component on mount;
    20 only covers the frame before that. */
 .t-success-check svg path {
@@ -37,31 +40,60 @@
 
 .t-success-check[data-state="in"] {
   animation:
-    t-check-fade   var(--check-opacity-dur) var(--check-ease-opacity) forwards,
-    t-check-rotate var(--check-rotate-dur)  var(--check-ease-rotate)  forwards,
-    t-check-blur   var(--check-blur-dur)    var(--check-ease-out)     forwards,
-    t-check-bob    var(--check-bob-dur)     var(--check-ease-bob)     forwards;
+    t-check-fade var(--check-opacity-dur) var(--check-ease-opacity) forwards,
+    t-check-rotate var(--check-rotate-dur) var(--check-ease-rotate) forwards,
+    t-check-blur var(--check-blur-dur) var(--check-ease-out) forwards,
+    t-check-bob var(--check-bob-dur) var(--check-ease-bob) forwards;
 }
 .t-success-check[data-state="in"] svg path {
   animation: t-check-draw var(--check-path-dur) var(--check-ease-path) var(--check-path-delay, 0ms) forwards;
 }
 
-@keyframes t-check-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes t-check-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 @keyframes t-check-rotate {
-  from { transform: rotate(var(--check-rotate-from)); }
-  to   { transform: rotate(0deg); }
+  from {
+    transform: rotate(var(--check-rotate-from));
+  }
+  to {
+    transform: rotate(0deg);
+  }
 }
 @keyframes t-check-blur {
-  from { filter: blur(var(--check-blur-from)); }
-  to   { filter: none; }
+  from {
+    filter: blur(var(--check-blur-from));
+  }
+  to {
+    filter: none;
+  }
 }
 @keyframes t-check-bob {
-  from { translate: 0 var(--check-y-amount); }
-  to   { translate: 0 0; }
+  from {
+    translate: 0 var(--check-y-amount);
+  }
+  to {
+    translate: 0 0;
+  }
 }
-@keyframes t-check-draw { to { stroke-dashoffset: 0; } }
+@keyframes t-check-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
 
 @media (prefers-reduced-motion: reduce) {
-  .t-success-check { animation: none !important; opacity: 1; }
-  .t-success-check svg path { animation: none !important; stroke-dashoffset: 0 !important; }
+  .t-success-check {
+    animation: none !important;
+    opacity: 1;
+  }
+  .t-success-check svg path {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
 }

@@ -31,12 +31,7 @@ import type { Intent } from "../database/entities/intent.entity.ts";
  * (`player.kick` → the `player.kick` frame), so the dispatcher wraps the payload built here in
  * `gatewayFrame(intent.type, payload)` with no per-type knowledge.
  */
-export const MODERATION_INTENT_TYPES = [
-  "player.kick",
-  "player.ban",
-  "player.mute",
-  "player.gamemode",
-] as const;
+export const MODERATION_INTENT_TYPES = ["player.kick", "player.ban", "player.mute", "player.gamemode"] as const;
 
 export type ModerationIntentType = (typeof MODERATION_INTENT_TYPES)[number];
 
@@ -103,27 +98,25 @@ export interface IntentTypeDef {
 
 function stablePermissionId(raw: Record<string, unknown>, field: "roleId" | "trackId") {
   const value = raw[field];
-  if (typeof value !== "string" || value.length < 1 || value.length > 128 || Object.keys(raw).some((key) => key !== field)) {
+  if (
+    typeof value !== "string" ||
+    value.length < 1 ||
+    value.length > 128 ||
+    Object.keys(raw).some((key) => key !== field)
+  ) {
     throw new BadRequestException(`params.${field} is required and must be at most 128 characters.`);
   }
   return { [field]: value };
 }
 
 function playerUuid(intent: Intent): string {
-  if (!intent.targetUuid)
-    throw new Error(`Player intent ${intent.id} has no target uuid`);
+  if (!intent.targetUuid) throw new Error(`Player intent ${intent.id} has no target uuid`);
   return intent.targetUuid;
 }
 
 function worldParams(raw: Record<string, unknown>): { worldKey: string } {
-  if (
-    typeof raw.worldKey !== "string" ||
-    raw.worldKey.length === 0 ||
-    raw.worldKey.length > 128
-  ) {
-    throw new BadRequestException(
-      "params.worldKey must be a non-empty string (≤128 chars).",
-    );
+  if (typeof raw.worldKey !== "string" || raw.worldKey.length === 0 || raw.worldKey.length > 128) {
+    throw new BadRequestException("params.worldKey must be a non-empty string (≤128 chars).");
   }
   return { worldKey: raw.worldKey };
 }
@@ -146,8 +139,7 @@ function storyResetParams(raw: Record<string, unknown>): { variableKey?: string 
 }
 
 function noParams(raw: Record<string, unknown>): Record<string, never> {
-  if (Object.keys(raw).length > 0)
-    throw new BadRequestException("params must be empty for this action.");
+  if (Object.keys(raw).length > 0) throw new BadRequestException("params must be empty for this action.");
   return {};
 }
 
@@ -164,9 +156,7 @@ function worldCoordinate(value: unknown, field: string): number {
     throw new BadRequestException(`params.${field} must be a finite number.`);
   }
   if (Math.abs(value) > WORLD_COORD_LIMIT) {
-    throw new BadRequestException(
-      `params.${field} is outside the world border.`,
-    );
+    throw new BadRequestException(`params.${field} is outside the world border.`);
   }
   return value;
 }
@@ -179,9 +169,7 @@ function validateReason(raw: Record<string, unknown>): { reason?: string } {
     throw new BadRequestException("params.reason must be a string.");
   }
   if (reason.length > 256) {
-    throw new BadRequestException(
-      "params.reason must be at most 256 characters.",
-    );
+    throw new BadRequestException("params.reason must be at most 256 characters.");
   }
   return { reason };
 }
@@ -212,9 +200,7 @@ export const INTENT_CATALOG: Record<ControlIntentType, IntentTypeDef> = {
     requiredModule: "moderation",
     validate: (raw) => {
       if (typeof raw.muted !== "boolean") {
-        throw new BadRequestException(
-          "params.muted (boolean) is required for player.mute.",
-        );
+        throw new BadRequestException("params.muted (boolean) is required for player.mute.");
       }
       return { muted: raw.muted, ...validateReason(raw) };
     },
@@ -233,9 +219,7 @@ export const INTENT_CATALOG: Record<ControlIntentType, IntentTypeDef> = {
     requiredModule: "moderation",
     validate: (raw) => {
       if (!SERVER_GAME_MODES.includes(raw.mode as ServerGameMode)) {
-        throw new BadRequestException(
-          `params.mode must be one of: ${SERVER_GAME_MODES.join(", ")}.`,
-        );
+        throw new BadRequestException(`params.mode must be one of: ${SERVER_GAME_MODES.join(", ")}.`);
       }
       return { mode: raw.mode as ServerGameMode };
     },
@@ -249,14 +233,8 @@ export const INTENT_CATALOG: Record<ControlIntentType, IntentTypeDef> = {
     target: "player",
     requiredModule: "regions",
     validate: (raw) => {
-      if (
-        typeof raw.world !== "string" ||
-        raw.world.length === 0 ||
-        raw.world.length > 64
-      ) {
-        throw new BadRequestException(
-          "params.world must be a non-empty string (≤64 chars).",
-        );
+      if (typeof raw.world !== "string" || raw.world.length === 0 || raw.world.length > 64) {
+        throw new BadRequestException("params.world must be a non-empty string (≤64 chars).");
       }
       // Only x/z: the map is top-down and the plugin keeps the player's current height (ADR-0011).
       return {
@@ -277,24 +255,44 @@ export const INTENT_CATALOG: Record<ControlIntentType, IntentTypeDef> = {
     },
   },
   "player.permission.assign": {
-    target: "player", requiredModule: "permissions",
+    target: "player",
+    requiredModule: "permissions",
     validate: (raw) => stablePermissionId(raw, "roleId"),
-    buildPayload: (intent): PlayerPermissionRoleAction => ({ intentId: intent.id, uuid: playerUuid(intent), roleId: String(intent.params.roleId) }),
+    buildPayload: (intent): PlayerPermissionRoleAction => ({
+      intentId: intent.id,
+      uuid: playerUuid(intent),
+      roleId: String(intent.params.roleId),
+    }),
   },
   "player.permission.remove": {
-    target: "player", requiredModule: "permissions",
+    target: "player",
+    requiredModule: "permissions",
     validate: (raw) => stablePermissionId(raw, "roleId"),
-    buildPayload: (intent): PlayerPermissionRoleAction => ({ intentId: intent.id, uuid: playerUuid(intent), roleId: String(intent.params.roleId) }),
+    buildPayload: (intent): PlayerPermissionRoleAction => ({
+      intentId: intent.id,
+      uuid: playerUuid(intent),
+      roleId: String(intent.params.roleId),
+    }),
   },
   "player.permission.promote": {
-    target: "player", requiredModule: "permissions",
+    target: "player",
+    requiredModule: "permissions",
     validate: (raw) => stablePermissionId(raw, "trackId"),
-    buildPayload: (intent): PlayerPermissionTrackAction => ({ intentId: intent.id, uuid: playerUuid(intent), trackId: String(intent.params.trackId) }),
+    buildPayload: (intent): PlayerPermissionTrackAction => ({
+      intentId: intent.id,
+      uuid: playerUuid(intent),
+      trackId: String(intent.params.trackId),
+    }),
   },
   "player.permission.demote": {
-    target: "player", requiredModule: "permissions",
+    target: "player",
+    requiredModule: "permissions",
     validate: (raw) => stablePermissionId(raw, "trackId"),
-    buildPayload: (intent): PlayerPermissionTrackAction => ({ intentId: intent.id, uuid: playerUuid(intent), trackId: String(intent.params.trackId) }),
+    buildPayload: (intent): PlayerPermissionTrackAction => ({
+      intentId: intent.id,
+      uuid: playerUuid(intent),
+      trackId: String(intent.params.trackId),
+    }),
   },
   "map.render.full.start": {
     target: "world",

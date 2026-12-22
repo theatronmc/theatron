@@ -12,39 +12,129 @@ import { ItemPreviewProvider } from "@/components/item-display/item-preview-cont
 import { BedrockCoverageBadge } from "@/components/item-display/bedrock-coverage";
 import { MinecraftRegistryPicker } from "@/components/item-editor/minecraft-registry-picker";
 import { ItemAssetPreview } from "@/components/item-editor/item-asset-preview";
-import { AssetDropzone, MissingTextureDropzone, TextureAssignmentWorkspace } from "@/components/item-editor/item-aspetto-fields";
+import {
+  AssetDropzone,
+  MissingTextureDropzone,
+  TextureAssignmentWorkspace,
+} from "@/components/item-editor/item-aspetto-fields";
 import type { ItemEditorInitial } from "@/features/studio-items/components/editor/item-editor-initial";
 import type { ItemEditorState } from "@/features/studio-items/components/editor/use-item-editor-state";
 import type { ItemFileImportActions } from "@/features/studio-items/components/editor/item-file-import";
 
 const MATERIALS = [...ITEM_MATERIAL_KEYS];
 
-export function AppearanceStep({ initial, state, files }: {
+export function AppearanceStep({
+  initial,
+  state,
+  files,
+}: {
   initial?: ItemEditorInitial;
-  state: Pick<ItemEditorState,
-    | "previewTextureUrls" | "model" | "existingTextureHash" | "existingTextureHashes"
-    | "textureAssignments" | "modelRemoved" | "existingModelHash" | "hasPreview" | "t" | "coverage"
-    | "busy" | "canCreate" | "saved" | "name" | "nameStyle" | "setName" | "setNameStyle" | "material"
-    | "setMaterial" | "controls" | "maxStackSize" | "setMaxStackSize" | "description"
-    | "setDescription" | "creationMode" | "setCreationMode" | "hasModel" | "zipMode" | "zipImport"
-    | "zipModelId" | "setZipModelId" | "unresolvedAssignments" | "zipFile" | "dragging" | "textures"
-    | "setModel" | "setModelRemoved" | "setTextureAssignments" | "reading"
+  state: Pick<
+    ItemEditorState,
+    | "previewTextureUrls"
+    | "model"
+    | "existingTextureHash"
+    | "existingTextureHashes"
+    | "textureAssignments"
+    | "modelRemoved"
+    | "existingModelHash"
+    | "hasPreview"
+    | "t"
+    | "coverage"
+    | "busy"
+    | "canCreate"
+    | "saved"
+    | "name"
+    | "nameStyle"
+    | "setName"
+    | "setNameStyle"
+    | "material"
+    | "setMaterial"
+    | "controls"
+    | "maxStackSize"
+    | "setMaxStackSize"
+    | "description"
+    | "setDescription"
+    | "creationMode"
+    | "setCreationMode"
+    | "hasModel"
+    | "zipMode"
+    | "zipImport"
+    | "zipModelId"
+    | "setZipModelId"
+    | "unresolvedAssignments"
+    | "zipFile"
+    | "dragging"
+    | "textures"
+    | "setModel"
+    | "setModelRemoved"
+    | "setTextureAssignments"
+    | "reading"
   >;
-  files: Pick<ItemFileImportActions,
-    | "replaceTexture" | "handleDragOver" | "handleDragLeave" | "handleDrop" | "selectArchive"
-    | "selectTexture" | "selectTextures" | "selectModel"
+  files: Pick<
+    ItemFileImportActions,
+    | "replaceTexture"
+    | "handleDragOver"
+    | "handleDragLeave"
+    | "handleDrop"
+    | "selectArchive"
+    | "selectTexture"
+    | "selectTextures"
+    | "selectModel"
   >;
 }) {
   const isEditing = !!initial;
   const {
-    previewTextureUrls, model, existingTextureHash, existingTextureHashes, textureAssignments, modelRemoved,
-    existingModelHash, hasPreview, t, coverage, busy, canCreate, saved, name, nameStyle, setName,
-    setNameStyle, material, setMaterial, controls, maxStackSize, setMaxStackSize, description,
-    setDescription, creationMode, setCreationMode, hasModel, zipMode, zipImport, zipModelId, setZipModelId,
-    unresolvedAssignments, zipFile, dragging, textures, setModel, setModelRemoved, setTextureAssignments,
+    previewTextureUrls,
+    model,
+    existingTextureHash,
+    existingTextureHashes,
+    textureAssignments,
+    modelRemoved,
+    existingModelHash,
+    hasPreview,
+    t,
+    coverage,
+    busy,
+    canCreate,
+    saved,
+    name,
+    nameStyle,
+    setName,
+    setNameStyle,
+    material,
+    setMaterial,
+    controls,
+    maxStackSize,
+    setMaxStackSize,
+    description,
+    setDescription,
+    creationMode,
+    setCreationMode,
+    hasModel,
+    zipMode,
+    zipImport,
+    zipModelId,
+    setZipModelId,
+    unresolvedAssignments,
+    zipFile,
+    dragging,
+    textures,
+    setModel,
+    setModelRemoved,
+    setTextureAssignments,
     reading,
   } = state;
-  const { replaceTexture, handleDragOver, handleDragLeave, handleDrop, selectArchive, selectTexture, selectTextures, selectModel } = files;
+  const {
+    replaceTexture,
+    handleDragOver,
+    handleDragLeave,
+    handleDrop,
+    selectArchive,
+    selectTexture,
+    selectTextures,
+    selectModel,
+  } = files;
 
   return (
     <div className="grid min-h-0 w-full content-start gap-5 rounded-[28px] bg-surface p-4 md:grid-cols-[minmax(280px,0.85fr)_minmax(0,2.5fr)] lg:p-5">
@@ -53,9 +143,7 @@ export function AppearanceStep({ initial, state, files }: {
           data-testid="item-preview-stage"
           className={cn(
             "relative w-full overflow-hidden rounded-md bg-surface-raised",
-            isEditing
-              ? "aspect-square self-start"
-              : "aspect-[4/3] md:aspect-auto md:h-full md:min-h-80",
+            isEditing ? "aspect-square self-start" : "aspect-[4/3] md:aspect-auto md:h-full md:min-h-80",
           )}
         >
           <ItemPreviewProvider>
@@ -85,10 +173,7 @@ export function AppearanceStep({ initial, state, files }: {
                 {t("rotate")}
               </span>
               <span className="inline-flex w-20 items-center gap-1.5 rounded-full bg-background/70 px-2.5 py-1 text-[10px] font-medium text-foreground/80 shadow-sm backdrop-blur-md">
-                <ZoomIn
-                  className="size-3 text-status-warning"
-                  aria-hidden
-                />
+                <ZoomIn className="size-3 text-status-warning" aria-hidden />
                 {t("zoom")}
               </span>
             </div>
@@ -104,12 +189,7 @@ export function AppearanceStep({ initial, state, files }: {
       >
         <div className="space-y-2">
           <Label htmlFor="item-name">{t("name")}</Label>
-          <ItemNameInput
-            value={name}
-            style={nameStyle}
-            onChange={setName}
-            onStyleChange={setNameStyle}
-          />
+          <ItemNameInput value={name} style={nameStyle} onChange={setName} onStyleChange={setNameStyle} />
         </div>
         <div className="space-y-2">
           <Label>{t("baseMinecraft")}</Label>
@@ -117,9 +197,7 @@ export function AppearanceStep({ initial, state, files }: {
             value={material}
             onChange={setMaterial}
             minecraftOptions={MATERIALS}
-            getOptionLabel={(value) =>
-              minecraftItemName(value.replace(/^minecraft:/, ""))
-            }
+            getOptionLabel={(value) => minecraftItemName(value.replace(/^minecraft:/, ""))}
             disabled={controls.material}
             ariaLabel={t("baseMinecraft")}
           />
@@ -139,7 +217,9 @@ export function AppearanceStep({ initial, state, files }: {
             aria-describedby="item-max-stack-size-help"
             className="border-0 bg-surface-raised"
           />
-          <p id="item-max-stack-size-help" className="text-xs text-muted-foreground">1–64</p>
+          <p id="item-max-stack-size-help" className="text-xs text-muted-foreground">
+            1–64
+          </p>
         </div>
         <div className="space-y-2 sm:col-span-2 lg:col-span-3">
           <Label htmlFor="item-description">{t("description")}</Label>
@@ -165,8 +245,14 @@ export function AppearanceStep({ initial, state, files }: {
               className="w-full sm:max-w-md"
             >
               <TabsList aria-label={t("uploadAria")} className="w-full">
-                <TabsTrigger value="zip" disabled={busy}><Archive className="size-4" />{t("zip")}</TabsTrigger>
-                <TabsTrigger value="files" disabled={busy}><Images className="size-4" />{t("jsonPng")}</TabsTrigger>
+                <TabsTrigger value="zip" disabled={busy}>
+                  <Archive className="size-4" />
+                  {t("zip")}
+                </TabsTrigger>
+                <TabsTrigger value="files" disabled={busy}>
+                  <Images className="size-4" />
+                  {t("jsonPng")}
+                </TabsTrigger>
               </TabsList>
             </Tabs>
           </div>
@@ -187,7 +273,9 @@ export function AppearanceStep({ initial, state, files }: {
                   onChange={(event) => setZipModelId(event.target.value)}
                 >
                   {zipImport.models.map((candidate) => (
-                    <option key={candidate.id} value={candidate.id}>{candidate.path}</option>
+                    <option key={candidate.id} value={candidate.id}>
+                      {candidate.path}
+                    </option>
                   ))}
                 </select>
               </div>
@@ -218,81 +306,82 @@ export function AppearanceStep({ initial, state, files }: {
           </>
         ) : (
           <>
-        <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2 lg:col-span-3">
-        {isEditing || !model || !unresolvedAssignments.length ? (
-        <div>
-        <AssetDropzone
-          id="item-texture"
-          title={t("texturePng")}
-          accept="image/png,.png"
-          fileName={
-            textureAssignments.some(({ file }) => !!file)
-              ? textureAssignments.map(({ file, hash }) => file?.name ?? (hash ? textures("saved") : textures("missing"))).join(", ")
-              : (isEditing ? t("texturesUploaded", { count: existingTextureHashes.length }) : null)
-          }
-          detail={t("textureDetail")}
-          multiple
+            <div className="grid gap-4 sm:col-span-2 sm:grid-cols-2 lg:col-span-3">
+              {isEditing || !model || !unresolvedAssignments.length ? (
+                <div>
+                  <AssetDropzone
+                    id="item-texture"
+                    title={t("texturePng")}
+                    accept="image/png,.png"
+                    fileName={
+                      textureAssignments.some(({ file }) => !!file)
+                        ? textureAssignments
+                            .map(({ file, hash }) => file?.name ?? (hash ? textures("saved") : textures("missing")))
+                            .join(", ")
+                        : isEditing
+                          ? t("texturesUploaded", { count: existingTextureHashes.length })
+                          : null
+                    }
+                    detail={t("textureDetail")}
+                    multiple
 
-          dragging={dragging === "texture"}
-          onDragOver={(event) => handleDragOver(event, "texture")}
-          onDragLeave={handleDragLeave}
-          onDrop={(event) => handleDrop(event, "texture")}
-          onSelect={(file) => void selectTexture(file)}
-          onSelectMany={(files) => void selectTextures(files)}
-        />
-        </div>
-        ) : (
-          <div>
-          <MissingTextureDropzone
-            assignments={unresolvedAssignments}
-            onSelect={(index, file) => void replaceTexture(index, file)}
-          />
-          </div>
-        )}
-        <div>
-        <AssetDropzone
-          id="item-model"
-          title={t("modelTitle")}
-          accept="application/json,.json"
-          fileName={
-            model?.file.name ?? (hasModel ? t("modelUploaded") : null)
-          }
-          detail={t("modelDetail", { kb: ITEM_PRESENTATION_LIMITS.modelBytes / 1024 })}
-          note={t("modelNote")}
-          dragging={dragging === "model"}
-          onDragOver={(event) => handleDragOver(event, "model")}
-          onDragLeave={handleDragLeave}
-          onDrop={(event) => handleDrop(event, "model")}
-          onSelect={(file) => void selectModel(file)}
-          onRemove={
-            hasModel
-              ? () => {
-                  setModel(null);
-                  setModelRemoved(true);
-                  setTextureAssignments((current) => current.slice(0, 1));
-                }
-              : undefined
-          }
-        />
-        </div>
-        </div>
-        {isEditing && textureAssignments.length > 0 && (
-          <TextureAssignmentWorkspace
-            assignments={textureAssignments}
-            disabled={busy || !canCreate || saved}
-            onSelect={(index, file) => void replaceTexture(index, file)}
-          />
-        )}
+                    dragging={dragging === "texture"}
+                    onDragOver={(event) => handleDragOver(event, "texture")}
+                    onDragLeave={handleDragLeave}
+                    onDrop={(event) => handleDrop(event, "texture")}
+                    onSelect={(file) => void selectTexture(file)}
+                    onSelectMany={(files) => void selectTextures(files)}
+                  />
+                </div>
+              ) : (
+                <div>
+                  <MissingTextureDropzone
+                    assignments={unresolvedAssignments}
+                    onSelect={(index, file) => void replaceTexture(index, file)}
+                  />
+                </div>
+              )}
+              <div>
+                <AssetDropzone
+                  id="item-model"
+                  title={t("modelTitle")}
+                  accept="application/json,.json"
+                  fileName={model?.file.name ?? (hasModel ? t("modelUploaded") : null)}
+                  detail={t("modelDetail", { kb: ITEM_PRESENTATION_LIMITS.modelBytes / 1024 })}
+                  note={t("modelNote")}
+                  dragging={dragging === "model"}
+                  onDragOver={(event) => handleDragOver(event, "model")}
+                  onDragLeave={handleDragLeave}
+                  onDrop={(event) => handleDrop(event, "model")}
+                  onSelect={(file) => void selectModel(file)}
+                  onRemove={
+                    hasModel
+                      ? () => {
+                          setModel(null);
+                          setModelRemoved(true);
+                          setTextureAssignments((current) => current.slice(0, 1));
+                        }
+                      : undefined
+                  }
+                />
+              </div>
+            </div>
+            {isEditing && textureAssignments.length > 0 && (
+              <TextureAssignmentWorkspace
+                assignments={textureAssignments}
+                disabled={busy || !canCreate || saved}
+                onSelect={(index, file) => void replaceTexture(index, file)}
+              />
+            )}
           </>
         )}
         {model?.inactiveOverrideReferences.length ? (
-          <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-3">{t("inactiveOverrides", { list: model.inactiveOverrideReferences.join(", ") })}</p>
+          <p className="text-xs text-muted-foreground sm:col-span-2 lg:col-span-3">
+            {t("inactiveOverrides", { list: model.inactiveOverrideReferences.join(", ") })}
+          </p>
         ) : null}
         {(reading || zipImport.busy) && (
-          <p
-            role="status"
-            className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-3"
-          >
+          <p role="status" className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-3">
             {zipImport.busy ? t("analyzing") : t("checking")}
           </p>
         )}

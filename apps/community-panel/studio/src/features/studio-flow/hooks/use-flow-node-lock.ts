@@ -26,7 +26,9 @@ export function useFlowNodeLock(): (nodeType: string) => FlowNodeLock | null {
       const title = t(`features.${FEATURE_KEYS[requires.key]}` as "features.gestureNpc");
       const display = values && limits?.describeNode(requires, title);
       if (display) return { ...display, presentable: true };
-      const reason = values ? message("restricted", { title }) : message(state === "pending" ? "pending" : "unavailable");
+      const reason = values
+        ? message("restricted", { title })
+        : message(state === "pending" ? "pending" : "unavailable");
       return { requires, title, reason };
     },
     [state, values, limits, t, message],

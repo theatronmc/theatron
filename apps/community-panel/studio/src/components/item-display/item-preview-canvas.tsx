@@ -1,12 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import {
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { normalizeItemModel } from "@apeyron-engineering/shared-types";
@@ -136,22 +131,31 @@ export function ItemPreview({
     const resize = new ResizeObserver(render);
     resize.observe(canvas);
     const load = () =>
-      Promise.all(Object.entries(resolvedUrls).map(([slot, url]) => new Promise<void>((resolve, reject) =>
-        new THREE.TextureLoader().load(url, (loaded) => {
-          textures[slot] = loaded;
-          loaded.colorSpace = THREE.SRGBColorSpace;
-          resolve();
-        }, undefined, reject),
-      ))).then(() => {
+      Promise.all(
+        Object.entries(resolvedUrls).map(
+          ([slot, url]) =>
+            new Promise<void>((resolve, reject) =>
+              new THREE.TextureLoader().load(
+                url,
+                (loaded) => {
+                  textures[slot] = loaded;
+                  loaded.colorSpace = THREE.SRGBColorSpace;
+                  resolve();
+                },
+                undefined,
+                reject,
+              ),
+            ),
+        ),
+      )
+        .then(() => {
           if (disposed) {
             Object.values(textures).forEach((value) => value.dispose());
             return;
           }
           try {
             group = blockbenchJsonToThreeGroup(
-              normalized.elements
-                ? normalized
-                : spriteModel(textures.layer0!.image as HTMLImageElement),
+              normalized.elements ? normalized : spriteModel(textures.layer0!.image as HTMLImageElement),
               textures,
             );
             // Display transforms rotate about Minecraft's [8,8,8] item origin.
@@ -160,19 +164,11 @@ export function ItemPreview({
             });
             const display = normalized.display?.gui;
             if (display?.rotation)
-              group.rotation.set(
-                ...(display.rotation.map(THREE.MathUtils.degToRad) as [
-                  number,
-                  number,
-                  number,
-                ]),
-              );
+              group.rotation.set(...(display.rotation.map(THREE.MathUtils.degToRad) as [number, number, number]));
             if (display?.scale) group.scale.set(...display.scale);
-            if (display?.translation)
-              group.position.set(...display.translation);
+            if (display?.translation) group.position.set(...display.translation);
             scene.add(group);
-            const front =
-              normalized.gui_light === "front" || !normalized.elements;
+            const front = normalized.gui_light === "front" || !normalized.elements;
             scene.add(new THREE.AmbientLight(0xffffff, front ? 2.5 : 1.5));
             const key = new THREE.DirectionalLight(0xffffff, front ? 0.5 : 2);
             key.position.set(front ? 0 : -15, front ? 0 : 25, 30);
@@ -195,7 +191,8 @@ export function ItemPreview({
           } catch {
             reportFailure();
           }
-        }).catch(() => {
+        })
+        .catch(() => {
           if (!disposed) reportFailure();
         });
     return () => {
@@ -206,9 +203,7 @@ export function ItemPreview({
       group?.traverse((object) => {
         if (object instanceof THREE.Mesh) {
           object.geometry.dispose();
-          const materials = Array.isArray(object.material)
-            ? object.material
-            : [object.material];
+          const materials = Array.isArray(object.material) ? object.material : [object.material];
           materials.forEach((material) => material.dispose());
         }
       });
@@ -217,10 +212,7 @@ export function ItemPreview({
   }, [draw, textureUrl, textureUrls, model, interactive, zoom, onRendered, onRenderFailed]);
   return (
     <div
-      className={cn(
-        "relative flex size-full items-center justify-center",
-        className,
-      )}
+      className={cn("relative flex size-full items-center justify-center", className)}
       data-testid="item-preview"
       data-rendered={rendered}
     >
@@ -247,11 +239,7 @@ export function ItemPreview({
               <span>{t("unavailable")}</span>
             </>
           ) : (
-            <span>
-              {textureUrl || textureUrls
-                ? t("loading")
-                : t("upload")}
-            </span>
+            <span>{textureUrl || textureUrls ? t("loading") : t("upload")}</span>
           )}
         </div>
       )}
@@ -267,18 +255,9 @@ function spriteModel(image: HTMLImageElement) {
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas unavailable");
   ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
-  const { data, width, height } = ctx.getImageData(
-    0,
-    0,
-    canvas.width,
-    canvas.height,
-  );
+  const { data, width, height } = ctx.getImageData(0, 0, canvas.width, canvas.height);
   const opaque = (x: number, y: number) =>
-    x >= 0 &&
-    y >= 0 &&
-    x < width &&
-    y < height &&
-    data[(y * width + x) * 4 + 3]! > 25;
+    x >= 0 && y >= 0 && x < width && y < height && data[(y * width + x) * 4 + 3]! > 25;
   const elements: unknown[] = [
     {
       from: [0, 0, 7.5],

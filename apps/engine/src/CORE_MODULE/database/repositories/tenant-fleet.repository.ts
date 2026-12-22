@@ -17,16 +17,16 @@ export class TenantFleetRepository {
 
   /** The subset of `tenantIds` that exist — unknown ids are simply absent from the directory. */
   async existing(tenantIds: string[]): Promise<Set<string>> {
-    const rows = await this.manager.query<Array<{ id: string }>>(
-      "SELECT id FROM tenants WHERE id = ANY($1::uuid[])",
-      [tenantIds],
-    );
+    const rows = await this.manager.query<Array<{ id: string }>>("SELECT id FROM tenants WHERE id = ANY($1::uuid[])", [
+      tenantIds,
+    ]);
     return new Set(rows.map((row) => row.id));
   }
 
   /** Servers of the given tenants in creation order. */
   servers(tenantIds: string[]): Promise<TenantFleetServerRow[]> {
-    return this.manager.query<TenantFleetServerRow[]>(`
+    return this.manager.query<TenantFleetServerRow[]>(
+      `
       WITH fleet AS (${SERVER_FLEET_STATES})
       SELECT fleet.id,
              fleet.tenant_id AS "tenantId",
@@ -36,7 +36,9 @@ export class TenantFleetRepository {
       FROM fleet
       WHERE fleet.tenant_id = ANY($1::uuid[])
       ORDER BY fleet.created_at, fleet.id
-    `, [tenantIds]);
+    `,
+      [tenantIds],
+    );
   }
 
   /**
@@ -45,7 +47,8 @@ export class TenantFleetRepository {
    * A tenant with no connected build is absent.
    */
   async oldestPluginVersions(tenantIds: string[]): Promise<Map<string, string>> {
-    const rows = await this.manager.query<Array<{ tenantId: string; version: string }>>(`
+    const rows = await this.manager.query<Array<{ tenantId: string; version: string }>>(
+      `
       WITH fleet AS (${SERVER_FLEET_STATES})
       SELECT DISTINCT ON (fleet.tenant_id) fleet.tenant_id AS "tenantId", fleet.plugin_version AS version
       FROM fleet
@@ -53,7 +56,9 @@ export class TenantFleetRepository {
         AND fleet.state <> 'never'
         AND fleet.plugin_version IS NOT NULL
       ORDER BY fleet.tenant_id, theatron_semver_key(fleet.plugin_version) ASC NULLS LAST, fleet.plugin_version
-    `, [tenantIds]);
+    `,
+      [tenantIds],
+    );
     return new Map(rows.map((row) => [row.tenantId, row.version]));
   }
 }

@@ -10,11 +10,7 @@ import { redirect } from "next/navigation";
  * this server", and answering with a content editor was a non-sequitur — as well as the
  * reason the operational screen went unbuilt for so long.
  */
-export default async function ServerAuthoringIndex({
-  params,
-}: {
-  params: Promise<{ serverId: string }>;
-}) {
+export default async function ServerAuthoringIndex({ params }: { params: Promise<{ serverId: string }> }) {
   const { serverId } = await params;
   redirect(`/workspace/servers/${serverId}/overview`);
 }

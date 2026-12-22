@@ -12,10 +12,7 @@ import type { Selection } from "./editor/editor-model";
 import { resolveServerWorldKey } from "@/features/studio-world/navigation/use-server-world-selection";
 import { useOperatorWorldMap } from "@/features/studio-world/data/world-map-data";
 import { canonicalOperationalWorldPath } from "@/lib/studio-route-contract";
-import {
-  WorldMapLivePresenceProvider,
-  useWorldMapLivePresenceStore,
-} from "./world-map-live-presence";
+import { WorldMapLivePresenceProvider, useWorldMapLivePresenceStore } from "./world-map-live-presence";
 
 const allowWorldSelection = () => true;
 
@@ -29,10 +26,7 @@ export function OperatorWorldMap({
   return (
     <WorldMapLivePresenceProvider key={serverId}>
       <OperatorLivePollUpdater serverId={serverId} />
-      <OperatorWorldMapController
-        serverId={serverId}
-        initialWorldKey={initialWorldKey}
-      />
+      <OperatorWorldMapController serverId={serverId} initialWorldKey={initialWorldKey} />
     </WorldMapLivePresenceProvider>
   );
 }
@@ -61,10 +55,7 @@ function OperatorWorldMapController({
   const router = useRouter();
   const worldCatalogQuery = useServerWorldCatalog(serverId);
   const worlds = worldCatalogQuery.data?.worlds ?? [];
-  const urlWorldKey = useMemo(
-    () => resolveServerWorldKey(worlds, initialWorldKey),
-    [initialWorldKey, worlds],
-  );
+  const urlWorldKey = useMemo(() => resolveServerWorldKey(worlds, initialWorldKey), [initialWorldKey, worlds]);
   const [selectedWorldKey, setSelectedWorldKey] = useState<string | null>(null);
   const [selection, setSelection] = useState<Selection>(null);
   useEffect(() => {
@@ -72,32 +63,20 @@ function OperatorWorldMapController({
     setSelection(null);
   }, [urlWorldKey]);
   useEffect(() => {
-    if (
-      !worldCatalogQuery.data ||
-      initialWorldKey === null ||
-      urlWorldKey === null ||
-      initialWorldKey === urlWorldKey
-    ) return;
-    router.replace(
-      `${canonicalOperationalWorldPath(serverId)}?world=${encodeURIComponent(urlWorldKey)}`,
-    );
+    if (!worldCatalogQuery.data || initialWorldKey === null || urlWorldKey === null || initialWorldKey === urlWorldKey)
+      return;
+    router.replace(`${canonicalOperationalWorldPath(serverId)}?world=${encodeURIComponent(urlWorldKey)}`);
   }, [initialWorldKey, router, serverId, urlWorldKey, worldCatalogQuery.data]);
   const selectWorld = useCallback(
     (worldKey: string) => {
       if (!worlds.some((world) => world.worldKey === worldKey)) return;
       setSelection(null);
       setSelectedWorldKey(worldKey);
-      router.push(
-        `${canonicalOperationalWorldPath(serverId)}?world=${encodeURIComponent(worldKey)}`,
-      );
+      router.push(`${canonicalOperationalWorldPath(serverId)}?world=${encodeURIComponent(worldKey)}`);
     },
     [router, serverId, worlds],
   );
-  const map = useOperatorWorldMap(
-    serverId,
-    selectedWorldKey ?? "world",
-    worlds.length,
-  );
+  const map = useOperatorWorldMap(serverId, selectedWorldKey ?? "world", worlds.length);
   return (
     <WorldMapViewportProvider>
       <SectionErrorBoundary name={t("editorName")}>

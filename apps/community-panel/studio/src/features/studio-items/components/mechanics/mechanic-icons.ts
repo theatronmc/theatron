@@ -1,4 +1,15 @@
-import { Droplets, Swords, Sparkles, MoveRight, Flame, CloudLightning, Timer, Heart, Pickaxe, Sprout } from "lucide-react";
+import {
+  Droplets,
+  Swords,
+  Sparkles,
+  MoveRight,
+  Flame,
+  CloudLightning,
+  Timer,
+  Heart,
+  Pickaxe,
+  Sprout,
+} from "lucide-react";
 
 export const mechanicIcons = {
   "base-attack": Swords,

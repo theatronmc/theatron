@@ -130,14 +130,8 @@ export abstract class TenantScopedRepository<T extends TenantScoped> {
   }
 
   /** Narrow, named update. The criteria are ANDed with the tenant scope. */
-  async update(
-    where: FindOptionsWhere<T>,
-    patch: PatchOf<T>,
-  ): Promise<number> {
-    const res = await this.repo.update(
-      this.scopeWhere(where) as FindOptionsWhere<T>,
-      patch,
-    );
+  async update(where: FindOptionsWhere<T>, patch: PatchOf<T>): Promise<number> {
+    const res = await this.repo.update(this.scopeWhere(where) as FindOptionsWhere<T>, patch);
     return res.affected ?? 0;
   }
 
@@ -154,9 +148,7 @@ export abstract class TenantScopedRepository<T extends TenantScoped> {
    * on others TypeORM throws, which is the correct failure.
    */
   async softDelete(where: FindOptionsWhere<T>): Promise<number> {
-    const res = await this.repo.softDelete(
-      this.scopeWhere(where) as FindOptionsWhere<T>,
-    );
+    const res = await this.repo.softDelete(this.scopeWhere(where) as FindOptionsWhere<T>);
     return res.affected ?? 0;
   }
 
@@ -187,8 +179,6 @@ export abstract class TenantScopedRepository<T extends TenantScoped> {
     if (!where) return tenant;
     // An array of WHEREs is an OR: the tenant predicate must be merged into EVERY branch,
     // or one branch silently spans tenants.
-    return Array.isArray(where)
-      ? where.map((w) => ({ ...w, ...tenant }))
-      : { ...where, ...tenant };
+    return Array.isArray(where) ? where.map((w) => ({ ...w, ...tenant })) : { ...where, ...tenant };
   }
 }

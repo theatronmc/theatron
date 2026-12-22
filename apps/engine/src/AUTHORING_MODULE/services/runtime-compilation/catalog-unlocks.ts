@@ -22,11 +22,17 @@ const KEEPS_ACTIVE = "the version already live in game does not change.";
  * (Sprint 154d), a place page's Region or world point (155b) — and read there.
  */
 function projectedAsRows(resource: { kind: string; body: Record<string, unknown> }): boolean {
-  return resource.kind === CONTENT_KIND.FLOW_PAGE && Array.isArray(resource.body.nodes)
-    && characterPageKindOf(resource.body as { nodes: FlowPageNode[] }) !== undefined;
+  return (
+    resource.kind === CONTENT_KIND.FLOW_PAGE &&
+    Array.isArray(resource.body.nodes) &&
+    characterPageKindOf(resource.body as { nodes: FlowPageNode[] }) !== undefined
+  );
 }
 
-export function publicationCatalog(candidate: PublishCaptureCandidate, bundledClips: readonly string[] = []): PublicationCatalog {
+export function publicationCatalog(
+  candidate: PublishCaptureCandidate,
+  bundledClips: readonly string[] = [],
+): PublicationCatalog {
   const { items, components, placements } = candidate.composition;
   const skinKeys = new Set<string>();
   for (const resource of [...components, ...placements]) {
@@ -41,7 +47,8 @@ export function publicationCatalog(candidate: PublishCaptureCandidate, bundledCl
   }
   return {
     items: (items ?? []).flatMap(({ key, platformItemVersionId }) =>
-      platformItemVersionId ? [{ key, versionId: platformItemVersionId }] : []),
+      platformItemVersionId ? [{ key, versionId: platformItemVersionId }] : [],
+    ),
     skinKeys: [...skinKeys].sort(),
     clipIds: [...clipIds].sort(),
   };
@@ -96,7 +103,7 @@ export function unownedCatalogDiagnostics(
         message: !packs.length
           ? `The gesture “${clipId}” is unavailable on this installation. Choose another gesture: ${KEEPS_ACTIVE}`
           : `The gesture “${gestureCatalogEntry(clipId)?.label ?? clipId}” ${shipped.place} is unlocked by ${formatPackNames(packs)}, ` +
-          `which the workspace does not own. ${buyOne(packs)} in the Store or choose another gesture: ${KEEPS_ACTIVE}`,
+            `which the workspace does not own. ${buyOne(packs)} in the Store or choose another gesture: ${KEEPS_ACTIVE}`,
         details: { ...shipped.details, clipId, productIds: packs.map((pack) => pack.productId) },
       });
     }

@@ -17,8 +17,12 @@
 }
 
 @keyframes t-badge-slide-in {
-  from { transform: translate(var(--badge-offset-x), var(--badge-offset-y)); }
-  to   { transform: translate(0, 0); }
+  from {
+    transform: translate(var(--badge-offset-x), var(--badge-offset-y));
+  }
+  to {
+    transform: translate(0, 0);
+  }
 }
 
 /* .t-badge is the absolutely-positioned wrapper for the dot. The trigger must be position:
@@ -34,7 +38,9 @@
   animation: t-badge-slide-in var(--badge-slide-dur) var(--badge-slide-ease);
 }
 /* A badge that is already showing on first render does not slide in. */
-.t-badge.is-static[data-open="true"] { animation: none; }
+.t-badge.is-static[data-open="true"] {
+  animation: none;
+}
 
 .t-badge-dot {
   display: block;
@@ -43,9 +49,9 @@
   opacity: 1;
   filter: none;
   transition:
-    transform var(--badge-pop-dur)  var(--badge-pop-ease),
-    opacity   var(--badge-fade-dur) var(--badge-pop-ease),
-    filter    var(--badge-pop-dur)  var(--badge-pop-ease);
+    transform var(--badge-pop-dur) var(--badge-pop-ease),
+    opacity var(--badge-fade-dur) var(--badge-pop-ease),
+    filter var(--badge-pop-dur) var(--badge-pop-ease);
 }
 .t-badge[data-open="false"] .t-badge-dot {
   /* Promoted only in the state it animates into and out of; the open dot rests unpromoted. */
@@ -54,11 +60,15 @@
   opacity: 0;
   filter: blur(var(--badge-blur));
   transition:
-    transform var(--badge-pop-close-dur)  var(--badge-close-ease),
-    opacity   var(--badge-fade-close-dur) var(--badge-close-ease),
-    filter    var(--badge-pop-close-dur)  var(--badge-close-ease);
+    transform var(--badge-pop-close-dur) var(--badge-close-ease),
+    opacity var(--badge-fade-close-dur) var(--badge-close-ease),
+    filter var(--badge-pop-close-dur) var(--badge-close-ease);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .t-badge, .t-badge-dot { animation: none !important; transition: none !important; }
+  .t-badge,
+  .t-badge-dot {
+    animation: none !important;
+    transition: none !important;
+  }
 }

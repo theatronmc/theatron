@@ -166,9 +166,7 @@ import { isProductFeatureAvailable } from "@apeyron-engineering/product-features
     AuthoringController,
     RuntimePublishController,
     PresetSkinController,
-    ...(isProductFeatureAvailable("chapterLibrary")
-      ? [ChapterLibraryController, ServerChapterController]
-      : []),
+    ...(isProductFeatureAvailable("chapterLibrary") ? [ChapterLibraryController, ServerChapterController] : []),
   ],
   providers: [
     ItemMechanicPresetService,

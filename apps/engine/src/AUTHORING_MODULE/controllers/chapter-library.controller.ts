@@ -1,7 +1,23 @@
-import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, ParseUUIDPipe, Post, Res, UseGuards } from "@nestjs/common";
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Res,
+  UseGuards,
+} from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import type { Response } from "express";
-import type { ChapterInstallResult, LibraryChapterDetail, LibraryChapterSummary } from "@apeyron-engineering/shared-types";
+import type {
+  ChapterInstallResult,
+  LibraryChapterDetail,
+  LibraryChapterSummary,
+} from "@apeyron-engineering/shared-types";
 import { TenantGuard } from "../../TENANCY_MODULE/guards/tenant.guard.ts";
 import { TenantAdminGuard } from "../../TENANCY_MODULE/guards/tenant-admin.guard.ts";
 import { ExportLibraryChapterDto, InstallLibraryChapterDto } from "../dtos/library-chapter.dto.ts";
@@ -35,7 +51,10 @@ export class ChapterLibraryController {
   @Post()
   @UseGuards(TenantAdminGuard)
   @ApiOperation({ summary: "Export one of a server's Flow chapters into the library" })
-  async exportChapter(@Body() dto: ExportLibraryChapterDto, @Res({ passthrough: true }) res: Response): Promise<LibraryChapterSummary> {
+  async exportChapter(
+    @Body() dto: ExportLibraryChapterDto,
+    @Res({ passthrough: true }) res: Response,
+  ): Promise<LibraryChapterSummary> {
     const { entry, created } = await this.library.exportChapter(dto.serverId, dto.chapterId);
     res.status(created ? HttpStatus.CREATED : HttpStatus.OK);
     return entry;
@@ -59,7 +78,10 @@ export class ServerChapterController {
   @Post("install")
   @UseGuards(TenantAdminGuard)
   @ApiOperation({ summary: "Install a library chapter into the server's Flow Book" })
-  install(@Param("serverId", new ParseUUIDPipe()) serverId: string, @Body() dto: InstallLibraryChapterDto): Promise<ChapterInstallResult> {
+  install(
+    @Param("serverId", new ParseUUIDPipe()) serverId: string,
+    @Body() dto: InstallLibraryChapterDto,
+  ): Promise<ChapterInstallResult> {
     return this.installs.install(serverId, dto.libraryChapterId);
   }
 }

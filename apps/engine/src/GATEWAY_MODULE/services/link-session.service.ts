@@ -55,9 +55,7 @@ export class LinkSessionService {
         return this.sessions.openCurrent({ serverId, installationId, hello, remoteIp, nodeId: NODE_ID });
       });
     } catch (err) {
-      this.logger.error(
-        `Failed to record link open for server ${serverId}: ${(err as Error).message}`,
-      );
+      this.logger.error(`Failed to record link open for server ${serverId}: ${(err as Error).message}`);
       return null;
     }
   }
@@ -83,25 +81,16 @@ export class LinkSessionService {
         await this.servers.update({ id: serverId }, { lastSeenAt: at });
       });
     } catch (err) {
-      this.logger.error(
-        `Failed to record link close for server ${serverId}: ${(err as Error).message}`,
-      );
+      this.logger.error(`Failed to record link close for server ${serverId}: ${(err as Error).message}`);
     }
   }
 
   /** Persist every accepted heartbeat: this timestamp grants current-session authorization. */
-  async heartbeat(
-    sessionId: string,
-    tenantId: string,
-  ): Promise<void> {
+  async heartbeat(sessionId: string, tenantId: string): Promise<void> {
     try {
-      await this.ctx.runAs(tenantId, undefined, () =>
-        this.sessions.touchCurrent(sessionId),
-      );
+      await this.ctx.runAs(tenantId, undefined, () => this.sessions.touchCurrent(sessionId));
     } catch (err) {
-      this.logger.warn(
-        `Failed to persist heartbeat for session ${sessionId}: ${(err as Error).message}`,
-      );
+      this.logger.warn(`Failed to persist heartbeat for session ${sessionId}: ${(err as Error).message}`);
     }
   }
 }

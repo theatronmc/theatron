@@ -29,18 +29,22 @@ export function canConnectFlowPorts(source: FlowPortSpec | undefined, target: Fl
   if (source.kind !== target.kind && !mixedGateInput) return false;
   if (mixedGateInput) return source.valueType === "boolean" || source.valueType === "any";
   if (source.extensionType || target.extensionType) {
-    return !!source.extensionType && !!target.extensionType && sameExtensionType(source.extensionType, target.extensionType);
+    return (
+      !!source.extensionType && !!target.extensionType && sameExtensionType(source.extensionType, target.extensionType)
+    );
   }
   return source.valueType === target.valueType || source.valueType === "any" || target.valueType === "any";
 }
 
-
 /** Execution-edge timing belongs to the graph contract, independent of the containing page. */
 export const FLOW_EDGE_WAIT_DEFAULT_SECONDS = 0;
 export const FLOW_EDGE_WAIT_MAX_SECONDS = 300;
-export function flowEdgeWaitSeconds(edge: { waitSeconds?: number }): number { return edge.waitSeconds === undefined ? 0 : edge.waitSeconds; }
+export function flowEdgeWaitSeconds(edge: { waitSeconds?: number }): number {
+  return edge.waitSeconds === undefined ? 0 : edge.waitSeconds;
+}
 export function flowEdgeWaitIssue(edge: { waitSeconds?: number }): string | null {
   const seconds = flowEdgeWaitSeconds(edge);
   return Number.isInteger(seconds) && seconds >= 0 && seconds <= FLOW_EDGE_WAIT_MAX_SECONDS
-    ? null : `The wait must be an integer between 0 and ${FLOW_EDGE_WAIT_MAX_SECONDS} seconds.`;
+    ? null
+    : `The wait must be an integer between 0 and ${FLOW_EDGE_WAIT_MAX_SECONDS} seconds.`;
 }

@@ -25,12 +25,7 @@ export function EditorTopBar({
   const t = useTranslations("AuthoringChrome");
   const backText = backLabel ?? t("back");
   return (
-    <div
-      className={cn(
-        "bg-surface-raised flex h-12 shrink-0 items-center gap-3 px-3",
-        className,
-      )}
-    >
+    <div className={cn("bg-surface-raised flex h-12 shrink-0 items-center gap-3 px-3", className)}>
       {backHref ? (
         <Link
           href={backHref}
@@ -47,9 +42,7 @@ export function EditorTopBar({
       <div className="flex min-w-0 items-baseline gap-2">
         <h1 className="truncate font-mono text-sm font-semibold">{title}</h1>
         {eyebrow ? (
-          <span className="text-muted-foreground shrink-0 text-[11px] tracking-[0.18em] uppercase">
-            {eyebrow}
-          </span>
+          <span className="text-muted-foreground shrink-0 text-[11px] tracking-[0.18em] uppercase">{eyebrow}</span>
         ) : null}
       </div>
 

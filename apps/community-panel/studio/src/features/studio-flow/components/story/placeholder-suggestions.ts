@@ -4,9 +4,7 @@ export function normalizePlaceholderSearch(value: string): string {
   return value.trim().toLowerCase().replace(/\s+/g, " ");
 }
 
-export function groupPlaceholderSuggestions(
-  items: PlaceholderSuggestion[],
-): Array<[string, PlaceholderSuggestion[]]> {
+export function groupPlaceholderSuggestions(items: PlaceholderSuggestion[]): Array<[string, PlaceholderSuggestion[]]> {
   const groups = new Map<string, PlaceholderSuggestion[]>();
   for (const item of items) {
     const group = groups.get(item.expansionIdentifier) ?? [];

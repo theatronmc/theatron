@@ -35,9 +35,7 @@ export function Panel({
       <span className="bg-primary/15 text-primary flex size-6 shrink-0 items-center justify-center rounded-full">
         <Icon className="size-3.5" aria-hidden />
       </span>
-      <h2 className="flex-1 truncate text-[11px] font-semibold tracking-[0.16em] uppercase">
-        {title}
-      </h2>
+      <h2 className="flex-1 truncate text-[11px] font-semibold tracking-[0.16em] uppercase">{title}</h2>
       {badge ? (
         <span className="bg-surface-raised text-muted-foreground shrink-0 rounded-full px-2 py-0.5 text-[10px]">
           {badge}
@@ -53,13 +51,7 @@ export function Panel({
   );
 
   return (
-    <section
-      className={cn(
-        "flex min-h-0 flex-col",
-        bare ? "" : "border-border glass border",
-        className,
-      )}
-    >
+    <section className={cn("flex min-h-0 flex-col", bare ? "" : "border-border glass border", className)}>
       {collapsible ? (
         <button
           type="button"
@@ -77,9 +69,7 @@ export function Panel({
           {children}
         </Collapsible>
       ) : (
-        <div className={cn("min-h-0 flex-1 overflow-y-auto", bare ? "" : "p-3", bodyClassName)}>
-          {children}
-        </div>
+        <div className={cn("min-h-0 flex-1 overflow-y-auto", bare ? "" : "p-3", bodyClassName)}>{children}</div>
       )}
     </section>
   );
@@ -117,12 +107,7 @@ export function ToggleRow({
   children: ReactNode;
 }) {
   return (
-    <div
-      className={cn(
-        "flex items-center justify-between gap-3 py-1.5",
-        disabled && "opacity-50",
-      )}
-    >
+    <div className={cn("flex items-center justify-between gap-3 py-1.5", disabled && "opacity-50")}>
       <div className="min-w-0">
         <p className="truncate text-xs">{label}</p>
         {hint ? <p className="text-muted-foreground truncate text-[10px]">{hint}</p> : null}
@@ -161,9 +146,7 @@ export function Segmented<T extends string>({
             className={cn(
               "min-w-0 flex-1 truncate rounded-full px-2 py-1.5 text-center text-[11px] font-medium",
               "transition-colors duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]",
-              active
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground",
+              active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
             {o.label}
@@ -195,9 +178,7 @@ export function Meter({
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-1.5">
         {Icon ? <Icon className="text-muted-foreground size-3" aria-hidden /> : null}
-        <span className="text-muted-foreground flex-1 text-[10px] tracking-[0.14em] uppercase">
-          {label}
-        </span>
+        <span className="text-muted-foreground flex-1 text-[10px] tracking-[0.14em] uppercase">{label}</span>
         <span className="font-mono text-[11px]">{display ?? `${value}/${max}`}</span>
       </div>
       <div className="bg-surface-raised h-2.5 w-full overflow-hidden rounded-full">
@@ -215,15 +196,7 @@ export function Meter({
   );
 }
 
-export function Stat({
-  icon: Icon,
-  label,
-  value,
-}: {
-  icon: LucideIcon;
-  label: string;
-  value: string;
-}) {
+export function Stat({ icon: Icon, label, value }: { icon: LucideIcon; label: string; value: string }) {
   return (
     <div className="flex items-center gap-2 py-1">
       <Icon className="text-muted-foreground size-3.5 shrink-0" aria-hidden />

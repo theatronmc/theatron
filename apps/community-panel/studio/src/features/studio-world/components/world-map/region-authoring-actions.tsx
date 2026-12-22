@@ -40,20 +40,14 @@ export function RegionAuthoringActions({
             aria-busy={openingSection === section}
             onClick={() => onOpen(section)}
           >
-            {openingSection === section ? (
-              <LoaderCircle className="size-4 animate-spin" aria-hidden />
-            ) : null}
+            {openingSection === section ? <LoaderCircle className="size-4 animate-spin" aria-hidden /> : null}
             <span className="truncate">
               {t(openingSection === section ? `opening.${section}` : `section.${section}`)}
             </span>
           </Button>
         ))}
       </div>
-      {disabled ? (
-        <p className="text-muted-foreground mt-2 text-xs">
-          {t("saveFirst")}
-        </p>
-      ) : null}
+      {disabled ? <p className="text-muted-foreground mt-2 text-xs">{t("saveFirst")}</p> : null}
     </nav>
   );
 }

@@ -17,13 +17,11 @@ import { ServerInstallation } from "./server-installation.entity.ts";
 @Index("IDX_sealed_deployment_assets_tenant", ["tenantId"])
 @Index("IDX_sealed_deployment_assets_server", ["serverId"])
 @Index("IDX_sealed_deployment_assets_installation", ["installationId"])
-@Index("UQ_sealed_deployment_assets_context_hash", [
-  "tenantId",
-  "serverId",
-  "installationId",
-  "acquiredDeploymentId",
-  "assetHash",
-], { unique: true })
+@Index(
+  "UQ_sealed_deployment_assets_context_hash",
+  ["tenantId", "serverId", "installationId", "acquiredDeploymentId", "assetHash"],
+  { unique: true },
+)
 export class SealedDeploymentAsset {
   @PrimaryGeneratedColumn("uuid")
   id: string;

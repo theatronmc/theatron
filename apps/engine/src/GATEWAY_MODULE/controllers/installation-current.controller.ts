@@ -1,10 +1,7 @@
 import { Controller, Get, Req, UseGuards } from "@nestjs/common";
 import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { Public } from "../../IDENTITY_MODULE/decorators/public.decorator.ts";
-import {
-  InstallationProofGuard,
-  type InstallationProofRequest,
-} from "../guards/installation-proof.guard.ts";
+import { InstallationProofGuard, type InstallationProofRequest } from "../guards/installation-proof.guard.ts";
 
 @ApiTags("Minecraft")
 @Public()

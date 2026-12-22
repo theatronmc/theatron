@@ -11,10 +11,7 @@ export interface FlowPageExtensionCatalogQuery {
 
 /** The extension entries a server offers as Flow Page nodes; the Extension module provides them. */
 export interface FlowPageExtensionCatalogProvider {
-  catalog(
-    serverId: string,
-    query: FlowPageExtensionCatalogQuery,
-  ): Promise<FlowPageExtensionCatalog>;
+  catalog(serverId: string, query: FlowPageExtensionCatalogQuery): Promise<FlowPageExtensionCatalog>;
 }
 
 /** Module boundary: Extension owns the entries and their selection; Authoring serves the route. */
@@ -23,8 +20,7 @@ export class FlowPageExtensionCatalogRegistry {
   private provider?: FlowPageExtensionCatalogProvider;
 
   register(provider: FlowPageExtensionCatalogProvider): () => void {
-    if (this.provider)
-      throw new Error("Flow page extension catalog already registered");
+    if (this.provider) throw new Error("Flow page extension catalog already registered");
     this.provider = provider;
     return () => {
       if (this.provider === provider) this.provider = undefined;
@@ -32,8 +28,7 @@ export class FlowPageExtensionCatalogRegistry {
   }
 
   catalog(serverId: string, query: FlowPageExtensionCatalogQuery) {
-    if (!this.provider)
-      throw new ServiceUnavailableException("Extension catalog unavailable.");
+    if (!this.provider) throw new ServiceUnavailableException("Extension catalog unavailable.");
     return this.provider.catalog(serverId, query);
   }
 }

@@ -4,7 +4,7 @@ export const AUTHORED_RESOURCE = {
   COMPONENT: "component",
 } as const;
 
-export type AuthoredResource = typeof AUTHORED_RESOURCE[keyof typeof AUTHORED_RESOURCE];
+export type AuthoredResource = (typeof AUTHORED_RESOURCE)[keyof typeof AUTHORED_RESOURCE];
 
 export interface AuthoredReference {
   resource: AuthoredResource;
@@ -20,8 +20,7 @@ export interface AuthoredReferenceDiagnostic {
 }
 
 export type AuthoredReferenceParseResult =
-  | { valid: true; reference: AuthoredReference }
-  | { valid: false; diagnostics: AuthoredReferenceDiagnostic[] };
+  { valid: true; reference: AuthoredReference } | { valid: false; diagnostics: AuthoredReferenceDiagnostic[] };
 
 const RESOURCES = new Set<string>(Object.values(AUTHORED_RESOURCE));
 const KEY = /^[a-z0-9_.-]{1,32}:[a-z0-9_./-]{1,96}$/;
@@ -47,11 +46,7 @@ export function parseAuthoredReference(value: unknown, path = ""): AuthoredRefer
   };
 }
 
-export function explainAuthoredReference(
-  value: unknown,
-  ownerLabel: string,
-  path = "",
-): AuthoredReferenceDiagnostic {
+export function explainAuthoredReference(value: unknown, ownerLabel: string, path = ""): AuthoredReferenceDiagnostic {
   return {
     code: "reference.shape",
     path,
@@ -63,12 +58,14 @@ export function explainAuthoredReference(
 function invalid(value: unknown, path: string): AuthoredReferenceParseResult {
   return {
     valid: false,
-    diagnostics: [{
-      code: "reference.shape",
-      path,
-      message: "This reference is not in the correct format.",
-      details: value,
-    }],
+    diagnostics: [
+      {
+        code: "reference.shape",
+        path,
+        message: "This reference is not in the correct format.",
+        details: value,
+      },
+    ],
   };
 }
 

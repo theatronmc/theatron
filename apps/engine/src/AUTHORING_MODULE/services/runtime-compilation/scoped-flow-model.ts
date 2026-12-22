@@ -38,12 +38,13 @@ export function scopedFlowOwners(candidate: PublishCaptureCandidate): ScopedFlow
   for (const placement of candidate.composition.placements) {
     const scope = placementFlowScope(placement);
     const flow = readScopedFlow(placement.body.flow);
-    if (scope && flow) owners.push({
-      scope,
-      ownerKey: typeof placement.body.key === "string" ? placement.body.key : `direct:placement/${placement.key}`,
-      label: placement.label,
-      flow,
-    });
+    if (scope && flow)
+      owners.push({
+        scope,
+        ownerKey: typeof placement.body.key === "string" ? placement.body.key : `direct:placement/${placement.key}`,
+        label: placement.label,
+        flow,
+      });
   }
   return owners;
 }
@@ -77,12 +78,7 @@ export function placementFlowScope(
 export function readScopedFlow(value: unknown): ScopedFlow | null {
   if (!value || typeof value !== "object") return null;
   const candidate = value as Record<string, unknown>;
-  if (
-    candidate.schemaVersion !== 1 ||
-    !Array.isArray(candidate.nodes) ||
-    !Array.isArray(candidate.edges)
-  )
-    return null;
+  if (candidate.schemaVersion !== 1 || !Array.isArray(candidate.nodes) || !Array.isArray(candidate.edges)) return null;
   const nodes = candidate.nodes.filter(isScopedFlowNode);
   const edges = candidate.edges.filter(isScopedFlowEdge);
   return { schemaVersion: 1, nodes, edges };
@@ -139,16 +135,10 @@ export function isRuntimeStartNode(node: ScopedFlowNode): boolean {
   return node.start === true && node.deletable === false;
 }
 
-export function reachableNodeIds(
-  startNodeIds: string[],
-  edges: ScopedFlowEdge[],
-): Set<string> {
+export function reachableNodeIds(startNodeIds: string[], edges: ScopedFlowEdge[]): Set<string> {
   const outgoing = new Map<string, string[]>();
   for (const edge of edges) {
-    outgoing.set(edge.source, [
-      ...(outgoing.get(edge.source) ?? []),
-      edge.target,
-    ]);
+    outgoing.set(edge.source, [...(outgoing.get(edge.source) ?? []), edge.target]);
   }
   const reachable = new Set<string>();
   const queue = [...startNodeIds];
@@ -171,9 +161,7 @@ function compareScopedFlowEdges(a: ScopedFlowEdge, b: ScopedFlowEdge): number {
   );
 }
 
-export function withoutScopedFlow(
-  body: Record<string, unknown>,
-): Record<string, unknown> {
+export function withoutScopedFlow(body: Record<string, unknown>): Record<string, unknown> {
   const rest = { ...body };
   delete rest.flow;
   return rest;

@@ -62,6 +62,9 @@ function slideRank(component: StoreBundleComponent): number {
 
 /** A bundle's contents in the order its details show them: by group, rarer items first, then by title. */
 export function bundleSlides(components: readonly StoreBundleComponent[]): StoreBundleComponent[] {
-  const shown = (component: StoreBundleComponent) => ({ rarity: component.item?.rarity ?? null, title: component.title });
+  const shown = (component: StoreBundleComponent) => ({
+    rarity: component.item?.rarity ?? null,
+    title: component.title,
+  });
   return [...components].sort((a, b) => slideRank(a) - slideRank(b) || rarestFirst(shown(a), shown(b)));
 }

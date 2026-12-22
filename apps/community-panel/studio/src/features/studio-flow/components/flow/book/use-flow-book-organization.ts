@@ -1,10 +1,20 @@
 import { useRef, useState } from "react";
 import { type FlowPageBody } from "@apeyron-engineering/shared-types";
-import type { FlowBookWorkspaceProps, FlowBookState } from "@/features/studio-flow/components/flow/book/flow-book-workspace-props";
+import type {
+  FlowBookWorkspaceProps,
+  FlowBookState,
+} from "@/features/studio-flow/components/flow/book/flow-book-workspace-props";
 import { flowBookSaveError, type FlowBookT } from "./flow-book-save-error";
 
 export function useFlowBookOrganization({
-  session, onSelectPage, onSave, selectedPageId, state, blocksRemoval, setMutationError, t,
+  session,
+  onSelectPage,
+  onSave,
+  selectedPageId,
+  state,
+  blocksRemoval,
+  setMutationError,
+  t,
 }: Pick<FlowBookWorkspaceProps, "session" | "onSelectPage" | "onSave"> & {
   selectedPageId: string | null;
   state: FlowBookState;
@@ -22,7 +32,7 @@ export function useFlowBookOrganization({
   const saveCurrentUnit = async () => {
     await (onSave ?? session.save)();
   };
-  const queueOrganization = <T,>(task: () => Promise<T>) => {
+  const queueOrganization = <T>(task: () => Promise<T>) => {
     const next = organizationQueue.current.then(task, task);
     organizationQueue.current = next.then(
       () => undefined,
@@ -32,18 +42,10 @@ export function useFlowBookOrganization({
   };
   const ensureOrganizationReady = async () => {
     const current = session.getState();
-    if (
-      current.saving ||
-      current.lifecycle === "conflicted"
-    )
-      return false;
+    if (current.saving || current.lifecycle === "conflicted") return false;
     if (current.dirty) await saveCurrentUnit();
     const ready = session.getState();
-    return (
-      !ready.dirty &&
-      !ready.saving &&
-      ready.lifecycle !== "conflicted"
-    );
+    return !ready.dirty && !ready.saving && ready.lifecycle !== "conflicted";
   };
   const prepareOrganizationEdit = async () => {
     return queueOrganization(async () => {
@@ -72,9 +74,7 @@ export function useFlowBookOrganization({
       }
     });
   };
-  const runOrganizationMutation = async (
-    mutation: () => void | Promise<void>,
-  ) => {
+  const runOrganizationMutation = async (mutation: () => void | Promise<void>) => {
     await queueOrganization(async () => {
       setOrganizationTransition(true);
       setMutationError(null);
@@ -99,8 +99,7 @@ export function useFlowBookOrganization({
   };
   const deleteCurrentPage = () => {
     if (!selectedPageId) return;
-    if (blocksRemoval(new Set(state.page?.nodes.map((node) => node.id)), null))
-      return;
+    if (blocksRemoval(new Set(state.page?.nodes.map((node) => node.id)), null)) return;
     void runOrganizationMutation(() => {
       const result = session.deletePage(selectedPageId);
       if (result?.impact)
@@ -112,7 +111,13 @@ export function useFlowBookOrganization({
   };
 
   return {
-    organizationTransition, createPage, deleteCurrentPage, runOrganizationMutation,
-    prepareOrganizationEdit, commitOrganizationEdit, pageDelete, setPageDelete,
+    organizationTransition,
+    createPage,
+    deleteCurrentPage,
+    runOrganizationMutation,
+    prepareOrganizationEdit,
+    commitOrganizationEdit,
+    pageDelete,
+    setPageDelete,
   };
 }

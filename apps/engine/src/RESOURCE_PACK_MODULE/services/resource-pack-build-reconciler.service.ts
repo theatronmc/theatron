@@ -17,12 +17,8 @@ export class ResourcePackBuildReconcilerService implements OnApplicationShutdown
   ) {}
 
   start(queue: ResourcePackBuildQueue): void {
-    if (this.timer)
-      throw new Error("Resource-pack reconciliation is already running");
-    this.timer = setInterval(
-      () => void this.reconcileSafely(queue),
-      reconcileIntervalSeconds() * 1_000,
-    );
+    if (this.timer) throw new Error("Resource-pack reconciliation is already running");
+    this.timer = setInterval(() => void this.reconcileSafely(queue), reconcileIntervalSeconds() * 1_000);
     this.timer.unref();
   }
 
@@ -35,29 +31,20 @@ export class ResourcePackBuildReconcilerService implements OnApplicationShutdown
    * handler racing the interval) is already reconciling.
    */
   async reconcile(queue: ResourcePackBuildQueue): Promise<number> {
-    const enqueued = await this.builds.withReconciliationLock(() =>
-      this.reconcileExclusively(queue),
-    );
+    const enqueued = await this.builds.withReconciliationLock(() => this.reconcileExclusively(queue));
     return enqueued ?? 0;
   }
 
-  private async reconcileExclusively(
-    queue: ResourcePackBuildQueue,
-  ): Promise<number> {
+  private async reconcileExclusively(queue: ResourcePackBuildQueue): Promise<number> {
     const pending = await this.tenantContext.runAsSystem(async () => {
-      const exhausted =
-        await this.builds.failExhaustedStaleRunningForReconciliation(
-          resourcePackLeaseSeconds(),
-        );
+      const exhausted = await this.builds.failExhaustedStaleRunningForReconciliation(resourcePackLeaseSeconds());
       for (const target of exhausted) {
         this.logger.warn({
           event: "resource_pack.lease_exhausted",
           target,
         });
       }
-      await this.builds.recoverStaleRunningForReconciliation(
-        resourcePackLeaseSeconds(),
-      );
+      await this.builds.recoverStaleRunningForReconciliation(resourcePackLeaseSeconds());
       await this.acquisitions.repairSucceededArtifactLinksAcrossTenants();
       await this.acquisitions.failDeliveriesOfFailedBuildsAcrossTenants();
       return this.builds.listPendingForReconciliation();
@@ -112,9 +99,7 @@ export class ResourcePackBuildReconcilerService implements OnApplicationShutdown
 export function resourcePackLeaseSeconds(): number {
   const value = Number(process.env.RESOURCE_PACK_RUNNING_LEASE_SECONDS ?? 900);
   if (!Number.isSafeInteger(value) || value < 60 || value > 86_400) {
-    throw new Error(
-      "RESOURCE_PACK_RUNNING_LEASE_SECONDS must be between 60 and 86400",
-    );
+    throw new Error("RESOURCE_PACK_RUNNING_LEASE_SECONDS must be between 60 and 86400");
   }
   return value;
 }
@@ -122,9 +107,7 @@ export function resourcePackLeaseSeconds(): number {
 function reconcileIntervalSeconds(): number {
   const value = Number(process.env.RESOURCE_PACK_RECONCILE_SECONDS ?? 60);
   if (!Number.isSafeInteger(value) || value < 15 || value > 900) {
-    throw new Error(
-      "RESOURCE_PACK_RECONCILE_SECONDS must be between 15 and 900",
-    );
+    throw new Error("RESOURCE_PACK_RECONCILE_SECONDS must be between 15 and 900");
   }
   return value;
 }
@@ -132,9 +115,7 @@ function reconcileIntervalSeconds(): number {
 function reconcileDeadlineSeconds(): number {
   const value = Number(process.env.RESOURCE_PACK_RECONCILE_DEADLINE_SECONDS || 300);
   if (!Number.isSafeInteger(value) || value < 1 || value > 3_600) {
-    throw new Error(
-      "RESOURCE_PACK_RECONCILE_DEADLINE_SECONDS must be between 1 and 3600",
-    );
+    throw new Error("RESOURCE_PACK_RECONCILE_DEADLINE_SECONDS must be between 1 and 3600");
   }
   return value;
 }

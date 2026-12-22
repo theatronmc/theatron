@@ -19,7 +19,11 @@ export function pointPickerViewBox(view: PointPickerView): WorldBox {
 }
 
 /** Zooms about a world point, which stays under the cursor. A factor above 1 zooms out. */
-export function zoomPointPickerView(view: PointPickerView, around: { x: number; z: number }, factor: number): PointPickerView {
+export function zoomPointPickerView(
+  view: PointPickerView,
+  around: { x: number; z: number },
+  factor: number,
+): PointPickerView {
   const span = Math.min(POINT_PICKER_SPAN.max, Math.max(POINT_PICKER_SPAN.min, view.span * factor));
   const scale = span / view.span;
   return { cx: around.x - (around.x - view.cx) * scale, cz: around.z - (around.z - view.cz) * scale, span };
@@ -38,11 +42,15 @@ export function pointPickerGridStep(span: number): number {
 }
 
 /** Returns the first usable center, falling back to the world origin. */
-export function initialPickerCenter(candidates: ReadonlyArray<{ x?: unknown; z?: unknown } | null | undefined>): { x: number; z: number } {
+export function initialPickerCenter(candidates: ReadonlyArray<{ x?: unknown; z?: unknown } | null | undefined>): {
+  x: number;
+  z: number;
+} {
   for (const candidate of candidates) {
     const x = Number(candidate?.x);
     const z = Number(candidate?.z);
-    if (candidate && candidate.x != null && candidate.z != null && Number.isFinite(x) && Number.isFinite(z)) return { x, z };
+    if (candidate && candidate.x != null && candidate.z != null && Number.isFinite(x) && Number.isFinite(z))
+      return { x, z };
   }
   return { x: 0, z: 0 };
 }

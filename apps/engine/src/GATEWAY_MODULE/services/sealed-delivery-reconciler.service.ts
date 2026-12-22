@@ -38,21 +38,16 @@ export class SealedDeliveryReconcilerService {
   }
 
   async reconcile(): Promise<number> {
-    const pending = await this.tenantContext.runAsSystem(() =>
-      this.deliveries.listArtifactReadyForReconciliation(),
-    );
+    const pending = await this.tenantContext.runAsSystem(() => this.deliveries.listArtifactReadyForReconciliation());
     for (const delivery of pending) {
-      await this.events.emitAsync(
-        RUNTIME_DEPLOYMENT_DELIVERY_REQUESTED,
-        {
-          tenantId: delivery.tenantId,
-          serverId: delivery.serverId,
-          acquiredDeploymentId: delivery.acquiredDeploymentId,
-          runtimeSnapshotContentHash: delivery.runtimeSnapshotContentHash,
-          deliveryId: delivery.deploymentDeliveryId,
-          status: "pending",
-        } satisfies RuntimeDeploymentDeliveryRequestedEvent,
-      );
+      await this.events.emitAsync(RUNTIME_DEPLOYMENT_DELIVERY_REQUESTED, {
+        tenantId: delivery.tenantId,
+        serverId: delivery.serverId,
+        acquiredDeploymentId: delivery.acquiredDeploymentId,
+        runtimeSnapshotContentHash: delivery.runtimeSnapshotContentHash,
+        deliveryId: delivery.deploymentDeliveryId,
+        status: "pending",
+      } satisfies RuntimeDeploymentDeliveryRequestedEvent);
     }
     return pending.length;
   }

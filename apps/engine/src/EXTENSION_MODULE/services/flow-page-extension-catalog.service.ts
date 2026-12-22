@@ -1,12 +1,5 @@
-import {
-  Injectable,
-  type OnModuleDestroy,
-  type OnModuleInit,
-} from "@nestjs/common";
-import type {
-  FlowPageExtensionCatalog,
-  FlowPageExtensionCatalogItem,
-} from "@apeyron-engineering/shared-types";
+import { Injectable, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
+import type { FlowPageExtensionCatalog, FlowPageExtensionCatalogItem } from "@apeyron-engineering/shared-types";
 import type { ExtensionNodeCatalog } from "@apeyron-engineering/shared-types/extensions";
 import {
   FlowPageExtensionCatalogRegistry,
@@ -15,10 +8,7 @@ import {
 } from "../../AUTHORING_MODULE/ports/flow-page-extension-catalog.port.ts";
 import { ServerExtensionDesiredRepository } from "../database/repositories/server-extension-desired.repository.ts";
 import type { EntityManager } from "typeorm";
-import {
-  isPageNodeCandidate,
-  pageNodeCatalogItem,
-} from "../domain/page-node-entries.ts";
+import { isPageNodeCandidate, pageNodeCatalogItem } from "../domain/page-node-entries.ts";
 
 /**
  * The server's node catalog narrowed to what a Flow Page can run, one catalog page at a time under
@@ -74,9 +64,7 @@ export class FlowPageExtensionCatalogService
     wanted?: ReadonlySet<string>,
   ) {
     const candidates = page.entries.filter(
-      (summary) =>
-        isPageNodeCandidate(summary) &&
-        (!wanted || wanted.has(summary.entryId)),
+      (summary) => isPageNodeCandidate(summary) && (!wanted || wanted.has(summary.entryId)),
     );
     if (!candidates.length) return [];
     const { entries: selected } = await this.desired.selectedEntries(

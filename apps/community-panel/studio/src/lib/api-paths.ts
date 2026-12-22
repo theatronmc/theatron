@@ -14,9 +14,7 @@ export function toSearch(params?: QueryParams): string {
 
 /** An explicit tenant ID selects a resource path without changing the session. */
 export function scopedPath(resource: string, tenantId?: string): string {
-  return tenantId
-    ? `/api/tenants/${tenantId}/${resource}`
-    : `/api/tenants/${resource}`;
+  return tenantId ? `/api/tenants/${tenantId}/${resource}` : `/api/tenants/${resource}`;
 }
 
 /**
@@ -24,8 +22,6 @@ export function scopedPath(resource: string, tenantId?: string): string {
  * `:tenantId/members` by a platform operator working on a named tenant.
  */
 export function membersPath(tenantId?: string, userId?: string): string {
-  const base = tenantId
-    ? `/api/tenants/${tenantId}/members`
-    : `/api/tenants/current/members`;
+  const base = tenantId ? `/api/tenants/${tenantId}/members` : `/api/tenants/current/members`;
   return userId ? `${base}/${userId}` : base;
 }

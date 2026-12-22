@@ -1,24 +1,12 @@
 "use client";
 
-import {
-  useCallback,
-  createContext,
-  useContext,
-  useEffect,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { QueryClientContext } from "@tanstack/react-query";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ApiError } from "@/lib/api-client";
-import {
-  invalidatePublicationState,
-  publicationScopesOf,
-  type PublicationArea,
-} from "@/lib/server-publication-state";
+import { invalidatePublicationState, publicationScopesOf, type PublicationArea } from "@/lib/server-publication-state";
 
 /**
  * THE SERVER SAVE GUARD — the registry behind the server action bar.
@@ -90,10 +78,7 @@ export type ServerSaveGuardValue = {
   placement: Placement;
   setPlacement: (p: Placement) => void;
   historyGuardSupported: boolean;
-  requestTransition: (
-    commit: PendingTransition["commit"],
-    options?: { allowNextHistoryTraversal?: boolean },
-  ) => void;
+  requestTransition: (commit: PendingTransition["commit"], options?: { allowNextHistoryTraversal?: boolean }) => void;
 };
 
 export const ServerSaveGuardContext = createContext<ServerSaveGuardValue | null>(null);
@@ -167,10 +152,7 @@ export function ServerSaveGuardProvider({ children }: { children: ReactNode }) {
   );
 
   const requestTransition = useCallback(
-    (
-      commit: PendingTransition["commit"],
-      options?: { allowNextHistoryTraversal?: boolean },
-    ) => {
+    (commit: PendingTransition["commit"], options?: { allowNextHistoryTraversal?: boolean }) => {
       if (!saveRef.current?.dirty) {
         void commit();
         return;
@@ -234,12 +216,7 @@ export function ServerSaveGuardProvider({ children }: { children: ReactNode }) {
     };
     const interceptHistory = (raw: Event) => {
       const event = raw as HistoryNavigateEvent;
-      if (
-        event.defaultPrevented ||
-        event.navigationType !== "traverse" ||
-        !event.destination.sameDocument
-      )
-        return;
+      if (event.defaultPrevented || event.navigationType !== "traverse" || !event.destination.sameDocument) return;
       if (allowNextHistoryTraversalRef.current) {
         allowNextHistoryTraversalRef.current = false;
         return;
@@ -254,11 +231,7 @@ export function ServerSaveGuardProvider({ children }: { children: ReactNode }) {
         restoreSource();
         return;
       }
-      if (
-        !saveRef.current?.dirty ||
-        new URL(event.destination.url).pathname === window.location.pathname
-      )
-        return;
+      if (!saveRef.current?.dirty || new URL(event.destination.url).pathname === window.location.pathname) return;
       if (event.cancelable) {
         event.preventDefault();
         askToExit(event.destination.key);
@@ -307,9 +280,7 @@ export function ServerSaveGuardProvider({ children }: { children: ReactNode }) {
     try {
       await saveRef.current?.onDiscard?.();
     } catch (error) {
-      toast.error(
-        error instanceof Error ? error.message : t("discardFailed"),
-      );
+      toast.error(error instanceof Error ? error.message : t("discardFailed"));
       return false;
     }
     await finishTransition(pending);
@@ -337,10 +308,7 @@ export function ServerSaveGuardProvider({ children }: { children: ReactNode }) {
           if (!open) setTransition(null);
         }}
         title={t("unsavedTitle")}
-        description={
-          save?.navigationReview?.description ??
-          t("unsavedDescription")
-        }
+        description={save?.navigationReview?.description ?? t("unsavedDescription")}
         confirmLabel={t("discardAndContinue")}
         showCancel={false}
         onConfirm={discardAndContinue}
@@ -462,13 +430,10 @@ export function useServerSave(state: SaveState) {
 
   useEffect(() => {
     const keyboardSave = (event: KeyboardEvent) => {
-      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "s")
-        return;
+      if (!(event.metaKey || event.ctrlKey) || event.key.toLowerCase() !== "s") return;
       event.preventDefault();
       if (dirty && !saving && stateRef.current.canSave !== false) {
-        void (runSave
-          ? runSave()
-          : saveWithFeedback({ ...stateRef.current, onSave: onSaveRef.current }, t));
+        void (runSave ? runSave() : saveWithFeedback({ ...stateRef.current, onSave: onSaveRef.current }, t));
       }
     };
     window.addEventListener("keydown", keyboardSave);
@@ -480,13 +445,8 @@ export function useServerSave(state: SaveState) {
 }
 
 function reportSaveError(error: unknown, state: SaveState, t: ActionBarT): void {
-  const message =
-    error instanceof Error ? error.message : t("saveFailed");
-  if (
-    error instanceof ApiError &&
-    error.status === 409 &&
-    state.onConflictReload
-  ) {
+  const message = error instanceof Error ? error.message : t("saveFailed");
+  if (error instanceof ApiError && error.status === 409 && state.onConflictReload) {
     toast.error(message, {
       duration: 10_000,
       action: {

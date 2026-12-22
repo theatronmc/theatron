@@ -6,9 +6,7 @@ import type { ComponentProps } from "react";
 import { useServerNavigationGuard } from "@/components/navigation/server-save-guard";
 
 /** Next Link with one unsaved-change decision before SPA navigation. */
-export default function GuardedLink({
-  ...props
-}: ComponentProps<typeof NextLink>) {
+export default function GuardedLink({ ...props }: ComponentProps<typeof NextLink>) {
   const guard = useServerNavigationGuard();
   if (!guard.dirty) return <NextLink {...props} />;
   return <DirtyGuardedLink {...props} requestTransition={guard.requestTransition} />;
@@ -22,9 +20,7 @@ function DirtyGuardedLink({
   requestTransition,
   ...props
 }: ComponentProps<typeof NextLink> & {
-  requestTransition: ReturnType<
-    typeof useServerNavigationGuard
-  >["requestTransition"];
+  requestTransition: ReturnType<typeof useServerNavigationGuard>["requestTransition"];
 }) {
   const router = useRouter();
 

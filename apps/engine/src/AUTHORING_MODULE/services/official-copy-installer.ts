@@ -43,7 +43,13 @@ export class OfficialCopyInstaller {
         const buffer = Buffer.from(await file.bytes());
         const { hash, contentType, sizeBytes } = file;
         const sourceKey = prefix + hash;
-        assets.push({ hash, sourceKey, filename: hash + (contentType === "image/png" ? ".png" : ".json"), contentType, sizeBytes });
+        assets.push({
+          hash,
+          sourceKey,
+          filename: hash + (contentType === "image/png" ? ".png" : ".json"),
+          contentType,
+          sizeBytes,
+        });
         await this.storage.uploadDependency({ buffer, contentType }, sourceKey);
       }
       return await work(assets);
@@ -69,7 +75,11 @@ export class OfficialCopyInstaller {
    * and badge from the moment it exists. Null, and no copy, when `pin` refuses the version. With a
    * `manager` in `options`, the copy is made inside its transaction (`pin` is the caller's, on the same one).
    */
-  async installPinned(copy: OfficialItemCopy, pin: () => Promise<unknown>, options?: CopyOptions): Promise<ContentDefinition | null> {
+  async installPinned(
+    copy: OfficialItemCopy,
+    pin: () => Promise<unknown>,
+    options?: CopyOptions,
+  ): Promise<ContentDefinition | null> {
     if (!(await pin())) return null;
     return this.copies.install(copy, options);
   }

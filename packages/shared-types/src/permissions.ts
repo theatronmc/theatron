@@ -106,8 +106,7 @@ export interface PermissionPresetCatalogueView {
 
 export type PermissionPresentationKind = "command" | "capability" | "parent";
 
-export type PermissionPresentationRisk =
-  "standard" | "staff" | "advanced" | "critical";
+export type PermissionPresentationRisk = "standard" | "staff" | "advanced" | "critical";
 
 /** Curated, non-authoritative display metadata for one exact permission node. */
 export interface PermissionNodePresentation {
@@ -139,11 +138,7 @@ export interface PermissionCatalogView {
 }
 
 export type PermissionProviderState =
-  | "absent"
-  | "provisioned_compatible"
-  | "operator_compatible"
-  | "incompatible"
-  | "unavailable";
+  "absent" | "provisioned_compatible" | "operator_compatible" | "incompatible" | "unavailable";
 
 /** Authenticated plugin observation; provider-specific names stay out of authored resources. */
 export interface PermissionProviderStatusReport {
@@ -199,7 +194,4 @@ export interface LivePlayerPermissionView {
     roles: Array<{ id: string; displayName: string }>;
   }>;
 }
-import type {
-  PermissionMetaSource,
-  PermissionStyledText,
-} from "./permission-styled-text";
+import type { PermissionMetaSource, PermissionStyledText } from "./permission-styled-text";

@@ -63,8 +63,8 @@ describe("canonical JSON (RFC 8785)", () => {
     );
     const order = ["\r", "1", "\u0080", "\u00f6", "\u20ac", "\ud83d\ude00", "\ufb33"];
     const text = canonicalJson(input);
-    const positions = order.map(key => text.indexOf(JSON.stringify(key).slice(1, -1) + '":'));
-    expect(positions.every(position => position > 0)).toBe(true);
+    const positions = order.map((key) => text.indexOf(JSON.stringify(key).slice(1, -1) + '":'));
+    expect(positions.every((position) => position > 0)).toBe(true);
     expect(positions).toEqual([...positions].sort((a, b) => a - b));
   });
 

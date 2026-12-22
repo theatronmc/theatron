@@ -17,10 +17,18 @@ export const PLATFORM_ACTOR_ID = "00000000-0000-0000-0000-000000000000";
  * conflict, so it is passed over for an older compatible one; an extension with no compatible
  * version is left out.
  */
-export function newestCompatiblePerExtension<T extends {
-  extensionId: string; version: string; manifest: { modules: Array<{ id: string; version: string }> };
-}>(rows: T[], provided: Array<{ id: string; version: string }>): T[] {
-  return latestPerExtension(rows.filter(row => row.manifest.modules.every(pin => provided.some(contract => contractServes(contract, pin)))));
+export function newestCompatiblePerExtension<
+  T extends {
+    extensionId: string;
+    version: string;
+    manifest: { modules: Array<{ id: string; version: string }> };
+  },
+>(rows: T[], provided: Array<{ id: string; version: string }>): T[] {
+  return latestPerExtension(
+    rows.filter((row) =>
+      row.manifest.modules.every((pin) => provided.some((contract) => contractServes(contract, pin))),
+    ),
+  );
 }
 
 /** The highest version of each extension, ordered by id. Identity is unique per target. */
@@ -30,5 +38,7 @@ export function latestPerExtension<T extends { extensionId: string; version: str
     const current = latest.get(row.extensionId);
     if (!current || semver.gt(row.version, current.version)) latest.set(row.extensionId, row);
   }
-  return [...latest.values()].sort((a, b) => a.extensionId < b.extensionId ? -1 : a.extensionId > b.extensionId ? 1 : 0);
+  return [...latest.values()].sort((a, b) =>
+    a.extensionId < b.extensionId ? -1 : a.extensionId > b.extensionId ? 1 : 0,
+  );
 }

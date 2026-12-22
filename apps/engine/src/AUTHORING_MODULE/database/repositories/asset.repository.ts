@@ -19,10 +19,7 @@ export class AssetRepository extends TenantScopedRepository<Asset> {
     return this.find({ order: { createdAt: "DESC" } });
   }
 
-  async updateMetadata(
-    hash: string,
-    metadata: Pick<Asset, "contentType" | "filename">,
-  ): Promise<void> {
+  async updateMetadata(hash: string, metadata: Pick<Asset, "contentType" | "filename">): Promise<void> {
     await this.update({ hash }, metadata);
   }
 

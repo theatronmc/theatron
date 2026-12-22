@@ -41,7 +41,7 @@ const QUEST_COMPLETION_PLAN_CONDITION_TYPES = new Set([
   "condition.gate",
 ]);
 
-export type QuestCompletionPlanActionType = typeof QUEST_COMPLETION_PLAN_ACTION_TYPES[number];
+export type QuestCompletionPlanActionType = (typeof QUEST_COMPLETION_PLAN_ACTION_TYPES)[number];
 
 export interface QuestCompletionPlanEntryPoint {
   kind: "quest-completed" | "on-quest-completed";
@@ -113,20 +113,12 @@ export function questCompletionPlanContentHash(
 }
 
 /** Stable occurrence identity for the one-shot cycle (there is deliberately no reset counter). */
-export function questCompletionOccurrenceId(
-  storyNamespace: string,
-  playerUuid: string,
-  questKey: string,
-): string {
+export function questCompletionOccurrenceId(storyNamespace: string, playerUuid: string, questKey: string): string {
   return `quest-completion-occurrence:v1:${digest([storyNamespace, playerUuid, questKey, "cycle:0"])}`;
 }
 
 /** Stable per-node causation identity used when the same occurrence is resumed. */
-export function questCompletionActionCausationId(
-  planId: string,
-  occurrenceId: string,
-  nodeId: string,
-): string {
+export function questCompletionActionCausationId(planId: string, occurrenceId: string, nodeId: string): string {
   return `quest-completion-action:v1:${digest([planId, occurrenceId, nodeId])}`;
 }
 
@@ -142,21 +134,21 @@ export function compileQuestCompletionPlans(
   const pageEntries = new Map(book.pages.map((entry) => [entry.id, entry]));
   const locations = pages.flatMap((page) => page.nodes.map((node) => ({ page, node })));
   const byNodeId = new Map(locations.map((location) => [location.node.id, location]));
-  const issue = (
-    code: string,
-    path: string,
-    message: string,
-    details: Record<string, unknown> = {},
-  ) => diagnostics.push({ code: `flow-book.${code}`, path, message, details });
+  const issue = (code: string, path: string, message: string, details: Record<string, unknown> = {}) =>
+    diagnostics.push({ code: `flow-book.${code}`, path, message, details });
 
   for (const bookPage of book.pages) {
     const page = byPageId.get(bookPage.id);
     if (!page) continue;
-    for (const quest of page.nodes.filter((node) => node.nodeType === "quest").sort((a, b) => a.id.localeCompare(b.id))) {
+    for (const quest of page.nodes
+      .filter((node) => node.nodeType === "quest")
+      .sort((a, b) => a.id.localeCompare(b.id))) {
       const questKey = typeof quest.config.questKey === "string" ? quest.config.questKey : "";
       if (!questKey) continue;
       const questPath = `pages.${page.pageId}.nodes.${quest.id}`;
-      const entryPoints: QuestCompletionPlanEntryPoint[] = [{ kind: "quest-completed", nodeId: quest.id, pageId: page.pageId }];
+      const entryPoints: QuestCompletionPlanEntryPoint[] = [
+        { kind: "quest-completed", nodeId: quest.id, pageId: page.pageId },
+      ];
       const seeds = [quest.id];
       for (const location of locations
         .filter(({ node }) => node.nodeType === "event.quest-completed" && node.config.questRef === quest.id)
@@ -180,14 +172,16 @@ export function compileQuestCompletionPlans(
           const sourcePort = flowPageNodeSpec(source.nodeType)?.ports.find((port) => port.id === edge.sourcePort);
           const targetPort = flowPageNodeSpec(target.nodeType)?.ports.find((port) => port.id === edge.targetPort);
           if (!sourcePort || !targetPort) continue;
-          const followsExecution = edge.source === nodeId && sourcePort.kind === "execution" && targetPort.kind === "execution";
+          const followsExecution =
+            edge.source === nodeId && sourcePort.kind === "execution" && targetPort.kind === "execution";
           // The Quest node owns activation/completion predicates; those inputs are not
           // part of the post-completion Action plan.
-          const suppliesInput = nodeId !== quest.id
-            && edge.target !== quest.id
-            && included.has(edge.target)
-            && sourcePort.kind !== "execution"
-            && targetPort.kind !== "execution";
+          const suppliesInput =
+            nodeId !== quest.id &&
+            edge.target !== quest.id &&
+            included.has(edge.target) &&
+            sourcePort.kind !== "execution" &&
+            targetPort.kind !== "execution";
           if (!followsExecution && !suppliesInput) continue;
           const next = followsExecution ? edge.target : edge.source;
           if (!included.has(next)) {
@@ -195,12 +189,13 @@ export function compileQuestCompletionPlans(
             queue.push(next);
           }
         }
-        if (!nodeSpec && nodeId !== quest.id) issue(
-          "completion-node-unsupported",
-          `${questPath}.nodeType`,
-          "The completion plan contains an unregistered node.",
-          { questKey, nodeId, nodeType: location.node.nodeType },
-        );
+        if (!nodeSpec && nodeId !== quest.id)
+          issue(
+            "completion-node-unsupported",
+            `${questPath}.nodeType`,
+            "The completion plan contains an unregistered node.",
+            { questKey, nodeId, nodeType: location.node.nodeType },
+          );
       }
 
       const selectedLocations = [...included]
@@ -208,9 +203,12 @@ export function compileQuestCompletionPlans(
         .filter((location): location is { page: FlowPageBody; node: FlowPageNode } => !!location);
       const selectedIds = new Set(selectedLocations.map(({ node }) => node.id));
       const selectedPages = [...new Map(selectedLocations.map(({ page }) => [page.pageId, page])).values()];
-      const selectedEdges = selectedPages.flatMap((page) => (page.edges as FlowPageEdge[])
-        .filter((edge) => selectedIds.has(edge.source) && selectedIds.has(edge.target))
-        .map((edge) => ({ ...edge, sourcePageId: page.pageId, targetPageId: page.pageId })))
+      const selectedEdges = selectedPages
+        .flatMap((page) =>
+          (page.edges as FlowPageEdge[])
+            .filter((edge) => selectedIds.has(edge.source) && selectedIds.has(edge.target))
+            .map((edge) => ({ ...edge, sourcePageId: page.pageId, targetPageId: page.pageId })),
+        )
         .sort((a, b) => a.id.localeCompare(b.id));
       const locationsById = new Map(selectedLocations.map((location) => [location.node.id, location]));
       const orderedIds: string[] = [];
@@ -220,19 +218,36 @@ export function compileQuestCompletionPlans(
         ordered.add(nodeId);
         orderedIds.push(nodeId);
         for (const edge of selectedEdges
-          .filter((candidate) => candidate.source === nodeId && ["completed", "out", "else"].includes(candidate.sourcePort) && candidate.targetPort === "in")
-          .sort((a, b) => a.target.localeCompare(b.target) || a.id.localeCompare(b.id))) visitSelected(edge.target);
+          .filter(
+            (candidate) =>
+              candidate.source === nodeId &&
+              ["completed", "out", "else"].includes(candidate.sourcePort) &&
+              candidate.targetPort === "in",
+          )
+          .sort((a, b) => a.target.localeCompare(b.target) || a.id.localeCompare(b.id)))
+          visitSelected(edge.target);
       };
-      for (const entryPoint of entryPoints.sort((a, b) => a.kind.localeCompare(b.kind) || a.nodeId.localeCompare(b.nodeId))) visitSelected(entryPoint.nodeId);
-      for (const location of [...selectedLocations].sort((a, b) => a.node.id.localeCompare(b.node.id))) visitSelected(location.node.id);
+      for (const entryPoint of entryPoints.sort(
+        (a, b) => a.kind.localeCompare(b.kind) || a.nodeId.localeCompare(b.nodeId),
+      ))
+        visitSelected(entryPoint.nodeId);
+      for (const location of [...selectedLocations].sort((a, b) => a.node.id.localeCompare(b.node.id)))
+        visitSelected(location.node.id);
       const selected = orderedIds.map((id) => locationsById.get(id)!).filter(Boolean);
-      const executionNodes = selected.filter(({ node }) => node.nodeType === "quest" || flowPageNodeSpec(node.nodeType)?.category === "event" || flowPageNodeSpec(node.nodeType)?.category === "action" || node.nodeType === "condition.gate");
-      if (executionNodes.length > FLOW_EXECUTION_BUDGET) issue(
-        "completion-budget-exceeded",
-        questPath,
-        `The completion plan exceeds the budget of ${FLOW_EXECUTION_BUDGET} schedulable nodes.`,
-        { questKey, budget: FLOW_EXECUTION_BUDGET, nodes: executionNodes.length },
+      const executionNodes = selected.filter(
+        ({ node }) =>
+          node.nodeType === "quest" ||
+          flowPageNodeSpec(node.nodeType)?.category === "event" ||
+          flowPageNodeSpec(node.nodeType)?.category === "action" ||
+          node.nodeType === "condition.gate",
       );
+      if (executionNodes.length > FLOW_EXECUTION_BUDGET)
+        issue(
+          "completion-budget-exceeded",
+          questPath,
+          `The completion plan exceeds the budget of ${FLOW_EXECUTION_BUDGET} schedulable nodes.`,
+          { questKey, budget: FLOW_EXECUTION_BUDGET, nodes: executionNodes.length },
+        );
 
       const nodeById = new Map(selected.map(({ node }) => [node.id, node]));
       const graphCapabilities = new Set<string>([FLOW_QUEST_COMPLETION_RUNTIME_CAPABILITY]);
@@ -241,8 +256,10 @@ export function compileQuestCompletionPlans(
       const executionEdges = selectedEdges.filter((edge) => {
         const source = nodeById.get(edge.source);
         const target = nodeById.get(edge.target);
-        const sourcePort = source && flowPageNodeSpec(source.nodeType)?.ports.find((port) => port.id === edge.sourcePort);
-        const targetPort = target && flowPageNodeSpec(target.nodeType)?.ports.find((port) => port.id === edge.targetPort);
+        const sourcePort =
+          source && flowPageNodeSpec(source.nodeType)?.ports.find((port) => port.id === edge.sourcePort);
+        const targetPort =
+          target && flowPageNodeSpec(target.nodeType)?.ports.find((port) => port.id === edge.targetPort);
         return sourcePort?.kind === "execution" && targetPort?.kind === "execution";
       });
       const indegree = new Map(selected.map(({ node }) => [node.id, 0]));
@@ -265,21 +282,45 @@ export function compileQuestCompletionPlans(
 
       for (const { page: owner, node } of selected) {
         const spec = flowPageNodeSpec(node.nodeType);
-        const textKey = node.nodeType === "action.command" ? "command"
-          : node.nodeType === "action.message" ? "message" : undefined;
+        const textKey =
+          node.nodeType === "action.command" ? "command" : node.nodeType === "action.message" ? "message" : undefined;
         if (textKey && (typeof node.config[textKey] !== "string" || !node.config[textKey].trim())) {
-          issue("completion-action-incomplete", `${owner.pageId}.nodes.${node.id}.config.${textKey}`,
-            "Complete the action text before publishing.", { questKey, pageId: owner.pageId, nodeId: node.id });
+          issue(
+            "completion-action-incomplete",
+            `${owner.pageId}.nodes.${node.id}.config.${textKey}`,
+            "Complete the action text before publishing.",
+            { questKey, pageId: owner.pageId, nodeId: node.id },
+          );
         }
         if (node.id !== quest.id && node.nodeType !== "event.quest-completed") {
           if (spec?.category === "action" && !isSupportedCompletionAction(node.nodeType)) {
-            issue("completion-action-unsupported", `${owner.pageId}.nodes.${node.id}.nodeType`, "This Action is not supported in completion plans.", { questKey, nodeId: node.id, nodeType: node.nodeType });
+            issue(
+              "completion-action-unsupported",
+              `${owner.pageId}.nodes.${node.id}.nodeType`,
+              "This Action is not supported in completion plans.",
+              { questKey, nodeId: node.id, nodeType: node.nodeType },
+            );
           } else if (spec?.category === "condition" && !QUEST_COMPLETION_PLAN_CONDITION_TYPES.has(node.nodeType)) {
-            issue("completion-node-unsupported", `${owner.pageId}.nodes.${node.id}.nodeType`, "This condition is not supported in completion plans.", { questKey, nodeId: node.id, nodeType: node.nodeType });
+            issue(
+              "completion-node-unsupported",
+              `${owner.pageId}.nodes.${node.id}.nodeType`,
+              "This condition is not supported in completion plans.",
+              { questKey, nodeId: node.id, nodeType: node.nodeType },
+            );
           } else if (node.nodeType === "quest") {
-            issue("completion-node-unsupported", `${owner.pageId}.nodes.${node.id}.nodeType`, "A Quest other than the root cannot enter the completion plan.", { questKey, nodeId: node.id, nodeType: node.nodeType });
+            issue(
+              "completion-node-unsupported",
+              `${owner.pageId}.nodes.${node.id}.nodeType`,
+              "A Quest other than the root cannot enter the completion plan.",
+              { questKey, nodeId: node.id, nodeType: node.nodeType },
+            );
           } else if (spec?.category === "event" || !spec) {
-            issue("completion-node-unsupported", `${owner.pageId}.nodes.${node.id}.nodeType`, "A completion plan can start only from the Quest or from On Quest Completed and must contain supported nodes.", { questKey, nodeId: node.id, nodeType: node.nodeType });
+            issue(
+              "completion-node-unsupported",
+              `${owner.pageId}.nodes.${node.id}.nodeType`,
+              "A completion plan can start only from the Quest or from On Quest Completed and must contain supported nodes.",
+              { questKey, nodeId: node.id, nodeType: node.nodeType },
+            );
           }
         }
         const capabilities = [...(spec?.requiredCapabilities ?? [])].sort((a, b) => a.localeCompare(b));
@@ -299,12 +340,13 @@ export function compileQuestCompletionPlans(
           }
         }
         const recoveryClass = spec?.recoveryClass;
-        if (spec?.category === "action" && isSupportedCompletionAction(node.nodeType) && !recoveryClass) issue(
-          "completion-recovery-missing",
-          `${owner.pageId}.nodes.${node.id}.nodeType`,
-          "Every Action in the plan must declare an engine-owned recovery class.",
-          { questKey, nodeId: node.id, nodeType: node.nodeType },
-        );
+        if (spec?.category === "action" && isSupportedCompletionAction(node.nodeType) && !recoveryClass)
+          issue(
+            "completion-recovery-missing",
+            `${owner.pageId}.nodes.${node.id}.nodeType`,
+            "Every Action in the plan must declare an engine-owned recovery class.",
+            { questKey, nodeId: node.id, nodeType: node.nodeType },
+          );
         compiledNodes.push({
           id: node.id,
           nodeType: node.nodeType,
@@ -361,7 +403,15 @@ export function questCompletionPlanId(plan: Omit<QuestCompletionPlan, "planId">)
       ...(node.recoveryClass ? { recoveryClass: node.recoveryClass } : {}),
       ...(node.conditions ? { conditions: node.conditions } : {}),
     })),
-    edges: plan.edges.map((edge) => [edge.sourcePageId, edge.source, edge.sourcePort, edge.targetPageId, edge.target, edge.targetPort, ...(edge.waitSeconds ? [edge.waitSeconds] : [])]),
+    edges: plan.edges.map((edge) => [
+      edge.sourcePageId,
+      edge.source,
+      edge.sourcePort,
+      edge.targetPageId,
+      edge.target,
+      edge.targetPort,
+      ...(edge.waitSeconds ? [edge.waitSeconds] : []),
+    ]),
     requiredCapabilities: plan.requiredCapabilities,
     executionBudget: plan.executionBudget,
   };
@@ -373,7 +423,11 @@ function isSupportedCompletionAction(nodeType: string): nodeType is QuestComplet
 }
 
 function withoutLabel(config: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(Object.entries(config).filter(([key]) => key !== "label").sort(([a], [b]) => a.localeCompare(b)));
+  return Object.fromEntries(
+    Object.entries(config)
+      .filter(([key]) => key !== "label")
+      .sort(([a], [b]) => a.localeCompare(b)),
+  );
 }
 
 function digest(parts: readonly string[]): string {

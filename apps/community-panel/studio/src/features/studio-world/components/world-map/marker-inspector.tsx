@@ -5,10 +5,7 @@ import dynamic from "next/dynamic";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslations } from "next-intl";
 import { ArrowUpRight, Crosshair, IdCard, LoaderCircle, MapPin, UserRound, Volume2, X } from "lucide-react";
-import {
-  DEFAULT_NPC_ORIENTATION,
-  type NpcOrientation,
-} from "@apeyron-engineering/shared-types";
+import { DEFAULT_NPC_ORIENTATION, type NpcOrientation } from "@apeyron-engineering/shared-types";
 import { Button } from "@/components/ui/button";
 import { DestructiveConfirmButton } from "@/components/ui/destructive-confirm-button";
 import { IconButton } from "@/components/ui/icon-button";
@@ -35,7 +32,10 @@ import { InspectorSection, InspectorField, InspectorSegmented } from "./inspecto
 import { NpcPlayerPick } from "./npc-player-pick";
 
 const NpcOrientationPreview = dynamic(
-  () => import("@/features/studio-world/components/npcs/npc-orientation-preview").then((module) => module.NpcOrientationPreview),
+  () =>
+    import("@/features/studio-world/components/npcs/npc-orientation-preview").then(
+      (module) => module.NpcOrientationPreview,
+    ),
   { ssr: false, loading: () => <Skeleton className="h-48 w-full" /> },
 );
 
@@ -150,13 +150,7 @@ export function MarkerInspector({
   );
 }
 
-function SpawnFields({
-  value,
-  onChange,
-}: {
-  value: SpawnSettings;
-  onChange: (next: SpawnSettings) => void;
-}) {
+function SpawnFields({ value, onChange }: { value: SpawnSettings; onChange: (next: SpawnSettings) => void }) {
   const t = useTranslations("MapMarkerInspector");
   return (
     <InspectorField label={t("facing")}>
@@ -170,79 +164,60 @@ function SpawnFields({
   );
 }
 
-function PoiFields({
-  value,
-  onChange,
-}: {
-  value: PoiSettings;
-  onChange: (next: PoiSettings) => void;
-}) {
+function PoiFields({ value, onChange }: { value: PoiSettings; onChange: (next: PoiSettings) => void }) {
   const t = useTranslations("MapMarkerInspector");
-  const set = <K extends keyof PoiSettings>(key: K, v: PoiSettings[K]) =>
-    onChange({ ...value, [key]: v });
+  const set = <K extends keyof PoiSettings>(key: K, v: PoiSettings[K]) => onChange({ ...value, [key]: v });
 
   return (
     <div className="space-y-3">
-        <InspectorField
-          label={t("radiusLabel", { radius: value.radius })}
-          hint={t("radiusHint")}
-        >
-          <RangeSlider
-            min={1}
-            max={64}
-            step={1}
-            value={value.radius}
-            aria-label={t("radiusAria")}
-            onChange={(e) => set("radius", Number(e.target.value))}
-          />
-        </InspectorField>
+      <InspectorField label={t("radiusLabel", { radius: value.radius })} hint={t("radiusHint")}>
+        <RangeSlider
+          min={1}
+          max={64}
+          step={1}
+          value={value.radius}
+          aria-label={t("radiusAria")}
+          onChange={(e) => set("radius", Number(e.target.value))}
+        />
+      </InspectorField>
 
-        <InspectorField label={t("message")} hint={t("messageHint")}>
-          <Input
-            value={value.message ?? ""}
-            placeholder={DEFAULT_POI.message ?? t("messagePlaceholder")}
-            onChange={(e) => set("message", e.target.value || null)}
-          />
-        </InspectorField>
+      <InspectorField label={t("message")} hint={t("messageHint")}>
+        <Input
+          value={value.message ?? ""}
+          placeholder={DEFAULT_POI.message ?? t("messagePlaceholder")}
+          onChange={(e) => set("message", e.target.value || null)}
+        />
+      </InspectorField>
 
-        <InspectorField label={t("display.label")}>
-          <InspectorSegmented
-            value={value.display}
-            columns={3}
-            onChange={(v) => set("display", v as PoiDisplay)}
-            options={POI_DISPLAYS.map((d) => ({ value: d as string, label: t(`display.${d}`) }))}
-          />
-        </InspectorField>
+      <InspectorField label={t("display.label")}>
+        <InspectorSegmented
+          value={value.display}
+          columns={3}
+          onChange={(v) => set("display", v as PoiDisplay)}
+          options={POI_DISPLAYS.map((d) => ({ value: d as string, label: t(`display.${d}`) }))}
+        />
+      </InspectorField>
 
-        <InspectorField label={t("sound.label")}>
-          <InspectorSegmented
-            value={value.sound}
-            columns={3}
-            onChange={(v) => set("sound", v as PoiSound)}
-            options={POI_SOUNDS.map((s) => ({ value: s as string, label: t(`sound.${s}`) }))}
-          />
-        </InspectorField>
+      <InspectorField label={t("sound.label")}>
+        <InspectorSegmented
+          value={value.sound}
+          columns={3}
+          onChange={(v) => set("sound", v as PoiSound)}
+          options={POI_SOUNDS.map((s) => ({ value: s as string, label: t(`sound.${s}`) }))}
+        />
+      </InspectorField>
 
-        <ToggleRow
-          label={t("once.label")}
-          hint={value.once ? t("once.hintOn") : t("once.hintOff")}
-        >
-          <Switch
-            aria-label={t("once.label")}
-            checked={value.once}
-            onCheckedChange={(v) => set("once", v)}
-          />
-        </ToggleRow>
+      <ToggleRow label={t("once.label")} hint={value.once ? t("once.hintOn") : t("once.hintOff")}>
+        <Switch aria-label={t("once.label")} checked={value.once} onCheckedChange={(v) => set("once", v)} />
+      </ToggleRow>
 
-        {value.once ? (
-          <p className="text-muted-foreground flex items-start gap-1.5 text-[10px]">
-            <Volume2 className="mt-px size-3 shrink-0" aria-hidden />
-            <span>
-              {t("once.resetNote")}
-            </span>
-          </p>
-        ) : null}
-      </div>
+      {value.once ? (
+        <p className="text-muted-foreground flex items-start gap-1.5 text-[10px]">
+          <Volume2 className="mt-px size-3 shrink-0" aria-hidden />
+          <span>{t("once.resetNote")}</span>
+        </p>
+      ) : null}
+    </div>
   );
 }
 

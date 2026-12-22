@@ -1,16 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import {
-  asyncDataLoaderFeature,
-  hotkeysCoreFeature,
-} from "@headless-tree/core";
+import { asyncDataLoaderFeature, hotkeysCoreFeature } from "@headless-tree/core";
 import { useTree } from "@headless-tree/react";
-import {
-  ChevronRight,
-  File,
-  Folder,
-  FolderOpen,
-  LoaderCircle,
-} from "lucide-react";
+import { ChevronRight, File, Folder, FolderOpen, LoaderCircle } from "lucide-react";
 import { cn } from "./utils";
 import { Presence } from "./motion";
 
@@ -76,12 +67,7 @@ export function FileTree({
           const children = await loadChildren(id);
           return children.map((data) => ({ id: data.id, data }));
         } catch (cause) {
-          if (alive.current)
-            setError(
-              cause instanceof Error
-                ? cause.message
-                : labels.folderNotAvailable,
-            );
+          if (alive.current) setError(cause instanceof Error ? cause.message : labels.folderNotAvailable);
           return [];
         } finally {
           if (alive.current && id === "") setRootLoading(false);
@@ -96,15 +82,11 @@ export function FileTree({
   });
   useEffect(() => {
     const parts = selectedId.split("/");
-    const ancestors = parts
-      .slice(0, -1)
-      .map((_, index) => parts.slice(0, index + 1).join("/"));
+    const ancestors = parts.slice(0, -1).map((_, index) => parts.slice(0, index + 1).join("/"));
     if (ancestors.length)
       tree.setState((state) => ({
         ...state,
-        expandedItems: [
-          ...new Set([...(state.expandedItems ?? []), ...ancestors]),
-        ],
+        expandedItems: [...new Set([...(state.expandedItems ?? []), ...ancestors])],
       }));
   }, [selectedId, tree]);
   return (
@@ -122,9 +104,7 @@ export function FileTree({
           </p>
         </Presence>
         {!rootLoading && !error && tree.getItems().length === 0 && (
-          <p className="px-3 py-4 text-sm text-muted-foreground">
-            {labels.noFolders}
-          </p>
+          <p className="px-3 py-4 text-sm text-muted-foreground">{labels.noFolders}</p>
         )}
       </div>
       <div

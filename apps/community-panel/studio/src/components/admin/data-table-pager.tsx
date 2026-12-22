@@ -1,11 +1,11 @@
-'use client'
+"use client";
 
-import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { PAGE_SIZE_OPTIONS } from '@/hooks/use-list-params'
-import { cn } from '@/components/ui/utils'
-import { pageWindow } from './page-window'
+import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { PAGE_SIZE_OPTIONS } from "@/hooks/use-list-params";
+import { cn } from "@/components/ui/utils";
+import { pageWindow } from "./page-window";
 
 /**
  * The admin lists' pager: where the reader stands ("11–20 of 248"), numbered pages with the
@@ -28,33 +28,30 @@ export function DataTablePager({
   disabled = false,
   className,
 }: {
-  currentPage: number
-  pageSize: number
-  total: number
-  onPageChange: (page: number) => void
+  currentPage: number;
+  pageSize: number;
+  total: number;
+  onPageChange: (page: number) => void;
   /** Omit and the size select is not offered. */
-  onPageSizeChange?: (size: number) => void
-  disabled?: boolean
+  onPageSizeChange?: (size: number) => void;
+  disabled?: boolean;
   /** E.g. `px-0` under a grid, where the table card's inner gutter does not apply. */
-  className?: string
+  className?: string;
 }) {
-  const totalPages = Math.max(1, Math.ceil(total / pageSize))
-  if (totalPages <= 1 && (!onPageSizeChange || total <= PAGE_SIZE_OPTIONS[0])) return null
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+  if (totalPages <= 1 && (!onPageSizeChange || total <= PAGE_SIZE_OPTIONS[0])) return null;
 
-  const page = Math.min(currentPage, totalPages)
-  const from = (page - 1) * pageSize + 1
-  const to = Math.min(page * pageSize, total)
+  const page = Math.min(currentPage, totalPages);
+  const from = (page - 1) * pageSize + 1;
+  const to = Math.min(page * pageSize, total);
   const goTo = (target: number) => {
-    if (target !== currentPage) onPageChange(target)
-  }
+    if (target !== currentPage) onPageChange(target);
+  };
 
   return (
     <nav
       aria-label="Pagination"
-      className={cn(
-        'flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between',
-        className,
-      )}
+      className={cn("flex flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between", className)}
     >
       <div className="flex items-center gap-3">
         <span className="text-muted-foreground font-mono text-sm tabular-nums">
@@ -101,21 +98,17 @@ export function DataTablePager({
             <ChevronLeft />
           </Button>
           {pageWindow(page, totalPages).map((entry, index) =>
-            entry === '…' ? (
-              <span
-                key={`gap-${index}`}
-                aria-hidden
-                className="text-muted-foreground w-9 text-center text-sm"
-              >
+            entry === "…" ? (
+              <span key={`gap-${index}`} aria-hidden className="text-muted-foreground w-9 text-center text-sm">
                 …
               </span>
             ) : (
               <Button
                 key={entry}
-                variant={entry === page ? 'secondary' : 'ghost'}
+                variant={entry === page ? "secondary" : "ghost"}
                 size="icon-sm"
                 aria-label={`Page ${entry}`}
-                aria-current={entry === page ? 'page' : undefined}
+                aria-current={entry === page ? "page" : undefined}
                 onClick={() => goTo(entry)}
                 disabled={disabled}
                 className="font-mono tabular-nums"
@@ -145,5 +138,5 @@ export function DataTablePager({
         </div>
       ) : null}
     </nav>
-  )
+  );
 }

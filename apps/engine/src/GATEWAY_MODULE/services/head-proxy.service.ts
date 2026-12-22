@@ -90,7 +90,9 @@ export class HeadProxyService {
       const skin = (await skinRes.json()) as { hash?: unknown; is_steve?: unknown };
       if (skin.is_steve === true) return null;
       if (typeof skin.hash !== "string" || !/^[0-9a-f]{64}$/.test(skin.hash)) return null;
-      const textureRes = await fetch(`https://textures.minecraft.net/texture/${skin.hash}`, { signal: controller.signal });
+      const textureRes = await fetch(`https://textures.minecraft.net/texture/${skin.hash}`, {
+        signal: controller.signal,
+      });
       // Stale uploads disappear from the texture host; a 404 is a normal miss, not an error.
       if (!textureRes.ok) return null;
       const bytes = await cropHead(Buffer.from(await textureRes.arrayBuffer()), HeadProxyService.SIZE);
@@ -171,13 +173,15 @@ export function floodgateXuid(key: string): string | null {
 export async function cropHead(skinPng: Buffer, size: number): Promise<Buffer> {
   const face = await sharp(skinPng).extract({ left: 8, top: 8, width: 8, height: 8 }).png().toBuffer();
   const hat = await sharp(skinPng).extract({ left: 40, top: 8, width: 8, height: 8 }).png().toBuffer();
-  const layered = await sharp(face).composite([{ input: hat }]).png().toBuffer();
+  const layered = await sharp(face)
+    .composite([{ input: hat }])
+    .png()
+    .toBuffer();
   return sharp(layered).resize(size, size, { kernel: "nearest" }).png().toBuffer();
 }
 
 /** version-4 uuid = a Mojang account; version 3 = an offline-mode (name-derived) uuid. */
 function isOnlineUuid(key: string): boolean {
-  const m =
-    /^[0-9a-f]{8}-?[0-9a-f]{4}-?([0-9a-f])[0-9a-f]{3}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.exec(key);
+  const m = /^[0-9a-f]{8}-?[0-9a-f]{4}-?([0-9a-f])[0-9a-f]{3}-?[0-9a-f]{4}-?[0-9a-f]{12}$/i.exec(key);
   return m?.[1] === "4";
 }

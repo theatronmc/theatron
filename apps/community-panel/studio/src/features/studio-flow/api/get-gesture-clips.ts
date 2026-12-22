@@ -7,8 +7,7 @@ import { queryKeys } from "@/lib/query-keys";
 import { useAuth } from "@/lib/auth";
 import { useWorkspaceScope } from "@/lib/workspace-scope";
 
-export const getGestureClips = (api: Api) =>
-  api.get<GestureClipAvailability[]>("/api/tenants/authoring/gesture-clips");
+export const getGestureClips = (api: Api) => api.get<GestureClipAvailability[]>("/api/tenants/authoring/gesture-clips");
 
 export const gestureClipsQueryOptions = (api: Api, userId: string | undefined, mode: string, tenantId: string | null) =>
   queryOptions({

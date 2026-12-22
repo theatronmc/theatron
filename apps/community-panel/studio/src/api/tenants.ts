@@ -51,10 +51,7 @@ export const tenantsQueryOptions = (api: Api, params?: TenantDirectoryQuery) =>
  * For a platform operator, the whole directory; for everyone else, the tenants they belong
  * to. Paginated and searched SERVER-SIDE — the engine caps `limit` at 100.
  */
-export function useTenants(
-  params?: TenantDirectoryQuery,
-  config?: QueryConfig<typeof tenantsQueryOptions>,
-) {
+export function useTenants(params?: TenantDirectoryQuery, config?: QueryConfig<typeof tenantsQueryOptions>) {
   const api = useApi();
   return useQuery({ ...tenantsQueryOptions(api, params), ...config });
 }
@@ -94,10 +91,7 @@ export const tenantMembersQueryOptions = (api: Api, params?: TenantMembersParams
  * operator. Answers a PAGE — `{items,total,limit,offset}` — so the screen can show a count
  * and compute a page count instead of guessing from a full page of rows.
  */
-export function useTenantMembers(
-  params?: TenantMembersParams,
-  config?: QueryConfig<typeof tenantMembersQueryOptions>,
-) {
+export function useTenantMembers(params?: TenantMembersParams, config?: QueryConfig<typeof tenantMembersQueryOptions>) {
   const api = useApi();
   return useQuery({ ...tenantMembersQueryOptions(api, params), ...config });
 }

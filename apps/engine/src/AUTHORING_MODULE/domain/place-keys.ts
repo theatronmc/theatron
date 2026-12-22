@@ -28,9 +28,19 @@ export interface PlaceKeyHolding {
 type PlaceRow = { kind: string; key: string; body: Record<string, unknown> };
 
 const DUPLICATE: Readonly<Record<PlaceKeyNamespace, { code: string; message: (key: string) => string }>> = {
-  placement: { code: "placement.key-duplicate", message: (key) => `The key ${key} is already used by another place: each Region, Point or Spawn publishes its own resource.` },
-  region: { code: "region.key-duplicate", message: (key) => `The key ${key} is already used by another Region: each Region has its own key.` },
-  point: { code: "world-point.key-duplicate", message: (key) => `The key ${key} is already used by another Point or Spawn: Points and Spawns have unique keys.` },
+  placement: {
+    code: "placement.key-duplicate",
+    message: (key) =>
+      `The key ${key} is already used by another place: each Region, Point or Spawn publishes its own resource.`,
+  },
+  region: {
+    code: "region.key-duplicate",
+    message: (key) => `The key ${key} is already used by another Region: each Region has its own key.`,
+  },
+  point: {
+    code: "world-point.key-duplicate",
+    message: (key) => `The key ${key} is already used by another Point or Spawn: Points and Spawns have unique keys.`,
+  },
 };
 
 /**
@@ -38,11 +48,19 @@ const DUPLICATE: Readonly<Record<PlaceKeyNamespace, { code: string; message: (ke
  * Region's, or a world point's `body.key`. Any other row holds none of them.
  */
 export function rowPlaceHoldings(row: PlaceRow): PlaceKeyHolding[] {
-  const runtime: PlaceKey | null = row.kind === CONTENT_KIND.REGION ? { namespace: "region", key: regionRuntimeKey(row) }
-    : row.kind === CONTENT_KIND.WORLD_POINT && typeof row.body.key === "string" ? { namespace: "point", key: row.body.key }
-    : null;
+  const runtime: PlaceKey | null =
+    row.kind === CONTENT_KIND.REGION
+      ? { namespace: "region", key: regionRuntimeKey(row) }
+      : row.kind === CONTENT_KIND.WORLD_POINT && typeof row.body.key === "string"
+        ? { namespace: "point", key: row.body.key }
+        : null;
   const path = `placements.${row.key}`;
-  return runtime ? [{ place: { namespace: "placement", key: row.key }, path }, { place: runtime, path }] : [];
+  return runtime
+    ? [
+        { place: { namespace: "placement", key: row.key }, path },
+        { place: runtime, path },
+      ]
+    : [];
 }
 
 /**
@@ -54,7 +72,9 @@ export function pagePlaceHoldings(page: BookPageBody): PlaceKeyHolding[] {
   const projection = projectPlaceNodes([page]);
   if (!projection.ok) return [];
   return projection.claims.map(({ namespace, key, subjectNodeId }) => ({
-    place: { namespace, key }, path: `pages.${page.pageId}.nodes.${page.nodes.findIndex((node) => node.id === subjectNodeId)}`, pageId: page.pageId,
+    place: { namespace, key },
+    path: `pages.${page.pageId}.nodes.${page.nodes.findIndex((node) => node.id === subjectNodeId)}`,
+    pageId: page.pageId,
   }));
 }
 
@@ -73,7 +93,10 @@ export function samePlaceKey(a: PlaceKey | null, b: PlaceKey | null): boolean {
  * reported on it once per key: a runtime key before the row key it often equals. A duplicate no write
  * touches stays as it is, for 155d's pre-flight: it never blocks an unrelated save.
  */
-export function placeKeyDuplicates(holdings: readonly PlaceKeyHolding[], touched: readonly PlaceKeyHolding[]): AuthoringResourceDiagnostic[] {
+export function placeKeyDuplicates(
+  holdings: readonly PlaceKeyHolding[],
+  touched: readonly PlaceKeyHolding[],
+): AuthoringResourceDiagnostic[] {
   const reported = new Set<string>();
   return touched
     .filter((holding) => holdings.some((other) => other !== holding && samePlaceKey(other.place, holding.place)))

@@ -23,9 +23,9 @@ function serialize(value: unknown, path: string): string {
       }
       const record = value as Record<string, unknown>;
       const members = Object.keys(record)
-        .filter(key => record[key] !== undefined)
+        .filter((key) => record[key] !== undefined)
         .sort()
-        .map(key => `${serialize(key, `${path}.${key}`)}:${serialize(record[key], `${path}.${key}`)}`);
+        .map((key) => `${serialize(key, `${path}.${key}`)}:${serialize(record[key], `${path}.${key}`)}`);
       return `{${members.join(",")}}`;
     }
     default:

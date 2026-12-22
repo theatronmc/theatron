@@ -45,21 +45,12 @@ export class AuthCookieService {
     res.cookie(
       ACCESS_COOKIE,
       tokens.accessToken,
-      this.options(
-        "/",
-        ttlToMs(this.config.get<string>("auth.accessTtl") || "15m", 900_000),
-      ),
+      this.options("/", ttlToMs(this.config.get<string>("auth.accessTtl") || "15m", 900_000)),
     );
     res.cookie(
       REFRESH_COOKIE,
       tokens.refreshToken,
-      this.options(
-        REFRESH_COOKIE_PATH,
-        ttlToMs(
-          this.config.get<string>("auth.refreshTtl") || "30d",
-          30 * 86_400_000,
-        ),
-      ),
+      this.options(REFRESH_COOKIE_PATH, ttlToMs(this.config.get<string>("auth.refreshTtl") || "30d", 30 * 86_400_000)),
     );
     if (tokens.locale) this.setLocale(res, tokens.locale);
   }

@@ -14,15 +14,16 @@ export const ruleModules: ModuleSpec[] = [
     schemaVersion: 3,
     requiredCapabilities: ["player"],
     targets: ["region"],
-    schema: z.object({
-      /** Provider keys of server roles. Any matching role satisfies this requirement. */
-      requiredRoleKeys: z.array(z.string().min(1).max(64)).max(32).default([]),
-      /** The `key` of an item the player must hold, or null. */
-      requiresItemKey: z.string().max(120).nullable().default(null),
-    }).refine(
-      (value) => value.requiredRoleKeys.length > 0 || Boolean(value.requiresItemKey),
-      { message: "Choose at least one required role or item" },
-    ),
+    schema: z
+      .object({
+        /** Provider keys of server roles. Any matching role satisfies this requirement. */
+        requiredRoleKeys: z.array(z.string().min(1).max(64)).max(32).default([]),
+        /** The `key` of an item the player must hold, or null. */
+        requiresItemKey: z.string().max(120).nullable().default(null),
+      })
+      .refine((value) => value.requiredRoleKeys.length > 0 || Boolean(value.requiresItemKey), {
+        message: "Choose at least one required role or item",
+      }),
   },
   {
     type: "item-use-restriction",
@@ -32,15 +33,16 @@ export const ruleModules: ModuleSpec[] = [
     schemaVersion: 3,
     requiredCapabilities: ["player"],
     targets: ["region"],
-    schema: z.object({
-      mode: z.enum(["allow-all", "deny-all", "allow-list", "deny-list"]).default("allow-all"),
-      /** Portable item keys selected by the creator. */
-      items: z.array(z.string().min(1).max(120)).max(128).default([]),
-    }).refine(
-      (value) =>
-        !["allow-list", "deny-list"].includes(value.mode) || value.items.length > 0,
-      { path: ["items"], message: "Add at least one item to the list" },
-    ),
+    schema: z
+      .object({
+        mode: z.enum(["allow-all", "deny-all", "allow-list", "deny-list"]).default("allow-all"),
+        /** Portable item keys selected by the creator. */
+        items: z.array(z.string().min(1).max(120)).max(128).default([]),
+      })
+      .refine((value) => !["allow-list", "deny-list"].includes(value.mode) || value.items.length > 0, {
+        path: ["items"],
+        message: "Add at least one item to the list",
+      }),
   },
   {
     type: "keep-inventory",

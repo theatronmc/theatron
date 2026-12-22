@@ -1,13 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useContext,
-  useEffect,
-  useState,
-  type PropsWithChildren,
-  type RefObject,
-} from "react";
+import { createContext, useContext, useEffect, useState, type PropsWithChildren, type RefObject } from "react";
 import { createStore, type StoreApi } from "zustand/vanilla";
 import { useStore } from "zustand";
 import {
@@ -55,9 +48,7 @@ export type WorldMapViewportState = {
   size: { w: number; h: number };
 };
 
-type ViewUpdater =
-  | MapViewport
-  | ((current: MapViewport) => MapViewport);
+type ViewUpdater = MapViewport | ((current: MapViewport) => MapViewport);
 
 export type WorldMapViewportActions = {
   svgRef: RefObject<SVGSVGElement | null>;
@@ -69,18 +60,9 @@ export type WorldMapViewportActions = {
   cancelAnimation: () => void;
   animateTo: (cx: number, cz: number, span: number) => void;
   focusPoint: (x: number, z: number, span?: number) => void;
-  fitBounds: (
-    x1: number,
-    z1: number,
-    x2: number,
-    z2: number,
-    pad?: number,
-  ) => void;
+  fitBounds: (x1: number, z1: number, x2: number, z2: number, pad?: number) => void;
   zoomFromCenter: (factor: number) => void;
-  zoomAtPoint: (
-    point: { x: number; z: number },
-    factor: number,
-  ) => void;
+  zoomAtPoint: (point: { x: number; z: number }, factor: number) => void;
   setFollowing: (following: boolean) => void;
   isFollowing: () => boolean;
   isAnimating: () => boolean;
@@ -97,37 +79,26 @@ export type WorldMapViewportActions = {
     startMidpoint: ViewportScreenPoint;
     startDistance: number;
   }) => void;
-  updatePinch: (input: {
-    currentMidpoint: ViewportScreenPoint;
-    currentDistance: number;
-  }) => void;
+  updatePinch: (input: { currentMidpoint: ViewportScreenPoint; currentDistance: number }) => void;
   endPinch: () => void;
   resetGestures: () => void;
   inspectGestures: () => { pointers: number; pinching: boolean };
 };
 
-const WorldMapViewportStoreContext =
-  createContext<StoreApi<WorldMapViewportState> | null>(null);
-const WorldMapViewportActionsContext =
-  createContext<WorldMapViewportActions | null>(null);
+const WorldMapViewportStoreContext = createContext<StoreApi<WorldMapViewportState> | null>(null);
+const WorldMapViewportActionsContext = createContext<WorldMapViewportActions | null>(null);
 
-function requireStore(
-  store: StoreApi<WorldMapViewportState> | null,
-): StoreApi<WorldMapViewportState> {
+function requireStore(store: StoreApi<WorldMapViewportState> | null): StoreApi<WorldMapViewportState> {
   if (!store) throw new Error("World Map viewport hooks require a provider.");
   return store;
 }
 
-function requireActions(
-  actions: WorldMapViewportActions | null,
-): WorldMapViewportActions {
+function requireActions(actions: WorldMapViewportActions | null): WorldMapViewportActions {
   if (!actions) throw new Error("World Map viewport hooks require a provider.");
   return actions;
 }
 
-function createViewportActions(
-  store: StoreApi<WorldMapViewportState>,
-): WorldMapViewportActions {
+function createViewportActions(store: StoreApi<WorldMapViewportState>): WorldMapViewportActions {
   const svgRef = { current: null } as RefObject<SVGSVGElement | null>;
   const touchPointers = new Map<number, ViewportScreenPoint>();
   const capturedPointers = new Map<number, PointerCaptureTarget>();
@@ -151,9 +122,7 @@ function createViewportActions(
 
   const animateTo = (cx: number, cz: number, span: number) => {
     const target = { cx, cz, span: clampMapViewportSpan(span) };
-    const reduce =
-      typeof window !== "undefined" &&
-      window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     cancelAnimation();
     if (reduce) {
       setView(target);
@@ -170,8 +139,7 @@ function createViewportActions(
         cz: from.cz + (target.cz - from.cz) * eased,
         span: from.span + (target.span - from.span) * eased,
       });
-      animationFrame =
-        progress < 1 ? requestAnimationFrame(tick) : null;
+      animationFrame = progress < 1 ? requestAnimationFrame(tick) : null;
       if (progress === 1) {
         for (const listener of settledViewListeners) {
           listener(store.getState().view);
@@ -211,11 +179,7 @@ function createViewportActions(
       const aspect = size.h / size.w || 1;
       const width = Math.abs(x2 - x1);
       const height = Math.abs(z2 - z1);
-      animateTo(
-        (x1 + x2) / 2,
-        (z1 + z2) / 2,
-        Math.max(width, height / aspect) * pad,
-      );
+      animateTo((x1 + x2) / 2, (z1 + z2) / 2, Math.max(width, height / aspect) * pad);
     },
     zoomFromCenter: (factor) => {
       following = false;
@@ -337,16 +301,12 @@ export function WorldMapViewportProvider({
 
   return (
     <WorldMapViewportStoreContext.Provider value={store}>
-      <WorldMapViewportActionsContext.Provider value={actions}>
-        {children}
-      </WorldMapViewportActionsContext.Provider>
+      <WorldMapViewportActionsContext.Provider value={actions}>{children}</WorldMapViewportActionsContext.Provider>
     </WorldMapViewportStoreContext.Provider>
   );
 }
 
-export function useWorldMapViewportState<T>(
-  selector: (state: WorldMapViewportState) => T,
-): T {
+export function useWorldMapViewportState<T>(selector: (state: WorldMapViewportState) => T): T {
   return useStore(requireStore(useContext(WorldMapViewportStoreContext)), selector);
 }
 

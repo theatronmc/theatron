@@ -43,14 +43,10 @@ import { ServerTool } from "./server-tool.entity.ts";
   unique: true,
   where: `"bedrock_relay_port" IS NOT NULL AND "deleted_at" IS NULL`,
 })
-@Index(
-  "UQ_servers_tenant_creation_request",
-  ["tenantId", "creationRequestId"],
-  {
-    unique: true,
-    where: `"creation_request_id" IS NOT NULL`,
-  },
-)
+@Index("UQ_servers_tenant_creation_request", ["tenantId", "creationRequestId"], {
+  unique: true,
+  where: `"creation_request_id" IS NOT NULL`,
+})
 export class Server {
   @PrimaryGeneratedColumn("uuid")
   id: string;

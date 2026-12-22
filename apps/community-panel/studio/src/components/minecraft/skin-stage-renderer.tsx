@@ -50,10 +50,7 @@ function capeUrl(name: string): string {
 }
 
 /** Apply the authored direction to the stage's single Minecraft renderer. */
-function applyNpcOrientation(
-  viewer: skinview3d.SkinViewer,
-  orientation: NpcOrientation,
-): void {
+function applyNpcOrientation(viewer: skinview3d.SkinViewer, orientation: NpcOrientation): void {
   viewer.playerObject.rotation.y = (orientation.yaw * Math.PI) / 180;
   viewer.playerObject.skin.head.rotation.y = 0;
   viewer.playerObject.skin.head.rotation.x = (orientation.pitch * Math.PI) / 180;
@@ -210,8 +207,7 @@ export function SkinStage({
     const primaryUrl = skinUrlOverride ?? skinUrl(skin);
     const fallbackUrl = orientationControl ? (fallbackSkinUrl ?? DEFAULT_STEVE_SKIN_URL) : undefined;
     const requestedSteve = !skinUrlOverride && !MOJANG_NAME.test(skin.trim());
-    const load = (url: string) =>
-      withCorsCacheRepair(url, () => viewer.loadSkin(url, { ears: "load-only" }));
+    const load = (url: string) => withCorsCacheRepair(url, () => viewer.loadSkin(url, { ears: "load-only" }));
 
     load(primaryUrl)
       .then(() => {
@@ -249,10 +245,13 @@ export function SkinStage({
     if (skinUrlOverride) {
       viewer.resetCape();
       capeCb.current?.(false);
-      return () => { cancelled = true; };
+      return () => {
+        cancelled = true;
+      };
     }
 
-    viewer.loadCape(capeUrl(skin))
+    viewer
+      .loadCape(capeUrl(skin))
       .then(() => {
         if (cancelled || viewer.disposed) return;
         capeCb.current?.(true);

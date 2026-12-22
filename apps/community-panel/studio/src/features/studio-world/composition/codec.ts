@@ -22,11 +22,7 @@ import {
   type UpdateCompositionComponentInput,
   type UpdatePlacementInput,
 } from "@apeyron-engineering/shared-types";
-import {
-  pointPayload,
-  readPoi,
-  readSpawn,
-} from "@/features/authoring-kernel/world-model/domain/marker";
+import { pointPayload, readPoi, readSpawn } from "@/features/authoring-kernel/world-model/domain/marker";
 import {
   npcPageMarker,
   followedNpcPageName,
@@ -34,10 +30,7 @@ import {
   withPageCharacter,
   type NpcPageRow,
 } from "@/features/authoring-kernel/world-model/npc-page-character";
-import {
-  canonicalPolygon,
-  polygonBounds,
-} from "@/features/authoring-kernel/world-model/domain/geometry";
+import { canonicalPolygon, polygonBounds } from "@/features/authoring-kernel/world-model/domain/geometry";
 import { minecraftColorValue } from "@/lib/minecraft-colors";
 import { resolvePlacementWorldKey } from "@/features/authoring-kernel/world-model/world-placement";
 import {
@@ -54,10 +47,7 @@ import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/save-
 
 const AUTHORING_WORLD_POINT_KIND = "world-point";
 
-export type CompositionRows = Pick<
-  CompositionAuthoringSnapshot,
-  "components" | "placements"
->;
+export type CompositionRows = Pick<CompositionAuthoringSnapshot, "components" | "placements">;
 
 export interface WorldMapCompositionResourceAvailability {
   worldKey: string;
@@ -91,32 +81,12 @@ export interface SaveWriterInput {
   discoveredWorldCount: number;
   map: WorldMap;
   rows: CompositionRows;
-  createComponent: (operation: {
-    compositionId: string;
-    input: CreateCompositionComponentInput;
-  }) => Promise<void>;
-  updateComponent: (operation: {
-    id: string;
-    compositionId: string;
-    input: ComponentUpdateInput;
-  }) => Promise<void>;
-  deleteComponent: (operation: {
-    id: string;
-    compositionId: string;
-  }) => Promise<void>;
-  createPlacement: (operation: {
-    compositionId: string;
-    input: CreatePlacementInput;
-  }) => Promise<void>;
-  updatePlacement: (operation: {
-    id: string;
-    compositionId: string;
-    input: PlacementUpdateInput;
-  }) => Promise<void>;
-  deletePlacement: (operation: {
-    id: string;
-    compositionId: string;
-  }) => Promise<void>;
+  createComponent: (operation: { compositionId: string; input: CreateCompositionComponentInput }) => Promise<void>;
+  updateComponent: (operation: { id: string; compositionId: string; input: ComponentUpdateInput }) => Promise<void>;
+  deleteComponent: (operation: { id: string; compositionId: string }) => Promise<void>;
+  createPlacement: (operation: { compositionId: string; input: CreatePlacementInput }) => Promise<void>;
+  updatePlacement: (operation: { id: string; compositionId: string; input: PlacementUpdateInput }) => Promise<void>;
+  deletePlacement: (operation: { id: string; compositionId: string }) => Promise<void>;
 }
 
 function emptySaveOperations(): Omit<CompositionSavePlan, "unit"> {
@@ -131,10 +101,7 @@ function emptySaveOperations(): Omit<CompositionSavePlan, "unit"> {
 }
 
 export async function planAuthoringSaveUnit(
-  input: Pick<
-    SaveWriterInput,
-    "compositionId" | "worldKey" | "discoveredWorldCount" | "map" | "rows"
-  >,
+  input: Pick<SaveWriterInput, "compositionId" | "worldKey" | "discoveredWorldCount" | "map" | "rows">,
   unit: AuthoringSaveUnit,
   contextComponents: CreateCompositionComponentInput[] = [],
 ): Promise<CompositionSavePlan> {
@@ -149,9 +116,7 @@ export async function planAuthoringSaveUnit(
       operations.updateComponents.push({ id, input: operation });
     },
     deleteComponent: async ({ id }) => {
-      const row = input.rows.components.find(
-        (candidate) => candidate.id === id,
-      );
+      const row = input.rows.components.find((candidate) => candidate.id === id);
       if (!row) throw new Error("Component to delete not found.");
       operations.deleteComponents.push({
         id,
@@ -165,9 +130,7 @@ export async function planAuthoringSaveUnit(
       operations.updatePlacements.push({ id, input: operation });
     },
     deletePlacement: async ({ id }) => {
-      const row = input.rows.placements.find(
-        (candidate) => candidate.id === id,
-      );
+      const row = input.rows.placements.find((candidate) => candidate.id === id);
       if (!row) throw new Error("Placement to delete not found.");
       operations.deletePlacements.push({
         id,
@@ -179,9 +142,7 @@ export async function planAuthoringSaveUnit(
   operations.createComponents.push(...contextComponents);
   const plan = { unit: describeSaveUnit(unit, operations, input.rows), ...operations };
   if (unit.type !== "map" && changedRowCount(plan) === 0) {
-    throw new Error(
-      "This change no longer has a resource to save. Reload the page.",
-    );
+    throw new Error("This change no longer has a resource to save. Reload the page.");
   }
   return plan;
 }
@@ -203,8 +164,7 @@ function describeSaveUnit(
   rows: CompositionRows,
 ): CompositionSavePlan["unit"] {
   if (unit.type === "map") return { type: "map" };
-  if (unit.type === "conversation")
-    return { type: "conversation", resourceKey: `conversation:${unit.id}` };
+  if (unit.type === "conversation") return { type: "conversation", resourceKey: `conversation:${unit.id}` };
   if (unit.type === "npc-page") {
     const row = rows.components.find((candidate) => candidate.id === unit.componentId);
     if (!row) throw new Error("NPC page to save not found.");
@@ -212,28 +172,17 @@ function describeSaveUnit(
   }
   if (unit.type === "new-npc") return { type: "flow-book", resourceKey: "server:flow-book" };
   const operation = operations.updatePlacements[0];
-  const row = operation
-    ? rows.placements.find((candidate) => candidate.id === operation.id)
-    : null;
+  const row = operation ? rows.placements.find((candidate) => candidate.id === operation.id) : null;
   if (!row) throw new Error("Region resource to save not found.");
   return { type: "scoped-flow", resourceKey: row.key };
 }
 
-async function writeAuthoringSaveUnit(
-  input: SaveWriterInput,
-  unit: AuthoringSaveUnit,
-): Promise<void> {
+async function writeAuthoringSaveUnit(input: SaveWriterInput, unit: AuthoringSaveUnit): Promise<void> {
   if (unit.type === "map") return writeMapToComposition(input);
-  const componentsByKey = new Map(
-    input.rows.components.map((row) => [row.key, row]),
-  );
-  const placementsByKey = new Map(
-    input.rows.placements.map((row) => [row.key, row]),
-  );
+  const componentsByKey = new Map(input.rows.components.map((row) => [row.key, row]));
+  const placementsByKey = new Map(input.rows.placements.map((row) => [row.key, row]));
   if (unit.type === "conversation") {
-    const conversation = input.map.conversations?.find(
-      (item) => item.id === unit.id,
-    );
+    const conversation = input.map.conversations?.find((item) => item.id === unit.id);
     const key = `conversation:${unit.id}`;
     const existing = componentsByKey.get(key);
     if (!conversation) {
@@ -265,9 +214,19 @@ async function writeAuthoringSaveUnit(
     const page: NpcPageBody = {
       schemaVersion: 1,
       pageId: unit.pageId,
-      ...newNpcPage({ label, key, newId, placement: { world: input.worldKey, position: { ...unit.position, y: null } } }),
+      ...newNpcPage({
+        label,
+        key,
+        newId,
+        placement: { world: input.worldKey, position: { ...unit.position, y: null } },
+      }),
     };
-    const body = bookWithChapterPage(book?.body as FlowBookBody | undefined, NPC_CHAPTER, { id: unit.pageId, label }, newId);
+    const body = bookWithChapterPage(
+      book?.body as FlowBookBody | undefined,
+      NPC_CHAPTER,
+      { id: unit.pageId, label },
+      newId,
+    );
     if (book) {
       await input.updateComponent({
         id: book.id,
@@ -282,7 +241,14 @@ async function writeAuthoringSaveUnit(
     }
     await input.createComponent({
       compositionId: input.compositionId,
-      input: { kind: CONTENT_KIND.FLOW_PAGE, key: `flow-page:${unit.pageId}`, label, body: page, schemaVersion: 1, authoringMetadata: { generatedName: true } },
+      input: {
+        kind: CONTENT_KIND.FLOW_PAGE,
+        key: `flow-page:${unit.pageId}`,
+        label,
+        body: page,
+        schemaVersion: 1,
+        authoringMetadata: { generatedName: true },
+      },
     });
     return;
   }
@@ -298,32 +264,37 @@ async function writeAuthoringSaveUnit(
     await input.updateComponent({
       id: row.id,
       compositionId: input.compositionId,
-      input: { body, ...(name ? { label: name } : {}), expectedLockVersion: row.lockVersion, schemaVersion: row.schemaVersion },
+      input: {
+        body,
+        ...(name ? { label: name } : {}),
+        expectedLockVersion: row.lockVersion,
+        schemaVersion: row.schemaVersion,
+      },
     });
-    if (name && book) await input.updateComponent({
-      id: book.id,
-      compositionId: input.compositionId,
-      input: { body: withBookPageLabel(book.body as unknown as FlowBookBody, current.pageId, name), expectedLockVersion: book.lockVersion, schemaVersion: book.schemaVersion },
-    });
+    if (name && book)
+      await input.updateComponent({
+        id: book.id,
+        compositionId: input.compositionId,
+        input: {
+          body: withBookPageLabel(book.body as unknown as FlowBookBody, current.pageId, name),
+          expectedLockVersion: book.lockVersion,
+          schemaVersion: book.schemaVersion,
+        },
+      });
     return;
   }
-  const marker = input.map.markers.find((item) =>
-    ownerMatches(item, unit.handle),
-  );
+  const marker = input.map.markers.find((item) => ownerMatches(item, unit.handle));
   const zone = input.map.zones.find((item) => ownerMatches(item, unit.handle));
   const owner = marker ?? zone;
   if (!owner) return;
   const key = worldMapResourceKey(owner);
   const existing = placementsByKey.get(key);
-  if (!existing)
-    throw new Error("Save the position on the map first, then this unit.");
+  if (!existing) throw new Error("Save the position on the map first, then this unit.");
   await input.updatePlacement({
     id: existing.id,
     compositionId: input.compositionId,
     input: {
-      ...(owner.flow
-        ? { bodyPatch: { flow: owner.flow } }
-        : { removeBodyKeys: ["flow"] }),
+      ...(owner.flow ? { bodyPatch: { flow: owner.flow } } : { removeBodyKeys: ["flow"] }),
       expectedLockVersion: existing.lockVersion,
       schemaVersion: existing.schemaVersion,
     },
@@ -332,16 +303,9 @@ async function writeAuthoringSaveUnit(
 
 export async function writeMapToComposition(input: SaveWriterInput) {
   const selectedPlacements = input.rows.placements.filter(
-    (row) =>
-      resolvePlacementWorldKey(
-        row,
-        input.discoveredWorldCount,
-        input.worldKey,
-      ) === input.worldKey,
+    (row) => resolvePlacementWorldKey(row, input.discoveredWorldCount, input.worldKey) === input.worldKey,
   );
-  const placementsByKey = new Map(
-    selectedPlacements.map((row) => [row.key, row]),
-  );
+  const placementsByKey = new Map(selectedPlacements.map((row) => [row.key, row]));
   const wantedPlacementKeys = new Set<string>();
 
   await writeNpcPages(input);
@@ -381,10 +345,7 @@ export async function writeMapToComposition(input: SaveWriterInput) {
       kind: CONTENT_KIND.REGION,
       key,
       label: zone.label,
-      body: preserveRegionBehavior(
-        regionBody(zone, key, input.worldKey),
-        existingPlacement?.body,
-      ),
+      body: preserveRegionBehavior(regionBody(zone, key, input.worldKey), existingPlacement?.body),
       authoringMetadata: regionAuthoringMetadata(
         zone,
         ownedWorldMapMetadata(existingPlacement, {
@@ -401,11 +362,7 @@ export async function writeMapToComposition(input: SaveWriterInput) {
 
   await Promise.all(
     selectedPlacements
-      .filter(
-        (row) =>
-          row.authoringMetadata.worldMap === true &&
-          !wantedPlacementKeys.has(row.key),
-      )
+      .filter((row) => row.authoringMetadata.worldMap === true && !wantedPlacementKeys.has(row.key))
       .map((row) =>
         input.deletePlacement({
           id: row.id,
@@ -480,19 +437,11 @@ function npcPageRows(rows: CompositionRows): Array<NpcPageRow & { lockVersion: n
   });
 }
 
-export function mapFromComposition(
-  rows: CompositionRows,
-  worldKey: string,
-  discoveredWorldCount: number,
-): WorldMap {
+export function mapFromComposition(rows: CompositionRows, worldKey: string, discoveredWorldCount: number): WorldMap {
   const markers: MapMarker[] = [];
   const zones: MapZone[] = [];
   for (const placement of sortWorldRows(rows.placements)) {
-    if (
-      resolvePlacementWorldKey(placement, discoveredWorldCount, worldKey) !==
-      worldKey
-    )
-      continue;
+    if (resolvePlacementWorldKey(placement, discoveredWorldCount, worldKey) !== worldKey) continue;
     const collection = placement.authoringMetadata.worldCollection;
     if (collection === "zones" || placement.kind === CONTENT_KIND.REGION) {
       zones.push(zoneFromPlacement(placement));
@@ -505,9 +454,7 @@ export function mapFromComposition(
       if (placedIn(node, worldKey)) markers.push(npcPageMarker(row, node));
     }
   }
-  const conversations = rows.components.find(
-    (row) => row.key === "server:conversations",
-  );
+  const conversations = rows.components.find((row) => row.key === "server:conversations");
   const normalizedConversations = rows.components
     .filter((row) => row.key.startsWith("conversation:"))
     .map((row) => row.body.conversation)
@@ -521,8 +468,7 @@ export function mapFromComposition(
       ? { conversations: normalizedConversations }
       : Array.isArray(conversations?.body.conversations)
         ? {
-            conversations: conversations.body
-              .conversations as WorldMap["conversations"],
+            conversations: conversations.body.conversations as WorldMap["conversations"],
           }
         : {}),
   });
@@ -619,9 +565,7 @@ function pointMarkerFromPlacement(placement: PlacementDetail): MapMarker {
     z: numberField(body, "z") ?? 0,
     y: nullableNumberField(body, "y"),
     ...(kind === "poi" ? { poi: readPoi(recordField(body, "config")) } : {}),
-    ...(kind === "spawn"
-      ? { spawn: readSpawn(recordField(body, "config")) }
-      : {}),
+    ...(kind === "spawn" ? { spawn: readSpawn(recordField(body, "config")) } : {}),
     ...(scopedFlowField(body) ? { flow: scopedFlowField(body) } : {}),
   };
 }
@@ -636,12 +580,7 @@ function zoneFromPlacement(placement: PlacementDetail): MapZone {
   }) as RegionFlags;
   const storedVertices = Array.isArray(shape.vertices)
     ? shape.vertices.flatMap((candidate) => {
-        if (
-          !candidate ||
-          typeof candidate !== "object" ||
-          Array.isArray(candidate)
-        )
-          return [];
+        if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) return [];
         const vertex = candidate as Record<string, unknown>;
         const x = numberField(vertex, "x");
         const z = numberField(vertex, "z");
@@ -659,9 +598,7 @@ function zoneFromPlacement(placement: PlacementDetail): MapZone {
         ],
   );
   const bounds = polygonBounds(vertices);
-  const modules = Array.isArray(body.modules)
-    ? (body.modules as NonNullable<MapZone["modules"]>)
-    : [];
+  const modules = Array.isArray(body.modules) ? (body.modules as NonNullable<MapZone["modules"]>) : [];
   const behaviorLayout = regionBehaviorLayoutField(placement.authoringMetadata) ?? {};
   return {
     id: stringMeta(placement, "zoneId") ?? canonicalWorldMapLocalId(placement.key),
@@ -681,15 +618,11 @@ function zoneFromPlacement(placement: PlacementDetail): MapZone {
   };
 }
 
-function regionAuthoringMetadata(
-  zone: MapZone,
-  current: Record<string, unknown>,
-): Record<string, unknown> {
+function regionAuthoringMetadata(zone: MapZone, current: Record<string, unknown>): Record<string, unknown> {
   const behaviorLayout = zone.behaviorLayout ?? {};
   return {
     ...current,
-    ...(Object.keys(behaviorLayout).length > 0 ||
-    zone.behaviorLayout !== undefined
+    ...(Object.keys(behaviorLayout).length > 0 || zone.behaviorLayout !== undefined
       ? { regionBehaviorLayout: behaviorLayout }
       : {}),
   };
@@ -710,15 +643,11 @@ function ownedWorldMapMetadata(
   return { ...additive, ...owned };
 }
 
-function regionBehaviorLayoutField(
-  metadata: Record<string, unknown>,
-): RegionBehaviorLayout | undefined {
+function regionBehaviorLayoutField(metadata: Record<string, unknown>): RegionBehaviorLayout | undefined {
   const value = metadata.regionBehaviorLayout;
-  if (!value || typeof value !== "object" || Array.isArray(value))
-    return undefined;
+  if (!value || typeof value !== "object" || Array.isArray(value)) return undefined;
   const positions = Object.entries(value).flatMap(([id, candidate]) => {
-    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate))
-      return [];
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) return [];
     const position = candidate as Record<string, unknown>;
     const x = numberField(position, "x");
     const y = numberField(position, "y");
@@ -727,11 +656,7 @@ function regionBehaviorLayoutField(
   return positions.length > 0 ? Object.fromEntries(positions) : undefined;
 }
 
-function regionBody(
-  zone: MapZone,
-  key: string,
-  worldKey: string,
-): Record<string, unknown> {
+function regionBody(zone: MapZone, key: string, worldKey: string): Record<string, unknown> {
   return withScopedFlow(
     {
       key,
@@ -751,17 +676,11 @@ function regionBody(
   );
 }
 
-function withScopedFlow<T extends Record<string, unknown>>(
-  body: T,
-  flow: MapMarker["flow"] | MapZone["flow"],
-): T {
+function withScopedFlow<T extends Record<string, unknown>>(body: T, flow: MapMarker["flow"] | MapZone["flow"]): T {
   return flow ? { ...body, flow } : body;
 }
 
-function preserveScopedFlow(
-  next: Record<string, unknown>,
-  current?: Record<string, unknown>,
-): Record<string, unknown> {
+function preserveScopedFlow(next: Record<string, unknown>, current?: Record<string, unknown>): Record<string, unknown> {
   return {
     ...withoutFlow(next),
     ...(current?.flow ? { flow: current.flow } : {}),
@@ -785,94 +704,52 @@ function withoutFlow(body: Record<string, unknown>): Record<string, unknown> {
   return next;
 }
 
-function ownerMatches(
-  owner: { id: string; key: string; placementId?: string },
-  handle: string,
-): boolean {
-  return (
-    owner.id === handle || owner.key === handle || owner.placementId === handle
-  );
+function ownerMatches(owner: { id: string; key: string; placementId?: string }, handle: string): boolean {
+  return owner.id === handle || owner.key === handle || owner.placementId === handle;
 }
 
-export function worldMapResourceKey(row: {
-  key: string;
-  id: string;
-  kind?: string;
-}): string {
-  if (/^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/.test(row.key))
-    return row.key;
-  const namespace =
-    row.kind === "spawn" ? "spawn" : row.kind === "poi" ? "poi" : "region";
+export function worldMapResourceKey(row: { key: string; id: string; kind?: string }): string {
+  if (/^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/.test(row.key)) return row.key;
+  const namespace = row.kind === "spawn" ? "spawn" : row.kind === "poi" ? "poi" : "region";
   return `${namespace}:${canonicalWorldMapLocalId(`${row.key || namespace}-${row.id}`)}`;
 }
 
-function sortWorldRows<
-  T extends { authoringMetadata: Record<string, unknown>; updatedAt: string },
->(rows: T[]): T[] {
+function sortWorldRows<T extends { authoringMetadata: Record<string, unknown>; updatedAt: string }>(rows: T[]): T[] {
   return [...rows].sort((a, b) => {
     const orderA = numberField(a.authoringMetadata, "worldOrder");
     const orderB = numberField(b.authoringMetadata, "worldOrder");
     if (orderA !== undefined || orderB !== undefined)
-      return (
-        (orderA ?? Number.MAX_SAFE_INTEGER) -
-        (orderB ?? Number.MAX_SAFE_INTEGER)
-      );
+      return (orderA ?? Number.MAX_SAFE_INTEGER) - (orderB ?? Number.MAX_SAFE_INTEGER);
     return a.updatedAt.localeCompare(b.updatedAt);
   });
 }
 
-function stringMeta(
-  row: { authoringMetadata: Record<string, unknown> },
-  key: string,
-): string | undefined {
+function stringMeta(row: { authoringMetadata: Record<string, unknown> }, key: string): string | undefined {
   return stringField(row.authoringMetadata, key);
 }
 
-function recordField(
-  source: Record<string, unknown> | undefined,
-  key: string,
-): Record<string, unknown> {
+function recordField(source: Record<string, unknown> | undefined, key: string): Record<string, unknown> {
   const value = source?.[key];
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? (value as Record<string, unknown>)
-    : {};
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
-function scopedFlowField(
-  source: Record<string, unknown>,
-): MapMarker["flow"] | undefined {
+function scopedFlowField(source: Record<string, unknown>): MapMarker["flow"] | undefined {
   const flow = recordField(source, "flow");
-  if (
-    flow.schemaVersion !== 1 ||
-    !Array.isArray(flow.nodes) ||
-    !Array.isArray(flow.edges)
-  )
-    return undefined;
+  if (flow.schemaVersion !== 1 || !Array.isArray(flow.nodes) || !Array.isArray(flow.edges)) return undefined;
   return flow as unknown as MapMarker["flow"];
 }
 
-function stringField(
-  source: Record<string, unknown> | undefined,
-  key: string,
-): string | undefined {
+function stringField(source: Record<string, unknown> | undefined, key: string): string | undefined {
   const value = source?.[key];
   return typeof value === "string" && value ? value : undefined;
 }
 
-function numberField(
-  source: Record<string, unknown> | undefined,
-  key: string,
-): number | undefined {
+function numberField(source: Record<string, unknown> | undefined, key: string): number | undefined {
   const value = source?.[key];
-  return typeof value === "number" && Number.isFinite(value)
-    ? value
-    : undefined;
+  return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
 
-function nullableNumberField(
-  source: Record<string, unknown> | undefined,
-  key: string,
-): number | null {
+function nullableNumberField(source: Record<string, unknown> | undefined, key: string): number | null {
   const value = source?.[key];
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }

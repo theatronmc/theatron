@@ -1,9 +1,4 @@
-import {
-  ForbiddenException,
-  Injectable,
-  InternalServerErrorException,
-  NotFoundException,
-} from "@nestjs/common";
+import { ForbiddenException, Injectable, InternalServerErrorException, NotFoundException } from "@nestjs/common";
 import { AsyncLocalStorage } from "node:async_hooks";
 import type { TenantRole } from "../database/enums/tenant-role.enum.ts";
 
@@ -88,11 +83,7 @@ export class TenantContextService {
    * membership to satisfy. Authorization for the id itself is the caller's job — the route
    * that uses this is `@Roles(Role.OWNER)`.
    */
-  runAsPlatformFor<T>(
-    tenantId: string,
-    userId: string | undefined,
-    fn: () => T,
-  ): T {
+  runAsPlatformFor<T>(tenantId: string, userId: string | undefined, fn: () => T): T {
     return this.als.run(
       {
         tenantId,
@@ -166,8 +157,7 @@ export class TenantContextService {
     if (!ctx) throw noFrame();
     if (!ctx.tenantId) {
       throw new ForbiddenException(
-        "No tenant selected for this request. Send X-Tenant-Id with a tenant you are " +
-          "a member of.",
+        "No tenant selected for this request. Send X-Tenant-Id with a tenant you are " + "a member of.",
       );
     }
     return ctx.tenantId;
@@ -200,8 +190,7 @@ export class TenantContextService {
   assertOwnershipOrPlatform(resourceTenantId: string): string {
     const scope = this.getTenantIdOrPlatform();
     if (scope === null) return resourceTenantId;
-    if (scope !== resourceTenantId)
-      throw new NotFoundException("Resource not found");
+    if (scope !== resourceTenantId) throw new NotFoundException("Resource not found");
     return scope;
   }
 }

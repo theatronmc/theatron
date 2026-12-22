@@ -27,21 +27,12 @@ export function Vitals({
   const x0 = cx - totalW / 2;
   const barX = x0 + iconS + gap;
 
-  const hasHealth =
-    typeof health === "number" &&
-    typeof maxHealth === "number" &&
-    maxHealth > 0;
+  const hasHealth = typeof health === "number" && typeof maxHealth === "number" && maxHealth > 0;
   const hRatio = hasHealth ? Math.max(0, Math.min(1, health! / maxHealth!)) : 0;
-  const hColor =
-    hRatio > 0.6
-      ? "var(--primary)"
-      : hRatio > 0.3
-        ? "var(--status-warning)"
-        : "var(--destructive)";
+  const hColor = hRatio > 0.6 ? "var(--primary)" : hRatio > 0.3 ? "var(--status-warning)" : "var(--destructive)";
 
   const hasArmor = (typeof armor === "number" && armor > 0) || !!chestplate;
-  const aRatio =
-    typeof armor === "number" ? Math.max(0, Math.min(1, armor / 20)) : 0;
+  const aRatio = typeof armor === "number" ? Math.max(0, Math.min(1, armor / 20)) : 0;
 
   const healthRowY = headBottom + gap;
   const armorRowY = hasHealth ? healthRowY + rowStep : healthRowY;
@@ -81,14 +72,7 @@ export function Vitals({
       )}
       {hasArmor && (
         <>
-          {chestplate && (
-            <ItemTextureImage
-              itemKey={chestplate}
-              x={x0}
-              y={iconY(armorRowY)}
-              size={iconS}
-            />
-          )}
+          {chestplate && <ItemTextureImage itemKey={chestplate} x={x0} y={iconY(armorRowY)} size={iconS} />}
           <rect
             x={barX}
             y={barTop(armorRowY)}

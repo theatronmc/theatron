@@ -24,16 +24,29 @@ export class ItemGraphBuilder {
   private last: string | null = null;
   private counter = 0;
 
-  constructor(private readonly itemKey: string, private readonly bindingId: string) {}
+  constructor(
+    private readonly itemKey: string,
+    private readonly bindingId: string,
+  ) {}
 
-  private get item() { return { kind: ITEM_REF_KIND, key: this.itemKey }; }
+  private get item() {
+    return { kind: ITEM_REF_KIND, key: this.itemKey };
+  }
 
   /** The root event with the `theatron:item.use` admission every held-item root needs (drop and pickup included); placed roots pass `admit = false`. */
   root(entryId: string, configuration: Record<string, unknown> = {}, admit = true): this {
     this.nodes.push({ id: "observed", entryId, revision: 1, configuration: { item: this.item, ...configuration } });
     if (admit) {
-      this.nodes.push({ id: "admission", entryId: "theatron:item.use", revision: 1, configuration: { item: this.item, bindingId: this.bindingId } });
-      this.edges.push(this.edge("observed", "out", "admission", "in"), this.edge("observed", "details", "admission", "details"));
+      this.nodes.push({
+        id: "admission",
+        entryId: "theatron:item.use",
+        revision: 1,
+        configuration: { item: this.item, bindingId: this.bindingId },
+      });
+      this.edges.push(
+        this.edge("observed", "out", "admission", "in"),
+        this.edge("observed", "details", "admission", "details"),
+      );
       this.last = "admission";
     } else {
       this.last = "observed";
@@ -42,7 +55,11 @@ export class ItemGraphBuilder {
   }
 
   /** An action after the previous one; `inputs` wires value nodes into its ports. */
-  action(entryId: string, configuration: Record<string, unknown>, inputs: Array<{ port: string; from: string; fromPort?: string }> = []): string {
+  action(
+    entryId: string,
+    configuration: Record<string, unknown>,
+    inputs: Array<{ port: string; from: string; fromPort?: string }> = [],
+  ): string {
     const id = this.nextId("action");
     this.nodes.push({ id, entryId, revision: 1, configuration });
     if (this.last) this.edges.push(this.edge(this.last, "out", id, "in"));
@@ -51,7 +68,11 @@ export class ItemGraphBuilder {
     return id;
   }
 
-  value(entryId: string, configuration: Record<string, unknown> = {}, inputs: Array<{ port: string; from: string; fromPort?: string }> = []): string {
+  value(
+    entryId: string,
+    configuration: Record<string, unknown> = {},
+    inputs: Array<{ port: string; from: string; fromPort?: string }> = [],
+  ): string {
     const id = this.nextId("value");
     this.nodes.push({ id, entryId, revision: 1, configuration });
     for (const input of inputs) this.edges.push(this.edge(input.from, input.fromPort ?? "result", id, input.port));
@@ -86,13 +107,18 @@ export class ItemGraphBuilder {
     };
     for (const segment of segments) {
       if (segment.kind === "literal") {
-        if (text === null && pendingLiteral === null) { pendingLiteral = segment.text; continue; }
+        if (text === null && pendingLiteral === null) {
+          pendingLiteral = segment.text;
+          continue;
+        }
         emit(segment.text, null);
         continue;
       }
       const valueNode = this.value(segment.kind === "name" ? PLAYER_NAME_ENTRY : PLAYER_UUID_ENTRY);
-      if (text === null) { emit(pendingLiteral, valueNode); pendingLiteral = null; }
-      else emit(null, valueNode);
+      if (text === null) {
+        emit(pendingLiteral, valueNode);
+        pendingLiteral = null;
+      } else emit(null, valueNode);
     }
     if (text === null) emit(pendingLiteral, null);
     return this.action(COMMAND_ENTRY, { sender, failure: "stop" }, [{ port: "text", from: text! }]);
@@ -120,7 +146,14 @@ export class ItemGraphBuilder {
 
 export type CommandSegment = { kind: "literal"; text: string } | { kind: "name" } | { kind: "uuid" };
 
-const NAME_PLACEHOLDERS = new Set(["<player>", "%player%", "%player_name%", "<player_name>", "{player}", "{player_name}"]);
+const NAME_PLACEHOLDERS = new Set([
+  "<player>",
+  "%player%",
+  "%player_name%",
+  "<player_name>",
+  "{player}",
+  "{player_name}",
+]);
 const UUID_PLACEHOLDERS = new Set(["<player_uuid>", "<uuid>", "%player_uuid%", "%uuid%", "{player_uuid}", "{uuid}"]);
 const PLACEHOLDER = /<[a-z0-9_]+>|%[a-z0-9_]+%|\{[a-z0-9_]+\}/gi;
 
@@ -142,6 +175,7 @@ export function splitCommandPlaceholders(line: string): CommandSegment[] {
 
 /** Placeholders Theatron has no typed value for: `%vault_eco_balance%`, `<arg>`, … */
 export function unknownCommandPlaceholders(line: string): string[] {
-  return [...line.matchAll(PLACEHOLDER)].map((match) => match[0])
+  return [...line.matchAll(PLACEHOLDER)]
+    .map((match) => match[0])
     .filter((token) => !NAME_PLACEHOLDERS.has(token.toLowerCase()) && !UUID_PLACEHOLDERS.has(token.toLowerCase()));
 }

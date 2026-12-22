@@ -13,7 +13,8 @@ import {
 import {
   ITEM_PRESENTATION_LIMITS,
   replaceItemMechanicPresets,
-  replaceItemBaseAttack, validateItemBaseAttack,
+  replaceItemBaseAttack,
+  validateItemBaseAttack,
   DEFAULT_ITEM_MATERIAL,
   isItemMaterial,
   normalizeContentPublication,
@@ -95,7 +96,9 @@ export class LibraryDefinitionService {
       data: rows.map((row) => {
         const body = row.body as unknown as ContentDefinitionDocument;
         return {
-          id: row.id, key: row.key, name: row.label,
+          id: row.id,
+          key: row.key,
+          name: row.label,
           ...(body.presentation.nameStyle ? { nameStyle: body.presentation.nameStyle } : {}),
           description: body.presentation.description ?? null,
           material: body.carrier.material,
@@ -109,10 +112,13 @@ export class LibraryDefinitionService {
           official: !!row.platformItemVersionId,
           bedrockCoverage: coverages.get(row.id) ?? null,
           lockVersion: row.lockVersion,
-          createdAt: row.createdAt.toISOString(), updatedAt: row.updatedAt.toISOString(),
+          createdAt: row.createdAt.toISOString(),
+          updatedAt: row.updatedAt.toISOString(),
         };
       }),
-      total, limit: query.limit, offset: query.offset,
+      total,
+      limit: query.limit,
+      offset: query.offset,
     };
   }
 
@@ -122,17 +128,13 @@ export class LibraryDefinitionService {
     return this.toDetail(row);
   }
 
-  async create(
-    dto: CreateLibraryDefinitionInput,
-  ): Promise<LibraryDefinitionDetail> {
+  async create(dto: CreateLibraryDefinitionInput): Promise<LibraryDefinitionDetail> {
     this.rejectGenericItemWrite(dto.kind);
     const spec = this.requireKindAndVersion(dto.kind, dto.schemaVersion);
     this.assertItemWrite(dto.kind);
     const existing = await this.definitions.findByKey(dto.key);
     if (existing) {
-      throw new ConflictException(
-        `A Definition with key "${dto.key}" already exists.`,
-      );
+      throw new ConflictException(`A Definition with key "${dto.key}" already exists.`);
     }
 
     const input = {
@@ -149,9 +151,7 @@ export class LibraryDefinitionService {
     return this.toDetail(saved);
   }
 
-  async createCustomItem(
-    dto: CreateCustomItemInput,
-  ): Promise<LibraryDefinitionDetail> {
+  async createCustomItem(dto: CreateCustomItemInput): Promise<LibraryDefinitionDetail> {
     return (await this.createCustomItemAtBoundary(dto)).item;
   }
 
@@ -162,7 +162,7 @@ export class LibraryDefinitionService {
       throw new BadRequestException("Each model in the batch must have a distinct modelId.");
     // Server ids select tenant-owned resources. Resolve every selector before the
     // per-model partial-result boundary so a foreign id remains a fail-closed 404.
-    for (const serverId of new Set(dto.models.flatMap(({ item }) => item.serverId ? [item.serverId] : [])))
+    for (const serverId of new Set(dto.models.flatMap(({ item }) => (item.serverId ? [item.serverId] : []))))
       await this.itemKeys.assertServerOwnership(serverId);
     await this.validateImportSources(dto.sourceFiles);
     const results: CustomItemImportResult["results"] = [];
@@ -176,11 +176,14 @@ export class LibraryDefinitionService {
         results.push({ modelId: model.modelId, status: created.reused ? "existing" : "created", item: created.item });
       } catch (cause) {
         const response = cause instanceof HttpException ? cause.getResponse() : undefined;
-        const error = typeof response === "string"
-          ? response
-          : response && typeof response === "object" && "message" in response
-            ? Array.isArray(response.message) ? response.message.join("; ") : String(response.message)
-            : "Import failed";
+        const error =
+          typeof response === "string"
+            ? response
+            : response && typeof response === "object" && "message" in response
+              ? Array.isArray(response.message)
+                ? response.message.join("; ")
+                : String(response.message)
+              : "Import failed";
         results.push({ modelId: model.modelId, status: "failed", error });
       }
     }
@@ -206,7 +209,8 @@ export class LibraryDefinitionService {
     // Validate the immutable template/catalog before opening the save transaction. The
     // repository rechecks and holds the exact selection until insertion commits; only
     // pure materialization runs after allocation, so no nested selection locks can wait.
-    if (presetSelection) await this.itemPresets.materialize("custom:preset_preflight", [], dto.mechanicPresets!, presetSelection);
+    if (presetSelection)
+      await this.itemPresets.materialize("custom:preset_preflight", [], dto.mechanicPresets!, presetSelection);
     if (dto.modelHash) await this.requireCustomItemAsset(dto.modelHash, "model");
     const textureAssignments = await this.resolveTextureAssignments(
       dto.modelHash,
@@ -216,7 +220,7 @@ export class LibraryDefinitionService {
     );
     const variants = await this.resolveVariants(dto.variants);
     let textureBytes = 0;
-    for (const { textureHash } of [...textureAssignments, ...variants.flatMap(variant => variant.textureAssignments)])
+    for (const { textureHash } of [...textureAssignments, ...variants.flatMap((variant) => variant.textureAssignments)])
       textureBytes += Number((await this.requireCustomItemAsset(textureHash, "texture")).sizeBytes);
     if (textureBytes > ITEM_PRESENTATION_LIMITS.itemTextureBytes)
       throw new BadRequestException("The Custom Item textures exceed 32 MiB in total.");
@@ -224,7 +228,11 @@ export class LibraryDefinitionService {
       customItemPath(dto.name),
       // Validated with its allocated key, so a refusal rolls the reservation back.
       async (key) => {
-        const candidate = customItemDocument(key, { ...dto, dataComponents, textureAssignments, variants,
+        const candidate = customItemDocument(key, {
+          ...dto,
+          dataComponents,
+          textureAssignments,
+          variants,
           interactions: presetSelection ? replaceItemMechanicPresets(key, [], dto.mechanicPresets!) : dto.interactions,
         });
         if (candidate.recipes.some(isGuidedItemRecipe) && !dto.serverId)
@@ -251,59 +259,71 @@ export class LibraryDefinitionService {
     return { item: await this.toDetail(created.row), reused: created.reused };
   }
 
-  async updateCustomItem(
-    id: string,
-    dto: UpdateCustomItemInput,
-  ): Promise<LibraryDefinitionDetail> {
+  async updateCustomItem(id: string, dto: UpdateCustomItemInput): Promise<LibraryDefinitionDetail> {
     this.itemAdmin.canActivate();
     const current = await this.getRow(id);
     if (current.kind !== "item") throw new NotFoundException("Custom Item not found");
-    if (current.lockVersion !== dto.expectedLockVersion) throw new ConflictException("The item was changed. Reload before saving.");
+    if (current.lockVersion !== dto.expectedLockVersion)
+      throw new ConflictException("The item was changed. Reload before saving.");
     if (dto.mechanicPresets !== undefined) this.officialCopyLock.assertNotOfficialCopy(current);
     const presetSelection = this.presetSelection(dto, dto.presetServerId);
     const body = current.body as unknown as ContentDefinitionDocument;
     const currentAssignments = textureAssignmentsFromBody(body);
     const currentTextureHashes = currentAssignments.map(({ textureHash }) => textureHash);
-    const textureHash = dto.textureHash ?? dto.textureAssignments?.[0]?.textureHash ?? dto.textureHashes?.[0] ?? currentTextureHashes[0];
+    const textureHash =
+      dto.textureHash ?? dto.textureAssignments?.[0]?.textureHash ?? dto.textureHashes?.[0] ?? currentTextureHashes[0];
     if (!textureHash) throw new ConflictException("Custom Item has no texture");
-    const modelHash = dto.modelHash === null
-      ? undefined
-      : dto.modelHash ?? assetHash(body, "model");
+    const modelHash = dto.modelHash === null ? undefined : (dto.modelHash ?? assetHash(body, "model"));
     if (modelHash) await this.requireCustomItemAsset(modelHash, "model");
     let assignmentInput = dto.textureAssignments;
     if (dto.modelHash === null) {
-      assignmentInput = [{
-        reference: "layer0",
-        textureHash: dto.textureAssignments?.[0]?.textureHash ?? dto.textureHashes?.[0] ?? dto.textureHash ?? currentTextureHashes[0]!,
-      }];
+      assignmentInput = [
+        {
+          reference: "layer0",
+          textureHash:
+            dto.textureAssignments?.[0]?.textureHash ??
+            dto.textureHashes?.[0] ??
+            dto.textureHash ??
+            currentTextureHashes[0]!,
+        },
+      ];
     }
     if (!assignmentInput && !dto.textureHashes && dto.textureHash)
-      assignmentInput = currentAssignments.map((assignment, index) => index === 0 ? { ...assignment, textureHash } : assignment);
+      assignmentInput = currentAssignments.map((assignment, index) =>
+        index === 0 ? { ...assignment, textureHash } : assignment,
+      );
     if (!assignmentInput && !dto.textureHashes && dto.modelHash !== undefined && dto.modelHash !== null) {
       const references = await this.modelTextureReferences(dto.modelHash);
-      const byReference = new Map(currentAssignments.map((assignment) => [assignment.reference, assignment.textureHash]));
+      const byReference = new Map(
+        currentAssignments.map((assignment) => [assignment.reference, assignment.textureHash]),
+      );
       const missing = references.filter((reference) => !byReference.has(reference));
-      if (missing.length)
-        throw new BadRequestException(`The new model needs assignments for: ${missing.join(", ")}.`);
+      if (missing.length) throw new BadRequestException(`The new model needs assignments for: ${missing.join(", ")}.`);
       assignmentInput = references.map((reference) => ({ reference, textureHash: byReference.get(reference)! }));
     }
     // A PATCH that names no texture and no model keeps the stored base bindings exactly — each `sourceRef` with
     // its hash, by slot — as omitted variants are kept. Re-deriving them by position against the model's
     // references would 400 forever on an item whose converter skipped an unresolved or oversized texture.
-    const keepsStoredTextures = dto.textureAssignments === undefined && dto.textureHashes === undefined
-      && dto.textureHash === undefined && dto.modelHash === undefined;
+    const keepsStoredTextures =
+      dto.textureAssignments === undefined &&
+      dto.textureHashes === undefined &&
+      dto.textureHash === undefined &&
+      dto.modelHash === undefined;
     const textureAssignments = keepsStoredTextures
       ? currentAssignments
       : await this.resolveTextureAssignments(
-        modelHash,
-        textureHash,
-        dto.textureHashes ?? (!assignmentInput ? currentTextureHashes : undefined),
-        assignmentInput,
-      );
+          modelHash,
+          textureHash,
+          dto.textureHashes ?? (!assignmentInput ? currentTextureHashes : undefined),
+          assignmentInput,
+        );
     // Omission preserves the stored Presentation Variants exactly (ADR-0138); an explicit list replaces them.
     const variants = await this.resolveVariants(dto.variants ?? variantsFromBody(body));
     let textureBytes = 0;
-    for (const { textureHash: hash } of [...textureAssignments, ...variants.flatMap(variant => variant.textureAssignments)])
+    for (const { textureHash: hash } of [
+      ...textureAssignments,
+      ...variants.flatMap((variant) => variant.textureAssignments),
+    ])
       textureBytes += Number((await this.requireCustomItemAsset(hash, "texture")).sizeBytes);
     if (textureBytes > ITEM_PRESENTATION_LIMITS.itemTextureBytes)
       throw new BadRequestException("The Custom Item textures exceed 32 MiB in total.");
@@ -314,22 +334,27 @@ export class LibraryDefinitionService {
       schemaVersion: current.schemaVersion,
       body: customItemDocument(current.key, {
         name: dto.name ?? presentation.name,
-        nameStyle: dto.nameStyle === null ? undefined : dto.nameStyle ?? presentation.nameStyle,
-        description: dto.description === null ? undefined : dto.description ?? presentation.description,
+        nameStyle: dto.nameStyle === null ? undefined : (dto.nameStyle ?? presentation.nameStyle),
+        description: dto.description === null ? undefined : (dto.description ?? presentation.description),
         material: dto.material === undefined ? body.carrier.material : dto.material,
         textureHash,
         textureAssignments,
         ...(modelHash ? { modelHash } : {}),
         variants,
-        lore: dto.lore === null ? undefined : dto.lore ?? presentation.lore,
+        lore: dto.lore === null ? undefined : (dto.lore ?? presentation.lore),
         dataComponents: dataComponentsWithConvenience(
           this.baseAttackComponents(dto, body.dataComponents),
           dto.rarity,
           dto.glint,
         ),
         interactions: presetSelection
-          ? await this.itemPresets.materialize(current.key, body.interactions ?? [], dto.mechanicPresets!, presetSelection)
-          : dto.interactions ?? body.interactions,
+          ? await this.itemPresets.materialize(
+              current.key,
+              body.interactions ?? [],
+              dto.mechanicPresets!,
+              presetSelection,
+            )
+          : (dto.interactions ?? body.interactions),
         // Omission preserves each stored list, legacy mechanics included: only an explicit empty list clears them.
         capabilities: dto.capabilities ?? body.capabilities,
         recipes: dto.recipes ?? body.recipes,
@@ -342,12 +367,19 @@ export class LibraryDefinitionService {
     const candidateBody = candidate.body as unknown as ContentDefinitionDocument;
     // An Official Copy (Sprint 183): only name, name style and recipes are the tenant's; 409 before anything is saved.
     await this.officialCopyLock.assertUpdateAllowed(current, candidateBody, dto);
-    return this.updateDefinition(current, candidate, presetSelection, guided && dto.recipeServerId ? {
-      serverId: dto.recipeServerId,
-      itemKey: current.key,
-      recipes: candidateBody.recipes,
-      maxStackSize: guidedItemRecipeMaxStackSize(candidateBody.dataComponents),
-    } : undefined);
+    return this.updateDefinition(
+      current,
+      candidate,
+      presetSelection,
+      guided && dto.recipeServerId
+        ? {
+            serverId: dto.recipeServerId,
+            itemKey: current.key,
+            recipes: candidateBody.recipes,
+            maxStackSize: guidedItemRecipeMaxStackSize(candidateBody.dataComponents),
+          }
+        : undefined,
+    );
   }
 
   private baseAttackComponents(
@@ -360,22 +392,36 @@ export class LibraryDefinitionService {
     if (dto.baseAttack !== undefined) {
       const diagnostics = validateItemBaseAttack(dto.baseAttack);
       if (diagnostics.length) throw new BadRequestException({ message: "Check the base attack.", diagnostics });
-      try { components = replaceItemBaseAttack(components, dto.baseAttack); }
-      catch (error) {
-        throw new BadRequestException({ message: "Attack attributes can't be edited from the guided editor.", diagnostics: [{
-          path: "baseAttack", code: "item.base-attack.conflict", message: error instanceof Error ? error.message : "Incompatible configuration.",
-        }] });
+      try {
+        components = replaceItemBaseAttack(components, dto.baseAttack);
+      } catch (error) {
+        throw new BadRequestException({
+          message: "Attack attributes can't be edited from the guided editor.",
+          diagnostics: [
+            {
+              path: "baseAttack",
+              code: "item.base-attack.conflict",
+              message: error instanceof Error ? error.message : "Incompatible configuration.",
+            },
+          ],
+        });
       }
     }
-    return dto.maxStackSize === undefined ? components : {
-      ...components,
-      "minecraft:max_stack_size": { type: "integer" as const, value: dto.maxStackSize },
-    };
+    return dto.maxStackSize === undefined
+      ? components
+      : {
+          ...components,
+          "minecraft:max_stack_size": { type: "integer" as const, value: dto.maxStackSize },
+        };
   }
 
-  private presetSelection(dto: CreateCustomItemInput | UpdateCustomItemInput, serverId?: string): ItemPresetSelection | undefined {
+  private presetSelection(
+    dto: CreateCustomItemInput | UpdateCustomItemInput,
+    serverId?: string,
+  ): ItemPresetSelection | undefined {
     if (dto.mechanicPresets === undefined) return undefined;
-    if (dto.interactions !== undefined) throw new BadRequestException("Send either guided mechanics or programs, not both.");
+    if (dto.interactions !== undefined)
+      throw new BadRequestException("Send either guided mechanics or programs, not both.");
     if (!serverId || !dto.expectedExtensionLockDigest)
       throw new BadRequestException("Select a server and refresh the mechanics catalog.");
     return { serverId, lockDigest: dto.expectedExtensionLockDigest };
@@ -384,8 +430,11 @@ export class LibraryDefinitionService {
   private async modelTextureReferences(modelHash: string): Promise<string[]> {
     const { buffer } = await this.assetService.readPreview(modelHash);
     let model: unknown;
-    try { model = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(buffer)); }
-    catch { throw new BadRequestException("The model does not contain valid JSON."); }
+    try {
+      model = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(buffer));
+    } catch {
+      throw new BadRequestException("The model does not contain valid JSON.");
+    }
     const inspection = inspectItemModelTextures(model);
     if (!inspection.valid) {
       const detail = inspection.reference ? ` (${inspection.reference})` : "";
@@ -394,9 +443,7 @@ export class LibraryDefinitionService {
     return inspection.references;
   }
 
-  private async validateImportSources(
-    sourceFiles: CreateCustomItemImportInput["sourceFiles"],
-  ): Promise<void> {
+  private async validateImportSources(sourceFiles: CreateCustomItemImportInput["sourceFiles"]): Promise<void> {
     const normalized = sourceFiles.map(({ path }) => path.normalize("NFC").toLocaleLowerCase("en-US"));
     if (new Set(normalized).size !== sourceFiles.length)
       throw new BadRequestException("Imported source paths must be distinct.");
@@ -406,8 +453,7 @@ export class LibraryDefinitionService {
       if (!asset) throw new NotFoundException(`Imported source not found: ${source.path}`);
       totalBytes += Number(asset.sizeBytes);
     }
-    if (totalBytes > 64 * 1024 * 1024)
-      throw new BadRequestException("Imported sources exceed 64 MiB in total.");
+    if (totalBytes > 64 * 1024 * 1024) throw new BadRequestException("Imported sources exceed 64 MiB in total.");
   }
 
   /** Each variant model is checked like the base one and its textures resolved against its own references. */
@@ -421,7 +467,12 @@ export class LibraryDefinitionService {
         state: variant.state,
         ...(variant.index !== undefined ? { index: variant.index } : {}),
         modelHash: variant.modelHash,
-        textureAssignments: await this.resolveTextureAssignments(variant.modelHash, primary, undefined, variant.textureAssignments),
+        textureAssignments: await this.resolveTextureAssignments(
+          variant.modelHash,
+          primary,
+          undefined,
+          variant.textureAssignments,
+        ),
       });
     }
     return resolved;
@@ -441,7 +492,9 @@ export class LibraryDefinitionService {
           textureHash,
         }));
     if (values.length < 1 || values.length > ITEM_PRESENTATION_LIMITS.textures || values[0]?.textureHash !== primary)
-      throw new BadRequestException(`Custom Item textures must contain textureHash first and no more than ${ITEM_PRESENTATION_LIMITS.textures} entries.`);
+      throw new BadRequestException(
+        `Custom Item textures must contain textureHash first and no more than ${ITEM_PRESENTATION_LIMITS.textures} entries.`,
+      );
     if (new Set(values.map(({ reference }) => reference)).size !== values.length)
       throw new BadRequestException("Custom Item texture references must be unique.");
     if (references) {
@@ -449,17 +502,16 @@ export class LibraryDefinitionService {
       const missing = references.filter((reference) => !supplied.has(reference));
       const extra = values.filter(({ reference }) => !references.includes(reference)).map(({ reference }) => reference);
       if (missing.length || extra.length)
-        throw new BadRequestException(`Unresolved active textures. Missing: ${missing.join(", ") || "none"}; unexpected: ${extra.join(", ") || "none"}.`);
+        throw new BadRequestException(
+          `Unresolved active textures. Missing: ${missing.join(", ") || "none"}; unexpected: ${extra.join(", ") || "none"}.`,
+        );
       const byReference = new Map(values.map((assignment) => [assignment.reference, assignment.textureHash]));
       return references.map((reference) => ({ reference, textureHash: byReference.get(reference)! }));
     }
     return values;
   }
 
-  async update(
-    id: string,
-    dto: UpdateLibraryDefinitionInput,
-  ): Promise<LibraryDefinitionDetail> {
+  async update(id: string, dto: UpdateLibraryDefinitionInput): Promise<LibraryDefinitionDetail> {
     const current = await this.getRow(id);
     this.rejectGenericItemWrite(current.kind);
     return this.updateDefinition(current, dto);
@@ -510,10 +562,7 @@ export class LibraryDefinitionService {
     return this.get(id);
   }
 
-  async updateMetadata(
-    id: string,
-    dto: UpdateLibraryDefinitionMetadataInput,
-  ): Promise<LibraryDefinitionDetail> {
+  async updateMetadata(id: string, dto: UpdateLibraryDefinitionMetadataInput): Promise<LibraryDefinitionDetail> {
     const row = await this.getRow(id);
     this.assertItemWrite(row.kind);
     const affected = await this.definitions.update({ id }, {
@@ -526,8 +575,7 @@ export class LibraryDefinitionService {
   async archive(id: string): Promise<LibraryDefinitionDetail> {
     const row = await this.getRow(id);
     this.assertItemWrite(row.kind);
-    if (!row.archivedAt)
-      await this.definitions.update({ id }, { archivedAt: new Date() });
+    if (!row.archivedAt) await this.definitions.update({ id }, { archivedAt: new Date() });
     return this.get(id);
   }
 
@@ -550,22 +598,15 @@ export class LibraryDefinitionService {
 
   private rejectGenericItemWrite(kind: string): void {
     if (kind === "item") {
-      throw new BadRequestException(
-        "Use the semantic /api/tenants/authoring/items interface for Custom Items.",
-      );
+      throw new BadRequestException("Use the semantic /api/tenants/authoring/items interface for Custom Items.");
     }
   }
 
-  private async requireCustomItemAsset(
-    hash: string,
-    kind: "texture" | "model",
-  ) {
+  private async requireCustomItemAsset(hash: string, kind: "texture" | "model") {
     const asset = await this.assets.findByHash(hash);
     if (!asset) throw new NotFoundException("Custom Item asset not found");
     const expectedType = kind === "texture" ? "image/png" : "application/json";
-    const limit = kind === "texture"
-      ? ITEM_PRESENTATION_LIMITS.textureBytes
-      : ITEM_PRESENTATION_LIMITS.modelBytes;
+    const limit = kind === "texture" ? ITEM_PRESENTATION_LIMITS.textureBytes : ITEM_PRESENTATION_LIMITS.modelBytes;
     if (asset.contentType !== expectedType || Number(asset.sizeBytes) > limit) {
       throw new BadRequestException(
         kind === "texture"
@@ -576,15 +617,17 @@ export class LibraryDefinitionService {
     if (kind === "model") {
       const { buffer } = await this.assetService.readPreview(hash);
       let model: unknown;
-      try { model = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(buffer)); }
-      catch { throw new BadRequestException("The model does not contain valid JSON."); }
+      try {
+        model = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(buffer));
+      } catch {
+        throw new BadRequestException("The model does not contain valid JSON.");
+      }
       if (!normalizeItemModel(model, "theatron:preview")) {
         throw new BadRequestException("Unsupported Minecraft model: check geometry, UVs, rotations and parent.");
       }
     }
     return asset;
   }
-
 
   private async validateDefinitionBody(
     kind: string,
@@ -602,12 +645,12 @@ export class LibraryDefinitionService {
           issues: result.issues,
         });
       if ((body as { id: string }).id !== key)
-        throw new UnprocessableEntityException(
-          "Item Resource Key and body.id must match; identity is immutable.",
-        );
+        throw new UnprocessableEntityException("Item Resource Key and body.id must match; identity is immutable.");
       // ADR-0138: an Item Command is admissible only on a platform-authored Item — here, an Official Copy
       // pinned to a Platform Item Version (ADR-0139); every row created through this door is tenant-authored.
-      const commandIssues = validateItemInteractionPolicy(body, { commandsAllowed: itemCommandsAllowed({ platformItemVersionId }) });
+      const commandIssues = validateItemInteractionPolicy(body, {
+        commandsAllowed: itemCommandsAllowed({ platformItemVersionId }),
+      });
       if (commandIssues.length)
         throw new BadRequestException({ message: "Invalid current item definition", issues: commandIssues });
       await this.validateGameplayFields(key, body as Record<string, unknown>);
@@ -624,7 +667,10 @@ export class LibraryDefinitionService {
     // others, and publication checks the server's own lane. Lanes are tried in order, so a valid Item costs one projection.
     let issues: ReturnType<typeof gameplayIssues<{ path: string; code: string; message: string }>> | undefined;
     for (const target of RESOURCE_PACK_EXACT_TARGETS) {
-      const result = await normalizeContentPublication([{ kind: "item", key, label: key, schemaVersion: 2, body }], target);
+      const result = await normalizeContentPublication(
+        [{ kind: "item", key, label: key, schemaVersion: 2, body }],
+        target,
+      );
       const lane = result.valid ? [] : gameplayIssues(result.issues, key);
       if (!lane.length) return;
       if (!issues || lane.length < issues.length) issues = lane;
@@ -634,10 +680,7 @@ export class LibraryDefinitionService {
       throw new UnprocessableEntityException({ message: "Invalid current item definition", issues });
   }
 
-  private requireKindAndVersion(
-    kind: string,
-    requestedVersion?: number,
-  ): { schemaVersion: number } {
+  private requireKindAndVersion(kind: string, requestedVersion?: number): { schemaVersion: number } {
     if (!this.kinds.has(kind)) {
       throw new BadRequestException(
         `Content type "${kind}" is not available. Available types: ${this.kinds.names().join(", ")}.`,
@@ -681,9 +724,7 @@ export class LibraryDefinitionService {
     };
   }
 
-  private async toDetail(
-    row: ContentDefinition,
-  ): Promise<LibraryDefinitionDetail> {
+  private async toDetail(row: ContentDefinition): Promise<LibraryDefinitionDetail> {
     return {
       ...this.toSummary(row),
       body: row.body,
@@ -720,10 +761,7 @@ function customItemPath(name: string): string {
 /** An Item document before validation: `mechanics` carries what was sent, which the shared validator refuses unless empty. */
 type CustomItemCandidate = Omit<ContentDefinitionDocument, "mechanics"> & { mechanics: unknown[] };
 
-function customItemDocument(
-  key: string,
-  dto: CreateCustomItemInput,
-): CustomItemCandidate {
+function customItemDocument(key: string, dto: CreateCustomItemInput): CustomItemCandidate {
   if (dto.nameStyle !== undefined && !isItemNameStyle(dto.nameStyle)) {
     throw new BadRequestException("Invalid name formatting");
   }
@@ -744,16 +782,26 @@ function customItemDocument(
       textureAssetId: dto.textureAssignments?.[0]?.textureHash ?? dto.textureHash,
       ...(dto.modelHash ? { modelAssetId: dto.modelHash } : {}),
       ...(dto.variants?.length
-        ? { variants: dto.variants.map(variant => ({
-            state: variant.state, ...(variant.index !== undefined ? { index: variant.index } : {}), model: itemVariantBindingId(variant),
-          })) }
+        ? {
+            variants: dto.variants.map((variant) => ({
+              state: variant.state,
+              ...(variant.index !== undefined ? { index: variant.index } : {}),
+              model: itemVariantBindingId(variant),
+            })),
+          }
         : {}),
     },
     carrier: { material },
     dataComponents: dataComponentsWithConvenience(dto.dataComponents ?? {}, dto.rarity, dto.glint),
     capabilities: dto.capabilities ?? [],
     assets: [
-      ...(dto.textureAssignments ?? normalizeTextureHashes(dto.textureHash, dto.textureHashes).map((textureHash, index) => ({ reference: `layer${index}`, textureHash }))).map(({ textureHash: hash, reference }, index) => ({
+      ...(
+        dto.textureAssignments ??
+        normalizeTextureHashes(dto.textureHash, dto.textureHashes).map((textureHash, index) => ({
+          reference: `layer${index}`,
+          textureHash,
+        }))
+      ).map(({ textureHash: hash, reference }, index) => ({
         id: index === 0 ? "texture" : `texture_${index}`,
         kind: "texture" as const,
         assetId: hash,
@@ -762,15 +810,17 @@ function customItemDocument(
         sourceRef: reference,
       })),
       ...(dto.modelHash
-        ? [{
-            id: "model",
-            kind: "model" as const,
-            assetId: dto.modelHash,
-            sha256: dto.modelHash,
-          }]
+        ? [
+            {
+              id: "model",
+              kind: "model" as const,
+              assetId: dto.modelHash,
+              sha256: dto.modelHash,
+            },
+          ]
         : []),
       // One model binding per variant, its textures bound to it by `forModel` (ADR-0138).
-      ...(dto.variants ?? []).flatMap(variant => {
+      ...(dto.variants ?? []).flatMap((variant) => {
         const model = itemVariantBindingId(variant);
         return [
           { id: model, kind: "model" as const, assetId: variant.modelHash, sha256: variant.modelHash },
@@ -786,9 +836,9 @@ function customItemDocument(
         ];
       }),
     ],
-    recipes: (dto.recipes ?? []).map(recipe => isGuidedItemRecipe(recipe) && recipe.type === "shaped"
-      ? normalizeGuidedItemRecipe(recipe)
-      : recipe),
+    recipes: (dto.recipes ?? []).map((recipe) =>
+      isGuidedItemRecipe(recipe) && recipe.type === "shaped" ? normalizeGuidedItemRecipe(recipe) : recipe,
+    ),
     mechanics: dto.mechanics ?? [],
     ...(dto.persistentData?.length ? { persistentData: dto.persistentData } : {}),
     ...(dto.interactions?.length ? { interactions: dto.interactions } : {}),
@@ -818,15 +868,12 @@ function dataComponentsWithConvenience(
 }
 
 /** The base model's or first base texture's hash: variant models and `forModel` textures are the variants' own. */
-function assetHash(
-  body: ContentDefinitionDocument,
-  kind: "texture" | "model",
-): string | undefined {
+function assetHash(body: ContentDefinitionDocument, kind: "texture" | "model"): string | undefined {
   const variantModels = itemVariantModelIds(body.presentation.variants);
-  const asset = body.assets.find((entry) => entry.kind === kind && !variantModels.has(entry.id) && entry.forModel === undefined);
-  return asset && typeof asset.sha256 === "string"
-    ? asset.sha256
-    : undefined;
+  const asset = body.assets.find(
+    (entry) => entry.kind === kind && !variantModels.has(entry.id) && entry.forModel === undefined,
+  );
+  return asset && typeof asset.sha256 === "string" ? asset.sha256 : undefined;
 }
 
 /** The stored variants as the API takes them, so an edit that omits `variants` writes them back byte for byte. */
@@ -842,7 +889,7 @@ function variantsFromBody(body: ContentDefinitionDocument): CustomItemVariantInp
       ...(variant.index !== undefined ? { index: variant.index } : {}),
       modelHash: model.sha256 ?? model.assetId,
       textureAssignments: textures.map((asset, index) => ({
-        reference: typeof asset.sourceRef === "string" ? asset.sourceRef : asset.slot ?? `layer${index}`,
+        reference: typeof asset.sourceRef === "string" ? asset.sourceRef : (asset.slot ?? `layer${index}`),
         textureHash: asset.sha256 ?? asset.assetId,
       })),
     };
@@ -869,7 +916,7 @@ function textureAssignmentsFromBody(body: ContentDefinitionDocument): CustomItem
     .filter((asset) => asset.kind === "texture" && asset.forModel === undefined)
     .sort((left, right) => layerIndex(left.slot) - layerIndex(right.slot))
     .map((asset, index) => ({
-      reference: typeof asset.sourceRef === "string" ? asset.sourceRef : asset.slot ?? `layer${index}`,
+      reference: typeof asset.sourceRef === "string" ? asset.sourceRef : (asset.slot ?? `layer${index}`),
       textureHash: asset.sha256 ?? asset.assetId,
     }));
 }

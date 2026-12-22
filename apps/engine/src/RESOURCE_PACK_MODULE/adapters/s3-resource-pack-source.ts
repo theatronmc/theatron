@@ -22,7 +22,11 @@ export class S3ResourcePackSource implements ResourcePackSource {
     const privateBucket = /^gesture-sources\/v1\/[a-f0-9]{64}\.zip$/.test(objectKey);
     for (let attempt = 1; ; attempt++) {
       try {
-        const result = await this.s3.download(objectKey, { maxBytes, privateBucket, stallTimeoutMs: this.stallTimeoutMs });
+        const result = await this.s3.download(objectKey, {
+          maxBytes,
+          privateBucket,
+          stallTimeoutMs: this.stallTimeoutMs,
+        });
         return result.buffer;
       } catch (error) {
         if (!(error instanceof S3DownloadStalledError) || attempt >= SOURCE_READ_ATTEMPTS) throw error;

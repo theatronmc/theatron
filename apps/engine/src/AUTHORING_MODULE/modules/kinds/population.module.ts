@@ -96,14 +96,18 @@ const DEFAULT_GOAL = {
 };
 
 const npcSkinSourceSchema = z.discriminatedUnion("type", [
-  z.object({
-    type: z.literal("mojang-account"),
-    username: z.string().regex(MOJANG_USERNAME_PATTERN),
-  }).strict(),
-  z.object({
-    type: z.literal("preset"),
-    presetKey: z.string().regex(PRESET_SKIN_KEY_PATTERN),
-  }).strict(),
+  z
+    .object({
+      type: z.literal("mojang-account"),
+      username: z.string().regex(MOJANG_USERNAME_PATTERN),
+    })
+    .strict(),
+  z
+    .object({
+      type: z.literal("preset"),
+      presetKey: z.string().regex(PRESET_SKIN_KEY_PATTERN),
+    })
+    .strict(),
 ]);
 
 /**
@@ -201,42 +205,52 @@ type NameplateConforms = NonNullable<z.infer<typeof nameplateSchema>> extends Na
 const nameplateConforms: NameplateConforms = true;
 void nameplateConforms;
 
-const inhabitantSchema = z.object({
-  index: z.number().int().min(0).max(49),
-  name: z.string().max(32).nullable().default(null),
-  skin: z.string().max(32).nullable().default(null),
-  skinSource: npcSkinSourceSchema.nullable().default(null),
-  character: z.enum(["calm", "busy", "lazy", "social", "sentry"]).nullable().default(null),
-  movement: z.enum(["roam", "idle", "patrol"]).nullable().default(null),
-  speed: z.enum(["slow", "normal", "fast"]).nullable().default(null),
-  pauseSeconds: z.number().int().min(0).max(120).nullable().default(null),
-  equipment: equipmentSchema,
-  lookClose: z.boolean().nullable().default(null),
-  pose: z.enum(POSES).nullable().default(null),
-  nameplate: nameplateSchema,
-  goal: goalSchema.nullable().default(null),
-  patrol: z.object({
-    enabled: z.boolean().default(false),
-    points: z.array(z.object({
-      x: z.number().finite(),
-      y: z.number().finite().nullable().default(null),
-      z: z.number().finite(),
-    })).max(24).default([]),
-    pauseSeconds: z.number().int().min(0).max(120).default(2),
-  }).nullable().default(null),
-  inventory: z.array(inventoryEntrySchema).max(36).default([]),
-  properties: z.record(namespacedKey, npcPropertyValueSchema).optional(),
-}).superRefine((value, ctx) => {
-  if (!npcScalePropertyIsValid(value.properties)) {
-    ctx.addIssue({
-      code: "custom",
-      path: ["properties", "theatron:npc.appearance.scale"],
-      message: "NPC scale must be a finite value between 0.0625 and 16",
-    });
-    return;
-  }
-  if (value.properties) value.properties = normalizeNpcScaleProperties(value.properties);
-});
+const inhabitantSchema = z
+  .object({
+    index: z.number().int().min(0).max(49),
+    name: z.string().max(32).nullable().default(null),
+    skin: z.string().max(32).nullable().default(null),
+    skinSource: npcSkinSourceSchema.nullable().default(null),
+    character: z.enum(["calm", "busy", "lazy", "social", "sentry"]).nullable().default(null),
+    movement: z.enum(["roam", "idle", "patrol"]).nullable().default(null),
+    speed: z.enum(["slow", "normal", "fast"]).nullable().default(null),
+    pauseSeconds: z.number().int().min(0).max(120).nullable().default(null),
+    equipment: equipmentSchema,
+    lookClose: z.boolean().nullable().default(null),
+    pose: z.enum(POSES).nullable().default(null),
+    nameplate: nameplateSchema,
+    goal: goalSchema.nullable().default(null),
+    patrol: z
+      .object({
+        enabled: z.boolean().default(false),
+        points: z
+          .array(
+            z.object({
+              x: z.number().finite(),
+              y: z.number().finite().nullable().default(null),
+              z: z.number().finite(),
+            }),
+          )
+          .max(24)
+          .default([]),
+        pauseSeconds: z.number().int().min(0).max(120).default(2),
+      })
+      .nullable()
+      .default(null),
+    inventory: z.array(inventoryEntrySchema).max(36).default([]),
+    properties: z.record(namespacedKey, npcPropertyValueSchema).optional(),
+  })
+  .superRefine((value, ctx) => {
+    if (!npcScalePropertyIsValid(value.properties)) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["properties", "theatron:npc.appearance.scale"],
+        message: "NPC scale must be a finite value between 0.0625 and 16",
+      });
+      return;
+    }
+    if (value.properties) value.properties = normalizeNpcScaleProperties(value.properties);
+  });
 
 type PatrolConforms = NonNullable<z.infer<typeof inhabitantSchema>["patrol"]> extends PatrolRoute ? true : never;
 const patrolConforms: PatrolConforms = true;
@@ -249,7 +263,9 @@ void patrolConforms;
  * hold `interactions` on their profiles.
  */
 type ProfileFieldsConform = [keyof z.infer<typeof inhabitantSchema>] extends [PopulationProfileField]
-  ? ([PopulationProfileField] extends [keyof z.infer<typeof inhabitantSchema>] ? true : never)
+  ? [PopulationProfileField] extends [keyof z.infer<typeof inhabitantSchema>]
+    ? true
+    : never
   : never;
 const profileFieldsConform: ProfileFieldsConform = true;
 void profileFieldsConform;

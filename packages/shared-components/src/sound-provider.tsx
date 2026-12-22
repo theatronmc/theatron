@@ -1,15 +1,6 @@
 "use client";
 
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { SoundEngine, type SoundName } from "./sound-engine";
 
 const STORAGE_KEY = "theatron.sound";
@@ -87,8 +78,7 @@ export function SoundProvider({ children }: { children: ReactNode }) {
      */
     try {
       // Default is ON, so only an explicit "off" flips it; "on" or unset stays on.
-      if (window.localStorage.getItem(STORAGE_KEY) === "off")
-        setEnabledState(false);
+      if (window.localStorage.getItem(STORAGE_KEY) === "off") setEnabledState(false);
     } catch {
       // Storage can throw outright in a partitioned or privacy-restricted context. A
       // preference that cannot be read is simply the default.
@@ -181,14 +171,9 @@ export function SoundProvider({ children }: { children: ReactNode }) {
     [enabled],
   );
 
-  const value = useMemo(
-    () => ({ enabled, setEnabled, play, supported }),
-    [enabled, setEnabled, play, supported],
-  );
+  const value = useMemo(() => ({ enabled, setEnabled, play, supported }), [enabled, setEnabled, play, supported]);
 
-  return (
-    <SoundContext.Provider value={value}>{children}</SoundContext.Provider>
-  );
+  return <SoundContext.Provider value={value}>{children}</SoundContext.Provider>;
 }
 
 /**

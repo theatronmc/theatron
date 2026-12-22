@@ -3,11 +3,7 @@
 import { useEffect, useState } from "react";
 import { ChevronDown } from "lucide-react";
 import { useTranslations } from "next-intl";
-import {
-  NPC_SCALE_MAX,
-  NPC_SCALE_MIN,
-  type ContentPropertyValue,
-} from "@apeyron-engineering/shared-types";
+import { NPC_SCALE_MAX, NPC_SCALE_MIN, type ContentPropertyValue } from "@apeyron-engineering/shared-types";
 import { cn } from "@/components/ui/utils";
 import { RangeSlider } from "@/components/ui/range-slider";
 import { NpcCatalogCard } from "./npc-catalog-card";
@@ -31,7 +27,9 @@ export function NpcScaleSlider({ scale, onChange }: { scale: number; onChange: (
         <label className="text-muted-foreground text-[10px] tracking-[0.14em] uppercase" htmlFor="npc-size-scale">
           {t("scale", { min: String(NPC_SCALE_MIN), max: String(NPC_SCALE_MAX) })}
         </label>
-        <output className="text-xs font-medium tabular-nums" htmlFor="npc-size-scale">{scale}×</output>
+        <output className="text-xs font-medium tabular-nums" htmlFor="npc-size-scale">
+          {scale}×
+        </output>
       </div>
       <RangeSlider
         id="npc-size-scale"
@@ -43,7 +41,7 @@ export function NpcScaleSlider({ scale, onChange }: { scale: number; onChange: (
         aria-valuemax={NPC_SCALE_MAX}
         aria-valuenow={scale}
         aria-valuetext={`${scale}×`}
-        onChange={event => onChange(npcScaleFromSliderPosition(Number(event.target.value)))}
+        onChange={(event) => onChange(npcScaleFromSliderPosition(Number(event.target.value)))}
       />
       <div className="text-muted-foreground flex justify-between text-[10px] tabular-nums" aria-hidden>
         <span>{NPC_SCALE_MIN}×</span>
@@ -107,7 +105,7 @@ export function NpcSizeControl({
         aria-controls="npc-size-options"
         aria-label={t("sizeNamed", { name: selectionLabel })}
         aria-expanded={open}
-        onClick={() => setOpen(current => !current)}
+        onClick={() => setOpen((current) => !current)}
       >
         <span className="min-w-0 flex-1 text-sm font-medium">{t("size")}</span>
         <span className="text-muted-foreground text-xs">{selectionLabel}</span>
@@ -123,10 +121,13 @@ export function NpcSizeControl({
             className={cn(NPC_SIZE_ACCORDION_TRIGGER_CLASS, "text-muted-foreground text-xs hover:text-foreground")}
             aria-controls="npc-size-advanced"
             aria-expanded={advancedOpen}
-            onClick={() => setAdvancedOpen(current => !current)}
+            onClick={() => setAdvancedOpen((current) => !current)}
           >
             {t("advanced")}
-            <ChevronDown className={cn("ml-auto size-4 transition-transform", advancedOpen && "rotate-180")} aria-hidden />
+            <ChevronDown
+              className={cn("ml-auto size-4 transition-transform", advancedOpen && "rotate-180")}
+              aria-hidden
+            />
           </button>
           {advancedOpen ? (
             <div id="npc-size-advanced" className="pt-2">

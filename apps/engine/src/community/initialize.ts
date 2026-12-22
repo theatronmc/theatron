@@ -11,10 +11,17 @@ import { SettingsRepository } from "./reporting/settings.repository.ts";
 import { InstallationRepository } from "./installation.repository.ts";
 
 const credentials = z.object({
-  email: z.string().trim().refine(value => isEmail(value)),
-  password: z.string().min(12).refine(value =>
-    !/[\r\n\0]/.test(value) && value.trim().length >= 12 && Buffer.byteLength(value) <= MAX_PASSWORD_LENGTH,
-  ),
+  email: z
+    .string()
+    .trim()
+    .refine((value) => isEmail(value)),
+  password: z
+    .string()
+    .min(12)
+    .refine(
+      (value) =>
+        !/[\r\n\0]/.test(value) && value.trim().length >= 12 && Buffer.byteLength(value) <= MAX_PASSWORD_LENGTH,
+    ),
 });
 
 const setup = credentials.extend({
@@ -28,7 +35,7 @@ export async function recoverCommunityOwner(url: string, input: z.input<typeof c
   try {
     await assertCommunityHead(db);
     // Access tokens issued before shutdown have second-resolution timestamps.
-    await new Promise(resolve => setTimeout(resolve, 1000));
+    await new Promise((resolve) => setTimeout(resolve, 1000));
     await new InstallationRepository(db).recoverOwner(owner.email.toLowerCase(), await hashPassword(owner.password));
   } finally {
     await db.destroy();
@@ -44,7 +51,7 @@ export async function initializeCommunity(url: string, input: z.input<typeof set
     if (reportingOff(process.env)) await new SettingsRepository(db).setEnabled(false);
     const users = new UserProvisioningService(new UserRepository(db));
     const tenants = new TenantRepository(db);
-    return await new InstallationRepository(db).initialize(async tx => {
+    return await new InstallationRepository(db).initialize(async (tx) => {
       const account = await users.provisionVerified(owner, tx);
       await tenants.createWithOwner({ name: owner.workspace, slug: "workspace" }, account.id, tx);
     });

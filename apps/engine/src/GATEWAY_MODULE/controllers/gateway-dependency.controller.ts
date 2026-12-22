@@ -43,9 +43,7 @@ export class GatewayDependencyController {
   @Get("download-url")
   @Public()
   @UseGuards(InstallationProofGuard)
-  async downloadUrl(
-    @Query() query: DependencyDownloadUrlQueryDto,
-  ): Promise<{ url: string; expiresInSeconds: number }> {
+  async downloadUrl(@Query() query: DependencyDownloadUrlQueryDto): Promise<{ url: string; expiresInSeconds: number }> {
     const url = await this.s3.presignGetUrl(query.key, DEPENDENCY_URL_TTL_SECONDS);
     return { url, expiresInSeconds: DEPENDENCY_URL_TTL_SECONDS };
   }

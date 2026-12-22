@@ -47,15 +47,9 @@ export function pinchViewport({
   const height = Math.max(1, viewport.height);
   const aspect = height / width;
   const startHeight = startView.span * aspect;
-  const anchorX =
-    startView.cx -
-    startView.span / 2 +
-    (startMidpoint.x / width) * startView.span;
-  const anchorZ =
-    startView.cz - startHeight / 2 + (startMidpoint.y / height) * startHeight;
-  const span = clampMapViewportSpan(
-    startView.span * (startDistance / Math.max(1, currentDistance)),
-  );
+  const anchorX = startView.cx - startView.span / 2 + (startMidpoint.x / width) * startView.span;
+  const anchorZ = startView.cz - startHeight / 2 + (startMidpoint.y / height) * startHeight;
+  const span = clampMapViewportSpan(startView.span * (startDistance / Math.max(1, currentDistance)));
   const nextHeight = span * aspect;
 
   return {

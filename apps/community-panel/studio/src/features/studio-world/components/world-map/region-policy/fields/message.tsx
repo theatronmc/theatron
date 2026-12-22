@@ -32,21 +32,13 @@ export function MessageField({
           silent: t("message.silent"),
           custom: t("message.custom"),
         }}
-        onChange={(mode) =>
-          onChange(
-            mode === "custom"
-              ? { mode, text: "" }
-              : ({ mode } as RegionPolicyMessage),
-          )
-        }
+        onChange={(mode) => onChange(mode === "custom" ? { mode, text: "" } : ({ mode } as RegionPolicyMessage))}
       />
       {value.mode === "custom" ? (
         <Input
           value={value.text}
           maxLength={240}
-          onChange={(event) =>
-            onChange({ mode: "custom", text: event.target.value })
-          }
+          onChange={(event) => onChange({ mode: "custom", text: event.target.value })}
           aria-label={t("message.textLabel", { field: label })}
         />
       ) : null}

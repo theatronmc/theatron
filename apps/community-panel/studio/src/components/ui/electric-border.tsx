@@ -98,7 +98,10 @@ export function ElectricBorder({
       distance -= vertical;
       if (distance <= arc) {
         const angle = (distance / arc) * (Math.PI / 2);
-        return { x: left + width - radius + radius * Math.cos(angle), y: top + height - radius + radius * Math.sin(angle) };
+        return {
+          x: left + width - radius + radius * Math.cos(angle),
+          y: top + height - radius + radius * Math.sin(angle),
+        };
       }
       distance -= arc;
       if (distance <= horizontal) return { x: left + width - radius - distance, y: top + height };
@@ -221,7 +224,8 @@ export function ElectricBorder({
             style={{
               opacity: glowOpacity,
               filter: "blur(32px)",
-              background: "linear-gradient(-30deg, var(--electric-border-color), transparent, var(--electric-border-color))",
+              background:
+                "linear-gradient(-30deg, var(--electric-border-color), transparent, var(--electric-border-color))",
             }}
           />
         </div>

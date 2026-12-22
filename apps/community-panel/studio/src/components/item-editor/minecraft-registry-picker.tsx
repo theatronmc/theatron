@@ -4,28 +4,11 @@ import { useMemo, useState } from "react";
 import { useTranslations } from "next-intl";
 import { Check, ChevronDown, Cuboid, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { cn } from "@/components/ui/utils";
 
-export function MinecraftIcon({
-  id,
-  className,
-}: {
-  id: string;
-  className?: string;
-}) {
+export function MinecraftIcon({ id, className }: { id: string; className?: string }) {
   const vanilla = id.replace(/^minecraft:/, "");
   const [failed, setFailed] = useState<string | null>(null);
   if (!id.startsWith("minecraft:") || failed === id)
@@ -40,12 +23,7 @@ export function MinecraftIcon({
       </span>
     );
   return (
-    <span
-      className={cn(
-        "grid size-7 shrink-0 place-items-center rounded-xs bg-muted",
-        className,
-      )}
-    >
+    <span className={cn("grid size-7 shrink-0 place-items-center rounded-xs bg-muted", className)}>
       <img
         src={`https://mc.nerothe.com/img/1.21.4/minecraft_${vanilla}.png`}
         loading="lazy"
@@ -86,12 +64,7 @@ export function MinecraftRegistryPicker({
   const [query, setQuery] = useState("");
   const allMinecraft = useMemo(
     () =>
-      Array.from(
-        new Set([
-          ...minecraftOptions,
-          value.startsWith("minecraft:") ? value : "",
-        ]),
-      )
+      Array.from(new Set([...minecraftOptions, value.startsWith("minecraft:") ? value : ""]))
         .filter(Boolean)
         .sort(),
     [minecraftOptions, value],
@@ -102,19 +75,13 @@ export function MinecraftRegistryPicker({
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return [...allMinecraft, ...customOptions]
       .filter((option) => {
-        const searchable =
-          `${getOptionLabel(option)} ${option} ${option.replace(/_/g, " ")}`.toLowerCase();
+        const searchable = `${getOptionLabel(option)} ${option} ${option.replace(/_/g, " ")}`.toLowerCase();
         return words.every((word) => searchable.includes(word));
       })
-      .sort(
-        (a, b) =>
-          Number(b === value) - Number(a === value) || a.localeCompare(b),
-      );
+      .sort((a, b) => Number(b === value) - Number(a === value) || a.localeCompare(b));
   }, [allMinecraft, customOptions, getOptionLabel, query, value]);
   const shown = matches.slice(0, 60);
-  const shownMinecraft = shown.filter((option) =>
-    allMinecraft.includes(option),
-  );
+  const shownMinecraft = shown.filter((option) => allMinecraft.includes(option));
   const shownCustom = shown.filter((option) => !allMinecraft.includes(option));
   return (
     <Popover
@@ -148,34 +115,26 @@ export function MinecraftRegistryPicker({
         className="glass w-[min(26rem,calc(100vw-2rem))] rounded-[28px] border-0 p-2 shadow-float backdrop-blur-xl"
       >
         <Command shouldFilter={false} className="rounded-md bg-transparent">
-          <CommandInput
-            placeholder={t("search")}
-            value={query}
-            onValueChange={setQuery}
-          />
-          <CommandList
-            className="overscroll-contain"
-            onWheel={(event) => event.stopPropagation()}
-          >
+          <CommandInput placeholder={t("search")} value={query} onValueChange={setQuery} />
+          <CommandList className="overscroll-contain" onWheel={(event) => event.stopPropagation()}>
             <CommandEmpty>{t("noItems")}</CommandEmpty>
-            {allowEmpty &&
-              (!query || t("empty").toLowerCase().includes(query.toLowerCase())) && (
-                <CommandGroup heading={t("noIngredient")}>
-                  <CommandItem
-                    className="rounded-full"
-                    value="empty"
-                    onSelect={() => {
-                      onChange("");
-                      setOpen(false);
-                    }}
-                  >
-                    <span className="grid size-7 place-items-center rounded-xs border border-dashed text-xs text-muted-foreground">
-                      —
-                    </span>
-                    <span>{t("empty")}</span>
-                  </CommandItem>
-                </CommandGroup>
-              )}
+            {allowEmpty && (!query || t("empty").toLowerCase().includes(query.toLowerCase())) && (
+              <CommandGroup heading={t("noIngredient")}>
+                <CommandItem
+                  className="rounded-full"
+                  value="empty"
+                  onSelect={() => {
+                    onChange("");
+                    setOpen(false);
+                  }}
+                >
+                  <span className="grid size-7 place-items-center rounded-xs border border-dashed text-xs text-muted-foreground">
+                    —
+                  </span>
+                  <span>{t("empty")}</span>
+                </CommandItem>
+              </CommandGroup>
+            )}
             <CommandGroup heading={t("minecraft")}>
               {shownMinecraft.map((option) => (
                 <RegistryItem
@@ -231,20 +190,12 @@ function RegistryItem({
 }) {
   const searchableKey = value.replace(/^minecraft:/, "").replace(/_/g, " ");
   return (
-    <CommandItem
-      className="rounded-full px-3 py-2"
-      value={`${label} ${value} ${searchableKey}`}
-      onSelect={onSelect}
-    >
+    <CommandItem className="rounded-full px-3 py-2" value={`${label} ${value} ${searchableKey}`} onSelect={onSelect}>
       <MinecraftIcon id={value} />
       <span className="min-w-0 flex-1 truncate">{label}</span>
       {selected && <Check className="size-4 text-primary" />}
-      {value.startsWith("theatron:") && (
-        <Sparkles className="size-3.5 text-primary" />
-      )}
-      {!value.includes(":") && (
-        <Cuboid className="size-3.5 text-muted-foreground" />
-      )}
+      {value.startsWith("theatron:") && <Sparkles className="size-3.5 text-primary" />}
+      {!value.includes(":") && <Cuboid className="size-3.5 text-muted-foreground" />}
     </CommandItem>
   );
 }

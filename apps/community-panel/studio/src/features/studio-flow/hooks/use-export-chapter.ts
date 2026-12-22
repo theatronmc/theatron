@@ -15,7 +15,9 @@ export function useExportChapter() {
   const { tenantId } = useWorkspaceScope();
   return useExportChapterMutation({
     onSuccess: (entry, { label }) => {
-      const known = client.getQueryData<LibraryChapterSummary[]>(queryKeys.library.list({ tenantId }))?.some((chapter) => chapter.id === entry.id);
+      const known = client
+        .getQueryData<LibraryChapterSummary[]>(queryKeys.library.list({ tenantId }))
+        ?.some((chapter) => chapter.id === entry.id);
       toast.success(known ? t("alreadyInLibrary", { label }) : t("exported", { label }));
     },
     onError: (error) => toast.error(exportFailure(error, t)),

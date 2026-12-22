@@ -28,7 +28,9 @@ function PathCard({
   return (
     <article className={cn("bg-surface flex min-h-[196px] flex-col gap-5 rounded-[28px] p-6", className)}>
       <div className="flex items-start justify-between gap-4">
-        <div className="bg-surface-raised text-foreground grid size-12 shrink-0 place-items-center rounded-2xl">{icon}</div>
+        <div className="bg-surface-raised text-foreground grid size-12 shrink-0 place-items-center rounded-2xl">
+          {icon}
+        </div>
         {badge}
       </div>
       <div className="flex flex-col gap-1">

@@ -1,10 +1,16 @@
 import { ConflictException, Injectable } from "@nestjs/common";
-import { CUSTOM_ITEM_NAMESPACE, type BedrockCoverage, type ContentDefinitionDocument, type OfficialCopyInfo } from "@apeyron-engineering/shared-types";
+import {
+  CUSTOM_ITEM_NAMESPACE,
+  type BedrockCoverage,
+  type ContentDefinitionDocument,
+  type OfficialCopyInfo,
+} from "@apeyron-engineering/shared-types";
 import type { ContentDefinition } from "../database/entities/content-definition.entity.ts";
 import { OfficialCopySource } from "../ports/official-copy-source.ts";
 import { findLockedChange, rewriteItemKey } from "../domain/official-copy.ts";
 
-const officialCopyLocked = (path: string) => new ConflictException({ code: "official-copy.locked", path, message: `Official item: "${path}" cannot be edited` });
+const officialCopyLocked = (path: string) =>
+  new ConflictException({ code: "official-copy.locked", path, message: `Official item: "${path}" cannot be edited` });
 
 /**
  * The Official Copy lock (ADR-0139 §5), in one place: on an Official Copy an update is accepted only
@@ -17,7 +23,11 @@ export class OfficialCopyLock {
   constructor(private readonly versions: OfficialCopySource) {}
 
   /** 409 `official-copy.locked` when an Official Copy is asked for anything but its own three fields. */
-  async assertUpdateAllowed(current: ContentDefinition, next: ContentDefinitionDocument, dto: { mechanicPresets?: unknown; presetServerId?: unknown }): Promise<void> {
+  async assertUpdateAllowed(
+    current: ContentDefinition,
+    next: ContentDefinitionDocument,
+    dto: { mechanicPresets?: unknown; presetServerId?: unknown },
+  ): Promise<void> {
     if (!current.platformItemVersionId) return;
     if (dto.mechanicPresets !== undefined) throw officialCopyLocked("interactions");
     const pinned = await this.pinnedBody(current);
@@ -34,8 +44,12 @@ export class OfficialCopyLock {
 
   /** A catalogue page's Official Copies and the Coverage their versions were sold with, by row id. */
   async bedrockCoverages(rows: ContentDefinition[]): Promise<Map<string, BedrockCoverage | null>> {
-    const coverages = await this.versions.coverageByIds(rows.flatMap((row) => row.platformItemVersionId ? [row.platformItemVersionId] : []));
-    return new Map(rows.map((row) => [row.id, (row.platformItemVersionId && coverages.get(row.platformItemVersionId)) || null]));
+    const coverages = await this.versions.coverageByIds(
+      rows.flatMap((row) => (row.platformItemVersionId ? [row.platformItemVersionId] : [])),
+    );
+    return new Map(
+      rows.map((row) => [row.id, (row.platformItemVersionId && coverages.get(row.platformItemVersionId)) || null]),
+    );
   }
 
   /** A preset preflight or a batch import aimed at an Official Copy: refused before any graph is compiled. */

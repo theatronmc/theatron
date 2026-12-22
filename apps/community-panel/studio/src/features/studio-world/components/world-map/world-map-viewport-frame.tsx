@@ -1,18 +1,11 @@
 "use client";
 
 import { memo, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import type {
-  MapTile,
-  MapViewportView,
-  ServerLinkStatus,
-} from "@apeyron-engineering/shared-types";
+import type { MapTile, MapViewportView, ServerLinkStatus } from "@apeyron-engineering/shared-types";
 import { useServerMapViewport, type MapViewportParams } from "@/features/studio-world/api/get-server-map-viewport";
 import { useReadyMapViewport } from "./use-ready-map-viewport";
 import { WorldMapRenderBoundary } from "./world-map-render-boundary";
-import {
-  useWorldMapViewportActions,
-  useWorldMapViewportState,
-} from "./world-map-viewport-controller";
+import { useWorldMapViewportActions, useWorldMapViewportState } from "./world-map-viewport-controller";
 
 const EMPTY_TILES: MapTile[] = [];
 
@@ -49,7 +42,9 @@ export const WorldMapViewportFrame = memo(function WorldMapViewportFrame({
   const size = useWorldMapViewportState((state) => state.size);
   const [clientId] = useState(() => crypto.randomUUID());
   const generationRef = useRef(0);
-  const pendingSettledRequestRef = useRef<Omit<MapViewportParams, "clientId" | "requestId" | "generation"> | null>(null);
+  const pendingSettledRequestRef = useRef<Omit<MapViewportParams, "clientId" | "requestId" | "generation"> | null>(
+    null,
+  );
   const [viewportRequest, setViewportRequest] = useState<MapViewportParams | null>(null);
 
   useEffect(
@@ -144,9 +139,7 @@ export const WorldMapViewportFrame = memo(function WorldMapViewportFrame({
   const readyViewport = useReadyMapViewport(
     serverId,
     selectedWorldKey || null,
-    connectionStatus === "online" && supportsMapViewport === true
-      ? liveConnectionToken ?? null
-      : null,
+    connectionStatus === "online" && supportsMapViewport === true ? (liveConnectionToken ?? null) : null,
     mapQuery.data,
   );
   const manifest = readyViewport?.manifest ?? null;

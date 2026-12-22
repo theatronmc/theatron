@@ -10,18 +10,12 @@ import {
   EMPTY_EQUIPMENT,
   readNpcProperties,
 } from "@/features/authoring-kernel/world-model/domain/inhabitant";
-import {
-  DEFAULT_NPC_POINT,
-  readNpcPoint,
-} from "@/features/authoring-kernel/world-model/domain/marker";
+import { DEFAULT_NPC_POINT, readNpcPoint } from "@/features/authoring-kernel/world-model/domain/marker";
 import type { MapMarker } from "@/features/authoring-kernel/world-model/domain/model";
 
 const ENTITY_TYPE_PROPERTY = "theatron:npc.identity.entity-type" as const;
 
-export function npcDefinitionBodyForMarker(
-  marker: MapMarker,
-  definitionKey: string,
-): Record<string, unknown> {
+export function npcDefinitionBodyForMarker(marker: MapMarker, definitionKey: string): Record<string, unknown> {
   const npc = readNpcPoint(marker.npc);
   const properties: Record<NamespacedKey, ContentPropertyValue> = {
     ...readNpcProperties(npc.properties),
@@ -32,8 +26,7 @@ export function npcDefinitionBodyForMarker(
     type: "text",
     value: marker.label,
   };
-  if (npc.skin)
-    properties["theatron:npc.skin.account"] = { type: "text", value: npc.skin };
+  if (npc.skin) properties["theatron:npc.skin.account"] = { type: "text", value: npc.skin };
   else delete properties["theatron:npc.skin.account"];
   if (npc.skinSource?.type === "preset") {
     properties["theatron:npc.skin.preset"] = {
@@ -73,10 +66,7 @@ export function npcDefinitionBodyForMarker(
   };
   properties["theatron:npc.appearance.nameplate"] = {
     type: "object",
-    value: { ...(npc.nameplate ?? DEFAULT_NAMEPLATE) } as Record<
-      string,
-      unknown
-    >,
+    value: { ...(npc.nameplate ?? DEFAULT_NAMEPLATE) } as Record<string, unknown>,
   };
   properties["theatron:npc.equipment.armor"] = {
     type: "object",
@@ -134,12 +124,9 @@ export function npcDefinitionBodyForMarker(
   };
 }
 
-function entityTypeFromProperties(
-  properties: Record<NamespacedKey, ContentPropertyValue>,
-): NamespacedKey {
+function entityTypeFromProperties(properties: Record<NamespacedKey, ContentPropertyValue>): NamespacedKey {
   const value = properties[ENTITY_TYPE_PROPERTY];
-  if (value?.type === "namespaced-key" && namespaced(value.value))
-    return value.value;
+  if (value?.type === "namespaced-key" && namespaced(value.value)) return value.value;
   return "minecraft:player";
 }
 

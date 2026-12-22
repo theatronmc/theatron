@@ -8,7 +8,8 @@ export class ServerPermissionPlayer {
   @Column({ name: "tenant_id", type: "uuid" }) tenantId: string;
   @Column({ name: "server_id", type: "uuid" }) serverId: string;
   @Column({ name: "minecraft_uuid", type: "uuid" }) minecraftUuid: string;
-  @Column({ name: "last_known_username", type: "varchar", length: 32, nullable: true }) lastKnownUsername: string | null;
+  @Column({ name: "last_known_username", type: "varchar", length: 32, nullable: true }) lastKnownUsername:
+    string | null;
   @Column({ type: "jsonb" }) snapshot: Record<string, unknown>;
   @CreateDateColumn({ name: "created_at", type: "timestamptz" }) createdAt: Date;
   @UpdateDateColumn({ name: "updated_at", type: "timestamptz" }) updatedAt: Date;

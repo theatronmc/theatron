@@ -1,7 +1,19 @@
 "use client";
 
-import { infiniteQueryOptions, queryOptions, useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import type { PlacementDetail, PlacementPickerPage, PlacementSummary, UpdatePlacementInput } from "@apeyron-engineering/shared-types";
+import {
+  infiniteQueryOptions,
+  queryOptions,
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from "@tanstack/react-query";
+import type {
+  PlacementDetail,
+  PlacementPickerPage,
+  PlacementSummary,
+  UpdatePlacementInput,
+} from "@apeyron-engineering/shared-types";
 import { useApi, type Api } from "@/lib/api-client";
 import { toSearch } from "@/lib/api-paths";
 import { queryKeys } from "@/lib/query-keys";
@@ -11,7 +23,9 @@ import { invalidateAuthoringWrite } from "./invalidate";
 /** Fetches each placement in full with one detail request per list entry. */
 export const getCompositionPlacements = async (api: Api, compositionId: string | undefined) => {
   const list = await api.get<PlacementSummary[]>(`/api/tenants/authoring/compositions/${compositionId}/placements`);
-  return Promise.all(list.map((placement) => api.get<PlacementDetail>(`/api/tenants/authoring/placements/${placement.id}`)));
+  return Promise.all(
+    list.map((placement) => api.get<PlacementDetail>(`/api/tenants/authoring/placements/${placement.id}`)),
+  );
 };
 
 export const compositionPlacementsQueryOptions = (api: Api, compositionId: string | undefined) =>
@@ -69,7 +83,8 @@ export const compositionPlacementPageQueryOptions = (api: Api, input: Compositio
       limit,
     ),
     initialPageParam: null as string | null,
-    queryFn: ({ pageParam, signal }) => getCompositionPlacementPage(api, { ...input, search, limit }, pageParam, signal),
+    queryFn: ({ pageParam, signal }) =>
+      getCompositionPlacementPage(api, { ...input, search, limit }, pageParam, signal),
     getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
     enabled: !!input.compositionId && input.enabled !== false,
     staleTime: 60_000,

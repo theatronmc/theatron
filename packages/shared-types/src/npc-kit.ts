@@ -185,9 +185,7 @@ export function readGoal(raw: unknown): Goal | null {
     vulnerable: g.vulnerable === true,
     respawnEnabled: g.respawnEnabled === true,
     respawnSeconds:
-      typeof g.respawnSeconds === "number"
-        ? Math.max(1, Math.min(3600, Math.floor(g.respawnSeconds)))
-        : 30,
+      typeof g.respawnSeconds === "number" ? Math.max(1, Math.min(3600, Math.floor(g.respawnSeconds))) : 30,
   };
 }
 
@@ -266,15 +264,27 @@ export type Pose = (typeof POSES)[number];
 
 /** Read a pose defensively. Unknown/absent -> null (inherit the default "stand"). */
 export function readPose(raw: unknown): Pose | null {
-  return typeof raw === "string" && (POSES as readonly string[]).includes(raw)
-    ? (raw as Pose)
-    : null;
+  return typeof raw === "string" && (POSES as readonly string[]).includes(raw) ? (raw as Pose) : null;
 }
 
 /** The 16 Minecraft named colours, in vanilla code order (index 0-15 -> §0-§f). */
 export const NAMEPLATE_COLORS = [
-  "black", "dark_blue", "dark_green", "dark_aqua", "dark_red", "dark_purple", "gold", "gray",
-  "dark_gray", "blue", "green", "aqua", "red", "light_purple", "yellow", "white",
+  "black",
+  "dark_blue",
+  "dark_green",
+  "dark_aqua",
+  "dark_red",
+  "dark_purple",
+  "gold",
+  "gray",
+  "dark_gray",
+  "blue",
+  "green",
+  "aqua",
+  "red",
+  "light_purple",
+  "yellow",
+  "white",
 ] as const;
 export type NameplateColor = (typeof NAMEPLATE_COLORS)[number];
 

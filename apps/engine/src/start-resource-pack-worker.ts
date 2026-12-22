@@ -15,5 +15,8 @@ export async function startResourcePackWorker(root: Type) {
   const processor = app.get(ResourcePackBuildWorkerService);
   const reconciler = app.get(ResourcePackBuildReconcilerService);
   reconciler.start(queue);
-  queue.start(job => processor.handle(job), () => reconciler.reconcile(queue).then(() => undefined));
+  queue.start(
+    (job) => processor.handle(job),
+    () => reconciler.reconcile(queue).then(() => undefined),
+  );
 }

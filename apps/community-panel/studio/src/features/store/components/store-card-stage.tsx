@@ -9,7 +9,12 @@ const STAGE_LIGHT =
  * The top of every product card, one height for every kind, so a row that mixes skins, items and
  * extensions lines up. `className` sets the height where it is not a card's.
  */
-export function StoreCardStage({ children, corner, style, className }: {
+export function StoreCardStage({
+  children,
+  corner,
+  style,
+  className,
+}: {
   children?: ReactNode;
   /** A count pinned to the top-right corner (a bundle's size). */
   corner?: ReactNode;
@@ -29,7 +34,11 @@ export function StoreCardStage({ children, corner, style, className }: {
 }
 
 /** The same light in small: a product in a bundle's contents list. */
-export function StoreThumbStage({ children, style, className }: {
+export function StoreThumbStage({
+  children,
+  style,
+  className,
+}: {
   children: ReactNode;
   style?: CSSProperties;
   className?: string;
@@ -37,7 +46,11 @@ export function StoreThumbStage({ children, style, className }: {
   return (
     <span
       style={style}
-      className={cn("bg-background/40 relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-sm", STAGE_LIGHT, className)}
+      className={cn(
+        "bg-background/40 relative grid size-12 shrink-0 place-items-center overflow-hidden rounded-sm",
+        STAGE_LIGHT,
+        className,
+      )}
     >
       {children}
     </span>

@@ -38,8 +38,7 @@ export function NumberPop({ value, format = defaultFormat, fallback = "—", cla
   if (settled.text !== text) {
     state = {
       text,
-      change:
-        settled.text !== null && text !== null ? { prev: settled.text, id: (settled.change?.id ?? 0) + 1 } : null,
+      change: settled.text !== null && text !== null ? { prev: settled.text, id: (settled.change?.id ?? 0) + 1 } : null,
     };
     setSettled(state);
   }

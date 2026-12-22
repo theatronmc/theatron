@@ -31,10 +31,11 @@ export class ServerPermissionStateRepository extends TenantScopedRepository<Serv
     sourceHash: string,
   ): Promise<number> {
     // TypeORM's deep partial type cannot represent arbitrary nested jsonb, although Postgres can.
-    return this.update(
-      { serverId, lockVersion: expectedLockVersion },
-      { draft, sourceHash, lockVersion: expectedLockVersion + 1 } as never,
-    );
+    return this.update({ serverId, lockVersion: expectedLockVersion }, {
+      draft,
+      sourceHash,
+      lockVersion: expectedLockVersion + 1,
+    } as never);
   }
 
   async observeProvider(serverId: string, status: PermissionProviderStatusReport): Promise<void> {
@@ -53,9 +54,13 @@ export class ServerPermissionStateRepository extends TenantScopedRepository<Serv
     if (affected > 0) return;
     try {
       await this.save({
-        serverId, enabled: false, providerState: status.state,
-        providerVersion: status.providerVersion, apiVersion: status.apiVersion,
-        requiredApiVersion: status.requiredApiVersion, reason: status.reason,
+        serverId,
+        enabled: false,
+        providerState: status.state,
+        providerVersion: status.providerVersion,
+        apiVersion: status.apiVersion,
+        requiredApiVersion: status.requiredApiVersion,
+        reason: status.reason,
         observedProviderFingerprint: status.fingerprint ?? null,
         observedProviderDeploymentId: status.activeDeploymentId ?? null,
       });
@@ -74,8 +79,13 @@ export class ServerPermissionStateRepository extends TenantScopedRepository<Serv
     if (affected > 0) return;
     try {
       await this.save({
-        serverId, enabled: false, providerState: "absent", requiredApiVersion: "5.5",
-        reason: "The server has not reported a permission provider yet.", catalog, catalogRevision,
+        serverId,
+        enabled: false,
+        providerState: "absent",
+        requiredApiVersion: "5.5",
+        reason: "The server has not reported a permission provider yet.",
+        catalog,
+        catalogRevision,
       });
     } catch (error) {
       if ((error as { code?: string }).code !== "23505") throw error;

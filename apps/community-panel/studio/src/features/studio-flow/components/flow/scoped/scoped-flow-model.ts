@@ -1,6 +1,13 @@
 import { type CSSProperties } from "react";
 import { type Edge, type Node } from "@xyflow/react";
-import { flowContextKeys, type FlowNodeCategory, type FlowNodeSpec, type FlowVocabulary, type ScopedFlow, type ScopedFlowNode } from "@apeyron-engineering/shared-types";
+import {
+  flowContextKeys,
+  type FlowNodeCategory,
+  type FlowNodeSpec,
+  type FlowVocabulary,
+  type ScopedFlow,
+  type ScopedFlowNode,
+} from "@apeyron-engineering/shared-types";
 import { type PlaceholderChip } from "@/features/studio-flow/components/flow/placeholder-chips";
 import { reactFlowWaitData } from "@/features/studio-flow/components/flow/flow-wait-edge";
 
@@ -47,11 +54,7 @@ export function scopedFlowTextChips(vocabulary: FlowVocabulary): PlaceholderChip
     .map((key) => ({ token: `{${key}}` }));
 }
 
-export function toReactNode(
-  node: ScopedFlowNode,
-  specByType: Map<string, FlowNodeSpec>,
-  issues: Set<string>,
-): Node {
+export function toReactNode(node: ScopedFlowNode, specByType: Map<string, FlowNodeSpec>, issues: Set<string>): Node {
   const spec = specByType.get(node.nodeType);
   return {
     id: node.id,
@@ -93,22 +96,24 @@ export function toReactEdge(
     source: edge.source,
     target: edge.target,
     sourceHandle: edge.sourcePort ?? "out",
-    targetHandle: edge.targetPort === "condition" ? "in" : edge.targetPort ?? "in",
-    data: { ...reactFlowWaitData(edge, onWaitChange), ...(edge.targetPort === "condition" ? { targetPort: "condition" } : {}) },
+    targetHandle: edge.targetPort === "condition" ? "in" : (edge.targetPort ?? "in"),
+    data: {
+      ...reactFlowWaitData(edge, onWaitChange),
+      ...(edge.targetPort === "condition" ? { targetPort: "condition" } : {}),
+    },
     ...scopedEdgeOptions,
     ...(edge.targetPort === "condition" ? { type: "smoothstep", label: conditionLabel } : {}),
   };
 }
 
 export function fromReactEdge(edge: Edge): ScopedFlow["edges"][number] {
-  const waitSeconds =
-    typeof edge.data?.waitSeconds === "number" ? edge.data.waitSeconds : 0;
+  const waitSeconds = typeof edge.data?.waitSeconds === "number" ? edge.data.waitSeconds : 0;
   return {
     id: edge.id,
     source: edge.source,
     target: edge.target,
     sourcePort: edge.sourceHandle ?? undefined,
-    targetPort: edge.data?.targetPort === "condition" ? "condition" : edge.targetHandle ?? undefined,
+    targetPort: edge.data?.targetPort === "condition" ? "condition" : (edge.targetHandle ?? undefined),
     waitSeconds,
   };
 }

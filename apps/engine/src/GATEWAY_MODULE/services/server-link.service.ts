@@ -8,11 +8,7 @@ import type { Server } from "../../CORE_MODULE/database/entities/server.entity.t
 import { BedrockPlanService } from "../../CORE_MODULE/services/bedrock-plan.service.ts";
 import { enrollmentTokenStatus } from "./installation-enrollment-token.service.ts";
 import { InstallationEnrollmentTokenRepository } from "../database/repositories/installation-enrollment-token.repository.ts";
-import {
-  SESSION_REGISTRY,
-  type LinkSession,
-  type SessionRegistry,
-} from "../ports/session-registry.port.ts";
+import { SESSION_REGISTRY, type LinkSession, type SessionRegistry } from "../ports/session-registry.port.ts";
 
 /**
  * "Is this server linked, and what is it running?" — the one place live presence and
@@ -87,10 +83,7 @@ export class ServerLinkService {
  * happened to hear. An offline server reporting "0 players" would be a claim the engine is
  * in no position to make.
  */
-function buildState(
-  server: Server,
-  session: LinkSession | null,
-): ServerLinkState {
+function buildState(server: Server, session: LinkSession | null): ServerLinkState {
   return {
     status: session ? "online" : server.lastSeenAt ? "offline" : "never-connected",
     liveConnectionToken: session?.connectionId ?? null,
@@ -100,10 +93,8 @@ function buildState(
     minecraftVersion: server.minecraftVersion ?? null,
     onlinePlayers: session?.onlinePlayers ?? null,
     tps: session?.tps ?? null,
-    supportsProtectedRuntime:
-      session?.runtimeCapabilities?.includes(PROTECTED_RUNTIME_CAPABILITY) ?? false,
-    supportsMapViewport:
-      session?.runtimeCapabilities?.includes(MAP_VIEWPORT_CAPABILITY) ?? false,
+    supportsProtectedRuntime: session?.runtimeCapabilities?.includes(PROTECTED_RUNTIME_CAPABILITY) ?? false,
+    supportsMapViewport: session?.runtimeCapabilities?.includes(MAP_VIEWPORT_CAPABILITY) ?? false,
     moduleHealth: session?.moduleHealth ?? null,
   };
 }

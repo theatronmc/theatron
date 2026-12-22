@@ -13,17 +13,10 @@ import {
   ValidatorConstraint,
   ValidatorConstraintInterface,
 } from "class-validator";
-import {
-  SERVER_TYPES,
-  ServerType,
-} from "../database/enums/server-type.enum.ts";
+import { SERVER_TYPES, ServerType } from "../database/enums/server-type.enum.ts";
 import { DIFFICULTY_VALUES } from "../database/enums/difficulty.enum.ts";
 import { SERVER_GAME_MODE_VALUES } from "../database/enums/server-game-mode.enum.ts";
-import type {
-  Difficulty,
-  ServerGameMode,
-  ServerOperationalSettings,
-} from "@apeyron-engineering/shared-types";
+import type { Difficulty, ServerGameMode, ServerOperationalSettings } from "@apeyron-engineering/shared-types";
 import { Transform } from "class-transformer";
 import { z } from "zod";
 
@@ -106,15 +99,12 @@ export class CreateServerDto {
 @ValidatorConstraint({ name: "gameRulesRecord", async: false })
 class GameRulesRecordConstraint implements ValidatorConstraintInterface {
   validate(value: unknown): boolean {
-    if (!value || typeof value !== "object" || Array.isArray(value))
-      return false;
+    if (!value || typeof value !== "object" || Array.isArray(value)) return false;
     return Object.entries(value).every(
       ([key, scalar]) =>
         /^(?:[A-Za-z][A-Za-z0-9]*|[a-z0-9_.-]+:[a-z0-9_./-]+)$/.test(key) &&
         (typeof scalar === "boolean" ||
-          (typeof scalar === "number" &&
-            Number.isInteger(scalar) &&
-            Number.isSafeInteger(scalar))),
+          (typeof scalar === "number" && Number.isInteger(scalar) && Number.isSafeInteger(scalar))),
     );
   }
 

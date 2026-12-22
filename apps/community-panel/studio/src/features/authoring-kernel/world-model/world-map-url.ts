@@ -1,7 +1,4 @@
-import {
-  MAX_MAP_VIEWPORT_SPAN,
-  MIN_MAP_VIEWPORT_SPAN,
-} from "@/features/authoring-kernel/world-model/domain/viewport";
+import { MAX_MAP_VIEWPORT_SPAN, MIN_MAP_VIEWPORT_SPAN } from "@/features/authoring-kernel/world-model/domain/viewport";
 
 const MAX_WORLD_KEY_LENGTH = 128;
 const MAX_SELECTION_ID_LENGTH = 128;
@@ -13,9 +10,7 @@ export interface WorldMapUrlCamera {
   span: number;
 }
 
-export type WorldMapUrlSelection =
-  | { type: "marker"; id: string }
-  | { type: "region"; id: string };
+export type WorldMapUrlSelection = { type: "marker"; id: string } | { type: "region"; id: string };
 
 export interface WorldMapUrlState {
   world: string | null;
@@ -45,7 +40,7 @@ function parseSelection(value: string | null): WorldMapUrlSelection | null {
   if (separator <= 0) return null;
   const type = value.slice(0, separator);
   const encodedId = value.slice(separator + 1);
-  if (type !== "marker" && type !== "region" || !encodedId) return null;
+  if ((type !== "marker" && type !== "region") || !encodedId) return null;
 
   try {
     const id = boundedIdentity(decodeURIComponent(encodedId), MAX_SELECTION_ID_LENGTH);
@@ -83,8 +78,7 @@ function validCamera(camera: WorldMapUrlCamera | null): WorldMapUrlCamera | null
 
 export function parseWorldMapUrlState(searchParams: SearchParams): WorldMapUrlState {
   const world = boundedIdentity(
-    searchParams.get("world") ??
-      (searchParams.has("world") ? null : searchParams.get("worldKey")),
+    searchParams.get("world") ?? (searchParams.has("world") ? null : searchParams.get("worldKey")),
     MAX_WORLD_KEY_LENGTH,
   );
   return {
@@ -104,14 +98,12 @@ export function normalizeWorldMapUrlState(
   const fallbackWorld =
     availability.fallbackWorld && availableWorlds.has(availability.fallbackWorld)
       ? availability.fallbackWorld
-      : availability.worldKeys[0] ?? null;
+      : (availability.worldKeys[0] ?? null);
   const world = state.world && availableWorlds.has(state.world) ? state.world : fallbackWorld;
   const selection =
-    state.selection?.type === "marker" &&
-    availability.markerIds.includes(state.selection.id)
+    state.selection?.type === "marker" && availability.markerIds.includes(state.selection.id)
       ? state.selection
-      : state.selection?.type === "region" &&
-          availability.regionIds.includes(state.selection.id)
+      : state.selection?.type === "region" && availability.regionIds.includes(state.selection.id)
         ? state.selection
         : null;
 
@@ -124,22 +116,16 @@ export function normalizeWorldMapUrlState(
 }
 
 /** Emits only canonical, bounded URL state in the stable order used by shareable map links. */
-export function serializeWorldMapUrlState(
-  state: WorldMapUrlState,
-): URLSearchParams {
+export function serializeWorldMapUrlState(state: WorldMapUrlState): URLSearchParams {
   const searchParams = new URLSearchParams();
   const world = boundedIdentity(state.world, MAX_WORLD_KEY_LENGTH);
-  const selection = state.selection && parseSelection(
-    `${state.selection.type}:${encodeURIComponent(state.selection.id)}`,
-  );
+  const selection =
+    state.selection && parseSelection(`${state.selection.type}:${encodeURIComponent(state.selection.id)}`);
   const camera = validCamera(state.camera);
 
   if (world) searchParams.set("world", world);
   if (selection) {
-    searchParams.set(
-      "selection",
-      `${selection.type}:${encodeURIComponent(selection.id)}`,
-    );
+    searchParams.set("selection", `${selection.type}:${encodeURIComponent(selection.id)}`);
   }
   if (state.panel === "inspector") searchParams.set("panel", state.panel);
   if (camera) searchParams.set("camera", `${camera.cx},${camera.cz},${camera.span}`);

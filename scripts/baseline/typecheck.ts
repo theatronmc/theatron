@@ -21,11 +21,7 @@ export const TYPECHECK_TARGETS: Record<TypecheckName, TypecheckTarget> = {
   },
 };
 
-async function countErrors(
-  root: string,
-  target: TypecheckTarget,
-  strictFlags: string[],
-): Promise<number | null> {
+async function countErrors(root: string, target: TypecheckTarget, strictFlags: string[]): Promise<number | null> {
   const tsc = createRequire(import.meta.url).resolve("typescript/bin/tsc");
   const args = [
     "--noEmit",
@@ -43,20 +39,12 @@ async function countErrors(
     stdout: "pipe",
     stderr: "ignore",
   });
-  const [output, exitCode] = await Promise.all([
-    new Response(child.stdout).text(),
-    child.exited,
-  ]);
-  const errors = output
-    .split("\n")
-    .filter((line) => TSC_ERROR_LINE.test(line)).length;
+  const [output, exitCode] = await Promise.all([new Response(child.stdout).text(), child.exited]);
+  const errors = output.split("\n").filter((line) => TSC_ERROR_LINE.test(line)).length;
   return exitCode !== 0 && errors === 0 ? null : errors;
 }
 
-async function runTarget(
-  root: string,
-  target: TypecheckTarget,
-): Promise<TypecheckResult> {
+async function runTarget(root: string, target: TypecheckTarget): Promise<TypecheckResult> {
   if (!existsSync(join(root, target.project))) {
     return {
       project: target.project,
@@ -75,9 +63,7 @@ async function runTarget(
   };
 }
 
-export async function measureTypecheck(
-  root: string,
-): Promise<Record<TypecheckName, TypecheckResult>> {
+export async function measureTypecheck(root: string): Promise<Record<TypecheckName, TypecheckResult>> {
   const [engine, studio] = await Promise.all([
     runTarget(root, TYPECHECK_TARGETS.engine),
     runTarget(root, TYPECHECK_TARGETS.studio),

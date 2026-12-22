@@ -41,7 +41,12 @@ export type StoreHolding = "owned" | "refunded";
  * The shelf: search, order and filters, every one applied by the store, never here. A filter change
  * dims the products already shown until the store answers; more load on request.
  */
-export function StoreShelf({ action, detailsAction, holding, onStoreName }: {
+export function StoreShelf({
+  action,
+  detailsAction,
+  holding,
+  onStoreName,
+}: {
   action?: (product: StoreProduct) => ReactNode;
   /** What the workspace holds of a product, when the shelf's own `owned` does not say it all. */
   holding?: (product: StoreProduct) => StoreHolding | null;
@@ -52,7 +57,8 @@ export function StoreShelf({ action, detailsAction, holding, onStoreName }: {
 }) {
   const t = useTranslations("Store");
   const labels = useStoreLabels();
-  const holdingOf = (product: StoreProduct): StoreHolding | null => holding?.(product) ?? (product.owned ? "owned" : null);
+  const holdingOf = (product: StoreProduct): StoreHolding | null =>
+    holding?.(product) ?? (product.owned ? "owned" : null);
   const [filters, setFilters] = useState<ShelfFilters>(EMPTY_FILTERS);
   const [text, setText] = useState("");
   const search = useDebouncedValue(text.trim(), SEARCH_DEBOUNCE_MS);
@@ -89,7 +95,8 @@ export function StoreShelf({ action, detailsAction, holding, onStoreName }: {
   const filtered = active > 0 || Boolean(search);
   const openedProduct = loaded.find((product) => product.id === opened?.id);
   const { minPrice: min, maxPrice: max } = filters;
-  const priceRange = min && max ? t("priceBetween", { min, max }) : min ? t("priceFrom", { min }) : t("priceUpTo", { max });
+  const priceRange =
+    min && max ? t("priceBetween", { min, max }) : min ? t("priceFrom", { min }) : t("priceUpTo", { max });
   const change = (next: Partial<ShelfFilters>) => setFilters((current) => ({ ...current, ...next }));
   const clear = () => {
     setFilters(EMPTY_FILTERS);
@@ -131,13 +138,18 @@ export function StoreShelf({ action, detailsAction, holding, onStoreName }: {
             </SelectTrigger>
             <SelectContent>
               {STORE_SORTS.map((value) => (
-                <SelectItem key={value} value={value}>{t(`sorts.${value}`)}</SelectItem>
+                <SelectItem key={value} value={value}>
+                  {t(`sorts.${value}`)}
+                </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
         <div className="relative w-full min-w-0 lg:order-2 lg:flex-1">
-          <Search aria-hidden className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2" />
+          <Search
+            aria-hidden
+            className="text-muted-foreground pointer-events-none absolute top-1/2 left-4 size-4 -translate-y-1/2"
+          />
           <Input
             type="search"
             aria-label={t("searchLabel")}
@@ -169,9 +181,14 @@ export function StoreShelf({ action, detailsAction, holding, onStoreName }: {
             />
           ))}
           {filters.availability ? (
-            <FilterChip label={t(`filters.availabilities.${filters.availability}`)} onRemove={() => change({ availability: null })} />
+            <FilterChip
+              label={t(`filters.availabilities.${filters.availability}`)}
+              onRemove={() => change({ availability: null })}
+            />
           ) : null}
-          {filters.hideOwned ? <FilterChip label={t("hideOwnedChip")} onRemove={() => change({ hideOwned: false })} /> : null}
+          {filters.hideOwned ? (
+            <FilterChip label={t("hideOwnedChip")} onRemove={() => change({ hideOwned: false })} />
+          ) : null}
           <Button variant="ghost" size="sm" onClick={() => setFilters(EMPTY_FILTERS)}>
             {t("clearAll")}
           </Button>
@@ -202,11 +219,19 @@ export function StoreShelf({ action, detailsAction, holding, onStoreName }: {
               icon={Search}
               title={t("noResultsTitle")}
               description={filtered ? t("noResultsFiltered") : t("comingSoon")}
-              action={filtered ? <Button variant="secondary" size="sm" onClick={clear}>{t("clearFilters")}</Button> : undefined}
+              action={
+                filtered ? (
+                  <Button variant="secondary" size="sm" onClick={clear}>
+                    {t("clearFilters")}
+                  </Button>
+                ) : undefined
+              }
             />
           ) : (
             <>
-              <p role="status" className="text-label">{t("productCount", { count: total })}</p>
+              <p role="status" className="text-label">
+                {t("productCount", { count: total })}
+              </p>
               <div
                 className={cn(
                   shelfGrid(panelOpen),

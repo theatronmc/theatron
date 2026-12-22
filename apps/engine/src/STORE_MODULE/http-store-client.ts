@@ -57,7 +57,10 @@ export class HttpStoreClient extends StoreClient {
   readonly origin: string;
   private readonly name: string;
 
-  constructor(origin: string, private readonly options: { timeoutMs?: number; fileTimeoutMs?: number } = {}) {
+  constructor(
+    origin: string,
+    private readonly options: { timeoutMs?: number; fileTimeoutMs?: number } = {},
+  ) {
     super();
     const url = new URL(origin);
     this.origin = url.origin;
@@ -83,13 +86,21 @@ export class HttpStoreClient extends StoreClient {
   }
 
   async openCheckout(instanceToken: string, request: CheckoutSessionRequest): Promise<CheckoutSessionResponse> {
-    const opened = await this.call(CHECKOUT_SESSION_PATH, { body: request, token: instanceToken }, checkoutSessionResponseSchema);
+    const opened = await this.call(
+      CHECKOUT_SESSION_PATH,
+      { body: request, token: instanceToken },
+      checkoutSessionResponseSchema,
+    );
     this.storePage(opened.checkoutUrl);
     return opened;
   }
 
   order(instanceToken: string, sessionId: string): Promise<Order> {
-    return this.call(`${CHECKOUT_SESSION_PATH}/${encodeURIComponent(sessionId)}`, { token: instanceToken }, orderSchema);
+    return this.call(
+      `${CHECKOUT_SESSION_PATH}/${encodeURIComponent(sessionId)}`,
+      { token: instanceToken },
+      orderSchema,
+    );
   }
 
   keys(): Promise<StoreKeys> {
@@ -203,7 +214,11 @@ export class HttpStoreClient extends StoreClient {
     if (code && Object.hasOwn(DELIVERY_REFUSALS, code)) throw new StoreDeliveryRefusal(code as DeliveryRefusal);
     if (code === "CONTRACT_VERSION_UNSUPPORTED") throw new StoreReadFailure("STORE_INCOMPATIBLE", this.name);
     if (response.status === 429 || code === "RATE_LIMITED") {
-      throw new StoreReadFailure("RATE_LIMITED", this.name, refusal.success ? refusal.data.error.retryAfterSeconds : undefined);
+      throw new StoreReadFailure(
+        "RATE_LIMITED",
+        this.name,
+        refusal.success ? refusal.data.error.retryAfterSeconds : undefined,
+      );
     }
     if (response.status === 400) throw new StoreReadFailure("STORE_REQUEST_INVALID", this.name);
     throw new StoreReadFailure("STORE_UNAVAILABLE", this.name);

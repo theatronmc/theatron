@@ -11,16 +11,16 @@ import {
   type ScopedFlow,
   type ScopedFlowOwnerSummary,
 } from "@apeyron-engineering/shared-types";
-import {
-  useServerActionBarPlacement,
-  useServerSave,
-} from "@/components/navigation/server-save-guard";
+import { useServerActionBarPlacement, useServerSave } from "@/components/navigation/server-save-guard";
 import { EmptyState } from "@/components/ui/empty-state";
 import { useAuthoringServer, useServerWorldCatalog } from "@/features/authoring-kernel/public";
 import { useModules } from "@/features/studio-flow/api/get-modules";
 import { useServerPermissions } from "@/api/server-permissions";
 import { useScopedFlowAuthoring } from "@/features/studio-flow/session/use-scoped-flow-authoring";
-import { pendingStoryResourceInput, type PendingStoryResource } from "@/features/studio-flow/components/story/story-context-resource-creator";
+import {
+  pendingStoryResourceInput,
+  type PendingStoryResource,
+} from "@/features/studio-flow/components/story/story-context-resource-creator";
 import { SectionErrorBoundary } from "@/components/errors/section-error-boundary";
 import { FlowHeader } from "./flow-header";
 import type { FlowDestinationOption } from "./scoped/scoped-flow-model";
@@ -57,9 +57,7 @@ export function ScopedFlowScreen({
   const { serverId } = useAuthoringServer();
   const params = useParams();
   const searchParams = useSearchParams();
-  const ownerHandle = routeOwnerHandle(String(
-    params.regionKey ?? params.pointKey ?? "",
-  ));
+  const ownerHandle = routeOwnerHandle(String(params.regionKey ?? params.pointKey ?? ""));
   const worldKey = searchParams.get("worldKey")?.trim() || "world";
   const worldCatalog = useServerWorldCatalog(serverId);
   const discoveredWorldKeys = useMemo(() => {
@@ -68,12 +66,25 @@ export function ScopedFlowScreen({
   }, [worldCatalog.data?.worlds, worldKey]);
   const [pendingStoryResources, setPendingStoryResources] = useState<PendingStoryResource[]>([]);
   const flowAuthoring = useScopedFlowAuthoring({
-    serverId, worldKey, ownerHandle, requestedScope: scope,
+    serverId,
+    worldKey,
+    ownerHandle,
+    requestedScope: scope,
     enabled: scope !== "region" || regionSection === "flow",
   });
   const {
-    owner, flow: savedFlow, destinations: destinationCatalog, dirty, saving,
-    loading, notFound, loadError, update: updateFlow, save, reload, storyResources,
+    owner,
+    flow: savedFlow,
+    destinations: destinationCatalog,
+    dirty,
+    saving,
+    loading,
+    notFound,
+    loadError,
+    update: updateFlow,
+    save,
+    reload,
+    storyResources,
   } = flowAuthoring;
   const derivedScope: ScopedFlowOwnerSummary["scope"] = owner?.scope ?? (scope === "point-like" ? "point" : scope);
   const availableStoryResources = useMemo(
@@ -100,42 +111,34 @@ export function ScopedFlowScreen({
   } = behaviorAuthoring;
   const permissions = useServerPermissions(serverId);
   const roleOptions = useMemo(
-    () => (permissions.data?.draft.roles ?? []).map((role) => ({
-      value: role.providerKey,
-      label: role.displayName,
-      keywords: [role.providerKey],
-    })),
+    () =>
+      (permissions.data?.draft.roles ?? []).map((role) => ({
+        value: role.providerKey,
+        label: role.displayName,
+        keywords: [role.providerKey],
+      })),
     [permissions.data?.draft.roles],
   );
-  const showingBehaviors =
-    derivedScope === "region" && regionSection === "behaviors";
+  const showingBehaviors = derivedScope === "region" && regionSection === "behaviors";
   const activeDirty = showingBehaviors
     ? behaviorState.status === "ready" && behaviorState.dirty
     : dirty || pendingStoryResources.length > 0;
-  const activeSaving = showingBehaviors
-    ? behaviorState.status === "ready" && behaviorState.saving
-    : saving;
-  const saveCurrentUnit = useCallback(
-    async () => {
-      if (showingBehaviors) {
-        await saveBehavior();
-        return;
-      }
-      await save(pendingStoryResources.map(pendingStoryResourceInput));
-      setPendingStoryResources([]);
-    },
-    [pendingStoryResources, save, saveBehavior, showingBehaviors],
-  );
-  const reloadCurrentUnit = useCallback(
-    async () => {
-      if (showingBehaviors) {
-        await reloadBehavior();
-        return;
-      }
-      await reload();
-    },
-    [reload, reloadBehavior, showingBehaviors],
-  );
+  const activeSaving = showingBehaviors ? behaviorState.status === "ready" && behaviorState.saving : saving;
+  const saveCurrentUnit = useCallback(async () => {
+    if (showingBehaviors) {
+      await saveBehavior();
+      return;
+    }
+    await save(pendingStoryResources.map(pendingStoryResourceInput));
+    setPendingStoryResources([]);
+  }, [pendingStoryResources, save, saveBehavior, showingBehaviors]);
+  const reloadCurrentUnit = useCallback(async () => {
+    if (showingBehaviors) {
+      await reloadBehavior();
+      return;
+    }
+    await reload();
+  }, [reload, reloadBehavior, showingBehaviors]);
   useServerActionBarPlacement("top");
   useServerSave({
     publicationScope: "studio:world",
@@ -147,10 +150,7 @@ export function ScopedFlowScreen({
 
   const flow = useMemo(() => {
     if (!owner || !savedFlow) return null;
-    return ensureScopedFlowStartNodes(
-      derivedScope,
-      causalStudioFlow(savedFlow),
-    );
+    return ensureScopedFlowStartNodes(derivedScope, causalStudioFlow(savedFlow));
   }, [derivedScope, owner, savedFlow]);
 
   const saveFlow = useCallback(
@@ -161,8 +161,7 @@ export function ScopedFlowScreen({
   );
 
   const destinations = useMemo<FlowDestinationOption[]>(
-    () =>
-      destinationCatalog.map((destination) => ({ ...destination })),
+    () => destinationCatalog.map((destination) => ({ ...destination })),
     [destinationCatalog],
   );
 
@@ -190,11 +189,7 @@ export function ScopedFlowScreen({
           description={behaviorState.message}
         />
       ) : showingBehaviors && behaviorState.status === "error" ? (
-        <EmptyState
-          icon={AlertTriangle}
-          title={t("screen.regionLoadErrorTitle")}
-          description={behaviorState.message}
-        />
+        <EmptyState icon={AlertTriangle} title={t("screen.regionLoadErrorTitle")} description={behaviorState.message} />
       ) : showingBehaviors && behaviorState.status === "ready" ? (
         <RegionBehaviorsEditor
           regionLabel={behaviorState.region.label}
@@ -218,19 +213,22 @@ export function ScopedFlowScreen({
           description={t("screen.flowLoadErrorDescription")}
         />
       ) : owner && flow ? (
-          <div className="flex min-h-0 flex-1 flex-col">
-            <SectionErrorBoundary key={JSON.stringify([serverId, worldKey, derivedScope, ownerHandle])} name={t("editorName")}>
-                <ScopedFlowEditor
-                  serverId={serverId}
-                  vocabulary={derivedScope}
-                  flow={flow}
-                  destinations={destinations}
-                  storyResources={availableStoryResources}
-                  onCreateStoryResource={(resource) => setPendingStoryResources((current) => [...current, resource])}
-                  onChange={saveFlow}
-                />
-            </SectionErrorBoundary>
-          </div>
+        <div className="flex min-h-0 flex-1 flex-col">
+          <SectionErrorBoundary
+            key={JSON.stringify([serverId, worldKey, derivedScope, ownerHandle])}
+            name={t("editorName")}
+          >
+            <ScopedFlowEditor
+              serverId={serverId}
+              vocabulary={derivedScope}
+              flow={flow}
+              destinations={destinations}
+              storyResources={availableStoryResources}
+              onCreateStoryResource={(resource) => setPendingStoryResources((current) => [...current, resource])}
+              onChange={saveFlow}
+            />
+          </SectionErrorBoundary>
+        </div>
       ) : notFound || !owner ? (
         <EmptyState
           icon={icon}

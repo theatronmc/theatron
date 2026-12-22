@@ -7,17 +7,11 @@ export function openFlowWaitDraft(waitSeconds: number): FlowWaitDraft {
   return { open: true, draftSeconds: String(waitSeconds) };
 }
 
-export function changeFlowWaitDraft(
-  state: FlowWaitDraft,
-  draftSeconds: string,
-): FlowWaitDraft {
+export function changeFlowWaitDraft(state: FlowWaitDraft, draftSeconds: string): FlowWaitDraft {
   return { ...state, draftSeconds };
 }
 
-export function adjustFlowWaitDraft(
-  state: FlowWaitDraft,
-  delta: number,
-): FlowWaitDraft {
+export function adjustFlowWaitDraft(state: FlowWaitDraft, delta: number): FlowWaitDraft {
   const current = Number(state.draftSeconds) || 0;
   const next = boundedWaitSeconds(current + delta);
   return { ...state, draftSeconds: String(next) };

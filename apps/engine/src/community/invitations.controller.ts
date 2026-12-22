@@ -1,6 +1,14 @@
 import {
-  BadRequestException, Body, Controller, ForbiddenException, Header, HttpCode,
-  Param, ParseUUIDPipe, Post, UseGuards,
+  BadRequestException,
+  Body,
+  Controller,
+  ForbiddenException,
+  Header,
+  HttpCode,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  UseGuards,
 } from "@nestjs/common";
 import { JwtService } from "@nestjs/jwt";
 import { Public } from "../IDENTITY_MODULE/decorators/public.decorator.ts";

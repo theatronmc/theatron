@@ -45,9 +45,7 @@ export class SessionHygieneCron {
       this.logger.error(`Session hygiene sweep failed: ${(e as Error).message}`);
     } finally {
       if (held) {
-        await this.refreshTokens
-          .releaseMaintenanceLock(SESSION_HYGIENE_LOCK)
-          .catch(() => undefined);
+        await this.refreshTokens.releaseMaintenanceLock(SESSION_HYGIENE_LOCK).catch(() => undefined);
       }
     }
   }

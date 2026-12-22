@@ -7,7 +7,14 @@ import { buildPendingStoryResource } from "@/features/studio-flow/components/sto
 import type { StoryValueScope, StoryValueType } from "@/features/studio-flow/components/story/story-authoring-model";
 import type { VariableStateResetTarget } from "@/features/studio-flow/components/flow/variables/variable-state-reset";
 import type { FlowVariablesWorkspaceProps } from "@/features/studio-flow/components/flow/variables/flow-variables-workspace";
-import { type VariableDraft, newVariableDraft, draftChanged, variableDraft, validateVariableDraft, hasVariableErrors } from "@/features/studio-flow/components/flow/variables/variable-draft";
+import {
+  type VariableDraft,
+  newVariableDraft,
+  draftChanged,
+  variableDraft,
+  validateVariableDraft,
+  hasVariableErrors,
+} from "@/features/studio-flow/components/flow/variables/variable-draft";
 import { variableToStoryResource } from "@/features/studio-flow/components/flow/variables/variable-model";
 import { errorMessage } from "@/lib/error-message";
 
@@ -22,44 +29,33 @@ export function useFlowVariablesState({
   onReloadDetail,
 }: FlowVariablesWorkspaceProps) {
   const t = useTranslations("FlowVariables");
-  const [editing, setEditing] = useState<CompositionComponentDetail | null>(
-    null,
-  );
+  const [editing, setEditing] = useState<CompositionComponentDetail | null>(null);
   const [draft, setDraft] = useState<VariableDraft | null>(null);
   const [creating, setCreating] = useState(false);
-  const [createDraft, setCreateDraft] = useState<VariableDraft>(() =>
-    newVariableDraft(),
-  );
+  const [createDraft, setCreateDraft] = useState<VariableDraft>(() => newVariableDraft());
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
-  const [deleteTarget, setDeleteTarget] =
-    useState<CompositionComponentDetail | null>(null);
+  const [deleteTarget, setDeleteTarget] = useState<CompositionComponentDetail | null>(null);
   // Retain the reset target while the dialog animates out.
   const [resetOpen, setResetOpen] = useState(false);
-  const [resetTarget, setResetTarget] =
-    useState<VariableStateResetTarget>(null);
+  const [resetTarget, setResetTarget] = useState<VariableStateResetTarget>(null);
   const [resetError, setResetError] = useState<string | null>(null);
   const catalogItems = useMemo(
     () =>
       (Array.isArray(projection?.items) ? projection.items : []).filter(
-        (item): item is { variable: FlowVariableSummary } =>
-          !!item?.variable && typeof item.variable.id === "string",
+        (item): item is { variable: FlowVariableSummary } => !!item?.variable && typeof item.variable.id === "string",
       ),
     [projection?.items],
   );
-  const selectedItem = catalogItems.find(
-    (item) => item.variable.id === selectedVariableId,
-  );
+  const selectedItem = catalogItems.find((item) => item.variable.id === selectedVariableId);
   const selectedVariable = detail ?? selectedItem?.variable ?? null;
   const hasCatalogFilter = !!(search || typeFilter);
   const resources = useMemo(
-    () =>
-      catalogItems.map(({ variable }) => variableToStoryResource(variable)),
+    () => catalogItems.map(({ variable }) => variableToStoryResource(variable)),
     [catalogItems],
   );
-  const dirty =
-    creating || (!!editing && !!draft && draftChanged(editing, draft));
+  const dirty = creating || (!!editing && !!draft && draftChanged(editing, draft));
   const historyGuardSupported = useServerSave({
     publicationScope: "studio:quests",
     dirty,
@@ -72,11 +68,7 @@ export function useFlowVariablesState({
     setError(null);
     setConflict(false);
     setCreating(false);
-    if (
-      !selectedVariableId ||
-      !detail ||
-      detail.id !== selectedVariableId
-    ) {
+    if (!selectedVariableId || !detail || detail.id !== selectedVariableId) {
       setEditing(null);
       setDraft(null);
       return;
@@ -136,9 +128,10 @@ export function useFlowVariablesState({
       await onCreate({
         ...pending,
         kind: createDraft.kind === "external-value" ? "external" : "variable",
-        body: createDraft.kind === "external-value"
-          ? { ...createDraft.body, publicAlias: pending.publicAlias! }
-          : createDraft.body,
+        body:
+          createDraft.kind === "external-value"
+            ? { ...createDraft.body, publicAlias: pending.publicAlias! }
+            : createDraft.body,
       });
       setCreating(false);
       setCreateDraft(newVariableDraft());
@@ -173,10 +166,37 @@ export function useFlowVariablesState({
   }
 
   return {
-    t, busy, dirty, setCreating, setEditing, setError, setResetError, setResetTarget, setResetOpen, error,
-    conflict, reloadSelectedVariable, catalogItems, hasCatalogFilter, creating, createDraft,
-    setCreateDraft, createVariable, requestTransition, selectedVariable, editing, draft, setDraft,
-    saveDraft, requestDelete, deleteTarget, setDeleteTarget, mutate, resetOpen, resetTarget, resetError,
+    t,
+    busy,
+    dirty,
+    setCreating,
+    setEditing,
+    setError,
+    setResetError,
+    setResetTarget,
+    setResetOpen,
+    error,
+    conflict,
+    reloadSelectedVariable,
+    catalogItems,
+    hasCatalogFilter,
+    creating,
+    createDraft,
+    setCreateDraft,
+    createVariable,
+    requestTransition,
+    selectedVariable,
+    editing,
+    draft,
+    setDraft,
+    saveDraft,
+    requestDelete,
+    deleteTarget,
+    setDeleteTarget,
+    mutate,
+    resetOpen,
+    resetTarget,
+    resetError,
     historyGuardSupported,
   };
 }

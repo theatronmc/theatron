@@ -3,7 +3,13 @@
 import { useMemo, useState, type ReactNode } from "react";
 import { SkeletonReveal } from "@apeyron-engineering/shared-components/motion";
 import { deriveFleetView, type FleetTab } from "@/components/ui/fleet-model";
-import { FleetDashboard, FleetGrid, FleetToolbar, NewServerCard, fleetStatItems } from "@/components/ui/fleet-dashboard";
+import {
+  FleetDashboard,
+  FleetGrid,
+  FleetToolbar,
+  NewServerCard,
+  fleetStatItems,
+} from "@/components/ui/fleet-dashboard";
 import { useTranslations } from "next-intl";
 import { useFleetLabels } from "@/i18n/shared-component-labels";
 import { useServerCapacity } from "@/api/workspace-policy";
@@ -27,10 +33,7 @@ export function WorkspaceHomeScreen({ extras }: { extras: ReactNode }) {
   const { play } = useSound();
 
   const servers = useMemo(() => data ?? [], [data]);
-  const linkByServer = useMemo(
-    () => new Map((links?.data ?? []).map((row) => [row.serverId, row])),
-    [links],
-  );
+  const linkByServer = useMemo(() => new Map((links?.data ?? []).map((row) => [row.serverId, row])), [links]);
 
   const [filter, setFilter] = useState<FleetTab | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
@@ -52,25 +55,24 @@ export function WorkspaceHomeScreen({ extras }: { extras: ReactNode }) {
         <FleetDashboard
           stats={statItems}
           extras={extras}
-          toolbar={total > 0 && (
-            <FleetToolbar
-              total={total}
-              online={counts.online}
-              filters={filters}
-              value={activeFilter}
-              onValueChange={setFilter}
-              onRefresh={() => void refetch()}
-              refreshing={isFetching}
-              onSound={play}
-              labels={labels.toolbar}
-            />
-          )}
+          toolbar={
+            total > 0 && (
+              <FleetToolbar
+                total={total}
+                online={counts.online}
+                filters={filters}
+                value={activeFilter}
+                onValueChange={setFilter}
+                onRefresh={() => void refetch()}
+                refreshing={isFetching}
+                onSound={play}
+                labels={labels.toolbar}
+              />
+            )
+          }
         >
           {servers.length > 0 && visible.length === 0 ? (
-            <EmptyState
-              title={t("emptyTitle")}
-              description={t("emptyDescription")}
-            />
+            <EmptyState title={t("emptyTitle")} description={t("emptyDescription")} />
           ) : servers.length === 0 && isAdmin && canCreate ? (
             <FirstServerPanel
               onConnect={() => {
@@ -82,19 +84,16 @@ export function WorkspaceHomeScreen({ extras }: { extras: ReactNode }) {
             // Remount the grid on filter changes to restart its entrance stagger.
             <FleetGrid key={activeFilter}>
               {visible.map((server, i) => (
-                <FleetCard
-                  key={server.id}
-                  server={server}
-                  link={linkByServer.get(server.id)}
-                  index={i}
-                />
+                <FleetCard key={server.id} server={server} link={linkByServer.get(server.id)} index={i} />
               ))}
 
               {isAdmin &&
                 (!canCreate ? (
-                  capacity === "exhausted" && ServerLimit
-                    ? <ServerLimit index={visible.length} />
-                    : <p role="status">{message(capacity)}</p>
+                  capacity === "exhausted" && ServerLimit ? (
+                    <ServerLimit index={visible.length} />
+                  ) : (
+                    <p role="status">{message(capacity)}</p>
+                  )
                 ) : (
                   <NewServerCard
                     label={t("newServer")}

@@ -46,9 +46,7 @@ export function ActionBar({
 
   const changes = count !== undefined && count > 0 ? count : undefined;
   const state = saving ? "saving" : "dirty";
-  const summary = saving
-    ? t("saving")
-    : changes === undefined ? t("unknownCount") : t("count", { count: changes });
+  const summary = saving ? t("saving") : changes === undefined ? t("unknownCount") : t("count", { count: changes });
 
   const bar = (
     <div
@@ -61,16 +59,9 @@ export function ActionBar({
         className,
       )}
     >
-      <span
-        aria-live="polite"
-        data-slot="action-bar-summary"
-        className="text-label text-foreground"
-      >
+      <span aria-live="polite" data-slot="action-bar-summary" className="text-label text-foreground">
         {/* Keyed by state: the line swaps when the state does, a ticking count just updates. */}
-        <TextSwap
-          swapKey={state}
-          value={summary}
-        />
+        <TextSwap swapKey={state} value={summary} />
       </span>
       <div className="flex items-center gap-1">
         {onDiscard ? (

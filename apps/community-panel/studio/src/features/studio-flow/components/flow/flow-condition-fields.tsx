@@ -30,32 +30,37 @@ export function FlowConditionFields({
   const t = useTranslations("FlowInspectorStory");
   const [creationRequest, setCreationRequest] = useState<StoryResourceCreationRequest | null>(null);
 
-  if (creationRequest) return <div className="space-y-4">
-    <button
-      type="button"
-      className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-sm transition-colors"
-      onClick={() => setCreationRequest(null)}
-    >
-      <ChevronLeft className="size-4" /> {t("backToCondition")}
-    </button>
-    <StoryNodeStateCreator
-      existing={resources}
-      request={{ ...creationRequest, allowExternal: false }}
-      onCreate={(resource) => {
-        creationRequest.useResource(resource);
-        onStageResource?.(resource);
-        setCreationRequest(null);
-      }}
-    />
-  </div>;
+  if (creationRequest)
+    return (
+      <div className="space-y-4">
+        <button
+          type="button"
+          className="text-muted-foreground hover:text-foreground flex items-center gap-1 text-sm transition-colors"
+          onClick={() => setCreationRequest(null)}
+        >
+          <ChevronLeft className="size-4" /> {t("backToCondition")}
+        </button>
+        <StoryNodeStateCreator
+          existing={resources}
+          request={{ ...creationRequest, allowExternal: false }}
+          onCreate={(resource) => {
+            creationRequest.useResource(resource);
+            onStageResource?.(resource);
+            setCreationRequest(null);
+          }}
+        />
+      </div>
+    );
 
-  return <GuidedQuestCondition
-    value={value}
-    resources={resources}
-    allowExternal={allowExternal}
-    onCreateResource={onCreateResource ?? (onStageResource ? setCreationRequest : undefined)}
-    onChange={onChange}
-    complexTitle={t("advancedConditionTitle")}
-    complexDescription={t("advancedConditionDescription")}
-  />;
+  return (
+    <GuidedQuestCondition
+      value={value}
+      resources={resources}
+      allowExternal={allowExternal}
+      onCreateResource={onCreateResource ?? (onStageResource ? setCreationRequest : undefined)}
+      onChange={onChange}
+      complexTitle={t("advancedConditionTitle")}
+      complexDescription={t("advancedConditionDescription")}
+    />
+  );
 }

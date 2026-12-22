@@ -1,12 +1,24 @@
-import { compileStoryTextTemplate, STORY_TEXT_CONTEXT, storyTextKeys, storyTextReadsStory, storyTextTokens, type StoryTextTemplate } from "./story-text";
+import {
+  compileStoryTextTemplate,
+  STORY_TEXT_CONTEXT,
+  storyTextKeys,
+  storyTextReadsStory,
+  storyTextTokens,
+  type StoryTextTemplate,
+} from "./story-text";
 import { sha256 } from "@noble/hashes/sha256";
 import type { FlowPageNodeSpec } from "./flow";
 import type { CreateCompositionComponentInput } from "./authoring";
 import type { StoryCondition, StoryOperand } from "./story";
-import { FLOW_OBJECTIVE_SEQUENCE_RUNTIME_CAPABILITY, QUEST_OBJECTIVE_PROGRESS_RUNTIME_CAPABILITY, QUEST_OBJECTIVE_SEQUENCE_RUNTIME_CAPABILITY, QUEST_STORY_TEXT_RUNTIME_CAPABILITY } from "./flow-capabilities";
+import {
+  FLOW_OBJECTIVE_SEQUENCE_RUNTIME_CAPABILITY,
+  QUEST_OBJECTIVE_PROGRESS_RUNTIME_CAPABILITY,
+  QUEST_OBJECTIVE_SEQUENCE_RUNTIME_CAPABILITY,
+  QUEST_STORY_TEXT_RUNTIME_CAPABILITY,
+} from "./flow-capabilities";
 
 export const SMART_OBJECTIVE_TYPES = ["condition", "kill-entity", "interact-npc", "reach-location"] as const;
-export type SmartObjectiveType = typeof SMART_OBJECTIVE_TYPES[number];
+export type SmartObjectiveType = (typeof SMART_OBJECTIVE_TYPES)[number];
 export const GENERIC_OBJECTIVE_NODE_TYPE = "objective.generic" as const;
 export interface FlowQuestObjective extends Record<string, unknown> {
   key: string;
@@ -32,26 +44,67 @@ export interface QuestObjectiveProgress {
 /** A numeric Objective target: a Kill Objective's count and a generic Objective's literal progress target. */
 export const QUEST_OBJECTIVE_TARGET_LIMITS = { min: 1, max: 1_000_000 } as const;
 export function isQuestObjectiveTarget(value: unknown): value is number {
-  return typeof value === "number" && Number.isInteger(value) && value >= QUEST_OBJECTIVE_TARGET_LIMITS.min && value <= QUEST_OBJECTIVE_TARGET_LIMITS.max;
+  return (
+    typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= QUEST_OBJECTIVE_TARGET_LIMITS.min &&
+    value <= QUEST_OBJECTIVE_TARGET_LIMITS.max
+  );
 }
 /** Module capabilities a compiled Quest body needs beyond the Quest kind's own. */
-export function questBodyRequiredCapabilities(body: { objectiveMode?: unknown; objectives?: readonly unknown[] }): string[] {
+export function questBodyRequiredCapabilities(body: {
+  objectiveMode?: unknown;
+  objectives?: readonly unknown[];
+}): string[] {
   const objectives = (body.objectives ?? []) as Array<Partial<FlowQuestObjective> | null>;
   return [
-    ...(body.objectiveMode === "sequential" ? [QUEST_OBJECTIVE_SEQUENCE_RUNTIME_CAPABILITY, FLOW_OBJECTIVE_SEQUENCE_RUNTIME_CAPABILITY] : []),
-    ...(objectives.some((objective) => objective?.progress !== undefined) ? [QUEST_OBJECTIVE_PROGRESS_RUNTIME_CAPABILITY] : []),
-    ...(questStoryTexts(body).some(({ text }) => storyTextKeys(text).variableKeys.length + storyTextKeys(text).externalKeys.length > 0) ? [QUEST_STORY_TEXT_RUNTIME_CAPABILITY] : []),
+    ...(body.objectiveMode === "sequential"
+      ? [QUEST_OBJECTIVE_SEQUENCE_RUNTIME_CAPABILITY, FLOW_OBJECTIVE_SEQUENCE_RUNTIME_CAPABILITY]
+      : []),
+    ...(objectives.some((objective) => objective?.progress !== undefined)
+      ? [QUEST_OBJECTIVE_PROGRESS_RUNTIME_CAPABILITY]
+      : []),
+    ...(questStoryTexts(body).some(
+      ({ text }) => storyTextKeys(text).variableKeys.length + storyTextKeys(text).externalKeys.length > 0,
+    )
+      ? [QUEST_STORY_TEXT_RUNTIME_CAPABILITY]
+      : []),
   ];
 }
 /** A Quest's player-facing texts: title, completion text and each Objective line (ADR-0137 §2). */
-function questStoryTexts(body: { title?: unknown; completionDisplay?: unknown; objectives?: readonly unknown[] }): Array<{ text: string; surface: "quest-title" | "quest-display"; set(template: StoryTextTemplate): void }> {
-  const texts: Array<{ text: string; surface: "quest-title" | "quest-display"; set(template: StoryTextTemplate): void }> = [];
+function questStoryTexts(body: {
+  title?: unknown;
+  completionDisplay?: unknown;
+  objectives?: readonly unknown[];
+}): Array<{ text: string; surface: "quest-title" | "quest-display"; set(template: StoryTextTemplate): void }> {
+  const texts: Array<{
+    text: string;
+    surface: "quest-title" | "quest-display";
+    set(template: StoryTextTemplate): void;
+  }> = [];
   const record = body as Record<string, unknown>;
-  for (const [field, target] of [["title", "titleTemplate"], ["completionDisplay", "completionDisplayTemplate"]] as const) {
-    if (typeof record[field] === "string") texts.push({ text: record[field] as string, surface: "quest-title", set: (template) => { record[target] = template; } });
+  for (const [field, target] of [
+    ["title", "titleTemplate"],
+    ["completionDisplay", "completionDisplayTemplate"],
+  ] as const) {
+    if (typeof record[field] === "string")
+      texts.push({
+        text: record[field] as string,
+        surface: "quest-title",
+        set: (template) => {
+          record[target] = template;
+        },
+      });
   }
   for (const objective of (body.objectives ?? []) as Array<Record<string, unknown> | null>) {
-    if (objective && typeof objective.display === "string") texts.push({ text: objective.display, surface: "quest-display", set: (template) => { objective.displayTemplate = template; } });
+    if (objective && typeof objective.display === "string")
+      texts.push({
+        text: objective.display,
+        surface: "quest-display",
+        set: (template) => {
+          objective.displayTemplate = template;
+        },
+      });
   }
   return texts;
 }
@@ -69,8 +122,18 @@ export function compileQuestStoryTexts<T extends Record<string, unknown>>(body: 
   return copy;
 }
 const keyPattern = /^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/;
-const familyFields: Record<SmartObjectiveType, string[]> = { condition: [], "kill-entity": ["entityType", "target", "progressVariableKey"], "interact-npc": ["npcKey", "completionVariableKey"], "reach-location": ["target", "completionVariableKey"] };
-const names: Record<SmartObjectiveType, string> = { condition: "Conditional objective", "kill-entity": "Kill entity", "interact-npc": "Interact with NPC", "reach-location": "Reach a location" };
+const familyFields: Record<SmartObjectiveType, string[]> = {
+  condition: [],
+  "kill-entity": ["entityType", "target", "progressVariableKey"],
+  "interact-npc": ["npcKey", "completionVariableKey"],
+  "reach-location": ["target", "completionVariableKey"],
+};
+const names: Record<SmartObjectiveType, string> = {
+  condition: "Conditional objective",
+  "kill-entity": "Kill entity",
+  "interact-npc": "Interact with NPC",
+  "reach-location": "Reach a location",
+};
 export function smartObjectiveType(nodeType: string): SmartObjectiveType | undefined {
   return SMART_OBJECTIVE_TYPES.find((type) => nodeType === `objective.${type}`);
 }
@@ -83,13 +146,42 @@ export function isQuestObjectiveNode(nodeType: string): boolean {
   return isGenericObjectiveNode(nodeType) || !!smartObjectiveType(nodeType);
 }
 export const SMART_OBJECTIVE_NODE_SPECS: readonly FlowPageNodeSpec[] = SMART_OBJECTIVE_TYPES.map((type) => ({
-  type: `objective.${type}`, label: names[type], hint: "A compact Quest Objective; you can expand it into basic nodes.", category: "condition",
-  defaultConfig: { label: names[type], questRef: null, key: "objective:unassigned", publicAlias: "unassigned", name: "", display: "", order: 0 },
+  type: `objective.${type}`,
+  label: names[type],
+  hint: "A compact Quest Objective; you can expand it into basic nodes.",
+  category: "condition",
+  defaultConfig: {
+    label: names[type],
+    questRef: null,
+    key: "objective:unassigned",
+    publicAlias: "unassigned",
+    name: "",
+    display: "",
+    order: 0,
+  },
   referenceInputs: [{ configKey: "questRef", label: "Quest", acceptsNodeTypes: ["quest"], required: true }],
   ports: [
     { id: "visibleWhen", label: "Visible when", direction: "input", kind: "condition", valueType: "boolean" },
-    ...(type === "condition" ? [{ id: "completedWhen", label: "Complete when", direction: "input", kind: "condition", valueType: "boolean", required: true } as const] : []),
-    { id: "completed", label: "Completed", direction: "output", kind: "condition", valueType: "boolean", multiple: true },
+    ...(type === "condition"
+      ? [
+          {
+            id: "completedWhen",
+            label: "Complete when",
+            direction: "input",
+            kind: "condition",
+            valueType: "boolean",
+            required: true,
+          } as const,
+        ]
+      : []),
+    {
+      id: "completed",
+      label: "Completed",
+      direction: "output",
+      kind: "condition",
+      valueType: "boolean",
+      multiple: true,
+    },
   ],
 }));
 export const GENERIC_OBJECTIVE_NODE_SPEC: FlowPageNodeSpec = {
@@ -97,15 +189,38 @@ export const GENERIC_OBJECTIVE_NODE_SPEC: FlowPageNodeSpec = {
   label: "Objective",
   hint: "A custom Objective: choose the Quest and connect one or more Conditions to the Requirements.",
   category: "condition",
-  defaultConfig: { label: "New objective", questRef: null, key: "objective:unassigned", publicAlias: "unassigned", name: "", display: "", order: 0 },
+  defaultConfig: {
+    label: "New objective",
+    questRef: null,
+    key: "objective:unassigned",
+    publicAlias: "unassigned",
+    name: "",
+    display: "",
+    order: 0,
+  },
   referenceInputs: [
     { configKey: "questRef", label: "Quest", acceptsNodeTypes: ["quest"], required: true },
     { configKey: "progressRef", label: "Progress", acceptsNodeTypes: ["condition.comparison"], local: true },
   ],
   ports: [
     { id: "visibleWhen", label: "Visible when", direction: "input", kind: "condition", valueType: "boolean" },
-    { id: "requirements", label: "Requirements", direction: "input", kind: "condition", valueType: "boolean", multiple: true, required: true },
-    { id: "completed", label: "Completed", direction: "output", kind: "condition", valueType: "boolean", multiple: true },
+    {
+      id: "requirements",
+      label: "Requirements",
+      direction: "input",
+      kind: "condition",
+      valueType: "boolean",
+      multiple: true,
+      required: true,
+    },
+    {
+      id: "completed",
+      label: "Completed",
+      direction: "output",
+      kind: "condition",
+      valueType: "boolean",
+      multiple: true,
+    },
   ],
 };
 
@@ -113,51 +228,147 @@ export function validObjectiveConfig(nodeType: string, config: Record<string, un
   const type = smartObjectiveType(nodeType);
   const generic = isGenericObjectiveNode(nodeType);
   if (!type && !generic) return;
-  const allowed = new Set(["label", "questRef", "key", "publicAlias", "name", "display", "order", ...(type ? ["tracking", ...familyFields[type]] : ["progressRef"])]);
-  if (Object.keys(config).some((field) => !allowed.has(field)) || typeof config.key !== "string" || !keyPattern.test(config.key)
-    || typeof config.publicAlias !== "string" || !/^[a-z][a-z0-9_]{0,63}$/.test(config.publicAlias)
-    || typeof config.name !== "string" || config.name.length > 128 || typeof config.display !== "string" || config.display.length > 256
-    || storyTextTokens(config.display).some((token) => token.kind === "context" && !STORY_TEXT_CONTEXT["quest-display"].includes(token.name))
-    || !Number.isInteger(config.order) || Number(config.order) < 0 || Number(config.order) >= 64
-    || (config.tracking !== undefined && config.tracking !== "external")) return false;
+  const allowed = new Set([
+    "label",
+    "questRef",
+    "key",
+    "publicAlias",
+    "name",
+    "display",
+    "order",
+    ...(type ? ["tracking", ...familyFields[type]] : ["progressRef"]),
+  ]);
+  if (
+    Object.keys(config).some((field) => !allowed.has(field)) ||
+    typeof config.key !== "string" ||
+    !keyPattern.test(config.key) ||
+    typeof config.publicAlias !== "string" ||
+    !/^[a-z][a-z0-9_]{0,63}$/.test(config.publicAlias) ||
+    typeof config.name !== "string" ||
+    config.name.length > 128 ||
+    typeof config.display !== "string" ||
+    config.display.length > 256 ||
+    storyTextTokens(config.display).some(
+      (token) => token.kind === "context" && !STORY_TEXT_CONTEXT["quest-display"].includes(token.name),
+    ) ||
+    !Number.isInteger(config.order) ||
+    Number(config.order) < 0 ||
+    Number(config.order) >= 64 ||
+    (config.tracking !== undefined && config.tracking !== "external")
+  )
+    return false;
   if (generic) return true;
-  for (const field of ["progressVariableKey", "completionVariableKey", "npcKey"]) if (config[field] !== undefined && (typeof config[field] !== "string" || !keyPattern.test(config[field] as string))) return false;
-  if (config.entityType !== undefined && (typeof config.entityType !== "string" || !/^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(config.entityType))) return false;
+  for (const field of ["progressVariableKey", "completionVariableKey", "npcKey"])
+    if (config[field] !== undefined && (typeof config[field] !== "string" || !keyPattern.test(config[field] as string)))
+      return false;
+  if (
+    config.entityType !== undefined &&
+    (typeof config.entityType !== "string" || !/^[a-z0-9_.-]+:[a-z0-9_./-]+$/.test(config.entityType))
+  )
+    return false;
   if (config.target !== undefined) {
     if (type === "kill-entity") return isQuestObjectiveTarget(config.target);
     const target = config.target as Record<string, unknown>;
-    if (!target || typeof target !== "object" || Object.keys(target).sort().join(",") !== "key,kind" || !["region", "poi"].includes(String(target.kind)) || typeof target.key !== "string" || !keyPattern.test(target.key)) return false;
+    if (
+      !target ||
+      typeof target !== "object" ||
+      Object.keys(target).sort().join(",") !== "key,kind" ||
+      !["region", "poi"].includes(String(target.kind)) ||
+      typeof target.key !== "string" ||
+      !keyPattern.test(target.key)
+    )
+      return false;
   }
   return true;
 }
 
-export function objectiveProgressCondition(nodeType: string, config: Record<string, unknown>): StoryCondition | undefined {
+export function objectiveProgressCondition(
+  nodeType: string,
+  config: Record<string, unknown>,
+): StoryCondition | undefined {
   const type = smartObjectiveType(nodeType);
   const key = type === "kill-entity" ? config.progressVariableKey : config.completionVariableKey;
   if (typeof key !== "string" || type === "condition" || !type) return;
   if (type === "kill-entity" && !Number.isInteger(config.target)) return;
-  return { op: type === "kill-entity" ? "gte" : "eq", left: { kind: "variable", variableKey: key }, right: { kind: "literal", value: type === "kill-entity" ? Number(config.target) : true } };
+  return {
+    op: type === "kill-entity" ? "gte" : "eq",
+    left: { kind: "variable", variableKey: key },
+    right: { kind: "literal", value: type === "kill-entity" ? Number(config.target) : true },
+  };
 }
 
 export function objectiveRuntimeFields(nodeType: string, config: Record<string, unknown>): FlowQuestObjective {
   const type = smartObjectiveType(nodeType);
   if (!type && !isGenericObjectiveNode(nodeType)) throw new TypeError("Objective type not supported.");
-  if (!type) return { key: String(config.key), publicAlias: String(config.publicAlias), type: "condition", name: String(config.name), ...(typeof config.display === "string" && config.display.length > 0 ? { display: config.display } : {}) };
-  return { key: String(config.key), publicAlias: String(config.publicAlias), type, name: String(config.name), ...(typeof config.display === "string" && config.display.length > 0 ? { display: config.display } : {}), ...(config.tracking === "external" ? { tracking: "external" as const } : {}), ...Object.fromEntries(familyFields[type].filter((field) => config[field] !== undefined).map((field) => [field, config[field]])) };
+  if (!type)
+    return {
+      key: String(config.key),
+      publicAlias: String(config.publicAlias),
+      type: "condition",
+      name: String(config.name),
+      ...(typeof config.display === "string" && config.display.length > 0 ? { display: config.display } : {}),
+    };
+  return {
+    key: String(config.key),
+    publicAlias: String(config.publicAlias),
+    type,
+    name: String(config.name),
+    ...(typeof config.display === "string" && config.display.length > 0 ? { display: config.display } : {}),
+    ...(config.tracking === "external" ? { tracking: "external" as const } : {}),
+    ...Object.fromEntries(
+      familyFields[type].filter((field) => config[field] !== undefined).map((field) => [field, config[field]]),
+    ),
+  };
 }
 
 function identityHash(questNodeId: string, objectiveIdentity: string): string {
-  return [...sha256(new TextEncoder().encode(`${questNodeId}\0${objectiveIdentity}`))].map((byte) => byte.toString(16).padStart(2, "0")).join("").slice(0, 32);
+  return [...sha256(new TextEncoder().encode(`${questNodeId}\0${objectiveIdentity}`))]
+    .map((byte) => byte.toString(16).padStart(2, "0"))
+    .join("")
+    .slice(0, 32);
 }
-export function questObjectiveNodeId(questNodeId: string, objectiveKey: string): string { return `objective-${identityHash(questNodeId, objectiveKey)}`; }
-export function questProgressVariableKey(questNodeId: string, objectiveNodeId: string): string { return `quest-progress:${identityHash(questNodeId, objectiveNodeId)}`; }
-export function generatedObjectiveVariable(questNodeId: string, objectiveNodeId: string, objective: FlowQuestObjective): CreateCompositionComponentInput | undefined {
+export function questObjectiveNodeId(questNodeId: string, objectiveKey: string): string {
+  return `objective-${identityHash(questNodeId, objectiveKey)}`;
+}
+export function questProgressVariableKey(questNodeId: string, objectiveNodeId: string): string {
+  return `quest-progress:${identityHash(questNodeId, objectiveNodeId)}`;
+}
+export function generatedObjectiveVariable(
+  questNodeId: string,
+  objectiveNodeId: string,
+  objective: FlowQuestObjective,
+): CreateCompositionComponentInput | undefined {
   if (objective.type === "condition") return;
-  return { kind: "variable", key: questProgressVariableKey(questNodeId, objectiveNodeId), label: `${objective.name.trim() || "Obiettivo"} · progresso`, body: objective.type === "kill-entity"
-    ? { type: "integer", scope: "player", initialValue: 0, constraints: { min: 0, max: 1_000_000 } }
-    : { type: "boolean", scope: "player", initialValue: false }, authoringMetadata: { generatedByObjective: { questNodeId, objectiveNodeId } } };
+  return {
+    kind: "variable",
+    key: questProgressVariableKey(questNodeId, objectiveNodeId),
+    label: `${objective.name.trim() || "Obiettivo"} · progresso`,
+    body:
+      objective.type === "kill-entity"
+        ? { type: "integer", scope: "player", initialValue: 0, constraints: { min: 0, max: 1_000_000 } }
+        : { type: "boolean", scope: "player", initialValue: false },
+    authoringMetadata: { generatedByObjective: { questNodeId, objectiveNodeId } },
+  };
 }
 
-export function objectiveNodeConfig(questNodeId: string, objective: FlowQuestObjective, order: number): Record<string, unknown> {
-  return { label: objective.name.trim() || "New objective", questRef: questNodeId, key: objective.key, publicAlias: objective.publicAlias, name: objective.name, display: objective.display ?? "", order, ...(objective.tracking === "external" ? { tracking: "external" } : {}), ...Object.fromEntries(familyFields[objective.type].filter((field) => objective[field] !== undefined).map((field) => [field, objective[field]])) };
+export function objectiveNodeConfig(
+  questNodeId: string,
+  objective: FlowQuestObjective,
+  order: number,
+): Record<string, unknown> {
+  return {
+    label: objective.name.trim() || "New objective",
+    questRef: questNodeId,
+    key: objective.key,
+    publicAlias: objective.publicAlias,
+    name: objective.name,
+    display: objective.display ?? "",
+    order,
+    ...(objective.tracking === "external" ? { tracking: "external" } : {}),
+    ...Object.fromEntries(
+      familyFields[objective.type]
+        .filter((field) => objective[field] !== undefined)
+        .map((field) => [field, objective[field]]),
+    ),
+  };
 }

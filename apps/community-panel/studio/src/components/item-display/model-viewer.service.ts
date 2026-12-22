@@ -22,10 +22,7 @@ const SINGLE_TEXTURE_ATLAS = {
   getPixelSize: (): number => 16,
 };
 
-export function blockbenchJsonToThreeGroup(
-  json: unknown,
-  texture: THREE.Texture | Record<string, THREE.Texture>,
-) {
+export function blockbenchJsonToThreeGroup(json: unknown, texture: THREE.Texture | Record<string, THREE.Texture>) {
   const group = new THREE.Group();
 
   const textures = texture instanceof THREE.Texture ? { layer0: texture } : texture;
@@ -96,7 +93,10 @@ export function blockbenchJsonToThreeGroup(
   } else {
     shaded.set("#layer0", model.getMesh(SINGLE_TEXTURE_ATLAS, Cull.none()));
   }
-  for (const [buckets, shade] of [[shaded, true], [unshaded, false]] as const) {
+  for (const [buckets, shade] of [
+    [shaded, true],
+    [unshaded, false],
+  ] as const) {
     for (const [reference, mesh] of buckets) {
       if (mesh.isEmpty()) continue;
       mesh.computeNormals();
@@ -124,10 +124,7 @@ function meshToThree(mesh: Mesh, texture: THREE.Texture, shade: boolean) {
   }
 
   const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute(
-    "position",
-    new THREE.Float32BufferAttribute(positions, 3),
-  );
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
   geometry.setAttribute("uv", new THREE.Float32BufferAttribute(uvs, 2));
   geometry.setAttribute("normal", new THREE.Float32BufferAttribute(normals, 3));
   geometry.setIndex(indices);

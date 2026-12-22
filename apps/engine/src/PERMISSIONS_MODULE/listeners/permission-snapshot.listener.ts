@@ -26,8 +26,11 @@ export class PermissionSnapshotListener {
   structural(event: GatewayPermissionSnapshotStructuralEvent) {
     return this.tenants.runAs(event.tenantId, undefined, async () => {
       await this.reconciliation.ingestStructural({
-        operationId: event.jobId, serverId: event.serverId, fingerprint: event.fingerprint,
-        totalUsers: event.totalUsers, provider: event.state,
+        operationId: event.jobId,
+        serverId: event.serverId,
+        fingerprint: event.fingerprint,
+        totalUsers: event.totalUsers,
+        provider: event.state,
       });
       if (event.totalUsers > 0) await this.next(event.serverId, event.jobId, null);
       else await this.complete(event.serverId, event.jobId);
@@ -38,8 +41,13 @@ export class PermissionSnapshotListener {
   users(event: GatewayPermissionSnapshotUsersEvent) {
     return this.tenants.runAs(event.tenantId, undefined, async () => {
       await this.reconciliation.ingestUsers({
-        operationId: event.jobId, serverId: event.serverId, cursor: event.cursor, nextCursor: event.nextCursor,
-        totalUsers: event.totalUsers, complete: event.complete, users: event.users,
+        operationId: event.jobId,
+        serverId: event.serverId,
+        cursor: event.cursor,
+        nextCursor: event.nextCursor,
+        totalUsers: event.totalUsers,
+        complete: event.complete,
+        users: event.users,
       });
       if (!event.complete) await this.next(event.serverId, event.jobId, event.nextCursor);
       else await this.complete(event.serverId, event.jobId);
@@ -52,7 +60,10 @@ export class PermissionSnapshotListener {
   }
 
   private async next(serverId: string, jobId: string, cursor: string | null) {
-    const delivered = await this.bus.publish(serverId, gatewayFrame("permission.snapshot.next", { jobId, cursor, pageSize: 100 }));
+    const delivered = await this.bus.publish(
+      serverId,
+      gatewayFrame("permission.snapshot.next", { jobId, cursor, pageSize: 100 }),
+    );
     if (!delivered) await this.reconciliation.fail(jobId, "server-offline");
   }
 

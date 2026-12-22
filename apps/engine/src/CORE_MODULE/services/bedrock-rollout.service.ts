@@ -77,13 +77,16 @@ export class BedrockRolloutService {
     const counts = (await this.observations.countsFor([setId])).get(setId) ?? ZERO_COUNTS;
     const evidence = counts.failedAfterHealthy;
     if (evidence === 0) return false;
-    const shareApplies = counts.reported >= ROLLBACK_SHARE_MIN_REPORTERS && evidence >= ROLLBACK_SHARE * counts.reported;
+    const shareApplies =
+      counts.reported >= ROLLBACK_SHARE_MIN_REPORTERS && evidence >= ROLLBACK_SHARE * counts.reported;
     if (evidence < ROLLBACK_MIN_FAILURES && !shareApplies) return false;
     const reason = `rollback: ${evidence} of ${counts.reported} server(s) failed after moving to it`;
     const outcome = await this.blockSet(setId, reason, "rollback");
     if (outcome === "blocked") this.logger.warn(`Bedrock Set ${set.seq} on ${set.lane} rolled back — ${reason}`);
     if (outcome === "no-predecessor") {
-      this.logger.warn(`Bedrock Set ${set.seq} on ${set.lane} meets the rollback threshold (${reason}) but has no earlier Set; left certified`);
+      this.logger.warn(
+        `Bedrock Set ${set.seq} on ${set.lane} meets the rollback threshold (${reason}) but has no earlier Set; left certified`,
+      );
     }
     return outcome === "blocked";
   }
@@ -93,26 +96,35 @@ export class BedrockRolloutService {
     const artifacts = await this.artifacts.findByIds(all.flatMap(setMemberIds));
     const counts = await this.observations.countsFor(all.map((set) => set.id));
     return PLUGIN_EXACT_TARGETS.map((target) => {
-      const sets = all.filter((set) => set.lane === target.name).map((set): BedrockAdminSet => ({
-        id: set.id,
-        seq: set.seq,
-        state: set.state,
-        adapter: set.adapter,
-        members: setMemberIds(set).flatMap((id) => {
-          const artifact = artifacts.get(id);
-          return artifact ? [{ project: artifact.project, version: artifact.upstreamVersion, build: artifact.upstreamBuild }] : [];
-        }),
-        geyserJavaVersion: set.geyserJavaVersion,
-        bedrockVersions: set.bedrockVersions,
-        viaBlockVersions: set.viaBlockVersions,
-        promotionRule: set.promotionRule,
-        promotedAt: set.promotedAt?.toISOString() ?? null,
-        heldReason: set.heldReason,
-        blockedReason: set.blockedReason,
-        pinned: set.pinned,
-        observations: counts.get(set.id) ?? ZERO_COUNTS,
-      }));
-      return { lane: target.name, minecraftVersion: target.minecraftVersion, pinned: sets.some((set) => set.pinned), sets };
+      const sets = all
+        .filter((set) => set.lane === target.name)
+        .map((set): BedrockAdminSet => ({
+          id: set.id,
+          seq: set.seq,
+          state: set.state,
+          adapter: set.adapter,
+          members: setMemberIds(set).flatMap((id) => {
+            const artifact = artifacts.get(id);
+            return artifact
+              ? [{ project: artifact.project, version: artifact.upstreamVersion, build: artifact.upstreamBuild }]
+              : [];
+          }),
+          geyserJavaVersion: set.geyserJavaVersion,
+          bedrockVersions: set.bedrockVersions,
+          viaBlockVersions: set.viaBlockVersions,
+          promotionRule: set.promotionRule,
+          promotedAt: set.promotedAt?.toISOString() ?? null,
+          heldReason: set.heldReason,
+          blockedReason: set.blockedReason,
+          pinned: set.pinned,
+          observations: counts.get(set.id) ?? ZERO_COUNTS,
+        }));
+      return {
+        lane: target.name,
+        minecraftVersion: target.minecraftVersion,
+        pinned: sets.some((set) => set.pinned),
+        sets,
+      };
     });
   }
 

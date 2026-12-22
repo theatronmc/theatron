@@ -2,7 +2,13 @@ import { memo, useCallback, useEffect, useMemo, type MutableRefObject } from "re
 import { type NpcPosition, type PlayerPosition } from "@apeyron-engineering/shared-types";
 import { EMPTY_MAP, readPoi, FOCUS_MAP_VIEWPORT_SPAN } from "@/features/authoring-kernel/public";
 import { useSound } from "@/components/ui/sound";
-import { buildCategories, liveNpcKey, playerKey, type LegendItem, type TargetRef } from "@/features/studio-world/components/world-map/map-legend/legend-model";
+import {
+  buildCategories,
+  liveNpcKey,
+  playerKey,
+  type LegendItem,
+  type TargetRef,
+} from "@/features/studio-world/components/world-map/map-legend/legend-model";
 import { useLegendNav } from "@/features/studio-world/components/world-map/map-legend/use-legend-nav";
 import { MapLegendOverlay } from "@/features/studio-world/components/world-map/map-legend/map-legend-overlay";
 import { useWorldMapViewportActions } from "@/features/studio-world/components/world-map/world-map-viewport-controller";
@@ -30,26 +36,19 @@ export const WorldMapLegendController = memo(function WorldMapLegendController({
   liveNpcs: NpcPosition[];
   selection: Selection;
   onSelection: (selection: Selection) => void;
-  onLiveFocus: (
-    focus: { kind: "player" | "liveNpc"; key: string } | null,
-  ) => void;
+  onLiveFocus: (focus: { kind: "player" | "liveNpc"; key: string } | null) => void;
   onModeratePlayer: (key: string) => void;
   onOpenNpc: (key: string) => void;
   play: ReturnType<typeof useSound>["play"];
-  keyDownRef: MutableRefObject<
-    (event: React.KeyboardEvent<HTMLDivElement>) => void
-  >;
+  keyDownRef: MutableRefObject<(event: React.KeyboardEvent<HTMLDivElement>) => void>;
 }) {
   const viewport = useWorldMapViewportActions();
-  const categories = useMemo(
-    () => buildCategories(map, players, liveNpcs, mode),
-    [liveNpcs, map, mode, players],
-  );
+  const categories = useMemo(() => buildCategories(map, players, liveNpcs, mode), [liveNpcs, map, mode, players]);
   const resolveLiveEntity = useCallback(
     (ref: { kind: "player" | "liveNpc"; key: string }) =>
       ref.kind === "player"
-        ? players.find((player) => playerKey(player) === ref.key) ?? null
-        : liveNpcs.find((npc) => liveNpcKey(npc) === ref.key) ?? null,
+        ? (players.find((player) => playerKey(player) === ref.key) ?? null)
+        : (liveNpcs.find((npc) => liveNpcKey(npc) === ref.key) ?? null),
     [liveNpcs, players],
   );
   const onTarget = useCallback(
@@ -93,8 +92,7 @@ export const WorldMapLegendController = memo(function WorldMapLegendController({
         viewport.setFollowing(true);
         const entity = resolveLiveEntity(ref);
         if (entity) viewport.focusPoint(entity.x, entity.z, 60);
-        if (mode === "operator" && ref.kind === "player")
-          onModeratePlayer(ref.key);
+        if (mode === "operator" && ref.kind === "player") onModeratePlayer(ref.key);
         if (mode === "operator" && ref.kind === "liveNpc") onOpenNpc(ref.key);
         return;
       }
@@ -111,17 +109,7 @@ export const WorldMapLegendController = memo(function WorldMapLegendController({
         viewport.fitBounds(zone.x1, zone.z1, zone.x2, zone.z2, 1.08);
       }
     },
-    [
-      map.markers,
-      map.zones,
-      mode,
-      onLiveFocus,
-      onModeratePlayer,
-      onOpenNpc,
-      onSelection,
-      resolveLiveEntity,
-      viewport,
-    ],
+    [map.markers, map.zones, mode, onLiveFocus, onModeratePlayer, onOpenNpc, onSelection, resolveLiveEntity, viewport],
   );
   const onEscape = useCallback(() => {
     onSelection(null);
@@ -140,18 +128,13 @@ export const WorldMapLegendController = memo(function WorldMapLegendController({
   useEffect(() => {
     keyDownRef.current = handleKeyDown;
     return () => {
-      if (keyDownRef.current === handleKeyDown)
-        keyDownRef.current = () => undefined;
+      if (keyDownRef.current === handleKeyDown) keyDownRef.current = () => undefined;
     };
   }, [handleKeyDown, keyDownRef]);
   const { syncActive } = nav;
   useEffect(() => {
     if (!selection) return;
-    syncActive(
-      selection.type === "marker"
-        ? { kind: "marker", id: selection.id }
-        : { kind: "zone", id: selection.id },
-    );
+    syncActive(selection.type === "marker" ? { kind: "marker", id: selection.id } : { kind: "zone", id: selection.id });
   }, [selection, syncActive]);
   return (
     <WorldMapRenderBoundary name="legend">

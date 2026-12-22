@@ -1,4 +1,7 @@
-import { ItemMechanicCatalogRegistry, type ItemPresetSelection } from "../../../CORE_MODULE/services/item-mechanic-catalog.registry.ts";
+import {
+  ItemMechanicCatalogRegistry,
+  type ItemPresetSelection,
+} from "../../../CORE_MODULE/services/item-mechanic-catalog.registry.ts";
 import { CompositionItemRefRepository } from "./composition-item-ref.repository.ts";
 import {
   CUSTOM_ITEM_NAMESPACE,
@@ -80,9 +83,17 @@ export class ItemKeyReservationRepository {
       const composition = serverId ? await this.itemRefs.ensureAndLock(manager, serverId) : null;
       const id = randomUUID();
       if (importIdentity) {
-        const receipt = await this.importReceipts.claim(manager, importIdentity.operationId, importIdentity.modelId, id);
+        const receipt = await this.importReceipts.claim(
+          manager,
+          importIdentity.operationId,
+          importIdentity.modelId,
+          id,
+        );
         if (!receipt.claimed) {
-          return { row: await manager.findOneByOrFail(ContentDefinition, { id: receipt.definitionId, tenantId }), reused: true };
+          return {
+            row: await manager.findOneByOrFail(ContentDefinition, { id: receipt.definitionId, tenantId }),
+            reused: true,
+          };
         }
       }
       for (let suffix = 1; ; suffix += 1) {
@@ -98,19 +109,24 @@ export class ItemKeyReservationRepository {
 
         const input = await build(key);
         const body = input.body as { recipes?: unknown; dataComponents?: Record<string, unknown> };
-        const recipes = Array.isArray(body.recipes) ? body.recipes as ContentRecipe[] : [];
+        const recipes = Array.isArray(body.recipes) ? (body.recipes as ContentRecipe[]) : [];
         const guided = recipes.find(isGuidedItemRecipe);
         if (guided) {
           if (!serverId) throw new BadRequestException("Select a server to check the recipe.");
           const candidates = await this.itemRefs.lockAndListGuidedRecipeCandidatesForServer(serverId, manager);
-          const result = evaluateGuidedItemRecipe(candidates, {
-            recipe: guided,
-            maxStackSize: guidedItemRecipeMaxStackSize(body.dataComponents),
-          }, key);
+          const result = evaluateGuidedItemRecipe(
+            candidates,
+            {
+              recipe: guided,
+              maxStackSize: guidedItemRecipeMaxStackSize(body.dataComponents),
+            },
+            key,
+          );
           if (!result.valid)
             throw new BadRequestException({ message: "Check the recipe.", diagnostics: result.diagnostics });
         }
-        const inserted = await manager.createQueryBuilder()
+        const inserted = await manager
+          .createQueryBuilder()
           .insert()
           .into(ContentDefinition)
           .values({
@@ -134,7 +150,9 @@ export class ItemKeyReservationRepository {
         }
         await manager.delete(ItemKeyReservation, { tenantId, key, definitionId: id });
         // The conflict was the copy itself, made meanwhile: that copy is the answer, not a new key.
-        const copied = origin ? await manager.findOneBy(ContentDefinition, { tenantId, originSourceRef: origin.sourceRef }) : null;
+        const copied = origin
+          ? await manager.findOneBy(ContentDefinition, { tenantId, originSourceRef: origin.sourceRef })
+          : null;
         if (copied) return { row: copied, reused: true };
       }
     };

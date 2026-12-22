@@ -31,9 +31,7 @@ export function VariableCard({
       style={{ "--stagger-index": index } as CSSProperties}
       className={cn(
         "group bg-surface-raised/96 relative min-w-0 rounded-[24px] shadow-lg transition-[background-color,box-shadow]",
-        selected
-          ? "bg-surface-raised ring-primary/35 shadow-xl ring-2"
-          : "hover:bg-surface-raised",
+        selected ? "bg-surface-raised ring-primary/35 shadow-xl ring-2" : "hover:bg-surface-raised",
       )}
     >
       <button
@@ -51,30 +49,20 @@ export function VariableCard({
           data-variable-icon
           className={cn(
             "grid size-11 shrink-0 place-items-center rounded-[16px]",
-            external
-              ? "bg-flow-trigger/15 text-flow-trigger"
-              : "bg-primary/14 text-primary",
+            external ? "bg-flow-trigger/15 text-flow-trigger" : "bg-primary/14 text-primary",
           )}
         >
           <VariableIcon type={type} className="size-5" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="flex items-center gap-2">
-            <span className="min-w-0 flex-1 truncate text-base font-semibold">
-              {variable.label}
-            </span>
-            {external ? (
-              <Badge className="shrink-0">
-                {t("card.external")}
-              </Badge>
-            ) : null}
+            <span className="min-w-0 flex-1 truncate text-base font-semibold">{variable.label}</span>
+            {external ? <Badge className="shrink-0">{t("card.external")}</Badge> : null}
           </span>
           <span className="text-muted-foreground mt-2 flex min-w-0 items-center gap-3 overflow-hidden text-xs">
             <span className="flex min-w-0 items-center gap-1">
               <ScopeIcon className="size-3.5 shrink-0" aria-hidden />
-              <span className="truncate">
-                {server ? t("card.shared") : t("card.perPlayer")}
-              </span>
+              <span className="truncate">{server ? t("card.shared") : t("card.perPlayer")}</span>
             </span>
             <span className="flex min-w-0 items-center gap-1">
               {external ? (

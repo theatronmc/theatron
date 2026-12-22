@@ -7,9 +7,7 @@ export type VariableStateResetT = ReturnType<typeof useTranslations<"FlowVariabl
 /** Target a variable by key or pass `null` to reset every variable on the server. */
 export type VariableStateResetTarget = { key: string; label: string } | null;
 
-export type VariableStateResetOutcome =
-  | { ok: true; message: string }
-  | { ok: false; message: string };
+export type VariableStateResetOutcome = { ok: true; message: string } | { ok: false; message: string };
 
 const ERROR_KEYS: Record<string, string> = {
   "server-offline": "serverOffline",
@@ -27,16 +25,24 @@ export function canResetVariableState(scope: { isWorkspaceAdmin: boolean; isSupp
   return scope.isWorkspaceAdmin && !scope.isSupportMode;
 }
 
-export function variableStateResetUnavailableReason(link: {
-  status?: string;
-  moduleHealth?: { loaded: string[] } | null;
-} | undefined, t: VariableStateResetT): string | null {
+export function variableStateResetUnavailableReason(
+  link:
+    | {
+        status?: string;
+        moduleHealth?: { loaded: string[] } | null;
+      }
+    | undefined,
+  t: VariableStateResetT,
+): string | null {
   if (!link || link.status !== "online") return t("serverOffline");
   if (link.moduleHealth?.loaded.includes("quest") !== true) return t("moduleUnavailable");
   return null;
 }
 
-export function variableStateResetOutcome(result: ModerateIntentResult, t: VariableStateResetT): VariableStateResetOutcome {
+export function variableStateResetOutcome(
+  result: ModerateIntentResult,
+  t: VariableStateResetT,
+): VariableStateResetOutcome {
   if (result.status === "acked" && result.result?.ok) {
     const outcome = result.result.outcome as unknown as StoryVariablesResetOutcome | null | undefined;
     const cleared = typeof outcome?.clearedValues === "number" ? outcome.clearedValues : 0;
@@ -49,5 +55,8 @@ export function variableStateResetOutcome(result: ModerateIntentResult, t: Varia
   if (!error && result.status === "rejected") {
     return { ok: false, message: t("offlineOrNoModule") };
   }
-  return { ok: false, message: (error && Object.hasOwn(ERROR_KEYS, error) ? t(ERROR_KEYS[error] as never) : t("failed")) };
+  return {
+    ok: false,
+    message: error && Object.hasOwn(ERROR_KEYS, error) ? t(ERROR_KEYS[error] as never) : t("failed"),
+  };
 }

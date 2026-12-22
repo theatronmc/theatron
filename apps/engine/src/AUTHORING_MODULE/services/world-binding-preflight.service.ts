@@ -32,8 +32,7 @@ export class WorldBindingPreflightService {
       if (!isSpatialPlacement(placement.kind)) return placement;
       const explicit = placementWorld(placement.body);
       if (explicit) {
-        if (!knownWorlds.has(explicit))
-          diagnostics.push(unresolvedDiagnostic(placement.key, explicit));
+        if (!knownWorlds.has(explicit)) diagnostics.push(unresolvedDiagnostic(placement.key, explicit));
         return placement;
       }
       if (!onlyWorld) {
@@ -59,15 +58,13 @@ export class WorldBindingPreflightService {
   }
 
   private async catalog(serverId: string): Promise<WorldCatalog | null> {
-    const results = await this.events.emitAsync(
-      WORLD_CATALOG_REQUESTED,
-      { serverId } satisfies WorldCatalogRequestedEvent,
-    );
+    const results = await this.events.emitAsync(WORLD_CATALOG_REQUESTED, {
+      serverId,
+    } satisfies WorldCatalogRequestedEvent);
     return (
       results.find(
         (result): result is WorldCatalogRequestedResult =>
-          result === null ||
-          (typeof result === "object" && result !== null && "worlds" in result),
+          result === null || (typeof result === "object" && result !== null && "worlds" in result),
       ) ?? null
     );
   }
@@ -82,10 +79,7 @@ function placementWorld(body: Record<string, unknown>): string | null {
   return typeof body.world === "string" ? body.world : null;
 }
 
-function unresolvedDiagnostic(
-  placementKey: string,
-  worldKey: string | null,
-): AuthoringResourceDiagnostic {
+function unresolvedDiagnostic(placementKey: string, worldKey: string | null): AuthoringResourceDiagnostic {
   return {
     code: "world.unresolved",
     path: `composition.placements.${placementKey}.body.world`,

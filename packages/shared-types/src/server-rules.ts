@@ -6,12 +6,7 @@
 export const DIFFICULTIES = ["peaceful", "easy", "normal", "hard"] as const;
 export type Difficulty = (typeof DIFFICULTIES)[number];
 
-export const SERVER_GAME_MODES = [
-  "survival",
-  "creative",
-  "adventure",
-  "spectator",
-] as const;
+export const SERVER_GAME_MODES = ["survival", "creative", "adventure", "spectator"] as const;
 export type ServerGameMode = (typeof SERVER_GAME_MODES)[number];
 
 /** Runtime-discovered gamerule value. Paper currently exposes booleans and integers. */
@@ -73,15 +68,11 @@ export interface ServerResourcePackArchive {
   filename: string;
 }
 
-export function isServerResourcePackArchive(
-  value: unknown,
-): value is ServerResourcePackArchive {
+export function isServerResourcePackArchive(value: unknown): value is ServerResourcePackArchive {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const archive = value as Record<string, unknown>;
   return (
-    Object.keys(archive).every((key) =>
-      ["assetHash", "filename"].includes(key),
-    ) &&
+    Object.keys(archive).every((key) => ["assetHash", "filename"].includes(key)) &&
     typeof archive.assetHash === "string" &&
     /^[a-f0-9]{64}$/.test(archive.assetHash) &&
     typeof archive.filename === "string" &&
@@ -143,14 +134,11 @@ export interface ServerRulesProjection {
 }
 
 /** One canonical projection builder for Server rows and captured runtime resources. */
-export function buildServerRulesProjection(
-  source: Partial<ServerRulesProjection>,
-): ServerRulesProjection {
+export function buildServerRulesProjection(source: Partial<ServerRulesProjection>): ServerRulesProjection {
   return {
     difficulty: source.difficulty ?? null,
     defaultGameMode: source.defaultGameMode ?? null,
     gameRules: source.gameRules ?? DEFAULT_SERVER_GAME_RULES,
-    operationalSettings:
-      source.operationalSettings ?? DEFAULT_SERVER_OPERATIONAL_SETTINGS,
+    operationalSettings: source.operationalSettings ?? DEFAULT_SERVER_OPERATIONAL_SETTINGS,
   };
 }

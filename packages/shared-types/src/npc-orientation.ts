@@ -22,7 +22,7 @@ export const NPC_ADVANCED_ORIENTATION_KEYS = [
 /** Normalize equivalent horizontal angles into the portable Minecraft interval. */
 export function normalizeNpcYaw(yaw: number): number {
   if (!Number.isFinite(yaw)) throw new RangeError("NPC yaw must be finite");
-  const normalized = ((yaw + 180) % 360 + 360) % 360 - 180;
+  const normalized = ((((yaw + 180) % 360) + 360) % 360) - 180;
   return Object.is(normalized, -0) ? 0 : normalized;
 }
 

@@ -1,6 +1,9 @@
 import { ExtensionRuntimeRepository } from "../database/repositories/extension-runtime.repository.ts";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
-import type { DesiredExtensionInstallation, ExtensionInstallationView } from "@apeyron-engineering/shared-types/extensions";
+import type {
+  DesiredExtensionInstallation,
+  ExtensionInstallationView,
+} from "@apeyron-engineering/shared-types/extensions";
 import { ServerRepository } from "../../CORE_MODULE/database/repositories/server.repository.ts";
 import { ExtensionReleaseRepository } from "../database/repositories/extension-release.repository.ts";
 import { ServerExtensionDesiredRepository } from "../database/repositories/server-extension-desired.repository.ts";
@@ -11,9 +14,13 @@ import { knownServerExtensionTarget, serverExtensionTarget } from "../domain/ser
 
 @Injectable()
 export class ExtensionInstallationService {
-  constructor(private readonly servers: ServerRepository, private readonly releases: ExtensionReleaseRepository,
-    private readonly desired: ServerExtensionDesiredRepository, private readonly runtime: ExtensionRuntimeRepository,
-    private readonly local: ServerLocalExtensionRepository) {}
+  constructor(
+    private readonly servers: ServerRepository,
+    private readonly releases: ExtensionReleaseRepository,
+    private readonly desired: ServerExtensionDesiredRepository,
+    private readonly runtime: ExtensionRuntimeRepository,
+    private readonly local: ServerLocalExtensionRepository,
+  ) {}
 
   async selectionForServer(serverId: string) {
     const server = await this.servers.findById(serverId);
@@ -31,10 +38,7 @@ export class ExtensionInstallationService {
   async get(serverId: string): Promise<ExtensionInstallationView> {
     await this.requireServer(serverId);
     const state = await this.desired.forServer(serverId);
-    const [runtime, local] = await Promise.all([
-      this.runtime.status(serverId, state),
-      this.local.viewsFor(serverId),
-    ]);
+    const [runtime, local] = await Promise.all([this.runtime.status(serverId, state), this.local.viewsFor(serverId)]);
     return { desired: state ? this.summary(state) : null, runtime, local };
   }
 
@@ -49,7 +53,7 @@ export class ExtensionInstallationService {
   }
 
   private async resolveLock(rootIds: string[], target: string) {
-    const roots = await Promise.all(rootIds.map(id => this.releases.findVisible(id)));
+    const roots = await Promise.all(rootIds.map((id) => this.releases.findVisible(id)));
     const lookup = new Map<string, ReturnType<ExtensionReleaseRepository["findVisibleExact"]>>();
     return resolveExtensionLock(roots, target, (id, version) => {
       const key = `${id}@${version}`;
@@ -68,6 +72,11 @@ export class ExtensionInstallationService {
   }
 
   private summary(row: ServerExtensionDesired): DesiredExtensionInstallation {
-    return { generation: row.generation, lockDigest: row.lockDigest, lock: row.dependencyLock, requestedAt: row.requestedAt.toISOString() };
+    return {
+      generation: row.generation,
+      lockDigest: row.lockDigest,
+      lock: row.dependencyLock,
+      requestedAt: row.requestedAt.toISOString(),
+    };
   }
 }

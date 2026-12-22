@@ -13,12 +13,12 @@ interface LocalDevelopmentSessionInput {
  * running in development and the TCP peer itself is loopback. Forwarded headers are excluded
  * deliberately: they are diagnostic input and can be forged by a client or rewritten by a proxy.
  */
-export function authorizeLocalDevelopmentSession(
-  input: LocalDevelopmentSessionInput,
-): boolean {
-  return input.nodeEnv === "development" &&
+export function authorizeLocalDevelopmentSession(input: LocalDevelopmentSessionInput): boolean {
+  return (
+    input.nodeEnv === "development" &&
     isLoopbackAddress(input.directPeerAddress) &&
-    new Set(input.runtimeCapabilities).has(LOCAL_DEVELOPMENT_CAPABILITY);
+    new Set(input.runtimeCapabilities).has(LOCAL_DEVELOPMENT_CAPABILITY)
+  );
 }
 
 /**
@@ -26,14 +26,11 @@ export function authorizeLocalDevelopmentSession(
  * capability only when it authorized it, and this Engine must still be running in development.
  */
 export function isLocalDevelopmentSession(runtimeCapabilities: Iterable<string>): boolean {
-  return process.env.NODE_ENV === "development" &&
-    new Set(runtimeCapabilities).has(LOCAL_DEVELOPMENT_CAPABILITY);
+  return process.env.NODE_ENV === "development" && new Set(runtimeCapabilities).has(LOCAL_DEVELOPMENT_CAPABILITY);
 }
 
 function isLoopbackAddress(address: string | null): boolean {
   if (!address) return false;
   const normalized = address.toLowerCase().split("%", 1)[0];
-  return normalized === "::1" ||
-    normalized.startsWith("127.") ||
-    normalized.startsWith("::ffff:127.");
+  return normalized === "::1" || normalized.startsWith("127.") || normalized.startsWith("::ffff:127.");
 }

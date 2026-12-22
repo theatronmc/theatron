@@ -56,12 +56,7 @@ import { AuthoringModule } from "../AUTHORING_MODULE/authoring.module.ts";
     TenancyModule,
     forwardRef(() => AuthoringModule),
   ],
-  controllers: [
-    ServerController,
-    UploadController,
-    InstanceDiscoveryController,
-    PluginReleaseTenantController,
-  ],
+  controllers: [ServerController, UploadController, InstanceDiscoveryController, PluginReleaseTenantController],
   providers: [
     ServerRepository,
     ToolRepository,

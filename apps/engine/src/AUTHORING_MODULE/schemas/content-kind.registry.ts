@@ -115,9 +115,7 @@ export class ContentKindRegistry {
   assertOwner(kind: ContentKind, owner: "definition" | "placement" | "component"): void {
     const spec = this.get(kind);
     if (spec.allowedOwners && !spec.allowedOwners.includes(owner)) {
-      throw new BadRequestException(
-        `The content kind "${kind}" cannot be saved as a ${owner}.`,
-      );
+      throw new BadRequestException(`The content kind "${kind}" cannot be saved as a ${owner}.`);
     }
   }
 
@@ -150,7 +148,9 @@ export class ContentKindRegistry {
   safeValidate(
     kind: ContentKind,
     body: unknown,
-  ): { ok: true; body: Record<string, unknown> } | { ok: false; issues: Array<{ path: string; message: string; code: string }> } {
+  ):
+    | { ok: true; body: Record<string, unknown> }
+    | { ok: false; issues: Array<{ path: string; message: string; code: string }> } {
     const spec = this.get(kind);
     const result = spec.schema.safeParse(body);
     if (!result.success) {

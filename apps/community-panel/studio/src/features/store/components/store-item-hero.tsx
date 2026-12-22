@@ -8,7 +8,11 @@ import { StoreCardStage } from "./store-card-stage";
 import { StoreImage } from "./store-image";
 
 /** An official item on its tier's light, drawn from its flat render; a bundle shows its count instead of the tier. */
-export function StoreItemHero({ preview, count, className }: {
+export function StoreItemHero({
+  preview,
+  count,
+  className,
+}: {
   preview: StoreItemPreview;
   count?: number;
   className?: string;

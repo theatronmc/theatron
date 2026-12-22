@@ -13,10 +13,7 @@ import {
   Min,
   ValidateNested,
 } from "class-validator";
-import {
-  CreateCompositionComponentDto,
-  UpdateCompositionComponentDto,
-} from "./composition-component.dto.ts";
+import { CreateCompositionComponentDto, UpdateCompositionComponentDto } from "./composition-component.dto.ts";
 import { CreatePlacementDto, UpdatePlacementDto } from "./placement.dto.ts";
 
 class UpdateComponentOperationDto extends UpdateCompositionComponentDto {

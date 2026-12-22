@@ -82,9 +82,7 @@ function MinecraftItemIconImage({
   useEffect(() => setAttempt(0), [itemKey, fallbackItemKey]);
 
   if (attempt >= sources.length) {
-    return (
-      <Box className={cn("text-muted-foreground/60", className)} aria-hidden />
-    );
+    return <Box className={cn("text-muted-foreground/60", className)} aria-hidden />;
   }
 
   return (

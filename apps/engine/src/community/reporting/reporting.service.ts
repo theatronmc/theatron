@@ -21,7 +21,7 @@ export class ReportingService implements OnModuleInit {
   }
 
   async status() {
-    const enabled = !this.locked && await this.settings.enabled();
+    const enabled = !this.locked && (await this.settings.enabled());
     return { enabled, locked: this.locked, delivery: enabled ? "pending-review" : "off" };
   }
 

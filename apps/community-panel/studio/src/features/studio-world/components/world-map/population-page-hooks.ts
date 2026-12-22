@@ -27,14 +27,23 @@ export function useCreatePopulationPage() {
   const api = useApi();
   const queryClient = useQueryClient();
   const save = useSaveCompositionUnit();
-  const create = async (target: { compositionId: string; label: string; region: string; module: string }): Promise<string> => {
-
+  const create = async (target: {
+    compositionId: string;
+    label: string;
+    region: string;
+    module: string;
+  }): Promise<string> => {
     const { queryKey, queryFn } = flowBookNavigationQueryOptions(api, target.compositionId);
     const navigation = await queryClient.fetchQuery({ queryKey, queryFn, staleTime: 0 });
     const pageId = globalThis.crypto.randomUUID();
     await save.mutateAsync({
       compositionId: target.compositionId,
-      input: populationPageSaveInput({ ...target, book: navigation.book ?? null, pageId, newId: () => globalThis.crypto.randomUUID() }),
+      input: populationPageSaveInput({
+        ...target,
+        book: navigation.book ?? null,
+        pageId,
+        newId: () => globalThis.crypto.randomUUID(),
+      }),
     });
     return pageId;
   };

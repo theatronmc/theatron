@@ -31,7 +31,12 @@ export function withPopulationPages(
   const diagnostics: AuthoringResourceDiagnostic[] = [];
   const admitted = populations.filter((row) => {
     const issue = populationBindingIssue(row, holders);
-    if (issue) diagnostics.push({ ...issue, path: `pages.${row.pageId}`, details: { pageId: row.pageId, region: row.region, module: row.module } });
+    if (issue)
+      diagnostics.push({
+        ...issue,
+        path: `pages.${row.pageId}`,
+        details: { pageId: row.pageId, region: row.region, module: row.module },
+      });
     return !issue && !waiting.has(row.region);
   });
   const populatedRegions = placements.map((placement) => {
@@ -65,7 +70,12 @@ function populated(
       for (let inhabitantIndex = 0; inhabitantIndex < count; inhabitantIndex++)
         owners.push({
           origin: "population-inhabitant",
-          ownerKey: populationInhabitantRuntimeKey({ kind: "population-inhabitant", regionKey: region, moduleId: row.module, inhabitantIndex }),
+          ownerKey: populationInhabitantRuntimeKey({
+            kind: "population-inhabitant",
+            regionKey: region,
+            moduleId: row.module,
+            inhabitantIndex,
+          }),
           label: populationInhabitantLabel(placement.label, config.inhabitants, inhabitantIndex),
           subjectNodeId: row.subjectNodeId,
           pageId: row.pageId,

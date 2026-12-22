@@ -72,7 +72,8 @@ export function StoreConnection({ storeName }: { storeName: string }) {
 
   const failed = start.error ?? complete.error ?? check.error ?? disconnect.error;
   const library = useStoreLibrary(Boolean(link.data) && link.data?.state !== "unavailable");
-  const notice = noticeOf(t, storeName, link.data, failed, actions) ?? libraryNotice(t, storeName, link.data, library.data);
+  const notice =
+    noticeOf(t, storeName, link.data, failed, actions) ?? libraryNotice(t, storeName, link.data, library.data);
   if (!link.data || link.data.state === "unavailable") return null;
   return (
     <div className="flex flex-col items-end gap-1.5">
@@ -86,7 +87,12 @@ export function StoreConnection({ storeName }: { storeName: string }) {
         />
       </div>
       {notice ? (
-        <p role={notice.role} className={notice.role === "alert" ? "text-destructive-text text-caption" : "text-muted-foreground text-caption"}>
+        <p
+          role={notice.role}
+          className={
+            notice.role === "alert" ? "text-destructive-text text-caption" : "text-muted-foreground text-caption"
+          }
+        >
           {notice.text}
         </p>
       ) : null}
@@ -102,10 +108,12 @@ function noticeOf(
   failed: Error | null,
   { disconnect }: Actions,
 ): { text: string; role: "alert" | "status" } | null {
-  if (failed) return { role: "alert", text: t(storeFailure(failed) === "RATE_LIMITED" ? "rateLimited" : "failed", { name }) };
+  if (failed)
+    return { role: "alert", text: t(storeFailure(failed) === "RATE_LIMITED" ? "rateLimited" : "failed", { name }) };
   if (link?.state === "unlinked" && link.ended) return { role: "status", text: t(`ended.${link.ended}`, { name }) };
   if (link?.state === "pending" && link.approved) return { role: "status", text: t("lostCode", { name }) };
-  if (disconnect.data && !disconnect.data.revokedAtStore) return { role: "status", text: t("disconnectedLocally", { name }) };
+  if (disconnect.data && !disconnect.data.revokedAtStore)
+    return { role: "status", text: t("disconnectedLocally", { name }) };
   return null;
 }
 
@@ -198,7 +206,13 @@ function LinkState({
               <Button variant="ghost" size="sm" disabled={busy} onClick={() => disconnect.mutate()}>
                 {t("cancel")}
               </Button>
-              <Button variant="secondary" size="sm" disabled={busy} loading={check.isPending} onClick={() => check.mutate()}>
+              <Button
+                variant="secondary"
+                size="sm"
+                disabled={busy}
+                loading={check.isPending}
+                onClick={() => check.mutate()}
+              >
                 {t("checkAgain")}
               </Button>
               <Button size="sm" asChild>

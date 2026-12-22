@@ -6,7 +6,10 @@ import { ApiError } from "@/lib/api-transport";
 export type LibraryCopyT = ReturnType<typeof useTranslations<"LibraryCopy">>;
 
 /** Why a Flow Book chapter cannot go to the library right now, in the `LibraryCopy` translator's language; `null` when it can. */
-export function exportBlockedReason({ dirty, pending }: { dirty: boolean; pending: boolean }, t: LibraryCopyT): string | null {
+export function exportBlockedReason(
+  { dirty, pending }: { dirty: boolean; pending: boolean },
+  t: LibraryCopyT,
+): string | null {
   if (pending) return t("exporting");
   if (!dirty) return null;
   return t("saveBeforeExport");

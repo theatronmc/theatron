@@ -74,10 +74,7 @@ export class SealedDeliveryRequestedListener {
         // A live delivery is one coordinated notice: the plugin reconciles this exact plan and
         // invokes deployment activation only from the successful provisioning callback. Resolver
         // failure is caught by the outer block and therefore sends neither plan nor deployment.
-        const moduleRequirements = await this.modulePlanRequirements.forServer(
-          event.tenantId,
-          event.serverId,
-        );
+        const moduleRequirements = await this.modulePlanRequirements.forServer(event.tenantId, event.serverId);
         const moduleNotice = await this.pluginReleases.resolveLinkPayload({
           minecraftVersion: session.minecraftVersion,
           installedPluginVersion: session.pluginVersion,
@@ -87,10 +84,7 @@ export class SealedDeliveryRequestedListener {
         });
         if (moduleNotice.modulePlan?.state !== "ready") {
           if (moduleNotice.modulePlan?.state === "conflict") {
-            await this.bus.publish(
-              event.serverId,
-              gatewayFrame("deployment.available", moduleNotice),
-            );
+            await this.bus.publish(event.serverId, gatewayFrame("deployment.available", moduleNotice));
           }
           const failure = modulePlanFailure(moduleNotice, session.minecraftVersion);
           await this.deploymentAcks.acknowledge(
@@ -118,9 +112,7 @@ export class SealedDeliveryRequestedListener {
         );
       });
     } catch (error) {
-      this.logger.error(
-        `Recording sealed delivery ${event.deliveryId} failed: ${(error as Error).message}`,
-      );
+      this.logger.error(`Recording sealed delivery ${event.deliveryId} failed: ${(error as Error).message}`);
     }
   }
 }

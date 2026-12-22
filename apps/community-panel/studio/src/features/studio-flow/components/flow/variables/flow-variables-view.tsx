@@ -39,10 +39,37 @@ export function FlowVariablesView({ props, state }: { props: FlowVariablesWorksp
     stateReset,
   } = props;
   const {
-    t, busy, dirty, setCreating, setEditing, setError, setResetError, setResetTarget, setResetOpen, error,
-    conflict, reloadSelectedVariable, catalogItems, hasCatalogFilter, creating, createDraft,
-    setCreateDraft, createVariable, requestTransition, selectedVariable, editing, draft, setDraft,
-    saveDraft, requestDelete, deleteTarget, setDeleteTarget, mutate, resetOpen, resetTarget, resetError,
+    t,
+    busy,
+    dirty,
+    setCreating,
+    setEditing,
+    setError,
+    setResetError,
+    setResetTarget,
+    setResetOpen,
+    error,
+    conflict,
+    reloadSelectedVariable,
+    catalogItems,
+    hasCatalogFilter,
+    creating,
+    createDraft,
+    setCreateDraft,
+    createVariable,
+    requestTransition,
+    selectedVariable,
+    editing,
+    draft,
+    setDraft,
+    saveDraft,
+    requestDelete,
+    deleteTarget,
+    setDeleteTarget,
+    mutate,
+    resetOpen,
+    resetTarget,
+    resetError,
   } = state;
 
   return (
@@ -59,9 +86,7 @@ export function FlowVariablesView({ props, state }: { props: FlowVariablesWorksp
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         <header className="bg-surface-raised flex h-14 shrink-0 items-center justify-between gap-3 border-b border-border/50 px-4 sm:px-5">
           <div className="min-w-0">
-            <p className="text-muted-foreground text-[10px] font-semibold uppercase tracking-wider">
-              Flow
-            </p>
+            <p className="text-muted-foreground text-[10px] font-semibold uppercase tracking-wider">Flow</p>
             <h1 className="truncate text-base font-semibold">{t("title")}</h1>
           </div>
           <div className="flex min-w-0 items-center gap-2">
@@ -75,10 +100,7 @@ export function FlowVariablesView({ props, state }: { props: FlowVariablesWorksp
                 onInput={(event) => onSearch(event.currentTarget.value)}
                 className="h-9 bg-surface pl-9 text-sm"
               />
-              <Search
-                className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2"
-                aria-hidden
-              />
+              <Search className="text-muted-foreground absolute top-1/2 left-3 size-4 -translate-y-1/2" aria-hidden />
             </label>
             <FlowSelect
               ariaLabel={t("typeFilter.label")}
@@ -114,8 +136,7 @@ export function FlowVariablesView({ props, state }: { props: FlowVariablesWorksp
                   setResetOpen(true);
                 }}
               >
-                <RotateCcw />{" "}
-                <span className="hidden sm:inline">{t("resetStateAll")}</span>
+                <RotateCcw /> <span className="hidden sm:inline">{t("resetStateAll")}</span>
               </Button>
             ) : null}
             <InlineServerSaveButton />
@@ -128,10 +149,7 @@ export function FlowVariablesView({ props, state }: { props: FlowVariablesWorksp
           )}
         >
           {error ? (
-            <p
-              role="alert"
-              className="text-destructive-text text-sm font-medium drop-shadow-sm"
-            >
+            <p role="alert" className="text-destructive-text text-sm font-medium drop-shadow-sm">
               {error}
             </p>
           ) : null}
@@ -142,10 +160,7 @@ export function FlowVariablesView({ props, state }: { props: FlowVariablesWorksp
           ) : null}
         </div>
         <div className="flex min-h-0 flex-1">
-          <main
-            className="bg-background/40 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6"
-            aria-label={t("catalog.label")}
-          >
+          <main className="bg-background/40 min-w-0 flex-1 overflow-y-auto p-4 sm:p-6" aria-label={t("catalog.label")}>
             <div className="mb-4 flex items-center gap-2 sm:hidden">
               <Input
                 aria-label={t("search.label")}
@@ -158,40 +173,27 @@ export function FlowVariablesView({ props, state }: { props: FlowVariablesWorksp
             <div className="mb-6 flex items-end justify-between gap-4">
               <div className="min-w-0">
                 <h2 className="text-xl font-semibold">{t("catalog.heading")}</h2>
-                <p className="text-muted-foreground mt-1 text-sm">
-                  {t("catalog.hint")}
-                </p>
+                <p className="text-muted-foreground mt-1 text-sm">{t("catalog.hint")}</p>
               </div>
               {catalogLoading || catalogItems.length ? (
-                <p
-                  role={catalogLoading ? "status" : undefined}
-                  className="text-muted-foreground shrink-0 text-xs"
-                >
+                <p role={catalogLoading ? "status" : undefined} className="text-muted-foreground shrink-0 text-xs">
                   {catalogLoading
                     ? t("catalog.updating")
                     : t("catalog.visible", { count: COUNT_SLOT })
                         .split(COUNT_SLOT)
-                        .flatMap((part, i) => i === 0 ? [part] : [<NumberSubtle key="count" value={catalogItems.length} />, part])}
+                        .flatMap((part, i) =>
+                          i === 0 ? [part] : [<NumberSubtle key="count" value={catalogItems.length} />, part],
+                        )}
                 </p>
               ) : null}
             </div>
             {!catalogItems.length ? (
               <EmptyState
                 icon={Database}
-                title={
-                  search || typeFilter
-                    ? t("empty.noneFound")
-                    : t("empty.noneYet")
-                }
-                description={
-                  search || typeFilter
-                    ? t("empty.tryAnother")
-                    : t("empty.createFirst")
-                }
+                title={search || typeFilter ? t("empty.noneFound") : t("empty.noneYet")}
+                description={search || typeFilter ? t("empty.tryAnother") : t("empty.createFirst")}
                 variant={hasCatalogFilter ? "muted" : "create"}
-                onClick={
-                  !hasCatalogFilter ? () => setCreating(true) : undefined
-                }
+                onClick={!hasCatalogFilter ? () => setCreating(true) : undefined}
                 action={
                   !hasCatalogFilter ? (
                     <Button onClick={() => setCreating(true)}>
@@ -214,12 +216,7 @@ export function FlowVariablesView({ props, state }: { props: FlowVariablesWorksp
               </div>
             )}
             {projection.nextCursor ? (
-              <Button
-                variant="outline"
-                className="mt-5"
-                disabled={busy || dirty || catalogLoading}
-                onClick={onNext}
-              >
+              <Button variant="outline" className="mt-5" disabled={busy || dirty || catalogLoading} onClick={onNext}>
                 {t("catalog.loadMore")}
               </Button>
             ) : null}
@@ -229,69 +226,69 @@ export function FlowVariablesView({ props, state }: { props: FlowVariablesWorksp
             contentKey={creating ? "new" : selectedVariableId}
             className="absolute inset-y-0 right-0 z-20 md:relative"
           >
-          {creating ? (
-            <VariableInspector
-              serverId={serverId}
-              title={t("inspector.newTitle")}
-              draft={createDraft}
-              creating
-              busy={busy}
-              onDraftChange={setCreateDraft}
-              onSave={() => void createVariable()}
-              onCancel={() =>
-                requestTransition(() => {
-                  setCreating(false);
-                  setCreateDraft(newVariableDraft());
-                })
-              }
-              onClose={() =>
-                requestTransition(() => {
-                  setCreating(false);
-                  setCreateDraft(newVariableDraft());
-                })
-              }
-            />
-          ) : selectedVariableId ? (
-            <VariableInspector
-              serverId={serverId}
-              title={selectedVariable?.label ?? t("inspector.fallbackTitle")}
-              variable={selectedVariable}
-              detail={detail}
-              draft={editing && draft ? draft : null}
-              busy={busy}
-              detailLoading={detailLoading}
-              detailError={detailError}
-              onDraftChange={(next) => {
-                if (editing) setDraft(next);
-              }}
-              dirty={dirty}
-              onSave={editing && draft ? saveDraft : undefined}
-              onClose={() => {
-                requestTransition(() => {
-                  setEditing(null);
-                  setDraft(null);
-                  onCloseInspector?.();
-                });
-              }}
-              onDelete={() => {
-                if (detail) requestDelete(detail);
-              }}
-              onResetState={
-                stateReset && selectedVariable?.kind === "variable"
-                  ? () => {
-                      setResetError(null);
-                      setResetTarget({
-                        key: selectedVariable.key,
-                        label: selectedVariable.label,
-                      });
-                      setResetOpen(true);
-                    }
-                  : undefined
-              }
-              resetStateUnavailableReason={stateReset?.unavailableReason ?? null}
-              onReloadDetail={onReloadDetail}
-            />
-          ) : null}
+            {creating ? (
+              <VariableInspector
+                serverId={serverId}
+                title={t("inspector.newTitle")}
+                draft={createDraft}
+                creating
+                busy={busy}
+                onDraftChange={setCreateDraft}
+                onSave={() => void createVariable()}
+                onCancel={() =>
+                  requestTransition(() => {
+                    setCreating(false);
+                    setCreateDraft(newVariableDraft());
+                  })
+                }
+                onClose={() =>
+                  requestTransition(() => {
+                    setCreating(false);
+                    setCreateDraft(newVariableDraft());
+                  })
+                }
+              />
+            ) : selectedVariableId ? (
+              <VariableInspector
+                serverId={serverId}
+                title={selectedVariable?.label ?? t("inspector.fallbackTitle")}
+                variable={selectedVariable}
+                detail={detail}
+                draft={editing && draft ? draft : null}
+                busy={busy}
+                detailLoading={detailLoading}
+                detailError={detailError}
+                onDraftChange={(next) => {
+                  if (editing) setDraft(next);
+                }}
+                dirty={dirty}
+                onSave={editing && draft ? saveDraft : undefined}
+                onClose={() => {
+                  requestTransition(() => {
+                    setEditing(null);
+                    setDraft(null);
+                    onCloseInspector?.();
+                  });
+                }}
+                onDelete={() => {
+                  if (detail) requestDelete(detail);
+                }}
+                onResetState={
+                  stateReset && selectedVariable?.kind === "variable"
+                    ? () => {
+                        setResetError(null);
+                        setResetTarget({
+                          key: selectedVariable.key,
+                          label: selectedVariable.label,
+                        });
+                        setResetOpen(true);
+                      }
+                    : undefined
+                }
+                resetStateUnavailableReason={stateReset?.unavailableReason ?? null}
+                onReloadDetail={onReloadDetail}
+              />
+            ) : null}
           </InspectorReveal>
         </div>
       </div>
@@ -300,11 +297,7 @@ export function FlowVariablesView({ props, state }: { props: FlowVariablesWorksp
         onOpenChange={(open) => {
           if (!open) setDeleteTarget(null);
         }}
-        title={
-          deleteTarget
-            ? t("deleteDialog.title", { label: deleteTarget.label })
-            : t("deleteDialog.titleFallback")
-        }
+        title={deleteTarget ? t("deleteDialog.title", { label: deleteTarget.label }) : t("deleteDialog.titleFallback")}
         description={t("deleteDialog.description")}
         confirmLabel={t("deleteDialog.confirm")}
         onConfirm={async () => {
@@ -322,11 +315,7 @@ export function FlowVariablesView({ props, state }: { props: FlowVariablesWorksp
         <ConfirmDialog
           open={resetOpen}
           onOpenChange={setResetOpen}
-          title={
-            resetTarget
-              ? t("resetDialog.titleOne", { label: resetTarget.label })
-              : t("resetDialog.titleAll")
-          }
+          title={resetTarget ? t("resetDialog.titleOne", { label: resetTarget.label }) : t("resetDialog.titleAll")}
           description={
             <>
               {resetTarget
@@ -339,9 +328,7 @@ export function FlowVariablesView({ props, state }: { props: FlowVariablesWorksp
               ) : null}
             </>
           }
-          confirmLabel={
-            resetTarget ? t("resetDialog.confirmOne") : t("resetStateAll")
-          }
+          confirmLabel={resetTarget ? t("resetDialog.confirmOne") : t("resetStateAll")}
           onConfirm={async () => {
             setResetError(null);
             const outcome = await stateReset.onReset(resetTarget);

@@ -33,11 +33,7 @@ export function FleetRail({
     <FleetRailBody
       brand={
         <RailBrand asChild>
-          <Link
-            href={home}
-            aria-label="Theatron"
-            onPointerEnter={() => play("hover")}
-          >
+          <Link href={home} aria-label="Theatron" onPointerEnter={() => play("hover")}>
             <BrandMark size={50} />
           </Link>
         </RailBrand>

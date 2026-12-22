@@ -6,7 +6,13 @@ import { communityEntities } from "./entities.ts";
 const HISTORY = "community_migrations";
 const schemaTables = new Set([...Object.keys(communityEntities), "server_online_days", HISTORY]);
 /** Tables a later migration adds, by how many migrations have run once they exist. */
-const laterTables: Record<string, number> = { community_reporting: 2, store_links: 3, store_item_versions: 4, store_installs: 4, store_refunds: 5 };
+const laterTables: Record<string, number> = {
+  community_reporting: 2,
+  store_links: 3,
+  store_item_versions: 4,
+  store_installs: 4,
+  store_refunds: 5,
+};
 
 export function communityDatabase(url: string): PostgresConnectionOptions {
   return {
@@ -30,22 +36,22 @@ async function assertSchema(runner: QueryRunner, ready: boolean): Promise<void> 
     WHERE n.nspname !~ '^pg_' AND n.nspname <> 'information_schema'
       AND c.relkind IN ('r','p','v','m','f','S')
   `);
-  if (rows.some(row => row.schema !== "public")) throw new Error("Community requires a dedicated database.");
+  if (rows.some((row) => row.schema !== "public")) throw new Error("Community requires a dedicated database.");
   if (!ready && rows.length === 0) return;
-  const tables = new Set(rows.map(row => row.name));
+  const tables = new Set(rows.map((row) => row.name));
   tables.delete("community_migrations_id_seq");
-  const present = Object.fromEntries(Object.keys(laterTables).map(name => [name, tables.delete(name)]));
-  if (tables.size !== schemaTables.size || [...tables].some(name => !schemaTables.has(name))) {
+  const present = Object.fromEntries(Object.keys(laterTables).map((name) => [name, tables.delete(name)]));
+  if (tables.size !== schemaTables.size || [...tables].some((name) => !schemaTables.has(name))) {
     throw new Error("Expected an empty database or a Community schema.");
   }
   const history: { name: string; timestamp: string }[] = await runner.query(
     'SELECT name, "timestamp" FROM public.community_migrations ORDER BY id',
   );
-  const expected = communityMigrations.map(Migration => new Migration().name);
-  const invalid = history.some((row, index) =>
-    row.name !== expected[index] || String(row.timestamp) !== row.name.slice(-13),
+  const expected = communityMigrations.map((Migration) => new Migration().name);
+  const invalid = history.some(
+    (row, index) => row.name !== expected[index] || String(row.timestamp) !== row.name.slice(-13),
   );
-  const laterMismatch = Object.entries(laterTables).some(([name, after]) => present[name] !== (history.length >= after));
+  const laterMismatch = Object.entries(laterTables).some(([name, after]) => present[name] !== history.length >= after);
   if (!history.length || laterMismatch || invalid) {
     throw new Error("Unknown Community migration history.");
   }

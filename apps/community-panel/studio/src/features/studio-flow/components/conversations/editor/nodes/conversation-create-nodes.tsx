@@ -24,14 +24,7 @@ function LinearCreateNodeComponent({ data }: NodeProps) {
   const d = data as unknown as LinearCreateData;
   return (
     <div className="relative">
-      {d.branch ? (
-        <Handle
-          id="in"
-          type="target"
-          position={Position.Top}
-          className="conversation-handle"
-        />
-      ) : null}
+      {d.branch ? <Handle id="in" type="target" position={Position.Top} className="conversation-handle" /> : null}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -70,11 +63,7 @@ function LinearCreateNodeComponent({ data }: NodeProps) {
             <MessageSquareText className="size-4" />
             {t("message")}
           </DropdownMenuItem>
-          <PlayerActionMenuItem
-            sourceId={d.sourceId}
-            branch={d.branch}
-            onOpenActionPicker={d.onOpenActionPicker}
-          />
+          <PlayerActionMenuItem sourceId={d.sourceId} branch={d.branch} onOpenActionPicker={d.onOpenActionPicker} />
         </DropdownMenuContent>
       </DropdownMenu>
     </div>
@@ -126,10 +115,7 @@ function MessageCreateNodeComponent({ data }: NodeProps) {
           </DropdownMenuItem>
         ) : null}
         {d.canAddAction ? (
-          <PlayerActionMenuItem
-            sourceId={d.messageId}
-            onOpenActionPicker={d.onOpenActionPicker}
-          />
+          <PlayerActionMenuItem sourceId={d.messageId} onOpenActionPicker={d.onOpenActionPicker} />
         ) : null}
       </DropdownMenuContent>
     </DropdownMenu>

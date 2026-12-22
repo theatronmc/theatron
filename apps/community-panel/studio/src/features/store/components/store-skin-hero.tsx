@@ -13,7 +13,12 @@ import { StoreImage } from "./store-image";
  * A preset skin on the shelf: its flat render on a card, standing in 3D when `live` and the engine
  * lets the workspace preview it. Only the details are live, so a shelf holds one WebGL context.
  */
-export function StoreSkinHero({ skin, count, live = false, className }: {
+export function StoreSkinHero({
+  skin,
+  count,
+  live = false,
+  className,
+}: {
   skin: StoreSkinPreview;
   count?: number;
   live?: boolean;
@@ -23,7 +28,10 @@ export function StoreSkinHero({ skin, count, live = false, className }: {
   const preset = usePresetSkin(live ? skin.key : null, { retry: false });
   return (
     <StoreCardStage className={className} corner={count === undefined ? null : t("skinCount", { count })}>
-      <div aria-hidden className="absolute bottom-5 left-1/2 h-3 w-24 -translate-x-1/2 rounded-full bg-black/45 blur-md" />
+      <div
+        aria-hidden
+        className="absolute bottom-5 left-1/2 h-3 w-24 -translate-x-1/2 rounded-full bg-black/45 blur-md"
+      />
       {live && preset.data?.sourceUrl ? (
         <div className="absolute inset-0 flex flex-col">
           <SkinStage skin="" skinUrlOverride={preset.data.sourceUrl} display={DEFAULT_DISPLAY} />

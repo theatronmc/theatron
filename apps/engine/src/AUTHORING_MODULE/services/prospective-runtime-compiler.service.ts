@@ -36,7 +36,10 @@ export class ProspectiveRuntimeCompilerService {
     private readonly servers: ServerRepository,
   ) {}
 
-  async compile(serverId: string, candidate: PublishCaptureCandidate): Promise<{
+  async compile(
+    serverId: string,
+    candidate: PublishCaptureCandidate,
+  ): Promise<{
     manifest: Awaited<ReturnType<RuntimeSnapshotCompilerService["compile"]>>;
     exactTarget: ResourcePackExactTarget;
     presentationInputHash: string;
@@ -59,11 +62,13 @@ export class ProspectiveRuntimeCompilerService {
       contracts,
     );
     if (!plan) {
-      throw new RuntimeCompilationError([{
-        code: "resource-pack.target-unavailable",
-        path: "server.pluginTarget",
-        message: "The server does not have an exact release compatible with the resource pack yet.",
-      }]);
+      throw new RuntimeCompilationError([
+        {
+          code: "resource-pack.target-unavailable",
+          path: "server.pluginTarget",
+          message: "The server does not have an exact release compatible with the resource pack yet.",
+        },
+      ]);
     }
     const resourcePackBuildInput = await this.packInputs.createBuildInput({
       candidate,
@@ -97,25 +102,31 @@ export class ProspectiveRuntimeCompilerService {
         ...base.resources,
         ...resourcePackBuildInput.contentResources.map(runtimeContentItemResource),
         ...resourcePackBuildInput.hudResources,
-        ...(resourcePackBuildInput.gesture ? [{
-          // One resource for the whole Bundled Gesture Catalog the pack carries (ADR-0111), with
-          // the plan's player-emote decision frozen into it (ADR-0116 §6). Not part of the pack
-          // identity: the flag changes the snapshot, never the built pack.
-          kind: "theatron:gesture.bundle", key: "theatron:gestures", schemaVersion: 1,
-          requiredCapabilities: ["gesture"],
-          body: {
-            compilerVersion: resourcePackBuildInput.gesture.compilerVersion,
-            sources: resourcePackBuildInput.gesture.sources.map(({ sha256 }) => sha256),
-            presentationInputHash: resourcePackBuildInput.presentationInputHash,
-            playerEmotes,
-          },
-        }] : []),
+        ...(resourcePackBuildInput.gesture
+          ? [
+              {
+                // One resource for the whole Bundled Gesture Catalog the pack carries (ADR-0111), with
+                // the plan's player-emote decision frozen into it (ADR-0116 §6). Not part of the pack
+                // identity: the flag changes the snapshot, never the built pack.
+                kind: "theatron:gesture.bundle",
+                key: "theatron:gestures",
+                schemaVersion: 1,
+                requiredCapabilities: ["gesture"],
+                body: {
+                  compilerVersion: resourcePackBuildInput.gesture.compilerVersion,
+                  sources: resourcePackBuildInput.gesture.sources.map(({ sha256 }) => sha256),
+                  presentationInputHash: resourcePackBuildInput.presentationInputHash,
+                  playerEmotes,
+                },
+              },
+            ]
+          : []),
       ],
       assets: [
         ...base.assets,
         ...resourcePackBuildInput.assets
-          .filter(asset => asset.kind !== "base-pack")
-          .map(asset => ({
+          .filter((asset) => asset.kind !== "base-pack")
+          .map((asset) => ({
             hash: asset.sha256,
             mediaType: asset.mediaType,
             sizeBytes: asset.sizeBytes,
@@ -156,9 +167,19 @@ export class ProspectiveRuntimeCompilerService {
         contracts,
       );
       if (!plan) return false;
-      return await this.packInputs.matchesBinding({ candidate, capturedGesture: gesture, exactTarget: plan.exactTarget,
-        modulePlanHash: plan.modulePlanHash, contributions: plan.contributions, bedrock: plan.bedrock, compilerVersion: PACK_COMPILER_VERSION,
-        targetRegistries: await this.targetRegistries(serverId, plan.exactTarget) }, expected);
+      return await this.packInputs.matchesBinding(
+        {
+          candidate,
+          capturedGesture: gesture,
+          exactTarget: plan.exactTarget,
+          modulePlanHash: plan.modulePlanHash,
+          contributions: plan.contributions,
+          bedrock: plan.bedrock,
+          compilerVersion: PACK_COMPILER_VERSION,
+          targetRegistries: await this.targetRegistries(serverId, plan.exactTarget),
+        },
+        expected,
+      );
     } catch (error) {
       if (error instanceof RuntimeCompilationError) return false;
       throw error;
@@ -197,11 +218,15 @@ export class ProspectiveRuntimeCompilerService {
     return process.env.NODE_ENV === "development" && host?.has(LOCAL_DEVELOPMENT_CAPABILITY)
       ? this.releases.resolveLocalResourcePackPlan(serverId, requiredCapabilities, contracts)
       : this.releases.resolveResourcePackPlan(serverId, requiredCapabilities, contracts);
-
   }
 }
 
 /** Content resources are emitted by pack normalization after the module plan is resolved. */
 function presentationCapabilities(base: string[], candidate: PublishCaptureCandidate): string[] {
-  return [...new Set([...base, ...((candidate.composition.items?.length ?? 0) > 0 ? ["content", "content:item-runtime-v1"] : [])])].sort();
+  return [
+    ...new Set([
+      ...base,
+      ...((candidate.composition.items?.length ?? 0) > 0 ? ["content", "content:item-runtime-v1"] : []),
+    ]),
+  ].sort();
 }

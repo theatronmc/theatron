@@ -1,5 +1,11 @@
 import { Column, Entity, Index, PrimaryGeneratedColumn } from "typeorm";
-import type { ExtensionBlockedReason, ExtensionManifest, ExtensionProviderIssue, LocalExtensionRefusedReason, LocalExtensionState } from "@apeyron-engineering/shared-types/extensions";
+import type {
+  ExtensionBlockedReason,
+  ExtensionManifest,
+  ExtensionProviderIssue,
+  LocalExtensionRefusedReason,
+  LocalExtensionState,
+} from "@apeyron-engineering/shared-types/extensions";
 
 @Entity("server_local_extensions")
 @Index("UQ_server_local_extensions_identity", ["tenantId", "serverId", "extensionId"], { unique: true })
@@ -13,7 +19,8 @@ export class ServerLocalExtension {
   @Column({ type: "char", length: 64, name: "manifest_sha256", nullable: true }) manifestSha256: string | null;
   @Column({ type: "char", length: 64, name: "artifact_sha256", nullable: true }) artifactSha256: string | null;
   @Column({ type: "varchar", length: 16 }) state: LocalExtensionState;
-  @Column({ type: "varchar", length: 32, nullable: true }) reason: ExtensionBlockedReason | LocalExtensionRefusedReason | null;
+  @Column({ type: "varchar", length: 32, nullable: true }) reason:
+    ExtensionBlockedReason | LocalExtensionRefusedReason | null;
   @Column({ type: "jsonb", default: () => "'{}'::jsonb" }) details: {
     providerIssues?: ExtensionProviderIssue[];
     skippedGraphs?: string[];

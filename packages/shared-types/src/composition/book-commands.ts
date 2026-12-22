@@ -12,7 +12,13 @@ export type BookCommand =
   | { type: "page.move"; pageId: string; chapterId: string | null; index: number };
 
 export class BookCommandError extends Error {
-  constructor(public readonly commandIndex: number, public readonly code: string, message: string) { super(message); }
+  constructor(
+    public readonly commandIndex: number,
+    public readonly code: string,
+    message: string,
+  ) {
+    super(message);
+  }
 }
 
 /** Called after receipt lookup. A chapter can be removed only after its pages have been moved out. */
@@ -21,9 +27,14 @@ export function applyBookCommands(input: FlowBookBody, commands: readonly BookCo
   const createdChapters: Array<{ temporaryId: string; chapterId: string }> = [];
   const resolveChapter = (id: string) => createdChapters.find((entry) => entry.temporaryId === id)?.chapterId ?? id;
   for (const [index, command] of commands.entries()) {
-    const fail = (code: string, message: string): never => { throw new BookCommandError(index, code, message); };
+    const fail = (code: string, message: string): never => {
+      throw new BookCommandError(index, code, message);
+    };
     if (command.type === "chapter.create") {
-      if (createdChapters.some((entry) => entry.temporaryId === command.temporaryId) || book.chapters.some((chapter) => chapter.id === command.temporaryId))
+      if (
+        createdChapters.some((entry) => entry.temporaryId === command.temporaryId) ||
+        book.chapters.some((chapter) => chapter.id === command.temporaryId)
+      )
         fail("temporary-id-reused", "The chapter's temporary name must be unique.");
       const chapterId = newId();
       createdChapters.push({ temporaryId: command.temporaryId, chapterId });
@@ -50,19 +61,20 @@ export function applyBookCommands(input: FlowBookBody, commands: readonly BookCo
       const remaining = book.pages.filter((page) => page.id !== command.pageId);
       const target = remaining.filter((page) => page.chapterId === chapterId);
       target.splice(Math.min(command.index, target.length), 0, { ...page!, chapterId });
-      const group = (id: string | null) => id === chapterId ? target : remaining.filter((page) => page.chapterId === id);
+      const group = (id: string | null) =>
+        id === chapterId ? target : remaining.filter((page) => page.chapterId === id);
       book.pages = [...group(null), ...book.chapters.flatMap((chapter) => group(chapter.id))];
     } else if (command.type === "chapter.rename") book.chapters[chapterIndex]!.label = command.label.trim();
     else if (command.type === "chapter.style") {
       const chapter = book.chapters[chapterIndex]!;
       if (chapter.reserved) fail("chapter-reserved", "A reserved chapter has a fixed colour and icon.");
       Object.assign(chapter, chapterStyleOf(command));
-    }
-    else if (command.type === "chapter.move") {
+    } else if (command.type === "chapter.move") {
       const [chapter] = book.chapters.splice(chapterIndex, 1);
       book.chapters.splice(Math.min(command.index, book.chapters.length), 0, chapter!);
     } else {
-      if (book.pages.some((page) => page.chapterId === chapterId)) fail("chapter-not-empty", "Move the pages before deleting the chapter.");
+      if (book.pages.some((page) => page.chapterId === chapterId))
+        fail("chapter-not-empty", "Move the pages before deleting the chapter.");
       book.chapters.splice(chapterIndex, 1);
     }
   }

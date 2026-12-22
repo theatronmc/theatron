@@ -1,15 +1,5 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  Logger,
-  NotFoundException,
-} from "@nestjs/common";
-import type {
-  ScenarioDraftSummary,
-  DefinitionSummary,
-  DefinitionDetail,
-} from "@apeyron-engineering/shared-types";
+import { BadRequestException, ConflictException, Injectable, Logger, NotFoundException } from "@nestjs/common";
+import type { ScenarioDraftSummary, DefinitionSummary, DefinitionDetail } from "@apeyron-engineering/shared-types";
 import {
   CONTENT_KIND,
   NPC_SCHEMA_VERSION_V2,
@@ -124,10 +114,7 @@ export class ScenarioService {
     return this.toDefinitionDetail(def);
   }
 
-  async createDefinition(
-    scenarioId: string,
-    dto: CreateDefinitionDto,
-  ): Promise<DefinitionDetail> {
+  async createDefinition(scenarioId: string, dto: CreateDefinitionDto): Promise<DefinitionDetail> {
     await this.getOrThrow(scenarioId);
 
     // The registry validates the body (422 with a field list on failure) and settles the
@@ -139,15 +126,11 @@ export class ScenarioService {
     if (spec.singleton) {
       const already = await this.definitions.findByScenario(scenarioId, dto.kind);
       if (already.length > 0) {
-        throw new ConflictException(
-          `This scenario can have only one definition of kind "${dto.kind}".`,
-        );
+        throw new ConflictException(`This scenario can have only one definition of kind "${dto.kind}".`);
       }
     }
     if (await this.definitions.existsByKey(scenarioId, dto.kind, dto.key)) {
-      throw new ConflictException(
-        `A "${dto.kind}" definition with key "${dto.key}" already exists in this scenario.`,
-      );
+      throw new ConflictException(`A "${dto.kind}" definition with key "${dto.key}" already exists in this scenario.`);
     }
 
     const assetHash = await this.resolveAssetHash(spec, dto.assetHash ?? null, body);
@@ -192,11 +175,7 @@ export class ScenarioService {
     }
 
     if (dto.assetHash !== undefined) {
-      patch.assetHash = await this.resolveAssetHash(
-        spec,
-        dto.assetHash,
-        patch.body ?? def.body,
-      );
+      patch.assetHash = await this.resolveAssetHash(spec, dto.assetHash, patch.body ?? def.body);
     }
 
     if (Object.keys(patch).length > 0) {
@@ -204,10 +183,7 @@ export class ScenarioService {
       // `body` field to `(() => string) | DeepPartial<…>`, which a plain validated object
       // whose values are `unknown` does not satisfy structurally. The repo itself uses the
       // same idiom for its where-clauses (see `tenant-scoped.repository.ts`).
-      await this.definitions.update(
-        { id },
-        patch as unknown as Parameters<typeof this.definitions.update>[1],
-      );
+      await this.definitions.update({ id }, patch as unknown as Parameters<typeof this.definitions.update>[1]);
     }
     return this.getDefinition(id);
   }
@@ -255,11 +231,7 @@ export class ScenarioService {
     return hash;
   }
 
-  private toSummary(
-    s: AuthoringScenario,
-    definitionCount: number,
-    latestVersion: string | null,
-  ): ScenarioDraftSummary {
+  private toSummary(s: AuthoringScenario, definitionCount: number, latestVersion: string | null): ScenarioDraftSummary {
     return {
       id: s.id,
       slug: s.slug,
@@ -290,13 +262,17 @@ export class ScenarioService {
       ...this.toDefinitionSummary(d),
       body: projected.body,
       assetHash: d.assetHash,
-      diagnostics: await this.references.forBody(this.kinds, {
-        resource: "definition",
-        kind: d.kind,
-        key: d.key,
-        label: d.label,
-        scenarioId: d.scenarioId,
-      }, projected.body),
+      diagnostics: await this.references.forBody(
+        this.kinds,
+        {
+          resource: "definition",
+          kind: d.kind,
+          key: d.key,
+          label: d.label,
+          scenarioId: d.scenarioId,
+        },
+        projected.body,
+      ),
     };
   }
 

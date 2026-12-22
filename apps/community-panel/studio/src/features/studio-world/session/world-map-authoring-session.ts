@@ -3,13 +3,7 @@ import type { AuthoringSaveUnit } from "@/features/studio-world/composition/code
 import type { WorldMap } from "@/features/authoring-kernel/world-model/domain/model";
 
 export type WorldMapAuthoringLifecycle =
-  | "initial"
-  | "clean"
-  | "dirty"
-  | "saving"
-  | "conflicted"
-  | "load-error"
-  | "save-error";
+  "initial" | "clean" | "dirty" | "saving" | "conflicted" | "load-error" | "save-error";
 
 export interface WorldMapSaveCapture {
   readonly id: number;
@@ -34,14 +28,8 @@ export interface WorldMapAuthoringSessionState {
   apply: (update: DraftUpdate, recordHistory?: boolean) => void;
   undo: () => void;
   redo: () => void;
-  beginSave: (
-    unit: AuthoringSaveUnit,
-    explicitDraft?: WorldMap,
-  ) => WorldMapSaveCapture | null;
-  saveSucceeded: (
-    capture: WorldMapSaveCapture,
-    acceptedRevision?: string,
-  ) => void;
+  beginSave: (unit: AuthoringSaveUnit, explicitDraft?: WorldMap) => WorldMapSaveCapture | null;
+  saveSucceeded: (capture: WorldMapSaveCapture, acceptedRevision?: string) => void;
   saveFailed: (capture: WorldMapSaveCapture) => void;
   cancelSave: (capture: WorldMapSaveCapture) => void;
   conflict: (capture: WorldMapSaveCapture) => void;
@@ -49,12 +37,9 @@ export interface WorldMapAuthoringSessionState {
   loadFailed: () => void;
 }
 
-export type WorldMapAuthoringSessionStore =
-  StoreApi<WorldMapAuthoringSessionState>;
+export type WorldMapAuthoringSessionStore = StoreApi<WorldMapAuthoringSessionState>;
 
-export function isWorldMapSessionDirty(
-  state: Pick<WorldMapAuthoringSessionState, "baseline" | "draft">,
-): boolean {
+export function isWorldMapSessionDirty(state: Pick<WorldMapAuthoringSessionState, "baseline" | "draft">): boolean {
   return state.baseline !== null && state.draft !== state.baseline;
 }
 
@@ -62,10 +47,7 @@ function semanticallyEqualMap(left: WorldMap, right: WorldMap): boolean {
   return left === right || JSON.stringify(left) === JSON.stringify(right);
 }
 
-function lifecycleFor(
-  draft: WorldMap,
-  baseline: WorldMap,
-): WorldMapAuthoringLifecycle {
+function lifecycleFor(draft: WorldMap, baseline: WorldMap): WorldMapAuthoringLifecycle {
   return draft === baseline ? "clean" : "dirty";
 }
 
@@ -115,11 +97,7 @@ export function createWorldMapAuthoringSession(input: {
           replace(map, revision, scopeKey);
           return;
         }
-        if (
-          current.lifecycle !== "initial" &&
-          current.lifecycle !== "clean" &&
-          current.lifecycle !== "load-error"
-        ) {
+        if (current.lifecycle !== "initial" && current.lifecycle !== "clean" && current.lifecycle !== "load-error") {
           return;
         }
         if (current.baseline && semanticallyEqualMap(current.baseline, map)) {
@@ -134,21 +112,14 @@ export function createWorldMapAuthoringSession(input: {
       apply: (update, recordHistory = true) => {
         const current = get();
         if (!current.draft || !current.baseline) return;
-        const nextDraft =
-          typeof update === "function" ? update(current.draft) : update;
+        const nextDraft = typeof update === "function" ? update(current.draft) : update;
         if (nextDraft === current.draft) return;
-        const nextUndo = recordHistory
-          ? [...current.undoStack, current.draft]
-          : current.undoStack;
+        const nextUndo = recordHistory ? [...current.undoStack, current.draft] : current.undoStack;
         set({
           draft: nextDraft,
           undoStack: historyLimit === 0 ? [] : nextUndo.slice(-historyLimit),
           redoStack: recordHistory ? [] : current.redoStack,
-          lifecycle: lifecycleAfterEdit(
-            current.lifecycle,
-            nextDraft,
-            current.baseline,
-          ),
+          lifecycle: lifecycleAfterEdit(current.lifecycle, nextDraft, current.baseline),
         });
       },
 
@@ -160,15 +131,8 @@ export function createWorldMapAuthoringSession(input: {
         set({
           draft: previous,
           undoStack: current.undoStack.slice(0, -1),
-          redoStack: [current.draft, ...current.redoStack].slice(
-            0,
-            historyLimit,
-          ),
-          lifecycle: lifecycleAfterEdit(
-            current.lifecycle,
-            previous,
-            current.baseline,
-          ),
+          redoStack: [current.draft, ...current.redoStack].slice(0, historyLimit),
+          lifecycle: lifecycleAfterEdit(current.lifecycle, previous, current.baseline),
         });
       },
 
@@ -182,11 +146,7 @@ export function createWorldMapAuthoringSession(input: {
           draft: next,
           undoStack: historyLimit === 0 ? [] : nextUndo.slice(-historyLimit),
           redoStack: current.redoStack.slice(1),
-          lifecycle: lifecycleAfterEdit(
-            current.lifecycle,
-            next,
-            current.baseline,
-          ),
+          lifecycle: lifecycleAfterEdit(current.lifecycle, next, current.baseline),
         });
       },
 
@@ -218,20 +178,12 @@ export function createWorldMapAuthoringSession(input: {
 
       saveSucceeded: (capture, acceptedRevision = capture.baselineRevision) => {
         const current = get();
-        if (
-          activeSaveId !== capture.id ||
-          current.scopeKey !== capture.scopeKey
-        ) {
+        if (activeSaveId !== capture.id || current.scopeKey !== capture.scopeKey) {
           return;
         }
         activeSaveId = null;
         const currentDraft = current.draft ?? capture.draft;
-        const acceptedBaseline = semanticallyEqualMap(
-          currentDraft,
-          capture.draft,
-        )
-          ? currentDraft
-          : capture.draft;
+        const acceptedBaseline = semanticallyEqualMap(currentDraft, capture.draft) ? currentDraft : capture.draft;
         set({
           baseline: acceptedBaseline,
           baselineRevision: acceptedRevision,
@@ -241,10 +193,7 @@ export function createWorldMapAuthoringSession(input: {
       },
 
       saveFailed: (capture) => {
-        if (
-          activeSaveId !== capture.id ||
-          get().scopeKey !== capture.scopeKey
-        ) {
+        if (activeSaveId !== capture.id || get().scopeKey !== capture.scopeKey) {
           return;
         }
         activeSaveId = null;
@@ -252,10 +201,7 @@ export function createWorldMapAuthoringSession(input: {
       },
 
       cancelSave: (capture) => {
-        if (
-          activeSaveId !== capture.id ||
-          get().scopeKey !== capture.scopeKey
-        ) {
+        if (activeSaveId !== capture.id || get().scopeKey !== capture.scopeKey) {
           return;
         }
         activeSaveId = null;
@@ -263,10 +209,7 @@ export function createWorldMapAuthoringSession(input: {
       },
 
       conflict: (capture) => {
-        if (
-          activeSaveId !== capture.id ||
-          get().scopeKey !== capture.scopeKey
-        ) {
+        if (activeSaveId !== capture.id || get().scopeKey !== capture.scopeKey) {
           return;
         }
         activeSaveId = null;
@@ -279,10 +222,7 @@ export function createWorldMapAuthoringSession(input: {
 
       loadFailed: () => {
         const current = get();
-        if (
-          current.lifecycle === "initial" ||
-          current.lifecycle === "load-error"
-        ) {
+        if (current.lifecycle === "initial" || current.lifecycle === "load-error") {
           set({ lifecycle: "load-error" });
         }
       },

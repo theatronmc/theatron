@@ -7,7 +7,8 @@ import { ExtensionGraphValidationService } from "../services/extension-graph-val
 @UseGuards(TenantGuard)
 export class ExtensionGraphController {
   constructor(private readonly validation: ExtensionGraphValidationService) {}
-  @Post("validate") @HttpCode(200)
+  @Post("validate")
+  @HttpCode(200)
   validate(@Param("serverId", ParseUUIDPipe) serverId: string, @Body() dto: ValidateExtensionGraphDto) {
     return this.validation.validate(serverId, dto);
   }

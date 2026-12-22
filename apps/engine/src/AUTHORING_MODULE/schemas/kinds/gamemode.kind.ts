@@ -36,10 +36,12 @@ export const gamemodeKind: ContentKindSpec = {
   extractDependencies: (body) => {
     const reference = body.startingWorld;
     if (!reference || typeof reference !== "object") return [];
-    return [{
-      ...STARTING_WORLD_DEPENDENCY,
-      reference: reference as never,
-    }];
+    return [
+      {
+        ...STARTING_WORLD_DEPENDENCY,
+        reference: reference as never,
+      },
+    ];
   },
   schema: z.object({
     ruleset: z.enum(["survival", "adventure", "creative", "custom"]).default("survival"),
@@ -50,10 +52,14 @@ export const gamemodeKind: ContentKindSpec = {
     /** Legacy field kept while old stored bodies are migrated to `startingWorld`. */
     startingWorldKey: z.string().min(1).nullable().default(null),
     /** Structured reference to the `world` definition players start in. */
-    startingWorld: z.object({
-      resource: z.literal(AUTHORED_RESOURCE.DEFINITION),
-      kind: z.literal(CONTENT_KIND.WORLD),
-      key: z.string().min(1),
-    }).strict().nullable().default(null),
+    startingWorld: z
+      .object({
+        resource: z.literal(AUTHORED_RESOURCE.DEFINITION),
+        kind: z.literal(CONTENT_KIND.WORLD),
+        key: z.string().min(1),
+      })
+      .strict()
+      .nullable()
+      .default(null),
   }),
 };

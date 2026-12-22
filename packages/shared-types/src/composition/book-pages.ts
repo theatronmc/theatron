@@ -27,11 +27,19 @@ export function bookPage(page: BookPageBody): BookPageView {
 }
 
 /** Module inputs may overlap: a page can contribute to every module it contains. */
-export function partitionBookPages(pages: readonly BookPageBody[]): { flowPages: FlowPageBody[]; npcPages: NpcPageBody[]; placePages: PlacePageBody[] } {
+export function partitionBookPages(pages: readonly BookPageBody[]): {
+  flowPages: FlowPageBody[];
+  npcPages: NpcPageBody[];
+  placePages: PlacePageBody[];
+} {
   return {
     flowPages: [...pages] as FlowPageBody[],
-    npcPages: pages.filter((page) => page.nodes.some((node) => ["npc", "crowd", "placement", "population", "dialogue"].includes(node.nodeType))) as NpcPageBody[],
-    placePages: pages.filter((page) => page.nodes.some((node) => ["region", "area", "point", "spawn"].includes(node.nodeType))) as PlacePageBody[],
+    npcPages: pages.filter((page) =>
+      page.nodes.some((node) => ["npc", "crowd", "placement", "population", "dialogue"].includes(node.nodeType)),
+    ) as NpcPageBody[],
+    placePages: pages.filter((page) =>
+      page.nodes.some((node) => ["region", "area", "point", "spawn"].includes(node.nodeType)),
+    ) as PlacePageBody[],
   };
 }
 
@@ -43,7 +51,10 @@ export function characterPageKindOf(page: { nodes: readonly FlowPageNode[] }): C
   return CHARACTER_PAGE_KINDS.find((kind) => kindCharacter(page, kind) !== undefined);
 }
 
-const CHARACTER_PAGE_NODE_SPECS = [...NPC_PAGE_NODE_SPECS, ...Object.values(PLACE_PAGE_KINDS).flatMap((kind) => kind.nodeSpecs)];
+const CHARACTER_PAGE_NODE_SPECS = [
+  ...NPC_PAGE_NODE_SPECS,
+  ...Object.values(PLACE_PAGE_KINDS).flatMap((kind) => kind.nodeSpecs),
+];
 
 /** A Flow Book node's spec, for its label: a gameplay page's, else a character page's (Sprint 154e, 155). */
 export function bookNodeSpec(type: string): Pick<FlowNodeSpec, "type" | "label"> | undefined {

@@ -27,10 +27,16 @@ function useSession() {
       return;
     }
     void currentSession().then(
-      (current) => { if (active) setSession(current); },
-      () => { if (active) setSession(null); },
+      (current) => {
+        if (active) setSession(current);
+      },
+      () => {
+        if (active) setSession(null);
+      },
     );
-    return () => { active = false; };
+    return () => {
+      active = false;
+    };
   }, []);
   return {
     status: session === undefined ? "loading" : session ? "authenticated" : "anonymous",
@@ -38,7 +44,12 @@ function useSession() {
     tenants: session?.tenants ?? [],
     activeTenant: session?.tenants[0].id ?? null,
     async login(email: string, password: string) {
-      await apiRequest("/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }, { onUnauthorized: "throw" }, true);
+      await apiRequest(
+        "/auth/login",
+        { method: "POST", body: JSON.stringify({ email, password }) },
+        { onUnauthorized: "throw" },
+        true,
+      );
       setSession(await currentSession());
     },
     async logout() {

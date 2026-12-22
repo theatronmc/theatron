@@ -1,18 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import {
-  ChevronRight,
-  ExternalLink,
-  File,
-  Folder,
-  FolderOpen,
-  RefreshCw,
-} from "lucide-react";
+import { ChevronRight, ExternalLink, File, Folder, FolderOpen, RefreshCw } from "lucide-react";
 import { Button } from "./button";
-import {
-  DEFAULT_FILE_TREE_LABELS,
-  FileTree,
-  type FileTreeLabels,
-} from "./file-tree";
+import { DEFAULT_FILE_TREE_LABELS, FileTree, type FileTreeLabels } from "./file-tree";
 import { cn } from "./utils";
 import { Presence } from "./motion";
 import type { FormatLocale } from "@apeyron-engineering/shared-types";
@@ -88,8 +77,7 @@ export const DEFAULT_FILE_EXPLORER_LABELS: FileExplorerLabels = {
   selectionDetails: "Selection details",
   openFile: "Open file",
   showInFolder: "Show in folder",
-  itemsSelectFile: (count) =>
-    `${count} ${count === 1 ? "item" : "items"} · Select a file`,
+  itemsSelectFile: (count) => `${count} ${count === 1 ? "item" : "items"} · Select a file`,
   folderNotAvailable: "Folder not available.",
   fileNotAvailable: "File not available.",
   tree: {
@@ -150,12 +138,7 @@ export function FileExplorer({
         if (current) setDirectory(result);
       })
       .catch((cause) => {
-        if (current)
-          setError(
-            cause instanceof Error
-              ? cause.message
-              : labels.folderNotAvailable,
-          );
+        if (current) setError(cause instanceof Error ? cause.message : labels.folderNotAvailable);
       })
       .finally(() => {
         if (current) setLoading(false);
@@ -172,10 +155,7 @@ export function FileExplorer({
     try {
       await handoff(target);
     } catch (cause) {
-      if (alive.current)
-        setError(
-          cause instanceof Error ? cause.message : labels.fileNotAvailable,
-        );
+      if (alive.current) setError(cause instanceof Error ? cause.message : labels.fileNotAvailable);
     } finally {
       if (alive.current) setBusy(false);
     }
@@ -189,19 +169,12 @@ export function FileExplorer({
           <p className="mt-1 text-sm text-muted-foreground">{name}</p>
         </div>
         <div className="flex gap-2">
-          <Button
-            variant="ghost"
-            onClick={() => setRevision((value) => value + 1)}
-          >
+          <Button variant="ghost" onClick={() => setRevision((value) => value + 1)}>
             <RefreshCw className="size-4" />
             {labels.refresh}
           </Button>
           {onReveal && (
-            <Button
-              variant="secondary"
-              disabled={busy}
-              onClick={() => void action(false, path)}
-            >
+            <Button variant="secondary" disabled={busy} onClick={() => void action(false, path)}>
               <FolderOpen className="size-4" />
               {labels.showFolder}
             </Button>
@@ -209,10 +182,7 @@ export function FileExplorer({
         </div>
       </div>
       <div className="grid h-[calc(100dvh-200px-var(--workspace-bottom-inset,0px))] min-h-[360px] max-h-[800px] grid-cols-[minmax(150px,23%)_minmax(0,1fr)] overflow-hidden rounded-[28px] bg-surface">
-        <aside
-          className="min-w-0 bg-background/70 p-2.5 py-4"
-          aria-label={labels.folders}
-        >
+        <aside className="min-w-0 bg-background/70 p-2.5 py-4" aria-label={labels.folders}>
           <FileTree
             key={revision}
             label={labels.folders}
@@ -269,21 +239,12 @@ export function FileExplorer({
             </p>
           </Presence>
           <div className="min-h-0 flex-1 overflow-auto px-3 lg:px-5">
-            <table
-              className="w-full table-fixed text-left text-base"
-              aria-label={labels.folderContents}
-            >
+            <table className="w-full table-fixed text-left text-base" aria-label={labels.folderContents}>
               <thead className="text-sm text-muted-foreground">
                 <tr>
-                  <th className="w-[60%] px-3 py-3 font-medium md:w-[52%] 2xl:w-[64%]">
-                    {labels.name}
-                  </th>
-                  <th className="px-3 py-3 font-medium md:w-[18%] 2xl:w-[16%]">
-                    {labels.size}
-                  </th>
-                  <th className="hidden px-3 py-3 font-medium md:table-cell">
-                    {labels.modified}
-                  </th>
+                  <th className="w-[60%] px-3 py-3 font-medium md:w-[52%] 2xl:w-[64%]">{labels.name}</th>
+                  <th className="px-3 py-3 font-medium md:w-[18%] 2xl:w-[16%]">{labels.size}</th>
+                  <th className="hidden px-3 py-3 font-medium md:table-cell">{labels.modified}</th>
                 </tr>
               </thead>
               {/* Each folder's rows rise in a turn apart (capped), so opening one reads as arriving. */}
@@ -297,9 +258,7 @@ export function FileExplorer({
                         style={{ "--stagger-index": index } as CSSProperties}
                         className={cn(
                           "group cursor-pointer",
-                          selection?.path === entry.path
-                            ? "bg-primary/10"
-                            : "hover:bg-surface-raised/60",
+                          selection?.path === entry.path ? "bg-primary/10" : "hover:bg-surface-raised/60",
                         )}
                         onClick={() => setSelection(entry)}
                         onDoubleClick={() =>
@@ -315,22 +274,15 @@ export function FileExplorer({
                             onKeyDown={(event) => {
                               if (event.key === "Enter") {
                                 event.preventDefault();
-                                if (entry.kind === "directory")
-                                  setPath(entry.path);
-                                else
-                                  void action(
-                                    entry.action === "open",
-                                    entry.path,
-                                  );
+                                if (entry.kind === "directory") setPath(entry.path);
+                                else void action(entry.action === "open", entry.path);
                               }
                             }}
                           >
                             <Icon
                               className={cn(
                                 "size-[22px] shrink-0",
-                                (entry.kind === "directory" ||
-                                  selection?.path === entry.path) &&
-                                  "text-primary",
+                                (entry.kind === "directory" || selection?.path === entry.path) && "text-primary",
                               )}
                             />
                             <span className="truncate">{entry.name}</span>
@@ -354,13 +306,8 @@ export function FileExplorer({
                   {labels.loading}
                 </p>
               </Presence>
-              <Presence
-                show={!loading && !error && directory.entries.length === 0}
-                enter="fade"
-              >
-                <p className="p-3 text-sm text-muted-foreground">
-                  {labels.emptyFolder}
-                </p>
+              <Presence show={!loading && !error && directory.entries.length === 0} enter="fade">
+                <p className="p-3 text-sm text-muted-foreground">{labels.emptyFolder}</p>
               </Presence>
             </div>
             {directory.truncated && (
@@ -378,12 +325,9 @@ export function FileExplorer({
                 <div className="flex min-w-0 flex-1 items-center gap-3">
                   <File className="size-7 shrink-0 text-foreground" />
                   <div className="min-w-0">
-                    <p className="truncate text-base font-semibold">
-                      {selection.name}
-                    </p>
+                    <p className="truncate text-base font-semibold">{selection.name}</p>
                     <p className="mt-1 text-sm text-muted-foreground">
-                      {fileSize(selection.size, locale)} ·{" "}
-                      {modified(selection.modifiedAt, locale)}
+                      {fileSize(selection.size, locale)} · {modified(selection.modifiedAt, locale)}
                     </p>
                   </div>
                 </div>
@@ -412,9 +356,7 @@ export function FileExplorer({
                 </div>
               </>
             ) : (
-              <span className="text-xs text-muted-foreground">
-                {labels.itemsSelectFile(directory.entries.length)}
-              </span>
+              <span className="text-xs text-muted-foreground">{labels.itemsSelectFile(directory.entries.length)}</span>
             )}
           </div>
         </div>

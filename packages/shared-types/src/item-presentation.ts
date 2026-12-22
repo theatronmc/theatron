@@ -17,19 +17,12 @@ export const ITEM_PRESENTATION_COMPONENTS = [
 ] as const;
 
 /** Keep existing component-free identities stable; only rendered components enter this projection. */
-export function itemPresentationComponents(
-  components: RuntimeContentItemBody["dataComponents"],
-) {
+export function itemPresentationComponents(components: RuntimeContentItemBody["dataComponents"]) {
   const selected: Record<string, unknown> = Object.fromEntries(
-    ITEM_PRESENTATION_COMPONENTS.filter(
-      (key) => components[key] !== undefined,
-    ).map((key) => [key, components[key]]),
+    ITEM_PRESENTATION_COMPONENTS.filter((key) => components[key] !== undefined).map((key) => [key, components[key]]),
   );
   const equippable = components["minecraft:equippable"];
-  if (
-    equippable?.type === "object" &&
-    typeof equippable.value.model === "string"
-  ) {
+  if (equippable?.type === "object" && typeof equippable.value.model === "string") {
     selected["minecraft:equippable"] = {
       type: "object",
       value: { model: equippable.value.model },
@@ -60,10 +53,15 @@ export type ItemModelElement = {
 };
 /** Parents a generated model may name: flat item, held tool, and the carriers whose state models need their display transform (ADR-0138). */
 export const SUPPORTED_ITEM_MODEL_PARENTS = [
-  "minecraft:item/generated", "minecraft:item/handheld", "minecraft:item/handheld_rod",
-  "minecraft:item/bow", "minecraft:item/crossbow", "minecraft:item/fishing_rod", "minecraft:item/shield",
+  "minecraft:item/generated",
+  "minecraft:item/handheld",
+  "minecraft:item/handheld_rod",
+  "minecraft:item/bow",
+  "minecraft:item/crossbow",
+  "minecraft:item/fishing_rod",
+  "minecraft:item/shield",
 ] as const;
-export type SupportedItemModelParent = typeof SUPPORTED_ITEM_MODEL_PARENTS[number];
+export type SupportedItemModelParent = (typeof SUPPORTED_ITEM_MODEL_PARENTS)[number];
 export type SupportedItemModel = {
   parent?: SupportedItemModelParent;
   textures: Record<string, string>;
@@ -101,19 +99,10 @@ function keys(value: Record<string, unknown>, allowed: string[]) {
   return Object.keys(value).every((key) => allowed.includes(key));
 }
 function number(value: unknown, min: number, max: number): value is number {
-  return (
-    typeof value === "number" &&
-    Number.isFinite(value) &&
-    value >= min &&
-    value <= max
-  );
+  return typeof value === "number" && Number.isFinite(value) && value >= min && value <= max;
 }
 function vector(value: unknown, length: number, min: number, max: number) {
-  return (
-    Array.isArray(value) &&
-    value.length === length &&
-    value.every((n) => number(n, min, max))
-  );
+  return Array.isArray(value) && value.length === length && value.every((n) => number(n, min, max));
 }
 
 /** Resolve active static texture dependencies without activating model overrides. */
@@ -175,11 +164,8 @@ export function inspectItemModelTextures(value: unknown): ItemModelTextureInspec
       .filter(([key]) => /^layer\d+$/.test(key))
       .map(([key, reference]) => ({ index: Number(key.slice("layer".length)), reference }))
       .sort((left, right) => left.index - right.index);
-    if (
-      layers.length < 1 ||
-      layers.length > 5 ||
-      layers.some((layer, index) => layer.index !== index)
-    ) return { valid: false, code: "texture-map" };
+    if (layers.length < 1 || layers.length > 5 || layers.some((layer, index) => layer.index !== index))
+      return { valid: false, code: "texture-map" };
     for (const { reference } of layers) {
       const failure = add(reference);
       if (failure) return failure;
@@ -201,10 +187,7 @@ export function inspectItemModelTextures(value: unknown): ItemModelTextureInspec
     : { valid: false, code: "texture-reference" };
 }
 /** Validate Minecraft Java geometry and bind source texture keys to owned layer slots. Export metadata is inert. */
-export function normalizeItemModel(
-  value: unknown,
-  presentationKey: string,
-): SupportedItemModel | null {
+export function normalizeItemModel(value: unknown, presentationKey: string): SupportedItemModel | null {
   if (
     !record(value) ||
     !keys(value, [
@@ -223,23 +206,16 @@ export function normalizeItemModel(
     ])
   )
     return null;
-  if (
-    value.parent !== undefined &&
-    (typeof value.parent !== "string" || !PARENTS.includes(value.parent))
-  )
-    return null;
+  if (value.parent !== undefined && (typeof value.parent !== "string" || !PARENTS.includes(value.parent))) return null;
   if (
     !record(value.textures) ||
     !Object.keys(value.textures).length ||
     Object.keys(value.textures).length > ITEM_PRESENTATION_LIMITS.textures ||
     !Object.entries(value.textures).every(
       ([key, texture]) =>
-        /^[a-zA-Z0-9_]+$/.test(key) &&
-        typeof texture === "string" &&
-        texture.length > 0 &&
-        texture.length <= 512,
+        /^[a-zA-Z0-9_]+$/.test(key) && typeof texture === "string" && texture.length > 0 && texture.length <= 512,
     )
-    )
+  )
     return null;
   const textureInspection = inspectItemModelTextures(value);
   if (!textureInspection.valid || textureInspection.references.length > ITEM_PRESENTATION_LIMITS.textures) return null;
@@ -253,11 +229,11 @@ export function normalizeItemModel(
       value.parent !== undefined)
   )
     return null;
-  const referenceToLayer = new Map(textureInspection.references.map((reference, index) => [reference, `layer${index}`]));
+  const referenceToLayer = new Map(
+    textureInspection.references.map((reference, index) => [reference, `layer${index}`]),
+  );
   const resolveLayer = (reference: string): string | undefined => {
-    const terminal = reference.startsWith("#")
-      ? textureInspection.aliases[reference.slice(1)]
-      : reference;
+    const terminal = reference.startsWith("#") ? textureInspection.aliases[reference.slice(1)] : reference;
     return terminal ? referenceToLayer.get(terminal) : undefined;
   };
   const nativeLayerCount = geometric
@@ -267,8 +243,7 @@ export function normalizeItemModel(
     Array.from({ length: nativeLayerCount }, (_value, index) => [`layer${index}`, presentationKey]),
   );
   const model: SupportedItemModel = { textures: modelTextures };
-  if (value.parent !== undefined)
-    model.parent = value.parent as SupportedItemModel["parent"];
+  if (value.parent !== undefined) model.parent = value.parent as SupportedItemModel["parent"];
   if (geometric) {
     model.textures.particle = presentationKey;
     model.elements = [];
@@ -282,8 +257,7 @@ export function normalizeItemModel(
         return null;
       // Signed dimensions are intentional in inverted-hull outlines. Preserve the
       // authored endpoints: sorting them changes face orientation and appearance.
-      if (element.shade !== undefined && typeof element.shade !== "boolean")
-        return null;
+      if (element.shade !== undefined && typeof element.shade !== "boolean") return null;
       if (element.rotation !== undefined) {
         const r = element.rotation;
         if (
@@ -296,12 +270,7 @@ export function normalizeItemModel(
         )
           return null;
       }
-      if (
-        !record(element.faces) ||
-        !Object.keys(element.faces).length ||
-        !keys(element.faces, DIRECTIONS)
-      )
-        return null;
+      if (!record(element.faces) || !Object.keys(element.faces).length || !keys(element.faces, DIRECTIONS)) return null;
       const faces: Record<string, ItemModelFace> = {};
       for (const [direction, face] of Object.entries(element.faces)) {
         if (
@@ -312,23 +281,10 @@ export function normalizeItemModel(
           face.texture.length > 512
         )
           return null;
-        if (face.uv !== undefined && !vector(face.uv, 4, -1024, 1024))
-          return null;
-        if (
-          face.rotation !== undefined &&
-          ![0, 90, 180, 270].includes(face.rotation as number)
-        )
-          return null;
-        if (
-          face.cullface !== undefined &&
-          !DIRECTIONS.includes(face.cullface as string)
-        )
-          return null;
-        if (
-          face.tintindex !== undefined &&
-          (!number(face.tintindex, -1, 255) ||
-            !Number.isInteger(face.tintindex))
-        )
+        if (face.uv !== undefined && !vector(face.uv, 4, -1024, 1024)) return null;
+        if (face.rotation !== undefined && ![0, 90, 180, 270].includes(face.rotation as number)) return null;
+        if (face.cullface !== undefined && !DIRECTIONS.includes(face.cullface as string)) return null;
+        if (face.tintindex !== undefined && (!number(face.tintindex, -1, 255) || !Number.isInteger(face.tintindex)))
           return null;
         const layer = resolveLayer(face.texture);
         if (!layer) return null;
@@ -343,33 +299,15 @@ export function normalizeItemModel(
   }
   if (value.display !== undefined) {
     if (!record(value.display)) return null;
-    const display = Object.fromEntries(
-      Object.entries(value.display).filter(([context]) =>
-        DISPLAYS.includes(context),
-      ),
-    );
+    const display = Object.fromEntries(Object.entries(value.display).filter(([context]) => DISPLAYS.includes(context)));
     for (const transform of Object.values(display)) {
-      if (
-        !record(transform) ||
-        !keys(transform, ["rotation", "translation", "scale"])
-      )
-        return null;
-      if (
-        transform.rotation !== undefined &&
-        !vector(transform.rotation, 3, -360, 360)
-      )
-        return null;
-      if (
-        transform.translation !== undefined &&
-        !vector(transform.translation, 3, -80, 80)
-      )
-        return null;
+      if (!record(transform) || !keys(transform, ["rotation", "translation", "scale"])) return null;
+      if (transform.rotation !== undefined && !vector(transform.rotation, 3, -360, 360)) return null;
+      if (transform.translation !== undefined && !vector(transform.translation, 3, -80, 80)) return null;
       // Vanilla clamps display scale to ±4; a negative scale mirrors the model (Blockbench off-hand poses).
-      if (transform.scale !== undefined && !vector(transform.scale, 3, -4, 4))
-        return null;
+      if (transform.scale !== undefined && !vector(transform.scale, 3, -4, 4)) return null;
     }
-    if (Object.keys(display).length)
-      model.display = display as SupportedItemModel["display"];
+    if (Object.keys(display).length) model.display = display as SupportedItemModel["display"];
   }
   if (value.gui_light !== undefined) {
     if (value.gui_light !== "front" && value.gui_light !== "side") return null;
@@ -381,13 +319,9 @@ export function normalizeItemModel(
   }
   return model;
 }
-export function isSupportedItemModel(
-  value: unknown,
-  presentationKey: string,
-): boolean {
+export function isSupportedItemModel(value: unknown, presentationKey: string): boolean {
   return normalizeItemModel(value, presentationKey) !== null;
 }
 
 /** Generated item/ prefix does not consume the authored 96-character path budget. */
-export const PRESENTATION_KEY_PATTERN =
-  "^[a-z0-9][a-z0-9_.-]{0,31}:(?:item/)?[a-z0-9][a-z0-9_./-]{0,95}$";
+export const PRESENTATION_KEY_PATTERN = "^[a-z0-9][a-z0-9_.-]{0,31}:(?:item/)?[a-z0-9][a-z0-9_./-]{0,95}$";

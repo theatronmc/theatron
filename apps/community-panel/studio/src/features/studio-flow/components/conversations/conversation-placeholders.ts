@@ -51,7 +51,9 @@ export function $insertConversationPlaceholder(token: string, at?: { node: Lexic
   end.insertText(token);
 }
 
-export function conversationPlaceholderChips(label: (name: ConversationPlaceholder) => string): readonly PlaceholderChip[] {
+export function conversationPlaceholderChips(
+  label: (name: ConversationPlaceholder) => string,
+): readonly PlaceholderChip[] {
   return CONVERSATION_PLACEHOLDERS.map((name) => ({ token: `{${name}}`, label: label(name) }));
 }
 

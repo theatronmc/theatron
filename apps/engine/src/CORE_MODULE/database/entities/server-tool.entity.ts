@@ -43,5 +43,4 @@ export class ServerTool {
   @ManyToOne(() => Tool, (t) => t.serverTools, { onDelete: "CASCADE" })
   @JoinColumn({ name: "tool_id" })
   tool: Relation<Tool>;
-
 }

@@ -1,7 +1,4 @@
-import type {
-  StyledTextPaint,
-  StyledTextDecorations,
-} from "./permission-styled-text";
+import type { StyledTextPaint, StyledTextDecorations } from "./permission-styled-text";
 
 export interface ItemNameStyle {
   paint: StyledTextPaint;
@@ -11,8 +8,7 @@ export interface ItemNameStyle {
 export function isItemNameStyle(value: unknown): value is ItemNameStyle {
   if (!value || typeof value !== "object" || Array.isArray(value)) return false;
   const style = value as Record<string, unknown>;
-  if (Object.keys(style).some((key) => !["paint", "decorations"].includes(key)))
-    return false;
+  if (Object.keys(style).some((key) => !["paint", "decorations"].includes(key))) return false;
   const paint = style.paint as Record<string, unknown> | undefined;
   if (!paint || typeof paint !== "object" || Array.isArray(paint)) return false;
   if (paint.kind === "rainbow") {
@@ -30,25 +26,17 @@ export function isItemNameStyle(value: unknown): value is ItemNameStyle {
     typeof style.decorations === "object" &&
     !Array.isArray(style.decorations) &&
     Object.entries(style.decorations).every(
-      ([key, value]) =>
-        ["bold", "italic", "underline", "strikethrough"].includes(key) &&
-        value === true,
+      ([key, value]) => ["bold", "italic", "underline", "strikethrough"].includes(key) && value === true,
     )
   );
 }
 
 /** Compile editor formatting to the MiniMessage string consumed by both Paper targets. */
-export function itemNameMiniMessage(
-  name: string,
-  style?: ItemNameStyle,
-): string {
+export function itemNameMiniMessage(name: string, style?: ItemNameStyle): string {
   if (!style) return name;
-  const tags = [
-    style.paint.kind === "rainbow" ? "rainbow" : `color:${style.paint.color}`,
-  ];
+  const tags = [style.paint.kind === "rainbow" ? "rainbow" : `color:${style.paint.color}`];
   for (const key of ["bold", "italic", "underline", "strikethrough"] as const) {
-    if (style.decorations?.[key])
-      tags.push(key === "underline" ? "underlined" : key);
+    if (style.decorations?.[key]) tags.push(key === "underline" ? "underlined" : key);
   }
   const escaped = name.replaceAll("\\", "\\\\").replaceAll("<", "\\<");
   return (

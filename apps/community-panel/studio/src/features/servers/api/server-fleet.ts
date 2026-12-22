@@ -19,7 +19,7 @@ async function loadFleet(api: Api) {
     }
     servers.push(...page.data);
   }
-  if (new Set(servers.map(server => server.id)).size !== first.total) {
+  if (new Set(servers.map((server) => server.id)).size !== first.total) {
     throw new Error("Inconsistent server list");
   }
   return servers;
@@ -61,10 +61,7 @@ export const serversByPresenceQueryOptions = (api: Api, params?: ListQuery) =>
   });
 
 /** Fleet order is an engine snapshot. Link polling updates badges without reordering the list. */
-export function useServersByPresence(
-  params?: ListQuery,
-  config?: QueryConfig<typeof serversByPresenceQueryOptions>,
-) {
+export function useServersByPresence(params?: ListQuery, config?: QueryConfig<typeof serversByPresenceQueryOptions>) {
   const api = useApi();
   return useQuery({ ...serversByPresenceQueryOptions(api, params), ...config });
 }

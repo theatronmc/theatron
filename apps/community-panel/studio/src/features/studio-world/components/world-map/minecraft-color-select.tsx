@@ -3,11 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Select, SelectContent, SelectItem, SelectTrigger } from "@/components/ui/select";
 import { cn } from "@/components/ui/utils";
-import {
-  MINECRAFT_COLORS,
-  minecraftColorCss,
-  type MinecraftColor,
-} from "@/lib/minecraft-colors";
+import { MINECRAFT_COLORS, minecraftColorCss, type MinecraftColor } from "@/lib/minecraft-colors";
 
 const PRESET_VALUE = "__preset__";
 
@@ -30,9 +26,7 @@ export function MinecraftColorSelect({
   return (
     <Select
       value={value ?? PRESET_VALUE}
-      onValueChange={(next) => onValueChange(
-        next === PRESET_VALUE ? undefined : next as MinecraftColor,
-      )}
+      onValueChange={(next) => onValueChange(next === PRESET_VALUE ? undefined : (next as MinecraftColor))}
     >
       <SelectTrigger className={cn("w-full", className)}>
         <span className="flex min-w-0 items-center gap-2">

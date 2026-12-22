@@ -17,10 +17,7 @@ export function PermissionChoiceSwitch({
 
   return (
     <div className="grid min-w-0 gap-1.5">
-      <span
-        id={labelId}
-        className="text-muted-foreground text-[10px] font-medium tracking-[0.12em] uppercase"
-      >
+      <span id={labelId} className="text-muted-foreground text-[10px] font-medium tracking-[0.12em] uppercase">
         {label}
       </span>
       <div
@@ -36,9 +33,7 @@ export function PermissionChoiceSwitch({
               key={option.value}
               className={cn(
                 "relative min-w-0 cursor-pointer rounded-xs px-3 py-2 text-xs font-medium transition-[color,background-color,transform] duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)] active:scale-[0.98] has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring/60",
-                selected
-                  ? "bg-surface-raised text-foreground"
-                  : "text-muted-foreground hover:text-foreground",
+                selected ? "bg-surface-raised text-foreground" : "text-muted-foreground hover:text-foreground",
               )}
             >
               <input

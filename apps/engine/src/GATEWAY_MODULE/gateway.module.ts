@@ -51,10 +51,7 @@ import { ServerDeactivatedListener } from "./listeners/server-deactivated.listen
 import { SealedDeliveryRequestedListener } from "./listeners/sealed-delivery-requested.listener.ts";
 import { SealedDeliveryReconcilerService } from "./services/sealed-delivery-reconciler.service.ts";
 import { WorldCatalogQueryListener } from "./listeners/world-catalog-query.listener.ts";
-import {
-  InMemoryDispatchBus,
-  InMemorySessionRegistry,
-} from "./adapters/in-memory-session-registry.adapter.ts";
+import { InMemoryDispatchBus, InMemorySessionRegistry } from "./adapters/in-memory-session-registry.adapter.ts";
 import { DISPATCH_BUS, SESSION_REGISTRY } from "./ports/session-registry.port.ts";
 import { ENROLLMENT_ATTEMPTS_METRIC } from "./gateway.constants.ts";
 
@@ -159,6 +156,17 @@ import { ENROLLMENT_ATTEMPTS_METRIC } from "./gateway.constants.ts";
   // server listing decorates its rows with it. `LinkGatewayServer` is deliberately NOT
   // exported: pushing to a plugin goes through `DISPATCH_BUS`, so no caller can acquire a
   // reference to one replica's sockets and quietly become single-instance.
-  exports: [ServerModulePlanRequirementsService, InstallationProofGuard, InstallationProofService, ServerSessionRepository, ServerLinkService, InstallationEnrollmentTokenService, ServerDiagnosticsService, SESSION_REGISTRY, DISPATCH_BUS, DeploymentActivity],
+  exports: [
+    ServerModulePlanRequirementsService,
+    InstallationProofGuard,
+    InstallationProofService,
+    ServerSessionRepository,
+    ServerLinkService,
+    InstallationEnrollmentTokenService,
+    ServerDiagnosticsService,
+    SESSION_REGISTRY,
+    DISPATCH_BUS,
+    DeploymentActivity,
+  ],
 })
 export class GatewayModule {}

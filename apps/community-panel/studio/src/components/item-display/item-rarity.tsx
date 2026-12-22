@@ -70,7 +70,11 @@ export function RarityBadge({ rarity, className }: { rarity: string | null | und
   return (
     <span
       className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold backdrop-blur-md ${className ?? ""}`}
-      style={{ color: tier.color, backgroundColor: `color-mix(in oklab, ${tier.color} 16%, transparent)`, boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${tier.color} 45%, transparent)` }}
+      style={{
+        color: tier.color,
+        backgroundColor: `color-mix(in oklab, ${tier.color} 16%, transparent)`,
+        boxShadow: `inset 0 0 0 1px color-mix(in oklab, ${tier.color} 45%, transparent)`,
+      }}
     >
       <Gem className="size-3.5" aria-hidden />
       {tierText(tier.value).label}
@@ -81,7 +85,11 @@ export function RarityBadge({ rarity, className }: { rarity: string | null | und
 const ANY_RARITY = "all";
 
 /** A catalogue's rarity filter: every option, and the value it shows, is the tier's gem and label in its colour. */
-export function RaritySelect({ value, onChange, className }: {
+export function RaritySelect({
+  value,
+  onChange,
+  className,
+}: {
   value: ItemRarity | undefined;
   onChange: (rarity: ItemRarity | undefined) => void;
   className?: string;
@@ -104,7 +112,9 @@ export function RaritySelect({ value, onChange, className }: {
         {RARITY_TIERS.filter((tier) => tier.value).map((tier) => (
           <SelectItem key={tier.value} value={tier.value}>
             <Gem style={{ color: tier.color }} aria-hidden />
-            <span style={{ color: tier.color }} className="font-semibold">{tierText(tier.value).label}</span>
+            <span style={{ color: tier.color }} className="font-semibold">
+              {tierText(tier.value).label}
+            </span>
           </SelectItem>
         ))}
       </SelectContent>

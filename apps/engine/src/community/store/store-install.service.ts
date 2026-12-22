@@ -13,7 +13,10 @@ import type {
 import { ITEM_DOCUMENT_PATH, signedManifestSchema } from "@apeyron-engineering/store-contract/schemas";
 import { verifyFile, verifyManifest } from "@apeyron-engineering/store-contract/verify";
 import type { EntityManager } from "typeorm";
-import { CopyEditedMeanwhile, type OfficialItemCopy } from "../../AUTHORING_MODULE/services/item-product-copy.service.ts";
+import {
+  CopyEditedMeanwhile,
+  type OfficialItemCopy,
+} from "../../AUTHORING_MODULE/services/item-product-copy.service.ts";
 import { OfficialCopyInstaller } from "../../AUTHORING_MODULE/services/official-copy-installer.ts";
 import { FileTooLarge } from "../../STORE_MODULE/http-store-client.ts";
 import { StoreReadFailure } from "../../STORE_MODULE/http-store-source.ts";
@@ -29,27 +32,40 @@ type Operation = "install" | "update";
 
 /** An attempt that installs nothing, for `reason`. */
 class Refused extends Error {
-  constructor(readonly reason: StoreInstallFailure, readonly digest?: string) {
+  constructor(
+    readonly reason: StoreInstallFailure,
+    readonly digest?: string,
+  ) {
     super(reason);
   }
 }
 
 function notLinked() {
-  return new ConflictException({ code: "STORE_NOT_LINKED", message: "Connect this workspace to its store to install what it bought." });
+  return new ConflictException({
+    code: "STORE_NOT_LINKED",
+    message: "Connect this workspace to its store to install what it bought.",
+  });
 }
 
 function notOwned() {
-  return new ConflictException({ code: "STORE_PRODUCT_NOT_OWNED", message: "The store doesn't list this product for this workspace." });
+  return new ConflictException({
+    code: "STORE_PRODUCT_NOT_OWNED",
+    message: "The store doesn't list this product for this workspace.",
+  });
 }
 
 function refundedProduct() {
-  return new ConflictException({ code: "STORE_PRODUCT_REFUNDED", message: "This purchase was refunded: it is not installed or updated again." });
+  return new ConflictException({
+    code: "STORE_PRODUCT_REFUNDED",
+    message: "This purchase was refunded: it is not installed or updated again.",
+  });
 }
 
 function withdrawalPending() {
   return new ConflictException({
     code: "STORE_PRODUCT_WITHDRAWAL_PENDING",
-    message: "A withdrawal from this purchase is pending at the store: nothing is installed or updated until it is settled.",
+    message:
+      "A withdrawal from this purchase is pending at the store: nothing is installed or updated until it is settled.",
   });
 }
 
@@ -151,9 +167,9 @@ export class StoreInstallService {
   private async syncOnce(tenantId: string): Promise<StoreInstallOutcome[]> {
     const { store, token, entitlements } = await this.entitled(tenantId);
     const installed = new Set(
-      (await this.receipts.receipts()).filter(row => row.state === "installed").map(row => row.productId),
+      (await this.receipts.receipts()).filter((row) => row.state === "installed").map((row) => row.productId),
     );
-    const wanted = toInstall(entitlements).filter(entitlement => !installed.has(entitlement.productRef.id));
+    const wanted = toInstall(entitlements).filter((entitlement) => !installed.has(entitlement.productRef.id));
     if (!wanted.length) return [];
     const keys = await store.keys();
     const outcomes: StoreInstallOutcome[] = [];
@@ -165,7 +181,7 @@ export class StoreInstallService {
     const { store, token, entitlements } = await this.entitled(tenantId);
     if (isRefunded(entitlements, productId)) throw refundedProduct();
     if (isWithdrawalPending(entitlements, productId)) throw withdrawalPending();
-    const wanted = toInstall(entitlements).find(entitlement => entitlement.productRef.id === productId);
+    const wanted = toInstall(entitlements).find((entitlement) => entitlement.productRef.id === productId);
     if (!wanted) throw notOwned();
     const installed = await this.receipts.installedVersion(productId);
     if (installed !== null && installed >= wanted.version) return [];
@@ -173,7 +189,9 @@ export class StoreInstallService {
   }
 
   /** The store's list of what the workspace owns, its refunds recorded. Needs the link. */
-  private async entitled(tenantId: string): Promise<{ store: StoreClient; token: string; entitlements: Entitlement[] }> {
+  private async entitled(
+    tenantId: string,
+  ): Promise<{ store: StoreClient; token: string; entitlements: Entitlement[] }> {
     const { store, token } = await this.linked(tenantId);
     const { entitlements } = await store.entitlements(token);
     await this.noteRefunds(entitlements);
@@ -182,7 +200,8 @@ export class StoreInstallService {
 
   /** The store and the workspace's credential; refused when either is missing. */
   private async linked(tenantId: string): Promise<{ store: StoreClient; token: string }> {
-    if (!this.store) throw new ConflictException({ code: "STORE_OFF", message: "This engine has no store to install from." });
+    if (!this.store)
+      throw new ConflictException({ code: "STORE_OFF", message: "This engine has no store to install from." });
     const token = await this.links.credential(tenantId);
     if (!token) throw notLinked();
     return { store: this.store, token };
@@ -204,7 +223,12 @@ export class StoreInstallService {
    * recorded as this attempt's failure only: whether the product is refunded is the list's to say,
    * on its next read.
    */
-  private async attempt(store: StoreClient, token: string, keys: StoreKeys, wanted: Wanted): Promise<StoreInstallOutcome> {
+  private async attempt(
+    store: StoreClient,
+    token: string,
+    keys: StoreKeys,
+    wanted: Wanted,
+  ): Promise<StoreInstallOutcome> {
     const { id: productId } = wanted.productRef;
     try {
       await this.install(store, token, keys, wanted);
@@ -243,14 +267,17 @@ export class StoreInstallService {
     try {
       // Every file lands in the private folder and is checked before any of it is used.
       for (const [index, file] of manifest.files.entries()) {
-        const bytes = await fetched(() => store.file(token, file.url, Math.min(file.size, fileLimit(file.path)!)), digest);
+        const bytes = await fetched(
+          () => store.file(token, file.url, Math.min(file.size, fileLimit(file.path)!)),
+          digest,
+        );
         const checked = verifyFile(bytes, file);
         if (!checked.ok) throw new Refused(checked.reason, digest);
         const part = join(folder, `${index}.part`);
         await writeFile(part, bytes);
         await rename(part, join(folder, file.sha256));
       }
-      const document = manifest.files.find(file => file.path === ITEM_DOCUMENT_PATH)!;
+      const document = manifest.files.find((file) => file.path === ITEM_DOCUMENT_PATH)!;
       const item = deliveredItem(await readFile(join(folder, document.sha256)), manifest.files);
       if (!item) throw new Refused("content-invalid", digest);
 
@@ -313,14 +340,28 @@ export class StoreInstallService {
     };
     const pin = () =>
       this.versions.pin(
-        { info: { platformItemVersionId: item.itemVersionId, platformItemSlug: item.slug, version: item.itemVersion, bedrockCoverage: coverage }, body },
+        {
+          info: {
+            platformItemVersionId: item.itemVersionId,
+            platformItemSlug: item.slug,
+            version: item.itemVersion,
+            bedrockCoverage: coverage,
+          },
+          body,
+        },
         manager,
       );
     let row;
     try {
-      row = operation === "update"
-        ? await this.installer.upgradePinned(copy, versionId => this.versions.pinnedVersion(versionId, manager), pin, { manager, assetsCopied: true })
-        : await this.installer.installPinned(copy, pin, { manager, assetsCopied: true });
+      row =
+        operation === "update"
+          ? await this.installer.upgradePinned(
+              copy,
+              (versionId) => this.versions.pinnedVersion(versionId, manager),
+              pin,
+              { manager, assetsCopied: true },
+            )
+          : await this.installer.installPinned(copy, pin, { manager, assetsCopied: true });
     } catch (error) {
       // Someone kept saving the copy while it updated: their edits stand, the update waits.
       if (error instanceof CopyEditedMeanwhile) throw new Refused("copy-edited");
@@ -343,7 +384,8 @@ async function fetched<T>(read: () => Promise<T>, digest?: string): Promise<T> {
     return await read();
   } catch (error) {
     if (error instanceof FileTooLarge) throw new Refused("size-mismatch", digest);
-    if (error instanceof StoreDeliveryRefusal) throw new Refused(error.code === "ENTITLEMENT_REFUNDED" ? "refunded" : "not-found", digest);
+    if (error instanceof StoreDeliveryRefusal)
+      throw new Refused(error.code === "ENTITLEMENT_REFUNDED" ? "refunded" : "not-found", digest);
     if (error instanceof StoreReadFailure) throw new Refused("download-failed", digest);
     throw error;
   }

@@ -4,13 +4,13 @@ A Flow is a graph of events and actions. Try the greeting in the
 [walkthrough](CONTRIBUTING.md#publish-to-a-local-paper-server) and follow
 one change across these boundaries.
 
-| Step | Where to start | Responsibility |
-| --- | --- | --- |
-| Edit | [Studio](apps/community-panel/studio/src/features) | Display the graph and send edits through the authenticated API. A saved page is still a draft. |
-| Save | [Engine](apps/engine/src/community/application.ts) | Authenticate the user, check workspace membership and persist the draft in PostgreSQL. |
-| Publish | [Engine modules](apps/engine/src) | Validate the selected content and prepare a version for the linked server. |
-| Build a pack | [Worker](apps/engine/src/community/resource-pack-worker.ts) and [compiler](apps/resource-pack-compiler) | Process queued pack builds and put generated assets in object storage. |
-| Apply | [Paper kernel](apps/plugin/core) and [modules](apps/plugin/modules) | Verify the delivery, activate the content and handle gameplay events. |
+| Step         | Where to start                                                                                          | Responsibility                                                                                 |
+| ------------ | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| Edit         | [Studio](apps/community-panel/studio/src/features)                                                      | Display the graph and send edits through the authenticated API. A saved page is still a draft. |
+| Save         | [Engine](apps/engine/src/community/application.ts)                                                      | Authenticate the user, check workspace membership and persist the draft in PostgreSQL.         |
+| Publish      | [Engine modules](apps/engine/src)                                                                       | Validate the selected content and prepare a version for the linked server.                     |
+| Build a pack | [Worker](apps/engine/src/community/resource-pack-worker.ts) and [compiler](apps/resource-pack-compiler) | Process queued pack builds and put generated assets in object storage.                         |
+| Apply        | [Paper kernel](apps/plugin/core) and [modules](apps/plugin/modules)                                     | Verify the delivery, activate the content and handle gameplay events.                          |
 
 ## Where to make a change
 

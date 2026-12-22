@@ -114,9 +114,9 @@ class ProviderCapabilityRequirementDto {
   @IsString({ each: true })
   @Matches(/\S/, { each: true })
   @MaxLength(128, { each: true })
-  @ArrayUnique((candidate: unknown) => typeof candidate === "string"
-    ? candidate.toLocaleLowerCase("en-US")
-    : candidate)
+  @ArrayUnique((candidate: unknown) =>
+    typeof candidate === "string" ? candidate.toLocaleLowerCase("en-US") : candidate,
+  )
   candidates: string[];
 
   @IsString()
@@ -173,8 +173,12 @@ export class PluginDependencyDto {
 
 @ValidatorConstraint({ name: "extensionContractPins" })
 class ExtensionContractPinsConstraint implements ValidatorConstraintInterface {
-  validate(value: unknown) { return validExtensionContractPins(value); }
-  defaultMessage() { return "extensionContracts must contain at most 128 unique exact public contract pins"; }
+  validate(value: unknown) {
+    return validExtensionContractPins(value);
+  }
+  defaultMessage() {
+    return "extensionContracts must contain at most 128 unique exact public contract pins";
+  }
 }
 
 export class PluginModuleReleaseDto {
@@ -256,9 +260,10 @@ class IsPluginArtifactArrayConstraint implements ValidatorConstraintInterface {
     if (!Array.isArray(value) || value.length === 0) return false;
     return value.every((artifact) => {
       if (typeof artifact !== "object" || artifact === null) return false;
-      const instance = (artifact as { kind?: unknown }).kind === "module"
-        ? plainToInstance(PluginModuleReleaseDto, artifact)
-        : plainToInstance(PluginDependencyDto, artifact);
+      const instance =
+        (artifact as { kind?: unknown }).kind === "module"
+          ? plainToInstance(PluginModuleReleaseDto, artifact)
+          : plainToInstance(PluginDependencyDto, artifact);
       const errors = validateSync(instance, { whitelist: true, forbidNonWhitelisted: true });
       return errors.length === 0;
     });

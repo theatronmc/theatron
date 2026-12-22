@@ -3,19 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useTranslations } from "next-intl";
-import {
-  Ban,
-  Crosshair,
-  Feather,
-  Gamepad2,
-  Gavel,
-  Globe,
-  Mic,
-  MicOff,
-  Star,
-  VenetianMask,
-  Wifi,
-} from "lucide-react";
+import { Ban, Crosshair, Feather, Gamepad2, Gavel, Globe, Mic, MicOff, Star, VenetianMask, Wifi } from "lucide-react";
 import type {
   InventoryItem,
   InventoryItemMeta,
@@ -33,13 +21,7 @@ import { EntitySheetSection } from "@/components/ui/entity-sheet";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useLivePlayerPermissions, useServerPlayerInventory } from "@/features/studio-world/api/live-player";
 import { useDispatchIntent } from "@/api/control-intents";
 import { useServerPlayerHead } from "@/api/server-runtime";
@@ -93,7 +75,11 @@ export function PlayerDetailsSheet({
   const permissions = useLivePlayerPermissions(serverId, uuid, { enabled: canModerate && online });
   const canAct = canModerate && online && !!uuid && !moderate.isPending;
 
-  function dispatch(type: Parameters<typeof moderate.mutate>[0]["type"], params: Record<string, unknown>, awaitSettlement = false) {
+  function dispatch(
+    type: Parameters<typeof moderate.mutate>[0]["type"],
+    params: Record<string, unknown>,
+    awaitSettlement = false,
+  ) {
     if (!uuid) return;
     moderate.mutate(
       { serverId, type, targetUuid: uuid, params, awaitSettlement },
@@ -115,7 +101,12 @@ export function PlayerDetailsSheet({
 
   return (
     <>
-      <Dialog open onOpenChange={(open) => { if (!open) onClose(); }}>
+      <Dialog
+        open
+        onOpenChange={(open) => {
+          if (!open) onClose();
+        }}
+      >
         <DialogContent
           data-testid="player-details-sheet"
           className="outline-none focus:outline-none focus-visible:outline-none md:glass-strong md:flex md:h-[min(700px,90vh)] md:w-full md:flex-col md:gap-0 md:overflow-hidden md:border-0 md:p-0 md:shadow-2xl md:max-w-6xl"
@@ -246,11 +237,7 @@ export function PlayerDetailsSheet({
 }
 
 function SectionTitle({ children }: { children: React.ReactNode }) {
-  return (
-    <h3 className="text-muted-foreground mb-4 text-xs font-medium tracking-wide uppercase">
-      {children}
-    </h3>
-  );
+  return <h3 className="text-muted-foreground mb-4 text-xs font-medium tracking-wide uppercase">{children}</h3>;
 }
 
 function StatusPill({ tone, children }: { tone: "destructive" | "muted"; children: React.ReactNode }) {
@@ -402,15 +389,7 @@ function PlayerInventoryPanel(props: React.ComponentProps<typeof InventorySectio
   );
 }
 
-function InventorySection({
-  serverId,
-  uuid,
-  online,
-}: {
-  serverId: string;
-  uuid: string | undefined;
-  online: boolean;
-}) {
+function InventorySection({ serverId, uuid, online }: { serverId: string; uuid: string | undefined; online: boolean }) {
   const t = useTranslations("MapModeration");
   const query = useServerPlayerInventory(serverId, uuid, { enabled: online && !!uuid });
   const { byKey } = useItemCatalogue(serverId);
@@ -467,7 +446,15 @@ function InventoryContent({ inv, byKey }: { inv: PlayerInventory; byKey: Map<str
   );
 }
 
-function LabeledSlot({ item, label, byKey }: { item: InventoryItem | null; label: string; byKey: Map<string, Pickable> }) {
+function LabeledSlot({
+  item,
+  label,
+  byKey,
+}: {
+  item: InventoryItem | null;
+  label: string;
+  byKey: Map<string, Pickable>;
+}) {
   return (
     <div className="flex items-center gap-2">
       <ItemSlot item={item} byKey={byKey} />
@@ -507,12 +494,7 @@ function DurabilityBar({ meta }: { meta?: InventoryItemMeta }) {
   if (typeof damage !== "number" || typeof max !== "number" || max <= 0) return null;
   const remaining = Math.max(0, Math.min(1, (max - damage) / max));
   if (remaining >= 1) return null;
-  const color =
-    remaining > 0.5
-      ? "var(--primary)"
-      : remaining > 0.25
-        ? "var(--status-warning)"
-        : "var(--destructive)";
+  const color = remaining > 0.5 ? "var(--primary)" : remaining > 0.25 ? "var(--status-warning)" : "var(--destructive)";
   return (
     <div className="absolute inset-x-0.5 bottom-0.5 h-1 overflow-hidden rounded-xs bg-black/60">
       <div className="h-full rounded-xs" style={{ width: `${remaining * 100}%`, backgroundColor: color }} />

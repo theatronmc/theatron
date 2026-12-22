@@ -1,7 +1,4 @@
-import type {
-  ScopedFlow,
-  ScopedFlowAuthoringProjection,
-} from "@apeyron-engineering/shared-types";
+import type { ScopedFlow, ScopedFlowAuthoringProjection } from "@apeyron-engineering/shared-types";
 import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/save-units/contract";
 
 export interface ScopedFlowAuthoringSnapshot {
@@ -26,9 +23,7 @@ export interface ScopedFlowStoryResourceCreate {
 
 const EMPTY_FLOW: ScopedFlow = { schemaVersion: 1, nodes: [], edges: [] };
 
-export function scopedFlowProjectionToSnapshot(
-  projection: ScopedFlowAuthoringProjection,
-): ScopedFlowAuthoringSnapshot {
+export function scopedFlowProjectionToSnapshot(projection: ScopedFlowAuthoringProjection): ScopedFlowAuthoringSnapshot {
   return {
     compositionId: projection.composition.id,
     revision: projection.revision,
@@ -51,11 +46,16 @@ export function scopedFlowSaveInput(
     updateComponents: [],
     deleteComponents: [],
     createPlacements: [],
-    updatePlacements: [{ id: snapshot.focus.id, input: {
-      bodyPatch: { flow: structuredClone(flow) },
-      expectedLockVersion: snapshot.focus.lockVersion,
-      schemaVersion: snapshot.focus.schemaVersion,
-    } }],
+    updatePlacements: [
+      {
+        id: snapshot.focus.id,
+        input: {
+          bodyPatch: { flow: structuredClone(flow) },
+          expectedLockVersion: snapshot.focus.lockVersion,
+          schemaVersion: snapshot.focus.schemaVersion,
+        },
+      },
+    ],
     deletePlacements: [],
   };
 }

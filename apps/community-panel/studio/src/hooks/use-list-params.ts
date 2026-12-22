@@ -30,9 +30,7 @@ export function useListParams<F extends string = never>(
   const search = params.get("search") ?? "";
   const currentPage = Math.max(1, Number(params.get("page")) || 1);
   const requestedSize = Number(params.get("size"));
-  const pageSize = (PAGE_SIZE_OPTIONS as readonly number[]).includes(requestedSize)
-    ? requestedSize
-    : PAGE_SIZE;
+  const pageSize = (PAGE_SIZE_OPTIONS as readonly number[]).includes(requestedSize) ? requestedSize : PAGE_SIZE;
   const sortId = params.get("sort");
   const orderParam = params.get("order");
   const sort = useMemo<ListSort | null>(() => {
@@ -65,15 +63,9 @@ export function useListParams<F extends string = never>(
     [filterKeys, params, pathname, router],
   );
 
-  const onSearchChange = useCallback(
-    (value: string) => update({ search: value || null }),
-    [update],
-  );
+  const onSearchChange = useCallback((value: string) => update({ search: value || null }), [update]);
 
-  const onPageChange = useCallback(
-    (page: number) => update({ page: page > 1 ? String(page) : null }),
-    [update],
-  );
+  const onPageChange = useCallback((page: number) => update({ page: page > 1 ? String(page) : null }), [update]);
 
   const onPageSizeChange = useCallback(
     (size: number) => update({ size: size === PAGE_SIZE ? null : String(size) }),
@@ -90,10 +82,7 @@ export function useListParams<F extends string = never>(
     [defaultOrder, defaultSortId, update],
   );
 
-  const onFilterChange = useCallback(
-    (key: F, value: string | null) => update({ [key]: value }),
-    [update],
-  );
+  const onFilterChange = useCallback((key: F, value: string | null) => update({ [key]: value }), [update]);
 
   const clearFilters = useCallback(
     () =>

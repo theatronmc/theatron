@@ -15,10 +15,14 @@ export interface StoryVariableAccess {
  */
 export function scanStoryVariableUsages(body: unknown): StoryVariableAccess[] {
   const usages = new Map<string, StoryVariableAccess>();
-  const add = (variableKey: string, access: StoryVariableAccess["access"]) => usages.set(`${variableKey}:${access}`, { variableKey, access });
+  const add = (variableKey: string, access: StoryVariableAccess["access"]) =>
+    usages.set(`${variableKey}:${access}`, { variableKey, access });
   const visit = (value: unknown, variableAccess?: "write"): void => {
     if (!value || typeof value !== "object") return;
-    if (Array.isArray(value)) { value.forEach((child) => visit(child)); return; }
+    if (Array.isArray(value)) {
+      value.forEach((child) => visit(child));
+      return;
+    }
     const record = value as Record<string, unknown>;
     for (const [field, child] of Object.entries(record)) {
       if (record.kind === "reply" && field === "visibleWhen") continue; // Retired metadata in old Conversation drafts.
@@ -28,9 +32,15 @@ export function scanStoryVariableUsages(body: unknown): StoryVariableAccess[] {
         const { variableKeys, externalKeys } = storyTextKeys(child);
         for (const key of [...variableKeys, ...externalKeys]) add(key, "read");
       }
-      if (typeof child === "string" && ["variableKey", "progressVariableKey", "completionVariableKey"].includes(field)) {
-        if (field !== "variableKey") { add(child, "read"); add(child, "write"); }
-        else add(child, variableAccess ?? (record.operation === "set" || record.operation === "add" ? "write" : "read"));
+      if (
+        typeof child === "string" &&
+        ["variableKey", "progressVariableKey", "completionVariableKey"].includes(field)
+      ) {
+        if (field !== "variableKey") {
+          add(child, "read");
+          add(child, "write");
+        } else
+          add(child, variableAccess ?? (record.operation === "set" || record.operation === "add" ? "write" : "read"));
       }
       visit(child, field === "config" && record.nodeType === "action.variable-set" ? "write" : undefined);
     }

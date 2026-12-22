@@ -46,10 +46,7 @@ export function ServerMark({
   return (
     <span
       aria-hidden
-      className={cn(
-        "flex shrink-0 items-center justify-center rounded-xs font-semibold",
-        className,
-      )}
+      className={cn("flex shrink-0 items-center justify-center rounded-xs font-semibold", className)}
       style={{
         width: size,
         height: size,

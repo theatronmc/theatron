@@ -48,14 +48,7 @@ export function AuthoredNpcHead({
   return (
     <>
       <g transform={`rotate(${mapYawToSvgRotation(yaw)} ${marker.x} ${marker.z})`}>
-        <HeadFace
-          image={image}
-          cx={marker.x}
-          cz={marker.z}
-          size={size}
-          strokeW={strokeW}
-          color={MARKER_COLOR.npc}
-        />
+        <HeadFace image={image} cx={marker.x} cz={marker.z} size={size} strokeW={strokeW} color={MARKER_COLOR.npc} />
       </g>
       {sel && (
         <rect

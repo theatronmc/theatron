@@ -5,7 +5,12 @@ import { useSound } from "@/components/ui/sound";
 import { cn } from "@/components/ui/utils";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useProfile } from "@/api/profile";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { NotificationBadge } from "@apeyron-engineering/shared-components/motion";
 import { useAuthorization } from "@/components/auth/authorization";
 import { useAuthoringNavigation } from "@/hooks/use-authoring-navigation";
@@ -43,18 +48,14 @@ export function BottomBarAccount({
         >
           <span className="relative">
             <Avatar className="bg-surface-raised size-7">
-              {profile?.avatarUrl ? (
-                <AvatarImage src={profile.avatarUrl} alt="" />
-              ) : null}
+              {profile?.avatarUrl ? <AvatarImage src={profile.avatarUrl} alt="" /> : null}
               <AvatarFallback className="bg-surface-raised text-muted-foreground text-xs font-semibold uppercase">
                 {initial}
               </AvatarFallback>
             </Avatar>
             {accountBadge ?? <NotificationBadge show={false} className="-top-0.5 -right-0.5" />}
           </span>
-          <span className="text-[10px] font-medium tracking-tight">
-            {t("account")}
-          </span>
+          <span className="text-[10px] font-medium tracking-tight">{t("account")}</span>
         </button>
       </DropdownMenuTrigger>
 
@@ -70,10 +71,7 @@ export function BottomBarAccount({
         {accountMenuHeader}
 
         {!isSupportMode ? (
-          <DropdownMenuItem
-            onSelect={() => navigation.push(accountHref)}
-            className="rounded-full px-3 py-2.5"
-          >
+          <DropdownMenuItem onSelect={() => navigation.push(accountHref)} className="rounded-full px-3 py-2.5">
             <User aria-hidden />
             {t("accountSettings")}
           </DropdownMenuItem>

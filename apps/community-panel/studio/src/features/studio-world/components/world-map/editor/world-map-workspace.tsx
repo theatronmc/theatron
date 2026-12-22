@@ -9,7 +9,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/components/ui/utils";
 import { TeleportConfirmModal } from "@/features/studio-world/components/world-map/teleport-confirm-modal";
 import { WorldMapViewportFrame } from "@/features/studio-world/components/world-map/world-map-viewport-frame";
-import { WORLD_MAP_TOOLS, TOOL_ICON, type ToolId, type WorldMapWorkspaceProps } from "@/features/studio-world/components/world-map/editor/editor-model";
+import {
+  WORLD_MAP_TOOLS,
+  TOOL_ICON,
+  type ToolId,
+  type WorldMapWorkspaceProps,
+} from "@/features/studio-world/components/world-map/editor/editor-model";
 import { OperatorWorldMapLegendController } from "@/features/studio-world/components/world-map/editor/legend/operator-legend-controller";
 import { AuthoringWorldMapLegendController } from "@/features/studio-world/components/world-map/editor/legend/authoring-legend-controller";
 import { OperatorLiveEffectsAndDialogs } from "@/features/studio-world/components/world-map/editor/layers/operator-live-effects-and-dialogs";
@@ -43,97 +48,268 @@ export function WorldMapWorkspace({
   openingCamera = null,
 }: WorldMapWorkspaceProps) {
   const {
-    t, tTeleport, worldName, readOnly, link, tour, moderationAvailable, canModerate, router, mapBoxRef,
-    viewport, livePresenceStore, svgRef, play, tool, setTool, drawing, setDrawing,
-    selectedVertex, setSelectedVertex, liveFocus, setLiveFocus, moderateKey, setModerateKey,
-    npcModerateKey, setNpcModerateKey, openPlayerDetails, openNpcDetails, playerDrag, setPlayerDrag,
-    pendingTeleport, setPendingTeleport, openingAuthoring, setOpeningAuthoring, patrolMarkerId,
-    setPatrolMarkerId, renderConfirm, setRenderConfirm, pendingRenderIntent, setPendingRenderIntent,
-    unresolvedOpen, setUnresolvedOpen, reassignmentTargets, setReassignmentTargets,
+    t,
+    tTeleport,
+    worldName,
+    readOnly,
+    link,
+    tour,
+    moderationAvailable,
+    canModerate,
+    router,
+    mapBoxRef,
+    viewport,
+    livePresenceStore,
+    svgRef,
+    play,
+    tool,
+    setTool,
+    drawing,
+    setDrawing,
+    selectedVertex,
+    setSelectedVertex,
+    liveFocus,
+    setLiveFocus,
+    moderateKey,
+    setModerateKey,
+    npcModerateKey,
+    setNpcModerateKey,
+    openPlayerDetails,
+    openNpcDetails,
+    playerDrag,
+    setPlayerDrag,
+    pendingTeleport,
+    setPendingTeleport,
+    openingAuthoring,
+    setOpeningAuthoring,
+    patrolMarkerId,
+    setPatrolMarkerId,
+    renderConfirm,
+    setRenderConfirm,
+    pendingRenderIntent,
+    setPendingRenderIntent,
+    unresolvedOpen,
+    setUnresolvedOpen,
+    reassignmentTargets,
+    setReassignmentTargets,
   } = useMapToolState({
-    composition, serverId,
+    composition,
+    serverId,
   });
 
   const {
-    worlds, selectedWorld, regionCatalog, serverRegions, selectedWorldRenderIntent, selectedWorldStatus,
-    canControlRendering, renderControl, requestWorldSelection, dispatchRenderControl,
+    worlds,
+    selectedWorld,
+    regionCatalog,
+    serverRegions,
+    selectedWorldRenderIntent,
+    selectedWorldStatus,
+    canControlRendering,
+    renderControl,
+    requestWorldSelection,
+    dispatchRenderControl,
   } = useRenderControl({
-    worldCatalogQuery, selectedWorldKey, serverId, link, t, selectWorld, setPendingRenderIntent,
+    worldCatalogQuery,
+    selectedWorldKey,
+    serverId,
+    link,
+    t,
+    selectWorld,
+    setPendingRenderIntent,
   });
 
   const {
-    setView, toWorld, authoringSessionStore, engine, map, patch, replace, undo, redo, dirty, engineSaving,
-    unresolvedPlacements, reassignPlacement, mapRef, framedWorldKey,
+    setView,
+    toWorld,
+    authoringSessionStore,
+    engine,
+    map,
+    patch,
+    replace,
+    undo,
+    redo,
+    dirty,
+    engineSaving,
+    unresolvedPlacements,
+    reassignPlacement,
+    mapRef,
+    framedWorldKey,
   } = useMapSession({
-    viewport, composition, readOnly, setSelectedVertex, serverId, selectedWorldKey,
-    selectedWorld, openingCamera,
+    viewport,
+    composition,
+    readOnly,
+    setSelectedVertex,
+    serverId,
+    selectedWorldKey,
+    selectedWorld,
+    openingCamera,
+  });
+
+  const { openRegionAuthoring, openMarkerFlow } = useAuthoringLinks({
+    mapRef,
+    dirty,
+    t,
+    setOpeningAuthoring,
+    router,
+    serverId,
+    selectedWorldKey,
+  });
+
+  const { mutate, completePolygon } = useRegionCompletion({
+    patch,
+    drawing,
+    t,
+    setDrawing,
+    onSelection,
+  });
+
+  const { addMarker, createNpc, patchMarker, patchZone } = useMarkerAuthoring({
+    t,
+    mapRef,
+    patch,
+    onSelection,
+    engine,
+    engineSaving,
+    dirty,
+    authoringSessionStore,
+    mutate,
   });
 
   const {
-    openRegionAuthoring, openMarkerFlow,
-  } = useAuthoringLinks({
-    mapRef, dirty, t, setOpeningAuthoring, router, serverId, selectedWorldKey,
-  });
-
-  const {
-    mutate, completePolygon,
-  } = useRegionCompletion({
-    patch, drawing, t, setDrawing, onSelection,
-  });
-
-  const {
-    addMarker, createNpc, patchMarker, patchZone,
-  } = useMarkerAuthoring({
-    t, mapRef, patch, onSelection, engine, engineSaving, dirty, authoringSessionStore, mutate,
-  });
-
-  const {
-    patchZoneVertices, selectAuthoredRegion, insertAuthoredRegionMidpoint, warnRegionVertexLimit,
-    startAuthoredRegionVertexDrag, deleteSelected,
+    patchZoneVertices,
+    selectAuthoredRegion,
+    insertAuthoredRegionMidpoint,
+    warnRegionVertexLimit,
+    startAuthoredRegionVertexDrag,
+    deleteSelected,
   } = useRegionDrawing({
-    t, mapRef, patchZone, onSelection, setSelectedVertex, viewport, readOnly, selection, mutate,
+    t,
+    mapRef,
+    patchZone,
+    onSelection,
+    setSelectedVertex,
+    viewport,
+    readOnly,
+    selection,
+    mutate,
+  });
+
+  const { cancelAnim, zoomFromCenter, fitWholeWorld, legendKeyDownRef, handleMapKeyDown } = useMapKeyboard({
+    viewport,
+    selectedWorld,
+    drawing,
+    setDrawing,
+    completePolygon,
+    mapBoxRef,
   });
 
   const {
-    cancelAnim, zoomFromCenter, fitWholeWorld, legendKeyDownRef, handleMapKeyDown,
-  } = useMapKeyboard({
-    viewport, selectedWorld, drawing, setDrawing, completePolygon, mapBoxRef,
-  });
-
-  const {
-    teleport, startPlayerDrag, movePlayerDrag, cancelPlayerDrag, dropPlayerDrag, cancelTeleport,
+    teleport,
+    startPlayerDrag,
+    movePlayerDrag,
+    cancelPlayerDrag,
+    dropPlayerDrag,
+    cancelTeleport,
     confirmTeleport,
   } = usePlayerTeleportDrag({
-    viewport, cancelAnim, setModerateKey, setPlayerDrag, playerDrag, livePresenceStore, selectedWorldKey,
-    setPendingTeleport, pendingTeleport, tTeleport, serverId,
+    viewport,
+    cancelAnim,
+    setModerateKey,
+    setPlayerDrag,
+    playerDrag,
+    livePresenceStore,
+    selectedWorldKey,
+    setPendingTeleport,
+    pendingTeleport,
+    tTeleport,
+    serverId,
   });
 
-  const {
-    onPointerDown, onPointerMove, endPointer, onPointerLeave, onWheel, startMarkerDrag,
-  } = useMapPointerInteraction({
-    viewport, cancelAnim, readOnly, svgRef, toWorld, tool, onSelection, createNpc, addMarker, drawing,
-    setDrawing, completePolygon, t, setView, mapRef, patch, replace,
-  });
+  const { onPointerDown, onPointerMove, endPointer, onPointerLeave, onWheel, startMarkerDrag } =
+    useMapPointerInteraction({
+      viewport,
+      cancelAnim,
+      readOnly,
+      svgRef,
+      toWorld,
+      tool,
+      onSelection,
+      createNpc,
+      addMarker,
+      drawing,
+      setDrawing,
+      completePolygon,
+      t,
+      setView,
+      mapRef,
+      patch,
+      replace,
+    });
 
   const {
-    livePlayerLayerCapability, liveNpcLayerCapability, authoringCanvasCapability, markNpcProfileDirty,
+    livePlayerLayerCapability,
+    liveNpcLayerCapability,
+    authoringCanvasCapability,
+    markNpcProfileDirty,
     clearNpcProfileDirty,
   } = useMapCapabilities({
-    toWorld, openPlayerDetails, startPlayerDrag, movePlayerDrag, dropPlayerDrag, cancelPlayerDrag,
-    moderateKey, openNpcDetails, npcModerateKey, tool, selectedVertex, drawing, selectAuthoredRegion,
-    insertAuthoredRegionMidpoint, warnRegionVertexLimit, setSelectedVertex, startAuthoredRegionVertexDrag,
-    completePolygon, startMarkerDrag, redo, undo, selection, mapRef, t, patchZoneVertices, deleteSelected,
+    toWorld,
+    openPlayerDetails,
+    startPlayerDrag,
+    movePlayerDrag,
+    dropPlayerDrag,
+    cancelPlayerDrag,
+    moderateKey,
+    openNpcDetails,
+    npcModerateKey,
+    tool,
+    selectedVertex,
+    drawing,
+    selectAuthoredRegion,
+    insertAuthoredRegionMidpoint,
+    warnRegionVertexLimit,
+    setSelectedVertex,
+    startAuthoredRegionVertexDrag,
+    completePolygon,
+    startMarkerDrag,
+    redo,
+    undo,
+    selection,
+    mapRef,
+    t,
+    patchZoneVertices,
+    deleteSelected,
     composition,
   });
 
-  const {
-    renderControlButton, renderViewport,
-  } = useViewportRenderer({
-    canControlRendering, selectedWorld, selectedWorldRenderIntent, t, setRenderConfirm,
-    dispatchRenderControl, renderControl, pendingRenderIntent, serverId, serverRegions, selection, svgRef,
-    onPointerDown, onPointerMove, endPointer, onPointerLeave, onWheel, readOnly, map, selectedWorldKey,
-    playerDrag, pendingTeleport, livePlayerLayerCapability, liveNpcLayerCapability, selectAuthoredRegion,
-    startMarkerDrag, authoringCanvasCapability,
+  const { renderControlButton, renderViewport } = useViewportRenderer({
+    canControlRendering,
+    selectedWorld,
+    selectedWorldRenderIntent,
+    t,
+    setRenderConfirm,
+    dispatchRenderControl,
+    renderControl,
+    pendingRenderIntent,
+    serverId,
+    serverRegions,
+    selection,
+    svgRef,
+    onPointerDown,
+    onPointerMove,
+    endPointer,
+    onPointerLeave,
+    onWheel,
+    readOnly,
+    map,
+    selectedWorldKey,
+    playerDrag,
+    pendingTeleport,
+    livePlayerLayerCapability,
+    liveNpcLayerCapability,
+    selectAuthoredRegion,
+    startMarkerDrag,
+    authoringCanvasCapability,
   });
 
   return (
@@ -167,9 +343,7 @@ export function WorldMapWorkspace({
               />
             </div>
           ) : selectedWorldStatus ? (
-            <p className="min-w-0 text-sm font-medium text-foreground/90">
-              {selectedWorldStatus}
-            </p>
+            <p className="min-w-0 text-sm font-medium text-foreground/90">{selectedWorldStatus}</p>
           ) : null}
         </div>
         <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
@@ -207,18 +381,8 @@ export function WorldMapWorkspace({
             onValueChange={requestWorldSelection}
             disabled={worlds.length === 0}
           >
-            <SelectTrigger
-              size="sm"
-              aria-label={t("world")}
-              className="h-9 max-w-64"
-            >
-              <SelectValue
-                placeholder={
-                  worldCatalogQuery.isLoading
-                    ? t("loadingWorlds")
-                    : t("noWorlds")
-                }
-              />
+            <SelectTrigger size="sm" aria-label={t("world")} className="h-9 max-w-64">
+              <SelectValue placeholder={worldCatalogQuery.isLoading ? t("loadingWorlds") : t("noWorlds")} />
             </SelectTrigger>
             <SelectContent align="end">
               {worlds.map((world) => (
@@ -243,12 +407,11 @@ export function WorldMapWorkspace({
               {t("noTerrain")}
             </div>
           )}
-          {link.data?.status === "online" &&
-            link.data.supportsMapViewport === false && (
-              <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-background/70 px-6 text-center text-sm text-muted-foreground">
-                {t("updatePlugin")}
-              </div>
-            )}
+          {link.data?.status === "online" && link.data.supportsMapViewport === false && (
+            <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-background/70 px-6 text-center text-sm text-muted-foreground">
+              {t("updatePlugin")}
+            </div>
+          )}
           {link.data?.status === "offline" && (
             <div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center bg-background/70 px-6 text-center text-sm text-muted-foreground">
               {t("serverOffline")}
@@ -278,13 +441,7 @@ export function WorldMapWorkspace({
                     aria-label={t("world")}
                     className="h-11 max-w-[min(16rem,calc(100vw-7rem))] px-2 shadow-none"
                   >
-                    <SelectValue
-                      placeholder={
-                        worldCatalogQuery.isLoading
-                          ? t("loadingWorlds")
-                          : t("noWorlds")
-                      }
-                    />
+                    <SelectValue placeholder={worldCatalogQuery.isLoading ? t("loadingWorlds") : t("noWorlds")} />
                   </SelectTrigger>
                   <SelectContent align="end">
                     {worlds.map((world) => (
@@ -426,26 +583,18 @@ export function WorldMapWorkspace({
         <DialogContent className="sm:max-w-xl">
           <DialogHeader>
             <DialogTitle>{t("unresolved.title")}</DialogTitle>
-            <DialogDescription>
-              {t("unresolved.description")}
-            </DialogDescription>
+            <DialogDescription>{t("unresolved.description")}</DialogDescription>
           </DialogHeader>
           <div className="max-h-[55vh] space-y-2 overflow-y-auto">
             {unresolvedPlacements.map((placement) => {
-              const target =
-                reassignmentTargets[placement.id] ??
-                selectedWorldKey ??
-                worlds[0]?.worldKey ??
-                "";
+              const target = reassignmentTargets[placement.id] ?? selectedWorldKey ?? worlds[0]?.worldKey ?? "";
               return (
                 <div
                   key={placement.id}
                   className="flex flex-wrap items-center gap-2 border-b border-border py-3 last:border-0"
                 >
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-sm font-medium">
-                      {placement.label}
-                    </p>
+                    <p className="truncate text-sm font-medium">{placement.label}</p>
                     <p className="truncate text-xs text-muted-foreground">
                       {placement.worldKey ?? t("unresolved.noWorld")}
                     </p>
@@ -478,9 +627,7 @@ export function WorldMapWorkspace({
                       onClick={() =>
                         void reassignPlacement(placement.id, target)
                           .then(() => toast.success(t("unresolved.reassigned")))
-                          .catch(() =>
-                            toast.error(t("unresolved.reassignFailed")),
-                          )
+                          .catch(() => toast.error(t("unresolved.reassignFailed")))
                       }
                     >
                       {t("unresolved.reassign")}

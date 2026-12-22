@@ -1,5 +1,10 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
-import type { PresetSkinDetail, PresetSkinPage, PresetSkinSummary, UpdatePresetSkinInput } from "@apeyron-engineering/shared-types";
+import type {
+  PresetSkinDetail,
+  PresetSkinPage,
+  PresetSkinSummary,
+  UpdatePresetSkinInput,
+} from "@apeyron-engineering/shared-types";
 import { S3Service } from "../../S3_MODULE/services/s3.service.ts";
 import type { PresetSkin } from "../database/entities/preset-skin.entity.ts";
 import { PresetSkinRepository } from "../database/repositories/preset-skin.repository.ts";
@@ -38,11 +43,11 @@ export class PresetSkinCatalogService {
       this.presets.listAvailableCategories(only),
       query.category ? this.presets.listAvailableSubcategories(query.category, only) : Promise.resolve([]),
     ]);
-    return { items: rows.map(row => this.summary(row)), categories, subcategories, total, limit, offset };
+    return { items: rows.map((row) => this.summary(row)), categories, subcategories, total, limit, offset };
   }
 
   async get(key: string): Promise<PresetSkinDetail> {
-    if (!await this.unlocks.canPreviewSkin(key)) throw new NotFoundException("Preset skin not found");
+    if (!(await this.unlocks.canPreviewSkin(key))) throw new NotFoundException("Preset skin not found");
     const row = await this.presets.findByKey(key);
     if (!row) throw new NotFoundException("Preset skin not found");
     return {
@@ -65,9 +70,14 @@ export class PresetSkinCatalogService {
 
   private summary(row: PresetSkin): PresetSkinSummary {
     return {
-      key: row.key, label: row.label, description: row.description, category: row.category,
-      subcategory: row.subcategory, model: row.model,
-      thumbnailUrl: this.storage.getPublicUrl(row.thumbnailStorageKey), available: row.available,
+      key: row.key,
+      label: row.label,
+      description: row.description,
+      category: row.category,
+      subcategory: row.subcategory,
+      model: row.model,
+      thumbnailUrl: this.storage.getPublicUrl(row.thumbnailStorageKey),
+      available: row.available,
     };
   }
 }

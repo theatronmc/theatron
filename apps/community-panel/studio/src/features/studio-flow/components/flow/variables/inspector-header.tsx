@@ -39,17 +39,13 @@ export function InspectorHeader({
       <span
         className={cn(
           "grid size-10 shrink-0 place-items-center rounded-xs",
-          external
-            ? "bg-flow-trigger text-flow-trigger-foreground"
-            : "bg-primary/15 text-primary",
+          external ? "bg-flow-trigger text-flow-trigger-foreground" : "bg-primary/15 text-primary",
         )}
       >
         {icon}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="text-muted-foreground text-[10px] font-semibold uppercase tracking-wider">
-          {eyebrow}
-        </p>
+        <p className="text-muted-foreground text-[10px] font-semibold uppercase tracking-wider">{eyebrow}</p>
         <h2 className="truncate text-base font-semibold leading-8">{title}</h2>
       </div>
       <div className="flex shrink-0 items-center gap-1">
@@ -66,22 +62,11 @@ export function InspectorHeader({
           </Button>
         ) : null}
         {onDelete ? (
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={deleteLabel}
-            disabled={deleteDisabled}
-            onClick={onDelete}
-          >
+          <Button variant="ghost" size="icon-sm" aria-label={deleteLabel} disabled={deleteDisabled} onClick={onDelete}>
             <Trash2 />
           </Button>
         ) : null}
-        <Button
-          variant="ghost"
-          size="icon-sm"
-          aria-label={t("inspector.close")}
-          onClick={onClose}
-        >
+        <Button variant="ghost" size="icon-sm" aria-label={t("inspector.close")} onClick={onClose}>
           <X />
         </Button>
       </div>

@@ -1,12 +1,5 @@
 import { Transform } from "class-transformer";
-import {
-  ArrayMaxSize,
-  ArrayNotEmpty,
-  IsArray,
-  IsOptional,
-  Matches,
-  MaxLength,
-} from "class-validator";
+import { ArrayMaxSize, ArrayNotEmpty, IsArray, IsOptional, Matches, MaxLength } from "class-validator";
 import { extensionStandardSchema } from "@apeyron-engineering/shared-types/extensions";
 
 const entryRules = extensionStandardSchema.$defs.entry.properties;

@@ -12,7 +12,9 @@ export class RuntimeHostCapabilitiesRegistry {
   register(reader: Reader): () => void {
     if (this.reader) throw new Error("Runtime session capability authority already registered");
     this.reader = reader;
-    return () => { if (this.reader === reader) this.reader = null; };
+    return () => {
+      if (this.reader === reader) this.reader = null;
+    };
   }
 
   async current(serverId: string): Promise<ReadonlySet<string> | null> {

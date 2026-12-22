@@ -91,6 +91,7 @@ export function canUseFeature<K extends FeatureKey>(
 ): boolean {
   const actual = features?.[key];
   if (actual === undefined) return true;
-  const minimum = required ?? (typeof actual === "number" ? 1 : typeof actual === "boolean" ? true : featureDefault(key));
+  const minimum =
+    required ?? (typeof actual === "number" ? 1 : typeof actual === "boolean" ? true : featureDefault(key));
   return featureSatisfies(key, actual, minimum);
 }

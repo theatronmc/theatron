@@ -4,14 +4,8 @@ import { EventEmitter2 } from "@nestjs/event-emitter";
 import { ServerType } from "../database/enums/server-type.enum.ts";
 import { ServerRepository } from "../database/repositories/server.repository.ts";
 import { USAGE_POLICY, type UsagePolicy } from "../../TENANCY_MODULE/limits/tenant-limits.port.ts";
-import {
-  SERVER_DEACTIVATED,
-  type ServerDeactivatedEvent,
-} from "../events/server.events.ts";
-import {
-  BEDROCK_SUPPORT_CHANGED,
-  type BedrockSupportChangedEvent,
-} from "../events/bedrock.events.ts";
+import { SERVER_DEACTIVATED, type ServerDeactivatedEvent } from "../events/server.events.ts";
+import { BEDROCK_SUPPORT_CHANGED, type BedrockSupportChangedEvent } from "../events/bedrock.events.ts";
 import type { CreateServerDto, UpdateServerDto } from "../dtos/server.dto.ts";
 import type { Server } from "../database/entities/server.entity.ts";
 import { DEFAULT_LIMIT, type PagedResult } from "../dtos/list-query.dto.ts";
@@ -89,11 +83,7 @@ export class ServerService {
     return stripLicenseKey(server);
   }
 
-  async list(options: {
-    search?: string;
-    limit?: number;
-    offset?: number;
-  }): Promise<PagedResult<Server>> {
+  async list(options: { search?: string; limit?: number; offset?: number }): Promise<PagedResult<Server>> {
     const limit = options.limit ?? DEFAULT_LIMIT;
     const offset = options.offset ?? 0;
     const [rows, total] = await this.servers.page({
@@ -133,13 +123,10 @@ export class ServerService {
     return stripLicenseKey(server);
   }
 
-  async getContentCapabilities(
-    id: string,
-  ): Promise<ServerContentCapabilityResponse> {
+  async getContentCapabilities(id: string): Promise<ServerContentCapabilityResponse> {
     const server = await this.servers.findById(id);
     if (!server) throw new NotFoundException("Server not found");
-    const targetMinecraftVersion =
-      server.minecraftVersion ?? server.declaredMinecraftVersion ?? null;
+    const targetMinecraftVersion = server.minecraftVersion ?? server.declaredMinecraftVersion ?? null;
     if (server.contentCapabilities)
       return {
         source: "server",
@@ -156,8 +143,7 @@ export class ServerService {
   async getNpcCapabilities(id: string): Promise<ServerNpcCapabilityResponse> {
     const server = await this.servers.findById(id);
     if (!server) throw new NotFoundException("Server not found");
-    const targetMinecraftVersion =
-      server.minecraftVersion ?? server.declaredMinecraftVersion ?? null;
+    const targetMinecraftVersion = server.minecraftVersion ?? server.declaredMinecraftVersion ?? null;
     if (server.npcCapabilities)
       return {
         source: "server",
@@ -179,14 +165,14 @@ export class ServerService {
     // bypasses inside the limit service. This is the enforcement path — the
     // `PATCH /api/tenants/servers/:id { active }` route lands here, not on `setActive`.
     if (dto.active === true) {
-      await this.servers.activateGated(id, (current, manager) => this.limits.assertBelow("servers.max", current, manager));
+      await this.servers.activateGated(id, (current, manager) =>
+        this.limits.assertBelow("servers.max", current, manager),
+      );
     }
     // Read before the write so only a real change is announced; the listener replans, and a
     // replan is idempotent, so a race between two saves costs at most one redundant push.
     const bedrockBefore =
-      dto.bedrockSupport !== undefined
-        ? (await this.servers.findById(id))?.bedrockSupport
-        : undefined;
+      dto.bedrockSupport !== undefined ? (await this.servers.findById(id))?.bedrockSupport : undefined;
     if (
       dto.difficulty !== undefined ||
       dto.defaultGameMode !== undefined ||
@@ -259,9 +245,7 @@ function pinnedPaper1214Catalog(): ContentCapabilityCatalog {
   const properties = PAPER_1_21_4_PROPERTY_CATALOG.map((property) => ({
     ...property,
   }));
-  const hash = createHash("sha256")
-    .update(JSON.stringify(properties))
-    .digest("hex");
+  const hash = createHash("sha256").update(JSON.stringify(properties)).digest("hex");
   return {
     schemaVersion: 1,
     minecraftVersion: "1.21.4",
@@ -273,10 +257,14 @@ function pinnedPaper1214Catalog(): ContentCapabilityCatalog {
     // What the Content module reports for itself: its module capabilities and every Item capability its runtime
     // contract accepts, each at the configuration version it accepts (furniture's profile is version 2). Retired ones
     // (theatron:placeable, theatron:mechanics) are never advertised.
-    capabilities: [...new Set(["theatron:content", "content:item-runtime-v1", "theatron:furniture", ...RUNTIME_ITEM_CAPABILITIES])]
+    capabilities: [
+      ...new Set(["theatron:content", "content:item-runtime-v1", "theatron:furniture", ...RUNTIME_ITEM_CAPABILITIES]),
+    ]
       .sort()
       .map((id) => ({
-        id: id as NamespacedKey, version: runtimeItemCapabilityVersion(id), label: PINNED_CAPABILITY_LABELS[id] ?? id,
+        id: id as NamespacedKey,
+        version: runtimeItemCapabilityVersion(id),
+        label: PINNED_CAPABILITY_LABELS[id] ?? id,
       })),
   };
 }
@@ -314,16 +302,12 @@ function pinnedNpcCatalog(): NpcCapabilityCatalog {
     },
     runtime: { ...descriptor.runtime },
   }));
-  const capabilities = [
-    ...new Set(properties.map((property) => property.sourceCapability)),
-  ]
-    .sort()
-    .map((id) => ({
-      id,
-      version: 1,
-      available: false,
-      reason: "Availability not reported by the server yet.",
-    }));
+  const capabilities = [...new Set(properties.map((property) => property.sourceCapability))].sort().map((id) => ({
+    id,
+    version: 1,
+    available: false,
+    reason: "Availability not reported by the server yet.",
+  }));
   const hash = createHash("sha256")
     .update(
       JSON.stringify({

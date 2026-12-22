@@ -1,22 +1,25 @@
-import type { CompositionComponentDetail, FlowVariableSummary, ExternalValueBody } from "@apeyron-engineering/shared-types";
-import type { StoryVariableBody, StoryValueScope, StoryValueType } from "@/features/studio-flow/components/story/story-authoring-model";
+import type {
+  CompositionComponentDetail,
+  FlowVariableSummary,
+  ExternalValueBody,
+} from "@apeyron-engineering/shared-types";
+import type {
+  StoryVariableBody,
+  StoryValueScope,
+  StoryValueType,
+} from "@/features/studio-flow/components/story/story-authoring-model";
 import { defaultStoryVariableBody } from "@/features/studio-flow/components/story/story-authoring-model";
-import { externalVariableFieldErrors, type FlowVariablesT } from "@/features/studio-flow/components/flow/external-variable-form";
+import {
+  externalVariableFieldErrors,
+  type FlowVariablesT,
+} from "@/features/studio-flow/components/flow/external-variable-form";
 
 export type VariableDraft =
   | { label: string; kind: "variable"; body: StoryVariableBody }
   | { label: string; kind: "external-value"; body: ExternalValueBody };
 
 export type VariableField =
-  | "name"
-  | "placeholder"
-  | "type"
-  | "scope"
-  | "initialValue"
-  | "min"
-  | "max"
-  | "scale"
-  | "enumValues";
+  "name" | "placeholder" | "type" | "scope" | "initialValue" | "min" | "max" | "scale" | "enumValues";
 
 export type VariableFieldErrors = Partial<Record<VariableField, string>>;
 
@@ -30,9 +33,7 @@ export function resetOneDescription(
   t: FlowVariablesT,
 ): string {
   const initial =
-    variable && variable.key === key
-      ? (variable.body as { initialValue?: unknown } | null)?.initialValue
-      : undefined;
+    variable && variable.key === key ? (variable.body as { initialValue?: unknown } | null)?.initialValue : undefined;
   if (initial === undefined || initial === null) {
     return t("resetDialog.descriptionOne");
   }
@@ -53,14 +54,8 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
 
-export function draftChanged(
-  variable: CompositionComponentDetail,
-  draft: VariableDraft,
-): boolean {
-  return (
-    variable.label !== draft.label ||
-    JSON.stringify(variable.body) !== JSON.stringify(draft.body)
-  );
+export function draftChanged(variable: CompositionComponentDetail, draft: VariableDraft): boolean {
+  return variable.label !== draft.label || JSON.stringify(variable.body) !== JSON.stringify(draft.body);
 }
 
 export function newVariableDraft(): VariableDraft {
@@ -69,14 +64,15 @@ export function newVariableDraft(): VariableDraft {
 
 export function variableDraft(variable: CompositionComponentDetail): VariableDraft {
   return variable.kind === "external-value"
-    ? { label: variable.label, kind: "external-value", body: structuredClone(variable.body) as unknown as ExternalValueBody }
+    ? {
+        label: variable.label,
+        kind: "external-value",
+        body: structuredClone(variable.body) as unknown as ExternalValueBody,
+      }
     : { label: variable.label, kind: "variable", body: structuredClone(variable.body) as StoryVariableBody };
 }
 
-export function validateVariableDraft(
-  draft: VariableDraft,
-  t: FlowVariablesT,
-): VariableFieldErrors {
+export function validateVariableDraft(draft: VariableDraft, t: FlowVariablesT): VariableFieldErrors {
   if (draft.kind === "external-value") return externalVariableFieldErrors(draft.label, draft.body, t);
   const errors: VariableFieldErrors = {};
   if (!draft.label.trim()) errors.name = t("errors.nameRequired");
@@ -164,10 +160,7 @@ export function validateVariableDraft(
     if (
       !values.length ||
       values.length > 64 ||
-      values.some(
-        (value) =>
-          typeof value !== "string" || !/^[a-z][a-z0-9_-]{0,31}$/.test(value),
-      )
+      values.some((value) => typeof value !== "string" || !/^[a-z][a-z0-9_-]{0,31}$/.test(value))
     ) {
       errors.enumValues = t("errors.enumInvalid");
     } else if (new Set(values).size !== values.length) {

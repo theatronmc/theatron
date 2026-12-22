@@ -21,7 +21,11 @@ export function populationPageLabel(region: Pick<PopulationRegion, "label" | "po
   return `Population · ${region.label}${region.populations > 1 ? ` · ${moduleId}` : ""}`;
 }
 
-export function populationPageOf(pages: readonly NpcPageSummary[] | undefined, region: string, module: string): NpcPageSummary | undefined {
+export function populationPageOf(
+  pages: readonly NpcPageSummary[] | undefined,
+  region: string,
+  module: string,
+): NpcPageSummary | undefined {
   return pages?.find((page) => page.population?.region === region && page.population.module === module);
 }
 
@@ -39,13 +43,20 @@ export function populationPageSaveInput(input: {
   const body = bookWithChapterPage(book?.body, NPC_CHAPTER, { id: pageId, label }, newId);
   const created: NpcPageBody = { schemaVersion: 1, pageId, ...newPopulationPage({ label, region, module, newId }) };
   const page = {
-    kind: CONTENT_KIND.FLOW_PAGE, key: `flow-page:${pageId}`, label, schemaVersion: 1,
+    kind: CONTENT_KIND.FLOW_PAGE,
+    key: `flow-page:${pageId}`,
+    label,
+    schemaVersion: 1,
     body: inhabitant ? withCrowdInhabitant(created, inhabitant.index, inhabitant.profile) : created,
   };
   return {
     unit: { type: "flow-book", resourceKey: "server:flow-book" },
-    createComponents: book ? [page] : [{ kind: CONTENT_KIND.FLOW_BOOK, key: "server:flow-book", label: "Flow Book", schemaVersion: 1, body }, page],
-    updateComponents: book ? [{ id: book.id, input: { expectedLockVersion: book.lockVersion, schemaVersion: 1, body } }] : [],
+    createComponents: book
+      ? [page]
+      : [{ kind: CONTENT_KIND.FLOW_BOOK, key: "server:flow-book", label: "Flow Book", schemaVersion: 1, body }, page],
+    updateComponents: book
+      ? [{ id: book.id, input: { expectedLockVersion: book.lockVersion, schemaVersion: 1, body } }]
+      : [],
     deleteComponents: [],
     createPlacements: [],
     updatePlacements: [],

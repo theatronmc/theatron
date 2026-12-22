@@ -23,7 +23,11 @@ export class LocalUsagePolicy implements UsagePolicy {
     const limit = this.values[feature];
     if (limit !== null && current >= limit) {
       throw new ConflictException({
-        code: "workspace-limit", message: "Workspace capacity reached.", feature, limit, current,
+        code: "workspace-limit",
+        message: "Workspace capacity reached.",
+        feature,
+        limit,
+        current,
       });
     }
   }

@@ -1,18 +1,10 @@
-"use client"
+"use client";
 
-import * as React from "react"
-import { Collapsible, CollapsibleChevron } from "@apeyron-engineering/shared-components/motion"
+import * as React from "react";
+import { Collapsible, CollapsibleChevron } from "@apeyron-engineering/shared-components/motion";
 
-import { cn } from "@/components/ui/utils"
-import {
-  Sheet,
-  SheetBody,
-  SheetContent,
-  SheetDescription,
-  SheetFooter,
-  SheetHeader,
-  SheetTitle,
-} from "./sheet"
+import { cn } from "@/components/ui/utils";
+import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "./sheet";
 
 /**
  * THE ONE WAY TO INSPECT AN ENTITY — a right sheet (480 / 560) for "who or what is this, and what can
@@ -44,25 +36,25 @@ export function EntitySheet({
   className,
   ...props
 }: {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
   /** md 480 or lg 560. */
-  size?: "md" | "lg"
+  size?: "md" | "lg";
   /** `false` keeps the page behind visible and interactive (a map). */
-  modal?: boolean
-  title: React.ReactNode
+  modal?: boolean;
+  title: React.ReactNode;
   /** The 48 tile: an avatar, a head image or an icon. */
-  tile?: React.ReactNode
+  tile?: React.ReactNode;
   /** Status or type badges, beside the name. */
-  badges?: React.ReactNode
+  badges?: React.ReactNode;
   /** One line under the badges; the sheet's accessible description. */
-  description?: React.ReactNode
+  description?: React.ReactNode;
   /** Sticky footer, frequent non-destructive actions. */
-  footerStart?: React.ReactNode
+  footerStart?: React.ReactNode;
   /** Sticky footer, set apart at the far edge: where a destructive action goes (ghost or outline). */
-  footerEnd?: React.ReactNode
-  children: React.ReactNode
-  className?: string
+  footerEnd?: React.ReactNode;
+  children: React.ReactNode;
+  className?: string;
 } & Omit<React.ComponentProps<"div">, "title" | "children" | "className">) {
   return (
     <Sheet open={open} onOpenChange={onOpenChange} modal={modal}>
@@ -92,9 +84,7 @@ export function EntitySheet({
                 {badges}
               </div>
             ) : null}
-            {description ? (
-              <SheetDescription className="text-caption">{description}</SheetDescription>
-            ) : null}
+            {description ? <SheetDescription className="text-caption">{description}</SheetDescription> : null}
           </div>
         </SheetHeader>
         <SheetBody>
@@ -103,7 +93,7 @@ export function EntitySheet({
         {footerStart || footerEnd ? <EntitySheetFooter start={footerStart} end={footerEnd} /> : null}
       </SheetContent>
     </Sheet>
-  )
+  );
 }
 
 /**
@@ -119,7 +109,7 @@ function EntitySheetFooter({ start, end }: { start?: React.ReactNode; end?: Reac
       <div className="flex flex-wrap items-center gap-2">{start}</div>
       {end ? <div className="flex flex-wrap items-center gap-2 sm:justify-end">{end}</div> : null}
     </SheetFooter>
-  )
+  );
 }
 
 /**
@@ -134,14 +124,14 @@ function EntitySheetSection({
   className,
   children,
 }: {
-  title: React.ReactNode
-  collapsible?: boolean
-  defaultOpen?: boolean
-  className?: string
-  children: React.ReactNode
+  title: React.ReactNode;
+  collapsible?: boolean;
+  defaultOpen?: boolean;
+  className?: string;
+  children: React.ReactNode;
 }) {
-  const [open, setOpen] = React.useState(defaultOpen)
-  const id = React.useId()
+  const [open, setOpen] = React.useState(defaultOpen);
+  const id = React.useId();
   return (
     <section data-slot="entity-sheet-section" className={cn("flex flex-col", !collapsible && "gap-3", className)}>
       {collapsible ? (
@@ -166,7 +156,7 @@ function EntitySheetSection({
         <div id={id}>{children}</div>
       )}
     </section>
-  )
+  );
 }
 
-export { EntitySheetSection, EntitySheetFooter }
+export { EntitySheetSection, EntitySheetFooter };

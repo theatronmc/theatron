@@ -5,7 +5,11 @@ import type { PageTrigger } from "@apeyron-engineering/shared-types";
 import { FlowNumberField } from "./flow-inspector-controls";
 import { labelSlug } from "./flow-node-text";
 
-export function NpcTriggerFields({ trigger, config, onChange }: {
+export function NpcTriggerFields({
+  trigger,
+  config,
+  onChange,
+}: {
   trigger: PageTrigger;
   config: Record<string, unknown>;
   onChange: (config: Record<string, unknown>) => void;
@@ -17,7 +21,11 @@ export function NpcTriggerFields({ trigger, config, onChange }: {
       {trigger.fields.map((field) => (
         <FlowNumberField
           key={field.key}
-          label={t.has(`triggerFields.${labelSlug(field.label)}` as never) ? t(`triggerFields.${labelSlug(field.label)}` as never) : field.label}
+          label={
+            t.has(`triggerFields.${labelSlug(field.label)}` as never)
+              ? t(`triggerFields.${labelSlug(field.label)}` as never)
+              : field.label
+          }
           min={field.bounds.min}
           max={field.bounds.max}
           step={1}

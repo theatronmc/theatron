@@ -13,10 +13,15 @@ export class ExtensionEntryController {
     return this.entries.catalog(serverId, query.expectedLockDigest, query.cursor);
   }
   @Get(":entryId")
-  detail(@Param("serverId", ParseUUIDPipe) serverId: string, @Param("entryId") entryId: string, @Query() query: ExtensionEntryDetailQuery) {
+  detail(
+    @Param("serverId", ParseUUIDPipe) serverId: string,
+    @Param("entryId") entryId: string,
+    @Query() query: ExtensionEntryDetailQuery,
+  ) {
     return this.entries.detail(serverId, query.expectedLockDigest, entryId);
   }
-  @Post("validate") @HttpCode(200)
+  @Post("validate")
+  @HttpCode(200)
   validate(@Param("serverId", ParseUUIDPipe) serverId: string, @Body() dto: ValidateExtensionEntryDto) {
     return this.entries.validate(serverId, dto);
   }

@@ -1,9 +1,6 @@
 import { isItemMaterialOn } from "./item-materials";
 import type { ContentTargetRegistries } from "./content-runtime-projection";
-import type {
-  ResourcePackExactTarget,
-  RuntimeContentRecipe,
-} from "./resource-pack-contract";
+import type { ResourcePackExactTarget, RuntimeContentRecipe } from "./resource-pack-contract";
 import type { ResourcePackContractIssue } from "./resource-pack-validation";
 
 /**
@@ -24,17 +21,32 @@ export function validateRecipeTargetReferences(
     for (const [ingredientPath, ingredient] of ingredientEntries(recipe, `${path}.body.recipes.${index}`)) {
       if (ingredient.type === "material") {
         if (!isItem(ingredient.material)) {
-          issues.push(issue(`${ingredientPath}.material`, "target-registry-reference",
-            `Material "${ingredient.material}" is not an item on the selected target.`));
+          issues.push(
+            issue(
+              `${ingredientPath}.material`,
+              "target-registry-reference",
+              `Material "${ingredient.material}" is not an item on the selected target.`,
+            ),
+          );
         }
       } else if (ingredient.type === "tag") {
         // Fail closed: without the target's item tags the plugin's resolution cannot be predicted.
         if (!tags) {
-          issues.push(issue(`${ingredientPath}.tag`, "target-registry-unavailable",
-            "Selected target did not report minecraft:item_tag registry values."));
+          issues.push(
+            issue(
+              `${ingredientPath}.tag`,
+              "target-registry-unavailable",
+              "Selected target did not report minecraft:item_tag registry values.",
+            ),
+          );
         } else if (!tags.has(ingredient.tag)) {
-          issues.push(issue(`${ingredientPath}.tag`, "target-registry-reference",
-            `Item tag "${ingredient.tag}" is absent from the selected target registry.`));
+          issues.push(
+            issue(
+              `${ingredientPath}.tag`,
+              "target-registry-reference",
+              `Item tag "${ingredient.tag}" is absent from the selected target registry.`,
+            ),
+          );
         }
       }
     }
@@ -56,16 +68,24 @@ export function targetItemMaterial(
 }
 
 /** A recipe's ingredients, whichever family: the shaped grid, the shapeless list, or the one cooked or cut input. */
-type RecipeShape<I> = { type: "shaped"; ingredients: Record<string, I> } | { type: "shapeless"; ingredients: I[] } | { type: string; ingredient: I };
+type RecipeShape<I> =
+  | { type: "shaped"; ingredients: Record<string, I> }
+  | { type: "shapeless"; ingredients: I[] }
+  | { type: string; ingredient: I };
 
 /** The vanilla materials a recipe names, authored or runtime. */
 export function recipeMaterials(recipe: RecipeShape<{ type: string; material?: string }>): string[] {
-  return ingredientEntries(recipe, "").flatMap(([, ingredient]) => (ingredient.type === "material" && ingredient.material ? [ingredient.material] : []));
+  return ingredientEntries(recipe, "").flatMap(([, ingredient]) =>
+    ingredient.type === "material" && ingredient.material ? [ingredient.material] : [],
+  );
 }
 
 function ingredientEntries<I>(recipe: RecipeShape<I>, path: string): Array<[string, I]> {
   if (recipe.type === "shaped" && "ingredients" in recipe && !Array.isArray(recipe.ingredients)) {
-    return Object.entries(recipe.ingredients).map(([symbol, ingredient]) => [`${path}.ingredients.${symbol}`, ingredient]);
+    return Object.entries(recipe.ingredients).map(([symbol, ingredient]) => [
+      `${path}.ingredients.${symbol}`,
+      ingredient,
+    ]);
   }
   if (recipe.type === "shapeless" && "ingredients" in recipe && Array.isArray(recipe.ingredients)) {
     return recipe.ingredients.map((ingredient, index) => [`${path}.ingredients.${index}`, ingredient]);

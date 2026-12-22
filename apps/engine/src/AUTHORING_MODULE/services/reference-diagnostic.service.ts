@@ -46,15 +46,8 @@ export class ReferenceDiagnosticService {
     body: Record<string, unknown>,
     definitions: ContentDefinition[],
   ): Promise<AuthoringResourceDiagnostic[]> {
-    const definitionsByKey = new Map(
-      definitions.map((definition) => [definition.key, definition]),
-    );
-    return this.collect(
-      kinds,
-      owner,
-      body,
-      (target) => definitionsByKey.get(target.key) ?? null,
-    );
+    const definitionsByKey = new Map(definitions.map((definition) => [definition.key, definition]));
+    return this.collect(kinds, owner, body, (target) => definitionsByKey.get(target.key) ?? null);
   }
 
   private async collect(
@@ -103,11 +96,7 @@ export class ReferenceDiagnosticService {
   }
 }
 
-function missing(
-  owner: ReferenceOwner,
-  target: AuthoredReference,
-  path: string,
-): AuthoringResourceDiagnostic {
+function missing(owner: ReferenceOwner, target: AuthoredReference, path: string): AuthoringResourceDiagnostic {
   return {
     code: "reference.missing",
     path,

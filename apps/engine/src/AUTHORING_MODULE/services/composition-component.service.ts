@@ -1,9 +1,4 @@
-import {
-  BadRequestException,
-  ConflictException,
-  Injectable,
-  NotFoundException,
-} from "@nestjs/common";
+import { BadRequestException, ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import {
   CONTENT_KIND,
   type ContentKind,
@@ -37,34 +32,21 @@ export class CompositionComponentService {
     private readonly saveUnits: CompositionSaveUnitRepository,
   ) {}
 
-  async list(
-    compositionId: string,
-    includeDeleted = false,
-    kind?: string,
-  ): Promise<CompositionComponentSummary[]> {
+  async list(compositionId: string, includeDeleted = false, kind?: string): Promise<CompositionComponentSummary[]> {
     await this.requireComposition(compositionId);
-    const rows = (
-      await this.components.findByComposition(
-        compositionId,
-        includeDeleted,
-        kind,
-      )
-    ).filter((row) => row.kind !== CONTENT_KIND.QUEST);
+    const rows = (await this.components.findByComposition(compositionId, includeDeleted, kind)).filter(
+      (row) => row.kind !== CONTENT_KIND.QUEST,
+    );
     return rows.map((row) => {
       this.assertStoredCompatible(row);
       return this.toSummary(row);
     });
   }
 
-  async page(
-    compositionId: string,
-    query: CompositionComponentPageQueryDto,
-  ): Promise<CompositionComponentPage> {
+  async page(compositionId: string, query: CompositionComponentPageQueryDto): Promise<CompositionComponentPage> {
     await this.requireComposition(compositionId);
     if (!this.kinds.has(query.kind)) {
-      throw new BadRequestException(
-        `Component type "${query.kind}" is not available.`,
-      );
+      throw new BadRequestException(`Component type "${query.kind}" is not available.`);
     }
 
     const after = decodeCompositionComponentCursor(query.cursor);
@@ -95,40 +77,24 @@ export class CompositionComponentService {
 
   async get(id: string): Promise<CompositionComponentDetail> {
     const row = await this.getRow(id);
-    if (row.kind === CONTENT_KIND.QUEST)
-      throw new NotFoundException("Component not found");
+    if (row.kind === CONTENT_KIND.QUEST) throw new NotFoundException("Component not found");
     this.assertStoredCompatible(row);
     return this.toDetail(row);
   }
 
-  async create(
-    compositionId: string,
-    dto: CreateCompositionComponentInput,
-  ): Promise<CompositionComponentDetail> {
+  async create(compositionId: string, dto: CreateCompositionComponentInput): Promise<CompositionComponentDetail> {
     await this.requireComposition(compositionId);
     const spec = this.requireKindAndVersion(dto.kind, dto.schemaVersion);
     this.assertNotRetired(dto.key);
     this.assertExplicitSaveUnitKind(dto.kind);
-    const existing = await this.components.findByCompositionKey(
-      compositionId,
-      dto.key,
-      true,
-    );
+    const existing = await this.components.findByCompositionKey(compositionId, dto.key, true);
     if (existing) {
-      throw new ConflictException(
-        `A component with key "${dto.key}" already exists in this Composition.`,
-      );
+      throw new ConflictException(`A component with key "${dto.key}" already exists in this Composition.`);
     }
 
     const body = this.kinds.validate(dto.kind, dto.body);
     if (dto.kind === CONTENT_KIND.VARIABLE) {
-      await this.assertVariableEvolution(
-        null,
-        compositionId,
-        dto.key,
-        body,
-        dto.authoringMetadata ?? {},
-      );
+      await this.assertVariableEvolution(null, compositionId, dto.key, body, dto.authoringMetadata ?? {});
     }
     const saved = await this.components.save({
       compositionId,
@@ -143,10 +109,7 @@ export class CompositionComponentService {
     return this.toDetail(saved);
   }
 
-  async update(
-    id: string,
-    dto: UpdateCompositionComponentInput,
-  ): Promise<CompositionComponentDetail> {
+  async update(id: string, dto: UpdateCompositionComponentInput): Promise<CompositionComponentDetail> {
     const current = await this.getRow(id);
     this.assertNotRetired(current.key);
     this.assertExplicitSaveUnitKind(current.kind);
@@ -173,11 +136,7 @@ export class CompositionComponentService {
     }
     patch.schemaVersion = spec.schemaVersion;
 
-    const updated = await this.components.updateSemantic(
-      id,
-      dto.expectedLockVersion,
-      patch,
-    );
+    const updated = await this.components.updateSemantic(id, dto.expectedLockVersion, patch);
     if (!updated) {
       const stillExists = await this.components.findById(id);
       if (!stillExists) throw new NotFoundException("Component not found");
@@ -188,10 +147,7 @@ export class CompositionComponentService {
     return this.get(id);
   }
 
-  async updateMetadata(
-    id: string,
-    dto: UpdateCompositionComponentMetadataInput,
-  ): Promise<CompositionComponentDetail> {
+  async updateMetadata(id: string, dto: UpdateCompositionComponentMetadataInput): Promise<CompositionComponentDetail> {
     const current = await this.getRow(id);
     this.assertNotRetired(current.key);
     this.assertExplicitSaveUnitKind(current.kind);
@@ -208,7 +164,11 @@ export class CompositionComponentService {
     this.assertExplicitSaveUnitKind(row.kind);
     this.kinds.assertOwner(row.kind as ContentKind, "component");
     // What others may still use is deleted under the composition lock, and refused while in use.
-    if (row.kind === CONTENT_KIND.VARIABLE || row.kind === CONTENT_KIND.EXTERNAL_VALUE || row.key.startsWith("conversation:"))
+    if (
+      row.kind === CONTENT_KIND.VARIABLE ||
+      row.kind === CONTENT_KIND.EXTERNAL_VALUE ||
+      row.key.startsWith("conversation:")
+    )
       await this.saveUnits.deleteReferencedComponent(row.compositionId, id);
     else if (!row.deletedAt) await this.components.softDelete({ id });
     const deleted = await this.components.findById(id, true);
@@ -222,9 +182,7 @@ export class CompositionComponentService {
     this.assertNotRetired(row.key);
     this.assertExplicitSaveUnitKind(row.kind);
     this.kinds.assertOwner(row.kind as ContentKind, "component");
-    await this.components.update({ id }, { deletedAt: null } as Parameters<
-      typeof this.components.update
-    >[1]);
+    await this.components.update({ id }, { deletedAt: null } as Parameters<typeof this.components.update>[1]);
     return this.get(id);
   }
 
@@ -239,10 +197,7 @@ export class CompositionComponentService {
     if (!composition) throw new NotFoundException("Composition not found");
   }
 
-  private requireKindAndVersion(
-    kind: string,
-    requestedVersion?: number,
-  ): { schemaVersion: number } {
+  private requireKindAndVersion(kind: string, requestedVersion?: number): { schemaVersion: number } {
     if (!this.kinds.has(kind)) {
       throw new BadRequestException(
         `Component type "${kind}" is not available. Available types: ${this.kinds.names().join(", ")}.`,
@@ -250,10 +205,7 @@ export class CompositionComponentService {
     }
     const spec = this.kinds.get(kind);
     this.kinds.assertOwner(kind, "component");
-    if (
-      requestedVersion !== undefined &&
-      requestedVersion !== spec.schemaVersion
-    ) {
+    if (requestedVersion !== undefined && requestedVersion !== spec.schemaVersion) {
       throw new BadRequestException(
         `Version ${requestedVersion} is not supported for "${kind}". Available version: ${spec.schemaVersion}.`,
       );
@@ -264,17 +216,13 @@ export class CompositionComponentService {
   private assertExplicitSaveUnitKind(kind: string): void {
     if (kind === CONTENT_KIND.NPC) throw new BadRequestException(NPC_IS_A_PAGE);
     if (kind === CONTENT_KIND.FLOW_BOOK || kind === CONTENT_KIND.FLOW_PAGE) {
-      throw new BadRequestException(
-        "Flow Books and Flow Pages can only be edited through their own Save Unit.",
-      );
+      throw new BadRequestException("Flow Books and Flow Pages can only be edited through their own Save Unit.");
     }
   }
 
   private assertNotRetired(key: string): void {
     if (key === "server:global-flow") {
-      throw new BadRequestException(
-        "The legacy Global Flow is retired. Use the Flow Book.",
-      );
+      throw new BadRequestException("The legacy Global Flow is retired. Use the Flow Book.");
     }
   }
 
@@ -287,22 +235,14 @@ export class CompositionComponentService {
   ): Promise<void> {
     const currentType = current?.body.type;
     const currentScope = current?.body.scope;
-    const structural =
-      current !== null &&
-      (currentType !== candidate.type || currentScope !== candidate.scope);
-    const evolution = isRecord(candidate.evolution)
-      ? candidate.evolution
-      : undefined;
+    const structural = current !== null && (currentType !== candidate.type || currentScope !== candidate.scope);
+    const evolution = isRecord(candidate.evolution) ? candidate.evolution : undefined;
     if (!structural && !evolution) return;
     if (structural && isRecord(authoringMetadata.generatedByObjective)) {
-      throw new BadRequestException(
-        "A generated Variable's structure is edited from its source Objective.",
-      );
+      throw new BadRequestException("A generated Variable's structure is edited from its source Objective.");
     }
     if (!evolution) {
-      throw new BadRequestException(
-        "Changing the type or scope requires an explicit evolution policy.",
-      );
+      throw new BadRequestException("Changing the type or scope requires an explicit evolution policy.");
     }
     const mode = evolution.mode;
     if (mode === "reset") return;
@@ -311,27 +251,17 @@ export class CompositionComponentService {
     }
     const fromKey = evolution.fromKey;
     if (typeof fromKey !== "string" || fromKey === key) {
-      throw new BadRequestException(
-        "The evolution policy requires a different source Variable.",
-      );
+      throw new BadRequestException("The evolution policy requires a different source Variable.");
     }
-    const source = await this.components.findByCompositionKey(
-      compositionId,
-      fromKey,
-    );
+    const source = await this.components.findByCompositionKey(compositionId, fromKey);
     if (!source || source.kind !== CONTENT_KIND.VARIABLE) {
-      throw new BadRequestException(
-        `The source Variable "${fromKey}" does not exist in the Composition.`,
-      );
+      throw new BadRequestException(`The source Variable "${fromKey}" does not exist in the Composition.`);
     }
     if (
       (mode === "rename" || mode === "migrate") &&
-      (source.body.type !== candidate.type ||
-        source.body.scope !== candidate.scope)
+      (source.body.type !== candidate.type || source.body.scope !== candidate.scope)
     ) {
-      throw new BadRequestException(
-        "Rename and migrate require a type and scope compatible with the source.",
-      );
+      throw new BadRequestException("Rename and migrate require a type and scope compatible with the source.");
     }
   }
 
@@ -364,14 +294,8 @@ export class CompositionComponentService {
     };
   }
 
-  private async toDetail(
-    row: CompositionComponent,
-  ): Promise<CompositionComponentDetail> {
-    const projected = this.kinds.projectStored(
-      row.kind,
-      row.schemaVersion,
-      row.body,
-    );
+  private async toDetail(row: CompositionComponent): Promise<CompositionComponentDetail> {
+    const projected = this.kinds.projectStored(row.kind, row.schemaVersion, row.body);
     return {
       ...this.toSummary(row),
       body: projected.body,

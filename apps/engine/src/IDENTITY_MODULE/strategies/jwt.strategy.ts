@@ -4,11 +4,7 @@ import { ExtractJwt, Strategy, type StrategyOptionsWithoutRequest } from "passpo
 import type { Request } from "express";
 import type { JwtPayload } from "../types/auth.types.ts";
 import { ConfigService } from "@nestjs/config";
-import {
-  DEV_FALLBACK_SECRET,
-  jwtClaims,
-  readJwtPublicKey,
-} from "../services/jwt-key.provider.ts";
+import { DEV_FALLBACK_SECRET, jwtClaims, readJwtPublicKey } from "../services/jwt-key.provider.ts";
 import { UserService } from "../services/user.service.ts";
 
 /** Reads the access token from the `access_token` cookie or an Authorization Bearer. */
@@ -55,9 +51,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
    * this read ever shows up in a profile, cache it — but keep the TTL well under
    * JWT_ACCESS_TTL, or you have simply moved the staleness somewhere less visible.
    */
-  async validate(
-    payload: JwtPayload & { type?: string; iat?: number },
-  ): Promise<JwtPayload> {
+  async validate(payload: JwtPayload & { type?: string; iat?: number }): Promise<JwtPayload> {
     if (payload.type !== "access" || !payload.sub) {
       throw new UnauthorizedException("Invalid access token");
     }
@@ -70,10 +64,7 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
     // compare at that resolution: the session issued immediately AFTER the change (iat ≥ that
     // second) survives, while anything from an earlier second is refused now, not up to 15
     // minutes later.
-    if (
-      payload.iat !== undefined &&
-      payload.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)
-    ) {
+    if (payload.iat !== undefined && payload.iat < Math.floor(user.passwordChangedAt.getTime() / 1000)) {
       throw new UnauthorizedException("Invalid access token");
     }
     // Role changes take effect at the next request, not at the next login.

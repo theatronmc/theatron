@@ -8,12 +8,7 @@ export const PLAYER_PICK_LIMIT = 5;
 /** Distance in blocks beyond which the captured position is considered stale. */
 export const PLAYER_PICK_DRIFT_WARNING = 2;
 
-export type PlayerPickReason =
-  | "offline"
-  | "other-world"
-  | "no-vertical-position"
-  | "spectator"
-  | "airborne";
+export type PlayerPickReason = "offline" | "other-world" | "no-vertical-position" | "spectator" | "airborne";
 
 export type PlayerPickT = ReturnType<typeof useTranslations<"MapPlayerPick">>;
 
@@ -82,9 +77,10 @@ export function trackStillness(prev: Stillness, players: readonly PlayerPosition
     const key = playerKey(p);
     const before = prev.get(key);
     const same = before && before.x === p.x && before.y === p.y && before.z === p.z;
-    next.set(key, same
-      ? { ...before, moving: false }
-      : { x: p.x, y: p.y, z: p.z, since: now, moving: before !== undefined });
+    next.set(
+      key,
+      same ? { ...before, moving: false } : { x: p.x, y: p.y, z: p.z, since: now, moving: before !== undefined },
+    );
   }
   return next;
 }

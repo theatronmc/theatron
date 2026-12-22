@@ -26,9 +26,7 @@ export interface RailItem {
 export type Navigation = (menuKey: string | null, platformRole?: AuthUser["role"]) => RailItem[];
 
 export const workspaceItems: Navigation = (menuKey) => {
-  const items: RailItem[] = [
-    { href: "/workspace", labelKey: "home", icon: LayoutDashboard, exact: true },
-  ];
+  const items: RailItem[] = [{ href: "/workspace", labelKey: "home", icon: LayoutDashboard, exact: true }];
   if (menuKey === "TENANT_ADMIN") items.push({ href: "/workspace/users", labelKey: "members", icon: Users });
   return items;
 };

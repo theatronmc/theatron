@@ -11,11 +11,7 @@ import { cn } from "@/components/ui/utils";
 import { Counts } from "./publication-review-diff";
 import { isWaitingForServerRestart, type PublicationHistoryItem } from "@/lib/server-publication-state";
 
-export function PendingPublicationNotice({
-  item,
-}: {
-  item: PublicationHistoryItem;
-}) {
+export function PendingPublicationNotice({ item }: { item: PublicationHistoryItem }) {
   const t = useTranslations("PublicationHistory");
   return (
     <section className="bg-status-warning/10 flex flex-wrap items-center justify-between gap-4 rounded-[28px] p-5 text-status-warning">
@@ -25,21 +21,20 @@ export function PendingPublicationNotice({
         </span>
         <div className="min-w-0">
           <p className="font-semibold">
-            {isWaitingForServerRestart(item.delivery)
-              ? t("waitingRestartTitle")
-              : t("pendingTitle")}
+            {isWaitingForServerRestart(item.delivery) ? t("waitingRestartTitle") : t("pendingTitle")}
           </p>
           <p className="mt-1 text-sm text-foreground/70">
             {isWaitingForServerRestart(item.delivery)
               ? t("restartBody")
-              : t("pendingBody", { actor: item.actor.displayName, status: deliveryLabel(t, item.delivery?.status).toLowerCase() })}
+              : t("pendingBody", {
+                  actor: item.actor.displayName,
+                  status: deliveryLabel(t, item.delivery?.status).toLowerCase(),
+                })}
           </p>
         </div>
       </div>
       <span className="bg-status-warning/15 rounded-full px-3 py-1 text-xs font-semibold tracking-wide uppercase">
-        {isWaitingForServerRestart(item.delivery)
-          ? t("restartRequired")
-          : t("pending")}
+        {isWaitingForServerRestart(item.delivery) ? t("restartRequired") : t("pending")}
       </span>
     </section>
   );
@@ -69,7 +64,11 @@ export function PublicationHistoryPanel({
 }) {
   const t = useTranslations("PublicationHistory");
   const liveIndex = liveHistoryIndex(items);
-  const count = items.length ? (hasNextPage ? t("countMore", { count: items.length }) : t("count", { count: items.length })) : null;
+  const count = items.length
+    ? hasNextPage
+      ? t("countMore", { count: items.length })
+      : t("count", { count: items.length })
+    : null;
   return (
     <DisclosurePill
       className="glass bg-background/40 rounded-[28px]"
@@ -103,10 +102,7 @@ export function PublicationHistoryPanel({
             <div>
               {items.map((item, index) => (
                 <HistoryRow
-                  key={
-                    item.publicationId ??
-                    `${item.publishedAt}:${item.actor.displayName}`
-                  }
+                  key={item.publicationId ?? `${item.publishedAt}:${item.actor.displayName}`}
                   item={item}
                   live={index === liveIndex}
                   terminal={index === items.length - 1}
@@ -116,11 +112,7 @@ export function PublicationHistoryPanel({
               ))}
               {hasNextPage && (
                 <div className="pt-4 text-center">
-                  <Button
-                    variant="secondary"
-                    disabled={isFetchingNextPage}
-                    onClick={onFetchNextPage}
-                  >
+                  <Button variant="secondary" disabled={isFetchingNextPage} onClick={onFetchNextPage}>
                     {isFetchingNextPage ? t("loading") : t("showOlder")}
                   </Button>
                 </div>
@@ -201,25 +193,15 @@ function HistoryRow({
             ) : (
               <StatusPill status={item.delivery?.status} live={live} />
             )}
-            {item.delivery?.status === "failed" &&
-              item.retryable &&
-              publicationId && (
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={retrying}
-                  onClick={() => void onRetry(publicationId)}
-                >
-                  {t("retryDelivery")}
-                </Button>
-              )}
+            {item.delivery?.status === "failed" && item.retryable && publicationId && (
+              <Button size="sm" variant="secondary" disabled={retrying} onClick={() => void onRetry(publicationId)}>
+                {t("retryDelivery")}
+              </Button>
+            )}
           </div>
         </div>
-        {item.delivery?.status === "failed" &&
-        item.delivery.lastError?.message ? (
-          <p className="text-destructive-text mt-1 max-w-xl text-sm">
-            {item.delivery.lastError.message}
-          </p>
+        {item.delivery?.status === "failed" && item.delivery.lastError?.message ? (
+          <p className="text-destructive-text mt-1 max-w-xl text-sm">{item.delivery.lastError.message}</p>
         ) : null}
       </div>
     </div>
@@ -242,7 +224,11 @@ function deliveryTone(status: string | undefined, live: boolean) {
 function StatusPill({ status, live }: { status?: string; live: boolean }) {
   const t = useTranslations("PublicationHistory");
   const isLive = status === "applied" && live;
-  return <Badge tone={isLive ? "success" : undefined}><TextSwap variant="soft" value={isLive ? t("live") : deliveryLabel(t, status)} /></Badge>;
+  return (
+    <Badge tone={isLive ? "success" : undefined}>
+      <TextSwap variant="soft" value={isLive ? t("live") : deliveryLabel(t, status)} />
+    </Badge>
+  );
 }
 
 function deliveryLabel(t: ReturnType<typeof useTranslations<"PublicationHistory">>, status?: string) {
@@ -250,11 +236,7 @@ function deliveryLabel(t: ReturnType<typeof useTranslations<"PublicationHistory"
   if (status === "failed") return t("status.failed");
   if (status === "superseded") return t("status.superseded");
   if (status === "pending") return t("status.pending");
-  if (
-    status === "delivering" ||
-    status === "staged" ||
-    status === "delivered"
-  ) {
+  if (status === "delivering" || status === "staged" || status === "delivered") {
     return t("status.delivering");
   }
   return t("status.notDelivered");

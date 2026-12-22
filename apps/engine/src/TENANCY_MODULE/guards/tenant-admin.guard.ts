@@ -32,9 +32,7 @@ export class TenantAdminGuard implements CanActivate {
     this.ctx.requireTenantId();
     if (this.ctx.isPlatform()) return true;
     if (!tenantRoleAtLeast(this.ctx.getTenantRole(), TenantRole.ADMIN)) {
-      throw new ForbiddenException(
-        "This action requires the ADMIN or OWNER role in this tenant.",
-      );
+      throw new ForbiddenException("This action requires the ADMIN or OWNER role in this tenant.");
     }
     return true;
   }

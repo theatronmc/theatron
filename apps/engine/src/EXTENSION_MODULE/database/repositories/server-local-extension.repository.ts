@@ -1,6 +1,11 @@
 import { Injectable } from "@nestjs/common";
 import { DataSource, type EntityManager } from "typeorm";
-import { LOCAL_EXTENSION_RESERVED_NAMESPACE, type ExtensionInstallationView, type LocalExtensionRefusedReason, type LocalExtensionSync } from "@apeyron-engineering/shared-types/extensions";
+import {
+  LOCAL_EXTENSION_RESERVED_NAMESPACE,
+  type ExtensionInstallationView,
+  type LocalExtensionRefusedReason,
+  type LocalExtensionSync,
+} from "@apeyron-engineering/shared-types/extensions";
 import { TenantContextService } from "../../../TENANCY_MODULE/context/tenant-context.service.ts";
 import { TenantScopedRepository } from "../../../TENANCY_MODULE/database/repositories/tenant-scoped.repository.ts";
 import { ServerExtensionDesired } from "../entities/server-extension-desired.entity.ts";
@@ -15,7 +20,11 @@ const inReservedNamespace = (id: string) => id.startsWith(`${LOCAL_EXTENSION_RES
 
 @Injectable()
 export class ServerLocalExtensionRepository extends TenantScopedRepository<ServerLocalExtension> {
-  constructor(data: DataSource, context: TenantContextService, private readonly releases: ExtensionReleaseRepository) {
+  constructor(
+    data: DataSource,
+    context: TenantContextService,
+    private readonly releases: ExtensionReleaseRepository,
+  ) {
     super(data.getRepository(ServerLocalExtension), context);
   }
 
@@ -28,15 +37,21 @@ export class ServerLocalExtensionRepository extends TenantScopedRepository<Serve
     const rows = await this.find({
       where: { serverId },
       select: {
-        extensionId: true, state: true, reason: true, version: true,
-        manifestSha256: true, artifactSha256: true, details: true, reportedAt: true,
+        extensionId: true,
+        state: true,
+        reason: true,
+        version: true,
+        manifestSha256: true,
+        artifactSha256: true,
+        details: true,
+        reportedAt: true,
       },
       order: { reportedAt: "DESC", extensionId: "ASC" },
     });
-    const visible = rows.filter(row => !inReservedNamespace(row.extensionId));
+    const visible = rows.filter((row) => !inReservedNamespace(row.extensionId));
     return {
       reportedAt: visible[0]?.reportedAt.toISOString() ?? null,
-      extensions: visible.map(row => ({
+      extensions: visible.map((row) => ({
         id: row.extensionId,
         state: row.state,
         reason: row.reason,
@@ -52,9 +67,17 @@ export class ServerLocalExtensionRepository extends TenantScopedRepository<Serve
 
   /** The entries of the releases the server installs that a local extension of its report also names. */
   private async firstPartyEntryIds(manager: EntityManager, serverId: string, candidates: string[]) {
-    const desired = await manager.getRepository(ServerExtensionDesired).findOneBy({ tenantId: this.tenantCtx.requireTenantId(), serverId });
-    const found = desired ? await this.releases.entriesInSelection(manager, desired.dependencyLock.releases.map(pin => pin.releaseId), candidates) : [];
-    return new Set(found.flatMap(row => row.entries.map(entry => entry.id)));
+    const desired = await manager
+      .getRepository(ServerExtensionDesired)
+      .findOneBy({ tenantId: this.tenantCtx.requireTenantId(), serverId });
+    const found = desired
+      ? await this.releases.entriesInSelection(
+          manager,
+          desired.dependencyLock.releases.map((pin) => pin.releaseId),
+          candidates,
+        )
+      : [];
+    return new Set(found.flatMap((row) => row.entries.map((entry) => entry.id)));
   }
 
   /**
@@ -66,40 +89,79 @@ export class ServerLocalExtensionRepository extends TenantScopedRepository<Serve
    */
   async replaceIn(manager: EntityManager, serverId: string, report: LocalExtensionSync) {
     const tenantId = this.tenantCtx.requireTenantId();
-    const loaded = report.extensions.flatMap(row => row.state === "refused" ? [] : [{ id: row.id, entryIds: row.manifest.entries.map(entry => entry.id) }])
-      .sort((a, b) => a.id < b.id ? -1 : 1);
-    const shadowing = await this.releases.visibleExtensionIds(report.extensions.map(row => row.id), manager);
-    const firstParty = await this.firstPartyEntryIds(manager, serverId, loaded.flatMap(row => row.entryIds));
+    const loaded = report.extensions
+      .flatMap((row) =>
+        row.state === "refused" ? [] : [{ id: row.id, entryIds: row.manifest.entries.map((entry) => entry.id) }],
+      )
+      .sort((a, b) => (a.id < b.id ? -1 : 1));
+    const shadowing = await this.releases.visibleExtensionIds(
+      report.extensions.map((row) => row.id),
+      manager,
+    );
+    const firstParty = await this.firstPartyEntryIds(
+      manager,
+      serverId,
+      loaded.flatMap((row) => row.entryIds),
+    );
     const owners = new Map<string, string>();
     const refusals = new Map<string, LocalExtensionRefusedReason>();
     for (const { id, entryIds } of loaded) {
       if (inReservedNamespace(id) || shadowing.has(id)) continue;
-      if (entryIds.some(entry => firstParty.has(entry))) refusals.set(id, "reserved_id");
-      else if (entryIds.some(entry => owners.has(entry))) refusals.set(id, "duplicate_id");
+      if (entryIds.some((entry) => firstParty.has(entry))) refusals.set(id, "reserved_id");
+      else if (entryIds.some((entry) => owners.has(entry))) refusals.set(id, "duplicate_id");
       else for (const entry of entryIds) owners.set(entry, id);
     }
-    const refusal = (id: string) => inReservedNamespace(id) || shadowing.has(id) ? "reserved_id" as const : refusals.get(id);
-    const [{ at }] = await manager.query("SELECT clock_timestamp() AS at") as { at: Date }[];
+    const refusal = (id: string) =>
+      inReservedNamespace(id) || shadowing.has(id) ? ("reserved_id" as const) : refusals.get(id);
+    const [{ at }] = (await manager.query("SELECT clock_timestamp() AS at")) as { at: Date }[];
     const repo = manager.getRepository(ServerLocalExtension);
     const current = await repo.findBy({ tenantId, serverId });
-    const byId = new Map(current.map(row => [row.extensionId, row]));
-    const rows = report.extensions.map(reported => {
+    const byId = new Map(current.map((row) => [row.extensionId, row]));
+    const rows = report.extensions.map((reported) => {
       const previous = byId.get(reported.id);
       const base = { ...(previous ?? {}), tenantId, serverId, extensionId: reported.id, reportedAt: at };
-      const refuse = (reason: LocalExtensionRefusedReason) => repo.create({ ...base, version: null, manifest: null, manifestSha256: null,
-        artifactSha256: null, state: "refused" as const, reason, details: { entryIds: entryIdsOf(previous) } });
+      const refuse = (reason: LocalExtensionRefusedReason) =>
+        repo.create({
+          ...base,
+          version: null,
+          manifest: null,
+          manifestSha256: null,
+          artifactSha256: null,
+          state: "refused" as const,
+          reason,
+          details: { entryIds: entryIdsOf(previous) },
+        });
       const forced = refusal(reported.id);
       if (reported.state === "refused") return refuse(forced ?? reported.reason);
       if (forced) return refuse(forced);
-      return repo.create({ ...base, version: reported.manifest.version, manifest: reported.manifest,
-        manifestSha256: reported.manifestSha256, artifactSha256: reported.artifactSha256, state: reported.state, reason: reported.reason ?? null,
-        details: { ...(reported.providerIssues && { providerIssues: reported.providerIssues }),
-          ...(reported.skippedGraphs && { skippedGraphs: reported.skippedGraphs }) } });
+      return repo.create({
+        ...base,
+        version: reported.manifest.version,
+        manifest: reported.manifest,
+        manifestSha256: reported.manifestSha256,
+        artifactSha256: reported.artifactSha256,
+        state: reported.state,
+        reason: reported.reason ?? null,
+        details: {
+          ...(reported.providerIssues && { providerIssues: reported.providerIssues }),
+          ...(reported.skippedGraphs && { skippedGraphs: reported.skippedGraphs }),
+        },
+      });
     });
-    const reported = new Set(report.extensions.map(row => row.id));
-    const gone = current.filter(row => !reported.has(row.extensionId))
-      .map(row => row.state === "missing" ? row
-        : repo.create({ ...row, state: "missing" as const, reason: null, details: { entryIds: entryIdsOf(row) }, reportedAt: at }))
+    const reported = new Set(report.extensions.map((row) => row.id));
+    const gone = current
+      .filter((row) => !reported.has(row.extensionId))
+      .map((row) =>
+        row.state === "missing"
+          ? row
+          : repo.create({
+              ...row,
+              state: "missing" as const,
+              reason: null,
+              details: { entryIds: entryIdsOf(row) },
+              reportedAt: at,
+            }),
+      )
       .sort((a, b) => b.reportedAt.getTime() - a.reportedAt.getTime());
     const pruned = gone.slice(MAX_MISSING);
     if (pruned.length) await repo.remove(pruned);

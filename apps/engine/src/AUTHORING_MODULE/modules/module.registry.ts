@@ -58,12 +58,13 @@ const AVAILABLE = new Set([
 
 function regionBehaviorPolicy(type: ModuleType): RegionBehaviorPolicy {
   const unavailableReason = UNAVAILABLE[type];
-  if (unavailableReason) return {
-    repeatable: false,
-    authoringAvailability: "unavailable",
-    runtimeSupport: "unsupported",
-    authoringReason: unavailableReason,
-  };
+  if (unavailableReason)
+    return {
+      repeatable: false,
+      authoringAvailability: "unavailable",
+      runtimeSupport: "unsupported",
+      authoringReason: unavailableReason,
+    };
   if (AVAILABLE.has(type))
     return {
       repeatable: false,
@@ -171,9 +172,7 @@ export class ModuleRegistry {
   }
 
   private unknownModule(type: ModuleType): BadRequestException {
-    return new BadRequestException(
-      `Unknown module "${type}". Known modules: ${[...this.specs.keys()].join(", ")}.`,
-    );
+    return new BadRequestException(`Unknown module "${type}". Known modules: ${[...this.specs.keys()].join(", ")}.`);
   }
 
   /**
@@ -209,7 +208,11 @@ export class ModuleRegistry {
       return {
         ok: false,
         refusal: "shell",
-        issues: shell.error.issues.map((i) => ({ path: `modules.${index}.${i.path.join(".")}`, message: i.message, code: i.code })),
+        issues: shell.error.issues.map((i) => ({
+          path: `modules.${index}.${i.path.join(".")}`,
+          message: i.message,
+          code: i.code,
+        })),
       };
     const spec = this.specs.get(shell.data.type);
     if (!spec)
@@ -217,7 +220,13 @@ export class ModuleRegistry {
         ok: false,
         refusal: "unknown",
         type: shell.data.type,
-        issues: [{ path: `modules.${index}.type`, message: `The behavior “${shell.data.type}” does not exist.`, code: "custom" }],
+        issues: [
+          {
+            path: `modules.${index}.type`,
+            message: `The behavior “${shell.data.type}” does not exist.`,
+            code: "custom",
+          },
+        ],
       };
     const parsed = spec.schema.safeParse(shell.data.config ?? {});
     if (!parsed.success)
@@ -225,7 +234,11 @@ export class ModuleRegistry {
         ok: false,
         refusal: "config",
         type: shell.data.type,
-        issues: parsed.error.issues.map((i) => ({ path: `modules.${index}.config.${i.path.join(".")}`, message: i.message, code: i.code })),
+        issues: parsed.error.issues.map((i) => ({
+          path: `modules.${index}.config.${i.path.join(".")}`,
+          message: i.message,
+          code: i.code,
+        })),
       };
     return {
       ok: true,
@@ -254,10 +267,7 @@ export class ModuleRegistry {
     }
     const validated = modules.map((m, i) => this.validateInstance(m, i));
     const repeated = this.repeatedType(validated);
-    if (repeated)
-      throw new UnprocessableEntityException(
-        `The behavior “${repeated.label}” can only be added once.`,
-      );
+    if (repeated) throw new UnprocessableEntityException(`The behavior “${repeated.label}” can only be added once.`);
     return validated;
   }
 
@@ -266,14 +276,21 @@ export class ModuleRegistry {
    * unknown module named on its `type` — for callers that report them as diagnostics (Sprint 155b's
    * place pages).
    */
-  safeValidateAll(modules: readonly unknown[]): { ok: true; modules: ModuleInstance[] } | { ok: false; issues: ModuleIssue[] } {
+  safeValidateAll(
+    modules: readonly unknown[],
+  ): { ok: true; modules: ModuleInstance[] } | { ok: false; issues: ModuleIssue[] } {
     const checks = modules.map((raw, index) => this.checkInstance(raw, index));
     const issues = checks.flatMap((check) => (check.ok ? [] : check.issues));
     if (issues.length) return { ok: false, issues };
     const validated = checks.flatMap((check) => (check.ok ? [check.instance] : []));
     const repeated = this.repeatedType(validated);
     return repeated
-      ? { ok: false, issues: [{ path: "modules", message: `The behavior “${repeated.label}” can only be added once.`, code: "custom" }] }
+      ? {
+          ok: false,
+          issues: [
+            { path: "modules", message: `The behavior “${repeated.label}” can only be added once.`, code: "custom" },
+          ],
+        }
       : { ok: true, modules: validated };
   }
 

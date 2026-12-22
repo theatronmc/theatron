@@ -106,8 +106,7 @@ export function StatCard({
 }: StatItem & { linkAs?: StatLinkComponent }) {
   const classes = cn(
     "glass flex flex-col justify-between gap-4 rounded-md p-5",
-    href &&
-      "hover:[background:color-mix(in_oklch,var(--glass-bg),white_8%)] transition-colors",
+    href && "hover:[background:color-mix(in_oklch,var(--glass-bg),white_8%)] transition-colors",
     className,
   );
   const body = (
@@ -143,11 +142,7 @@ export function StatCard({
             VALUE_TONE[tone],
           )}
         >
-          {typeof value === "number" ? (
-            <NumberSubtle value={value} format={format} />
-          ) : (
-            value
-          )}
+          {typeof value === "number" ? <NumberSubtle value={value} format={format} /> : value}
         </div>
         {sub && (
           <div className="text-muted-foreground mt-1 min-h-5 truncate text-sm" title={sub}>
@@ -161,11 +156,7 @@ export function StatCard({
   if (href) {
     const Link = linkAs ?? "a";
     return (
-      <Link
-        href={href}
-        className={classes}
-        aria-busy={loading || undefined}
-      >
+      <Link href={href} className={classes} aria-busy={loading || undefined}>
         {body}
       </Link>
     );

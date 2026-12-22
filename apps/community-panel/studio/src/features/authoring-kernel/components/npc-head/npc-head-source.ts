@@ -2,9 +2,7 @@ import { npcEntityAuthoringProfile, type NpcSkinSource } from "@apeyron-engineer
 import { DEFAULT_STEVE_SKIN_URL } from "@/components/minecraft/npc-skin-assets";
 import type { NpcPointSettings } from "@/features/authoring-kernel/world-model/domain/marker";
 
-export type NpcHeadSource =
-  | { type: "mojang-account"; username: string }
-  | { type: "preset"; key: string };
+export type NpcHeadSource = { type: "mojang-account"; username: string } | { type: "preset"; key: string };
 
 /** A head as it is drawn: a rendered head image, or a skin atlas the face is cropped from. */
 export interface NpcHeadImageValue {
@@ -14,17 +12,11 @@ export interface NpcHeadImageValue {
 
 export const DEFAULT_NPC_HEAD: NpcHeadImageValue = { url: DEFAULT_STEVE_SKIN_URL, skinAtlas: true };
 
-export function npcHeadSource(npc: {
-  skin: string | null;
-  skinSource?: NpcSkinSource | null;
-}): NpcHeadSource | null {
+export function npcHeadSource(npc: { skin: string | null; skinSource?: NpcSkinSource | null }): NpcHeadSource | null {
   if (npc.skinSource?.type === "preset") {
     return { type: "preset", key: npc.skinSource.presetKey };
   }
-  const username =
-    npc.skinSource?.type === "mojang-account"
-      ? npc.skinSource.username
-      : npc.skin;
+  const username = npc.skinSource?.type === "mojang-account" ? npc.skinSource.username : npc.skin;
   return username ? { type: "mojang-account", username } : null;
 }
 
@@ -40,7 +32,5 @@ export function liveNpcHeadSource(
   authored?: { skin: string | null; skinSource?: NpcSkinSource | null } | null,
 ): NpcHeadSource | null {
   if (authored) return npcHeadSource(authored);
-  return live.skin
-    ? { type: "mojang-account", username: live.skin }
-    : null;
+  return live.skin ? { type: "mojang-account", username: live.skin } : null;
 }

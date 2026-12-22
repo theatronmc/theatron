@@ -30,10 +30,7 @@ export class TokenService {
   }
 
   signAccess(payload: JwtPayload): Promise<string> {
-    return this.jwt.signAsync(
-      { ...payload, type: "access" },
-      { expiresIn: this.ttl("accessTtl", "15m") },
-    );
+    return this.jwt.signAsync({ ...payload, type: "access" }, { expiresIn: this.ttl("accessTtl", "15m") });
   }
 
   /**
@@ -50,10 +47,7 @@ export class TokenService {
   }
 
   signEmailVerification(userId: string): Promise<string> {
-    return this.jwt.signAsync(
-      { sub: userId, type: "email-verify" },
-      { expiresIn: this.ttl("verifyTtl", "24h") },
-    );
+    return this.jwt.signAsync({ sub: userId, type: "email-verify" }, { expiresIn: this.ttl("verifyTtl", "24h") });
   }
 
   verify<T extends object = JwtPayload>(token: string): Promise<T> {

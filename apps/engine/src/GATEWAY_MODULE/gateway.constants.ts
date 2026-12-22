@@ -1,10 +1,6 @@
 import { hostname } from "node:os";
 import { randomUUID } from "node:crypto";
-import {
-  GATEWAY_PROTOCOL_VERSION,
-  type GatewayFrame,
-  type GatewayFrameType,
-} from "@apeyron-engineering/shared-types";
+import { GATEWAY_PROTOCOL_VERSION, type GatewayFrame, type GatewayFrameType } from "@apeyron-engineering/shared-types";
 
 /**
  * Wrap a payload in the frame envelope.
@@ -16,10 +12,7 @@ import {
  *
  * `ts` is the SENDER's clock and is diagnostic only: nothing authorizes or expires on it.
  */
-export function gatewayFrame<T>(
-  type: GatewayFrameType,
-  payload: T,
-): GatewayFrame<T> {
+export function gatewayFrame<T>(type: GatewayFrameType, payload: T): GatewayFrame<T> {
   return {
     v: GATEWAY_PROTOCOL_VERSION,
     id: randomUUID(),
@@ -65,8 +58,7 @@ export const MAX_FRAME_BYTES = 1024 * 1024;
  * per process on a developer's machine, where two `bun --watch` engines on different
  * ports is a normal afternoon.
  */
-export const NODE_ID =
-  process.env.ENGINE_NODE_ID ?? `${hostname()}:${process.pid}`;
+export const NODE_ID = process.env.ENGINE_NODE_ID ?? `${hostname()}:${process.pid}`;
 
 /**
  * Lifetime of a presigned dependency-download URL (sprint 20, ADR-0037 amendment).

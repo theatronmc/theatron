@@ -26,29 +26,43 @@ export interface StoredNpcKeys {
 }
 
 /** Nothing stored: pages admitted against it clash only with one another. */
-export const NO_STORED_NPC_KEYS: StoredNpcKeys = { components: new Set(), placements: new Set(), conversations: new Set() };
+export const NO_STORED_NPC_KEYS: StoredNpcKeys = {
+  components: new Set(),
+  placements: new Set(),
+  conversations: new Set(),
+};
 
 export function storedNpcKeys(stored: {
   componentKeys: readonly string[];
   conversationAggregate?: Record<string, unknown>;
   placementKeys: readonly string[];
 }): StoredNpcKeys {
-  const aggregate = Array.isArray(stored.conversationAggregate?.conversations) ? stored.conversationAggregate.conversations : [];
+  const aggregate = Array.isArray(stored.conversationAggregate?.conversations)
+    ? stored.conversationAggregate.conversations
+    : [];
   return {
     components: new Set(stored.componentKeys),
     placements: new Set(stored.placementKeys),
     conversations: new Set([
-      ...stored.componentKeys.filter((key) => key.startsWith("conversation:")).map((key) => key.slice("conversation:".length)),
-      ...aggregate.flatMap((entry: unknown) => (typeof (entry as { id?: unknown })?.id === "string" ? [(entry as { id: string }).id] : [])),
+      ...stored.componentKeys
+        .filter((key) => key.startsWith("conversation:"))
+        .map((key) => key.slice("conversation:".length)),
+      ...aggregate.flatMap((entry: unknown) =>
+        typeof (entry as { id?: unknown })?.id === "string" ? [(entry as { id: string }).id] : [],
+      ),
     ]),
   };
 }
 
 /** The answer to a write of a legacy NPC row: an NPC is its page (Sprint 154d). */
-export const NPC_IS_A_PAGE = "An NPC is a Flow Book page: create it on the map, in the Flow Book or with create_npc_page.";
+export const NPC_IS_A_PAGE =
+  "An NPC is a Flow Book page: create it on the map, in the Flow Book or with create_npc_page.";
 
 const NPC_PAGE_CLASHES: PageClashes = {
-  conflict: { code: "npc-page.key-conflict", message: (key) => `The NPC page uses the key ${key}, which is already used by content on the server.` },
+  conflict: {
+    code: "npc-page.key-conflict",
+    message: (key) => `The NPC page uses the key ${key}, which is already used by content on the server.`,
+  },
   duplicate: { code: "npc-page.key-duplicate", message: (key) => `The key ${key} appears on another NPC page.` },
 };
 
@@ -59,14 +73,24 @@ const NPC_PAGE_CLASHES: PageClashes = {
  * page, a dialogue's id held by a stored dialogue or another page, a placement's runtime identity held
  * by another page — contributes nothing, each clash reported on it. The other pages are untouched.
  */
-export function admitNpcPages(pages: readonly NpcPageBody[], stored: StoredNpcKeys): { rows: NpcCaptureRows; diagnostics: AuthoringResourceDiagnostic[] } {
+export function admitNpcPages(
+  pages: readonly NpcPageBody[],
+  stored: StoredNpcKeys,
+): { rows: NpcCaptureRows; diagnostics: AuthoringResourceDiagnostic[] } {
   const candidates = pages.flatMap((page) => {
     const projection = projectNpcNodes([page]);
     // A page that breaks its own rules never got here: the kind refused it at save and capture.
     return projection.ok ? [{ page, rows: projection.rows, claims: claimedRowKeys(projection.rows, stored) }] : [];
   });
   const { admitted, diagnostics } = admitPages(candidates, NPC_PAGE_CLASHES);
-  const rows: NpcCaptureRows = { definitions: [], placements: [], programs: [], owners: [], dialogues: [], populations: [] };
+  const rows: NpcCaptureRows = {
+    definitions: [],
+    placements: [],
+    programs: [],
+    owners: [],
+    dialogues: [],
+    populations: [],
+  };
   for (const { rows: pageRows } of admitted) {
     rows.definitions.push(...pageRows.definitions);
     rows.placements.push(...pageRows.placements);
@@ -80,7 +104,11 @@ export function admitNpcPages(pages: readonly NpcPageBody[], stored: StoredNpcKe
 
 function claimedRowKeys(rows: NpcCaptureRows, stored: StoredNpcKeys): PageKeyClaim[] {
   return [
-    ...rows.definitions.map((row) => ({ token: `definition ${row.key}`, key: row.key, held: stored.components.has(row.key) })),
+    ...rows.definitions.map((row) => ({
+      token: `definition ${row.key}`,
+      key: row.key,
+      held: stored.components.has(row.key),
+    })),
     ...rows.placements.flatMap((row) => {
       const identity = npcPlacementIdentity(row.key, row.body.key);
       return [
@@ -89,9 +117,17 @@ function claimedRowKeys(rows: NpcCaptureRows, stored: StoredNpcKeys): PageKeyCla
         { token: `npc ${identity}`, key: identity, held: false },
       ];
     }),
-    ...rows.dialogues.map((row) => ({ token: `dialogue ${row.body.conversation.id}`, key: row.key, held: stored.conversations.has(row.body.conversation.id) })),
+    ...rows.dialogues.map((row) => ({
+      token: `dialogue ${row.body.conversation.id}`,
+      key: row.key,
+      held: stored.conversations.has(row.body.conversation.id),
+    })),
     // A module that still holds its own crowd is capture's to refuse, where the Region is read.
-    ...rows.populations.map((row) => ({ token: `population ${populationKey(row)}`, key: populationKey(row), held: false })),
+    ...rows.populations.map((row) => ({
+      token: `population ${populationKey(row)}`,
+      key: populationKey(row),
+      held: false,
+    })),
   ];
 }
 
@@ -99,24 +135,34 @@ function claimedRowKeys(rows: NpcCaptureRows, stored: StoredNpcKeys): PageKeyCla
  * Every `action.conversation` on an NPC page opens a dialogue that exists — on the page, on another
  * NPC page, or stored — the check today's scoped save makes (Sprint 154c).
  */
-export function npcPageConversationIssues(pages: readonly NpcPageBody[], storedConversations: ReadonlySet<string>): AuthoringResourceDiagnostic[] {
+export function npcPageConversationIssues(
+  pages: readonly NpcPageBody[],
+  storedConversations: ReadonlySet<string>,
+): AuthoringResourceDiagnostic[] {
   const dialogues = new Set([
     ...storedConversations,
-    ...pages.flatMap((page) => page.nodes.flatMap((node) => {
-      const id = node.nodeType === "dialogue" ? (node.config.conversation as { id?: unknown } | undefined)?.id : undefined;
-      return typeof id === "string" ? [id] : [];
-    })),
+    ...pages.flatMap((page) =>
+      page.nodes.flatMap((node) => {
+        const id =
+          node.nodeType === "dialogue" ? (node.config.conversation as { id?: unknown } | undefined)?.id : undefined;
+        return typeof id === "string" ? [id] : [];
+      }),
+    ),
   ]);
-  return pages.flatMap((page) => page.nodes.flatMap((node, index) => {
-    const id = node.config.conversationId;
-    if (node.nodeType !== "action.conversation" || (typeof id === "string" && dialogues.has(id))) return [];
-    return [{
-      code: "npc-page.conversation-missing",
-      path: `pages.${page.pageId}.nodes.${index}.config.conversationId`,
-      message: "The node opens a dialogue that does not exist.",
-      details: { pageId: page.pageId, conversationId: typeof id === "string" ? id : null },
-    }];
-  }));
+  return pages.flatMap((page) =>
+    page.nodes.flatMap((node, index) => {
+      const id = node.config.conversationId;
+      if (node.nodeType !== "action.conversation" || (typeof id === "string" && dialogues.has(id))) return [];
+      return [
+        {
+          code: "npc-page.conversation-missing",
+          path: `pages.${page.pageId}.nodes.${index}.config.conversationId`,
+          message: "The node opens a dialogue that does not exist.",
+          details: { pageId: page.pageId, conversationId: typeof id === "string" ? id : null },
+        },
+      ];
+    }),
+  );
 }
 
 /**
@@ -134,15 +180,29 @@ export function npcPageRowIssues(page: NpcPageBody, kinds: ContentKindRegistry):
   const placements = indexes("placement");
   const dialogues = indexes("dialogue");
   const checked = [
-    ...projection.rows.definitions.map((row, at) => ({ index: characters[at]!, result: kinds.get(CONTENT_KIND.NPC).schema.safeParse(row.body) })),
-    ...indexes("crowd").map((index) => ({ index, result: populationCrowdSchema.safeParse(crowdFields(page.nodes[index]!.config)) })),
-    ...projection.rows.placements.map((row, at) => ({ index: placements[at]!, result: npcPlacementSchema.safeParse(row.body) })),
-    ...projection.rows.dialogues.map((row, at) => ({ index: dialogues[at]!, result: kinds.get(CONTENT_KIND.GLOBAL_FLOW).schema.safeParse(row.body) })),
+    ...projection.rows.definitions.map((row, at) => ({
+      index: characters[at]!,
+      result: kinds.get(CONTENT_KIND.NPC).schema.safeParse(row.body),
+    })),
+    ...indexes("crowd").map((index) => ({
+      index,
+      result: populationCrowdSchema.safeParse(crowdFields(page.nodes[index]!.config)),
+    })),
+    ...projection.rows.placements.map((row, at) => ({
+      index: placements[at]!,
+      result: npcPlacementSchema.safeParse(row.body),
+    })),
+    ...projection.rows.dialogues.map((row, at) => ({
+      index: dialogues[at]!,
+      result: kinds.get(CONTENT_KIND.GLOBAL_FLOW).schema.safeParse(row.body),
+    })),
   ];
-  return checked.flatMap(({ index, result }) => (result.error?.issues ?? []).map((issue) => ({
-    code: "npc-page.row-invalid",
-    path: `pages.${page.pageId}.nodes.${index}`,
-    message: issue.message,
-    details: { pageId: page.pageId, field: issue.path.join(".") },
-  })));
+  return checked.flatMap(({ index, result }) =>
+    (result.error?.issues ?? []).map((issue) => ({
+      code: "npc-page.row-invalid",
+      path: `pages.${page.pageId}.nodes.${index}`,
+      message: issue.message,
+      details: { pageId: page.pageId, field: issue.path.join(".") },
+    })),
+  );
 }

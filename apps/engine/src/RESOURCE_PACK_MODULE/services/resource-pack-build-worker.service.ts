@@ -1,17 +1,18 @@
 import { tenantAssetKey } from "../../AUTHORING_MODULE/domain/asset-storage.ts";
 import { createHash } from "node:crypto";
-import { MODULE_PACK_CONTRIBUTION_KEY, formatPackMegabytes, RESOURCE_PACK_LIMITS, type ResourcePackBedrockOutcome, type ResourcePackBuildInput } from "@apeyron-engineering/shared-types";
+import {
+  MODULE_PACK_CONTRIBUTION_KEY,
+  formatPackMegabytes,
+  RESOURCE_PACK_LIMITS,
+  type ResourcePackBedrockOutcome,
+  type ResourcePackBuildInput,
+} from "@apeyron-engineering/shared-types";
 import {
   buildFailureMessage,
   buildRetryable,
   PLAN_SIZE_FAILURE,
 } from "../../AUTHORING_MODULE/domain/resource-pack-build-failure.ts";
-import {
-  BeforeApplicationShutdown,
-  Inject,
-  Injectable,
-  Logger,
-} from "@nestjs/common";
+import { BeforeApplicationShutdown, Inject, Injectable, Logger } from "@nestjs/common";
 import { TenantContextService } from "../../TENANCY_MODULE/context/tenant-context.service.ts";
 import { ResourcePackArtifactRepository } from "../../AUTHORING_MODULE/database/repositories/resource-pack-artifact.repository.ts";
 import { BedrockPackArtifactRepository } from "../../AUTHORING_MODULE/database/repositories/bedrock-pack-artifact.repository.ts";
@@ -31,10 +32,7 @@ import {
   type ResourcePackCompiler,
   type ResourcePackCompilerResult,
 } from "../ports/resource-pack-compiler.port.ts";
-import {
-  RESOURCE_PACK_SOURCE,
-  type ResourcePackSource,
-} from "../ports/resource-pack-source.port.ts";
+import { RESOURCE_PACK_SOURCE, type ResourcePackSource } from "../ports/resource-pack-source.port.ts";
 import {
   ResourcePackBuildDeadlineExceeded,
   ResourcePackBuildFailure,
@@ -67,9 +65,7 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
   ) {}
 
   handle(job: ResourcePackBuildJob): Promise<void> {
-    return this.tenantContext.runAs(job.tenantId, undefined, () =>
-      this.processWithinDeadline(job),
-    );
+    return this.tenantContext.runAs(job.tenantId, undefined, () => this.processWithinDeadline(job));
   }
 
   /**
@@ -103,18 +99,12 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
     });
     if (!run) {
       // Stuck before the claim: nothing is ours to settle, so BullMQ retries the job itself.
-      throw new Error(
-        `resource-pack job exceeded its ${deadlineSeconds}s deadline before claiming its build`,
-      );
+      throw new Error(`resource-pack job exceeded its ${deadlineSeconds}s deadline before claiming its build`);
     }
     run.released = true;
     run.abort.abort();
     this.inFlight.delete(job.buildId);
-    await this.settleFailure(
-      run.build,
-      new ResourcePackBuildDeadlineExceeded(deadlineSeconds),
-      run.startedAt,
-    );
+    await this.settleFailure(run.build, new ResourcePackBuildDeadlineExceeded(deadlineSeconds), run.startedAt);
   }
 
   /**
@@ -160,24 +150,14 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
   }
 
   private async process(job: ResourcePackBuildJob): Promise<void> {
-    const build = await this.builds.claim(
-      job.buildId,
-      job.attempt,
-      resourcePackLeaseSeconds(),
-    );
+    const build = await this.builds.claim(job.buildId, job.attempt, resourcePackLeaseSeconds());
     if (!build) {
       const current = await this.builds.findById(job.buildId);
       if (current?.status === "succeeded" && current.artifactId) {
-        await this.acquisitions.linkArtifactForBuild(
-          current.id,
-          current.artifactId,
-        );
+        await this.acquisitions.linkArtifactForBuild(current.id, current.artifactId);
         return;
       }
-      if (
-        current?.status === "running" &&
-        current.attemptCount < current.maxAttempts
-      ) {
+      if (current?.status === "running" && current.attemptCount < current.maxAttempts) {
         throw new Error("resource-pack build lease is still active");
       }
       return;
@@ -201,11 +181,7 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
     }
   }
 
-  private async build(
-    build: ResourcePackBuild,
-    job: ResourcePackBuildJob,
-    run: InFlightBuild,
-  ): Promise<void> {
+  private async build(build: ResourcePackBuild, job: ResourcePackBuildJob, run: InFlightBuild): Promise<void> {
     const startedAt = run.startedAt;
     this.logger.log({
       event: "resource_pack.build_started",
@@ -302,11 +278,7 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
   }
 
   /** Retries a transient failure while attempts remain; otherwise fails the build. */
-  private async settleFailure(
-    build: ResourcePackBuild,
-    error: unknown,
-    startedAt: number,
-  ): Promise<void> {
+  private async settleFailure(build: ResourcePackBuild, error: unknown, startedAt: number): Promise<void> {
     const failure = classifyResourcePackBuildFailure(error);
     if (failure.retryable && build.attemptCount < build.maxAttempts) {
       const requeued = await this.builds.requeueTransientFailure({
@@ -342,7 +314,14 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
     if (!failed) {
       const current = await this.builds.findById(build.id);
       if (current?.status === "succeeded" && current.artifactId) throw error;
-    } else if (!buildRetryable({ status: "failed", failureCode: failure.code, attemptCount: build.attemptCount, maxAttempts: build.maxAttempts })) {
+    } else if (
+      !buildRetryable({
+        status: "failed",
+        failureCode: failure.code,
+        attemptCount: build.attemptCount,
+        maxAttempts: build.maxAttempts,
+      })
+    ) {
       // Failed for good: the deliveries waiting on this pack fail with its reason instead of
       // waiting forever. A retryable failure keeps them waiting for the tenant's retry; the
       // reconciler's sweep repairs a crash between the two writes.
@@ -370,9 +349,13 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
   }
 
   private async readSources(input: ResourcePackBuildInput, tenantId: string) {
-    if (input.assets.some(asset => asset.sourceKey !== tenantAssetKey(tenantId, asset.sha256))
-      || input.contributions.some(entry => entry.sourceKey.length > 512 || !MODULE_PACK_CONTRIBUTION_KEY.test(entry.sourceKey))
-      || input.gesture?.sources.some(entry => entry.sourceKey !== `gesture-sources/v1/${entry.sha256}.zip`)) {
+    if (
+      input.assets.some((asset) => asset.sourceKey !== tenantAssetKey(tenantId, asset.sha256)) ||
+      input.contributions.some(
+        (entry) => entry.sourceKey.length > 512 || !MODULE_PACK_CONTRIBUTION_KEY.test(entry.sourceKey),
+      ) ||
+      input.gesture?.sources.some((entry) => entry.sourceKey !== `gesture-sources/v1/${entry.sha256}.zip`)
+    ) {
       throw new ResourcePackBuildFailure("source.scope", "sources", "Source outside the captured workspace");
     }
     const sources = new Map<string, Buffer>();
@@ -384,7 +367,8 @@ export class ResourcePackBuildWorkerService implements BeforeApplicationShutdown
       ...(input.gesture?.sources ?? []),
     ]) {
       if (sources.has(entry.sha256)) continue;
-      if (entry.sizeBytes > remaining) throw new ResourcePackBuildFailure("source.size", "sources", "Aggregate input budget exceeded");
+      if (entry.sizeBytes > remaining)
+        throw new ResourcePackBuildFailure("source.size", "sources", "Aggregate input budget exceeded");
       const bytes = await this.source.read(entry.sourceKey, entry.sizeBytes);
       const sha256 = createHash("sha256").update(bytes).digest("hex");
       if (bytes.length !== entry.sizeBytes || sha256 !== entry.sha256) {
@@ -436,9 +420,7 @@ function assertWithinPlanLimit(maxArtifactBytes: string | null, sizeBytes: numbe
  */
 export function resourcePackBuildDeadlineSeconds(): number {
   const lease = resourcePackLeaseSeconds();
-  const value = Number(
-    process.env.RESOURCE_PACK_BUILD_DEADLINE_SECONDS || Math.max(30, lease - 60),
-  );
+  const value = Number(process.env.RESOURCE_PACK_BUILD_DEADLINE_SECONDS || Math.max(30, lease - 60));
   if (!Number.isSafeInteger(value) || value < 1 || value >= lease) {
     throw new Error(
       "RESOURCE_PACK_BUILD_DEADLINE_SECONDS must be at least 1 and below RESOURCE_PACK_RUNNING_LEASE_SECONDS",
@@ -454,9 +436,7 @@ export function resourcePackBuildDeadlineSeconds(): number {
 function resourcePackShutdownGraceSeconds(): number {
   const value = Number(process.env.RESOURCE_PACK_SHUTDOWN_GRACE_SECONDS || 20);
   if (!Number.isSafeInteger(value) || value < 0 || value > 600) {
-    throw new Error(
-      "RESOURCE_PACK_SHUTDOWN_GRACE_SECONDS must be between 0 and 600",
-    );
+    throw new Error("RESOURCE_PACK_SHUTDOWN_GRACE_SECONDS must be between 0 and 600");
   }
   return value;
 }

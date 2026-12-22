@@ -3,7 +3,9 @@ import { FLOW_BOOK_CANVAS_LIMITS, canConnectFlowPorts, flowEdgeWaitIssue, flowEd
 
 /** Structural graph rules are independent of page contents and domain compilation. */
 export interface TypedPageVocabulary {
-  node(type: string): { configIssues(config: Record<string, unknown>): readonly { path: string; message: string }[] } | undefined;
+  node(
+    type: string,
+  ): { configIssues(config: Record<string, unknown>): readonly { path: string; message: string }[] } | undefined;
   port(type: string, id: string, direction: FlowPortSpec["direction"], node: FlowPageNode): FlowPortSpec | undefined;
   validateReferences?(
     page: FlowPageBody,
@@ -20,25 +22,43 @@ export function validateTypedPageGraph(
 ): FlowPageGraphIssue[] {
   const issues: FlowPageGraphIssue[] = [];
   if (page.nodes.length > limits.nodes || page.edges.length > limits.edges) {
-    return [{ code: "graph-limit-exceeded", path: "nodes", message: "The Flow Page exceeds the shared canvas limits." }];
+    return [
+      { code: "graph-limit-exceeded", path: "nodes", message: "The Flow Page exceeds the shared canvas limits." },
+    ];
   }
   const nodes = new Map<string, FlowPageNode>();
   const nodeIds = new Set<string>();
   for (const [index, node] of page.nodes.entries()) {
     if (nodeIds.has(node.id)) {
-      issues.push({ code: "node-id-duplicate", path: `nodes.${index}.id`, message: "The node identity must be unique in the Flow Page." });
+      issues.push({
+        code: "node-id-duplicate",
+        path: `nodes.${index}.id`,
+        message: "The node identity must be unique in the Flow Page.",
+      });
     }
     nodeIds.add(node.id);
     nodes.set(node.id, node);
     if (!boundedCanvasCoordinate(node.x) || !boundedCanvasCoordinate(node.y)) {
-      issues.push({ code: "node-position-out-of-bounds", path: `nodes.${index}`, message: "The node position is outside the canvas limits." });
+      issues.push({
+        code: "node-position-out-of-bounds",
+        path: `nodes.${index}`,
+        message: "The node position is outside the canvas limits.",
+      });
     }
     const spec = vocabulary.node(node.nodeType);
     if (!spec) {
-      issues.push({ code: "node-type-unknown", path: `nodes.${index}.nodeType`, message: "The node type does not belong to the Flow Page registry." });
+      issues.push({
+        code: "node-type-unknown",
+        path: `nodes.${index}.nodeType`,
+        message: "The node type does not belong to the Flow Page registry.",
+      });
     } else {
       for (const invalid of spec.configIssues(node.config)) {
-        issues.push({ code: "node-config-invalid", path: `nodes.${index}.config${invalid.path ? `.${invalid.path}` : ""}`, message: invalid.message });
+        issues.push({
+          code: "node-config-invalid",
+          path: `nodes.${index}.config${invalid.path ? `.${invalid.path}` : ""}`,
+          message: invalid.message,
+        });
       }
     }
   }
@@ -48,7 +68,11 @@ export function validateTypedPageGraph(
   const incoming = new Map(page.nodes.map((node) => [node.id, 0]));
   for (const [index, edge] of page.edges.entries()) {
     if (edgeIds.has(edge.id)) {
-      issues.push({ code: "edge-id-duplicate", path: `edges.${index}.id`, message: "The connection identity must be unique in the Flow Page." });
+      issues.push({
+        code: "edge-id-duplicate",
+        path: `edges.${index}.id`,
+        message: "The connection identity must be unique in the Flow Page.",
+      });
     }
     edgeIds.add(edge.id);
     const source = nodes.get(edge.source);
@@ -74,8 +98,15 @@ export function validateTypedPageGraph(
       continue;
     }
     const waitIssue = flowEdgeWaitIssue(edge);
-    if (waitIssue || flowEdgeWaitSeconds(edge) > 0 && (sourcePort?.kind !== "execution" || targetPort?.kind !== "execution")) {
-      issues.push({ code: "edge-wait-invalid", path: `edges.${index}.waitSeconds`, message: waitIssue ?? "Only an execution connection can wait." });
+    if (
+      waitIssue ||
+      (flowEdgeWaitSeconds(edge) > 0 && (sourcePort?.kind !== "execution" || targetPort?.kind !== "execution"))
+    ) {
+      issues.push({
+        code: "edge-wait-invalid",
+        path: `edges.${index}.waitSeconds`,
+        message: waitIssue ?? "Only an execution connection can wait.",
+      });
     }
     incrementPortUse(portUse, source.id, sourcePort!);
     incrementPortUse(portUse, target.id, targetPort!);
@@ -91,7 +122,11 @@ export function validateTypedPageGraph(
     for (const edge of outgoing.get(id) ?? []) {
       const depth = depths.get(id)! + 1;
       if (depth > FLOW_BOOK_CANVAS_LIMITS.graphDepth) {
-        issues.push({ code: "graph-depth-exceeded", path: `edges.${edge.index}`, message: `A Flow Page path can hold at most ${FLOW_BOOK_CANVAS_LIMITS.graphDepth} nodes.` });
+        issues.push({
+          code: "graph-depth-exceeded",
+          path: `edges.${edge.index}`,
+          message: `A Flow Page path can hold at most ${FLOW_BOOK_CANVAS_LIMITS.graphDepth} nodes.`,
+        });
       }
       depths.set(edge.target, Math.max(depth, depths.get(edge.target) ?? 1));
       incoming.set(edge.target, incoming.get(edge.target)! - 1);
@@ -108,7 +143,11 @@ export function validateTypedPageGraph(
       visiting.add(id);
       for (const edge of outgoing.get(id) ?? []) {
         if (visiting.has(edge.target)) {
-          issues.push({ code: "graph-cycle-detected", path: `edges.${edge.index}`, message: "Flow Page connections cannot form cycles." });
+          issues.push({
+            code: "graph-cycle-detected",
+            path: `edges.${edge.index}`,
+            message: "Flow Page connections cannot form cycles.",
+          });
         } else visit(edge.target);
       }
       visiting.delete(id);
@@ -122,13 +161,17 @@ export function validateTypedPageGraph(
     }
   }
   if (
-    !boundedCanvasCoordinate(page.viewport.x)
-    || !boundedCanvasCoordinate(page.viewport.y)
-    || !Number.isFinite(page.viewport.zoom)
-    || page.viewport.zoom < FLOW_BOOK_CANVAS_LIMITS.minZoom
-    || page.viewport.zoom > FLOW_BOOK_CANVAS_LIMITS.maxZoom
+    !boundedCanvasCoordinate(page.viewport.x) ||
+    !boundedCanvasCoordinate(page.viewport.y) ||
+    !Number.isFinite(page.viewport.zoom) ||
+    page.viewport.zoom < FLOW_BOOK_CANVAS_LIMITS.minZoom ||
+    page.viewport.zoom > FLOW_BOOK_CANVAS_LIMITS.maxZoom
   ) {
-    issues.push({ code: "viewport-out-of-bounds", path: "viewport", message: "The viewport is outside the canvas limits." });
+    issues.push({
+      code: "viewport-out-of-bounds",
+      path: "viewport",
+      message: "The viewport is outside the canvas limits.",
+    });
   }
   return issues;
 }
@@ -142,4 +185,3 @@ function incrementPortUse(counts: Map<string, number>, nodeId: string, port: Flo
   const key = `nodes.${nodeId}.ports.${port.id}`;
   counts.set(key, (counts.get(key) ?? 0) + 1);
 }
-

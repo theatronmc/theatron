@@ -23,11 +23,7 @@ export interface ExtensionInstallationView {
     reportedAt: string | null;
   };
   runtime: {
-    state:
-      | ExtensionRuntimeObservation["state"]
-      | "unobserved"
-      | "stale"
-      | "outdated";
+    state: ExtensionRuntimeObservation["state"] | "unobserved" | "stale" | "outdated";
     report: ExtensionRuntimeObservation | null;
     observedAt: string | null;
   };

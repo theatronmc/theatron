@@ -23,13 +23,8 @@ export type CaptureComponent = Pick<CompositionComponent, "kind" | "key" | "labe
 /** What capture reads of a placement row: a stored one, or one an NPC page projects. */
 export type CapturePlacement = Pick<Placement, "kind" | "key" | "label" | "schemaVersion" | "body" | "definitionId">;
 
-export type PublishDefinitionDependencyRows = Pick<
-  PublishCaptureRows,
-  "components" | "placements" | "definitions"
->;
-export type PublishDefinitionDependencyResolver = (
-  rows: PublishDefinitionDependencyRows,
-) => Set<string>;
+export type PublishDefinitionDependencyRows = Pick<PublishCaptureRows, "components" | "placements" | "definitions">;
+export type PublishDefinitionDependencyResolver = (rows: PublishDefinitionDependencyRows) => Set<string>;
 
 @Injectable()
 export class PublishCaptureRepository {
@@ -43,11 +38,7 @@ export class PublishCaptureRepository {
     resolveDefinitionDependencies?: PublishDefinitionDependencyResolver,
   ): Promise<PublishCaptureRows> {
     return this.dataSource.transaction("REPEATABLE READ", (manager) =>
-      this.captureRowsInTransaction(
-        manager,
-        compositionId,
-        resolveDefinitionDependencies,
-      ),
+      this.captureRowsInTransaction(manager, compositionId, resolveDefinitionDependencies),
     );
   }
 
@@ -64,10 +55,12 @@ export class PublishCaptureRepository {
     });
     if (!composition) throw new NotFoundException("Composition not found");
 
-    const components = (await manager.find(CompositionComponent, {
-      where: { compositionId, tenantId, deletedAt: IsNull() },
-      order: { kind: "ASC", key: "ASC" },
-    })).filter((row) => row.kind !== CONTENT_KIND.QUEST);
+    const components = (
+      await manager.find(CompositionComponent, {
+        where: { compositionId, tenantId, deletedAt: IsNull() },
+        order: { kind: "ASC", key: "ASC" },
+      })
+    ).filter((row) => row.kind !== CONTENT_KIND.QUEST);
     const placements = await manager.find(Placement, {
       where: { compositionId, tenantId, deletedAt: IsNull() },
       order: { kind: "ASC", key: "ASC" },
@@ -77,10 +70,14 @@ export class PublishCaptureRepository {
       relations: { scenarioVersion: true },
       order: { scenarioVersion: { contentHash: "ASC", version: "ASC" } },
     });
-    const itemRefs = await manager.find(CompositionItemRef, { where: { compositionId, tenantId }, order: { definitionId: "ASC" } });
-    const definitionIds = new Set(
-      [...placements.map((placement) => placement.definitionId).filter(isString), ...itemRefs.map(ref => ref.definitionId)],
-    );
+    const itemRefs = await manager.find(CompositionItemRef, {
+      where: { compositionId, tenantId },
+      order: { definitionId: "ASC" },
+    });
+    const definitionIds = new Set([
+      ...placements.map((placement) => placement.definitionId).filter(isString),
+      ...itemRefs.map((ref) => ref.definitionId),
+    ]);
     const definitionsById = new Map<string, ContentDefinition>();
     const definitionsByKey = new Map<string, ContentDefinition>();
     const attemptedKeys = new Set<string>();
@@ -91,10 +88,7 @@ export class PublishCaptureRepository {
     while (pendingIds.length > 0 || pendingKeys.length > 0) {
       pendingKeys.forEach((key) => attemptedKeys.add(key));
       const loaded = await manager.find(ContentDefinition, {
-        where: [
-          ...pendingIds.map((id) => ({ id, tenantId })),
-          ...pendingKeys.map((key) => ({ key, tenantId })),
-        ],
+        where: [...pendingIds.map((id) => ({ id, tenantId })), ...pendingKeys.map((key) => ({ key, tenantId }))],
         order: { kind: "ASC", key: "ASC" },
       });
       pendingIds = [];
@@ -110,9 +104,7 @@ export class PublishCaptureRepository {
         placements,
         definitions: [...definitionsById.values()],
       });
-      pendingKeys = [...requiredKeys].filter(
-        (key) => !definitionsByKey.has(key) && !attemptedKeys.has(key),
-      );
+      pendingKeys = [...requiredKeys].filter((key) => !definitionsByKey.has(key) && !attemptedKeys.has(key));
     }
     const definitions = [...definitionsById.values()].sort(
       (a, b) => a.kind.localeCompare(b.kind) || a.key.localeCompare(b.key),

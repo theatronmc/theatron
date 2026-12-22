@@ -62,10 +62,7 @@ export class PluginUpdatePushListener {
       if (session.localDevelopment) continue;
 
       try {
-        const moduleRequirements = await this.modulePlanRequirements.forServer(
-          session.tenantId,
-          session.serverId,
-        );
+        const moduleRequirements = await this.modulePlanRequirements.forServer(session.tenantId, session.serverId);
         // `GATEWAY_PROTOCOL_VERSION`, not a per-session value: the handshake admits only the current
         // protocol, so every live session speaks it (the registry stores no protocol field). If the
         // handshake ever accepts a range, resolve against the session's reported protocol instead.
@@ -81,10 +78,7 @@ export class PluginUpdatePushListener {
         // Confirm the resolved newest build IS this publish and is genuinely an update for the
         // server. `available` folds in semver-newer-than-installed; matching the version rejects a
         // server whose newest resolved build is some OTHER release or channel.
-        if (
-          !notice.pluginUpdate?.available ||
-          notice.pluginUpdate.latestVersion !== event.version
-        ) {
+        if (!notice.pluginUpdate?.available || notice.pluginUpdate.latestVersion !== event.version) {
           continue;
         }
         const frame = gatewayFrame("plugin.update", notice);
@@ -92,16 +86,12 @@ export class PluginUpdatePushListener {
         if (delivered) pushed += 1;
       } catch (err) {
         // One server failing must not stop the sweep — the missed server catches it on reconnect.
-        this.logger.warn(
-          `plugin.update push to server ${session.serverId} failed: ${(err as Error).message}`,
-        );
+        this.logger.warn(`plugin.update push to server ${session.serverId} failed: ${(err as Error).message}`);
       }
     }
 
     if (pushed > 0) {
-      this.logger.log(
-        `Pushed plugin.update for ${event.version} to ${pushed} eligible connected server(s).`,
-      );
+      this.logger.log(`Pushed plugin.update for ${event.version} to ${pushed} eligible connected server(s).`);
     }
   }
 }

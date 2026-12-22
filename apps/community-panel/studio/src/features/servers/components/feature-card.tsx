@@ -30,8 +30,7 @@ export function FeatureCard({
   index?: number;
 }) {
   const { play } = useSound();
-  const base =
-    "relative flex flex-1 items-end overflow-hidden rounded-[28px] p-4 text-left";
+  const base = "relative flex flex-1 items-end overflow-hidden rounded-[28px] p-4 text-left";
   const classes = cn("group", base, className);
   const style = { "--stagger-index": index } as CSSProperties;
 
@@ -46,9 +45,7 @@ export function FeatureCard({
       />
       <div className="from-background via-background/65 to-background/10 absolute inset-0 bg-gradient-to-t" />
       <div className="relative z-10">
-        <p className="text-primary text-[10px] font-medium tracking-[0.16em] uppercase">
-          {eyebrow}
-        </p>
+        <p className="text-primary text-[10px] font-medium tracking-[0.16em] uppercase">{eyebrow}</p>
         <div className="text-foreground flex items-center gap-2">
           <Icon className="size-4" aria-hidden />
           <span className="font-semibold">{title}</span>

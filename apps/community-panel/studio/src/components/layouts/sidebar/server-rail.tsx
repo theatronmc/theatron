@@ -30,8 +30,7 @@ export function ServerRail({
   const groups = visibleSectionGroups({ operations });
   // Studio is the one canonical public prefix the rail needs in addition to active-link identity.
   const studioPrefix = `${base}/studio`;
-  const inStudio =
-    pathname === studioPrefix || pathname.startsWith(`${studioPrefix}/`);
+  const inStudio = pathname === studioPrefix || pathname.startsWith(`${studioPrefix}/`);
   // Inside Studio the back arrow returns to the Map (the world section it was reached from),
   // not all the way out to the fleet.
   const backHref = inStudio ? `${base}/world` : "/workspace";
@@ -61,16 +60,8 @@ export function ServerRail({
       ) : (
         <RailNav aria-label={t("serverSections")}>
           {groups.map((group, gi) => (
-            <div
-              key={group.title}
-              className="flex w-full flex-col items-center gap-1"
-            >
-              {gi > 0 && (
-                <div
-                  className="bg-border my-1.5 h-px w-12 shrink-0"
-                  aria-hidden
-                />
-              )}
+            <div key={group.title} className="flex w-full flex-col items-center gap-1">
+              {gi > 0 && <div className="bg-border my-1.5 h-px w-12 shrink-0" aria-hidden />}
               {group.sections.map((section) => {
                 const href = `${base}/${section.segment}`;
                 return (
@@ -79,9 +70,7 @@ export function ServerRail({
                     href={href}
                     label={t(`sections.${section.labelKey}`)}
                     icon={section.icon}
-                    active={
-                      pathname === href || pathname.startsWith(href + "/")
-                    }
+                    active={pathname === href || pathname.startsWith(href + "/")}
                     comingSoon={isSegmentComingSoon(section.segment)}
                     status={serverSectionRailStatus(section.segment, publication, statusCopy)}
                   />

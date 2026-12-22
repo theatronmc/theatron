@@ -8,7 +8,13 @@ import { useSound } from "@/components/ui/sound";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useProfile } from "@/api/profile";
 import type { SidebarSlots } from "./sidebar-slots";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { useAuthorization } from "@/components/auth/authorization";
 import { useAuthoringNavigation } from "@/hooks/use-authoring-navigation";
 

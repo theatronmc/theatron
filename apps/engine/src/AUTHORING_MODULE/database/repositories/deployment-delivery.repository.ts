@@ -28,10 +28,7 @@ export class DeploymentDeliveryRepository extends TenantScopedRepository<Deploym
     });
   }
 
-  createPending(input: {
-    serverId: string;
-    acquiredDeploymentId: string;
-  }): Promise<DeploymentDelivery> {
+  createPending(input: { serverId: string; acquiredDeploymentId: string }): Promise<DeploymentDelivery> {
     return this.save({
       ...input,
       status: DEPLOYMENT_DELIVERY_STATUS.PENDING,
@@ -65,8 +62,7 @@ export class DeploymentDeliveryRepository extends TenantScopedRepository<Deploym
         },
         order: { updatedAt: "DESC", requestedAt: "DESC" },
       });
-      if (!latest || latest.status !== DEPLOYMENT_DELIVERY_STATUS.FAILED)
-        return null;
+      if (!latest || latest.status !== DEPLOYMENT_DELIVERY_STATUS.FAILED) return null;
       await input.verifyBaseline(latestPublication.publicationState, manager);
       return manager.save(
         DeploymentDelivery,
@@ -112,22 +108,26 @@ export class DeploymentDeliveryRepository extends TenantScopedRepository<Deploym
         order: { updatedAt: "DESC", requestedAt: "DESC" },
       });
       if (!latest || latest.status !== DEPLOYMENT_DELIVERY_STATUS.APPLIED) return null;
-      const publication = await manager.findOneByOrFail(AcquiredDeployment, { id: input.acquiredDeploymentId, tenantId, serverId: input.serverId });
-      await input.verifyBaseline(publication.publicationState, manager);
-      return manager.save(DeploymentDelivery, manager.create(DeploymentDelivery, {
+      const publication = await manager.findOneByOrFail(AcquiredDeployment, {
+        id: input.acquiredDeploymentId,
         tenantId,
         serverId: input.serverId,
-        acquiredDeploymentId: input.acquiredDeploymentId,
-        status: DEPLOYMENT_DELIVERY_STATUS.PENDING,
-        attemptCount: 0,
-      }));
+      });
+      await input.verifyBaseline(publication.publicationState, manager);
+      return manager.save(
+        DeploymentDelivery,
+        manager.create(DeploymentDelivery, {
+          tenantId,
+          serverId: input.serverId,
+          acquiredDeploymentId: input.acquiredDeploymentId,
+          status: DEPLOYMENT_DELIVERY_STATUS.PENDING,
+          attemptCount: 0,
+        }),
+      );
     });
   }
 
-  async markStatus(
-    id: string,
-    status: DeploymentDeliveryStatus,
-  ): Promise<boolean> {
+  async markStatus(id: string, status: DeploymentDeliveryStatus): Promise<boolean> {
     if (status === DEPLOYMENT_DELIVERY_STATUS.APPLIED) {
       const tenantId = this.tenantCtx.requireTenantId();
       return this.dataSource.transaction(async (manager) => {
@@ -140,24 +140,13 @@ export class DeploymentDeliveryRepository extends TenantScopedRepository<Deploym
           lock: { mode: "pessimistic_write" },
         });
         if (!server) return false;
-        return (
-          (
-            await manager.update(
-              DeploymentDelivery,
-              { id, tenantId },
-              { status },
-            )
-          ).affected === 1
-        );
+        return (await manager.update(DeploymentDelivery, { id, tenantId }, { status })).affected === 1;
       });
     }
     return (await this.update({ id }, { status })) > 0;
   }
 
-  async markFailed(
-    id: string,
-    lastError: Record<string, unknown>,
-  ): Promise<boolean> {
+  async markFailed(id: string, lastError: Record<string, unknown>): Promise<boolean> {
     return (
       (await this.update(
         {

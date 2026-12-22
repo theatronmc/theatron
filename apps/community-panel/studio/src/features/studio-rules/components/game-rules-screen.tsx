@@ -35,9 +35,7 @@ import {
 } from "./curated-server-settings";
 import { BedrockSupportSection } from "./bedrock-support-section";
 import { ResourcePackArchiveCard } from "./resource-pack-archive-card";
-import {
-  fallbackCatalog,
-} from "./server-rule-catalog";
+import { fallbackCatalog } from "./server-rule-catalog";
 import {
   CollapsibleSettingsSection,
   CuratedRuleTile,
@@ -64,30 +62,18 @@ export function GameRulesScreen({ serverId }: { serverId: string }) {
   // Read the same composition component that the pack upload writes.
   const resourcePackComponent = compositionSnapshot.data?.components.find(
     (component) =>
-      component.kind === "resource-pack" &&
-      component.key === "server:resource-pack" &&
-      component.deletedAt === null,
+      component.kind === "resource-pack" && component.key === "server:resource-pack" && component.deletedAt === null,
   );
-  const resourcePackArchive: ServerResourcePackArchive | null =
-    isServerResourcePackArchive(resourcePackComponent?.body.archive)
-      ? resourcePackComponent.body.archive
-      : null;
-  const gameRuleDefinitions = useMemo(
-    () => fallbackCatalog(server?.minecraftVersion),
-    [server?.minecraftVersion],
-  );
-  const curatedRules = useMemo(
-    () => resolveCuratedRules(gameRuleDefinitions),
-    [gameRuleDefinitions],
-  );
+  const resourcePackArchive: ServerResourcePackArchive | null = isServerResourcePackArchive(
+    resourcePackComponent?.body.archive,
+  )
+    ? resourcePackComponent.body.archive
+    : null;
+  const gameRuleDefinitions = useMemo(() => fallbackCatalog(server?.minecraftVersion), [server?.minecraftVersion]);
+  const curatedRules = useMemo(() => resolveCuratedRules(gameRuleDefinitions), [gameRuleDefinitions]);
   const baseRules = curatedRules.filter((rule) => rule.group === "base");
-  const advancedRules = curatedRules.filter(
-    (rule) => rule.group === "advanced",
-  );
-  const fallbackValues = useMemo(
-    () => curatedFallbackValues(curatedRules),
-    [curatedRules],
-  );
+  const advancedRules = curatedRules.filter((rule) => rule.group === "advanced");
+  const fallbackValues = useMemo(() => curatedFallbackValues(curatedRules), [curatedRules]);
   const savedRuleValues = useMemo(
     () =>
       normalizeCuratedGameRules(
@@ -105,10 +91,7 @@ export function GameRulesScreen({ serverId }: { serverId: string }) {
     defaultValues: {
       difficulty: "normal",
       defaultGameMode: "survival",
-      gameRules: normalizeCuratedGameRules(
-        DEFAULT_SERVER_GAME_RULES,
-        curatedRules,
-      ),
+      gameRules: normalizeCuratedGameRules(DEFAULT_SERVER_GAME_RULES, curatedRules),
       operationalSettings: DEFAULT_SERVER_OPERATIONAL_SETTINGS,
       bedrockSupport: false,
     },
@@ -126,8 +109,7 @@ export function GameRulesScreen({ serverId }: { serverId: string }) {
         difficulty: server.difficulty ?? "normal",
         defaultGameMode: server.defaultGameMode ?? "survival",
         gameRules: savedRuleValues,
-        operationalSettings:
-          server.operationalSettings ?? DEFAULT_SERVER_OPERATIONAL_SETTINGS,
+        operationalSettings: server.operationalSettings ?? DEFAULT_SERVER_OPERATIONAL_SETTINGS,
         bedrockSupport: server.bedrockSupport ?? false,
       });
     }
@@ -141,10 +123,7 @@ export function GameRulesScreen({ serverId }: { serverId: string }) {
         difficulty: data.difficulty,
         defaultGameMode: data.defaultGameMode,
         gameRules: normalizeCuratedGameRules(data.gameRules, curatedRules),
-        operationalSettings: preserveHiddenOperationalSettings(
-          data.operationalSettings,
-          server?.operationalSettings,
-        ),
+        operationalSettings: preserveHiddenOperationalSettings(data.operationalSettings, server?.operationalSettings),
         bedrockSupport: data.bedrockSupport,
       },
     });
@@ -152,9 +131,7 @@ export function GameRulesScreen({ serverId }: { serverId: string }) {
   }
 
   /** Publish the base pack independently of unrelated draft settings. */
-  async function saveAndPublishResourcePack(
-    archive: ServerResourcePackArchive | null,
-  ) {
+  async function saveAndPublishResourcePack(archive: ServerResourcePackArchive | null) {
     if (!server) return;
     if (!composition.data || !compositionSnapshot.data) {
       toast.error(t("waitForSettings"));
@@ -169,20 +146,24 @@ export function GameRulesScreen({ serverId }: { serverId: string }) {
           unit: { type: "resource-pack", resourceKey: "server:resource-pack" },
           createComponents: current
             ? []
-            : [{
-                kind: "resource-pack",
-                key: "server:resource-pack",
-                label: "Resource pack",
-                body: { archive },
-              }],
-          updateComponents: current
-            ? [{
-                id: current.id,
-                input: {
-                  expectedLockVersion: current.lockVersion,
+            : [
+                {
+                  kind: "resource-pack",
+                  key: "server:resource-pack",
+                  label: "Resource pack",
                   body: { archive },
                 },
-              }]
+              ],
+          updateComponents: current
+            ? [
+                {
+                  id: current.id,
+                  input: {
+                    expectedLockVersion: current.lockVersion,
+                    body: { archive },
+                  },
+                },
+              ]
             : [],
           deleteComponents: [],
           createPlacements: [],
@@ -237,144 +218,113 @@ export function GameRulesScreen({ serverId }: { serverId: string }) {
 
   return (
     <SkeletonReveal loading={false} skeleton={<GameRulesSkeleton />} className="min-h-0 flex-1">
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <section className="relative -mx-4 -mt-8 flex min-h-[360px] shrink-0 items-end overflow-hidden rounded-none p-6 sm:-mx-8 sm:-mt-10 sm:p-8 md:mx-0 md:mt-0 md:rounded-[28px]">
-        <div className="absolute inset-0 [mask-image:linear-gradient(to_bottom,black_50%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,black_50%,transparent_100%)] md:[mask-image:none] md:[-webkit-mask-image:none]">
-          <Image
-            src="/posters/app/mc-hero.png"
-            fill
-            sizes="100vw"
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-          <div className="from-background via-background/70 to-background/20 absolute inset-0 bg-gradient-to-t" />
-        </div>
-        <div className="relative z-10 flex w-full flex-wrap items-end justify-between gap-x-10 gap-y-4">
-          <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
-            <HeroStat
-              label={t("difficultyLabel")}
-              value={t(`difficulty.${server.difficulty ?? "normal"}`)}
+      <div className="flex min-h-0 flex-1 flex-col gap-4">
+        <section className="relative -mx-4 -mt-8 flex min-h-[360px] shrink-0 items-end overflow-hidden rounded-none p-6 sm:-mx-8 sm:-mt-10 sm:p-8 md:mx-0 md:mt-0 md:rounded-[28px]">
+          <div className="absolute inset-0 [mask-image:linear-gradient(to_bottom,black_50%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,black_50%,transparent_100%)] md:[mask-image:none] md:[-webkit-mask-image:none]">
+            <Image
+              src="/posters/app/mc-hero.png"
+              fill
+              sizes="100vw"
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover"
             />
-            <HeroStat
-              label={t("gameModeLabel")}
-              value={t(`gameMode.${server.defaultGameMode ?? "survival"}`)}
-            />
-            <HeroStat
-              label={t("activeRules")}
-              number={{ value: activeRules, format: (n) => `${n} / ${curatedRules.length}` }}
-            />
+            <div className="from-background via-background/70 to-background/20 absolute inset-0 bg-gradient-to-t" />
           </div>
-        </div>
-      </section>
-
-      <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          className="flex min-h-0 flex-1 flex-col gap-4"
-        >
-          <div className="glass shrink-0 rounded-[28px] p-6">
-            <div className="grid gap-6 sm:grid-cols-2">
-              <RuleSelect
-                control={form.control}
-                name="difficulty"
-                label={t("difficultyLabel")}
-                options={DIFFICULTIES.map((value) => ({ value, label: t(`difficulty.${value}`) }))}
-              />
-              <RuleSelect
-                control={form.control}
-                name="defaultGameMode"
-                label={t("gameModeLabel")}
-                options={SERVER_GAME_MODES.map((value) => ({ value, label: t(`gameMode.${value}`) }))}
+          <div className="relative z-10 flex w-full flex-wrap items-end justify-between gap-x-10 gap-y-4">
+            <div className="flex flex-wrap items-end gap-x-10 gap-y-4">
+              <HeroStat label={t("difficultyLabel")} value={t(`difficulty.${server.difficulty ?? "normal"}`)} />
+              <HeroStat label={t("gameModeLabel")} value={t(`gameMode.${server.defaultGameMode ?? "survival"}`)} />
+              <HeroStat
+                label={t("activeRules")}
+                number={{ value: activeRules, format: (n) => `${n} / ${curatedRules.length}` }}
               />
             </div>
           </div>
+        </section>
 
-          <ResourcePackArchiveCard
-            serverId={serverId}
-            value={resourcePackArchive}
-            onChange={(value) =>
-              void saveAndPublishResourcePack(value)
-            }
-            publishing={publishingResourcePack}
-          />
+        <Form {...form}>
+          <form onSubmit={form.handleSubmit(onSubmit)} className="flex min-h-0 flex-1 flex-col gap-4">
+            <div className="glass shrink-0 rounded-[28px] p-6">
+              <div className="grid gap-6 sm:grid-cols-2">
+                <RuleSelect
+                  control={form.control}
+                  name="difficulty"
+                  label={t("difficultyLabel")}
+                  options={DIFFICULTIES.map((value) => ({ value, label: t(`difficulty.${value}`) }))}
+                />
+                <RuleSelect
+                  control={form.control}
+                  name="defaultGameMode"
+                  label={t("gameModeLabel")}
+                  options={SERVER_GAME_MODES.map((value) => ({ value, label: t(`gameMode.${value}`) }))}
+                />
+              </div>
+            </div>
 
-          <BedrockSupportSection
-            control={form.control}
-            serverId={serverId}
-            savedEnabled={server.bedrockSupport ?? false}
-          />
-
-          <ServerSettingsSection
-            title={t("access.title")}
-            description={t("access.description")}
-          >
-            <RuleToggleTile
-              control={form.control}
-              name="operationalSettings.whitelistEnabled"
-              label={t("access.whitelist")}
+            <ResourcePackArchiveCard
+              serverId={serverId}
+              value={resourcePackArchive}
+              onChange={(value) => void saveAndPublishResourcePack(value)}
+              publishing={publishingResourcePack}
             />
-            <RuleToggleTile
-              control={form.control}
-              name="operationalSettings.enforceWhitelist"
-              label={t("access.enforceWhitelist")}
-            />
-            <RuleNumberTile
-              control={form.control}
-              name="operationalSettings.maxPlayers"
-              label={t("access.maxPlayers")}
-              min={1}
-              max={100000}
-            />
-          </ServerSettingsSection>
 
-          <ServerSettingsSection
-            title={t("rulesSection.title")}
-            description={t("rulesSection.description")}
-          >
-            {baseRules.map((rule) => (
-              <CuratedRuleTile
-                key={rule.id}
+            <BedrockSupportSection
+              control={form.control}
+              serverId={serverId}
+              savedEnabled={server.bedrockSupport ?? false}
+            />
+
+            <ServerSettingsSection title={t("access.title")} description={t("access.description")}>
+              <RuleToggleTile
                 control={form.control}
-                rule={rule}
+                name="operationalSettings.whitelistEnabled"
+                label={t("access.whitelist")}
               />
-            ))}
-          </ServerSettingsSection>
-
-          <CollapsibleSettingsSection
-            title={t("advanced.title")}
-            description={t("advanced.description")}
-          >
-            {advancedRules.map((rule) => (
-              <CuratedRuleTile
-                key={rule.id}
+              <RuleToggleTile
                 control={form.control}
-                rule={rule}
+                name="operationalSettings.enforceWhitelist"
+                label={t("access.enforceWhitelist")}
               />
-            ))}
-          </CollapsibleSettingsSection>
+              <RuleNumberTile
+                control={form.control}
+                name="operationalSettings.maxPlayers"
+                label={t("access.maxPlayers")}
+                min={1}
+                max={100000}
+              />
+            </ServerSettingsSection>
 
-          <CollapsibleSettingsSection
-            title={t("performance.title")}
-            description={t("performance.description")}
-          >
-            <RuleNumberTile
-              control={form.control}
-              name="operationalSettings.viewDistance"
-              label={t("performance.viewDistance")}
-              min={3}
-              max={32}
-            />
-            <RuleNumberTile
-              control={form.control}
-              name="operationalSettings.simulationDistance"
-              label={t("performance.simulationDistance")}
-              min={3}
-              max={32}
-            />
-          </CollapsibleSettingsSection>
-        </form>
-      </Form>
-    </div>
+            <ServerSettingsSection title={t("rulesSection.title")} description={t("rulesSection.description")}>
+              {baseRules.map((rule) => (
+                <CuratedRuleTile key={rule.id} control={form.control} rule={rule} />
+              ))}
+            </ServerSettingsSection>
+
+            <CollapsibleSettingsSection title={t("advanced.title")} description={t("advanced.description")}>
+              {advancedRules.map((rule) => (
+                <CuratedRuleTile key={rule.id} control={form.control} rule={rule} />
+              ))}
+            </CollapsibleSettingsSection>
+
+            <CollapsibleSettingsSection title={t("performance.title")} description={t("performance.description")}>
+              <RuleNumberTile
+                control={form.control}
+                name="operationalSettings.viewDistance"
+                label={t("performance.viewDistance")}
+                min={3}
+                max={32}
+              />
+              <RuleNumberTile
+                control={form.control}
+                name="operationalSettings.simulationDistance"
+                label={t("performance.simulationDistance")}
+                min={3}
+                max={32}
+              />
+            </CollapsibleSettingsSection>
+          </form>
+        </Form>
+      </div>
     </SkeletonReveal>
   );
 }

@@ -47,23 +47,17 @@ export class PublishCaptureService {
   ) {}
 
   async capture(compositionId: string): Promise<PublishCaptureCandidate> {
-    const rows = await this.captures.captureRows(
-      compositionId,
-      ({ definitions }) => definitionDependencyKeys(this.kinds, definitions),
+    const rows = await this.captures.captureRows(compositionId, ({ definitions }) =>
+      definitionDependencyKeys(this.kinds, definitions),
     );
-    return this.buildCandidate(rows, key => this.presetSkins.findByKey(key));
+    return this.buildCandidate(rows, (key) => this.presetSkins.findByKey(key));
   }
 
-  async captureInTransaction(
-    manager: EntityManager,
-    compositionId: string,
-  ): Promise<PublishCaptureCandidate> {
-    const rows = await this.captures.captureRowsInTransaction(
-      manager,
-      compositionId,
-      ({ definitions }) => definitionDependencyKeys(this.kinds, definitions),
+  async captureInTransaction(manager: EntityManager, compositionId: string): Promise<PublishCaptureCandidate> {
+    const rows = await this.captures.captureRowsInTransaction(manager, compositionId, ({ definitions }) =>
+      definitionDependencyKeys(this.kinds, definitions),
     );
-    return this.buildCandidate(rows, key => manager.getRepository(PresetSkin).findOneBy({ key }), manager);
+    return this.buildCandidate(rows, (key) => manager.getRepository(PresetSkin).findOneBy({ key }), manager);
   }
 
   private async buildCandidate(
@@ -75,9 +69,7 @@ export class PublishCaptureService {
     // Quest runtime resources are emitted only from the canonical Flow Book below.
     rows = {
       ...rows,
-      components: rows.components.filter(
-        (row) => row.key !== "server:global-flow" && row.kind !== CONTENT_KIND.QUEST,
-      ),
+      components: rows.components.filter((row) => row.key !== "server:global-flow" && row.kind !== CONTENT_KIND.QUEST),
     };
     const diagnostics: PublishCaptureCandidate["diagnostics"] = [];
     const flowCapture = captureFlowBook(rows.components, this.kinds);
@@ -87,11 +79,20 @@ export class PublishCaptureService {
     const npcPages = captureNpcPages(flowCapture.npcPages, rows, this.kinds);
     diagnostics.push(...npcPages.diagnostics);
     // Place pages join them after the NPC pages, whose placements share their row keys (Sprint 155b).
-    const placePages = capturePlacePages(flowCapture.placePages, [...rows.placements, ...npcPages.placements], this.kinds, this.modules);
+    const placePages = capturePlacePages(
+      flowCapture.placePages,
+      [...rows.placements, ...npcPages.placements],
+      this.kinds,
+      this.modules,
+    );
     diagnostics.push(...placePages.diagnostics);
     // Population pages write onto their Regions (Sprint 154e-3), a page's Region as a stored one; one
     // bound to an area-less Region waits for its area (Sprint 155c).
-    const populated = withPopulationPages([...rows.placements, ...npcPages.placements, ...placePages.placements], npcPages.populations, placePages.unplacedRegions);
+    const populated = withPopulationPages(
+      [...rows.placements, ...npcPages.placements, ...placePages.placements],
+      npcPages.populations,
+      placePages.unplacedRegions,
+    );
     diagnostics.push(...populated.diagnostics);
     const components: CaptureComponent[] = [...rows.components, ...npcPages.components];
     const placements: CapturePlacement[] = populated.placements;
@@ -105,15 +106,30 @@ export class PublishCaptureService {
     const capturedItems: NonNullable<PublishCaptureCandidate["composition"]["items"]> = [];
     for (const ref of rows.itemRefs) {
       const definition = definitionsById.get(ref.definitionId);
-      const valid = definition && definition.kind === "item" && !definition.archivedAt
-        && definition.schemaVersion === this.kinds.get("item").schemaVersion
-        && validateContentDefinitionV2(definition.body).valid && definition.body.id === definition.key;
+      const valid =
+        definition &&
+        definition.kind === "item" &&
+        !definition.archivedAt &&
+        definition.schemaVersion === this.kinds.get("item").schemaVersion &&
+        validateContentDefinitionV2(definition.body).valid &&
+        definition.body.id === definition.key;
       if (!valid) {
-        diagnostics.push({ code: "item.binding-invalid", path: "items", message: `The linked item ${definition ? `"${definition.label}"` : ref.definitionId} is archived, missing or invalid. Restore it or remove it from the server.` });
+        diagnostics.push({
+          code: "item.binding-invalid",
+          path: "items",
+          message: `The linked item ${definition ? `"${definition.label}"` : ref.definitionId} is archived, missing or invalid. Restore it or remove it from the server.`,
+        });
         continue;
       }
       // An Official Copy carries its pinned version (Sprint 183): the predicate behind `itemCommandsAllowed` at publication.
-      capturedItems.push({ kind: "item", key: definition.key, label: definition.label, schemaVersion: 2, body: definition.body, platformItemVersionId: definition.platformItemVersionId });
+      capturedItems.push({
+        kind: "item",
+        key: definition.key,
+        label: definition.label,
+        schemaVersion: 2,
+        body: definition.body,
+        platformItemVersionId: definition.platformItemVersionId,
+      });
     }
     capturedItems.sort((a, b) => a.key.localeCompare(b.key));
 
@@ -174,10 +190,12 @@ export class PublishCaptureService {
       });
       diagnostics.push(...placementResult.diagnostics);
       if (placementResult.invalid || (definition && disabledDefinitionIds.has(definition.id))) {
-        disabledExecutionUnits.push(disabledPlacement(
-          placement,
-          placementResult.invalid ? "placement-dependency-invalid" : "definition-dependency-invalid",
-        ));
+        disabledExecutionUnits.push(
+          disabledPlacement(
+            placement,
+            placementResult.invalid ? "placement-dependency-invalid" : "definition-dependency-invalid",
+          ),
+        );
         continue;
       }
 
@@ -195,16 +213,24 @@ export class PublishCaptureService {
     // placement capture keeps, on a page with an interaction; a page nobody runs is left out.
     const kept = new Set(capturedPlacements.map((placement) => placement.key));
     const runnable = new Set(npcPages.programs.map((program) => program.subjectNodeId));
-    const owners = [...npcPages.owners, ...populated.owners].filter((owner) => kept.has(owner.sourceKey) && runnable.has(owner.subjectNodeId));
-    const npcPrograms = { programs: npcPages.programs.filter((program) => owners.some((owner) => owner.subjectNodeId === program.subjectNodeId)), owners };
+    const owners = [...npcPages.owners, ...populated.owners].filter(
+      (owner) => kept.has(owner.sourceKey) && runnable.has(owner.subjectNodeId),
+    );
+    const npcPrograms = {
+      programs: npcPages.programs.filter((program) =>
+        owners.some((owner) => owner.subjectNodeId === program.subjectNodeId),
+      ),
+      owners,
+    };
 
     const capturedComponents = components
       .filter((component) => !disabledComponentKeys.has(component.key))
       .map((component) => {
         // Flow validation belongs to complete-Book capture and returns readiness, never an HTTP schema exception.
-        const projected = component.kind === CONTENT_KIND.FLOW_BOOK || component.kind === CONTENT_KIND.FLOW_PAGE
-          ? { schemaVersion: component.schemaVersion, body: component.body }
-          : this.kinds.projectStored(component.kind, component.schemaVersion, component.body);
+        const projected =
+          component.kind === CONTENT_KIND.FLOW_BOOK || component.kind === CONTENT_KIND.FLOW_PAGE
+            ? { schemaVersion: component.schemaVersion, body: component.body }
+            : this.kinds.projectStored(component.kind, component.schemaVersion, component.body);
         return {
           kind: component.kind,
           key: component.key,
@@ -223,10 +249,12 @@ export class PublishCaptureService {
       }))
       .sort((a, b) => a.contentHash.localeCompare(b.contentHash) || a.version.localeCompare(b.version));
 
-    const presetKeys = [...new Set([
-      ...capturedComponents.flatMap(component => presetKeysIn(component.body)),
-      ...capturedPlacements.flatMap(placement => presetKeysIn(placement.body)),
-    ])].sort();
+    const presetKeys = [
+      ...new Set([
+        ...capturedComponents.flatMap((component) => presetKeysIn(component.body)),
+        ...capturedPlacements.flatMap((placement) => presetKeysIn(placement.body)),
+      ]),
+    ].sort();
     const presetIdentities: Array<{ key: string; sourceHash: string }> = [];
     for (const key of presetKeys) {
       const preset = await findPreset(key);
@@ -244,7 +272,22 @@ export class PublishCaptureService {
 
     if (flowBook && diagnostics.length === 0) {
       try {
-        validateQuestReferences(withCompiledFlowQuests({ sourceHash: "", flowBook, npcPrograms, composition: { storyNamespace: rows.composition.storyNamespace, components: capturedComponents, placements: capturedPlacements, scenarioVersions }, diagnostics: [], disabledExecutionUnits: [], publishable: true }));
+        validateQuestReferences(
+          withCompiledFlowQuests({
+            sourceHash: "",
+            flowBook,
+            npcPrograms,
+            composition: {
+              storyNamespace: rows.composition.storyNamespace,
+              components: capturedComponents,
+              placements: capturedPlacements,
+              scenarioVersions,
+            },
+            diagnostics: [],
+            disabledExecutionUnits: [],
+            publishable: true,
+          }),
+        );
       } catch (error) {
         if (!(error instanceof RuntimeCompilationError)) throw error;
         diagnostics.push(...attributeQuestFlowDiagnostics(flowBook, error.diagnostics));
@@ -252,9 +295,19 @@ export class PublishCaptureService {
     }
 
     const contributions = await this.contributors.capture(rows.composition.serverId, manager, {
-      sourceHash: "", ...(flowBook ? { flowBook } : {}), npcPrograms,
-      composition: { storyNamespace: rows.composition.storyNamespace, components: capturedComponents, placements: capturedPlacements, scenarioVersions, items: capturedItems },
-      disabledExecutionUnits, diagnostics, publishable: diagnostics.length === 0,
+      sourceHash: "",
+      ...(flowBook ? { flowBook } : {}),
+      npcPrograms,
+      composition: {
+        storyNamespace: rows.composition.storyNamespace,
+        components: capturedComponents,
+        placements: capturedPlacements,
+        scenarioVersions,
+        items: capturedItems,
+      },
+      disabledExecutionUnits,
+      diagnostics,
+      publishable: diagnostics.length === 0,
     });
     diagnostics.push(...contributions.flatMap((entry) => entry.diagnostics ?? []));
     const semanticProjection = {
@@ -262,17 +315,28 @@ export class PublishCaptureService {
       // The captured Flow Book leaves NPC pages out: what they run is hashed here, each page's flow
       // once, then who runs it. A page's label and node ids only name its diagnostics.
       ...(npcPrograms.programs.length
-        ? { npcPrograms: { programs: npcPrograms.programs.map(({ subjectNodeId, pageId, flow }) => ({ subjectNodeId, pageId, flow })), owners: npcPrograms.owners } }
+        ? {
+            npcPrograms: {
+              programs: npcPrograms.programs.map(({ subjectNodeId, pageId, flow }) => ({
+                subjectNodeId,
+                pageId,
+                flow,
+              })),
+              owners: npcPrograms.owners,
+            },
+          }
         : {}),
-      ...(capturedComponents.some(component => component.kind === CONTENT_KIND.VARIABLE)
+      ...(capturedComponents.some((component) => component.kind === CONTENT_KIND.VARIABLE)
         ? { storyNamespace: rows.composition.storyNamespace }
         : {}),
-      components: capturedComponents.filter(component => component.kind !== CONTENT_KIND.FLOW_BOOK && component.kind !== CONTENT_KIND.FLOW_PAGE).map((component) => ({
-        kind: component.kind,
-        key: component.key,
-        schemaVersion: component.schemaVersion,
-        body: component.body,
-      })),
+      components: capturedComponents
+        .filter((component) => component.kind !== CONTENT_KIND.FLOW_BOOK && component.kind !== CONTENT_KIND.FLOW_PAGE)
+        .map((component) => ({
+          kind: component.kind,
+          key: component.key,
+          schemaVersion: component.schemaVersion,
+          body: component.body,
+        })),
       items: capturedItems.map((item) => ({
         kind: item.kind,
         key: item.key,
@@ -361,8 +425,8 @@ function npcOrientationConflictDiagnostics(
     const properties = recordValue(definition?.body.properties);
     const overrides = recordValue(body.overrides);
     const advanced = NPC_ADVANCED_ORIENTATION_KEYS.filter(
-      (key) => Object.prototype.hasOwnProperty.call(properties, key)
-        || Object.prototype.hasOwnProperty.call(overrides, key),
+      (key) =>
+        Object.prototype.hasOwnProperty.call(properties, key) || Object.prototype.hasOwnProperty.call(overrides, key),
     );
     if (advanced.length === 0) continue;
     diagnostics.push({
@@ -381,9 +445,7 @@ function hasExplicitNpcOrientation(body: Record<string, unknown>): boolean {
 }
 
 function recordValue(value: unknown): Record<string, unknown> {
-  return value && typeof value === "object" && !Array.isArray(value)
-    ? value as Record<string, unknown>
-    : {};
+  return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
 function stringValue(value: unknown): string | undefined {
@@ -465,10 +527,7 @@ function validateDependency(
   return null;
 }
 
-function definitionDependencyKeys(
-  kinds: ContentKindRegistry,
-  definitions: ContentDefinition[],
-): Set<string> {
+function definitionDependencyKeys(kinds: ContentKindRegistry, definitions: ContentDefinition[]): Set<string> {
   const keys = new Set<string>();
   for (const definition of definitions) {
     for (const dependency of kinds.extractDependencies(definition.kind, definition.body)) {
@@ -564,16 +623,14 @@ function kindLabel(kind: string): string {
 }
 
 function hashJson(value: unknown): string {
-  return createHash("sha256").update(JSON.stringify(canonicalize(value))).digest("hex");
+  return createHash("sha256")
+    .update(JSON.stringify(canonicalize(value)))
+    .digest("hex");
 }
 
-export function resourcePackArchive(
-  candidate: PublishCaptureCandidate,
-): ServerResourcePackArchive | null {
+export function resourcePackArchive(candidate: PublishCaptureCandidate): ServerResourcePackArchive | null {
   const component = candidate.composition.components.find(
-    (entry) =>
-      entry.kind === CONTENT_KIND.RESOURCE_PACK &&
-      entry.key === "server:resource-pack",
+    (entry) => entry.kind === CONTENT_KIND.RESOURCE_PACK && entry.key === "server:resource-pack",
   );
   const value = component?.body.archive;
   return isServerResourcePackArchive(value) ? value : null;

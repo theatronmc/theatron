@@ -11,8 +11,7 @@
  * Strict shape on purpose: `8-4-4-4-12` hex only. A loose `[0-9a-f-]{36}` pattern
  * accepts `------------------------------------`, which Postgres also rejects.
  */
-const UUID_PATTERN =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export function parseTenantId(raw: unknown): string | null {
   if (typeof raw !== "string") return null;

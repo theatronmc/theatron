@@ -60,7 +60,11 @@ export function LivePlayerCard({
                   if (img?.complete) setHeadLoaded(true);
                 }}
                 onLoad={() => setHeadLoaded(true)}
-                className={cn("image-rendering-pixelated absolute inset-0 size-full", fade, headLoaded ? "opacity-100" : "opacity-0")}
+                className={cn(
+                  "image-rendering-pixelated absolute inset-0 size-full",
+                  fade,
+                  headLoaded ? "opacity-100" : "opacity-0",
+                )}
               />
             ) : null}
           </div>
@@ -78,9 +82,17 @@ export function LivePlayerCard({
             label={t("health")}
             value={<NumberSubtle value={player.health} format={(n) => `${n}/${player.maxHealth ?? 20}`} />}
           />
-          <Fact icon={Shield} label={t("armor")} value={<NumberSubtle value={player.armor} format={(n) => `${n}/20`} />} />
+          <Fact
+            icon={Shield}
+            label={t("armor")}
+            value={<NumberSubtle value={player.armor} format={(n) => `${n}/20`} />}
+          />
           <Fact icon={Gamepad2} label={t("mode")} value={player.gamemode ? t(`modes.${player.gamemode}`) : "—"} />
-          <Fact icon={Wifi} label={t("ping")} value={<NumberSubtle value={player.ping} format={(ms) => t("pingValue", { ms })} />} />
+          <Fact
+            icon={Wifi}
+            label={t("ping")}
+            value={<NumberSubtle value={player.ping} format={(ms) => t("pingValue", { ms })} />}
+          />
         </div>
         <div className="text-muted-foreground mt-auto flex min-w-0 items-center gap-2 text-sm">
           <Globe2 className="size-4 shrink-0" aria-hidden />

@@ -62,10 +62,7 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
     this.dataSource = dataSource;
   }
 
-  findByVersionChannel(
-    version: string,
-    channel: ReleaseChannel,
-  ): Promise<PluginRelease | null> {
+  findByVersionChannel(version: string, channel: ReleaseChannel): Promise<PluginRelease | null> {
     return this.findOne({ where: { version, channel }, relations: { targets: true } });
   }
 
@@ -79,7 +76,9 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
     channel: ReleaseChannel;
     protocol: number;
   }): Promise<PluginReleaseTarget[]> {
-    return this.dataSource.getRepository(PluginReleaseTarget).createQueryBuilder("target")
+    return this.dataSource
+      .getRepository(PluginReleaseTarget)
+      .createQueryBuilder("target")
       .innerJoinAndSelect("target.release", "release")
       .leftJoinAndSelect("release.targets", "releaseTargets")
       .where("release.channel = :channel", { channel: params.channel })
@@ -153,7 +152,8 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
   }
 
   launcherTargets(): Promise<Array<{ minecraftVersion: string; pluginVersion: string }>> {
-    return this.dataSource.query(`
+    return this.dataSource.query(
+      `
       SELECT DISTINCT ON (target.minecraft_version)
              target.minecraft_version AS "minecraftVersion", release.version AS "pluginVersion"
       FROM plugin_release_targets target
@@ -164,7 +164,9 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
         AND $1 BETWEEN release.min_protocol AND release.max_protocol
         AND theatron_semver_key(release.version) IS NOT NULL
       ORDER BY target.minecraft_version, theatron_semver_key(release.version) DESC, target.id DESC
-    `, [GATEWAY_PROTOCOL_VERSION]);
+    `,
+      [GATEWAY_PROTOCOL_VERSION],
+    );
   }
 
   async fleetHealth(): Promise<{
@@ -172,11 +174,14 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
     outdated: number;
     versions: Array<{ version: string; count: number }>;
   }> {
-    const [row] = await this.dataSource.query<Array<{
-      knownFleet: number;
-      outdated: number;
-      versions: Array<{ version: string; count: number }>;
-    }>>(`
+    const [row] = await this.dataSource.query<
+      Array<{
+        knownFleet: number;
+        outdated: number;
+        versions: Array<{ version: string; count: number }>;
+      }>
+    >(
+      `
       WITH ${LATEST_COMPATIBLE_CTES}, installations AS (
         SELECT server.plugin_version AS version,
                server.plugin_target AS target,
@@ -227,7 +232,9 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
                '[]'::jsonb
              ) AS versions
       FROM fleet
-    `, [GATEWAY_PROTOCOL_VERSION, MAX_PLATFORM_VERSION_GROUPS]);
+    `,
+      [GATEWAY_PROTOCOL_VERSION, MAX_PLATFORM_VERSION_GROUPS],
+    );
     return {
       knownFleet: Number(row?.knownFleet ?? 0),
       outdated: Number(row?.outdated ?? 0),
@@ -238,7 +245,8 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
   /** The subset of `serverIds` that {@link fleetHealth} counts as outdated — one rule, two readers. */
   async outdatedServerIds(serverIds: string[]): Promise<Set<string>> {
     if (serverIds.length === 0) return new Set();
-    const rows = await this.dataSource.query<Array<{ id: string }>>(`
+    const rows = await this.dataSource.query<Array<{ id: string }>>(
+      `
       WITH ${LATEST_COMPATIBLE_CTES}
       SELECT server.id
       FROM servers server
@@ -248,7 +256,9 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
       WHERE server.id = ANY($2::uuid[])
         AND ${CLASSIFIABLE_SERVER}
         AND ${OUTDATED_PREDICATE}
-    `, [GATEWAY_PROTOCOL_VERSION, serverIds]);
+    `,
+      [GATEWAY_PROTOCOL_VERSION, serverIds],
+    );
     return new Set(rows.map((row) => row.id));
   }
 
@@ -267,10 +277,9 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
     targets: PluginReleaseTarget[],
   ): Promise<{ release: PluginRelease; inserted: boolean }> {
     return this.dataSource.transaction(async (manager) => {
-      await manager.query(
-        "SELECT pg_advisory_xact_lock(hashtextextended($1, 0))",
-        [`plugin-release:${release.channel}:${release.version}`],
-      );
+      await manager.query("SELECT pg_advisory_xact_lock(hashtextextended($1, 0))", [
+        `plugin-release:${release.channel}:${release.version}`,
+      ]);
       const existing = await manager.getRepository(PluginRelease).findOne({
         where: { version: release.version, channel: release.channel },
         relations: { targets: true },
@@ -296,10 +305,9 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
   }
 
   async reactivateTargets(releaseId: string): Promise<number> {
-    const result = await this.dataSource.getRepository(PluginReleaseTarget).update(
-      { releaseId, withdrawnAt: Not(IsNull()) },
-      { withdrawnAt: null },
-    );
+    const result = await this.dataSource
+      .getRepository(PluginReleaseTarget)
+      .update({ releaseId, withdrawnAt: Not(IsNull()) }, { withdrawnAt: null });
     return result.affected ?? 0;
   }
 }

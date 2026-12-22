@@ -41,25 +41,50 @@ export class ChapterInstallRepository {
     } catch (error) {
       // A component created outside the fence can take one of the keys between the read and the write.
       if (error instanceof QueryFailedError && (error.driverError as { code?: string }).code === "23505")
-        throw new ConflictException({ code: "install.conflict", message: "Another change just used the same keys. Try again." });
+        throw new ConflictException({
+          code: "install.conflict",
+          message: "Another change just used the same keys. Try again.",
+        });
       throw error;
     }
   }
 
-  private async installIn(manager: EntityManager, compositionId: string, document: PortableChapterDocument): Promise<ChapterInstall> {
+  private async installIn(
+    manager: EntityManager,
+    compositionId: string,
+    document: PortableChapterDocument,
+  ): Promise<ChapterInstall> {
     const tenantId = this.tenantContext.requireTenantId();
     await lockAuthoringComposition(manager, tenantId, compositionId);
     const live = await manager.find(CompositionComponent, {
-      where: { tenantId, compositionId, kind: In([CONTENT_KIND.FLOW_BOOK, CONTENT_KIND.VARIABLE, CONTENT_KIND.EXTERNAL_VALUE]), deletedAt: IsNull() },
+      where: {
+        tenantId,
+        compositionId,
+        kind: In([CONTENT_KIND.FLOW_BOOK, CONTENT_KIND.VARIABLE, CONTENT_KIND.EXTERNAL_VALUE]),
+        deletedAt: IsNull(),
+      },
     });
     // A key once used stays taken, deleted rows included — the save unit's rule too.
-    const usedKeys = new Set((await manager.find(CompositionComponent, {
-      where: { tenantId, compositionId }, withDeleted: true, select: { id: true, key: true },
-    })).map((row) => row.key));
+    const usedKeys = new Set(
+      (
+        await manager.find(CompositionComponent, {
+          where: { tenantId, compositionId },
+          withDeleted: true,
+          select: { id: true, key: true },
+        })
+      ).map((row) => row.key),
+    );
     const book = live.find((row) => row.kind === CONTENT_KIND.FLOW_BOOK) ?? null;
     if (!book && usedKeys.has(FLOW_BOOK_KEY))
-      throw new ConflictException({ code: "install.flow-book-retired", message: `A component with key "${FLOW_BOOK_KEY}" already exists in this Composition.` });
-    const storyResources = new Map(live.filter((row) => row.kind !== CONTENT_KIND.FLOW_BOOK).map((row) => [row.key, { kind: row.kind, body: row.body }]));
+      throw new ConflictException({
+        code: "install.flow-book-retired",
+        message: `A component with key "${FLOW_BOOK_KEY}" already exists in this Composition.`,
+      });
+    const storyResources = new Map(
+      live
+        .filter((row) => row.kind !== CONTENT_KIND.FLOW_BOOK)
+        .map((row) => [row.key, { kind: row.kind, body: row.body }]),
+    );
 
     const install = installChapter(document, { storyResources, usedKeys });
     const current: FlowBookBody = book ? requireFlowBookBody(book.body) : { schemaVersion: 1, chapters: [], pages: [] };
@@ -76,7 +101,10 @@ export class ChapterInstallRepository {
 
     // A copied Quest opens where the original did: in the advanced editor when latched there (ADR-0094).
     const metadata = install.advancedQuestKeys.length
-      ? { ...book?.authoringMetadata, advancedQuestKeys: [...new Set([...advancedKeys(book), ...install.advancedQuestKeys])].sort() }
+      ? {
+          ...book?.authoringMetadata,
+          advancedQuestKeys: [...new Set([...advancedKeys(book), ...install.advancedQuestKeys])].sort(),
+        }
       : (book?.authoringMetadata ?? {});
     if (book) {
       const updated = await manager.update(
@@ -88,15 +116,46 @@ export class ChapterInstallRepository {
           lockVersion: () => `"lock_version" + 1`,
         } as QueryDeepPartialEntity<CompositionComponent>,
       );
-      if (!updated.affected) throw new ConflictException({ code: "install.conflict", message: "The Flow Book changed during the install. Try again." });
+      if (!updated.affected)
+        throw new ConflictException({
+          code: "install.conflict",
+          message: "The Flow Book changed during the install. Try again.",
+        });
     } else {
-      await this.create(manager, tenantId, compositionId, CONTENT_KIND.FLOW_BOOK, FLOW_BOOK_KEY, "Flow Book", next, metadata);
+      await this.create(
+        manager,
+        tenantId,
+        compositionId,
+        CONTENT_KIND.FLOW_BOOK,
+        FLOW_BOOK_KEY,
+        "Flow Book",
+        next,
+        metadata,
+      );
     }
     for (const page of install.pages)
-      await this.create(manager, tenantId, compositionId, CONTENT_KIND.FLOW_PAGE, `flow-page:${page.entry.id}`, page.entry.label, page.body, page.authoringMetadata);
+      await this.create(
+        manager,
+        tenantId,
+        compositionId,
+        CONTENT_KIND.FLOW_PAGE,
+        `flow-page:${page.entry.id}`,
+        page.entry.label,
+        page.body,
+        page.authoringMetadata,
+      );
     for (const variable of install.variables) {
       const provenance = variable.generatedByObjective ? { generatedByObjective: variable.generatedByObjective } : {};
-      await this.create(manager, tenantId, compositionId, CONTENT_KIND.VARIABLE, variable.key, variable.label, variable.body, provenance);
+      await this.create(
+        manager,
+        tenantId,
+        compositionId,
+        CONTENT_KIND.VARIABLE,
+        variable.key,
+        variable.label,
+        variable.body,
+        provenance,
+      );
     }
 
     await assertFlowBookIntegrity(manager, this.kinds, this.modules, tenantId, compositionId, true);
@@ -113,16 +172,19 @@ export class ChapterInstallRepository {
     body: object,
     authoringMetadata: Record<string, unknown> = {},
   ): Promise<CompositionComponent> {
-    return manager.save(CompositionComponent, manager.create(CompositionComponent, {
-      tenantId,
-      compositionId,
-      kind,
-      key,
-      label,
-      body: this.kinds.validate(kind, body),
-      authoringMetadata,
-      schemaVersion: this.kinds.get(kind).schemaVersion,
-      lockVersion: 1,
-    }));
+    return manager.save(
+      CompositionComponent,
+      manager.create(CompositionComponent, {
+        tenantId,
+        compositionId,
+        kind,
+        key,
+        label,
+        body: this.kinds.validate(kind, body),
+        authoringMetadata,
+        schemaVersion: this.kinds.get(kind).schemaVersion,
+        lockVersion: 1,
+      }),
+    );
   }
 }

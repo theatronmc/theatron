@@ -8,7 +8,7 @@ export class LocalCatalogAccess implements CatalogAccess {
   async locksFor(): Promise<CatalogLocks> {
     return {
       skins: { owned: new Set(), unlockers: new Map() },
-      clips: new Map(GESTURE_CATALOG.filter(clip => clip.id !== GESTURE_TALK_ID).map(clip => [clip.id, []])),
+      clips: new Map(GESTURE_CATALOG.filter((clip) => clip.id !== GESTURE_TALK_ID).map((clip) => [clip.id, []])),
     };
   }
 }

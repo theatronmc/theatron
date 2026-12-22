@@ -27,17 +27,22 @@ test("a shared origin cannot send Studio through a second discovery hop", async 
 });
 
 test("remote discovery cannot point to a local HTTP panel", () => {
-  expect(() => launcherInstance({
-    apiOrigin: "https://api.example.test",
-    panelOrigin: "http://localhost:3001",
-    rootFingerprint: "a".repeat(64),
-  })).toThrow("HTTPS");
+  expect(() =>
+    launcherInstance({
+      apiOrigin: "https://api.example.test",
+      panelOrigin: "http://localhost:3001",
+      rootFingerprint: "a".repeat(64),
+    }),
+  ).toThrow("HTTPS");
 });
 
 test("the API origin must fit the Launcher link format", () => {
-  const instance = (apiOrigin: string) => launcherInstance({
-    apiOrigin, panelOrigin: apiOrigin, rootFingerprint: "a".repeat(64),
-  });
+  const instance = (apiOrigin: string) =>
+    launcherInstance({
+      apiOrigin,
+      panelOrigin: apiOrigin,
+      rootFingerprint: "a".repeat(64),
+    });
   for (const host of ["api.example.test.", "api_test.example.test", "[::ffff:7f00:1]", "example.test:0"]) {
     expect(() => instance("https://" + host)).toThrow();
   }

@@ -57,58 +57,41 @@ export function FloatingPanel({
             layout
             transition={SPRING}
             style={{ width: open ? width : undefined, borderRadius: open ? 28 : 9999 }}
-            className={cn(
-              "shadow-float overflow-hidden",
-              (!open || chrome) && "glass",
-            )}
+            className={cn("shadow-float overflow-hidden", (!open || chrome) && "glass")}
           >
-          {!open ? (
-            <motion.div layout="position" className="flex">
-              <CrossFade contentKey="pill" className="flex items-center gap-1 py-1.5 pr-4 pl-1.5">
-                <Grip controls={controls} />
-                <button
-                  type="button"
-                  onClick={() => setOpen(true)}
-                  className="text-muted-foreground hover:text-foreground flex items-center gap-2 text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]"
-                >
-                  <Icon className="text-primary size-4 shrink-0" aria-hidden />
-                  {title}
-                </button>
-              </CrossFade>
-            </motion.div>
-          ) : chrome ? (
-            <motion.div
-              layout="position"
-              className={cn("flex flex-col", fill && "h-[calc(100dvh-7rem)]")}
-            >
-              <CrossFade contentKey="card" className="flex min-h-0 flex-1 flex-col">
-                <Handle icon={Icon} title={title} controls={controls} onClose={() => setOpen(false)} />
-                <div
-                  className={cn(
-                    "overflow-y-auto px-4 pb-4",
-                    fill ? "min-h-0 flex-1" : "max-h-[62dvh]",
-                  )}
-                >
+            {!open ? (
+              <motion.div layout="position" className="flex">
+                <CrossFade contentKey="pill" className="flex items-center gap-1 py-1.5 pr-4 pl-1.5">
+                  <Grip controls={controls} />
+                  <button
+                    type="button"
+                    onClick={() => setOpen(true)}
+                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]"
+                  >
+                    <Icon className="text-primary size-4 shrink-0" aria-hidden />
+                    {title}
+                  </button>
+                </CrossFade>
+              </motion.div>
+            ) : chrome ? (
+              <motion.div layout="position" className={cn("flex flex-col", fill && "h-[calc(100dvh-7rem)]")}>
+                <CrossFade contentKey="card" className="flex min-h-0 flex-1 flex-col">
+                  <Handle icon={Icon} title={title} controls={controls} onClose={() => setOpen(false)} />
+                  <div className={cn("overflow-y-auto px-4 pb-4", fill ? "min-h-0 flex-1" : "max-h-[62dvh]")}>
+                    {children}
+                  </div>
+                </CrossFade>
+              </motion.div>
+            ) : (
+              <motion.div layout="position" className="relative pt-5">
+                <CrossFade contentKey="bare">
+                  <div className="absolute top-0 left-1/2 z-10 -translate-x-1/2">
+                    <Handle icon={Icon} title={title} controls={controls} onClose={() => setOpen(false)} floating />
+                  </div>
                   {children}
-                </div>
-              </CrossFade>
-            </motion.div>
-          ) : (
-            <motion.div layout="position" className="relative pt-5">
-              <CrossFade contentKey="bare">
-                <div className="absolute top-0 left-1/2 z-10 -translate-x-1/2">
-                  <Handle
-                    icon={Icon}
-                    title={title}
-                    controls={controls}
-                    onClose={() => setOpen(false)}
-                    floating
-                  />
-                </div>
-                {children}
-              </CrossFade>
-            </motion.div>
-          )}
+                </CrossFade>
+              </motion.div>
+            )}
           </motion.div>
         </div>
       </motion.div>
@@ -147,16 +130,11 @@ function Handle({
   const t = useTranslations("NpcFloatingPanel");
   return (
     <div
-      className={cn(
-        "flex items-center gap-2",
-        floating ? "glass shadow-float rounded-full px-2 py-1.5" : "px-3 py-3",
-      )}
+      className={cn("flex items-center gap-2", floating ? "glass shadow-float rounded-full px-2 py-1.5" : "px-3 py-3")}
     >
       <Grip controls={controls} />
       <Icon className="text-primary size-4 shrink-0" aria-hidden />
-      <span className="flex-1 truncate text-[11px] font-semibold tracking-[0.14em] uppercase">
-        {title}
-      </span>
+      <span className="flex-1 truncate text-[11px] font-semibold tracking-[0.14em] uppercase">{title}</span>
       <button
         type="button"
         onPointerDown={(e) => e.stopPropagation()}

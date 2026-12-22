@@ -63,7 +63,9 @@ export function characterPageCodes<const S extends string, const R extends Parti
   stem: S,
   renamed: R,
 ): { readonly [K in CharacterPageRule]: K extends keyof R ? R[K] & string : `${S}-page.${K}` } {
-  return Object.fromEntries(CHARACTER_PAGE_RULES.map((rule) => [rule, renamed[rule] ?? `${stem}-page.${rule}`])) as never;
+  return Object.fromEntries(
+    CHARACTER_PAGE_RULES.map((rule) => [rule, renamed[rule] ?? `${stem}-page.${rule}`]),
+  ) as never;
 }
 
 export interface CharacterPageIssue<C extends string = string> {
@@ -138,14 +140,29 @@ export interface CharacterPageKind<C extends string = string> {
 }
 
 // Saved gates and predicates may still use the `condition` ports the page validator accepts too.
-const LEGACY_CONDITION_OUTPUT: FlowPortSpec = { id: "condition", label: "Condition", direction: "output", kind: "condition", valueType: "boolean" };
-const LEGACY_GATE_INPUT: FlowPortSpec = { id: "condition", label: "Condition", direction: "input", kind: "condition", valueType: "boolean" };
+const LEGACY_CONDITION_OUTPUT: FlowPortSpec = {
+  id: "condition",
+  label: "Condition",
+  direction: "output",
+  kind: "condition",
+  valueType: "boolean",
+};
+const LEGACY_GATE_INPUT: FlowPortSpec = {
+  id: "condition",
+  label: "Condition",
+  direction: "input",
+  kind: "condition",
+  valueType: "boolean",
+};
 const TRIGGER_RULES = { count: "trigger-count", config: "flow-invalid", unbound: "unbound" } as const;
 
 const triggerTypes = (kind: CharacterPageKind) => new Set(kind.triggers.map((entry) => entry.spec.type));
 
 /** The page's character under its kind: its first node of one of the kind's character types. */
-export function kindCharacter(page: { nodes: readonly FlowPageNode[] }, kind: CharacterPageKind): FlowPageNode | undefined {
+export function kindCharacter(
+  page: { nodes: readonly FlowPageNode[] },
+  kind: CharacterPageKind,
+): FlowPageNode | undefined {
   return page.nodes.find((node) => kind.subject.families.includes(node.nodeType));
 }
 
@@ -156,8 +173,15 @@ export function kindCharacter(page: { nodes: readonly FlowPageNode[] }, kind: Ch
  * (implied `out`/`in` between interaction nodes, named when the character travels on it); one
  * character, a trigger when there is anything to trigger, and every standing node wired to it.
  */
-export function validateCharacterPage<C extends string>(page: CharacterPageBody, kind: CharacterPageKind<C>): CharacterPageIssue<C>[] {
-  const issue = (rule: CharacterPageRule, path: string, message: string): CharacterPageIssue<C> => ({ code: kind.codes[rule], path, message });
+export function validateCharacterPage<C extends string>(
+  page: CharacterPageBody,
+  kind: CharacterPageKind<C>,
+): CharacterPageIssue<C>[] {
+  const issue = (rule: CharacterPageRule, path: string, message: string): CharacterPageIssue<C> => ({
+    code: kind.codes[rule],
+    path,
+    message,
+  });
   if (page.nodes.length > FLOW_BOOK_CANVAS_LIMITS.nodes || page.edges.length > FLOW_BOOK_CANVAS_LIMITS.edges)
     return [issue("limit", "nodes", `The ${kind.names.page} exceeds the canvas limits.`)];
   const issues: CharacterPageIssue<C>[] = [];
@@ -168,35 +192,60 @@ export function validateCharacterPage<C extends string>(page: CharacterPageBody,
   for (const [index, node] of page.nodes.entries()) {
     byId.set(node.id, node);
     if (!triggers.has(node.nodeType) && node.id.startsWith(kind.programIdPrefix))
-      issues.push(issue("node-id-reserved", `nodes.${index}.id`, `Ids «${kind.programIdPrefix}…» belong to the triggers of ${kind.names.of}.`));
+      issues.push(
+        issue(
+          "node-id-reserved",
+          `nodes.${index}.id`,
+          `Ids «${kind.programIdPrefix}…» belong to the triggers of ${kind.names.of}.`,
+        ),
+      );
     const family = entities.has(node.nodeType) ? nodeFamily(node.nodeType) : undefined;
     if (family) {
-      for (const entry of family.schema(node.config)) issues.push(issue("node-config-invalid", `nodes.${index}.config.${entry.path}`, entry.message));
+      for (const entry of family.schema(node.config))
+        issues.push(issue("node-config-invalid", `nodes.${index}.config.${entry.path}`, entry.message));
     }
   }
   const characters = page.nodes.filter((node) => kind.subject.families.includes(node.nodeType));
   if (characters.length !== 1) issues.push(issue("character-count", "nodes", kind.characterCount));
   const character = characters[0];
   const characterType = character?.nodeType ?? kind.subject.families[0]!;
-  for (const entry of pageTriggerIssues(page, kind.triggers, characterType)) issues.push(issue(TRIGGER_RULES[entry.rule], entry.path, entry.message));
-  if (!page.nodes.some((node) => triggers.has(node.nodeType)) && page.nodes.some((node) => !entities.has(node.nodeType)))
+  for (const entry of pageTriggerIssues(page, kind.triggers, characterType))
+    issues.push(issue(TRIGGER_RULES[entry.rule], entry.path, entry.message));
+  if (
+    !page.nodes.some((node) => triggers.has(node.nodeType)) &&
+    page.nodes.some((node) => !entities.has(node.nodeType))
+  )
     issues.push(issue("trigger-missing", "nodes", `Interaction nodes start from a trigger of ${kind.names.of}.`));
 
-  const structural = validateTypedPageGraph({
-    ...page,
-    edges: page.edges.map((edge) => {
-      const carriesSubject = entities.has(byId.get(edge.source)?.nodeType ?? "") || entities.has(byId.get(edge.target)?.nodeType ?? "");
-      return { ...edge, sourcePort: edge.sourcePort ?? (carriesSubject ? "" : "out"), targetPort: edge.targetPort ?? (carriesSubject ? "" : "in") };
-    }),
-  }, {
-    node: (type) => (entities.has(type) && nodeFamily(type) || vocabulary.has(type)) ? { configIssues: () => [] } : undefined,
-    port: (type, id, direction) => portsOf(type, kind, vocabulary)
-      .find((port) => port.id === id && port.direction === direction),
-  });
+  const structural = validateTypedPageGraph(
+    {
+      ...page,
+      edges: page.edges.map((edge) => {
+        const carriesSubject =
+          entities.has(byId.get(edge.source)?.nodeType ?? "") || entities.has(byId.get(edge.target)?.nodeType ?? "");
+        return {
+          ...edge,
+          sourcePort: edge.sourcePort ?? (carriesSubject ? "" : "out"),
+          targetPort: edge.targetPort ?? (carriesSubject ? "" : "in"),
+        };
+      }),
+    },
+    {
+      node: (type) =>
+        (entities.has(type) && nodeFamily(type)) || vocabulary.has(type) ? { configIssues: () => [] } : undefined,
+      port: (type, id, direction) =>
+        portsOf(type, kind, vocabulary).find((port) => port.id === id && port.direction === direction),
+    },
+  );
   for (const invalid of structural) {
-    const rule: CharacterPageRule = invalid.code === "node-id-duplicate" || invalid.code === "node-type-unknown" ? invalid.code
-      : invalid.code.startsWith("edge-") || invalid.code === "port-multiplicity-exceeded" ? "edge-invalid"
-      : invalid.code === "graph-limit-exceeded" || invalid.code === "graph-depth-exceeded" ? "limit" : "flow-invalid";
+    const rule: CharacterPageRule =
+      invalid.code === "node-id-duplicate" || invalid.code === "node-type-unknown"
+        ? invalid.code
+        : invalid.code.startsWith("edge-") || invalid.code === "port-multiplicity-exceeded"
+          ? "edge-invalid"
+          : invalid.code === "graph-limit-exceeded" || invalid.code === "graph-depth-exceeded"
+            ? "limit"
+            : "flow-invalid";
     issues.push(issue(rule, invalid.path, invalid.message));
   }
 
@@ -207,7 +256,8 @@ export function validateCharacterPage<C extends string>(page: CharacterPageBody,
       if (claimed.has(token)) repeated.add(key);
       claimed.add(token);
     }
-    for (const key of repeated) issues.push(issue("key-duplicate", `nodes.${index}.config`, `The key ${key} appears twice on the page.`));
+    for (const key of repeated)
+      issues.push(issue("key-duplicate", `nodes.${index}.config`, `The key ${key} appears twice on the page.`));
   }
 
   if (kind.standing) issues.push(...standingIssues(page, kind, kind.standing, character, characterType, issue));
@@ -216,9 +266,12 @@ export function validateCharacterPage<C extends string>(page: CharacterPageBody,
   if (flow) {
     // The trigger table holds the kind's own starts, and capture fills those a page lacks; another
     // scope's start id on the page still asks for its siblings, as before pages had kinds.
-    const ownStartMissing = (draft: { code: string; nodeId: string }) => draft.code === "start-node-missing" && draft.nodeId.startsWith(kind.programIdPrefix);
+    const ownStartMissing = (draft: { code: string; nodeId: string }) =>
+      draft.code === "start-node-missing" && draft.nodeId.startsWith(kind.programIdPrefix);
     for (const entry of scopedFlowDraftIssues(flow).filter((draft) => !ownStartMissing(draft)))
-      issues.push(issue("flow-invalid", `nodes.${page.nodes.findIndex((node) => node.id === entry.nodeId)}`, entry.message));
+      issues.push(
+        issue("flow-invalid", `nodes.${page.nodes.findIndex((node) => node.id === entry.nodeId)}`, entry.message),
+      );
   }
   return issues;
 }
@@ -238,22 +291,33 @@ function standingIssues<C extends string>(
   for (const [index, node] of page.nodes.entries()) {
     if (!standingTypes.has(node.nodeType)) continue;
     if (node.nodeType !== standsIn) issues.push(issue("standing-invalid", `nodes.${index}`, standing.mismatch));
-    else if (!page.edges.some((edge) => edge.target === node.id && edge.targetPort === "subject" && edge.source === character?.id))
+    else if (
+      !page.edges.some(
+        (edge) => edge.target === node.id && edge.targetPort === "subject" && edge.source === character?.id,
+      )
+    )
       issues.push(issue("unbound", `nodes.${index}`, `The ${node.nodeType} node must receive ${kind.subject.owner}.`));
   }
   for (const [type, limit] of Object.entries(standing.limits))
-    if (page.nodes.filter((node) => node.nodeType === type).length > limit.max) issues.push(issue("standing-invalid", "nodes", limit.message));
+    if (page.nodes.filter((node) => node.nodeType === type).length > limit.max)
+      issues.push(issue("standing-invalid", "nodes", limit.message));
   return issues;
 }
 
-function portsOf(nodeType: string, kind: CharacterPageKind, vocabulary: ReadonlyMap<string, FlowNodeSpec>): readonly FlowPortSpec[] {
+function portsOf(
+  nodeType: string,
+  kind: CharacterPageKind,
+  vocabulary: ReadonlyMap<string, FlowNodeSpec>,
+): readonly FlowPortSpec[] {
   if (kind.entities.includes(nodeType) || triggerTypes(kind).has(nodeType)) return nodeFamily(nodeType)?.ports ?? [];
   const ports = vocabulary.get(nodeType)?.ports ?? [];
   if (!nodeType.startsWith("condition.")) return ports;
   return [
     ...ports,
     ...(ports.some((port) => port.id === "condition" && port.direction === "output") ? [] : [LEGACY_CONDITION_OUTPUT]),
-    ...(nodeType === "condition.gate" && !ports.some((port) => port.id === "condition" && port.direction === "input") ? [LEGACY_GATE_INPUT] : []),
+    ...(nodeType === "condition.gate" && !ports.some((port) => port.id === "condition" && port.direction === "input")
+      ? [LEGACY_GATE_INPUT]
+      : []),
   ];
 }
 
@@ -267,8 +331,14 @@ export function characterPageNodeSpecs(
 ): readonly FlowNodeSpec[] {
   const triggers = triggerTypes(kind);
   return [
-    ...entities.map((spec) => ({ ...spec, category: "data" as const, ports: [...(nodeFamily(spec.type)?.ports ?? [])] })),
-    ...kind.interaction.map((spec) => (triggers.has(spec.type) ? { ...spec, ports: [...nodeFamily(spec.type)!.ports] } : spec)),
+    ...entities.map((spec) => ({
+      ...spec,
+      category: "data" as const,
+      ports: [...(nodeFamily(spec.type)?.ports ?? [])],
+    })),
+    ...kind.interaction.map((spec) =>
+      triggers.has(spec.type) ? { ...spec, ports: [...nodeFamily(spec.type)!.ports] } : spec,
+    ),
   ];
 }
 
@@ -283,7 +353,10 @@ export function characterPageInteraction(page: CharacterPageBody, kind: Characte
   if (!triggers.length) return null;
   const starts = new Set(triggers);
   const types = triggerTypes(kind);
-  const interaction = [...triggers, ...page.nodes.filter((node) => !kind.entities.includes(node.nodeType) && !types.has(node.nodeType))];
+  const interaction = [
+    ...triggers,
+    ...page.nodes.filter((node) => !kind.entities.includes(node.nodeType) && !types.has(node.nodeType)),
+  ];
   const ids = new Set(interaction.map((node) => node.id));
   return {
     schemaVersion: 1,
@@ -305,9 +378,20 @@ export function characterPageInteraction(page: CharacterPageBody, kind: Characte
  * entities keep their nodes and edges. A trigger the character does not feed yet — one added from the
  * palette — is bound to it by a new edge from `newId`. An unchanged graph gives back the same page.
  */
-export function withCharacterPageInteraction(page: CharacterPageBody, flow: ScopedFlow, newId: () => string, kind: CharacterPageKind): CharacterPageBody {
-  const asPageNode = ({ id, nodeType, config, x, y }: ScopedFlowNode, stored?: FlowPageNode): FlowPageNode =>
-    ({ ...stored, id, nodeType, config, x, y });
+export function withCharacterPageInteraction(
+  page: CharacterPageBody,
+  flow: ScopedFlow,
+  newId: () => string,
+  kind: CharacterPageKind,
+): CharacterPageBody {
+  const asPageNode = ({ id, nodeType, config, x, y }: ScopedFlowNode, stored?: FlowPageNode): FlowPageNode => ({
+    ...stored,
+    id,
+    nodeType,
+    config,
+    x,
+    y,
+  });
   const isEntity = (node: FlowPageNode) => kind.entities.includes(node.nodeType);
   const graphNodes = new Map(flow.nodes.map((node) => [node.id, node]));
   const nodes = [
@@ -316,7 +400,9 @@ export function withCharacterPageInteraction(page: CharacterPageBody, flow: Scop
       const edited = graphNodes.get(node.id);
       return edited ? [asPageNode(edited, node)] : [];
     }),
-    ...[...graphNodes.values()].filter((node) => !page.nodes.some((stored) => stored.id === node.id)).map((node) => asPageNode(node)),
+    ...[...graphNodes.values()]
+      .filter((node) => !page.nodes.some((stored) => stored.id === node.id))
+      .map((node) => asPageNode(node)),
   ];
   const entities = new Set(page.nodes.filter(isEntity).map((node) => node.id));
   const graphEdges = new Map(flow.edges.map((edge) => [edge.id, edge]));
@@ -333,12 +419,25 @@ export function withCharacterPageInteraction(page: CharacterPageBody, flow: Scop
   const port = kind.subject.input.id;
   const types = triggerTypes(kind);
   const unfed = character
-    ? nodes.filter((node) => types.has(node.nodeType) && !kept.some((edge) => edge.source === character.id && edge.target === node.id && edge.targetPort === port))
+    ? nodes.filter(
+        (node) =>
+          types.has(node.nodeType) &&
+          !kept.some((edge) => edge.source === character.id && edge.target === node.id && edge.targetPort === port),
+      )
     : [];
   return {
     ...page,
     nodes,
-    edges: [...kept, ...unfed.map((node) => ({ id: newId(), source: character!.id, sourcePort: port, target: node.id, targetPort: port }))],
+    edges: [
+      ...kept,
+      ...unfed.map((node) => ({
+        id: newId(),
+        source: character!.id,
+        sourcePort: port,
+        target: node.id,
+        targetPort: port,
+      })),
+    ],
   };
 }
 
@@ -367,10 +466,12 @@ export function characterPageProgram(page: CharacterPageBody, kind: CharacterPag
   const view = characterPageInteraction(page, kind);
   if (!view) return null;
   const byType = new Map(kind.triggers.map((entry) => [entry.spec.type, entry]));
-  const programIds = new Map(view.nodes.flatMap((node) => {
-    const entry = node.start ? byType.get(node.nodeType) : undefined;
-    return entry ? [[node.id, entry.programId] as const] : [];
-  }));
+  const programIds = new Map(
+    view.nodes.flatMap((node) => {
+      const entry = node.start ? byType.get(node.nodeType) : undefined;
+      return entry ? [[node.id, entry.programId] as const] : [];
+    }),
+  );
   const programId = (id: string) => programIds.get(id) ?? id;
   const starts = kind.triggers.flatMap((entry) => {
     const held = view.nodes.filter((node) => node.start && node.nodeType === entry.spec.type);
@@ -404,10 +505,22 @@ export function newCharacterPage(
   const characterId = newId();
   const triggerNodes = triggers.map((entry): FlowPageNode => {
     const { x, y } = kind.fillers.find((start) => start.id === entry.programId) ?? { x: 0, y: 0 };
-    return { id: newId(), nodeType: entry.spec.type, config: structuredClone(entry.defaultConfig) as Record<string, unknown>, x, y };
+    return {
+      id: newId(),
+      nodeType: entry.spec.type,
+      config: structuredClone(entry.defaultConfig) as Record<string, unknown>,
+      x,
+      y,
+    };
   });
   const nodes: FlowPageNode[] = [{ id: characterId, ...character, x: -400, y: 0 }, ...triggerNodes];
-  const edges: CharacterPageEdge[] = triggerNodes.map((node) => ({ id: newId(), source: characterId, sourcePort: port, target: node.id, targetPort: port }));
+  const edges: CharacterPageEdge[] = triggerNodes.map((node) => ({
+    id: newId(),
+    source: characterId,
+    sourcePort: port,
+    target: node.id,
+    targetPort: port,
+  }));
   if (standing) {
     const standingId = newId();
     nodes.push({ id: standingId, ...standing, x: -400, y: 200 });
@@ -429,18 +542,27 @@ function standingEdge(kind: CharacterPageKind, characterId: string, standingId: 
  * positions, every other field, the edges and the viewport. So the map sends a page back exactly as
  * stored but for what it owns.
  */
-export function isCharacterPageMapEdit(current: CharacterPageBody, next: CharacterPageBody, kind: CharacterPageKind): boolean {
+export function isCharacterPageMapEdit(
+  current: CharacterPageBody,
+  next: CharacterPageBody,
+  kind: CharacterPageKind,
+): boolean {
   const { fields, standing } = kind.map;
   const stored = new Set(current.nodes.map((node) => node.id));
   const kept = new Set(next.nodes.map((node) => node.id));
-  const removed = new Set(current.nodes.filter((node) => node.nodeType === standing?.nodeType && !kept.has(node.id)).map((node) => node.id));
+  const removed = new Set(
+    current.nodes.filter((node) => node.nodeType === standing?.nodeType && !kept.has(node.id)).map((node) => node.id),
+  );
   const added = next.nodes.filter((node) => !stored.has(node.id));
   if (added.length && (added.length > 1 || !isDrawnStanding(current, next, added[0]!, kind))) return false;
-  const unowned = (page: CharacterPageBody, dropped: ReadonlySet<string>) => canonicalJson({
-    ...page,
-    nodes: page.nodes.filter((node) => !dropped.has(node.id)).map((node) => ({ ...node, config: withoutFields(node.config, fields[node.nodeType] ?? []) })),
-    edges: page.edges.filter((edge) => !dropped.has(edge.source) && !dropped.has(edge.target)),
-  });
+  const unowned = (page: CharacterPageBody, dropped: ReadonlySet<string>) =>
+    canonicalJson({
+      ...page,
+      nodes: page.nodes
+        .filter((node) => !dropped.has(node.id))
+        .map((node) => ({ ...node, config: withoutFields(node.config, fields[node.nodeType] ?? []) })),
+      edges: page.edges.filter((edge) => !dropped.has(edge.source) && !dropped.has(edge.target)),
+    });
   return unowned(current, removed) === unowned(next, new Set(added.map((node) => node.id)));
 }
 
@@ -448,14 +570,27 @@ export function isCharacterPageMapEdit(current: CharacterPageBody, next: Charact
  * A standing node the map drew on `page`, whose stored `current` stood nowhere: of the kind's drawn
  * type, holding what the map sets and the drawn node's rest, fed the character by one edge.
  */
-function isDrawnStanding(current: CharacterPageBody, page: CharacterPageBody, node: FlowPageNode, kind: CharacterPageKind): boolean {
+function isDrawnStanding(
+  current: CharacterPageBody,
+  page: CharacterPageBody,
+  node: FlowPageNode,
+  kind: CharacterPageKind,
+): boolean {
   const drawn = kind.map.standing;
   const character = kindCharacter(page, kind);
-  if (!drawn?.drawn || node.nodeType !== drawn.nodeType || !character || current.nodes.some((entry) => entry.nodeType === drawn.nodeType)) return false;
+  if (
+    !drawn?.drawn ||
+    node.nodeType !== drawn.nodeType ||
+    !character ||
+    current.nodes.some((entry) => entry.nodeType === drawn.nodeType)
+  )
+    return false;
   const edges = page.edges.filter((edge) => edge.source === node.id || edge.target === node.id);
-  return canonicalJson(withoutFields(node.config, kind.map.fields[node.nodeType] ?? [])) === canonicalJson(drawn.drawn)
-    && edges.length === 1
-    && canonicalJson(withoutFields({ ...edges[0]! }, ["id"])) === canonicalJson(standingEdge(kind, character.id, node.id));
+  return (
+    canonicalJson(withoutFields(node.config, kind.map.fields[node.nodeType] ?? [])) === canonicalJson(drawn.drawn) &&
+    edges.length === 1 &&
+    canonicalJson(withoutFields({ ...edges[0]! }, ["id"])) === canonicalJson(standingEdge(kind, character.id, node.id))
+  );
 }
 
 /** A record without the given fields; `shape.vertices` takes the vertices out of the shape. */

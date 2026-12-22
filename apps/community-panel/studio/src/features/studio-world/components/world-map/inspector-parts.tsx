@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/components/ui/utils";
 
-
 export function InspectorSection({
   icon: Icon,
   title,
@@ -22,9 +21,7 @@ export function InspectorSection({
         <span className="bg-primary/15 text-primary flex size-7 shrink-0 items-center justify-center rounded-full">
           <Icon className="size-3.5" aria-hidden />
         </span>
-        <h3 className="flex-1 truncate text-[11px] font-semibold tracking-[0.14em] uppercase">
-          {title}
-        </h3>
+        <h3 className="flex-1 truncate text-[11px] font-semibold tracking-[0.14em] uppercase">{title}</h3>
         {actions}
       </header>
       {children}
@@ -32,15 +29,7 @@ export function InspectorSection({
   );
 }
 
-export function InspectorField({
-  label,
-  hint,
-  children,
-}: {
-  label: string;
-  hint?: string;
-  children: ReactNode;
-}) {
+export function InspectorField({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-muted-foreground text-[10px] tracking-[0.14em] uppercase">{label}</span>
@@ -82,9 +71,7 @@ export function InspectorSegmented<T extends string>({
             className={cn(
               "min-w-0 flex-1 truncate rounded-full px-2 py-1.5 text-center text-[11px] font-medium",
               "transition-colors duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]",
-              active
-                ? "bg-primary text-primary-foreground"
-                : "text-muted-foreground hover:text-foreground",
+              active ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground",
             )}
           >
             {o.label}

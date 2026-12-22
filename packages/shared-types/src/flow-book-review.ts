@@ -1,9 +1,6 @@
 import type { CapturedFlowBook } from "./authoring";
 import { flowPageNodeSpec } from "./flow";
-import type {
-  PublicationChange,
-  PublicationFieldChange,
-} from "./publication-review";
+import type { PublicationChange, PublicationFieldChange } from "./publication-review";
 import { canonicalJson } from "./runtime-snapshot";
 
 type Row = { id: string; label?: string } & Record<string, unknown>;
@@ -21,46 +18,30 @@ export function flowBookReviewChanges(
     "Page",
     (page) => page.label ?? page.id,
     (old, current) => {
-      const chapterLabel = (
-        book: CapturedFlowBook | null,
-        page: { chapterId: string | null } | undefined,
-      ) =>
-        page
-          ? (book?.chapters.find((chapter) => chapter.id === page.chapterId)
-              ?.label ?? "No Chapter")
-          : null;
+      const chapterLabel = (book: CapturedFlowBook | null, page: { chapterId: string | null } | undefined) =>
+        page ? (book?.chapters.find((chapter) => chapter.id === page.chapterId)?.label ?? "No Chapter") : null;
       const oldChapter = chapterLabel(previous, old);
       const currentChapter = chapterLabel(next, current);
-      const disambiguateChapter = old?.chapterId !== current?.chapterId
-        && oldChapter === currentChapter;
+      const disambiguateChapter = old?.chapterId !== current?.chapterId && oldChapter === currentChapter;
       return fieldList(
         {
           name: old?.label,
-          chapter: disambiguateChapter && old?.chapterId
-            ? `${oldChapter} · ${old.chapterId}` : oldChapter,
-          order: old
-            ? previous!.pages.findIndex((page) => page.id === old.id) + 1
-            : null,
+          chapter: disambiguateChapter && old?.chapterId ? `${oldChapter} · ${old.chapterId}` : oldChapter,
+          order: old ? previous!.pages.findIndex((page) => page.id === old.id) + 1 : null,
         },
         {
           name: current?.label,
-          chapter: disambiguateChapter && current?.chapterId
-            ? `${currentChapter} · ${current.chapterId}` : currentChapter,
-          order: current
-            ? next!.pages.findIndex((page) => page.id === current.id) + 1
-            : null,
+          chapter:
+            disambiguateChapter && current?.chapterId ? `${currentChapter} · ${current.chapterId}` : currentChapter,
+          order: current ? next!.pages.findIndex((page) => page.id === current.id) + 1 : null,
         },
         { name: "Name", chapter: "Chapter", order: "Order" },
       );
     },
   );
   for (const change of pages) {
-    const old = previous?.pages.find(
-      (page) => `Page:${page.id}` === change.key,
-    );
-    const current = next?.pages.find(
-      (page) => `Page:${page.id}` === change.key,
-    );
+    const old = previous?.pages.find((page) => `Page:${page.id}` === change.key);
+    const current = next?.pages.find((page) => `Page:${page.id}` === change.key);
     const nodeLabel = (id: unknown, book: CapturedFlowBook | null) => {
       for (const page of book?.pages ?? []) {
         const node = page.nodes.find((node) => node.id === id);
@@ -77,15 +58,11 @@ export function flowBookReviewChanges(
         fieldList(
           {
             ...a?.config,
-            nodeType: a
-              ? (flowPageNodeSpec(a.nodeType)?.label ?? a.nodeType)
-              : null,
+            nodeType: a ? (flowPageNodeSpec(a.nodeType)?.label ?? a.nodeType) : null,
           },
           {
             ...b?.config,
-            nodeType: b
-              ? (flowPageNodeSpec(b.nodeType)?.label ?? b.nodeType)
-              : null,
+            nodeType: b ? (flowPageNodeSpec(b.nodeType)?.label ?? b.nodeType) : null,
           },
           {
             nodeType: "Node type",
@@ -103,8 +80,7 @@ export function flowBookReviewChanges(
       old?.edges ?? [],
       current?.edges ?? [],
       "Connection",
-      (edge) =>
-        `${nodeLabel(edge.source, next ?? previous)} → ${nodeLabel(edge.target, next ?? previous)}`,
+      (edge) => `${nodeLabel(edge.source, next ?? previous)} → ${nodeLabel(edge.target, next ?? previous)}`,
       (a, b) =>
         fieldList(
           { ...a },
@@ -120,18 +96,18 @@ export function flowBookReviewChanges(
     );
     const refs = (page: typeof old, book: CapturedFlowBook | null): Row[] =>
       (page?.nodes ?? []).flatMap((node) =>
-        (flowPageNodeSpec(node.nodeType)?.referenceInputs ?? []).flatMap(
-          (input) => {
-            const value = node.config[input.configKey];
-            if (typeof value !== "string" || !value) return [];
-            return [{
+        (flowPageNodeSpec(node.nodeType)?.referenceInputs ?? []).flatMap((input) => {
+          const value = node.config[input.configKey];
+          if (typeof value !== "string" || !value) return [];
+          return [
+            {
               id: `${node.id}:${input.configKey}`,
               label: `${String(node.config.label)} · ${input.label}`,
               targetNodeId: value,
               target: nodeLabel(value, book),
-            }];
-          },
-        ),
+            },
+          ];
+        }),
       );
     change.children = [
       ...nodes,
@@ -144,10 +120,7 @@ export function flowBookReviewChanges(
         (a, b) =>
           fieldList(a ?? {}, b ?? {}, {
             target: "Target",
-            ...(a &&
-            b &&
-            a.target === b.target &&
-            a.targetNodeId !== b.targetNodeId
+            ...(a && b && a.target === b.target && a.targetNodeId !== b.targetNodeId
               ? { targetNodeId: "Node identity" }
               : {}),
           }),
@@ -169,16 +142,12 @@ export function flowBookReviewChanges(
       "Variable",
       (row) => row.id,
       (a, b) =>
-        fieldList(
-          (a?.body as Record<string, unknown>) ?? {},
-          (b?.body as Record<string, unknown>) ?? {},
-          {
-            type: "Type",
-            scope: "Scope",
-            initialValue: "Initial value",
-            constraints: "Constraints",
-          },
-        ),
+        fieldList((a?.body as Record<string, unknown>) ?? {}, (b?.body as Record<string, unknown>) ?? {}, {
+          type: "Type",
+          scope: "Scope",
+          initialValue: "Initial value",
+          constraints: "Constraints",
+        }),
     ),
     ...completionPlanChanges(previous?.completionPlans ?? [], next?.completionPlans ?? []),
   ];
@@ -193,13 +162,14 @@ function completionPlanChanges(
     after.map((plan) => ({ ...plan, id: plan.questKey })),
     "Completion plan",
     (plan) => plan.questKey,
-    (old, current) => fieldList(old ?? {}, current ?? {}, {
-      planId: "Plan identity",
-      schemaVersion: "Plan version",
-      requiredCapabilities: "Capabilities",
-      entryPoints: "Entry points",
-      executionBudget: "Execution budget",
-    }),
+    (old, current) =>
+      fieldList(old ?? {}, current ?? {}, {
+        planId: "Plan identity",
+        schemaVersion: "Plan version",
+        requiredCapabilities: "Capabilities",
+        entryPoints: "Entry points",
+        executionBudget: "Execution budget",
+      }),
   );
   for (const change of plans) {
     const old = before.find((plan) => `Completion plan:${plan.questKey}` === change.key);
@@ -209,11 +179,33 @@ function completionPlanChanges(
       current?.nodes ?? [],
       "Completion action",
       (node) => `${node.nodeType} · ${node.id}`,
-      (a, b) => fieldList(
-        { ...(a?.config ?? {}), nodeType: a?.nodeType ?? null, recoveryClass: a?.recoveryClass ?? null, requiredCapabilities: a?.requiredCapabilities ?? [] },
-        { ...(b?.config ?? {}), nodeType: b?.nodeType ?? null, recoveryClass: b?.recoveryClass ?? null, requiredCapabilities: b?.requiredCapabilities ?? [] },
-        { nodeType: "Node type", key: "Stable key", itemKey: "Item", mode: "Mode", amount: "Amount", command: "Command", executeAs: "Run as", recoveryClass: "Recovery", requiredCapabilities: "Capabilities", condition: "Condition" },
-      ),
+      (a, b) =>
+        fieldList(
+          {
+            ...(a?.config ?? {}),
+            nodeType: a?.nodeType ?? null,
+            recoveryClass: a?.recoveryClass ?? null,
+            requiredCapabilities: a?.requiredCapabilities ?? [],
+          },
+          {
+            ...(b?.config ?? {}),
+            nodeType: b?.nodeType ?? null,
+            recoveryClass: b?.recoveryClass ?? null,
+            requiredCapabilities: b?.requiredCapabilities ?? [],
+          },
+          {
+            nodeType: "Node type",
+            key: "Stable key",
+            itemKey: "Item",
+            mode: "Mode",
+            amount: "Amount",
+            command: "Command",
+            executeAs: "Run as",
+            recoveryClass: "Recovery",
+            requiredCapabilities: "Capabilities",
+            condition: "Condition",
+          },
+        ),
     );
   }
   return plans;
@@ -224,38 +216,27 @@ function changes<T extends { id: string }>(
   after: T[],
   category: string,
   label: (row: T) => string,
-  fields: (
-    before: T | undefined,
-    after: T | undefined,
-  ) => PublicationFieldChange[],
+  fields: (before: T | undefined, after: T | undefined) => PublicationFieldChange[],
 ): PublicationChange[] {
   const previous = new Map(before.map((row) => [row.id, row]));
   const next = new Map(after.map((row) => [row.id, row]));
-  return [...new Set([...previous.keys(), ...next.keys()])]
-    .sort()
-    .flatMap((key) => {
-      const a = previous.get(key);
-      const b = next.get(key);
-      const details = fields(a, b);
-      if (
-        a &&
-        b &&
-        canonicalJson(a) === canonicalJson(b) &&
-        details.length === 0
-      )
-        return [];
-      const type = a ? (b ? "modified" : "removed") : "added";
-      return [
-        {
-          key: `${category}:${key}`,
-          category,
-          label: label(b ?? a!),
-          type,
-          summary: `${category} ${type === "added" ? "added" : type === "removed" ? "removed" : "changed"}`,
-          fields: details,
-        },
-      ];
-    });
+  return [...new Set([...previous.keys(), ...next.keys()])].sort().flatMap((key) => {
+    const a = previous.get(key);
+    const b = next.get(key);
+    const details = fields(a, b);
+    if (a && b && canonicalJson(a) === canonicalJson(b) && details.length === 0) return [];
+    const type = a ? (b ? "modified" : "removed") : "added";
+    return [
+      {
+        key: `${category}:${key}`,
+        category,
+        label: label(b ?? a!),
+        type,
+        summary: `${category} ${type === "added" ? "added" : type === "removed" ? "removed" : "changed"}`,
+        fields: details,
+      },
+    ];
+  });
 }
 
 function fieldList(

@@ -1,25 +1,29 @@
 import { useCallback } from "react";
 import { toast } from "sonner";
-import { regionAuthoringHref, type RegionAuthoringSection } from "@/features/studio-world/components/world-map/region-authoring-actions";
+import {
+  regionAuthoringHref,
+  type RegionAuthoringSection,
+} from "@/features/studio-world/components/world-map/region-authoring-actions";
 import { canonicalStudioScopedFlowPath } from "@/lib/studio-route-contract";
-import { flowRouteHandleForZone, flowRouteHandleForMarker } from "@/features/studio-world/components/world-map/editor/editor-model";
+import {
+  flowRouteHandleForZone,
+  flowRouteHandleForMarker,
+} from "@/features/studio-world/components/world-map/editor/editor-model";
 import type { useMapSession } from "@/features/studio-world/components/world-map/editor/use-map-session";
 import type { useMapToolState } from "@/features/studio-world/components/world-map/editor/use-map-tool-state";
 import type { WorldMapWorkspaceProps } from "@/features/studio-world/components/world-map/editor/editor-model";
 
 export function useAuthoringLinks({
-  mapRef, dirty, t, setOpeningAuthoring, router, serverId, selectedWorldKey,
-}: Pick<ReturnType<typeof useMapSession>,
-    | "mapRef"
-    | "dirty"
-  > & Pick<ReturnType<typeof useMapToolState>,
-    | "t"
-    | "setOpeningAuthoring"
-    | "router"
-  > & Pick<WorldMapWorkspaceProps,
-    | "serverId"
-    | "selectedWorldKey"
-  >) {
+  mapRef,
+  dirty,
+  t,
+  setOpeningAuthoring,
+  router,
+  serverId,
+  selectedWorldKey,
+}: Pick<ReturnType<typeof useMapSession>, "mapRef" | "dirty"> &
+  Pick<ReturnType<typeof useMapToolState>, "t" | "setOpeningAuthoring" | "router"> &
+  Pick<WorldMapWorkspaceProps, "serverId" | "selectedWorldKey">) {
   const openRegionAuthoring = useCallback(
     async (zoneId: string, section: RegionAuthoringSection) => {
       const zone = mapRef.current.zones.find((item) => item.id === zoneId);
@@ -44,11 +48,7 @@ export function useAuthoringLinks({
   const openMarkerFlow = useCallback(
     async (markerId: string) => {
       const marker = mapRef.current.markers.find((item) => item.id === markerId);
-      if (
-        !marker?.placementId ||
-        (marker.kind !== "poi" && marker.kind !== "spawn")
-      )
-        return;
+      if (!marker?.placementId || (marker.kind !== "poi" && marker.kind !== "spawn")) return;
       if (dirty) {
         toast.info(t("toast.saveBeforePointFlow"));
         return;
@@ -62,6 +62,7 @@ export function useAuthoringLinks({
   );
 
   return {
-    openRegionAuthoring, openMarkerFlow,
+    openRegionAuthoring,
+    openMarkerFlow,
   };
 }

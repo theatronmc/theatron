@@ -1,12 +1,7 @@
 import { relative } from "node:path";
 import { STUDIO_SHARED_FOLDERS } from "./areas.ts";
 import { addEdge, listEdges, type EdgeCounts } from "./edge-counts.ts";
-import {
-  collectImports,
-  pathInside,
-  resolveTargetPath,
-  type AliasMap,
-} from "./imports.ts";
+import { collectImports, pathInside, resolveTargetPath, type AliasMap } from "./imports.ts";
 import type { SourceFileEntry, StudioBoundaryReport } from "./types.ts";
 
 const SOURCE_EXTENSION = /\.(tsx?|jsx?)$/;
@@ -35,25 +30,16 @@ export function measureStudioBoundaries(
     const fromShared = STUDIO_SHARED_FOLDERS.has(fromPath.split("/")[0] ?? "");
     for (const { specifier } of collectImports(file.source)) {
       const resolved = resolveTargetPath(file.absolutePath, specifier, aliases);
-      const targetPath =
-        resolved === null ? null : pathInside(studioSrc, resolved);
+      const targetPath = resolved === null ? null : pathInside(studioSrc, resolved);
       const target = targetPath === null ? null : featureOf(targetPath);
       if (target === null) continue;
       if (fromShared) sharedIntoFeatures += 1;
-      if (
-        fromFeature === undefined ||
-        fromFeature === target.feature ||
-        target.inside === "public"
-      )
-        continue;
+      if (fromFeature === undefined || fromFeature === target.feature || target.inside === "public") continue;
       addEdge(bypasses, fromFeature, target.feature);
     }
   }
   const bypassPairs = listEdges(bypasses).sort(
-    (a, b) =>
-      b.count - a.count ||
-      a.from.localeCompare(b.from) ||
-      a.to.localeCompare(b.to),
+    (a, b) => b.count - a.count || a.from.localeCompare(b.from) || a.to.localeCompare(b.to),
   );
   return {
     publicEntryBypasses: bypassPairs.reduce((sum, pair) => sum + pair.count, 0),

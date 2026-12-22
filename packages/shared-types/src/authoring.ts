@@ -298,8 +298,7 @@ export const REGION_SCHEMA_VERSION = 2 as const;
 export type ModuleType = string;
 
 export type ModuleBehaviorKind = "persistent";
-export type ModuleAuthoringAvailability =
-  "available" | "compatibility-only" | "unavailable";
+export type ModuleAuthoringAvailability = "available" | "compatibility-only" | "unavailable";
 
 /** The kinds the engine ships with, as constants — NOT an exhaustive set. */
 export const MODULE_TYPE = {
@@ -312,14 +311,7 @@ export const MODULE_TYPE = {
  * rest — a module in a category the UI has no icon for still renders under its name.
  */
 export type ModuleCategory =
-  | "creatures"
-  | "environment"
-  | "player"
-  | "rules"
-  | "movement"
-  | "gameplay"
-  | "ambience"
-  | "world";
+  "creatures" | "environment" | "player" | "rules" | "movement" | "gameplay" | "ambience" | "world";
 
 /** What the engine publishes about one registered module — the palette the web renders. */
 export interface ModuleDescriptor {
@@ -412,13 +404,11 @@ export interface ContentKindDescriptor {
   publicationScope?: import("./publication-scope").PublicationScope;
 }
 
-export type ContentReferenceScope =
-  "same-scenario" | "same-composition" | "tenant-library";
+export type ContentReferenceScope = "same-scenario" | "same-composition" | "tenant-library";
 
 export type ContentReferenceCyclePolicy = "allowed" | "acyclic";
 
-export type ContentExecutionUnitOwner =
-  "definition" | "placement" | "component" | "scenario-version";
+export type ContentExecutionUnitOwner = "definition" | "placement" | "component" | "scenario-version";
 
 export interface ContentDependencyDescriptor {
   path: string;
@@ -642,13 +632,10 @@ export interface CompositionAuthoringSnapshot {
   revision: string;
 }
 
-export type FocusedAuthoringFamily =
-  "conversation" | "npc-profile" | "scoped-flow" | "flow-book";
+export type FocusedAuthoringFamily = "conversation" | "npc-profile" | "scoped-flow" | "flow-book";
 
 /** Fields shared by coherent, bounded reads for explicit Authoring Save Units. */
-export interface FocusedAuthoringProjectionBase<
-  Family extends FocusedAuthoringFamily,
-> {
+export interface FocusedAuthoringProjectionBase<Family extends FocusedAuthoringFamily> {
   family: Family;
   composition: ServerCompositionSummary;
   revision: string;
@@ -792,7 +779,11 @@ export const RESERVED_CHAPTERS = [NPC_CHAPTER, REGION_CHAPTER, POINT_CHAPTER] as
 /** A reserved chapter holds one kind of page, which lives nowhere else (`inspectFlowBookGraph`). */
 export type ReservedChapter = (typeof RESERVED_CHAPTERS)[number];
 /** The label a book's reserved chapter takes when the book gains it; the author may rename it. */
-export const RESERVED_CHAPTER_LABELS: Readonly<Record<ReservedChapter, string>> = { npcs: "NPC", regions: "Regions", points: "Points" };
+export const RESERVED_CHAPTER_LABELS: Readonly<Record<ReservedChapter, string>> = {
+  npcs: "NPC",
+  regions: "Regions",
+  points: "Points",
+};
 
 /**
  * NPC pages spend a budget of their own beside the gameplay pages' (Sprint 154d): one page per NPC,
@@ -810,7 +801,10 @@ export const FLOW_BOOK_PLACE_LIMITS = { pages: 256, totalNodes: 4096, totalRefer
 export const FLOW_BOOK_MAX_ALL_PAGES = FLOW_BOOK_MAX_PAGES + FLOW_BOOK_NPC_LIMITS.pages + FLOW_BOOK_PLACE_LIMITS.pages;
 
 /** The id of the book's reserved chapter, when it has one. */
-export function reservedChapterId(chapters: readonly FlowBookChapterEntry[], reserved: ReservedChapter): string | undefined {
+export function reservedChapterId(
+  chapters: readonly FlowBookChapterEntry[],
+  reserved: ReservedChapter,
+): string | undefined {
   return chapters.find((chapter) => chapter.reserved === reserved)?.id;
 }
 
@@ -824,7 +818,9 @@ export const NEW_NPC_LABEL = "New NPC";
 /** A new NPC's name, its page's too: «New NPC», numbered past those the book's NPCs chapter holds. */
 export function nextNpcPageLabel(book: Pick<FlowBookBody, "chapters" | "pages"> | null | undefined): string {
   const chapterId = book ? npcChapterId(book.chapters) : undefined;
-  const taken = new Set(chapterId === undefined ? [] : book!.pages.filter((page) => page.chapterId === chapterId).map((page) => page.label));
+  const taken = new Set(
+    chapterId === undefined ? [] : book!.pages.filter((page) => page.chapterId === chapterId).map((page) => page.label),
+  );
   if (!taken.has(NEW_NPC_LABEL)) return NEW_NPC_LABEL;
   let number = 2;
   while (taken.has(`${NEW_NPC_LABEL} ${number}`)) number++;
@@ -858,7 +854,18 @@ export function bookWithChapterPage(
 /** The palette and icon set an author picks a user chapter's look from (V2.1); reserved chapters take neither. */
 export const CHAPTER_COLORS = ["teal", "blue", "orange", "pink", "sand", "slate"] as const;
 export type ChapterColor = (typeof CHAPTER_COLORS)[number];
-export const CHAPTER_ICONS = ["folder", "book", "scroll", "swords", "map", "flag", "trophy", "crown", "house", "shield"] as const;
+export const CHAPTER_ICONS = [
+  "folder",
+  "book",
+  "scroll",
+  "swords",
+  "map",
+  "flag",
+  "trophy",
+  "crown",
+  "house",
+  "shield",
+] as const;
 export type ChapterIcon = (typeof CHAPTER_ICONS)[number];
 export const DEFAULT_CHAPTER_ICON: ChapterIcon = "folder";
 
@@ -931,18 +938,12 @@ import type { BookPageBody } from "./composition/book-pages";
 import type { CharacterPageBody } from "./composition/character-page";
 import type { NpcPageBody } from "./composition/npc-page";
 
-export interface FlowBookComponentDetail extends Omit<
-  CompositionComponentDetail,
-  "kind" | "body"
-> {
+export interface FlowBookComponentDetail extends Omit<CompositionComponentDetail, "kind" | "body"> {
   kind: "flow-book";
   body: FlowBookBody;
 }
 
-export interface FlowPageComponentDetail extends Omit<
-  CompositionComponentDetail,
-  "kind" | "body"
-> {
+export interface FlowPageComponentDetail extends Omit<CompositionComponentDetail, "kind" | "body"> {
   kind: "flow-page";
   body: FlowPageBody;
 }
@@ -1004,9 +1005,7 @@ export interface FlowVariableUsage extends FlowBookNodeIndexEntry {
 
 export type StoryValueType = "boolean" | "integer" | "decimal" | "enum";
 export type StoryValueScope = "player" | "server";
-export type StoryVariableEvolution =
-  | { mode: "reset" }
-  | { mode: "rename" | "migrate" | "retain"; fromKey: string };
+export type StoryVariableEvolution = { mode: "reset" } | { mode: "rename" | "migrate" | "retain"; fromKey: string };
 export type StoryVariableBody =
   | {
       type: "boolean";
@@ -1083,9 +1082,7 @@ export interface FlowVariableDetail extends CompositionComponentDetail {
 }
 
 /** Small, non-sensitive skin identity used to render an NPC face in authored pickers. */
-export type NpcPickerPreview =
-  | { type: "mojang-account"; username: string }
-  | { type: "preset"; presetKey: string };
+export type NpcPickerPreview = { type: "mojang-account"; username: string } | { type: "preset"; presetKey: string };
 
 /** Bounded projection used by searchable Quest placement pickers. */
 export interface PlacementPickerItem {
@@ -1224,9 +1221,7 @@ export interface CapturedFlowBook extends Record<string, unknown> {
   chapters: FlowBookChapterEntry[];
   pages: Array<
     FlowBookPageEntry & {
-      nodes: Array<
-        Pick<FlowPageBody["nodes"][number], "id" | "nodeType" | "config">
-      >;
+      nodes: Array<Pick<FlowPageBody["nodes"][number], "id" | "nodeType" | "config">>;
       edges: FlowPageBody["edges"];
     }
   >;

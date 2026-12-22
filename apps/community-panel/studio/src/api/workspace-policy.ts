@@ -31,7 +31,9 @@ export function workspacePolicyOptions(api: Api, userId: string | undefined, mod
     refetchOnWindowFocus: "always",
     meta: { silentError: true },
     queryFn: async () => {
-      const policy: WorkspacePolicy = workspacePolicy.parse(await api.get(`/api/tenants/workspaces/${tenantId}/policy`));
+      const policy: WorkspacePolicy = workspacePolicy.parse(
+        await api.get(`/api/tenants/workspaces/${tenantId}/policy`),
+      );
       if (policy.workspaceId !== tenantId) {
         throw new Error("Invalid workspace policy");
       }

@@ -5,10 +5,7 @@ import { Button as SharedButton } from "@apeyron-engineering/shared-components/b
 import { useSound } from "@apeyron-engineering/shared-components/sound-provider";
 
 // Sound belongs to the web shell; rendering and variants belong to the shared primitive.
-function Button({
-  onPointerEnter,
-  ...props
-}: ComponentProps<typeof SharedButton>) {
+function Button({ onPointerEnter, ...props }: ComponentProps<typeof SharedButton>) {
   const { play } = useSound();
   return (
     <SharedButton

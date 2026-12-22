@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  NotificationBadge,
-  NumberSubtle,
-} from "@apeyron-engineering/shared-components/motion";
+import { NotificationBadge, NumberSubtle } from "@apeyron-engineering/shared-components/motion";
 import { RailItem } from "@/components/ui/sidebar-rail";
 import { useId } from "react";
 import { Loader2, type LucideIcon } from "lucide-react";
@@ -36,15 +33,10 @@ export function ComingSoonNavEntry({
       title={t("badge")}
       className={cn(
         "text-muted-foreground/50 flex cursor-not-allowed flex-col items-center",
-        rail
-          ? "w-full gap-1.5 rounded-md px-1 py-3.5"
-          : "flex-1 justify-center gap-1 py-3",
+        rail ? "w-full gap-1.5 rounded-md px-1 py-3.5" : "flex-1 justify-center gap-1 py-3",
       )}
     >
-      <Icon
-        className={cn("shrink-0", rail ? "size-7" : "size-5")}
-        aria-hidden
-      />
+      <Icon className={cn("shrink-0", rail ? "size-7" : "size-5")} aria-hidden />
       <span
         className={cn(
           "font-medium tracking-tight",
@@ -94,20 +86,13 @@ export function CountBubble({
 }
 
 /** The status dot (`indicator`) as a `NotificationBadge`, so it slides in and closes instead of popping. */
-function StatusDot({
-  indicator,
-}: {
-  indicator: RailStatus["indicator"];
-}) {
+function StatusDot({ indicator }: { indicator: RailStatus["indicator"] }) {
   return (
     <NotificationBadge show={!!indicator} className="-top-1 -right-1">
       {indicator ? (
         <span
           aria-hidden
-          className={cn(
-            "block size-2 rounded-full",
-            indicator.tone === "warning" ? "bg-status-warning" : "bg-primary",
-          )}
+          className={cn("block size-2 rounded-full", indicator.tone === "warning" ? "bg-status-warning" : "bg-primary")}
         />
       ) : null}
     </NotificationBadge>
@@ -135,8 +120,7 @@ export function RailLink({
 }) {
   const { play } = useSound();
 
-  if (comingSoon)
-    return <ComingSoonNavEntry icon={icon} label={label} variant="rail" />;
+  if (comingSoon) return <ComingSoonNavEntry icon={icon} label={label} variant="rail" />;
 
   const { badge, indicator } = status;
   return (
@@ -218,9 +202,7 @@ export function BottomBarLink({
           dotClassName="h-4 min-w-4 text-[10px] leading-4"
         />
       </span>
-      <span className="text-[10px] font-medium tracking-tight">
-        {status.label ?? label}
-      </span>
+      <span className="text-[10px] font-medium tracking-tight">{status.label ?? label}</span>
     </Link>
   );
 }

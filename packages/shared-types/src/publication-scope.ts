@@ -8,8 +8,7 @@ export const PUBLICATION_SCOPE = {
   RESOURCE_PACK: "resource-pack",
 } as const;
 
-export type PublicationScope =
-  (typeof PUBLICATION_SCOPE)[keyof typeof PUBLICATION_SCOPE];
+export type PublicationScope = (typeof PUBLICATION_SCOPE)[keyof typeof PUBLICATION_SCOPE];
 
 export const PUBLICATION_SCOPES = Object.values(PUBLICATION_SCOPE) as readonly PublicationScope[];
 

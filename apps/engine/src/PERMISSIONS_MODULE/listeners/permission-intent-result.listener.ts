@@ -9,8 +9,10 @@ import { TenantContextService } from "../../TENANCY_MODULE/context/tenant-contex
 import { PermissionReconciliationRepository } from "../database/repositories/permission-reconciliation.repository.ts";
 
 const PERMISSION_TYPES = new Set([
-  "player.permission.assign", "player.permission.remove",
-  "player.permission.promote", "player.permission.demote",
+  "player.permission.assign",
+  "player.permission.remove",
+  "player.permission.promote",
+  "player.permission.demote",
 ]);
 
 /** Keeps imported player assignments current after Theatron-originated, acknowledged mutations. */
@@ -27,9 +29,13 @@ export class PermissionIntentResultListener {
     if (!event.ok) return;
     await this.tenants.runAs(event.tenantId, undefined, async () => {
       const intent = await this.intents.findDispatchContext(event.intentId);
-      if (!intent || intent.serverId !== event.serverId || !intent.targetUuid || !PERMISSION_TYPES.has(intent.type)) return;
+      if (!intent || intent.serverId !== event.serverId || !intent.targetUuid || !PERMISSION_TYPES.has(intent.type))
+        return;
       await this.reconciliation.applyAcknowledgedMembershipChange(
-        event.serverId, intent.targetUuid, event.from ?? null, event.to ?? null,
+        event.serverId,
+        intent.targetUuid,
+        event.from ?? null,
+        event.to ?? null,
       );
     });
   }

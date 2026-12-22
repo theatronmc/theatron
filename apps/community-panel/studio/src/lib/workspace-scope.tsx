@@ -22,15 +22,17 @@ export function LocalWorkspaceScope({ children }: { children: ReactNode }) {
   const { activeTenant, tenants } = useAuth();
   const tenant = tenants.find(({ id }) => id === activeTenant) ?? (tenants.length === 1 ? tenants[0] : null);
   return (
-    <WorkspaceScopeContext.Provider value={{
-      mode: "membership",
-      tenant: tenant ?? null,
-      tenantId: tenant?.id ?? null,
-      isSupportMode: false,
-      enterSupportMode: noSupport,
-      exitSupportMode: noSupport,
-      terminateSupportMode: noSupport,
-    }}>
+    <WorkspaceScopeContext.Provider
+      value={{
+        mode: "membership",
+        tenant: tenant ?? null,
+        tenantId: tenant?.id ?? null,
+        isSupportMode: false,
+        enterSupportMode: noSupport,
+        exitSupportMode: noSupport,
+        terminateSupportMode: noSupport,
+      }}
+    >
       {children}
     </WorkspaceScopeContext.Provider>
   );
@@ -39,9 +41,7 @@ export function LocalWorkspaceScope({ children }: { children: ReactNode }) {
 export function useWorkspaceScope(): WorkspaceScopeValue {
   const value = useContext(WorkspaceScopeContext);
   if (!value) {
-    throw new Error(
-      "useWorkspaceScope must be used within WorkspaceScopeProvider",
-    );
+    throw new Error("useWorkspaceScope must be used within WorkspaceScopeProvider");
   }
   return value;
 }

@@ -120,11 +120,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
     return Promise.resolve(true);
   }
 
-  touch(
-    serverId: string,
-    connectionId: string,
-    metrics?: LinkMetrics,
-  ): Promise<boolean> {
+  touch(serverId: string, connectionId: string, metrics?: LinkMetrics): Promise<boolean> {
     const existing = this.sessions.get(serverId);
     if (!existing || existing.connectionId !== connectionId) {
       return Promise.resolve(false);
@@ -155,11 +151,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
     return Promise.resolve(true);
   }
 
-  setPositions(
-    serverId: string,
-    connectionId: string,
-    positions: PlayerPosition[],
-  ): Promise<boolean> {
+  setPositions(serverId: string, connectionId: string, positions: PlayerPosition[]): Promise<boolean> {
     const existing = this.sessions.get(serverId);
     if (!existing || existing.connectionId !== connectionId) {
       return Promise.resolve(false);
@@ -173,11 +165,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
     return Promise.resolve(true);
   }
 
-  setNpcPositions(
-    serverId: string,
-    connectionId: string,
-    npcPositions: NpcPosition[],
-  ): Promise<boolean> {
+  setNpcPositions(serverId: string, connectionId: string, npcPositions: NpcPosition[]): Promise<boolean> {
     const existing = this.sessions.get(serverId);
     if (!existing || existing.connectionId !== connectionId) {
       return Promise.resolve(false);
@@ -226,30 +214,18 @@ export class InMemorySessionRegistry implements SessionRegistry {
       chunks: new Map(),
       encodedBytes: 0,
     });
-    (existing.currentMapViewportByConsumer ??= new Map()).set(
-      consumerKey,
-      request.requestId,
-    );
+    (existing.currentMapViewportByConsumer ??= new Map()).set(consumerKey, request.requestId);
     while (viewports.size > MAX_ACTIVE_VIEWPORTS_PER_SESSION) {
       const oldestId = viewports.keys().next().value;
       if (!oldestId) break;
       const oldest = viewports.get(oldestId);
       if (!oldest) break;
-      this.deleteViewport(
-        existing,
-        oldest.request.worldKey,
-        oldest.request.clientId,
-        oldestId,
-      );
+      this.deleteViewport(existing, oldest.request.worldKey, oldest.request.clientId, oldestId);
     }
     return Promise.resolve("created");
   }
 
-  startMapViewport(
-    serverId: string,
-    connectionId: string,
-    start: MapViewportStart,
-  ): Promise<boolean> {
+  startMapViewport(serverId: string, connectionId: string, start: MapViewportStart): Promise<boolean> {
     const session = this.sessions.get(serverId);
     const assembly = this.currentViewport(session, connectionId, start);
     if (
@@ -271,11 +247,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
     return Promise.resolve(true);
   }
 
-  putMapViewportTile(
-    serverId: string,
-    connectionId: string,
-    chunk: MapViewportTileChunk,
-  ): Promise<boolean> {
+  putMapViewportTile(serverId: string, connectionId: string, chunk: MapViewportTileChunk): Promise<boolean> {
     const session = this.sessions.get(serverId);
     const assembly = this.currentViewport(session, connectionId, {
       clientId: chunk.clientId,
@@ -301,10 +273,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
       }
       return Promise.resolve(true);
     }
-    if (
-      assembly.encodedBytes + chunk.tile.bytes.length >
-      MAX_VIEWPORT_ENCODED_BYTES
-    ) {
+    if (assembly.encodedBytes + chunk.tile.bytes.length > MAX_VIEWPORT_ENCODED_BYTES) {
       this.rejectViewport(assembly);
       return Promise.resolve(false);
     }
@@ -313,11 +282,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
     return Promise.resolve(true);
   }
 
-  completeMapViewport(
-    serverId: string,
-    connectionId: string,
-    complete: MapViewportComplete,
-  ): Promise<boolean> {
+  completeMapViewport(serverId: string, connectionId: string, complete: MapViewportComplete): Promise<boolean> {
     const session = this.sessions.get(serverId);
     const assembly = this.currentViewport(session, connectionId, complete);
     if (
@@ -344,11 +309,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
     return Promise.resolve(true);
   }
 
-  rejectMapViewport(
-    serverId: string,
-    connectionId: string,
-    rejected: MapViewportRejected,
-  ): Promise<boolean> {
+  rejectMapViewport(serverId: string, connectionId: string, rejected: MapViewportRejected): Promise<boolean> {
     const session = this.sessions.get(serverId);
     const assembly = this.currentViewport(session, connectionId, rejected);
     if (!assembly) return Promise.resolve(false);
@@ -361,9 +322,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
     worldKey: string,
     requestId: string,
   ): Promise<
-    | { status: "ready"; manifest: MapManifest; tiles: MapTile[] }
-    | { status: "pending" | "expired" | "rejected" }
-    | null
+    { status: "ready"; manifest: MapManifest; tiles: MapTile[] } | { status: "pending" | "expired" | "rejected" } | null
   > {
     const session = this.sessions.get(serverId);
     if (!session) return Promise.resolve(null);
@@ -371,16 +330,14 @@ export class InMemorySessionRegistry implements SessionRegistry {
     const assembly = session.mapViewports?.get(requestId);
     if (
       !assembly ||
-      session.currentMapViewportByConsumer?.get(
-        this.viewportConsumerKey(worldKey, assembly.request.clientId),
-      ) !== requestId
+      session.currentMapViewportByConsumer?.get(this.viewportConsumerKey(worldKey, assembly.request.clientId)) !==
+        requestId
     ) {
       return Promise.resolve(null);
     }
     if (assembly.completed) {
       const completed = assembly.completed;
-      const completedWasCurrentBuild =
-        assembly.completedSnapshotId === assembly.buildingSnapshotId;
+      const completedWasCurrentBuild = assembly.completedSnapshotId === assembly.buildingSnapshotId;
       assembly.completed = undefined;
       assembly.completedSnapshotId = undefined;
       if (completedWasCurrentBuild) {
@@ -396,14 +353,9 @@ export class InMemorySessionRegistry implements SessionRegistry {
     return Promise.resolve({ status: "pending" });
   }
 
-  setWorldCatalog(
-    serverId: string,
-    connectionId: string,
-    catalog: WorldCatalog,
-  ): Promise<boolean> {
+  setWorldCatalog(serverId: string, connectionId: string, catalog: WorldCatalog): Promise<boolean> {
     const existing = this.sessions.get(serverId);
-    if (!existing || existing.connectionId !== connectionId)
-      return Promise.resolve(false);
+    if (!existing || existing.connectionId !== connectionId) return Promise.resolve(false);
     existing.worldCatalog = catalog;
     return Promise.resolve(true);
   }
@@ -416,7 +368,12 @@ export class InMemorySessionRegistry implements SessionRegistry {
     const existing = this.sessions.get(serverId);
     if (!existing || existing.connectionId !== connectionId) return Promise.resolve(false);
     const request = existing.regionCatalogRequest;
-    if (!request || request.requestId !== catalog.requestId || request.world !== catalog.world || request.expiresAt < Date.now()) {
+    if (
+      !request ||
+      request.requestId !== catalog.requestId ||
+      request.world !== catalog.world ||
+      request.expiresAt < Date.now()
+    ) {
       return Promise.resolve(false);
     }
     existing.regionCatalog = catalog;
@@ -435,8 +392,13 @@ export class InMemorySessionRegistry implements SessionRegistry {
     const existing = this.sessions.get(serverId);
     if (!existing || existing.connectionId !== connectionId) return Promise.resolve(false);
     const request = existing.regionCatalogRequest;
-    if (!request || request.requestId !== unavailable.requestId || request.world !== unavailable.world
-      || request.expiresAt < Date.now()) return Promise.resolve(false);
+    if (
+      !request ||
+      request.requestId !== unavailable.requestId ||
+      request.world !== unavailable.world ||
+      request.expiresAt < Date.now()
+    )
+      return Promise.resolve(false);
     existing.regionCatalog = undefined;
     existing.regionCatalogExpiresAt = undefined;
     existing.regionCatalogUnavailable = unavailable;
@@ -453,8 +415,13 @@ export class InMemorySessionRegistry implements SessionRegistry {
     const existing = this.sessions.get(serverId);
     if (!existing || existing.connectionId !== connectionId) return Promise.resolve(false);
     const request = existing.regionCatalogRequest;
-    if (!request || request.requestId !== unchanged.requestId || request.world !== unchanged.world
-      || request.expiresAt < Date.now() || request.knownRevision !== unchanged.revision) {
+    if (
+      !request ||
+      request.requestId !== unchanged.requestId ||
+      request.world !== unchanged.world ||
+      request.expiresAt < Date.now() ||
+      request.knownRevision !== unchanged.revision
+    ) {
       return Promise.resolve(false);
     }
     existing.regionCatalogRequest = undefined;
@@ -465,18 +432,23 @@ export class InMemorySessionRegistry implements SessionRegistry {
     serverId: string,
     connectionId: string,
     world: string,
-  ): Promise<{ snapshot: import("@apeyron-engineering/shared-types").RegionCatalogSnapshot | null;
-    unavailable: import("@apeyron-engineering/shared-types").RegionCatalogUnavailable | null }> {
+  ): Promise<{
+    snapshot: import("@apeyron-engineering/shared-types").RegionCatalogSnapshot | null;
+    unavailable: import("@apeyron-engineering/shared-types").RegionCatalogUnavailable | null;
+  }> {
     const existing = this.sessions.get(serverId);
     if (!existing || existing.connectionId !== connectionId) {
       return Promise.resolve({ snapshot: null, unavailable: null });
     }
     const now = Date.now();
-    const snapshot = existing.regionCatalog?.world === world
-      && (existing.regionCatalogExpiresAt ?? 0) >= now ? existing.regionCatalog : null;
-    const unavailable = existing.regionCatalogUnavailable?.world === world
-      && (existing.regionCatalogUnavailableExpiresAt ?? 0) >= now
-      ? existing.regionCatalogUnavailable : null;
+    const snapshot =
+      existing.regionCatalog?.world === world && (existing.regionCatalogExpiresAt ?? 0) >= now
+        ? existing.regionCatalog
+        : null;
+    const unavailable =
+      existing.regionCatalogUnavailable?.world === world && (existing.regionCatalogUnavailableExpiresAt ?? 0) >= now
+        ? existing.regionCatalogUnavailable
+        : null;
     existing.regionCatalog = undefined;
     existing.regionCatalogExpiresAt = undefined;
     existing.regionCatalogUnavailable = undefined;
@@ -491,9 +463,12 @@ export class InMemorySessionRegistry implements SessionRegistry {
   ): Promise<boolean> {
     const existing = this.sessions.get(serverId);
     if (!existing || existing.connectionId !== connectionId) return Promise.resolve(false);
-    if (!request.force && existing.regionCatalogRequest
-      && existing.regionCatalogRequest.world === request.world
-      && existing.regionCatalogRequest.expiresAt >= Date.now()) {
+    if (
+      !request.force &&
+      existing.regionCatalogRequest &&
+      existing.regionCatalogRequest.world === request.world &&
+      existing.regionCatalogRequest.expiresAt >= Date.now()
+    ) {
       return Promise.resolve(false);
     }
     existing.regionCatalogRequest = {
@@ -505,12 +480,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
     return Promise.resolve(true);
   }
 
-  setInventory(
-    serverId: string,
-    connectionId: string,
-    uuid: string,
-    inventory: PlayerInventory,
-  ): Promise<boolean> {
+  setInventory(serverId: string, connectionId: string, uuid: string, inventory: PlayerInventory): Promise<boolean> {
     const existing = this.sessions.get(serverId);
     if (!existing || existing.connectionId !== connectionId) {
       return Promise.resolve(false);
@@ -529,13 +499,8 @@ export class InMemorySessionRegistry implements SessionRegistry {
     return Promise.resolve(true);
   }
 
-  getInventory(
-    serverId: string,
-    uuid: string,
-  ): Promise<PlayerInventory | null> {
-    return Promise.resolve(
-      this.sessions.get(serverId)?.inventories?.get(uuid) ?? null,
-    );
+  getInventory(serverId: string, uuid: string): Promise<PlayerInventory | null> {
+    return Promise.resolve(this.sessions.get(serverId)?.inventories?.get(uuid) ?? null);
   }
 
   requestPlaceholderSuggestions(
@@ -611,9 +576,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
     this.pruneDiagnostics(requests, now);
     const existing = requests.get(slot.request.requestId);
     if (existing) {
-      return Promise.resolve(
-        diagnosticsSlotKey(existing.slot) === diagnosticsSlotKey(slot) ? "existing" : "rejected",
-      );
+      return Promise.resolve(diagnosticsSlotKey(existing.slot) === diagnosticsSlotKey(slot) ? "existing" : "rejected");
     }
     let pending = 0;
     for (const state of requests.values()) {
@@ -629,11 +592,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
     return Promise.resolve("created");
   }
 
-  getDiagnostics(
-    serverId: string,
-    connectionId: string,
-    requestId: string,
-  ): Promise<DiagnosticsSlotState | null> {
+  getDiagnostics(serverId: string, connectionId: string, requestId: string): Promise<DiagnosticsSlotState | null> {
     const session = this.sessions.get(serverId);
     if (!session || session.connectionId !== connectionId) return Promise.resolve(null);
     const state = session.diagnostics?.get(requestId);
@@ -659,11 +618,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
     return Promise.resolve(true);
   }
 
-  setDiagnosticsFilesPage(
-    serverId: string,
-    connectionId: string,
-    page: DiagnosticsFilesPage,
-  ): Promise<boolean> {
+  setDiagnosticsFilesPage(serverId: string, connectionId: string, page: DiagnosticsFilesPage): Promise<boolean> {
     const state = this.openDiagnostics(serverId, connectionId, page.requestId);
     // A page for another folder is not an answer to this request, whatever its id says.
     if (state?.slot.kind !== "files" || state.slot.request.path !== page.path) {
@@ -677,11 +632,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
     return Promise.resolve(true);
   }
 
-  setDiagnosticsFileContent(
-    serverId: string,
-    connectionId: string,
-    content: DiagnosticsFileContent,
-  ): Promise<boolean> {
+  setDiagnosticsFileContent(serverId: string, connectionId: string, content: DiagnosticsFileContent): Promise<boolean> {
     const state = this.openDiagnostics(serverId, connectionId, content.requestId);
     if (state?.slot.kind !== "file" || state.slot.request.path !== content.path) {
       return Promise.resolve(false);
@@ -691,11 +642,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
     return Promise.resolve(true);
   }
 
-  setDiagnosticsBackupsList(
-    serverId: string,
-    connectionId: string,
-    list: DiagnosticsBackupsList,
-  ): Promise<boolean> {
+  setDiagnosticsBackupsList(serverId: string, connectionId: string, list: DiagnosticsBackupsList): Promise<boolean> {
     const state = this.openDiagnostics(serverId, connectionId, list.requestId);
     if (state?.slot.kind !== "backups" || state.slot.request.path !== list.path) {
       return Promise.resolve(false);
@@ -728,11 +675,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
   }
 
   /** The still-pending, unexpired request a reply may settle — once, and only on its own socket. */
-  private openDiagnostics(
-    serverId: string,
-    connectionId: string,
-    requestId: string,
-  ): DiagnosticsRequestState | null {
+  private openDiagnostics(serverId: string, connectionId: string, requestId: string): DiagnosticsRequestState | null {
     const session = this.sessions.get(serverId);
     if (!session || session.connectionId !== connectionId) return null;
     const state = session.diagnostics?.get(requestId);
@@ -751,9 +694,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
   }
 
   listByTenant(tenantId: string): Promise<LinkSession[]> {
-    return Promise.resolve(
-      Array.from(this.sessions.values()).filter((s) => s.tenantId === tenantId),
-    );
+    return Promise.resolve(Array.from(this.sessions.values()).filter((s) => s.tenantId === tenantId));
   }
 
   listAll(): Promise<LinkSession[]> {
@@ -783,9 +724,8 @@ export class InMemorySessionRegistry implements SessionRegistry {
     if (!session || session.connectionId !== connectionId) return null;
     this.expireViewports(session);
     if (
-      session.currentMapViewportByConsumer?.get(
-        this.viewportConsumerKey(value.worldKey, value.clientId),
-      ) !== value.requestId
+      session.currentMapViewportByConsumer?.get(this.viewportConsumerKey(value.worldKey, value.clientId)) !==
+      value.requestId
     ) {
       return null;
     }
@@ -798,12 +738,12 @@ export class InMemorySessionRegistry implements SessionRegistry {
     const now = Date.now();
     for (const [requestId, assembly] of session.mapViewports ?? []) {
       if (assembly.failure) {
-        if (assembly.expiresAt <= now) this.deleteViewport(
-          session, assembly.request.worldKey, assembly.request.clientId, requestId);
+        if (assembly.expiresAt <= now)
+          this.deleteViewport(session, assembly.request.worldKey, assembly.request.clientId, requestId);
         continue;
       }
-      const incompleteExpired = assembly.assemblyDeadlineAt !== null &&
-        (assembly.expiresAt <= now || assembly.assemblyDeadlineAt <= now);
+      const incompleteExpired =
+        assembly.assemblyDeadlineAt !== null && (assembly.expiresAt <= now || assembly.assemblyDeadlineAt <= now);
       const unconsumedCompletedExpired = assembly.completed && assembly.expiresAt <= now;
       if (incompleteExpired || unconsumedCompletedExpired) {
         assembly.failure = "expired";
@@ -830,12 +770,7 @@ export class InMemorySessionRegistry implements SessionRegistry {
     assembly.expiresAt = Date.now() + VIEWPORT_FAILURE_TTL_MS;
   }
 
-  private deleteViewport(
-    session: LinkSession,
-    worldKey: string,
-    clientId: string,
-    requestId: string,
-  ): void {
+  private deleteViewport(session: LinkSession, worldKey: string, clientId: string, requestId: string): void {
     session.mapViewports?.delete(requestId);
     const key = this.viewportConsumerKey(worldKey, clientId);
     if (session.currentMapViewportByConsumer?.get(key) === requestId) {
@@ -879,24 +814,18 @@ export class InMemoryDispatchBus implements DispatchBus {
   private readonly logger = new Logger(InMemoryDispatchBus.name);
   private deliver?: (serverId: string, frame: GatewayFrame) => Promise<boolean>;
 
-  onLocalDelivery(
-    handler: (serverId: string, frame: GatewayFrame) => Promise<boolean>,
-  ): void {
+  onLocalDelivery(handler: (serverId: string, frame: GatewayFrame) => Promise<boolean>): void {
     if (this.deliver) {
       // Two delivery handlers means two WebSocket servers on one bus, and the second
       // would silently win. Louder than a lost frame nobody can explain.
-      this.logger.error(
-        "A local delivery handler was already registered; overwriting it.",
-      );
+      this.logger.error("A local delivery handler was already registered; overwriting it.");
     }
     this.deliver = handler;
   }
 
   async publish(serverId: string, frame: GatewayFrame): Promise<boolean> {
     if (!this.deliver) {
-      this.logger.error(
-        `Dispatch to ${serverId} dropped: no local delivery handler registered.`,
-      );
+      this.logger.error(`Dispatch to ${serverId} dropped: no local delivery handler registered.`);
       return false;
     }
     return this.deliver(serverId, frame);

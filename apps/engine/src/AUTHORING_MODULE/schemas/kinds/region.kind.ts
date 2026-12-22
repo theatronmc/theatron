@@ -13,12 +13,11 @@ import { regionSpatialSchema } from "../region-spatial.schema.ts";
 import type { ContentKindSpec } from "../content-kind.ts";
 import { scopedFlowSchema } from "../scoped-flow.schema.ts";
 
-const statePolicy = z
-  .enum(["inherit", "allow", "deny", "on", "off"])
-  .default("inherit");
-const statePolicyShape = Object.fromEntries(
-  REGION_POLICY_STATE_FIELDS.map((field) => [field, statePolicy]),
-) as Record<RegionPolicyStateField, typeof statePolicy>;
+const statePolicy = z.enum(["inherit", "allow", "deny", "on", "off"]).default("inherit");
+const statePolicyShape = Object.fromEntries(REGION_POLICY_STATE_FIELDS.map((field) => [field, statePolicy])) as Record<
+  RegionPolicyStateField,
+  typeof statePolicy
+>;
 const minimumRankPolicy = z
   .object({
     trackId: z.string().trim().min(1).max(129),
@@ -37,21 +36,15 @@ const permissionPolicy = z.union([
       minimumRank: minimumRankPolicy.optional(),
     })
     .passthrough()
-    .refine(
-      (rule) => rule.roleIds.length > 0 || rule.minimumRank !== undefined,
-      {
-        message: "Select at least one role or a minimum rank",
-      },
-    ),
+    .refine((rule) => rule.roleIds.length > 0 || rule.minimumRank !== undefined, {
+      message: "Select at least one role or a minimum rank",
+    }),
 ]);
-for (const field of REGION_PERMISSION_FIELDS)
-  statePolicyShape[field] = permissionPolicy as never;
+for (const field of REGION_PERMISSION_FIELDS) statePolicyShape[field] = permissionPolicy as never;
 const messagePolicy = z.union([
   z.object({ mode: z.literal("inherit") }).passthrough(),
   z.object({ mode: z.literal("silent") }).passthrough(),
-  z
-    .object({ mode: z.literal("custom"), text: z.string().min(1).max(240) })
-    .passthrough(),
+  z.object({ mode: z.literal("custom"), text: z.string().min(1).max(240) }).passthrough(),
   z.string().max(240),
   z.null(),
 ]);
@@ -132,12 +125,8 @@ export const regionKind: ContentKindSpec = {
       flags: z
         .object({
           ...statePolicyShape,
-          gameMode: z
-            .enum(["inherit", "survival", "adventure", "creative", "spectator"])
-            .default("inherit"),
-          weather: z
-            .enum(["inherit", "clear", "rain", "thunder"])
-            .default("inherit"),
+          gameMode: z.enum(["inherit", "survival", "adventure", "creative", "spectator"]).default("inherit"),
+          weather: z.enum(["inherit", "clear", "rain", "thunder"]).default("inherit"),
           denySpawn: entitySetPolicy.default({ mode: "inherit" }),
           periodicHealth: periodicHealthPolicy.default({ mode: "inherit" }),
           periodicHunger: periodicHungerPolicy.default({ mode: "inherit" }),

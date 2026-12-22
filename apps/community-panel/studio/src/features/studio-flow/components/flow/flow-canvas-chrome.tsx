@@ -43,8 +43,20 @@ export function FlowCanvasToolDock({
     <div className="absolute bottom-4 left-1/2 z-10 flex -translate-x-1/2 items-center gap-1 rounded-full bg-surface-raised p-1.5 shadow-lg">
       {tool && onToolChange ? (
         <>
-          <DockButton icon={Hand} label={t("handTool")} hint={t("handHint")} active={tool === "pan"} onClick={() => onToolChange("pan")} />
-          <DockButton icon={MousePointer2} label={t("selectionTool")} hint={t("selectionHint")} active={tool === "select"} onClick={() => onToolChange("select")} />
+          <DockButton
+            icon={Hand}
+            label={t("handTool")}
+            hint={t("handHint")}
+            active={tool === "pan"}
+            onClick={() => onToolChange("pan")}
+          />
+          <DockButton
+            icon={MousePointer2}
+            label={t("selectionTool")}
+            hint={t("selectionHint")}
+            active={tool === "select"}
+            onClick={() => onToolChange("select")}
+          />
           <DockDivider />
         </>
       ) : null}
@@ -104,7 +116,9 @@ function DockTooltip({ hint, children }: { hint: string; children: ReactElement 
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
-      <TooltipContent side="top" sideOffset={8}>{hint}</TooltipContent>
+      <TooltipContent side="top" sideOffset={8}>
+        {hint}
+      </TooltipContent>
     </Tooltip>
   );
 }
@@ -162,20 +176,8 @@ export function flowCategoryColor(category: FlowNodeCategory): string {
 }
 
 /** Render inside React Flow. Canvases that discard dimension changes must set initial node dimensions. */
-export function FlowCanvasMiniMap({
-  nodeColor,
-}: {
-  nodeColor: (node: Node) => string;
-}) {
-  return (
-    <MiniMap
-      position="bottom-right"
-      pannable
-      zoomable
-      nodeStrokeWidth={0}
-      nodeColor={nodeColor}
-    />
-  );
+export function FlowCanvasMiniMap({ nodeColor }: { nodeColor: (node: Node) => string }) {
+  return <MiniMap position="bottom-right" pannable zoomable nodeStrokeWidth={0} nodeColor={nodeColor} />;
 }
 
 export const INSPECTOR_SHRINKS_CANVAS_MIN_WIDTH_PX = 768;

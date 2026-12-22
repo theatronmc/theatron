@@ -17,7 +17,11 @@ export const presetSkinQueryOptions = (api: Api, key: string | null) =>
 
 export function usePresetSkin(key: string | null, config?: QueryConfig<typeof presetSkinQueryOptions>) {
   const api = useApi();
-  return useQuery({ ...presetSkinQueryOptions(api, key), ...config, enabled: Boolean(key) && (config?.enabled ?? true) });
+  return useQuery({
+    ...presetSkinQueryOptions(api, key),
+    ...config,
+    enabled: Boolean(key) && (config?.enabled ?? true),
+  });
 }
 
 export interface PresetSkinQuery {

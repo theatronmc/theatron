@@ -35,7 +35,10 @@ export function paperInputs(): Input[] {
   });
   const sha256 = lane.paperServerSha256;
   const file = "paper-" + lane.minecraftVersion + "-" + lane.paperBuild + ".jar";
-  return [{ path: join(root, "paper.jar"), sha256, url: "https://fill-data.papermc.io/v1/objects/" + sha256 + "/" + file }, ...inputs];
+  return [
+    { path: join(root, "paper.jar"), sha256, url: "https://fill-data.papermc.io/v1/objects/" + sha256 + "/" + file },
+    ...inputs,
+  ];
 }
 
 export function checkJar(input: Input, file = input.path) {
@@ -52,12 +55,30 @@ function download(input: Input) {
   try {
     const file = join(temp, "download");
     console.log("Fetching", input.url);
-    execFileSync("curl", [
-      "-q", "--proto", "=https", "--proto-redir", "=https", "--fail", "--location",
-      "--max-time", "180", "--max-filesize", "104857600", "--retry", "1",
-      "--user-agent", "Theatron-Dev/1.0 (https://github.com/theatronmc/theatron)",
-      "--output", file, input.url,
-    ], { stdio: "inherit" });
+    execFileSync(
+      "curl",
+      [
+        "-q",
+        "--proto",
+        "=https",
+        "--proto-redir",
+        "=https",
+        "--fail",
+        "--location",
+        "--max-time",
+        "180",
+        "--max-filesize",
+        "104857600",
+        "--retry",
+        "1",
+        "--user-agent",
+        "Theatron-Dev/1.0 (https://github.com/theatronmc/theatron)",
+        "--output",
+        file,
+        input.url,
+      ],
+      { stdio: "inherit" },
+    );
     checkJar(input, file);
     linkSync(file, input.path);
   } finally {

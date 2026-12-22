@@ -13,7 +13,9 @@ import { StoreActionColumn, StoreNote } from "./store-note";
 import type { StoreHolding } from "./store-shelf";
 
 /** The store's refusals of a checkout Buy has its own sentence for; any other is `failed`. */
-const BUY_REFUSALS: Partial<Record<StoreErrorCode, "noLongerOnSale" | "alreadyOwned" | "connectAgain" | "rateLimited">> = {
+const BUY_REFUSALS: Partial<
+  Record<StoreErrorCode, "noLongerOnSale" | "alreadyOwned" | "connectAgain" | "rateLimited">
+> = {
   PRODUCT_NOT_FOUND: "noLongerOnSale",
   PRODUCT_NOT_SELLABLE: "noLongerOnSale",
   PRODUCT_ALREADY_OWNED: "alreadyOwned",
@@ -21,7 +23,8 @@ const BUY_REFUSALS: Partial<Record<StoreErrorCode, "noLongerOnSale" | "alreadyOw
   RATE_LIMITED: "rateLimited",
 };
 
-const sellable = (kind: string): kind is SelfHostedProductKind => (SELF_HOSTED_PRODUCT_KINDS as readonly string[]).includes(kind);
+const sellable = (kind: string): kind is SelfHostedProductKind =>
+  (SELF_HOSTED_PRODUCT_KINDS as readonly string[]).includes(kind);
 
 /**
  * Buy, in a product's details. Only a workspace linked to its store buys, and, like linking, only
@@ -64,20 +67,21 @@ function BuyAction({ product, storeName }: { product: StoreProduct; storeName: s
   const kind = product.kind;
   if (!price || !sellable(kind) || !link.data || link.data.state === "unavailable") return null;
 
-  const note = (text: string, role: "status" | "alert" = "status") => <StoreNote alert={role === "alert"}>{text}</StoreNote>;
+  const note = (text: string, role: "status" | "alert" = "status") => (
+    <StoreNote alert={role === "alert"}>{text}</StoreNote>
+  );
 
   if (link.data.state !== "linked") {
     const pending = link.data.state === "pending";
     return (
       <StoreActionColumn data-testid="store-connect-prompt">
-        {note(t(pending ? "finishConnecting" : isWorkspaceAdmin ? "connectFirst" : "askAdminToConnect", { name: storeName }))}
+        {note(
+          t(pending ? "finishConnecting" : isWorkspaceAdmin ? "connectFirst" : "askAdminToConnect", {
+            name: storeName,
+          }),
+        )}
         {isWorkspaceAdmin && !pending ? (
-          <Button
-            size="sm"
-            variant="secondary"
-            loading={start.isPending}
-            onClick={() => connectToStore(start)}
-          >
+          <Button size="sm" variant="secondary" loading={start.isPending} onClick={() => connectToStore(start)}>
             <Link2 aria-hidden />
             {t("connect", { name: storeName })}
           </Button>
@@ -117,7 +121,8 @@ function BuyAction({ product, storeName }: { product: StoreProduct; storeName: s
 export function useStoreHolding(): (product: StoreProduct) => StoreHolding | null {
   const library = useStoreLibrary();
   return (product) => {
-    const owned = product.kind === "item" ? library.data?.products.find((entry) => entry.productId === product.id) : undefined;
+    const owned =
+      product.kind === "item" ? library.data?.products.find((entry) => entry.productId === product.id) : undefined;
     if (!owned) return null;
     return owned.refunded ? "refunded" : "owned";
   };

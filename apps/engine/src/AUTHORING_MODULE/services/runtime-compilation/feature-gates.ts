@@ -12,7 +12,13 @@ import {
   type RuntimeSnapshotManifest,
   type ScopedFlow,
 } from "@apeyron-engineering/shared-types";
-import { isRuntimeStartNode, placementFlowSite, reachableNodeIds, scopedFlowOwners, type FlowSite } from "./scoped-flow-model.ts";
+import {
+  isRuntimeStartNode,
+  placementFlowSite,
+  reachableNodeIds,
+  scopedFlowOwners,
+  type FlowSite,
+} from "./scoped-flow-model.ts";
 import { npcPageFlowSite } from "./npc-interactions.ts";
 import { authoredConversations, referencedConversationRefs } from "./conversations.ts";
 import { PLAN_SIZE_FAILURE } from "../../domain/resource-pack-build-failure.ts";
@@ -150,12 +156,17 @@ export function shippedNodes(candidate: PublishCaptureCandidate): ShippedNode[] 
  * about, the right-click capture adds to an NPC page included: no plan gates it.
  */
 function reachableFlowNodes(site: FlowSite, flow: ScopedFlow): ShippedNode[] {
-  const reachable = reachableNodeIds(flow.nodes.filter(isRuntimeStartNode).map((node) => node.id), flow.edges);
-  return flow.nodes.filter((node) => reachable.has(node.id)).map((node) => ({
-    nodeType: node.nodeType,
-    config: node.config,
-    path: site.nodePath(node.id),
-    place: `in the Flow of “${site.label}”`,
-    details: { ...site.namedDetails, nodeId: site.nodeId(node.id) },
-  }));
+  const reachable = reachableNodeIds(
+    flow.nodes.filter(isRuntimeStartNode).map((node) => node.id),
+    flow.edges,
+  );
+  return flow.nodes
+    .filter((node) => reachable.has(node.id))
+    .map((node) => ({
+      nodeType: node.nodeType,
+      config: node.config,
+      path: site.nodePath(node.id),
+      place: `in the Flow of “${site.label}”`,
+      details: { ...site.namedDetails, nodeId: site.nodeId(node.id) },
+    }));
 }

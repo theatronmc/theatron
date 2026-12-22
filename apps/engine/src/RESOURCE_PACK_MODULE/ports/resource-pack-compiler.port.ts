@@ -1,7 +1,4 @@
-import type {
-  ResourcePackArtifact,
-  ResourcePackBuildInput,
-} from "@apeyron-engineering/shared-types";
+import type { ResourcePackArtifact, ResourcePackBuildInput } from "@apeyron-engineering/shared-types";
 
 import type { ResourcePackBedrockFiles } from "./resource-pack-artifact-storage.port.ts";
 

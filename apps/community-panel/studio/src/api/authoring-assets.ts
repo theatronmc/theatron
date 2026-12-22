@@ -9,11 +9,8 @@ import { useWorkspaceScope } from "@/lib/workspace-scope";
 type ApiRequest = ReturnType<typeof useApiRequest>;
 
 /** The raw response of one tenant asset's bytes; the caller decides how to read the body. */
-export const getAuthoringAssetContent = (
-  request: ApiRequest,
-  hash: string | null | undefined,
-  signal?: AbortSignal,
-) => request(`/api/tenants/authoring/assets/${hash}/content`, { signal });
+export const getAuthoringAssetContent = (request: ApiRequest, hash: string | null | undefined, signal?: AbortSignal) =>
+  request(`/api/tenants/authoring/assets/${hash}/content`, { signal });
 
 export const authoringAssetContentQueryOptions = (
   request: ApiRequest,

@@ -1,4 +1,13 @@
-import { Column, CreateDateColumn, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn, type Relation } from "typeorm";
+import {
+  Column,
+  CreateDateColumn,
+  Entity,
+  Index,
+  JoinColumn,
+  ManyToOne,
+  PrimaryGeneratedColumn,
+  type Relation,
+} from "typeorm";
 import { ContentDefinition } from "./content-definition.entity.ts";
 import { ServerComposition } from "./server-composition.entity.ts";
 
@@ -13,10 +22,16 @@ export class CompositionItemRef {
   @CreateDateColumn({ name: "created_at", type: "timestamptz" }) createdAt: Date;
 
   @ManyToOne(() => ServerComposition, { onDelete: "CASCADE" })
-  @JoinColumn([{ name: "tenant_id", referencedColumnName: "tenantId" }, { name: "composition_id", referencedColumnName: "id" }])
+  @JoinColumn([
+    { name: "tenant_id", referencedColumnName: "tenantId" },
+    { name: "composition_id", referencedColumnName: "id" },
+  ])
   composition: Relation<ServerComposition>;
 
   @ManyToOne(() => ContentDefinition, { onDelete: "RESTRICT" })
-  @JoinColumn([{ name: "tenant_id", referencedColumnName: "tenantId" }, { name: "definition_id", referencedColumnName: "id" }])
+  @JoinColumn([
+    { name: "tenant_id", referencedColumnName: "tenantId" },
+    { name: "definition_id", referencedColumnName: "id" },
+  ])
   definition: Relation<ContentDefinition>;
 }

@@ -11,7 +11,11 @@ import type {
 } from "@apeyron-engineering/shared-types";
 import { useApi } from "@/lib/api-client";
 import { useAuthoringNavigation } from "@/hooks/use-authoring-navigation";
-import { flowVariablesCatalogQueryOptions, useFlowVariablesCatalog, useFlowVariableDetail } from "@/features/studio-flow/api/flow-variables";
+import {
+  flowVariablesCatalogQueryOptions,
+  useFlowVariablesCatalog,
+  useFlowVariableDetail,
+} from "@/features/studio-flow/api/flow-variables";
 import {
   useCreateCompositionComponent,
   useDeleteCompositionComponent,
@@ -48,23 +52,16 @@ export function FlowVariablesScreen({ serverId }: { serverId: string }) {
   const api = useApi();
   const queryClient = useQueryClient();
   const [search, setSearch] = useState(() => searchParams.get("search") ?? "");
-  const [debouncedSearch, setDebouncedSearch] = useState(
-    () => searchParams.get("search") ?? "",
-  );
+  const [debouncedSearch, setDebouncedSearch] = useState(() => searchParams.get("search") ?? "");
   const [type, setType] = useState(() => searchParams.get("type") ?? "");
-  const [selectedVariableId, setSelectedVariableId] = useState<string | null>(
-    null,
-  );
+  const [selectedVariableId, setSelectedVariableId] = useState<string | null>(null);
   const create = useCreateCompositionComponent();
   const update = useUpdateCompositionComponent();
   const remove = useDeleteCompositionComponent();
   useServerActionBarPlacement("inline");
 
   useEffect(() => {
-    const timer = window.setTimeout(
-      () => setDebouncedSearch(search.trim()),
-      240,
-    );
+    const timer = window.setTimeout(() => setDebouncedSearch(search.trim()), 240);
     return () => window.clearTimeout(timer);
   }, [search]);
 
@@ -95,47 +92,37 @@ export function FlowVariablesScreen({ serverId }: { serverId: string }) {
   const detail = useFlowVariableDetail(compositionId, selectedVariableId);
 
   const updateCatalog = (variable: CompositionComponentDetail) => {
-    queryClient.setQueryData<InfiniteData<FlowVariablesCatalogProjection>>(
-      catalogKey,
-      (current) =>
-        current
-          ? {
-              ...current,
-              pages: current.pages.map((page) => ({
-                ...page,
-                items: page.items.map((item) =>
-                  item?.variable?.id === variable.id
-                    ? { variable: variableSummary(variable) }
-                    : item,
-                ).filter(hasCatalogVariable),
-              })),
-            }
-          : current,
+    queryClient.setQueryData<InfiniteData<FlowVariablesCatalogProjection>>(catalogKey, (current) =>
+      current
+        ? {
+            ...current,
+            pages: current.pages.map((page) => ({
+              ...page,
+              items: page.items
+                .map((item) => (item?.variable?.id === variable.id ? { variable: variableSummary(variable) } : item))
+                .filter(hasCatalogVariable),
+            })),
+          }
+        : current,
     );
   };
   const removeFromCatalog = (id: string) => {
-    queryClient.setQueryData<InfiniteData<FlowVariablesCatalogProjection>>(
-      catalogKey,
-      (current) =>
-        current
-          ? {
-              ...current,
-              pages: current.pages.map((page) => ({
-                ...page,
-                items: page.items.filter(
-                  (item) => hasCatalogVariable(item) && item.variable.id !== id,
-                ),
-              })),
-            }
-          : current,
+    queryClient.setQueryData<InfiniteData<FlowVariablesCatalogProjection>>(catalogKey, (current) =>
+      current
+        ? {
+            ...current,
+            pages: current.pages.map((page) => ({
+              ...page,
+              items: page.items.filter((item) => hasCatalogVariable(item) && item.variable.id !== id),
+            })),
+          }
+        : current,
     );
   };
   const projection = catalog.data
     ? {
         ...catalog.data.pages.at(-1)!,
-        items: catalog.data.pages
-          .flatMap((page) => page?.items ?? [])
-          .filter(hasCatalogVariable),
+        items: catalog.data.pages.flatMap((page) => page?.items ?? []).filter(hasCatalogVariable),
       }
     : undefined;
   const selectVariable = useCallback((id: string) => {
@@ -153,9 +140,7 @@ export function FlowVariablesScreen({ serverId }: { serverId: string }) {
     );
   }
   if (!compositionId || !projection) {
-    return (
-      <p className="text-muted-foreground p-6 text-sm">{t("catalog.loading")}</p>
-    );
+    return <p className="text-muted-foreground p-6 text-sm">{t("catalog.loading")}</p>;
   }
 
   return (
@@ -179,17 +164,8 @@ export function FlowVariablesScreen({ serverId }: { serverId: string }) {
         void detail.refetch();
       }}
       onOpenPage={(pageId) => {
-        const chapterId =
-          bookNavigation.data?.book?.body.pages.find(
-            (page) => page.id === pageId,
-          )?.chapterId ?? null;
-        authoringNavigation.push(
-          flowBookNodeHref(
-            `/workspace/servers/${serverId}/studio/flow`,
-            pageId,
-            chapterId,
-          ),
-        );
+        const chapterId = bookNavigation.data?.book?.body.pages.find((page) => page.id === pageId)?.chapterId ?? null;
+        authoringNavigation.push(flowBookNodeHref(`/workspace/servers/${serverId}/studio/flow`, pageId, chapterId));
       }}
       onSave={async (variable, input) => {
         const saved = await update.mutateAsync({
@@ -241,12 +217,8 @@ export function FlowVariablesScreen({ serverId }: { serverId: string }) {
           },
         });
         const firstPage = await queryClient.fetchQuery(catalogOptions);
-        queryClient.setQueryData<InfiniteData<FlowVariablesCatalogProjection>>(
-          catalogKey,
-          (current) =>
-            current
-              ? { ...current, pages: [firstPage, ...current.pages.slice(1)] }
-              : current,
+        queryClient.setQueryData<InfiniteData<FlowVariablesCatalogProjection>>(catalogKey, (current) =>
+          current ? { ...current, pages: [firstPage, ...current.pages.slice(1)] } : current,
         );
         setSelectedVariableId(created.id);
         return created;
@@ -255,9 +227,7 @@ export function FlowVariablesScreen({ serverId }: { serverId: string }) {
   );
 }
 
-function variableSummary(
-  variable: CompositionComponentDetail,
-): FlowVariableSummary {
+function variableSummary(variable: CompositionComponentDetail): FlowVariableSummary {
   return {
     id: variable.id,
     compositionId: variable.compositionId,

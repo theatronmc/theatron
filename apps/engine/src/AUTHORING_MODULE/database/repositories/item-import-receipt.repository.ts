@@ -21,7 +21,8 @@ export class ItemImportReceiptRepository extends TenantScopedRepository<ItemImpo
     definitionId: string,
   ): Promise<{ claimed: boolean; definitionId: string }> {
     const tenantId = this.tenantCtx.requireTenantId();
-    const inserted = await manager.createQueryBuilder()
+    const inserted = await manager
+      .createQueryBuilder()
       .insert()
       .into(ItemImportReceipt)
       .values({ tenantId, operationId, modelId, definitionId })
@@ -31,8 +32,7 @@ export class ItemImportReceiptRepository extends TenantScopedRepository<ItemImpo
     // TypeORM derives `identifiers` from supplied primary keys even when PostgreSQL
     // skipped the row through ON CONFLICT DO NOTHING. Only RETURNING proves this
     // transaction won the receipt claim.
-    if (Array.isArray(inserted.raw) && inserted.raw.length > 0)
-      return { claimed: true, definitionId };
+    if (Array.isArray(inserted.raw) && inserted.raw.length > 0) return { claimed: true, definitionId };
     const existing = await manager.findOneByOrFail(ItemImportReceipt, {
       tenantId,
       operationId,

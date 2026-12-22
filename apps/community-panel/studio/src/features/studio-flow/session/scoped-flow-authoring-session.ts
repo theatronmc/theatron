@@ -42,38 +42,65 @@ export function createScopedFlowAuthoringSession(input: {
   const listeners = new Set<() => void>();
   let activeSave: Promise<void> | null = null;
   let state: ScopedFlowSessionState = {
-    scopeKey: input.scopeKey, snapshot: null, flow: null, destinations: [], storyResources: [],
-    lifecycle: "initial", dirty: false, saving: false,
+    scopeKey: input.scopeKey,
+    snapshot: null,
+    flow: null,
+    destinations: [],
+    storyResources: [],
+    lifecycle: "initial",
+    dirty: false,
+    saving: false,
   };
   const emit = () => listeners.forEach((listener) => listener());
-  const set = (patch: Partial<ScopedFlowSessionState>) => { state = { ...state, ...patch }; emit(); };
-  const replace = (snapshot: ScopedFlowAuthoringSnapshot, scopeKey = state.scopeKey) => set({
-    scopeKey, snapshot, flow: structuredClone(snapshot.flow), destinations: structuredClone(snapshot.destinations),
-    storyResources: structuredClone(snapshot.storyResources),
-    lifecycle: "clean", dirty: false, saving: false,
-  });
-  const performSave = async (
-    storyResourceCreates: ScopedFlowStoryResourceCreate[] = [],
-  ): Promise<void> => {
+  const set = (patch: Partial<ScopedFlowSessionState>) => {
+    state = { ...state, ...patch };
+    emit();
+  };
+  const replace = (snapshot: ScopedFlowAuthoringSnapshot, scopeKey = state.scopeKey) =>
+    set({
+      scopeKey,
+      snapshot,
+      flow: structuredClone(snapshot.flow),
+      destinations: structuredClone(snapshot.destinations),
+      storyResources: structuredClone(snapshot.storyResources),
+      lifecycle: "clean",
+      dirty: false,
+      saving: false,
+    });
+  const performSave = async (storyResourceCreates: ScopedFlowStoryResourceCreate[] = []): Promise<void> => {
     if (!state.flow || !state.snapshot) return;
     const draft = structuredClone(state.flow);
     set({ saving: true, lifecycle: "saving" });
-    try { replace(await input.adapter.save(draft, state.snapshot, storyResourceCreates)); }
-    catch (error) {
-      const status = typeof error === "object" && error && "status" in error ? (error as { status?: unknown }).status : null;
+    try {
+      replace(await input.adapter.save(draft, state.snapshot, storyResourceCreates));
+    } catch (error) {
+      const status =
+        typeof error === "object" && error && "status" in error ? (error as { status?: unknown }).status : null;
       set({ saving: false, dirty: true, lifecycle: status === 409 ? "conflicted" : "save-error" });
       throw error;
     }
   };
   return {
     getState: () => state,
-    subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
     async load() {
-      try { replace(await input.adapter.load()); }
-      catch (error) { set({ lifecycle: "load-error" }); throw error; }
+      try {
+        replace(await input.adapter.load());
+      } catch (error) {
+        set({ lifecycle: "load-error" });
+        throw error;
+      }
     },
     acceptRemote(snapshot, scopeKey = state.scopeKey) {
-      if (scopeKey !== state.scopeKey || state.lifecycle === "initial" || state.lifecycle === "clean" || state.lifecycle === "load-error") {
+      if (
+        scopeKey !== state.scopeKey ||
+        state.lifecycle === "initial" ||
+        state.lifecycle === "clean" ||
+        state.lifecycle === "load-error"
+      ) {
         replace(snapshot, scopeKey);
       } else {
         set({
@@ -90,9 +117,13 @@ export function createScopedFlowAuthoringSession(input: {
     },
     async save(storyResourceCreates = []) {
       if (activeSave) return activeSave;
-      activeSave = performSave(storyResourceCreates).finally(() => { activeSave = null; });
+      activeSave = performSave(storyResourceCreates).finally(() => {
+        activeSave = null;
+      });
       return activeSave;
     },
-    async reload() { replace(await input.adapter.load()); },
+    async reload() {
+      replace(await input.adapter.load());
+    },
   };
 }

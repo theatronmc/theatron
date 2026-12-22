@@ -97,7 +97,9 @@ export class BedrockPlanService {
 
   /** The link-state view for a page of servers: one query for their lanes' served Sets. */
   async statusesFor(servers: Server[]): Promise<Map<string, BedrockPlanStatus>> {
-    const lanes = [...new Set(servers.filter((server) => server.bedrockSupport).flatMap((server) => laneOf(server) ?? []))];
+    const lanes = [
+      ...new Set(servers.filter((server) => server.bedrockSupport).flatMap((server) => laneOf(server) ?? [])),
+    ];
     const served = await this.sets.servedForLanes(lanes);
     const out = new Map<string, BedrockPlanStatus>();
     for (const server of servers) {
@@ -157,7 +159,9 @@ export class BedrockPlanService {
 }
 
 /** The exact lane a server runs: the reported target, else the one for its Minecraft version. */
-export function laneOf(server: Pick<Server, "pluginTarget" | "minecraftVersion" | "declaredMinecraftVersion">): string | null {
+export function laneOf(
+  server: Pick<Server, "pluginTarget" | "minecraftVersion" | "declaredMinecraftVersion">,
+): string | null {
   if (server.pluginTarget) return server.pluginTarget;
   const version = server.minecraftVersion ?? server.declaredMinecraftVersion;
   return PLUGIN_EXACT_TARGETS.find((target) => target.minecraftVersion === version)?.name ?? null;

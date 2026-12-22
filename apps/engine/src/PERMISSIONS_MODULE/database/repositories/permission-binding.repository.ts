@@ -6,5 +6,7 @@ import { PermissionBinding } from "../entities/permission-binding.entity.ts";
 
 @Injectable()
 export class PermissionBindingRepository extends TenantScopedRepository<PermissionBinding> {
-  constructor(dataSource: DataSource, tenants: TenantContextService) { super(dataSource.getRepository(PermissionBinding), tenants); }
+  constructor(dataSource: DataSource, tenants: TenantContextService) {
+    super(dataSource.getRepository(PermissionBinding), tenants);
+  }
 }

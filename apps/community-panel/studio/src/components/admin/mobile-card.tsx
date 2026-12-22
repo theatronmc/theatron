@@ -17,14 +17,8 @@ import type { ReactNode } from "react";
  * A label→value list. A row whose value is `null`/`undefined`/`""` is dropped, so a card never
  * shows "Server —" for a field that simply has no data — the row just isn't there.
  */
-export function MobileCardMeta({
-  items,
-}: {
-  items: { label: string; value: ReactNode }[];
-}) {
-  const shown = items.filter(
-    (item) => item.value !== null && item.value !== undefined && item.value !== "",
-  );
+export function MobileCardMeta({ items }: { items: { label: string; value: ReactNode }[] }) {
+  const shown = items.filter((item) => item.value !== null && item.value !== undefined && item.value !== "");
   if (shown.length === 0) return null;
 
   return (
@@ -32,9 +26,7 @@ export function MobileCardMeta({
       {shown.map((item) => (
         <div key={item.label} className="flex items-start justify-between gap-3">
           <dt className="text-muted-foreground shrink-0 pt-0.5 text-xs">{item.label}</dt>
-          <dd className="flex min-w-0 items-center justify-end gap-2 text-right text-sm">
-            {item.value}
-          </dd>
+          <dd className="flex min-w-0 items-center justify-end gap-2 text-right text-sm">{item.value}</dd>
         </div>
       ))}
     </dl>
@@ -50,7 +42,5 @@ export function MobileCardMeta({
  */
 export function MobileCardActions({ children }: { children: ReactNode }) {
   if (!children) return null;
-  return (
-    <div className="mt-3 flex flex-wrap items-center justify-end gap-1">{children}</div>
-  );
+  return <div className="mt-3 flex flex-wrap items-center justify-end gap-1">{children}</div>;
 }

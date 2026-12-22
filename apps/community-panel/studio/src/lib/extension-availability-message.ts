@@ -8,7 +8,7 @@ type AvailabilityDiagnostic = {
 };
 
 export function isExtensionAvailabilityDiagnostic(code: string): boolean {
-  return Object.values(EXTENSION_AVAILABILITY_CODES).some(availability => availability === code);
+  return Object.values(EXTENSION_AVAILABILITY_CODES).some((availability) => availability === code);
 }
 
 export function extensionAvailabilityMessage(
@@ -17,10 +17,14 @@ export function extensionAvailabilityMessage(
 ): string {
   const node = typeof details?.sourceNodeLabel === "string" ? details.sourceNodeLabel : undefined;
   switch (code) {
-    case "extension.entry-changed": return node ? t("extensionAvailability.entryChanged", { node }) : message;
-    case "extension.entry-family": return node ? t("extensionAvailability.entryFamily", { node }) : message;
-    case "extension.scope": return node ? t("extensionAvailability.scope", { node }) : message;
-    case "extension.trigger-limit": return node ? t("extensionAvailability.triggerLimit", { node }) : message;
+    case "extension.entry-changed":
+      return node ? t("extensionAvailability.entryChanged", { node }) : message;
+    case "extension.entry-family":
+      return node ? t("extensionAvailability.entryFamily", { node }) : message;
+    case "extension.scope":
+      return node ? t("extensionAvailability.scope", { node }) : message;
+    case "extension.trigger-limit":
+      return node ? t("extensionAvailability.triggerLimit", { node }) : message;
   }
   const extension = details?.extensionId;
   if (typeof extension !== "string" || !extension) return message;
@@ -39,9 +43,13 @@ export function extensionAvailabilityMessage(
       const plugin = details?.provider;
       if (typeof plugin !== "string" || !plugin) return message;
       const required = typeof details.required === "string" ? details.required : "";
-      const providerState = details.providerState ?? (
-        details.reason === "provider_missing" ? "missing" : details.reason === "provider_incompatible" ? "incompatible" : undefined
-      );
+      const providerState =
+        details.providerState ??
+        (details.reason === "provider_missing"
+          ? "missing"
+          : details.reason === "provider_incompatible"
+            ? "incompatible"
+            : undefined);
       if (providerState === "missing") {
         return required
           ? t("extensionAvailability.providerMissingRange", { extension, plugin, required })
@@ -49,7 +57,10 @@ export function extensionAvailabilityMessage(
       }
       if (providerState === "incompatible" && required && typeof details.foundVersion === "string") {
         return t("extensionAvailability.providerIncompatible", {
-          extension, plugin, required, found: details.foundVersion,
+          extension,
+          plugin,
+          required,
+          found: details.foundVersion,
         });
       }
       return message;

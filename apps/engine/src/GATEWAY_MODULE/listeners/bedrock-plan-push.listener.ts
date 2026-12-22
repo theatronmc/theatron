@@ -91,17 +91,17 @@ export class BedrockPlanPushListener {
       // whose pins retire the Set again when the setting goes off.
       const notice = session.localDevelopment
         ? await this.pluginReleases.resolveLocalLinkPayload({
-          minecraftVersion: session.minecraftVersion,
-          installedTarget: session.pluginTarget,
-          bedrock: requirements.bedrock,
-        })
+            minecraftVersion: session.minecraftVersion,
+            installedTarget: session.pluginTarget,
+            bedrock: requirements.bedrock,
+          })
         : await this.pluginReleases.resolveLinkPayload({
-          minecraftVersion: session.minecraftVersion,
-          installedPluginVersion: session.pluginVersion,
-          installedTarget: session.pluginTarget,
-          protocol: GATEWAY_PROTOCOL_VERSION,
-          ...requirements,
-        });
+            minecraftVersion: session.minecraftVersion,
+            installedPluginVersion: session.pluginVersion,
+            installedTarget: session.pluginTarget,
+            protocol: GATEWAY_PROTOCOL_VERSION,
+            ...requirements,
+          });
       if (session.localDevelopment ? !notice.dependencies : !notice.modulePlan) return false;
       return await this.bus.publish(session.serverId, gatewayFrame("plugin.update", notice));
     } catch (err) {

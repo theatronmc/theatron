@@ -2,34 +2,32 @@ import { useCallback } from "react";
 import { useServerRegionCatalog } from "@/features/studio-world/api/get-server-region-catalog";
 import { useDispatchIntent } from "@/api/control-intents";
 import { useAuthorization } from "@/components/auth/authorization";
-import { worldRenderIntent, worldStatusSummary, type RenderControlIntent, toastRenderResult } from "@/features/studio-world/components/world-map/editor/editor-model";
+import {
+  worldRenderIntent,
+  worldStatusSummary,
+  type RenderControlIntent,
+  toastRenderResult,
+} from "@/features/studio-world/components/world-map/editor/editor-model";
 import type { WorldMapWorkspaceProps } from "@/features/studio-world/components/world-map/editor/editor-model";
 import type { useMapToolState } from "@/features/studio-world/components/world-map/editor/use-map-tool-state";
 
 export function useRenderControl({
-  worldCatalogQuery, selectedWorldKey, serverId, link, t, selectWorld, setPendingRenderIntent,
-}: Pick<WorldMapWorkspaceProps,
-    | "worldCatalogQuery"
-    | "selectedWorldKey"
-    | "serverId"
-    | "selectWorld"
-  > & Pick<ReturnType<typeof useMapToolState>,
-    | "link"
-    | "t"
-    | "setPendingRenderIntent"
-  >) {
+  worldCatalogQuery,
+  selectedWorldKey,
+  serverId,
+  link,
+  t,
+  selectWorld,
+  setPendingRenderIntent,
+}: Pick<WorldMapWorkspaceProps, "worldCatalogQuery" | "selectedWorldKey" | "serverId" | "selectWorld"> &
+  Pick<ReturnType<typeof useMapToolState>, "link" | "t" | "setPendingRenderIntent">) {
   const worlds = worldCatalogQuery.data?.worlds ?? [];
-  const selectedWorld =
-    worlds.find((world) => world.worldKey === selectedWorldKey) ?? null;
+  const selectedWorld = worlds.find((world) => world.worldKey === selectedWorldKey) ?? null;
   const regionCatalog = useServerRegionCatalog(serverId, selectedWorldKey, link.data?.liveConnectionToken ?? null, {
     enabled: link.data?.status === "online",
   });
-  const serverRegions = link.data?.status === "online"
-    ? regionCatalog.data?.snapshot?.regions ?? []
-    : [];
-  const selectedWorldRenderIntent = selectedWorld
-    ? worldRenderIntent(selectedWorld)
-    : null;
+  const serverRegions = link.data?.status === "online" ? (regionCatalog.data?.snapshot?.regions ?? []) : [];
+  const selectedWorldRenderIntent = selectedWorld ? worldRenderIntent(selectedWorld) : null;
   const selectedWorldStatus = selectedWorld
     ? worldStatusSummary(selectedWorld, worldCatalogQuery.data?.renderingPolicy, t)
     : null;
@@ -64,7 +62,15 @@ export function useRenderControl({
   );
 
   return {
-    worlds, selectedWorld, regionCatalog, serverRegions, selectedWorldRenderIntent, selectedWorldStatus,
-    canControlRendering, renderControl, requestWorldSelection, dispatchRenderControl,
+    worlds,
+    selectedWorld,
+    regionCatalog,
+    serverRegions,
+    selectedWorldRenderIntent,
+    selectedWorldStatus,
+    canControlRendering,
+    renderControl,
+    requestWorldSelection,
+    dispatchRenderControl,
   };
 }

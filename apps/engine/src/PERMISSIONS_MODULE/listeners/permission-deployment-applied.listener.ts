@@ -39,9 +39,13 @@ export class PermissionDeploymentAppliedListener {
   async failed(event: GatewayDeploymentFailedEvent): Promise<void> {
     if (event.reasonCode !== "runtime-compensation-failure") return;
     await this.tenants.runAs(event.tenantId, undefined, () =>
-      this.states.update({ serverId: event.serverId }, {
-        repairRequired: true, activeDeploymentId: null,
-      }),
+      this.states.update(
+        { serverId: event.serverId },
+        {
+          repairRequired: true,
+          activeDeploymentId: null,
+        },
+      ),
     );
   }
 }

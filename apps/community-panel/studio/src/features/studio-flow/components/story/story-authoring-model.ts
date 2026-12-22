@@ -9,8 +9,7 @@ import type {
 
 export type StoryValueType = SharedStoryValueType;
 export type StoryValueScope = SharedStoryValueScope;
-export type StoryComparisonOperator =
-  "eq" | "neq" | "gt" | "gte" | "lt" | "lte";
+export type StoryComparisonOperator = "eq" | "neq" | "gt" | "gte" | "lt" | "lte";
 export type StoryVariableEvolution = SharedStoryVariableEvolution;
 export type StoryVariableBody = SharedStoryVariableBody;
 
@@ -40,53 +39,34 @@ export interface StoryResourceFilter {
   search: string;
 }
 
-export function storyResourceMatches(
-  resource: StoryAuthoringResource,
-  filter: StoryResourceFilter,
-): boolean {
+export function storyResourceMatches(resource: StoryAuthoringResource, filter: StoryResourceFilter): boolean {
   return (
     (!filter.type || resource.type === filter.type) &&
     filter.scopes.includes(resource.scope) &&
     (filter.allowExternal || resource.kind !== "external") &&
-    resource.label
-      .toLowerCase()
-      .includes(filter.search.trim().toLowerCase())
+    resource.label.toLowerCase().includes(filter.search.trim().toLowerCase())
   );
 }
 
-export function recentStoryResources(
-  resources: StoryAuthoringResource[],
-  limit = 5,
-): StoryAuthoringResource[] {
+export function recentStoryResources(resources: StoryAuthoringResource[], limit = 5): StoryAuthoringResource[] {
   return [...resources]
     .sort((left, right) => {
       if (!!left.pending !== !!right.pending) return left.pending ? -1 : 1;
-      const recency = (right.updatedAt ?? "").localeCompare(
-        left.updatedAt ?? "",
-      );
+      const recency = (right.updatedAt ?? "").localeCompare(left.updatedAt ?? "");
       return recency || left.key.localeCompare(right.key);
     })
     .slice(0, limit);
 }
 
-export function storyPickerResources(
-  resources: StoryAuthoringResource[],
-  search: string,
-): StoryAuthoringResource[] {
+export function storyPickerResources(resources: StoryAuthoringResource[], search: string): StoryAuthoringResource[] {
   const normalizedSearch = search.trim().toLowerCase();
   return normalizedSearch
-    ? resources.filter((resource) =>
-        resource.label.toLowerCase().includes(normalizedSearch),
-      )
+    ? resources.filter((resource) => resource.label.toLowerCase().includes(normalizedSearch))
     : recentStoryResources(resources);
 }
 
-export function compatibleStoryOperators(
-  type: StoryValueType,
-): StoryComparisonOperator[] {
-  return type === "integer" || type === "decimal"
-    ? ["eq", "neq", "gt", "gte", "lt", "lte"]
-    : ["eq", "neq"];
+export function compatibleStoryOperators(type: StoryValueType): StoryComparisonOperator[] {
+  return type === "integer" || type === "decimal" ? ["eq", "neq", "gt", "gte", "lt", "lte"] : ["eq", "neq"];
 }
 
 export function initialStoryValue(type: StoryValueType): StoryScalar {
@@ -102,8 +82,7 @@ export function defaultStoryVariableBody(
   publicAlias?: string,
 ): StoryVariableBody {
   const identity = publicAlias ? { publicAlias } : {};
-  if (type === "boolean")
-    return { type, scope, initialValue: false, ...identity };
+  if (type === "boolean") return { type, scope, initialValue: false, ...identity };
   if (type === "integer")
     return {
       type,
@@ -136,10 +115,7 @@ export function defaultStoryCondition(
 ): StoryCondition {
   return {
     op: "eq",
-    left:
-      kind === "variable"
-        ? { kind, variableKey: key }
-        : { kind, externalKey: key },
+    left: kind === "variable" ? { kind, variableKey: key } : { kind, externalKey: key },
     right: { kind: "literal", value: initialStoryValue(type) },
   };
 }
@@ -151,15 +127,11 @@ function slug(value: string, separator: "-" | "_"): string {
       .replace(/[\u0300-\u036f]/g, "")
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, separator)
-      .replace(new RegExp(`^\\${separator}+|\\${separator}+$`, "g"), "") ||
-    "resource"
+      .replace(new RegExp(`^\\${separator}+|\\${separator}+$`, "g"), "") || "resource"
   );
 }
 
-export function nextPublicAlias(
-  name: string,
-  existing: ReadonlySet<string>,
-): string {
+export function nextPublicAlias(name: string, existing: ReadonlySet<string>): string {
   const base = slug(name, "_").slice(0, 56);
   if (!existing.has(base)) return base;
   let suffix = 2;

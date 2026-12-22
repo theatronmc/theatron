@@ -21,16 +21,18 @@ import { canonicalPublishPath } from "@/lib/studio-route-contract";
 
 export function UnsupportedHistoryGuardNotice() {
   const t = useTranslations("ServerActionBar");
-  return <p role="alert" className="p-6 text-sm">{t("unsupportedHistory")}</p>;
+  return (
+    <p role="alert" className="p-6 text-sm">
+      {t("unsupportedHistory")}
+    </p>
+  );
 }
 
 /** Saved work of the registered unit that is not on the server yet: from the review, or just saved and awaiting it. */
 function useSavedNotPublished(serverId: string | undefined, ctx: ServerSaveGuardValue | null): boolean {
   const save = ctx?.save ?? null;
   const reviewed = useHasUnpublishedChanges(serverId, save?.publicationScope);
-  const justSaved = publicationScopesOf(save?.publicationScope).some((area) =>
-    ctx?.savedAwaitingReview.includes(area),
-  );
+  const justSaved = publicationScopesOf(save?.publicationScope).some((area) => ctx?.savedAwaitingReview.includes(area));
   return !!serverId && (reviewed || justSaved);
 }
 

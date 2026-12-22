@@ -2,7 +2,18 @@
 
 import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
-import { Check, ChevronDown, Clock, Coins, Euro, Infinity as InfinityIcon, Library, Tag, Wallet, type LucideIcon } from "lucide-react";
+import {
+  Check,
+  ChevronDown,
+  Clock,
+  Coins,
+  Euro,
+  Infinity as InfinityIcon,
+  Library,
+  Tag,
+  Wallet,
+  type LucideIcon,
+} from "lucide-react";
 import {
   PRICE_CURRENCIES,
   SHELF_AVAILABILITIES,
@@ -54,7 +65,11 @@ function toggle<T>(list: T[], value: T, on: boolean): T[] {
 }
 
 /** The shelf's filter column. Each criterion folds (`<details>`); the two a buyer reaches for start open. */
-export function StoreFilterPanel({ kinds, filters, onChange }: {
+export function StoreFilterPanel({
+  kinds,
+  filters,
+  onChange,
+}: {
   /** The kinds on sale now: a criterion nothing matches is never offered. */
   kinds: readonly ProductKind[];
   filters: ShelfFilters;
@@ -98,7 +113,9 @@ export function StoreFilterPanel({ kinds, filters, onChange }: {
             value={filters.minPrice}
             onChange={(event) => onChange({ minPrice: event.target.value })}
           />
-          <span aria-hidden className="text-muted-foreground">–</span>
+          <span aria-hidden className="text-muted-foreground">
+            –
+          </span>
           <Input
             type="number"
             inputMode="decimal"
@@ -149,7 +166,12 @@ export function StoreFilterPanel({ kinds, filters, onChange }: {
 }
 
 /** One option: the whole row lights up; the checkbox stays in the markup for its role and keyboard. */
-function OptionRow({ label, icon: Icon, checked, onChange }: {
+function OptionRow({
+  label,
+  icon: Icon,
+  checked,
+  onChange,
+}: {
   label: string;
   icon: LucideIcon;
   checked: boolean;
@@ -162,7 +184,12 @@ function OptionRow({ label, icon: Icon, checked, onChange }: {
         checked ? "bg-primary/20 text-primary font-medium" : "bg-surface-raised/50 hover:bg-surface-raised",
       )}
     >
-      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="sr-only" />
+      <input
+        type="checkbox"
+        checked={checked}
+        onChange={(event) => onChange(event.target.checked)}
+        className="sr-only"
+      />
       <span
         className={cn(
           "grid size-7 shrink-0 place-items-center rounded-sm transition-colors",
@@ -177,7 +204,12 @@ function OptionRow({ label, icon: Icon, checked, onChange }: {
   );
 }
 
-function FilterSection({ title, icon: Icon, defaultOpen, children }: {
+function FilterSection({
+  title,
+  icon: Icon,
+  defaultOpen,
+  children,
+}: {
   title: string;
   icon: LucideIcon;
   defaultOpen?: boolean;

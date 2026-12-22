@@ -11,13 +11,7 @@ import type {
   ServerOperationalSettings,
 } from "@apeyron-engineering/shared-types";
 import { FormControl, FormField, FormItem } from "@/components/ui/form";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -86,11 +80,7 @@ export function RuleToggleTile({
       render={({ field }) => (
         <div className="glass flex h-full min-h-[92px] items-center justify-between gap-4 rounded-2xl p-5">
           <span className="min-w-0 text-sm font-medium">{label}</span>
-          <Switch
-            checked={Boolean(field.value)}
-            onCheckedChange={field.onChange}
-            aria-label={label}
-          />
+          <Switch checked={Boolean(field.value)} onCheckedChange={field.onChange} aria-label={label} />
         </div>
       )}
     />
@@ -123,9 +113,7 @@ export function RuleNumberTile({
             min={min}
             max={max}
             value={Number(field.value)}
-            onChange={(event) =>
-              field.onChange(event.currentTarget.valueAsNumber)
-            }
+            onChange={(event) => field.onChange(event.currentTarget.valueAsNumber)}
             aria-label={label}
             className="w-28"
           />
@@ -167,9 +155,7 @@ export function ServerSettingsSection({
         <h2 className="text-base font-semibold">{title}</h2>
         <p className="text-muted-foreground text-sm">{description}</p>
       </div>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {children}
-      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">{children}</div>
     </section>
   );
 }
@@ -226,11 +212,13 @@ export function HeroStat({
 }) {
   return (
     <div className="space-y-0.5">
-      <p className="text-foreground/60 text-[11px] tracking-[0.14em] uppercase">
-        {label}
-      </p>
+      <p className="text-foreground/60 text-[11px] tracking-[0.14em] uppercase">{label}</p>
       <p className="text-foreground text-2xl font-semibold">
-        {number ? <NumberSubtle value={number.value} format={number.format} /> : <TextSwap variant="soft" value={value} />}
+        {number ? (
+          <NumberSubtle value={number.value} format={number.format} />
+        ) : (
+          <TextSwap variant="soft" value={value} />
+        )}
       </p>
     </div>
   );

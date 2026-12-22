@@ -23,7 +23,9 @@ export class PermissionRuntimeContributor implements OnModuleInit, OnModuleDestr
     });
   }
 
-  onModuleDestroy(): void { this.unregister?.(); }
+  onModuleDestroy(): void {
+    this.unregister?.();
+  }
 
   private async capture(serverId: string, manager?: EntityManager) {
     if (manager) await this.reconciliation.lockStructural(manager, serverId);
@@ -32,26 +34,43 @@ export class PermissionRuntimeContributor implements OnModuleInit, OnModuleDestr
       : await this.states.findByServer(serverId);
     if (!state?.enabled || state.draft.roles.length === 0) return null;
     const diagnostics = validatePublishable(
-      state.draft, state.providerFingerprint, state.providerState, state.repairRequired,
+      state.draft,
+      state.providerFingerprint,
+      state.providerState,
+      state.repairRequired,
     );
     const activeOperation = manager
       ? await this.reconciliation.findActiveIn(manager, serverId)
       : await this.reconciliation.findActive(serverId);
-    if (activeOperation) diagnostics.push({
-      code: "permissions.operation-active", path: "permissions",
-      message: "Wait for the permissions operation in progress to finish.", details: { operationId: activeOperation.id },
-    });
-    const retirements = await Promise.all(state.retirements.map(async (retirement) => {
-      const playerUuids = await this.reconciliation.playerUuidsWithProviderRole(
-        serverId, retirement.providerKey, PermissionRuntimeContributor.MAX_RETIREMENT_PLAYERS + 1, manager,
-      );
-      if (playerUuids.length > PermissionRuntimeContributor.MAX_RETIREMENT_PLAYERS) diagnostics.push({
-        code: "permissions.retirement-too-large", path: `permissions.roles.${retirement.roleId}`,
-        message: "The retirement exceeds the safe limit of 1,000 players. Refresh and split the migration before publishing.",
-        details: { roleId: retirement.roleId, limit: PermissionRuntimeContributor.MAX_RETIREMENT_PLAYERS },
+    if (activeOperation)
+      diagnostics.push({
+        code: "permissions.operation-active",
+        path: "permissions",
+        message: "Wait for the permissions operation in progress to finish.",
+        details: { operationId: activeOperation.id },
       });
-      return { ...structuredClone(retirement), playerUuids: playerUuids.slice(0, PermissionRuntimeContributor.MAX_RETIREMENT_PLAYERS) };
-    }));
+    const retirements = await Promise.all(
+      state.retirements.map(async (retirement) => {
+        const playerUuids = await this.reconciliation.playerUuidsWithProviderRole(
+          serverId,
+          retirement.providerKey,
+          PermissionRuntimeContributor.MAX_RETIREMENT_PLAYERS + 1,
+          manager,
+        );
+        if (playerUuids.length > PermissionRuntimeContributor.MAX_RETIREMENT_PLAYERS)
+          diagnostics.push({
+            code: "permissions.retirement-too-large",
+            path: `permissions.roles.${retirement.roleId}`,
+            message:
+              "The retirement exceeds the safe limit of 1,000 players. Refresh and split the migration before publishing.",
+            details: { roleId: retirement.roleId, limit: PermissionRuntimeContributor.MAX_RETIREMENT_PLAYERS },
+          });
+        return {
+          ...structuredClone(retirement),
+          playerUuids: playerUuids.slice(0, PermissionRuntimeContributor.MAX_RETIREMENT_PLAYERS),
+        };
+      }),
+    );
     const body = {
       ...structuredClone(state.draft),
       expectedProviderFingerprint: state.providerFingerprint ?? "",
@@ -60,14 +79,16 @@ export class PermissionRuntimeContributor implements OnModuleInit, OnModuleDestr
     };
     return {
       source: { module: "permissions", sourceHash: state.sourceHash, body },
-      resources: [{
-        key: "server:permissions",
-        kind: "server-permissions",
-        schemaVersion: 1,
-        body,
-        requiredCapabilities: ["permissions"],
-        labels: { it: "Server permissions" },
-      }],
+      resources: [
+        {
+          key: "server:permissions",
+          kind: "server-permissions",
+          schemaVersion: 1,
+          body,
+          requiredCapabilities: ["permissions"],
+          labels: { it: "Server permissions" },
+        },
+      ],
       diagnostics,
     };
   }
@@ -80,29 +101,33 @@ function validatePublishable(
   repairRequired: boolean,
 ) {
   const diagnostics: Array<{ code: string; path: string; message: string; details: Record<string, unknown> }> = [];
-  if (!draft.defaultRoleId) diagnostics.push({
-    code: "permissions.default-role-required",
-    path: "permissions.defaultRoleId",
-    message: "Select a default role before publishing permissions.",
-    details: {},
-  });
-  if (!fingerprint) diagnostics.push({
-    code: "permissions.provider-unobserved",
-    path: "permissions.provider",
-    message: "Refresh the provider status before publishing permissions.",
-    details: { action: "refresh" },
-  });
-  if (!["provisioned_compatible", "operator_compatible"].includes(providerState)) diagnostics.push({
-    code: "permissions.provider-unavailable",
-    path: "permissions.provider",
-    message: "A compatible LuckPerms must be available before publishing.",
-    details: { providerState },
-  });
-  if (repairRequired) diagnostics.push({
-    code: "permissions.repair-required",
-    path: "permissions",
-    message: "Permissions need a repair before you can publish.",
-    details: { action: "refresh" },
-  });
+  if (!draft.defaultRoleId)
+    diagnostics.push({
+      code: "permissions.default-role-required",
+      path: "permissions.defaultRoleId",
+      message: "Select a default role before publishing permissions.",
+      details: {},
+    });
+  if (!fingerprint)
+    diagnostics.push({
+      code: "permissions.provider-unobserved",
+      path: "permissions.provider",
+      message: "Refresh the provider status before publishing permissions.",
+      details: { action: "refresh" },
+    });
+  if (!["provisioned_compatible", "operator_compatible"].includes(providerState))
+    diagnostics.push({
+      code: "permissions.provider-unavailable",
+      path: "permissions.provider",
+      message: "A compatible LuckPerms must be available before publishing.",
+      details: { providerState },
+    });
+  if (repairRequired)
+    diagnostics.push({
+      code: "permissions.repair-required",
+      path: "permissions",
+      message: "Permissions need a repair before you can publish.",
+      details: { action: "refresh" },
+    });
   return diagnostics;
 }

@@ -1,26 +1,10 @@
 "use client";
 
-import {
-  AlertTriangle,
-  GitBranch,
-  GitMerge,
-  Layers3,
-  RefreshCw,
-  Shield,
-} from "lucide-react";
+import { AlertTriangle, GitBranch, GitMerge, Layers3, RefreshCw, Shield } from "lucide-react";
 import { useTranslations } from "next-intl";
-import type {
-  PermissionPresetCatalogueView,
-  PermissionPresetView,
-} from "@apeyron-engineering/shared-types";
+import type { PermissionPresetCatalogueView, PermissionPresetView } from "@apeyron-engineering/shared-types";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
 export function PermissionPresetsError({ onRetry }: { onRetry: () => void }) {
   const t = useTranslations("PermissionPresets");
@@ -53,9 +37,7 @@ export function PermissionPresetsPanel({
     <section className="bg-surface rounded-[28px] p-4 sm:p-5">
       <div className="flex items-center gap-2 px-1">
         <Layers3 className="text-primary size-4" />
-        <h2 className="text-xs font-semibold tracking-[0.14em] uppercase">
-          {t("title")}
-        </h2>
+        <h2 className="text-xs font-semibold tracking-[0.14em] uppercase">{t("title")}</h2>
       </div>
       <div
         aria-label={t("listLabel")}
@@ -70,10 +52,7 @@ export function PermissionPresetsPanel({
               ? ` ${t("unavailable", { abilities: preset.unavailableAbilities.join(", ") })}`
               : "";
           return (
-            <Card
-              key={preset.key}
-              className="bg-background/35 gap-5 rounded-md border-0 py-7 shadow-none"
-            >
+            <Card key={preset.key} className="bg-background/35 gap-5 rounded-md border-0 py-7 shadow-none">
               <CardHeader className="gap-3 px-7">
                 <CardTitle role="heading" aria-level={2} className="text-xl">
                   {preset.title}
@@ -93,20 +72,11 @@ export function PermissionPresetsPanel({
               </CardHeader>
               <CardFooter className="px-7">
                 {preset.canApply ? (
-                  <Button
-                    type="button"
-                    className="px-8"
-                    onClick={() => onApply(preset)}
-                  >
+                  <Button type="button" className="px-8" onClick={() => onApply(preset)}>
                     <GitMerge /> {t("addToDraft")}
                   </Button>
                 ) : (
-                  <Button
-                    type="button"
-                    variant="secondary"
-                    className="px-8"
-                    onClick={onSynchronize}
-                  >
+                  <Button type="button" variant="secondary" className="px-8" onClick={onSynchronize}>
                     <RefreshCw /> {t("sync")}
                   </Button>
                 )}

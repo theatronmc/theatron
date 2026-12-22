@@ -1,12 +1,23 @@
 import { ConflictException, UnprocessableEntityException } from "@nestjs/common";
 import { In, IsNull, type EntityManager } from "typeorm";
 import type { QueryDeepPartialEntity } from "typeorm/query-builder/QueryPartialEntity.js";
-import { CONTENT_KIND, reboundPopulations, regionRuntimeKey, type BookPageBody } from "@apeyron-engineering/shared-types";
+import {
+  CONTENT_KIND,
+  reboundPopulations,
+  regionRuntimeKey,
+  type BookPageBody,
+} from "@apeyron-engineering/shared-types";
 import type { SaveCompositionUnitDto } from "../../dtos/composition-save-unit.dto.ts";
 import type { ModuleRegistry } from "../../modules/module.registry.ts";
 import type { ContentKindRegistry } from "../../schemas/content-kind.registry.ts";
 import { placePageRegions } from "../../domain/place-page-rows.ts";
-import { populationBindingIssue, populationRegionMoves, regionCrowdIssue, type RegionRow, type RegionWrite } from "../../domain/region-population.ts";
+import {
+  populationBindingIssue,
+  populationRegionMoves,
+  regionCrowdIssue,
+  type RegionRow,
+  type RegionWrite,
+} from "../../domain/region-population.ts";
 import { CompositionComponent } from "../entities/composition-component.entity.ts";
 import { Placement } from "../entities/placement.entity.ts";
 import { assertFlowBookIntegrity, projectedPlacePages, readNpcPages } from "./flow-book-state.ts";
@@ -24,7 +35,12 @@ export function writtenComponents(dto: SaveCompositionUnitDto): Set<string> {
 }
 
 /** The placements a save updates or deletes, as they stand before it. */
-export async function placementsBefore(manager: EntityManager, tenantId: string, compositionId: string, dto: SaveCompositionUnitDto): Promise<Placement[]> {
+export async function placementsBefore(
+  manager: EntityManager,
+  tenantId: string,
+  compositionId: string,
+  dto: SaveCompositionUnitDto,
+): Promise<Placement[]> {
   const ids = [...dto.updatePlacements, ...dto.deletePlacements].map((operation) => operation.id);
   if (!ids.length) return [];
   return manager.find(Placement, { where: { tenantId, compositionId, id: In(ids), deletedAt: IsNull() } });
@@ -46,14 +62,26 @@ export interface RegionsBefore {
  * (`placementsBefore`, the save's previous pages): bindings follow a Region page as they follow a
  * stored Region (Sprint 155c).
  */
-export function touchedRegions(placements: readonly Placement[], previousPages: readonly CompositionComponent[], dto: SaveCompositionUnitDto): RegionsBefore {
-  const rewritten = new Set([...dto.updateComponents.filter((operation) => operation.body !== undefined), ...dto.deleteComponents].map((operation) => operation.id));
+export function touchedRegions(
+  placements: readonly Placement[],
+  previousPages: readonly CompositionComponent[],
+  dto: SaveCompositionUnitDto,
+): RegionsBefore {
+  const rewritten = new Set(
+    [...dto.updateComponents.filter((operation) => operation.body !== undefined), ...dto.deleteComponents].map(
+      (operation) => operation.id,
+    ),
+  );
   return {
     rows: placements.filter((row) => row.kind === CONTENT_KIND.REGION),
     pageIds: previousPages.filter((row) => rewritten.has(row.id)).map((row) => row.id),
-    createdPageKeys: dto.createComponents.filter((operation) => operation.kind === CONTENT_KIND.FLOW_PAGE).map((operation) => operation.key),
+    createdPageKeys: dto.createComponents
+      .filter((operation) => operation.kind === CONTENT_KIND.FLOW_PAGE)
+      .map((operation) => operation.key),
     pages: previousPages.flatMap((row) => {
-      return rewritten.has(row.id) ? placePageRegions(row.body as BookPageBody).map((region) => ({ id: row.id, ...region })) : [];
+      return rewritten.has(row.id)
+        ? placePageRegions(row.body as BookPageBody).map((region) => ({ id: row.id, ...region }))
+        : [];
     }),
   };
 }
@@ -63,15 +91,30 @@ export function touchedRegions(placements: readonly Placement[], previousPages: 
  * Region page's Region — gone with its row or page, or a page that holds a Region no more. A Region
  * page whose area the save took off keeps its Region, so the populations bound to it stay (155c).
  */
-export async function regionWrites(manager: EntityManager, tenantId: string, compositionId: string, before: RegionsBefore): Promise<RegionWrite[]> {
+export async function regionWrites(
+  manager: EntityManager,
+  tenantId: string,
+  compositionId: string,
+  before: RegionsBefore,
+): Promise<RegionWrite[]> {
   const ids = (entries: ReadonlyArray<{ id: string }>) => In(entries.map((entry) => entry.id));
-  const rows = before.rows.length ? await manager.find(Placement, { where: { tenantId, compositionId, id: ids(before.rows), deletedAt: IsNull() } }) : [];
-  const pages = before.pages.length ? await manager.find(CompositionComponent, { where: [
-    ...(before.pageIds.length ? [{ tenantId, compositionId, id: In(before.pageIds), deletedAt: IsNull() }] : []),
-    ...(before.createdPageKeys.length ? [{ tenantId, compositionId, key: In(before.createdPageKeys), deletedAt: IsNull() }] : []),
-  ] }) : [];
+  const rows = before.rows.length
+    ? await manager.find(Placement, { where: { tenantId, compositionId, id: ids(before.rows), deletedAt: IsNull() } })
+    : [];
+  const pages = before.pages.length
+    ? await manager.find(CompositionComponent, {
+        where: [
+          ...(before.pageIds.length ? [{ tenantId, compositionId, id: In(before.pageIds), deletedAt: IsNull() }] : []),
+          ...(before.createdPageKeys.length
+            ? [{ tenantId, compositionId, key: In(before.createdPageKeys), deletedAt: IsNull() }]
+            : []),
+        ],
+      })
+    : [];
   const afterRows = new Map(rows.map((row) => [row.id, row]));
-  const afterSubjects = new Map(pages.flatMap((row) => placePageRegions(row.body as BookPageBody)).map((region) => [region.subjectNodeId, region]));
+  const afterSubjects = new Map(
+    pages.flatMap((row) => placePageRegions(row.body as BookPageBody)).map((region) => [region.subjectNodeId, region]),
+  );
   return [
     ...before.rows.map((region) => ({ before: region, after: afterRows.get(region.id) ?? null })),
     ...before.pages.map((region) => ({ before: region, after: afterSubjects.get(region.subjectNodeId) ?? null })),
@@ -101,8 +144,10 @@ export async function rebindPopulationPages(
     const next = reboundPopulations(page, moves);
     if (next === page) continue;
     // Every page writer holds the composition lock; the lock predicate makes one that did not a conflict.
-    const written = await manager.update(CompositionComponent, { id: row.id, tenantId, lockVersion: row.lockVersion },
-      { body: next, lockVersion: () => '"lock_version" + 1' } as QueryDeepPartialEntity<CompositionComponent>);
+    const written = await manager.update(CompositionComponent, { id: row.id, tenantId, lockVersion: row.lockVersion }, {
+      body: next,
+      lockVersion: () => '"lock_version" + 1',
+    } as QueryDeepPartialEntity<CompositionComponent>);
     if (!written.affected) throw new ConflictException("An NPC page changed during the save. Reload and try again.");
     rewritten++;
   }
@@ -123,17 +168,26 @@ export async function assertRegionCrowds(
   regionsBefore: readonly Placement[],
 ): Promise<void> {
   const before = new Map(regionsBefore.map((row) => [row.id, row]));
-  const created = dto.createPlacements.filter((operation) => operation.kind === CONTENT_KIND.REGION).map((operation) => operation.key);
+  const created = dto.createPlacements
+    .filter((operation) => operation.kind === CONTENT_KIND.REGION)
+    .map((operation) => operation.key);
   if (!before.size && !created.length) return;
   const written = await manager.find(Placement, {
     where: [
       ...(before.size ? [{ tenantId, compositionId, id: In([...before.keys()]), deletedAt: IsNull() }] : []),
-      ...(created.length ? [{ tenantId, compositionId, kind: CONTENT_KIND.REGION, key: In(created), deletedAt: IsNull() }] : []),
+      ...(created.length
+        ? [{ tenantId, compositionId, kind: CONTENT_KIND.REGION, key: In(created), deletedAt: IsNull() }]
+        : []),
     ],
   });
   for (const row of written) {
     const issue = regionCrowdIssue(before.get(row.id) ?? null, row);
-    if (issue) throw new UnprocessableEntityException({ code: issue.code, message: issue.message, path: `placements.${row.key}` });
+    if (issue)
+      throw new UnprocessableEntityException({
+        code: issue.code,
+        message: issue.message,
+        path: `placements.${row.key}`,
+      });
   }
 }
 
@@ -159,10 +213,17 @@ export async function assertPopulationBindings(
   writes: readonly RegionWrite[],
 ): Promise<void> {
   const written = writtenComponents(dto);
-  const holding = (binding: { region: string }) => writes.filter(({ after }) => after !== null && regionRuntimeKey(after) === binding.region);
+  const holding = (binding: { region: string }) =>
+    writes.filter(({ after }) => after !== null && regionRuntimeKey(after) === binding.region);
   const brokenBefore = (binding: { region: string; module: string }) => {
     const was = holding(binding).map(({ before }) => before);
-    return was.length > 0 && was.every((region) => populationBindingIssue({ region: regionRuntimeKey(region), module: binding.module }, [region]) !== null);
+    return (
+      was.length > 0 &&
+      was.every(
+        (region) =>
+          populationBindingIssue({ region: regionRuntimeKey(region), module: binding.module }, [region]) !== null,
+      )
+    );
   };
   const reached = (await readNpcPages(manager, tenantId, compositionId, false)).flatMap(({ row, page }) =>
     page.nodes.flatMap((node) => {
@@ -170,15 +231,23 @@ export async function assertPopulationBindings(
       const binding = { region: String(node.config.region), module: String(node.config.module) };
       const pageWritten = written.has(row.id) || written.has(row.key);
       return pageWritten || holding(binding).length ? [{ page, binding, pageWritten }] : [];
-    }));
+    }),
+  );
   if (!reached.length) return;
-  const stored = await manager.find(Placement, { where: { tenantId, compositionId, kind: CONTENT_KIND.REGION, deletedAt: IsNull() } });
+  const stored = await manager.find(Placement, {
+    where: { tenantId, compositionId, kind: CONTENT_KIND.REGION, deletedAt: IsNull() },
+  });
   const pages = await projectedPlacePages(manager, kinds, modules, tenantId, compositionId, false);
-  const regions = [...stored, ...pages.rows.filter((row) => row.kind === CONTENT_KIND.REGION), ...pages.unplacedRegions];
+  const regions = [
+    ...stored,
+    ...pages.rows.filter((row) => row.kind === CONTENT_KIND.REGION),
+    ...pages.unplacedRegions,
+  ];
   const issues = reached.flatMap(({ page, binding, pageWritten }) => {
     const issue = populationBindingIssue(binding, regions);
     if (!issue || (!pageWritten && brokenBefore(binding))) return [];
     return [{ ...issue, path: `pages.${page.pageId}`, details: { pageId: page.pageId, ...binding } }];
   });
-  if (issues.length) throw new UnprocessableEntityException({ code: issues[0]!.code, message: issues[0]!.message, diagnostics: issues });
+  if (issues.length)
+    throw new UnprocessableEntityException({ code: issues[0]!.code, message: issues[0]!.message, diagnostics: issues });
 }

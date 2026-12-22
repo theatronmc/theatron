@@ -19,12 +19,20 @@ async function session(app: NestExpressApplication, who: { email: string; passwo
     body: JSON.stringify(who),
   });
   expect(login.status).toBeLessThan(300);
-  const cookie = login.headers.getSetCookie().map(value => value.split(";")[0]).join("; ");
+  const cookie = login.headers
+    .getSetCookie()
+    .map((value) => value.split(";")[0])
+    .join("; ");
   const [{ id: tenant }] = await app.get(DataSource).query("SELECT id FROM tenants");
   const call = (method: string, path = "", body?: unknown) =>
     fetch(url + "/api/tenants/store/link" + path, {
       method,
-      headers: { origin: panel, cookie, "x-tenant-id": tenant, ...(body !== undefined && { "content-type": "application/json" }) },
+      headers: {
+        origin: panel,
+        cookie,
+        "x-tenant-id": tenant,
+        ...(body !== undefined && { "content-type": "application/json" }),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
   const view = async (method: string, path = "", body?: unknown) => {
@@ -42,13 +50,22 @@ async function addMember(app: NestExpressApplication) {
     "INSERT INTO users (email, name, password_hash, verified) VALUES ($1, 'Member', $2, true) RETURNING id",
     [member.email, await hashPassword(member.password)],
   );
-  await db.query("INSERT INTO tenant_memberships (user_id, tenant_id, role) SELECT $1, id, 'MEMBER' FROM tenants", [id]);
+  await db.query("INSERT INTO tenant_memberships (user_id, tenant_id, role) SELECT $1, id, 'MEMBER' FROM tenants", [
+    id,
+  ]);
 }
 
-async function withLinkedStore(check: (app: NestExpressApplication, store: ReturnType<typeof stubLinkStore>) => Promise<void>) {
+async function withLinkedStore(
+  check: (app: NestExpressApplication, store: ReturnType<typeof stubLinkStore>) => Promise<void>,
+) {
   const store = stubLinkStore();
   try {
-    await withCommunity(app => check(app, store), undefined, new HttpStoreSource(store.origin), new HttpStoreClient(store.origin));
+    await withCommunity(
+      (app) => check(app, store),
+      undefined,
+      new HttpStoreSource(store.origin),
+      new HttpStoreClient(store.origin),
+    );
   } finally {
     await store.stop();
   }
@@ -60,7 +77,8 @@ async function link(admin: Awaited<ReturnType<typeof session>>, store: ReturnTyp
   return admin.view("POST", "/complete", store.approve());
 }
 
-const exchanges = (store: ReturnType<typeof stubLinkStore>) => store.seen.filter(call => call.path === "/v1/store/links/exchange");
+const exchanges = (store: ReturnType<typeof stubLinkStore>) =>
+  store.seen.filter((call) => call.path === "/v1/store/links/exchange");
 
 test("an administrator links, the store sees only Studio's origin and a challenge, and the credential stays sealed in the engine", () =>
   withLinkedStore(async (app, store) => {
@@ -68,9 +86,16 @@ test("an administrator links, the store sees only Studio's origin and a challeng
     expect(await admin.view("GET")).toEqual({ state: "unlinked" });
 
     const pending = await admin.view("POST");
-    expect(pending).toMatchObject({ state: "pending", approveUrl: expect.stringMatching(/^https:\/\/store\.example\.test\/connect\?link=/) });
+    expect(pending).toMatchObject({
+      state: "pending",
+      approveUrl: expect.stringMatching(/^https:\/\/store\.example\.test\/connect\?link=/),
+    });
     const started = store.latest();
-    expect(started.start).toMatchObject({ instanceOrigin: panel, instanceName: "Studio", instanceId: expect.any(String) });
+    expect(started.start).toMatchObject({
+      instanceOrigin: panel,
+      instanceName: "Studio",
+      instanceId: expect.any(String),
+    });
     expect(started.start.verifierChallenge).toHaveLength(43);
 
     // Not approved yet: a check says only that it waits.
@@ -84,7 +109,11 @@ test("an administrator links, the store sees only Studio's origin and a challeng
     expect(exchanges(store)).toEqual([]);
 
     const linked = await admin.view("POST", "/complete", returned);
-    expect(linked).toEqual({ state: "linked", workspace: { id: "store-ws-1", name: "Synthetic Studio" }, linkedAt: expect.any(String) });
+    expect(linked).toEqual({
+      state: "linked",
+      workspace: { id: "store-ws-1", name: "Synthetic Studio" },
+      linkedAt: expect.any(String),
+    });
     expect(JSON.stringify(linked)).not.toContain(store.latest().token!);
 
     // A repeat is harmless: no second exchange.
@@ -113,7 +142,12 @@ test("a code for a link this workspace did not start is refused, and its own lin
     const forged = await fetch(store.origin + "/v1/store/links", {
       method: "POST",
       headers: { "theatron-store-contract": "1", "content-type": "application/json" },
-      body: JSON.stringify({ instanceOrigin: panel, instanceId: "other", instanceName: "Studio", verifierChallenge: "B".repeat(43) }),
+      body: JSON.stringify({
+        instanceOrigin: panel,
+        instanceId: "other",
+        instanceName: "Studio",
+        verifierChallenge: "B".repeat(43),
+      }),
     });
     expect(forged.status).toBe(201);
     const theirs = store.approve();
@@ -155,7 +189,7 @@ test("disconnect revokes the credential at the store, which then refuses it, and
     const token = store.latest().token!;
 
     expect(await admin.view("DELETE")).toEqual({ revokedAtStore: true });
-    const revoke = store.seen.find(call => call.path === "/v1/store/links/revoke")!;
+    const revoke = store.seen.find((call) => call.path === "/v1/store/links/revoke")!;
     expect(revoke).toMatchObject({ method: "POST", authorization: `Bearer ${token}`, contract: "1", cookie: null });
     expect(store.latest().state).toBe("revoked");
     expect(await admin.view("GET")).toEqual({ state: "unlinked" });
@@ -206,7 +240,12 @@ test("only an administrator links, finishes, checks or disconnects; a member rea
     const admin = await session(app, owner);
     const reader = await session(app, member);
     const code = { linkId: "l", code: "C".repeat(43) };
-    for (const [method, path, body] of [["POST", "", undefined], ["POST", "/complete", code], ["POST", "/check", undefined], ["DELETE", "", undefined]] as const) {
+    for (const [method, path, body] of [
+      ["POST", "", undefined],
+      ["POST", "/complete", code],
+      ["POST", "/check", undefined],
+      ["DELETE", "", undefined],
+    ] as const) {
       expect([method, path, (await reader.call(method, path, body)).status]).toEqual([method, path, 403]);
     }
     expect(store.seen).toEqual([]);
@@ -225,18 +264,22 @@ test("a return address or any other field from the browser is refused; the store
       expect(await response.json()).toMatchObject({ error: { code: "STORE_LINK_NO_INPUT" } });
     }
     expect((await admin.call("POST", "/check", { returnUrl: "https://evil.example.test" })).status).toBe(400);
-    for (const body of [undefined, { linkId: "l" }, { linkId: "l", code: "C".repeat(43), returnUrl: "https://evil.example.test" }]) {
+    for (const body of [
+      undefined,
+      { linkId: "l" },
+      { linkId: "l", code: "C".repeat(43), returnUrl: "https://evil.example.test" },
+    ]) {
       const response = await admin.call("POST", "/complete", body);
       expect(response.status).toBe(400);
       expect(await response.json()).toMatchObject({ error: { code: "STORE_LINK_COMPLETION_INVALID" } });
     }
     expect(store.links.size).toBe(0);
     await admin.view("POST");
-    expect([...store.links.values()].map(link => link.start.instanceOrigin)).toEqual([panel]);
+    expect([...store.links.values()].map((link) => link.start.instanceOrigin)).toEqual([panel]);
   }));
 
 test("with no store, the link is unavailable and cannot start", () =>
-  withCommunity(async app => {
+  withCommunity(async (app) => {
     const admin = await session(app, owner);
     expect(await admin.view("GET")).toEqual({ state: "unavailable" });
     const start = await admin.call("POST");

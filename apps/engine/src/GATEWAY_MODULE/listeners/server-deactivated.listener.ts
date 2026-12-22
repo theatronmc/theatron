@@ -1,9 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { OnEvent } from "@nestjs/event-emitter";
-import {
-  SERVER_DEACTIVATED,
-  type ServerDeactivatedEvent,
-} from "../../CORE_MODULE/events/server.events.ts";
+import { SERVER_DEACTIVATED, type ServerDeactivatedEvent } from "../../CORE_MODULE/events/server.events.ts";
 import { LinkGatewayServer } from "../servers/link-gateway.server.ts";
 
 /**

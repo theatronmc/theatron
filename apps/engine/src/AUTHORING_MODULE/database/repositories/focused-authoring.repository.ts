@@ -126,8 +126,11 @@ async function conversationElsewhere(
   conversationId: string,
 ): Promise<NotFoundException> {
   for (const { page } of await readNpcPages(manager, tenantId, compositionId, false)) {
-    const dialogue = page.nodes.find((node) =>
-      node.nodeType === "dialogue" && (node.config.conversation as { id?: unknown } | undefined)?.id === conversationId);
+    const dialogue = page.nodes.find(
+      (node) =>
+        node.nodeType === "dialogue" &&
+        (node.config.conversation as { id?: unknown } | undefined)?.id === conversationId,
+    );
     if (dialogue) {
       return new NotFoundException({
         message: "The dialogue is on an NPC page.",
@@ -151,253 +154,171 @@ export class FocusedAuthoringRepository extends TenantScopedRepository<ServerCom
     super(dataSource.getRepository(ServerComposition), tenantCtx);
   }
 
-  readConversationContext(
-    compositionId: string,
-    worldKey: string,
-  ): Promise<ConversationContextProjectionRows> {
-    return this.readInComposition(
-      compositionId,
-      async (manager, composition, tenantId) => {
-        const destinations = await worldPlaces(
-          manager,
+  readConversationContext(compositionId: string, worldKey: string): Promise<ConversationContextProjectionRows> {
+    return this.readInComposition(compositionId, async (manager, composition, tenantId) => {
+      const destinations = await worldPlaces(
+        manager,
+        tenantId,
+        compositionId,
+        WORLD_POINT_KIND,
+        worldKey,
+        await readPlacePages(manager, tenantId, compositionId, false),
+      );
+      const storyResources = await manager.find(CompositionComponent, {
+        where: {
           tenantId,
           compositionId,
-          WORLD_POINT_KIND,
-          worldKey,
-          await readPlacePages(manager, tenantId, compositionId, false),
-        );
-        const storyResources = await manager.find(CompositionComponent, {
-          where: {
-            tenantId,
-            compositionId,
-            kind: In([CONTENT_KIND.VARIABLE, CONTENT_KIND.EXTERNAL_VALUE]),
-            deletedAt: IsNull(),
-          },
-          order: { key: "ASC" },
-        });
-        return { composition, destinations, storyResources };
-      },
-    );
+          kind: In([CONTENT_KIND.VARIABLE, CONTENT_KIND.EXTERNAL_VALUE]),
+          deletedAt: IsNull(),
+        },
+        order: { key: "ASC" },
+      });
+      return { composition, destinations, storyResources };
+    });
   }
 
-  readConversation(
-    compositionId: string,
-    conversationId: string,
-  ): Promise<ConversationProjectionRows> {
-    return this.readInComposition(
-      compositionId,
-      async (manager, composition, tenantId) => {
-        const conversation = await manager.findOne(CompositionComponent, {
-          where: {
-            tenantId,
-            compositionId,
-            kind: CONTENT_KIND.GLOBAL_FLOW,
-            key: `conversation:${conversationId}`,
-            deletedAt: IsNull(),
-          },
-        });
-        if (!conversation)
-          throw await conversationElsewhere(manager, tenantId, compositionId, conversationId);
-        const destinations = await worldPlaces(
-          manager,
+  readConversation(compositionId: string, conversationId: string): Promise<ConversationProjectionRows> {
+    return this.readInComposition(compositionId, async (manager, composition, tenantId) => {
+      const conversation = await manager.findOne(CompositionComponent, {
+        where: {
           tenantId,
           compositionId,
-          WORLD_POINT_KIND,
-          null,
-          await readPlacePages(manager, tenantId, compositionId, false),
-        );
-        const storyResources = await manager.find(CompositionComponent, {
-          where: {
-            tenantId,
-            compositionId,
-            kind: In([CONTENT_KIND.VARIABLE, CONTENT_KIND.EXTERNAL_VALUE]),
-            deletedAt: IsNull(),
-          },
-          order: { key: "ASC" },
-        });
-        return {
-          composition,
-          conversation,
-          destinations,
-          storyResources,
-        };
-      },
-    );
+          kind: CONTENT_KIND.GLOBAL_FLOW,
+          key: `conversation:${conversationId}`,
+          deletedAt: IsNull(),
+        },
+      });
+      if (!conversation) throw await conversationElsewhere(manager, tenantId, compositionId, conversationId);
+      const destinations = await worldPlaces(
+        manager,
+        tenantId,
+        compositionId,
+        WORLD_POINT_KIND,
+        null,
+        await readPlacePages(manager, tenantId, compositionId, false),
+      );
+      const storyResources = await manager.find(CompositionComponent, {
+        where: {
+          tenantId,
+          compositionId,
+          kind: In([CONTENT_KIND.VARIABLE, CONTENT_KIND.EXTERNAL_VALUE]),
+          deletedAt: IsNull(),
+        },
+        order: { key: "ASC" },
+      });
+      return {
+        composition,
+        conversation,
+        destinations,
+        storyResources,
+      };
+    });
   }
 
-  readNpcProfile(
-    compositionId: string,
-    worldKey: string,
-    resourceKey?: string,
-  ): Promise<NpcProfileProjectionRows> {
-    return this.readInComposition(
-      compositionId,
-      async (manager, composition, tenantId) => {
-        const npcPages = await readNpcPages(manager, tenantId, compositionId, false);
-        const regions = await worldPlacements(
-          manager,
-          tenantId,
-          compositionId,
-          CONTENT_KIND.REGION,
-          worldKey,
-        );
-        const placePages = await readPlacePages(manager, tenantId, compositionId, false);
-        const pageRegions = placePageEntries(placePages, CONTENT_KIND.REGION, worldKey);
-        const patrolPoints = await worldPlaces(
-          manager,
-          tenantId,
-          compositionId,
-          WORLD_POINT_KIND,
-          worldKey,
-          placePages,
-        );
-        const focus = resourceKey
-          ? await resolveNpcProfileFocus(
-              manager,
-              tenantId,
-              compositionId,
-              npcPages,
-              regions,
-              resourceKey,
-            )
-          : null;
-        if (resourceKey && !focus)
-          throw new NotFoundException("NPC profile not found");
-        return {
-          composition,
-          npcPages,
-          regions,
-          pageRegions,
-          patrolPoints,
-          focus,
-        };
-      },
-    );
+  readNpcProfile(compositionId: string, worldKey: string, resourceKey?: string): Promise<NpcProfileProjectionRows> {
+    return this.readInComposition(compositionId, async (manager, composition, tenantId) => {
+      const npcPages = await readNpcPages(manager, tenantId, compositionId, false);
+      const regions = await worldPlacements(manager, tenantId, compositionId, CONTENT_KIND.REGION, worldKey);
+      const placePages = await readPlacePages(manager, tenantId, compositionId, false);
+      const pageRegions = placePageEntries(placePages, CONTENT_KIND.REGION, worldKey);
+      const patrolPoints = await worldPlaces(manager, tenantId, compositionId, WORLD_POINT_KIND, worldKey, placePages);
+      const focus = resourceKey
+        ? await resolveNpcProfileFocus(manager, tenantId, compositionId, npcPages, regions, resourceKey)
+        : null;
+      if (resourceKey && !focus) throw new NotFoundException("NPC profile not found");
+      return {
+        composition,
+        npcPages,
+        regions,
+        pageRegions,
+        patrolPoints,
+        focus,
+      };
+    });
   }
 
-  readScopedFlow(
-    compositionId: string,
-    ownerHandle: string,
-    worldKey: string,
-  ): Promise<ScopedFlowProjectionRows> {
-    return this.readInComposition(
-      compositionId,
-      async (manager, composition, tenantId) => {
-        const focus = await findFlowOwner(manager, tenantId, compositionId, ownerHandle);
-        const placePages = await readPlacePages(manager, tenantId, compositionId, false);
-        if (!focus) throw flowOwnerElsewhere(placePages, ownerHandle);
-        const conversations = await manager.find(CompositionComponent, {
-          where: {
-            compositionId,
-            tenantId,
-            kind: CONTENT_KIND.GLOBAL_FLOW,
-            key: Like("conversation:%"),
-            deletedAt: IsNull(),
-          },
-          order: { key: "ASC" },
-        });
-        const destinations = await worldPlaces(
-          manager,
+  readScopedFlow(compositionId: string, ownerHandle: string, worldKey: string): Promise<ScopedFlowProjectionRows> {
+    return this.readInComposition(compositionId, async (manager, composition, tenantId) => {
+      const focus = await findFlowOwner(manager, tenantId, compositionId, ownerHandle);
+      const placePages = await readPlacePages(manager, tenantId, compositionId, false);
+      if (!focus) throw flowOwnerElsewhere(placePages, ownerHandle);
+      const conversations = await manager.find(CompositionComponent, {
+        where: {
+          compositionId,
+          tenantId,
+          kind: CONTENT_KIND.GLOBAL_FLOW,
+          key: Like("conversation:%"),
+          deletedAt: IsNull(),
+        },
+        order: { key: "ASC" },
+      });
+      const destinations = await worldPlaces(manager, tenantId, compositionId, WORLD_POINT_KIND, worldKey, placePages);
+      const storyResources = await manager.find(CompositionComponent, {
+        where: {
           tenantId,
           compositionId,
-          WORLD_POINT_KIND,
-          worldKey,
-          placePages,
-        );
-        const storyResources = await manager.find(CompositionComponent, {
-          where: {
-            tenantId,
-            compositionId,
-            kind: In([CONTENT_KIND.VARIABLE, CONTENT_KIND.EXTERNAL_VALUE]),
-            deletedAt: IsNull(),
-          },
-          order: { key: "ASC" },
-        });
-        return {
-          composition,
-          focus,
-          conversations,
-          destinations,
-          storyResources,
-        };
-      },
-    );
+          kind: In([CONTENT_KIND.VARIABLE, CONTENT_KIND.EXTERNAL_VALUE]),
+          deletedAt: IsNull(),
+        },
+        order: { key: "ASC" },
+      });
+      return {
+        composition,
+        focus,
+        conversations,
+        destinations,
+        storyResources,
+      };
+    });
   }
 
-  readFlowBook(
-    compositionId: string,
-    requestedPageId?: string,
-  ): Promise<FlowBookProjectionRows> {
-    return this.readInComposition(
-      compositionId,
-      async (manager, composition, tenantId) => {
-        const { book, pages, storyResources } = await flowBookContents(manager, tenantId, compositionId);
-        const pageEntries =
-          book && Array.isArray(book.body.pages) ? book.body.pages : [];
-        // No page asked for, no page opened. The Flow Book used to answer with its first page, so the
-        // editor opened on whatever sorted first and treated it as the page the author had chosen.
-        const selectedPageId = requestedPageId;
-        if (
-          requestedPageId &&
-          !pageEntries.some((entry) => flowPageId(entry) === requestedPageId)
-        ) {
-          throw new NotFoundException("Flow Page not found");
-        }
-        const page = selectedPageId
-          ? pages.find((row) => row.key === `flow-page:${selectedPageId}`) ?? null
-          : null;
-        if (selectedPageId && !page)
-          throw new NotFoundException("Flow Page not found");
-        return { composition, book, page, pages, storyResources };
-      },
-    );
+  readFlowBook(compositionId: string, requestedPageId?: string): Promise<FlowBookProjectionRows> {
+    return this.readInComposition(compositionId, async (manager, composition, tenantId) => {
+      const { book, pages, storyResources } = await flowBookContents(manager, tenantId, compositionId);
+      const pageEntries = book && Array.isArray(book.body.pages) ? book.body.pages : [];
+      // No page asked for, no page opened. The Flow Book used to answer with its first page, so the
+      // editor opened on whatever sorted first and treated it as the page the author had chosen.
+      const selectedPageId = requestedPageId;
+      if (requestedPageId && !pageEntries.some((entry) => flowPageId(entry) === requestedPageId)) {
+        throw new NotFoundException("Flow Page not found");
+      }
+      const page = selectedPageId ? (pages.find((row) => row.key === `flow-page:${selectedPageId}`) ?? null) : null;
+      if (selectedPageId && !page) throw new NotFoundException("Flow Page not found");
+      return { composition, book, page, pages, storyResources };
+    });
   }
 
   /** The whole Flow Book — the book, every page and the Story resources — as chapter export reads it. */
   readFlowBookContents(compositionId: string): Promise<FlowBookContentsRows> {
-    return this.readInComposition(
-      compositionId,
-      async (manager, composition, tenantId) => ({
-        composition,
-        ...(await flowBookContents(manager, tenantId, compositionId)),
-      }),
-    );
+    return this.readInComposition(compositionId, async (manager, composition, tenantId) => ({
+      composition,
+      ...(await flowBookContents(manager, tenantId, compositionId)),
+    }));
   }
 
-  readFlowBookNavigation(
-    compositionId: string,
-  ): Promise<FlowBookNavigationRows> {
-    return this.readInComposition(
-      compositionId,
-      async (manager, composition, tenantId) => {
-        const book = await manager.findOne(CompositionComponent, {
-          where: {
-            compositionId,
-            tenantId,
-            kind: CONTENT_KIND.FLOW_BOOK,
-            key: "server:flow-book",
-            deletedAt: IsNull(),
-          },
-        });
-        return { composition, book };
-      },
-    );
+  readFlowBookNavigation(compositionId: string): Promise<FlowBookNavigationRows> {
+    return this.readInComposition(compositionId, async (manager, composition, tenantId) => {
+      const book = await manager.findOne(CompositionComponent, {
+        where: {
+          compositionId,
+          tenantId,
+          kind: CONTENT_KIND.FLOW_BOOK,
+          key: "server:flow-book",
+          deletedAt: IsNull(),
+        },
+      });
+      return { composition, book };
+    });
   }
 
   readFlowVariableCatalog(
     compositionId: string,
     variablePage: CompositionComponentPageInput,
   ): Promise<FlowVariableCatalogRows> {
-    return this.readInComposition(
-      compositionId,
-      async (manager, composition) => ({
-        composition,
-        variables: await this.components.findPageByComposition(
-          variablePage,
-          manager,
-        ),
-      }),
-    );
+    return this.readInComposition(compositionId, async (manager, composition) => ({
+      composition,
+      variables: await this.components.findPageByComposition(variablePage, manager),
+    }));
   }
 
   async readFlowVariable(variableId: string): Promise<FlowVariableDetailRows> {
@@ -410,64 +331,56 @@ export class FocusedAuthoringRepository extends TenantScopedRepository<ServerCom
     ) {
       throw new NotFoundException("Variable not found");
     }
-    return this.readInComposition(
-      variable.compositionId,
-      async (manager, composition, scopedTenantId) => {
-        const current = await manager.findOne(CompositionComponent, {
-          where: {
-            id: variableId,
-            compositionId: composition.id,
-            tenantId: scopedTenantId,
-            kind: In([CONTENT_KIND.VARIABLE, CONTENT_KIND.EXTERNAL_VALUE]),
-            deletedAt: IsNull(),
-          },
-        });
-        if (!current) throw new NotFoundException("Variable not found");
-        const book = await manager.findOne(CompositionComponent, {
-          where: {
-            compositionId: composition.id,
-            tenantId: scopedTenantId,
-            kind: CONTENT_KIND.FLOW_BOOK,
-            key: "server:flow-book",
-            deletedAt: IsNull(),
-          },
-        });
-        const pages = await manager.find(CompositionComponent, {
-          where: {
-            compositionId: composition.id,
-            tenantId: scopedTenantId,
-            kind: CONTENT_KIND.FLOW_PAGE,
-            deletedAt: IsNull(),
-          },
-        });
-        const storyResources = await manager.find(CompositionComponent, {
-          where: {
-            compositionId: composition.id,
-            tenantId: scopedTenantId,
-            kind: In([CONTENT_KIND.VARIABLE, CONTENT_KIND.EXTERNAL_VALUE]),
-            deletedAt: IsNull(),
-          },
-        });
-        const outsideVariableUsages =
-          await this.savedVariableUsages.outsideBook(composition.id, manager);
-        return {
-          variable: current,
-          book,
-          pages,
-          storyResources,
-          outsideVariableUsages,
-        };
-      },
-    );
+    return this.readInComposition(variable.compositionId, async (manager, composition, scopedTenantId) => {
+      const current = await manager.findOne(CompositionComponent, {
+        where: {
+          id: variableId,
+          compositionId: composition.id,
+          tenantId: scopedTenantId,
+          kind: In([CONTENT_KIND.VARIABLE, CONTENT_KIND.EXTERNAL_VALUE]),
+          deletedAt: IsNull(),
+        },
+      });
+      if (!current) throw new NotFoundException("Variable not found");
+      const book = await manager.findOne(CompositionComponent, {
+        where: {
+          compositionId: composition.id,
+          tenantId: scopedTenantId,
+          kind: CONTENT_KIND.FLOW_BOOK,
+          key: "server:flow-book",
+          deletedAt: IsNull(),
+        },
+      });
+      const pages = await manager.find(CompositionComponent, {
+        where: {
+          compositionId: composition.id,
+          tenantId: scopedTenantId,
+          kind: CONTENT_KIND.FLOW_PAGE,
+          deletedAt: IsNull(),
+        },
+      });
+      const storyResources = await manager.find(CompositionComponent, {
+        where: {
+          compositionId: composition.id,
+          tenantId: scopedTenantId,
+          kind: In([CONTENT_KIND.VARIABLE, CONTENT_KIND.EXTERNAL_VALUE]),
+          deletedAt: IsNull(),
+        },
+      });
+      const outsideVariableUsages = await this.savedVariableUsages.outsideBook(composition.id, manager);
+      return {
+        variable: current,
+        book,
+        pages,
+        storyResources,
+        outsideVariableUsages,
+      };
+    });
   }
 
   private readInComposition<T>(
     compositionId: string,
-    read: (
-      manager: EntityManager,
-      composition: ServerComposition,
-      tenantId: string,
-    ) => Promise<T>,
+    read: (manager: EntityManager, composition: ServerComposition, tenantId: string) => Promise<T>,
   ): Promise<T> {
     const tenantId = this.tenantCtx.requireTenantId();
     return this.dataSource.transaction("REPEATABLE READ", async (manager) => {
@@ -494,7 +407,12 @@ async function flowBookContents(
     where: { compositionId, tenantId, kind: CONTENT_KIND.FLOW_PAGE, deletedAt: IsNull() },
   });
   const storyResources = await manager.find(CompositionComponent, {
-    where: { compositionId, tenantId, kind: In([CONTENT_KIND.VARIABLE, CONTENT_KIND.EXTERNAL_VALUE]), deletedAt: IsNull() },
+    where: {
+      compositionId,
+      tenantId,
+      kind: In([CONTENT_KIND.VARIABLE, CONTENT_KIND.EXTERNAL_VALUE]),
+      deletedAt: IsNull(),
+    },
   });
   return { book, pages, storyResources };
 }
@@ -507,9 +425,10 @@ async function resolveNpcProfileFocus(
   regions: Placement[],
   resourceKey: string,
 ): Promise<NpcProfileFocusRows> {
-  const flowBook = () => manager.findOne(CompositionComponent, {
-    where: { tenantId, compositionId, kind: CONTENT_KIND.FLOW_BOOK, deletedAt: IsNull() },
-  });
+  const flowBook = () =>
+    manager.findOne(CompositionComponent, {
+      where: { tenantId, compositionId, kind: CONTENT_KIND.FLOW_BOOK, deletedAt: IsNull() },
+    });
   if (resourceKey.startsWith("page:") || resourceKey.startsWith("node:")) {
     const selector = resourceKey.slice(5);
     const found = resourceKey.startsWith("node:")
@@ -524,21 +443,23 @@ async function resolveNpcProfileFocus(
 
   const [moduleId, rawIndex] = resourceKey.split("#");
   const inhabitantIndex = Number(rawIndex);
-  if (
-    !moduleId ||
-    !Number.isSafeInteger(inhabitantIndex) ||
-    inhabitantIndex < 0
-  )
-    return null;
-  const region = regions.find((row) =>
-    populationModule(row, moduleId, inhabitantIndex),
-  );
+  if (!moduleId || !Number.isSafeInteger(inhabitantIndex) || inhabitantIndex < 0) return null;
+  const region = regions.find((row) => populationModule(row, moduleId, inhabitantIndex));
   if (!region) return null;
   // The page owning the module's crowd, when its binding is one capture honours: the sheet then edits
   // the inhabitant on it. Without one, the sheet's first save adds the page to the Flow Book.
   const binding = { region: regionRuntimeKey(region), module: moduleId };
-  const owner = populationBindingIssue(binding, regions) ? undefined : npcPages.find(({ page }) => populationSubject(page, binding));
-  return { kind: "population", region, moduleId, inhabitantIndex, page: owner?.row ?? null, book: owner ? null : await flowBook() };
+  const owner = populationBindingIssue(binding, regions)
+    ? undefined
+    : npcPages.find(({ page }) => populationSubject(page, binding));
+  return {
+    kind: "population",
+    region,
+    moduleId,
+    inhabitantIndex,
+    page: owner?.row ?? null,
+    book: owner ? null : await flowBook(),
+  };
 }
 
 async function findFlowOwner(
@@ -549,9 +470,7 @@ async function findFlowOwner(
 ): Promise<Placement | null> {
   const directWhere = [
     { tenantId, compositionId, key: ownerHandle, deletedAt: IsNull() },
-    ...(isUuid(ownerHandle)
-      ? [{ tenantId, compositionId, id: ownerHandle, deletedAt: IsNull() }]
-      : []),
+    ...(isUuid(ownerHandle) ? [{ tenantId, compositionId, id: ownerHandle, deletedAt: IsNull() }] : []),
   ];
   const direct = await manager.findOne(Placement, { where: directWhere });
   if (direct && supportedFlowOwner(direct)) return direct;
@@ -573,8 +492,7 @@ async function findFlowOwner(
 function supportedFlowOwner(row: Placement): boolean {
   return (
     row.kind === CONTENT_KIND.REGION ||
-    (row.kind === WORLD_POINT_KIND &&
-      (row.body.kind === "poi" || row.body.kind === "spawn"))
+    (row.kind === WORLD_POINT_KIND && (row.body.kind === "poi" || row.body.kind === "spawn"))
   );
 }
 
@@ -583,10 +501,17 @@ function supportedFlowOwner(row: Placement): boolean {
  * flow — the 404 names the page, as a dialogue's on an NPC page does — or it is none. A page answers
  * to `page:<pageId>`, its key and its row key, as its row did.
  */
-function flowOwnerElsewhere(placePages: ReadonlyArray<{ page: PlacePageBody }>, ownerHandle: string): NotFoundException {
+function flowOwnerElsewhere(
+  placePages: ReadonlyArray<{ page: PlacePageBody }>,
+  ownerHandle: string,
+): NotFoundException {
   for (const { page } of placePages) {
     const subjects = page.nodes.filter((node) => ["region", "point", "spawn"].includes(node.nodeType));
-    if (subjects.some((node) => [`page:${page.pageId}`, `node:${node.id}`, node.config.key, node.config.resourceKey].includes(ownerHandle))) {
+    if (
+      subjects.some((node) =>
+        [`page:${page.pageId}`, `node:${node.id}`, node.config.key, node.config.resourceKey].includes(ownerHandle),
+      )
+    ) {
       return new NotFoundException({
         message: "The Flow is on the place's page.",
         code: "authoring.scoped-flow.on-place-page",
@@ -609,9 +534,10 @@ async function worldPlaces(
   worldKey: string | null,
   placePages: ReadonlyArray<{ row: CompositionComponent; page: PlacePageBody }>,
 ): Promise<PlaceEntry[]> {
-  const rows = worldKey === null
-    ? await manager.find(Placement, { where: { tenantId, compositionId, kind, deletedAt: IsNull() } })
-    : await worldPlacements(manager, tenantId, compositionId, kind, worldKey);
+  const rows =
+    worldKey === null
+      ? await manager.find(Placement, { where: { tenantId, compositionId, kind, deletedAt: IsNull() } })
+      : await worldPlacements(manager, tenantId, compositionId, kind, worldKey);
   return [
     ...rows.map((row) => ({ key: row.key, label: row.label, body: row.body, source: row })),
     ...placePageEntries(placePages, kind, worldKey),
@@ -655,28 +581,16 @@ function worldPlacements(
     .andWhere("placement.compositionId = :compositionId", { compositionId })
     .andWhere("placement.kind = :kind", { kind })
     .andWhere("placement.deletedAt IS NULL")
-    .andWhere(
-      "COALESCE(placement.body ->> 'worldKey', placement.body ->> 'world', 'world') = :worldKey",
-      { worldKey },
-    )
+    .andWhere("COALESCE(placement.body ->> 'worldKey', placement.body ->> 'world', 'world') = :worldKey", { worldKey })
     .orderBy("placement.key", "ASC")
     .getMany();
 }
 
-function populationModule(
-  region: Placement,
-  moduleId: string,
-  inhabitantIndex: number,
-): boolean {
+function populationModule(region: Placement, moduleId: string, inhabitantIndex: number): boolean {
   return (
     Array.isArray(region.body.modules) &&
     region.body.modules.some((value) => {
-      if (
-        !isRecord(value) ||
-        value.type !== "population" ||
-        value.id !== moduleId ||
-        !isRecord(value.config)
-      )
+      if (!isRecord(value) || value.type !== "population" || value.id !== moduleId || !isRecord(value.config))
         return false;
       const count = Number(value.config.count);
       return Number.isSafeInteger(count) && inhabitantIndex < count;
@@ -689,13 +603,9 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 function isUuid(value: string): boolean {
-  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
-    value,
-  );
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
 }
 
 function flowPageId(value: unknown): string | null {
-  return isRecord(value) && typeof value.id === "string" && isUuid(value.id)
-    ? value.id
-    : null;
+  return isRecord(value) && typeof value.id === "string" && isUuid(value.id) ? value.id : null;
 }

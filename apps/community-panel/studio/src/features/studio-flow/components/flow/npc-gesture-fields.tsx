@@ -15,7 +15,9 @@ import { useFormatLocale } from "@/i18n/use-format-locale";
 import { InspectorSelect } from "./inspector-select";
 
 function packNames(packs: readonly { title: string }[], locale: FormatLocale): string {
-  return new Intl.ListFormat(locale, { type: "disjunction", style: "long" }).format(packs.map((pack) => `“${pack.title}”`));
+  return new Intl.ListFormat(locale, { type: "disjunction", style: "long" }).format(
+    packs.map((pack) => `“${pack.title}”`),
+  );
 }
 
 interface NpcGestureFieldsProps {
@@ -54,7 +56,9 @@ export function NpcGestureFieldsView({
           const packs = entry.id === clipId ? [] : (lockedBy.get(entry.id) ?? []);
           return {
             value: entry.id,
-            label: packs.length ? t("gestureLocked", { gesture: entry.label, packs: packNames(packs, locale) }) : entry.label,
+            label: packs.length
+              ? t("gestureLocked", { gesture: entry.label, packs: packNames(packs, locale) })
+              : entry.label,
             disabled: entry.id !== clipId && (checking || packs.length > 0),
           };
         })}
@@ -65,14 +69,10 @@ export function NpcGestureFieldsView({
           {t("gestureKeptLocked", { packs: packNames(currentLocks, locale) })}
         </p>
       ) : failed ? (
-        <p className="text-sm text-muted-foreground">
-          {t("gesturePacksUnreadable")}
-        </p>
+        <p className="text-sm text-muted-foreground">{t("gesturePacksUnreadable")}</p>
       ) : null}
       {conversation ? (
-        <p className="text-sm text-muted-foreground">
-          {t("gesturePrivateInConversation")}
-        </p>
+        <p className="text-sm text-muted-foreground">{t("gesturePrivateInConversation")}</p>
       ) : (
         <InspectorSelect
           label={t("gestureAudience")}
@@ -104,9 +104,7 @@ export function NpcGestureFieldsView({
       />
       {mode === "loop" ? (
         <label className="block space-y-2">
-          <span className="text-xs font-medium text-muted-foreground">
-            {t("loopDuration")}
-          </span>
+          <span className="text-xs font-medium text-muted-foreground">{t("loopDuration")}</span>
           <Input
             type="number"
             min={GESTURE_LOOP_SECONDS_MIN}

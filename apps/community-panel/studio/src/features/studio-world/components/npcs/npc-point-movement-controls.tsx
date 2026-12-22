@@ -32,10 +32,8 @@ export function NpcPointMovementControls({
 }: NpcPointMovementControlsProps) {
   const t = useTranslations("NpcPointMovement");
   const terms = useNpcSheetTerms();
-  const set = <K extends keyof NpcPointMovementValue>(
-    key: K,
-    nextValue: NpcPointMovementValue[K],
-  ) => onChange({ ...value, [key]: nextValue });
+  const set = <K extends keyof NpcPointMovementValue>(key: K, nextValue: NpcPointMovementValue[K]) =>
+    onChange({ ...value, [key]: nextValue });
 
   const setMovement = (movement: NpcMovement) => {
     if (movement === "patrol") {
@@ -54,10 +52,7 @@ export function NpcPointMovementControls({
   };
 
   const setPause = (raw: string) => {
-    const pauseSeconds = Math.max(
-      0,
-      Math.min(120, Number.parseInt(raw, 10) || 0),
-    );
+    const pauseSeconds = Math.max(0, Math.min(120, Number.parseInt(raw, 10) || 0));
     if (value.movement === "patrol") {
       onChange({
         ...value,
@@ -89,10 +84,7 @@ export function NpcPointMovementControls({
       </Field>
 
       {value.movement === "roam" ? (
-        <Field
-          label={t("roamRadius", { count: value.roamRadius })}
-          hint={t("roamRadiusHint")}
-        >
+        <Field label={t("roamRadius", { count: value.roamRadius })} hint={t("roamRadiusHint")}>
           <RangeSlider
             min={1}
             max={64}
@@ -124,11 +116,7 @@ export function NpcPointMovementControls({
               inputMode="numeric"
               min={0}
               max={120}
-              value={
-                value.movement === "patrol"
-                  ? route.pauseSeconds
-                  : value.pauseSeconds
-              }
+              value={value.movement === "patrol" ? route.pauseSeconds : value.pauseSeconds}
               className="h-9"
               onChange={(event) => setPause(event.target.value)}
             />
@@ -140,14 +128,8 @@ export function NpcPointMovementControls({
         <div className="border-border mt-3 space-y-4 border-t pt-3">
           <div className="flex items-center gap-2 text-xs">
             <MapPinned className="text-primary size-4 shrink-0" aria-hidden />
-            <span
-              className={
-                routeComplete ? "text-foreground" : "text-muted-foreground"
-              }
-            >
-              {routeComplete
-                ? t("points", { count: route.points.length })
-                : t("addPoints")}
+            <span className={routeComplete ? "text-foreground" : "text-muted-foreground"}>
+              {routeComplete ? t("points", { count: route.points.length }) : t("addPoints")}
             </span>
           </div>
 

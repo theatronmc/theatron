@@ -1,12 +1,32 @@
 import { useTranslations } from "next-intl";
 import { type Edge, type Node } from "@xyflow/react";
-import { CONVERSATION_MAX_REPLIES_PER_MESSAGE, conversationTextPlainText, type ConversationDefinition, type ConversationBranch, type ConversationNode } from "@apeyron-engineering/shared-types";
+import {
+  CONVERSATION_MAX_REPLIES_PER_MESSAGE,
+  conversationTextPlainText,
+  type ConversationDefinition,
+  type ConversationBranch,
+  type ConversationNode,
+} from "@apeyron-engineering/shared-types";
 import { type NpcHeadImageValue } from "@/features/authoring-kernel/public";
 import type { FlowDestinationOption } from "@/features/studio-flow/components/flow/scoped/scoped-flow-model";
-import { playerActionLabel, type ConversationActionsT } from "@/features/studio-flow/components/conversations/conversation-action-catalog";
-import { conversationConditionName, conversationBranchSlot, creationOptionsForMessage, guidedConversationLayout } from "@/features/studio-flow/components/conversations/conversation-editor-model";
-import { conversationActionPreview, conversationActionDetail } from "@/features/studio-flow/components/conversations/conversation-action-preview";
-import { summarizeQuestCondition, type QuestConditionT } from "@/features/studio-flow/components/quests/quest-condition-summary";
+import {
+  playerActionLabel,
+  type ConversationActionsT,
+} from "@/features/studio-flow/components/conversations/conversation-action-catalog";
+import {
+  conversationConditionName,
+  conversationBranchSlot,
+  creationOptionsForMessage,
+  guidedConversationLayout,
+} from "@/features/studio-flow/components/conversations/conversation-editor-model";
+import {
+  conversationActionPreview,
+  conversationActionDetail,
+} from "@/features/studio-flow/components/conversations/conversation-action-preview";
+import {
+  summarizeQuestCondition,
+  type QuestConditionT,
+} from "@/features/studio-flow/components/quests/quest-condition-summary";
 import type { StoryAuthoringResource } from "@/features/studio-flow/components/story/story-authoring-model";
 
 export type EditorT = ReturnType<typeof useTranslations<"ConversationEditor">>;
@@ -62,11 +82,22 @@ export const INSERT_REPLY_SIDE_GAP = 28;
 
 export const INSERT_REPLY_CENTER_Y = 49;
 
-export function conversationNodePreview(t: EditorT, actions: ConversationActionsT, node: ConversationNode, npcName: string, destinations: FlowDestinationOption[]): { preview: string; label: string } {
+export function conversationNodePreview(
+  t: EditorT,
+  actions: ConversationActionsT,
+  node: ConversationNode,
+  npcName: string,
+  destinations: FlowDestinationOption[],
+): { preview: string; label: string } {
   if (node.kind === "condition") return { preview: t("incomingCondition"), label: actions("ifElse") };
   if (node.kind === "predicate") return { preview: t("setUpComparison"), label: t("condition") };
-  if (node.kind === "action") return { preview: conversationActionPreview(actions, node.actionType, node.config, destinations), label: playerActionLabel(actions, node.actionType) };
-  if (node.kind === "message") return { preview: conversationTextPlainText(node.text).trim() || t("npcMessage"), label: npcName };
+  if (node.kind === "action")
+    return {
+      preview: conversationActionPreview(actions, node.actionType, node.config, destinations),
+      label: playerActionLabel(actions, node.actionType),
+    };
+  if (node.kind === "message")
+    return { preview: conversationTextPlainText(node.text).trim() || t("npcMessage"), label: npcName };
   return { preview: node.text.trim() || t("playerReply"), label: t("reply") };
 }
 
@@ -87,10 +118,10 @@ export function toFlowNodes(
   t: EditorT,
   actions: ConversationActionsT,
   conditions: QuestConditionT,
-  callbacks: Pick<ConversationNodeData, "onDelete">
-    & Pick<MessageCreateData, "onAddMessageForMessage" | "onAddReply" | "onOpenActionPicker">
-    & Pick<LinearCreateData, "onAddMessage">
-    & Pick<InsertReplyData, "onInsertReply">,
+  callbacks: Pick<ConversationNodeData, "onDelete"> &
+    Pick<MessageCreateData, "onAddMessageForMessage" | "onAddReply" | "onOpenActionPicker"> &
+    Pick<LinearCreateData, "onAddMessage"> &
+    Pick<InsertReplyData, "onInsertReply">,
 ): Node[] {
   const layout = guidedConversationLayout(conversation);
   const nodes: Node[] = conversation.nodes.map((node, index) => ({
@@ -102,7 +133,36 @@ export function toFlowNodes(
     position: layout.get(node.id) ?? { x: (index % 3) * 460, y: Math.floor(index / 3) * 180 },
     selected: selectedId === node.id,
     draggable: node.kind === "predicate",
-    data: { node, npcName, npcHead, destinations, conditionSummary: node.kind === "condition" ? (node.condition ? summarizeQuestCondition(node.condition, new Map(storyResources.map(resource => [resource.key, resource.label])), conditions) : t("chooseRule")) : undefined, actionSummary: node.kind === "action" ? conversationActionPreview(actions, node.actionType, node.config, destinations, storyResources) : undefined, actionDetail: node.kind === "action" ? conversationActionDetail(actions, node.actionType, node.config, storyResources) : undefined, conditionName: node.kind === "condition" ? conversationConditionName(node.condition, storyResources, actions("ifElse")) : undefined, ...nodeActions(conversation, node), ...callbacks } satisfies ConversationNodeData,
+    data: {
+      node,
+      npcName,
+      npcHead,
+      destinations,
+      conditionSummary:
+        node.kind === "condition"
+          ? node.condition
+            ? summarizeQuestCondition(
+                node.condition,
+                new Map(storyResources.map((resource) => [resource.key, resource.label])),
+                conditions,
+              )
+            : t("chooseRule")
+          : undefined,
+      actionSummary:
+        node.kind === "action"
+          ? conversationActionPreview(actions, node.actionType, node.config, destinations, storyResources)
+          : undefined,
+      actionDetail:
+        node.kind === "action"
+          ? conversationActionDetail(actions, node.actionType, node.config, storyResources)
+          : undefined,
+      conditionName:
+        node.kind === "condition"
+          ? conversationConditionName(node.condition, storyResources, actions("ifElse"))
+          : undefined,
+      ...nodeActions(conversation, node),
+      ...callbacks,
+    } satisfies ConversationNodeData,
   }));
   for (const conversationNode of conversation.nodes) {
     const position = layout.get(conversationNode.id);
@@ -128,16 +188,29 @@ export function toFlowNodes(
     }
     if (conversationNode.kind === "condition") {
       for (const branch of ["true", "false"] as const) {
-        if (conversation.edges.some(edge => edge.source === conversationNode.id && edge.branch === branch)) continue;
+        if (conversation.edges.some((edge) => edge.source === conversationNode.id && edge.branch === branch)) continue;
         const slot = layout.get(conversationBranchSlot(conversationNode.id, branch))!;
         nodes.push({
-          id: conversationBranchSlot(conversationNode.id, branch), type: "linearCreate",
-          position: { x: slot.x + 156, y: slot.y }, selectable: false, draggable: false,
-          data: { sourceId: conversationNode.id, branch, onAddMessage: callbacks.onAddMessage, onOpenActionPicker: callbacks.onOpenActionPicker } satisfies LinearCreateData,
+          id: conversationBranchSlot(conversationNode.id, branch),
+          type: "linearCreate",
+          position: { x: slot.x + 156, y: slot.y },
+          selectable: false,
+          draggable: false,
+          data: {
+            sourceId: conversationNode.id,
+            branch,
+            onAddMessage: callbacks.onAddMessage,
+            onOpenActionPicker: callbacks.onOpenActionPicker,
+          } satisfies LinearCreateData,
         });
       }
     }
-    if (conversationNode.kind !== "message" && conversationNode.kind !== "condition" && conversationNode.kind !== "predicate" && actions.canAddMessage) {
+    if (
+      conversationNode.kind !== "message" &&
+      conversationNode.kind !== "condition" &&
+      conversationNode.kind !== "predicate" &&
+      actions.canAddMessage
+    ) {
       nodes.push({
         id: `create_${conversationNode.id}`,
         type: "linearCreate",
@@ -163,11 +236,12 @@ export function toFlowNodes(
       const after = index < replyIds.length ? layout.get(replyIds[index]) : null;
       const anchor = before ?? after;
       if (!anchor) continue;
-      const x = before && after
-        ? (before.x + after.x) / 2 + CONVERSATION_NODE_WIDTH / 2 - INSERT_REPLY_NODE_SIZE / 2
-        : before
-          ? before.x + CONVERSATION_NODE_WIDTH + INSERT_REPLY_SIDE_GAP
-          : after!.x - INSERT_REPLY_SIDE_GAP - INSERT_REPLY_NODE_SIZE;
+      const x =
+        before && after
+          ? (before.x + after.x) / 2 + CONVERSATION_NODE_WIDTH / 2 - INSERT_REPLY_NODE_SIZE / 2
+          : before
+            ? before.x + CONVERSATION_NODE_WIDTH + INSERT_REPLY_SIDE_GAP
+            : after!.x - INSERT_REPLY_SIDE_GAP - INSERT_REPLY_NODE_SIZE;
       nodes.push({
         id: `insert_${message.id}_${index}`,
         type: "insertReply",
@@ -186,8 +260,13 @@ export function toFlowEdges(conversation: ConversationDefinition, t: EditorT): E
   for (const node of conversation.nodes) {
     if (node.kind !== "condition") continue;
     for (const branch of ["true", "false"] as const) {
-      if (!edges.some(edge => edge.source === node.id && edge.branch === branch)) {
-        edges.push({ id: conversationBranchSlot(node.id, branch), source: node.id, target: conversationBranchSlot(node.id, branch), branch });
+      if (!edges.some((edge) => edge.source === node.id && edge.branch === branch)) {
+        edges.push({
+          id: conversationBranchSlot(node.id, branch),
+          source: node.id,
+          target: conversationBranchSlot(node.id, branch),
+          branch,
+        });
       }
     }
   }
@@ -197,7 +276,14 @@ export function toFlowEdges(conversation: ConversationDefinition, t: EditorT): E
     target: edge.target,
     sourceHandle: edge.branch ?? "out",
     targetHandle: "in",
-    label: edge.targetPort === "condition" ? t("condition") : edge.branch ? (edge.branch === "true" ? t("true") : t("false")) : undefined,
+    label:
+      edge.targetPort === "condition"
+        ? t("condition")
+        : edge.branch
+          ? edge.branch === "true"
+            ? t("true")
+            : t("false")
+          : undefined,
     ...conversationEdgeOptions,
   }));
 }
@@ -223,9 +309,9 @@ export function nodeActions(conversation: ConversationDefinition, node: Conversa
   const parentEdge = conversation.edges.find((edge) => edge.target === node.id);
   const siblings = parentEdge
     ? conversation.edges
-      .filter((edge) => edge.source === parentEdge.source)
-      .map((edge) => conversation.nodes.find((item) => item.id === edge.target))
-      .filter((item): item is ConversationNode => !!item && item.kind === "reply")
+        .filter((edge) => edge.source === parentEdge.source)
+        .map((edge) => conversation.nodes.find((item) => item.id === edge.target))
+        .filter((item): item is ConversationNode => !!item && item.kind === "reply")
     : [];
   const siblingIndex = siblings.findIndex((item) => item.id === node.id);
   return {

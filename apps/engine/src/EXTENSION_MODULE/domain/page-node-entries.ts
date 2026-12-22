@@ -62,7 +62,13 @@ type CandidateEntry = { id: string; family: string; scopes: readonly string[]; o
 type CatalogSummary = Pick<ExtensionNodeSummary, "entryId" | "family" | "scopes" | "origin">;
 
 function pageNodeRole(entry: CandidateEntry): ExtensionEntryNodeRole | undefined {
-  if (["theatron:gameplay.forward-event", "theatron:gameplay.event-is-output", "theatron:gameplay.event-boolean-value"].includes(entry.id))
+  if (
+    [
+      "theatron:gameplay.forward-event",
+      "theatron:gameplay.event-is-output",
+      "theatron:gameplay.event-boolean-value",
+    ].includes(entry.id)
+  )
     return undefined;
   if (!entry.scopes.includes("player") && !entry.scopes.includes("server")) return undefined;
   switch (entry.family) {
@@ -93,7 +99,7 @@ export function pageNodeCatalogItem(
   const { entry } = row;
   const role = pageNodeRole({ ...entry, origin: row.origin });
   if (!role) return undefined;
-  const scopes = entry.scopes.filter(scope => scope === "player" || scope === "server");
+  const scopes = entry.scopes.filter((scope) => scope === "player" || scope === "server");
   const item: FlowPageExtensionCatalogItem = {
     extensionId: row.extensionId,
     extensionTitle: summary.extensionTitle,
@@ -133,21 +139,36 @@ export function pageNodeEntryIssue(
     sourceNodeLabel: node.label,
   };
   const problem = (code: string, message: string): ExtensionDiagnostic => ({
-    code, message, path: flowPageNodePath(source), details,
+    code,
+    message,
+    path: flowPageNodePath(source),
+    details,
   });
-  if (!row) return problem(EXTENSION_AVAILABILITY_CODES.missing, `The extension ${node.extensionId} is no longer available on this server.`);
+  if (!row)
+    return problem(
+      EXTENSION_AVAILABILITY_CODES.missing,
+      `The extension ${node.extensionId} is no longer available on this server.`,
+    );
   const { entry } = row;
   const role = pageNodeRole({ ...entry, origin: row.origin });
   if (!role) return problem("extension.entry-family", `The entry ${node.entryId} cannot run in Flow Pages.`);
   if (
-    row.extensionId !== node.extensionId || row.origin !== node.origin
-    || entry.revision !== node.revision || extensionDigest(entry) !== node.entrySha256
-    || extensionDigest(extensionEntrySnapshotPorts(entry)) !== extensionDigest(node.ports)
-    || extensionDigest(entry.scopes.filter(scope => scope === "player" || scope === "server")) !== extensionDigest(node.scopes)
+    row.extensionId !== node.extensionId ||
+    row.origin !== node.origin ||
+    entry.revision !== node.revision ||
+    extensionDigest(entry) !== node.entrySha256 ||
+    extensionDigest(extensionEntrySnapshotPorts(entry)) !== extensionDigest(node.ports) ||
+    extensionDigest(entry.scopes.filter((scope) => scope === "player" || scope === "server")) !==
+      extensionDigest(node.scopes)
   ) {
     return problem("extension.entry-changed", `Update the node to the current definition of ${node.entryId}.`);
   }
-  if (trigger && role !== "event" && !entry.scopes.includes("server") && triggerPlayerAttribution(trigger) !== "required") {
+  if (
+    trigger &&
+    role !== "event" &&
+    !entry.scopes.includes("server") &&
+    triggerPlayerAttribution(trigger) !== "required"
+  ) {
     return problem("extension.scope", `Start ${node.label} from an event that always has a player.`);
   }
   return undefined;

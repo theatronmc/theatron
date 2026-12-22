@@ -5,15 +5,9 @@ import { useSearchParams } from "next/navigation";
 import { ArrowLeft, Download, Pencil, Upload } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import {
-  type ConversationDefinition,
-  validateConversationDraft,
-} from "@apeyron-engineering/shared-types";
+import { type ConversationDefinition, validateConversationDraft } from "@apeyron-engineering/shared-types";
 import { useConversationAuthoring } from "@/features/studio-flow/session/use-conversation-authoring";
-import {
-  useServerActionBarPlacement,
-  useServerSave,
-} from "@/components/navigation/server-save-guard";
+import { useServerActionBarPlacement, useServerSave } from "@/components/navigation/server-save-guard";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import {
@@ -25,11 +19,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { useAuthoringServer, DEFAULT_NPC_HEAD } from "@/features/authoring-kernel/public";
 import { cn } from "@/components/ui/utils";
 import { SectionErrorBoundary } from "@/components/errors/section-error-boundary";
@@ -42,14 +32,8 @@ import {
   importConversationExport,
   type ConversationImportIssue,
 } from "./conversation-import-export";
-import {
-  forgetConversationDraft,
-  readConversationDraft,
-} from "./conversation-local-draft";
-import {
-  canonicalStudioFlowPagePath,
-  canonicalStudioPath,
-} from "@/lib/studio-route-contract";
+import { forgetConversationDraft, readConversationDraft } from "./conversation-local-draft";
+import { canonicalStudioFlowPagePath, canonicalStudioPath } from "@/lib/studio-route-contract";
 import { useAuthoringNavigation } from "@/hooks/use-authoring-navigation";
 
 const ConversationEditor = dynamic(
@@ -57,11 +41,7 @@ const ConversationEditor = dynamic(
   { loading: FlowEditorLoading },
 );
 
-export function ConversationScreen({
-  conversationId,
-}: {
-  conversationId: string;
-}) {
+export function ConversationScreen({ conversationId }: { conversationId: string }) {
   const t = useTranslations("ConversationScreen");
   const { serverId } = useAuthoringServer();
   const navigation = useAuthoringNavigation();
@@ -83,11 +63,8 @@ export function ConversationScreen({
     reload,
     recover,
   } = useConversationAuthoring(serverId, conversationId, worldKey);
-  const [pendingImport, setPendingImport] =
-    useState<ConversationDefinition | null>(null);
-  const [importErrors, setImportErrors] = useState<ConversationImportIssue[]>(
-    [],
-  );
+  const [pendingImport, setPendingImport] = useState<ConversationDefinition | null>(null);
+  const [importErrors, setImportErrors] = useState<ConversationImportIssue[]>([]);
   const localDraftSeeded = useRef(false);
 
   const backHref = canonicalStudioPath(serverId, "npcs");
@@ -161,16 +138,8 @@ export function ConversationScreen({
         return;
       }
       const result = importConversationExport(text, conversation.id, {
-        worldPointKeys: new Set(
-          destinations
-            .filter((item) => item.kind === "world-point")
-            .map((item) => item.key),
-        ),
-        spawnKeys: new Set(
-          destinations
-            .filter((item) => item.kind === "spawn")
-            .map((item) => item.key),
-        ),
+        worldPointKeys: new Set(destinations.filter((item) => item.kind === "world-point").map((item) => item.key)),
+        spawnKeys: new Set(destinations.filter((item) => item.kind === "spawn").map((item) => item.key)),
       });
       if (!result.ok) {
         setImportErrors(result.errors);
@@ -188,10 +157,7 @@ export function ConversationScreen({
     toast.success(t("imported"));
   }, [pendingImport, t, updateConversation]);
 
-  const goBack = useCallback(
-    () => navigation.back(backHref),
-    [backHref, navigation],
-  );
+  const goBack = useCallback(() => navigation.back(backHref), [backHref, navigation]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -209,10 +175,10 @@ export function ConversationScreen({
         <div className="flex min-h-0 flex-1 items-center justify-center bg-surface">
           <div className="bg-surface-raised max-w-md rounded-[28px] p-6 text-center">
             <h2 className="text-base font-semibold">{t("loadErrorTitle")}</h2>
-            <p className="text-muted-foreground mt-2 text-sm">
-              {t("loadErrorBody")}
-            </p>
-            <Button className="mt-5" onClick={() => void reload()}>{t("tryAgain")}</Button>
+            <p className="text-muted-foreground mt-2 text-sm">{t("loadErrorBody")}</p>
+            <Button className="mt-5" onClick={() => void reload()}>
+              {t("tryAgain")}
+            </Button>
           </div>
         </div>
       ) : !conversation ? (
@@ -221,9 +187,7 @@ export function ConversationScreen({
             {onPage ? (
               <>
                 <h2 className="text-base font-semibold">{t("onPageTitle")}</h2>
-                <p className="text-muted-foreground mt-2 text-sm">
-                  {t("onPageBody")}
-                </p>
+                <p className="text-muted-foreground mt-2 text-sm">{t("onPageBody")}</p>
                 <Button asChild className="mt-5">
                   <a href={canonicalStudioFlowPagePath(serverId, onPage.pageId, onPage.nodeId)}>{t("openPage")}</a>
                 </Button>
@@ -231,9 +195,7 @@ export function ConversationScreen({
             ) : (
               <>
                 <h2 className="text-base font-semibold">{t("notFoundTitle")}</h2>
-                <p className="text-muted-foreground mt-2 text-sm">
-                  {t("notFoundBody")}
-                </p>
+                <p className="text-muted-foreground mt-2 text-sm">{t("notFoundBody")}</p>
                 <Button asChild className="mt-5">
                   <a href={backHref}>{t("backToStudio")}</a>
                 </Button>
@@ -265,10 +227,7 @@ export function ConversationScreen({
         confirmLabel={t("replaceConfirm")}
         onConfirm={confirmImport}
       />
-      <ConversationImportErrorDialog
-        errors={importErrors}
-        onClose={() => setImportErrors([])}
-      />
+      <ConversationImportErrorDialog errors={importErrors} onClose={() => setImportErrors([])} />
     </div>
   );
 }
@@ -285,10 +244,15 @@ function ConversationImportErrorDialog({
     const grouped = new Map<string, ConversationImportIssue[]>();
     for (const error of errors) {
       const kind = error.elementKind
-        ? (t.has(`issueKinds.${error.elementKind}` as never) ? t(`issueKinds.${error.elementKind}` as never) : error.elementKind)
+        ? t.has(`issueKinds.${error.elementKind}` as never)
+          ? t(`issueKinds.${error.elementKind}` as never)
+          : error.elementKind
         : null;
       const label = error.elementId
-        ? t(`${error.elementType === "node" ? "issueNode" : "issueLink"}${kind ? "Kind" : ""}` as "issueNode", { id: error.elementId, kind: kind ?? "" })
+        ? t(`${error.elementType === "node" ? "issueNode" : "issueLink"}${kind ? "Kind" : ""}` as "issueNode", {
+            id: error.elementId,
+            kind: kind ?? "",
+          })
         : error.elementType === "wrapper"
           ? t("issueFile")
           : t("untitled");
@@ -298,7 +262,9 @@ function ConversationImportErrorDialog({
   }, [errors, t]);
   const issueMessage = (issue: ConversationImportIssue) => {
     const key = `issues.${conversationImportIssueKey(issue)}`;
-    return t.has(key as never) ? (t as unknown as (key: string, values: Record<string, string>) => string)(key, issue.params ?? {}) : issue.message;
+    return t.has(key as never)
+      ? (t as unknown as (key: string, values: Record<string, string>) => string)(key, issue.params ?? {})
+      : issue.message;
   };
 
   return (
@@ -311,26 +277,16 @@ function ConversationImportErrorDialog({
       <DialogContent className="max-h-[85vh] sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle>{t("importErrorTitle")}</DialogTitle>
-          <DialogDescription>
-            {t("importErrorBody", { count: errors.length })}
-          </DialogDescription>
+          <DialogDescription>{t("importErrorBody", { count: errors.length })}</DialogDescription>
         </DialogHeader>
         <div className="max-h-[55vh] space-y-3 overflow-y-auto pr-1">
           {groups.map(([label, issues]) => (
-            <section
-              key={label}
-              className="rounded-md bg-surface-raised p-4"
-            >
+            <section key={label} className="rounded-md bg-surface-raised p-4">
               <h3 className="text-sm font-semibold text-foreground">{label}</h3>
               <ul className="mt-2 space-y-2">
                 {issues.map((issue, index) => (
-                  <li
-                    key={`${issue.code}:${issue.field}:${index}`}
-                    className="text-sm text-muted-foreground"
-                  >
-                    <span className="font-medium text-foreground">
-                      {issue.field}
-                    </span>
+                  <li key={`${issue.code}:${issue.field}:${index}`} className="text-sm text-muted-foreground">
+                    <span className="font-medium text-foreground">{issue.field}</span>
                     {" — "}
                     {issueMessage(issue)}
                   </li>

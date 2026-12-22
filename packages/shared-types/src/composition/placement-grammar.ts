@@ -25,37 +25,53 @@ export const record = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
 export const onlyFields = (value: Record<string, unknown>, allowed: readonly string[], prefix = ""): FamilyIssue[] =>
-  Object.keys(value).filter((key) => !allowed.includes(key)).flatMap((key) => issue(`${prefix}${key}`, "Unexpected field"));
+  Object.keys(value)
+    .filter((key) => !allowed.includes(key))
+    .flatMap((key) => issue(`${prefix}${key}`, "Unexpected field"));
 
 /** A node's name on the canvas. */
 export const label: Check = (value, path) =>
-  typeof value === "string" && value.trim().length > 0 && value.length <= 160 ? [] : issue(path, "A name of 1–160 characters");
+  typeof value === "string" && value.trim().length > 0 && value.length <= 160
+    ? []
+    : issue(path, "A name of 1–160 characters");
 
 export const namespacedKey: Check = (value, path) =>
   typeof value === "string" && value.length <= 255 && NAMESPACED_KEY.test(value) ? [] : issue(path, "A namespaced key");
 
 export const world: Check = (value, path) =>
-  typeof value === "string" && value.length >= 1 && value.length <= 120 ? [] : issue(path, "A world of 1–120 characters");
+  typeof value === "string" && value.length >= 1 && value.length <= 120
+    ? []
+    : issue(path, "A world of 1–120 characters");
 
 export const decimalCoordinate: Check = (value, path) =>
-  typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= WORLD_BORDER ? [] : issue(path, "A coordinate within the world border");
+  typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= WORLD_BORDER
+    ? []
+    : issue(path, "A coordinate within the world border");
 
 export const blockCoordinate: Check = (value, path) =>
-  Number.isSafeInteger(value) && Math.abs(value as number) <= WORLD_BORDER ? [] : issue(path, "An integer coordinate within the world border");
+  Number.isSafeInteger(value) && Math.abs(value as number) <= WORLD_BORDER
+    ? []
+    : issue(path, "An integer coordinate within the world border");
 
 /** `{ x, y, z }`, y optional (an unset height is the ground at x, z). */
-export const position = (coordinate: Check): Check => (value, path) =>
-  record(value)
-    ? [
-        ...onlyFields(value, ["x", "y", "z"], `${path}.`),
-        ...coordinate(value.x, `${path}.x`),
-        ...(value.y === null || value.y === undefined ? [] : coordinate(value.y, `${path}.y`)),
-        ...coordinate(value.z, `${path}.z`),
-      ]
-    : issue(path, "A position { x, y, z }");
+export const position =
+  (coordinate: Check): Check =>
+  (value, path) =>
+    record(value)
+      ? [
+          ...onlyFields(value, ["x", "y", "z"], `${path}.`),
+          ...coordinate(value.x, `${path}.x`),
+          ...(value.y === null || value.y === undefined ? [] : coordinate(value.y, `${path}.y`)),
+          ...coordinate(value.z, `${path}.z`),
+        ]
+      : issue(path, "A position { x, y, z }");
 
-const angle = (limit: number): Check => (value, path) =>
-  typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= limit ? [] : issue(path, `An angle within ±${limit}°`);
+const angle =
+  (limit: number): Check =>
+  (value, path) =>
+    typeof value === "number" && Number.isFinite(value) && Math.abs(value) <= limit
+      ? []
+      : issue(path, `An angle within ±${limit}°`);
 
 /** Canonical ranges, each angle optional as stored today (a yaw may be kept without a pitch); an import normalizes a free yaw into ±180°. */
 export const orientation: Check = (value, path) =>
@@ -80,13 +96,15 @@ const vertices: Check = (value, path) => {
           ...(gridValue(vertex.x) ? [] : issue(`${path}.${index}.x`, "An integer vertex")),
           ...(gridValue(vertex.z) ? [] : issue(`${path}.${index}.z`, "An integer vertex")),
         ]
-      : issue(`${path}.${index}`, "A vertex { x, z }"));
+      : issue(`${path}.${index}`, "A vertex { x, z }"),
+  );
   if (issues.length) return issues;
   return integerPolygon(value as { x: number; z: number }[]) ? [] : issue(path, "A polygon with integer vertices");
 };
 
 /** Regions reach from bedrock to the sky: a height bound stays unset. */
-const unsetHeight: Check = (value, path) => (value === null || value === undefined ? [] : issue(path, "Regions have no height limits"));
+const unsetHeight: Check = (value, path) =>
+  value === null || value === undefined ? [] : issue(path, "Regions have no height limits");
 
 /** A Region's shape as the Region kind stores it: its polygon, its heights unset. */
 export const regionShape: Check = (value, path) =>
@@ -103,5 +121,8 @@ export const regionShape: Check = (value, path) =>
 export const properties: Check = (value, path) =>
   record(value)
     ? Object.entries(value).flatMap(([key, property]) =>
-        NAMESPACED_KEY.test(key) && validPropertyValue(property) ? [] : issue(`${path}.${key}`, "A namespaced property with a typed value"))
+        NAMESPACED_KEY.test(key) && validPropertyValue(property)
+          ? []
+          : issue(`${path}.${key}`, "A namespaced property with a typed value"),
+      )
     : issue(path, "A property map");

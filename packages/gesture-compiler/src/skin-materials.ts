@@ -126,10 +126,7 @@ const SLOTS: Record<string, SkinSlot> = {
  * the face sits on, and for each of u and v the axis it runs along and whether its first value sits
  * at the element's max corner. A reversed `uv` pair mirrors along that axis.
  */
-const FACE_AXES: Record<
-  Face,
-  { plane: [number, "min" | "max"]; u: [number, boolean]; v: [number, boolean] }
-> = {
+const FACE_AXES: Record<Face, { plane: [number, "min" | "max"]; u: [number, boolean]; v: [number, boolean] }> = {
   west: { plane: [0, "min"], u: [2, false], v: [1, true] },
   east: { plane: [0, "max"], u: [2, true], v: [1, true] },
   north: { plane: [2, "min"], u: [0, true], v: [1, true] },
@@ -167,17 +164,14 @@ export function buildGestureSkinMaterials(rig: RigV1): {
 } {
   const files: Record<string, Uint8Array> = {
     "assets/theatron/textures/item/gesture/pixel.png": PIXEL_PNG,
-    "assets/theatron/textures/item/gesture/pixel_translucent.png":
-      TRANSLUCENT_PIXEL_PNG,
+    "assets/theatron/textures/item/gesture/pixel_translucent.png": TRANSLUCENT_PIXEL_PNG,
   };
   const items = [];
   for (const bone of rig.bones) {
     if (bone.id === "root") continue;
     const slot = SLOTS[bone.id];
     if (!slot) throw new Error("skin.geometry-slot");
-    const variants: SkinVariant[] = bone.id.endsWith("_arm")
-      ? ["classic", "slim"]
-      : ["classic"];
+    const variants: SkinVariant[] = bone.id.endsWith("_arm") ? ["classic", "slim"] : ["classic"];
     for (const variant of variants) {
       const [base, overlay] = [false, true].map((isOverlay) =>
         pixelQuads(bone.id, bone.bounds, slot, variant, isOverlay),
@@ -190,10 +184,7 @@ export function buildGestureSkinMaterials(rig: RigV1): {
       write(`assets/theatron/models/${key}/base.json`, pixelModel(PIXEL_TEXTURE, base));
       overlay.forEach((quad, j) => {
         write(`assets/theatron/models/${key}/o${j}.json`, pixelModel(PIXEL_TEXTURE, [quad]));
-        write(
-          `assets/theatron/models/${key}/t${j}.json`,
-          pixelModel(TRANSLUCENT_PIXEL_TEXTURE, [quad]),
-        );
+        write(`assets/theatron/models/${key}/t${j}.json`, pixelModel(TRANSLUCENT_PIXEL_TEXTURE, [quad]));
       });
       // Colors are base ++ overlay; overlay pixel j reads float j: below 1 it is empty, from 1
       // translucent, from 2 opaque, both tinted with color n + j.
@@ -259,11 +250,7 @@ function pixelQuads(
     else from[0] += 1;
   }
   const width = arm && variant === "slim" ? 3 : slot.width;
-  if (
-    to[0] - from[0] !== width ||
-    to[1] - from[1] !== slot.length ||
-    to[2] - from[2] !== slot.depth
-  )
+  if (to[0] - from[0] !== width || to[1] - from[1] !== slot.length || to[2] - from[2] !== slot.depth)
     throw new Error(`skin.geometry-mismatch:${boneId}`);
   if (overlay) {
     const inflate = boneId === "head" ? 0.5 : 0.25;
@@ -282,9 +269,7 @@ function pixelQuads(
   const min: Vec3 = [16 - to[0], from[1], 16 - to[2]];
   const max: Vec3 = [16 - from[0], to[1], 16 - from[2]];
   const quads: PixelQuad[] = [];
-  for (const [face, uv] of Object.entries(faces(slot, width, overlay)) as Array<
-    [Face, number[]]
-  >) {
+  for (const [face, uv] of Object.entries(faces(slot, width, overlay)) as Array<[Face, number[]]>) {
     const [u1, v1, u2, v2] = uv as [number, number, number, number];
     const axes = FACE_AXES[face];
     // The span of skin pixel `pixel` along one uv axis, as element coordinates on `axis`.
@@ -295,9 +280,10 @@ function pixelQuads(
       pixel: number,
     ): [number, number] => {
       const [start, end] = fromMax ? [max[axis]!, min[axis]!] : [min[axis]!, max[axis]!];
-      const [a, b] = [pixel, pixel + 1].map(
-        (edge) => start + ((end - start) * (edge - first)) / (last - first),
-      ) as [number, number];
+      const [a, b] = [pixel, pixel + 1].map((edge) => start + ((end - start) * (edge - first)) / (last - first)) as [
+        number,
+        number,
+      ];
       return a < b ? [a, b] : [b, a];
     };
     for (let v = Math.min(v1, v2); v < Math.max(v1, v2); v++)

@@ -73,33 +73,50 @@ export function analyzeStoryCondition(value: unknown): StoryConditionAnalysis {
       return depth;
     }
     if (item.op === "not") return Math.max(depth, visit(item.condition, depth + 1));
-    if ((item.op === "and" || item.op === "or") && Array.isArray(item.conditions)
-      && item.conditions.length >= 1 && item.conditions.length <= STORY_CONDITION_LIMITS.operands) {
-      return Math.max(depth, ...item.conditions.map(child => visit(child, depth + 1)));
+    if (
+      (item.op === "and" || item.op === "or") &&
+      Array.isArray(item.conditions) &&
+      item.conditions.length >= 1 &&
+      item.conditions.length <= STORY_CONDITION_LIMITS.operands
+    ) {
+      return Math.max(depth, ...item.conditions.map((child) => visit(child, depth + 1)));
     }
     throw new TypeError("Story condition operator is invalid");
   };
   const depth = visit(value, 1);
   if (operands > STORY_CONDITION_LIMITS.operands) throw new TypeError("Story condition has too many operands");
-  if (references.size + externalReferences.size > STORY_CONDITION_LIMITS.references) throw new TypeError("Story condition has too many references");
+  if (references.size + externalReferences.size > STORY_CONDITION_LIMITS.references)
+    throw new TypeError("Story condition has too many references");
   return { depth, operands, references, externalReferences };
 }
 
 /** Flow Book's strict authored envelope; legacy/scoped condition acceptance stays unchanged. */
 export function isStrictStoryCondition(value: unknown): boolean {
-  try { analyzeStoryCondition(value); } catch { return false; }
-  const exactKeys = (record: Record<string, unknown>, expected: string[]) => Object.keys(record).sort().join(",") === expected.sort().join(",");
-  const key = (value: unknown) => typeof value === "string" && /^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/.test(value);
+  try {
+    analyzeStoryCondition(value);
+  } catch {
+    return false;
+  }
+  const exactKeys = (record: Record<string, unknown>, expected: string[]) =>
+    Object.keys(record).sort().join(",") === expected.sort().join(",");
+  const key = (value: unknown) =>
+    typeof value === "string" && /^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/.test(value);
   const operand = (value: unknown): boolean => {
     const item = value as Record<string, unknown>;
     if (item.kind === "variable") return exactKeys(item, ["kind", "variableKey"]) && key(item.variableKey);
     if (item.kind === "external") return exactKeys(item, ["kind", "externalKey"]) && key(item.externalKey);
-    return exactKeys(item, ["kind", "value"]) && (typeof item.value === "boolean" || typeof item.value === "number" && Number.isFinite(item.value) || typeof item.value === "string" && item.value.length <= 1000);
+    return (
+      exactKeys(item, ["kind", "value"]) &&
+      (typeof item.value === "boolean" ||
+        (typeof item.value === "number" && Number.isFinite(item.value)) ||
+        (typeof item.value === "string" && item.value.length <= 1000))
+    );
   };
   const condition = (value: unknown): boolean => {
     const item = value as Record<string, unknown>;
     if (item.op === "not") return exactKeys(item, ["op", "condition"]) && condition(item.condition);
-    if (item.op === "and" || item.op === "or") return exactKeys(item, ["op", "conditions"]) && (item.conditions as unknown[]).every(condition);
+    if (item.op === "and" || item.op === "or")
+      return exactKeys(item, ["op", "conditions"]) && (item.conditions as unknown[]).every(condition);
     return exactKeys(item, ["op", "left", "right"]) && operand(item.left) && operand(item.right);
   };
   return condition(value);

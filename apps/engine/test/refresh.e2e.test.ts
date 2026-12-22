@@ -4,18 +4,19 @@ import { DataSource } from "typeorm";
 import { withCommunity, owner } from "./community.ts";
 
 function refreshCookie(response: Response) {
-  const cookie = response.headers.getSetCookie().find(value => value.startsWith("refresh_token="));
+  const cookie = response.headers.getSetCookie().find((value) => value.startsWith("refresh_token="));
   if (!cookie) throw new Error("Missing session cookie");
   return cookie.split(";")[0];
 }
 
 async function checkRotation(app: NestExpressApplication) {
   const url = await app.getUrl();
-  const post = (path: string, cookie = "") => fetch(url + "/auth/" + path, {
-    method: "POST",
-    headers: { origin: "https://panel.example.test", cookie, "content-type": "application/json" },
-    body: JSON.stringify(path === "login" ? owner : {}),
-  });
+  const post = (path: string, cookie = "") =>
+    fetch(url + "/auth/" + path, {
+      method: "POST",
+      headers: { origin: "https://panel.example.test", cookie, "content-type": "application/json" },
+      body: JSON.stringify(path === "login" ? owner : {}),
+    });
   const first = refreshCookie(await post("login"));
   const other = refreshCookie(await post("login"));
   const db = app.get(DataSource);
@@ -42,8 +43,8 @@ async function checkRotation(app: NestExpressApplication) {
     if (gate.isTransactionActive) await gate.rollbackTransaction();
     await gate.release();
   }
-  expect(tabs.map(r => r.status).sort()).toEqual([200, 401]);
-  const successor = refreshCookie(tabs.find(r => r.ok)!);
+  expect(tabs.map((r) => r.status).sort()).toEqual([200, 401]);
+  const successor = refreshCookie(tabs.find((r) => r.ok)!);
   expect((await post("refresh", successor)).status).toBe(401);
   expect((await post("refresh", other)).status).toBe(200);
   const [counts] = await db.query(

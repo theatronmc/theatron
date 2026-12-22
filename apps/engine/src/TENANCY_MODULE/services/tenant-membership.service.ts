@@ -8,11 +8,7 @@ import {
 } from "@nestjs/common";
 import { TenantMembershipRepository } from "../database/repositories/tenant-membership.repository.ts";
 import { TenantContextService } from "../context/tenant-context.service.ts";
-import {
-  TenantRole,
-  tenantRoleAtLeast,
-  tenantRoleOutranks,
-} from "../database/enums/tenant-role.enum.ts";
+import { TenantRole, tenantRoleAtLeast, tenantRoleOutranks } from "../database/enums/tenant-role.enum.ts";
 import { UserProvisioningService } from "../../IDENTITY_MODULE/services/user-provisioning.service.ts";
 import type { EntityManager } from "typeorm";
 import { PendingMember } from "../ports/pending-member.ts";
@@ -54,10 +50,7 @@ export class TenantMembershipService {
    * The header is therefore a SELECTOR among rows the database already grants, never a
    * grant in itself.
    */
-  async resolveForRequest(
-    userId: string,
-    requestedTenantId: string | null,
-  ): Promise<ResolvedTenant> {
+  async resolveForRequest(userId: string, requestedTenantId: string | null): Promise<ResolvedTenant> {
     const memberships = await this.memberships.findActiveForUserAcrossTenants(userId);
     if (requestedTenantId) {
       const match = memberships.find((m) => m.tenantId === requestedTenantId);
@@ -76,18 +69,8 @@ export class TenantMembershipService {
   }
 
   /** The tenants a user belongs to — the ONLY tenant listing a non-platform caller gets. */
-  async listForUser(
-    userId: string,
-    limit: number,
-    offset: number,
-    search?: string,
-  ): Promise<TenantPage> {
-    const [rows, total] = await this.memberships.findActiveForUserPageAcrossTenants(
-      userId,
-      limit,
-      offset,
-      search,
-    );
+  async listForUser(userId: string, limit: number, offset: number, search?: string): Promise<TenantPage> {
+    const [rows, total] = await this.memberships.findActiveForUserPageAcrossTenants(userId, limit, offset, search);
     return {
       items: rows.map((m) => ({
         id: m.tenantId,
@@ -104,21 +87,11 @@ export class TenantMembershipService {
   }
 
   /** Members of the CURRENT tenant. Scoped by the seam; requires a tenant frame. */
-  async listMembers(
-    limit: number,
-    offset: number,
-    search?: string,
-  ): Promise<MemberPage> {
+  async listMembers(limit: number, offset: number, search?: string): Promise<MemberPage> {
     this.ctx.requireTenantId();
-    const { rows, total } = await this.memberships.listMembersWithIdentity(
-      limit,
-      offset,
-      search,
-    );
+    const { rows, total } = await this.memberships.listMembersWithIdentity(limit, offset, search);
     return {
-      items: rows.map(({ membership, email, name }) =>
-        toMemberSummary(membership, email, name),
-      ),
+      items: rows.map(({ membership, email, name }) => toMemberSummary(membership, email, name)),
       total,
       limit,
       offset,
@@ -149,16 +122,14 @@ export class TenantMembershipService {
     // Validate the body SHAPE first, so a malformed request gets a 400 rather than the role
     // cap's 403 (the request is wrong regardless of the role asked for).
     if (input.userId && input.email) {
-      throw new BadRequestException(
-        "Name an existing user by `userId`, or provision one with `email` — not both.",
-      );
+      throw new BadRequestException("Name an existing user by `userId`, or provision one with `email` — not both.");
     }
 
     // Then cap the granted role to what the caller may hand out — and BEFORE provisioning an
     // account, so an ADMIN asking for OWNER/ADMIN fails without a user row being created first.
     this.assertCanAssign(role);
 
-    const account = input.userId ?? await this.newMember(input.email, input.name);
+    const account = input.userId ?? (await this.newMember(input.email, input.name));
     const created = await this.memberships.addMember(account, role, (collaborators, manager) =>
       this.limits.assertBelow("collaborators.max", collaborators, manager),
     );
@@ -180,10 +151,7 @@ export class TenantMembershipService {
    * before this the only way back was re-adding the user — which answers 409, because the
    * row is still there. The member screen's `Attiva` button had nothing to call.
    */
-  async updateMember(
-    userId: string,
-    patch: { role?: TenantRole; active?: boolean },
-  ): Promise<void> {
+  async updateMember(userId: string, patch: { role?: TenantRole; active?: boolean }): Promise<void> {
     this.assertCanAdminister();
     if (patch.role === undefined && patch.active === undefined) {
       throw new BadRequestException("Nothing to update: send `role`, `active`, or both.");
@@ -288,18 +256,13 @@ export class TenantMembershipService {
   }
 
   /** Refuse the change that would leave a tenant with nobody able to administer it. */
-  private async assertNotLastOwner(
-    userId: string,
-    newRole: TenantRole | null,
-  ): Promise<void> {
+  private async assertNotLastOwner(userId: string, newRole: TenantRole | null): Promise<void> {
     if (newRole === TenantRole.OWNER) return;
     const target = await this.memberships.findMember(userId);
     if (!target || target.role !== TenantRole.OWNER || !target.active) return;
     const owners = await this.memberships.countActiveOwners(TenantRole.OWNER);
     if (owners <= 1) {
-      throw new BadRequestException(
-        "This is the tenant's last owner — promote another member first.",
-      );
+      throw new BadRequestException("This is the tenant's last owner — promote another member first.");
     }
   }
 }

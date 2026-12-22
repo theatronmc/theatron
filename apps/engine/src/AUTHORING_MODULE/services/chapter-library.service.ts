@@ -42,19 +42,31 @@ export class ChapterLibraryService {
    * cannot travel: a node naming this server's own resources, a reference out of the chapter, a
    * Story value that belongs to the server. The same chapter exported twice is one entry.
    */
-  async exportChapter(serverId: string, chapterId: string): Promise<{ entry: LibraryChapterSummary; created: boolean }> {
+  async exportChapter(
+    serverId: string,
+    chapterId: string,
+  ): Promise<{ entry: LibraryChapterSummary; created: boolean }> {
     const composition = await this.compositions.findByServerId(serverId);
     if (!composition) throw new NotFoundException("Chapter not found");
     const rows = await this.rows.readFlowBookContents(composition.id);
-    const result = exportChapter({
-      book: rows.book ? requireFlowBookBody(this.stored(rows.book)) : { schemaVersion: 1, chapters: [], pages: [] },
-      pages: rows.pages.map((row) => requireBookPageBody(this.stored(row))),
-      storyResources: rows.storyResources.map((row) => ({ key: row.key, kind: row.kind, label: row.label, body: this.stored(row) })),
-      advancedQuestKeys: advancedKeys(rows.book),
-      questPages: new Map(rows.pages.flatMap(questPageName)),
-    }, chapterId);
+    const result = exportChapter(
+      {
+        book: rows.book ? requireFlowBookBody(this.stored(rows.book)) : { schemaVersion: 1, chapters: [], pages: [] },
+        pages: rows.pages.map((row) => requireBookPageBody(this.stored(row))),
+        storyResources: rows.storyResources.map((row) => ({
+          key: row.key,
+          kind: row.kind,
+          label: row.label,
+          body: this.stored(row),
+        })),
+        advancedQuestKeys: advancedKeys(rows.book),
+        questPages: new Map(rows.pages.flatMap(questPageName)),
+      },
+      chapterId,
+    );
     if (!result.ok) {
-      if (result.issues.some((issue) => issue.code === "export.chapter-missing")) throw new NotFoundException("Chapter not found");
+      if (result.issues.some((issue) => issue.code === "export.chapter-missing"))
+        throw new NotFoundException("Chapter not found");
       throw new UnprocessableEntityException({ message: result.issues[0]!.message, diagnostics: result.issues });
     }
     const { document } = result;
@@ -80,9 +92,17 @@ export class ChapterLibraryService {
 /** A page the guided editor names after its Quest carries that Quest's node in its metadata. */
 function questPageName(row: CompositionComponent): Array<[string, string]> {
   const { generatedName, questNodeId } = row.authoringMetadata;
-  return generatedName === true && typeof questNodeId === "string" && typeof row.body.pageId === "string" ? [[row.body.pageId, questNodeId]] : [];
+  return generatedName === true && typeof questNodeId === "string" && typeof row.body.pageId === "string"
+    ? [[row.body.pageId, questNodeId]]
+    : [];
 }
 
 function summary(entry: LibraryChapter): LibraryChapterSummary {
-  return { id: entry.id, label: entry.label, pageCount: entry.pageCount, requirements: entry.requirements, createdAt: entry.createdAt.toISOString() };
+  return {
+    id: entry.id,
+    label: entry.label,
+    pageCount: entry.pageCount,
+    requirements: entry.requirements,
+    createdAt: entry.createdAt.toISOString(),
+  };
 }

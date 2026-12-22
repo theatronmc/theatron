@@ -27,9 +27,37 @@ import { ServerPermissionPlayerRepository } from "./database/repositories/server
 import { PermissionDeploymentFinalizer } from "./services/permission-deployment-finalizer.ts";
 
 @Module({
-  imports: [TypeOrmModule.forFeature([ServerPermissionState, PermissionOperation, PermissionBinding, ServerPermissionPlayer, PermissionCatalogSync]), TenancyModule, CoreModule, GatewayModule, AuthoringModule, IntentModule],
+  imports: [
+    TypeOrmModule.forFeature([
+      ServerPermissionState,
+      PermissionOperation,
+      PermissionBinding,
+      ServerPermissionPlayer,
+      PermissionCatalogSync,
+    ]),
+    TenancyModule,
+    CoreModule,
+    GatewayModule,
+    AuthoringModule,
+    IntentModule,
+  ],
   controllers: [PermissionManagementController],
-  providers: [ServerPermissionStateRepository, PermissionOperationRepository, PermissionBindingRepository, ServerPermissionPlayerRepository, PermissionCatalogSyncRepository, PermissionReconciliationRepository, PermissionDeploymentFinalizer, PermissionManagementService, PermissionProviderStatusListener, PermissionRuntimeContributor, PermissionDeploymentAppliedListener, PermissionSnapshotListener, PermissionIntentPreflightRegistrar, PermissionIntentResultListener],
+  providers: [
+    ServerPermissionStateRepository,
+    PermissionOperationRepository,
+    PermissionBindingRepository,
+    ServerPermissionPlayerRepository,
+    PermissionCatalogSyncRepository,
+    PermissionReconciliationRepository,
+    PermissionDeploymentFinalizer,
+    PermissionManagementService,
+    PermissionProviderStatusListener,
+    PermissionRuntimeContributor,
+    PermissionDeploymentAppliedListener,
+    PermissionSnapshotListener,
+    PermissionIntentPreflightRegistrar,
+    PermissionIntentResultListener,
+  ],
   exports: [PermissionManagementService, ServerPermissionStateRepository],
 })
 export class PermissionsModule {}

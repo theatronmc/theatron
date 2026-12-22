@@ -33,16 +33,26 @@ export const BLOCK_PHYSICS_RULES: Readonly<Record<string, BlockPhysicsRule>> = {
 type Add = (at: string, code: string, message: string) => void;
 
 /** `physics`: omitted when authored, every member stated when published; a value the shape cannot take is `shape-physics`. */
-export function validateBlockPhysics(shape: unknown, config: Record<string, unknown>, path: string, form: "authored" | "published", add: Add): void {
+export function validateBlockPhysics(
+  shape: unknown,
+  config: Record<string, unknown>,
+  path: string,
+  form: "authored" | "published",
+  add: Add,
+): void {
   const physics = config.physics;
   const at = `${path}.physics`;
   if (physics === undefined) {
     if (form === "published") add(at, "type", "The physics policies must be stated.");
     return;
   }
-  if (!isRecord(physics)) { add(at, "type", "The physics policies must be an object."); return; }
+  if (!isRecord(physics)) {
+    add(at, "type", "The physics policies must be an object.");
+    return;
+  }
   for (const field of Object.keys(physics)) {
-    if (!(BLOCK_PHYSICS_FIELDS as readonly string[]).includes(field)) add(`${at}.${field}`, "unsupported", `Physics has no "${field}" policy.`);
+    if (!(BLOCK_PHYSICS_FIELDS as readonly string[]).includes(field))
+      add(`${at}.${field}`, "unsupported", `Physics has no "${field}" policy.`);
   }
   const rule = typeof shape === "string" ? BLOCK_PHYSICS_RULES[shape] : undefined;
   const stated = (field: string) => {
@@ -51,23 +61,38 @@ export function validateBlockPhysics(shape: unknown, config: Record<string, unkn
     return false;
   };
   for (const field of ["immovable", "blastResistant", "flammable"] as const) {
-    if (stated(field) && typeof physics[field] !== "boolean") add(`${at}.${field}`, "type", `"${field}" must be an explicit boolean.`);
+    if (stated(field) && typeof physics[field] !== "boolean")
+      add(`${at}.${field}`, "type", `"${field}" must be an explicit boolean.`);
   }
   if (physics.immovable === false && rule && !rule.pistonDestroys) {
-    add(`${at}.immovable`, "shape-physics", `A piston moves a ${String(shape)} block, and its identity cannot move with it: it stays immovable.`);
+    add(
+      `${at}.immovable`,
+      "shape-physics",
+      `A piston moves a ${String(shape)} block, and its identity cannot move with it: it stays immovable.`,
+    );
   }
   if (stated("fluids")) {
-    if (!(BLOCK_PHYSICS_FLUIDS as readonly unknown[]).includes(physics.fluids)) add(`${at}.fluids`, "enum", "Fluids must resist, break or waterlog.");
+    if (!(BLOCK_PHYSICS_FLUIDS as readonly unknown[]).includes(physics.fluids))
+      add(`${at}.fluids`, "enum", "Fluids must resist, break or waterlog.");
     else if (rule && !rule.fluids.includes(physics.fluids as string)) {
-      add(`${at}.fluids`, "shape-physics", `A ${String(shape)} block cannot ${String(physics.fluids)}: allowed ${rule.fluids.join(" or ")}.`);
+      add(
+        `${at}.fluids`,
+        "shape-physics",
+        `A ${String(shape)} block cannot ${String(physics.fluids)}: allowed ${rule.fluids.join(" or ")}.`,
+      );
     }
   }
   if (stated("redstone")) {
-    if (!(BLOCK_PHYSICS_REDSTONE as readonly unknown[]).includes(physics.redstone)) add(`${at}.redstone`, "enum", "Redstone must be deny or allow.");
+    if (!(BLOCK_PHYSICS_REDSTONE as readonly unknown[]).includes(physics.redstone))
+      add(`${at}.redstone`, "enum", "Redstone must be deny or allow.");
     else if (rule && !rule.redstone.includes(physics.redstone as string)) {
-      add(`${at}.redstone`, "shape-physics", shape === "bulb"
-        ? "A bulb keeps its native redstone: 1.21.4 raises no event a denial could hold."
-        : `A ${String(shape)} block has no native redstone change to allow.`);
+      add(
+        `${at}.redstone`,
+        "shape-physics",
+        shape === "bulb"
+          ? "A bulb keeps its native redstone: 1.21.4 raises no event a denial could hold."
+          : `A ${String(shape)} block has no native redstone change to allow.`,
+      );
     }
   }
 }

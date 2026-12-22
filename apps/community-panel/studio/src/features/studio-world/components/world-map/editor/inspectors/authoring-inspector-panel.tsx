@@ -7,7 +7,11 @@ import { mustSaveBeforeFlow } from "@/features/studio-world/components/world-map
 import { type RegionAuthoringSection } from "@/features/studio-world/components/world-map/region-authoring-actions";
 import { WorldMapRenderBoundary } from "@/features/studio-world/components/world-map/world-map-render-boundary";
 import { npcSheetPath } from "@/lib/studio-route-contract";
-import { type Selection, EMPTY_SESSION_MARKERS, EMPTY_SESSION_ZONES } from "@/features/studio-world/components/world-map/editor/editor-model";
+import {
+  type Selection,
+  EMPTY_SESSION_MARKERS,
+  EMPTY_SESSION_ZONES,
+} from "@/features/studio-world/components/world-map/editor/editor-model";
 import { ZoneInspector } from "@/features/studio-world/components/world-map/editor/inspectors/zone-inspector";
 
 export const AuthoringInspectorPanel = memo(function AuthoringInspectorPanel({
@@ -33,36 +37,22 @@ export const AuthoringInspectorPanel = memo(function AuthoringInspectorPanel({
   open: boolean;
   dirty: boolean;
   openingAuthoring:
-    | { type: "marker"; id: string }
-    | { type: "zone"; id: string; section: RegionAuthoringSection }
-    | null;
+    { type: "marker"; id: string } | { type: "zone"; id: string; section: RegionAuthoringSection } | null;
   onPatchMarker: (id: string, patch: Partial<MapMarker>) => void;
   onPatchZone: (id: string, patch: Partial<MapZone>) => void;
   onDelete: () => void;
   onClose: () => void;
   onOpenMarkerFlow: (markerId: string) => Promise<void>;
-  onOpenRegionAuthoring: (
-    zoneId: string,
-    section: RegionAuthoringSection,
-  ) => Promise<void>;
+  onOpenRegionAuthoring: (zoneId: string, section: RegionAuthoringSection) => Promise<void>;
   onOpenNpcPatrol: (markerId: string) => void;
   onMarkNpcProfileDirty: (markerId: string) => void;
   onClearNpcProfileDirty: (markerId: string) => void;
 }) {
-  const markers = useWorldMapAuthoringSession(
-    (state) => state.draft?.markers ?? EMPTY_SESSION_MARKERS,
-  );
-  const zones = useWorldMapAuthoringSession(
-    (state) => state.draft?.zones ?? EMPTY_SESSION_ZONES,
-  );
+  const markers = useWorldMapAuthoringSession((state) => state.draft?.markers ?? EMPTY_SESSION_MARKERS);
+  const zones = useWorldMapAuthoringSession((state) => state.draft?.zones ?? EMPTY_SESSION_ZONES);
   const selectedMarker =
-    selection?.type === "marker"
-      ? markers.find((marker) => marker.id === selection.id) ?? null
-      : null;
-  const selectedZone =
-    selection?.type === "zone"
-      ? zones.find((zone) => zone.id === selection.id) ?? null
-      : null;
+    selection?.type === "marker" ? (markers.find((marker) => marker.id === selection.id) ?? null) : null;
+  const selectedZone = selection?.type === "zone" ? (zones.find((zone) => zone.id === selection.id) ?? null) : null;
   const current = selectedMarker
     ? { marker: selectedMarker, zone: null }
     : selectedZone
@@ -90,8 +80,7 @@ export const AuthoringInspectorPanel = memo(function AuthoringInspectorPanel({
                 onClose={onClose}
                 marker={shown.marker}
                 onPatch={(patch) => {
-                  if ("label" in patch || "npc" in patch)
-                    onMarkNpcProfileDirty(shown.marker!.id);
+                  if ("label" in patch || "npc" in patch) onMarkNpcProfileDirty(shown.marker!.id);
                   onPatchMarker(shown.marker!.id, patch);
                 }}
                 onDelete={() => {
@@ -103,21 +92,13 @@ export const AuthoringInspectorPanel = memo(function AuthoringInspectorPanel({
                     ? npcSheetPath(serverId, selectedWorldKey ?? "world", shown.marker.npcPage)
                     : undefined
                 }
-                onOpenNpcPatrol={
-                  shown.marker.kind === "npc"
-                    ? () => onOpenNpcPatrol(shown.marker!.id)
-                    : undefined
-                }
+                onOpenNpcPatrol={shown.marker.kind === "npc" ? () => onOpenNpcPatrol(shown.marker!.id) : undefined}
                 onOpenFlow={
-                  (shown.marker.kind === "poi" || shown.marker.kind === "spawn") &&
-                  shown.marker.placementId
+                  (shown.marker.kind === "poi" || shown.marker.kind === "spawn") && shown.marker.placementId
                     ? () => void onOpenMarkerFlow(shown.marker!.id)
                     : undefined
                 }
-                flowOpening={
-                  openingAuthoring?.type === "marker" &&
-                  openingAuthoring.id === shown.marker.id
-                }
+                flowOpening={openingAuthoring?.type === "marker" && openingAuthoring.id === shown.marker.id}
                 flowPending={
                   (shown.marker.kind === "poi" || shown.marker.kind === "spawn") &&
                   mustSaveBeforeFlow({
@@ -126,9 +107,7 @@ export const AuthoringInspectorPanel = memo(function AuthoringInspectorPanel({
                   })
                 }
                 playerPick={
-                  shown.marker.kind === "npc" && selectedWorldKey
-                    ? { serverId, world: selectedWorldKey }
-                    : undefined
+                  shown.marker.kind === "npc" && selectedWorldKey ? { serverId, world: selectedWorldKey } : undefined
                 }
               />
             </>
@@ -142,15 +121,11 @@ export const AuthoringInspectorPanel = memo(function AuthoringInspectorPanel({
               onDelete={onDelete}
               onOpenAuthoring={onOpenRegionAuthoring}
               openingSection={
-                openingAuthoring?.type === "zone" &&
-                openingAuthoring.id === shown.zone.id
+                openingAuthoring?.type === "zone" && openingAuthoring.id === shown.zone.id
                   ? openingAuthoring.section
                   : null
               }
-              flowPending={
-                !shown.zone.placementId ||
-                (shown.zone.kind === "region" && dirty)
-              }
+              flowPending={!shown.zone.placementId || (shown.zone.kind === "region" && dirty)}
             />
           ) : null}
         </div>

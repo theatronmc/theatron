@@ -33,10 +33,7 @@ export class S3ResourcePackArtifactStorage implements ResourcePackArtifactStorag
 
   private publisherInstance?: ImmutableResourcePackPublisher;
 
-  publish(
-    bytes: Buffer,
-    artifact: ResourcePackArtifact,
-  ): Promise<StoredResourcePackArtifact> {
+  publish(bytes: Buffer, artifact: ResourcePackArtifact): Promise<StoredResourcePackArtifact> {
     return this.publisher().publish(bytes, artifact);
   }
 
@@ -74,10 +71,9 @@ class S3ResourcePackObjectStore implements ResourcePackObjectStore {
 
   async head(objectKey: string): Promise<ResourcePackObjectMetadata | null> {
     try {
-      const head = await this.client.send(
-        new HeadObjectCommand({ Bucket: this.bucket, Key: objectKey }),
-        { abortSignal: AbortSignal.timeout(HEAD_TIMEOUT_MS) },
-      );
+      const head = await this.client.send(new HeadObjectCommand({ Bucket: this.bucket, Key: objectKey }), {
+        abortSignal: AbortSignal.timeout(HEAD_TIMEOUT_MS),
+      });
       return {
         contentLength: head.ContentLength,
         contentType: head.ContentType,
@@ -87,8 +83,7 @@ class S3ResourcePackObjectStore implements ResourcePackObjectStore {
       };
     } catch (error) {
       if (
-        (error as { $metadata?: { httpStatusCode?: number } }).$metadata
-          ?.httpStatusCode === 404 ||
+        (error as { $metadata?: { httpStatusCode?: number } }).$metadata?.httpStatusCode === 404 ||
         (error as { name?: string }).name === "NotFound"
       ) {
         return null;
@@ -97,9 +92,7 @@ class S3ResourcePackObjectStore implements ResourcePackObjectStore {
     }
   }
 
-  async putIfAbsent(
-    request: ResourcePackObjectWrite,
-  ): Promise<"created" | "exists"> {
+  async putIfAbsent(request: ResourcePackObjectWrite): Promise<"created" | "exists"> {
     try {
       await this.client.send(
         new PutObjectCommand({
@@ -122,14 +115,10 @@ class S3ResourcePackObjectStore implements ResourcePackObjectStore {
       throw error;
     }
   }
-
 }
 
 function createPublisher(config: ReturnType<typeof storageConfig>) {
-  return new ImmutableResourcePackPublisher(
-    new S3ResourcePackObjectStore(config.bucket, config),
-    config.publicBase,
-  );
+  return new ImmutableResourcePackPublisher(new S3ResourcePackObjectStore(config.bucket, config), config.publicBase);
 }
 
 function storageConfig(config: ConfigService) {

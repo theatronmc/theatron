@@ -75,7 +75,10 @@ export class ItemProductCopyService {
   }
 
   /** Makes the copy, or answers the one already made from `sourceRef` (`CopyOptions`). */
-  async install(input: OfficialItemCopy, { manager, assetsCopied = false }: CopyOptions = {}): Promise<ContentDefinition> {
+  async install(
+    input: OfficialItemCopy,
+    { manager, assetsCopied = false }: CopyOptions = {},
+  ): Promise<ContentDefinition> {
     const copied = await this.definitions.findBySourceRef(input.sourceRef, manager);
     if (copied) return copied;
     for (const asset of input.assets) await this.copyAsset(asset, assetsCopied);
@@ -129,15 +132,24 @@ export class ItemProductCopyService {
       const body = this.kinds.validate("item", keepWorkspaceEdits(row.body, before, next.body));
       if (attempt === 0) for (const asset of input.assets) await this.copyAsset(asset, assetsCopied);
       const name = valueAt(body, "presentation.name");
-      const followsName = before !== null && row.label === valueAt(before, "presentation.name") && typeof name === "string";
-      const written = await this.definitions.updateAtLockVersion(row.id, row.lockVersion, {
-        body,
-        schemaVersion: this.kinds.get("item").schemaVersion,
-        ...(followsName && { label: name }),
-        authoringMetadata: { ...row.authoringMetadata, droppedRecipes: next.dropped.length ? next.dropped : undefined },
-        platformItemVersionId: input.versionId,
-        originProductVersionId: input.productVersionId,
-      }, manager);
+      const followsName =
+        before !== null && row.label === valueAt(before, "presentation.name") && typeof name === "string";
+      const written = await this.definitions.updateAtLockVersion(
+        row.id,
+        row.lockVersion,
+        {
+          body,
+          schemaVersion: this.kinds.get("item").schemaVersion,
+          ...(followsName && { label: name }),
+          authoringMetadata: {
+            ...row.authoringMetadata,
+            droppedRecipes: next.dropped.length ? next.dropped : undefined,
+          },
+          platformItemVersionId: input.versionId,
+          originProductVersionId: input.productVersionId,
+        },
+        manager,
+      );
       if (written) return (await this.definitions.findBySourceRef(input.sourceRef, manager))!;
     }
     throw new CopyEditedMeanwhile();
@@ -151,7 +163,11 @@ export class ItemProductCopyService {
   }
 
   /** The same, or null when the kind refuses it (an older version this engine no longer reads). */
-  private copyBodyOrNull(body: Omit<ContentDefinitionDocument, "id">, slug: string, key: string): Record<string, unknown> | null {
+  private copyBodyOrNull(
+    body: Omit<ContentDefinitionDocument, "id">,
+    slug: string,
+    key: string,
+  ): Record<string, unknown> | null {
     try {
       return this.copyBody(body, slug, key).body;
     } catch {
@@ -165,7 +181,13 @@ export class ItemProductCopyService {
     const storageKey = tenantAssetKey(this.tenantCtx.requireTenantId(), asset.hash);
     if (!copied) await this.s3.copy(asset.sourceKey, storageKey);
     try {
-      await this.assets.save({ hash: asset.hash, filename: asset.filename, contentType: asset.contentType, sizeBytes: String(asset.sizeBytes), storageKey });
+      await this.assets.save({
+        hash: asset.hash,
+        filename: asset.filename,
+        contentType: asset.contentType,
+        sizeBytes: String(asset.sizeBytes),
+        storageKey,
+      });
     } catch (error) {
       // The tenant uploaded the same bytes meanwhile: one asset per hash, and it is there.
       if (!isUniqueViolation(error)) throw error;

@@ -70,15 +70,15 @@ supply your own `.local/paper/eula.txt` containing `eula=true`. No command
 creates that file for you. To skip the fetch command, supply these JARs
 yourself in the same dedicated directory.
 
-| Path under `.local/paper` | Required file |
-| --- | --- |
-| `paper.jar` | [Paper 1.21.4 build 232](https://fill.papermc.io/v3/projects/paper/versions/1.21.4/builds/232) |
-| `plugins/Dynmap.jar` | [Dynmap 3.8](https://dynmap.us/builds/dynmap/) |
-| `plugins/packetevents.jar` | packetevents 2.13.0 |
-| `plugins/Citizens.jar` | [Citizens 2.0.37-b3760](https://ci.citizensnpcs.co/job/Citizens2/3760/) |
-| `plugins/FastAsyncWorldEdit.jar` | FastAsyncWorldEdit 2.15.4 |
-| `plugins/WorldGuard.jar` | WorldGuard 7.0.13 |
-| `plugins/LuckPerms.jar` | LuckPerms 5.5.53 |
+| Path under `.local/paper`        | Required file                                                                                  |
+| -------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `paper.jar`                      | [Paper 1.21.4 build 232](https://fill.papermc.io/v3/projects/paper/versions/1.21.4/builds/232) |
+| `plugins/Dynmap.jar`             | [Dynmap 3.8](https://dynmap.us/builds/dynmap/)                                                 |
+| `plugins/packetevents.jar`       | packetevents 2.13.0                                                                            |
+| `plugins/Citizens.jar`           | [Citizens 2.0.37-b3760](https://ci.citizensnpcs.co/job/Citizens2/3760/)                        |
+| `plugins/FastAsyncWorldEdit.jar` | FastAsyncWorldEdit 2.15.4                                                                      |
+| `plugins/WorldGuard.jar`         | WorldGuard 7.0.13                                                                              |
+| `plugins/LuckPerms.jar`          | LuckPerms 5.5.53                                                                               |
 
 Check [the server hash](apps/plugin/targets.json) and the 1.21.4 section
 of [the provider manifest](apps/plugin/dependencies.yml). The other four URLs are listed
@@ -135,13 +135,13 @@ Studio for an API at `http://localhost:3000`. Set `NEXT_PUBLIC_API_URL`
 before building Studio to target a different local API. The build does
 not start a server.
 
-| To change | Start here | Check your change |
-| --- | --- | --- |
+| To change                   | Start here                                                     | Check your change                              |
+| --------------------------- | -------------------------------------------------------------- | ---------------------------------------------- |
 | API, accounts or publishing | `apps/engine/src/community` and the module that owns the route | `bun run typecheck` and `bun run build:engine` |
-| Studio views | `apps/community-panel/studio/src/features` | `bun run build:studio` |
-| Shared data shapes | `packages/shared-types/src` | `bun run build` |
-| Paper runtime | `apps/plugin` | Run the affected module’s Gradle tests |
-| Pack generation | `apps/resource-pack-compiler` | Run the compiler’s Gradle tests |
+| Studio views                | `apps/community-panel/studio/src/features`                     | `bun run build:studio`                         |
+| Shared data shapes          | `packages/shared-types/src`                                    | `bun run build`                                |
+| Paper runtime               | `apps/plugin`                                                  | Run the affected module’s Gradle tests         |
+| Pack generation             | `apps/resource-pack-compiler`                                  | Run the compiler’s Gradle tests                |
 
 For the Paper 1.21.4 distribution and pack compiler, use JDK 21 and
 the included wrapper.

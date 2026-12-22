@@ -2,10 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { normalizeItemModel } from "@apeyron-engineering/shared-types";
-import {
-  useAuthoringAssetContents,
-  useAuthoringAssetContent,
-} from "@/api/authoring-assets";
+import { useAuthoringAssetContents, useAuthoringAssetContent } from "@/api/authoring-assets";
 import { useObjectUrls } from "@/components/item-editor/item-asset-preview";
 import { ItemPreview } from "./item-preview";
 import { ItemPreviewProvider } from "./item-preview-context";
@@ -40,10 +37,12 @@ function ThumbnailRenderer({
   const textureHashes = job.textureHashes ?? [job.textureHash];
   const textureAssets = useAuthoringAssetContents(textureHashes);
   const modelAsset = useAuthoringAssetContent(job.modelHash);
-  const nextTextureBlobs = textureAssets.flatMap((asset) => asset.data ? [asset.data] : []);
+  const nextTextureBlobs = textureAssets.flatMap((asset) => (asset.data ? [asset.data] : []));
   const textureBlobsRef = useRef<Blob[]>([]);
-  if (textureBlobsRef.current.length !== nextTextureBlobs.length
-    || textureBlobsRef.current.some((blob, index) => blob !== nextTextureBlobs[index])) {
+  if (
+    textureBlobsRef.current.length !== nextTextureBlobs.length ||
+    textureBlobsRef.current.some((blob, index) => blob !== nextTextureBlobs[index])
+  ) {
     textureBlobsRef.current = nextTextureBlobs;
   }
   const textureBlobs = textureBlobsRef.current;
@@ -83,8 +82,7 @@ function ThumbnailRenderer({
     if (failed) onComplete(job.key, null);
   }, [failed, job.key, onComplete]);
 
-  const modelReady =
-    !job.modelHash || (model !== null && model.blob === modelAsset.data);
+  const modelReady = !job.modelHash || (model !== null && model.blob === modelAsset.data);
   const snapshot = useCallback(
     (canvas: HTMLCanvasElement) => {
       const framed = frameOpaquePixels(canvas, 64, 3);
@@ -101,10 +99,7 @@ function ThumbnailRenderer({
 
   if (textureUrls.some((url) => !url) || !modelReady || failed) return null;
   return (
-    <div
-      aria-hidden
-      className="pointer-events-none fixed left-0 top-0 size-16 opacity-0"
-    >
+    <div aria-hidden className="pointer-events-none fixed left-0 top-0 size-16 opacity-0">
       <ItemPreview
         textureUrls={previewTextureUrls}
         model={model?.value}
@@ -117,11 +112,7 @@ function ThumbnailRenderer({
 }
 
 /** Crops camera whitespace, then fits visible pixels into compact Minecraft-style icon bounds. */
-function frameOpaquePixels(
-  source: HTMLCanvasElement,
-  size: number,
-  padding: number,
-): HTMLCanvasElement | null {
+function frameOpaquePixels(source: HTMLCanvasElement, size: number, padding: number): HTMLCanvasElement | null {
   const context = source.getContext("2d");
   if (!context) return null;
   const pixels = context.getImageData(0, 0, source.width, source.height).data;

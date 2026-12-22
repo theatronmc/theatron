@@ -1,13 +1,6 @@
 export type JsonSchema = Record<string, unknown>;
 
-export type FieldBase =
-  | "string"
-  | "number"
-  | "integer"
-  | "boolean"
-  | "enum"
-  | "object"
-  | "json";
+export type FieldBase = "string" | "number" | "integer" | "boolean" | "enum" | "object" | "json";
 
 export interface FieldModel {
   key: string;
@@ -36,13 +29,7 @@ export interface FieldModel {
   numberLabels?: Record<string, string>;
 }
 
-export type FieldControlKind =
-  | "item"
-  | "item-list"
-  | "minecraft-time"
-  | "number-select"
-  | "range"
-  | "role-multiselect";
+export type FieldControlKind = "item" | "item-list" | "minecraft-time" | "number-select" | "range" | "role-multiselect";
 
 export type FieldVisibility = {
   key: string;
@@ -85,12 +72,8 @@ function unwrapNullable(raw: JsonSchema): { inner: JsonSchema; nullable: boolean
   const branches = asArray(union) as JsonSchema[];
   if (branches.length === 0) return { inner: raw, nullable: false };
 
-  const nullBranch = branches.some(
-    (b) => b?.type === "null" || (b && "const" in b && b.const === null),
-  );
-  const rest = branches.filter(
-    (b) => b?.type !== "null" && !(b && "const" in b && b.const === null),
-  );
+  const nullBranch = branches.some((b) => b?.type === "null" || (b && "const" in b && b.const === null));
+  const rest = branches.filter((b) => b?.type !== "null" && !(b && "const" in b && b.const === null));
   // Preserve the union's default when unwrapping its single non-null branch.
   const inner = rest.length === 1 ? { ...rest[0], default: raw.default ?? rest[0].default } : raw;
   return { inner, nullable: nullBranch };
@@ -289,9 +272,7 @@ export function cleanBody(value: Record<string, unknown>): Record<string, unknow
 }
 
 export function itemListValue(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === "string")
-    : [];
+  return Array.isArray(value) ? value.filter((item): item is string => typeof item === "string") : [];
 }
 
 export function addItemListValue(current: string[], key: string): string[] {

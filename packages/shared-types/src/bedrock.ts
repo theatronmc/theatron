@@ -17,11 +17,7 @@ export type BedrockProtocolAdapter = Extract<BedrockUpstreamProject, "viaversion
  * The only hosts the Engine's upstream fetcher may contact (ADR-0147 §2). A URL on any other host
  * is refused before a connection is opened; `hangarcdn` serves the Hangar downloads.
  */
-export const BEDROCK_UPSTREAM_HOSTS = [
-  "download.geysermc.org",
-  "hangar.papermc.io",
-  "hangarcdn.papermc.io",
-] as const;
+export const BEDROCK_UPSTREAM_HOSTS = ["download.geysermc.org", "hangar.papermc.io", "hangarcdn.papermc.io"] as const;
 
 export const BEDROCK_PROVIDER_SET_STATES = ["candidate", "certified", "blocked", "superseded"] as const;
 export type BedrockProviderSetState = (typeof BEDROCK_PROVIDER_SET_STATES)[number];

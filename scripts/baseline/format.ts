@@ -4,11 +4,7 @@ import type { SourceFileEntry } from "./types.ts";
 
 type Prettier = typeof import("prettier");
 
-async function isUnformatted(
-  prettier: Prettier,
-  path: string,
-  ignorePath: string | undefined,
-): Promise<boolean> {
+async function isUnformatted(prettier: Prettier, path: string, ignorePath: string | undefined): Promise<boolean> {
   const info = await prettier.getFileInfo(path, { ignorePath });
   if (info.ignored) return false;
   const config = await prettier.resolveConfig(path);
@@ -22,19 +18,12 @@ async function isUnformatted(
   }
 }
 
-export async function countUnformatted(
-  root: string,
-  files: SourceFileEntry[],
-): Promise<number | null> {
+export async function countUnformatted(root: string, files: SourceFileEntry[]): Promise<number | null> {
   try {
     const prettier = await import("prettier");
     const ignoreFile = join(root, ".prettierignore");
     const ignorePath = existsSync(ignoreFile) ? ignoreFile : undefined;
-    const results = await Promise.all(
-      files.map((file) =>
-        isUnformatted(prettier, file.absolutePath, ignorePath),
-      ),
-    );
+    const results = await Promise.all(files.map((file) => isUnformatted(prettier, file.absolutePath, ignorePath)));
     return results.filter(Boolean).length;
   } catch {
     return null;

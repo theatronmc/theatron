@@ -28,7 +28,11 @@ interface Details {
  * A product's details in two columns from `md`: its stage on the left (for a bundle, a carousel of
  * what it holds) and on the right what it is, its contents and its offer with the card's action.
  */
-export function StoreProductDialog({ open, onOpenChange, ...details }: Details & {
+export function StoreProductDialog({
+  open,
+  onOpenChange,
+  ...details
+}: Details & {
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }) {
@@ -85,7 +89,11 @@ function ProductDetails({ product, owned, refunded, action }: Details) {
 }
 
 /** The bundle's shown product on the stage, with arrows over it. Only this slide is mounted. */
-function CarouselStage({ slides, index, onStep }: {
+function CarouselStage({
+  slides,
+  index,
+  onStep,
+}: {
   slides: StoreBundleComponent[];
   index: number;
   onStep: (by: number) => void;
@@ -130,7 +138,12 @@ function CarouselStage({ slides, index, onStep }: {
   );
 }
 
-function StageArrow({ label, className, onClick, children }: {
+function StageArrow({
+  label,
+  className,
+  onClick,
+  children,
+}: {
   label: string;
   className: string;
   onClick: () => void;
@@ -151,7 +164,11 @@ function StageArrow({ label, className, onClick, children }: {
 }
 
 /** What the bundle holds, in the carousel's order: picking a row shows it on the stage. */
-function ContentsList({ slides, index, onSelect }: {
+function ContentsList({
+  slides,
+  index,
+  onSelect,
+}: {
   slides: StoreBundleComponent[];
   index: number;
   onSelect: (index: number) => void;
@@ -162,7 +179,9 @@ function ContentsList({ slides, index, onSelect }: {
     <div className="flex min-h-0 flex-col gap-3">
       <h3 className="text-label flex items-baseline justify-between">
         {t("contents")}
-        <span className="text-caption text-muted-foreground tabular-nums">{t("productCount", { count: slides.length })}</span>
+        <span className="text-caption text-muted-foreground tabular-nums">
+          {t("productCount", { count: slides.length })}
+        </span>
       </h3>
       <ul className="-mx-1 flex max-h-72 flex-col gap-1.5 overflow-y-auto px-1 py-1">
         {slides.map((slide, position) => (
@@ -205,7 +224,9 @@ function OfferPanel({ product, owned, refunded = false, action }: Details) {
   return (
     <div className="bg-surface-raised/60 mt-auto flex flex-wrap items-center justify-between gap-4 rounded-lg p-4">
       <div className="flex min-w-0 flex-col gap-1.5">
-        {price ? <StorePriceTag price={price} className="text-title-2" listClassName="text-body" iconClassName="size-6" /> : null}
+        {price ? (
+          <StorePriceTag price={price} className="text-title-2" listClassName="text-body" iconClassName="size-6" />
+        ) : null}
         {/* A refunded copy's state is the action's to show, beside Installed. */}
         {refunded ? null : <HoldingBadge owned={owned} refunded={false} offer={offer} />}
       </div>

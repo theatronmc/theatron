@@ -1,11 +1,5 @@
 import { captureItemMechanicReview } from "@apeyron-engineering/shared-types";
-import {
-  ConflictException,
-  Inject,
-  Injectable,
-  NotFoundException,
-  UnprocessableEntityException,
-} from "@nestjs/common";
+import { ConflictException, Inject, Injectable, NotFoundException, UnprocessableEntityException } from "@nestjs/common";
 import {
   RESOURCE_PACK_COMPILER_VERSION,
   finalizeRuntimeSnapshot,
@@ -27,7 +21,10 @@ import { TenantContextService } from "../../TENANCY_MODULE/context/tenant-contex
 import { ServerCompositionRepository } from "../database/repositories/server-composition.repository.ts";
 import { AcquiredDeploymentRepository } from "../database/repositories/acquired-deployment.repository.ts";
 import { DeploymentDeliveryRepository } from "../database/repositories/deployment-delivery.repository.ts";
-import { RuntimePublicationRepository, type RepublicationOutcome } from "../database/repositories/runtime-publication.repository.ts";
+import {
+  RuntimePublicationRepository,
+  type RepublicationOutcome,
+} from "../database/repositories/runtime-publication.repository.ts";
 import type { AcquiredDeployment } from "../database/entities/acquired-deployment.entity.ts";
 import { PublishCaptureService, resourcePackArchive } from "./publish-capture.service.ts";
 import { ProspectiveRuntimeCompilerService } from "./prospective-runtime-compiler.service.ts";
@@ -87,10 +84,7 @@ export class RuntimePublishService {
     if (input.scope && input.review.scope && input.scope !== input.review.scope) {
       throw new ConflictException("The publication scope does not match the review.");
     }
-    const existing = await this.acquisitions.findByServerIdempotencyKey(
-      serverId,
-      input.idempotencyKey,
-    );
+    const existing = await this.acquisitions.findByServerIdempotencyKey(serverId, input.idempotencyKey);
     if (existing) {
       return this.idempotentResult(serverId, existing, input, scope);
     }
@@ -100,9 +94,7 @@ export class RuntimePublishService {
         "The saved draft changed after the review. Refresh Publish and check the new changes.",
       );
     }
-    if (
-      review.review.candidateContentHash !== input.review.candidateContentHash
-    ) {
+    if (review.review.candidateContentHash !== input.review.candidateContentHash) {
       throw new ConflictException(
         "The content to publish changed after the review (available worlds, plan or workspace packs). Refresh Publish before trying again.",
       );
@@ -121,42 +113,29 @@ export class RuntimePublishService {
       return this.publishScopedResourcePack(serverId, input, review);
     }
     if (review.alreadyAccepted) {
-      const raced = await this.acquisitions.findByServerIdempotencyKey(
-        serverId,
-        input.idempotencyKey,
-      );
+      const raced = await this.acquisitions.findByServerIdempotencyKey(serverId, input.idempotencyKey);
       if (raced) return this.idempotentResult(serverId, raced, input, scope);
     }
     if (review.noGameplayChange || review.alreadyAccepted) {
-      throw new UnprocessableEntityException(
-        "There are no new saved changes to publish.",
-      );
+      throw new UnprocessableEntityException("There are no new saved changes to publish.");
     }
     if (!review.publishable) {
       throw new UnprocessableEntityException({
-        message:
-          review.diagnostics[0]?.message ??
-          "This draft cannot be published.",
+        message: review.diagnostics[0]?.message ?? "This draft cannot be published.",
         diagnostics: review.diagnostics,
         capabilityPreflight: review.capabilityPreflight,
       });
     }
 
     const composition =
-      (await this.compositions.findByServerId(serverId)) ??
-      (await this.compositions.createForServerId(serverId));
+      (await this.compositions.findByServerId(serverId)) ?? (await this.compositions.createForServerId(serverId));
     if (!composition) throw new NotFoundException("Server not found");
 
     const captured = await this.capture.capture(composition.id);
     if (captured.sourceHash !== input.review.sourceHash) {
-      throw new ConflictException(
-        "The saved draft changed during publication. Refresh the review and try again.",
-      );
+      throw new ConflictException("The saved draft changed during publication. Refresh the review and try again.");
     }
-    const worldBindings = await this.worldBindings.reconcile(
-      serverId,
-      captured,
-    );
+    const worldBindings = await this.worldBindings.reconcile(serverId, captured);
     if (worldBindings.diagnostics.length > 0) {
       throw new UnprocessableEntityException({
         message: worldBindings.diagnostics[0]?.message,
@@ -177,10 +156,7 @@ export class RuntimePublishService {
         "The content to publish changed during publication (available worlds, plan or workspace packs). Refresh the review and try again.",
       );
     }
-    const capabilityPreflight = await this.capabilityPreflight.check(
-      serverId,
-      manifest.requiredCapabilities,
-    );
+    const capabilityPreflight = await this.capabilityPreflight.check(serverId, manifest.requiredCapabilities);
     if (capabilityPreflight.status === "missing_capabilities") {
       throw new UnprocessableEntityException({
         message: "The server is not compatible with all the saved changes.",
@@ -189,8 +165,7 @@ export class RuntimePublishService {
     }
     const canonicalJson = canonicalRuntimeSnapshotJson(manifest);
     const userId = this.tenantContext.getUserId();
-    if (!userId)
-      throw new NotFoundException("Publication author not found");
+    if (!userId) throw new NotFoundException("Publication author not found");
     const actor = await this.users.findByIdOrThrow(userId);
     const recorded = await this.publications.record({
       serverId,
@@ -223,7 +198,9 @@ export class RuntimePublishService {
         // The emote decision stamped at compile time must still be the tenant's plan here.
         const stamped = frozenPlayerEmotes(manifest);
         if (stamped !== null && stamped !== playerEmotesAllowed(await this.limits.workspaceValues(manager))) {
-          throw new ConflictException("The workspace's plan changed during publication. Refresh the review and try again.");
+          throw new ConflictException(
+            "The workspace's plan changed during publication. Refresh the review and try again.",
+          );
         }
         const unowned = await this.unlocks.draftDiagnostics(recaptured, compiled.clipIds, manager);
         if (unowned.length > 0) {
@@ -245,10 +222,15 @@ export class RuntimePublishService {
       // Recompiled with the holdings read on the recording transaction: a pack bought or refunded
       // since the compile changes the Gesture clips, hence the presentation hash (Sprint 150).
       verifyPresentationBinding: (manager) =>
-        this.compiler.matchesPresentationBinding(serverId, candidate, {
-          exactTarget: compiled.exactTarget,
-          presentationInputHash: compiled.presentationInputHash,
-        }, manager),
+        this.compiler.matchesPresentationBinding(
+          serverId,
+          candidate,
+          {
+            exactTarget: compiled.exactTarget,
+            presentationInputHash: compiled.presentationInputHash,
+          },
+          manager,
+        ),
     });
     await this.emitPublicationEvents(recorded);
 
@@ -293,13 +275,12 @@ export class RuntimePublishService {
       input.review.sourceHash !== existing.sourceHash ||
       (scope === PUBLICATION_SCOPE.ALL && input.review.candidateContentHash !== existing.runtimeSnapshot.contentHash) ||
       input.review.activeContentHash !== existing.activeBaselineContentHash ||
-      input.review.activeDeploymentId !== existing.activeBaselineDeploymentId
-      || scope !== existing.publicationScope
-      || (scope !== PUBLICATION_SCOPE.ALL && input.review.scopeSourceHash !== existing.publicationState.slices[scope]?.sourceHash)
+      input.review.activeDeploymentId !== existing.activeBaselineDeploymentId ||
+      scope !== existing.publicationScope ||
+      (scope !== PUBLICATION_SCOPE.ALL &&
+        input.review.scopeSourceHash !== existing.publicationState.slices[scope]?.sourceHash)
     ) {
-      throw new ConflictException(
-        "This publication key was already used for a different review.",
-      );
+      throw new ConflictException("This publication key was already used for a different review.");
     }
     // A scoped successor is built from the latest ACCEPTED deployment, not merely the active
     // one. If another acceptance has since become the head, this idempotency key no longer
@@ -313,9 +294,7 @@ export class RuntimePublishService {
         );
       }
     }
-    const delivery = [...existing.deliveries].sort(
-      (a, b) => b.requestedAt.getTime() - a.requestedAt.getTime(),
-    )[0];
+    const delivery = [...existing.deliveries].sort((a, b) => b.requestedAt.getTime() - a.requestedAt.getTime())[0];
     const applied = delivery?.status === "applied";
     return {
       idempotent: true,
@@ -372,8 +351,7 @@ export class RuntimePublishService {
       });
     }
     const composition =
-      (await this.compositions.findByServerId(serverId)) ??
-      (await this.compositions.createForServerId(serverId));
+      (await this.compositions.findByServerId(serverId)) ?? (await this.compositions.createForServerId(serverId));
     if (!composition) throw new NotFoundException("Server not found");
     const captured = await this.capture.capture(composition.id);
     if (captured.sourceHash !== input.review.sourceHash) {
@@ -391,7 +369,8 @@ export class RuntimePublishService {
       hasBaseline: latest !== null,
       archive: resourcePackArchive(captured),
       compilerVersion: RESOURCE_PACK_COMPILER_VERSION,
-      resolvePlan: () => this.compiler.resolveScopedResourcePackPlan(serverId, latest?.runtimeSnapshot.manifest ?? null),
+      resolvePlan: () =>
+        this.compiler.resolveScopedResourcePackPlan(serverId, latest?.runtimeSnapshot.manifest ?? null),
     });
     if (scoped.targetUnavailable) {
       throw new UnprocessableEntityException(
@@ -468,9 +447,11 @@ export class RuntimePublishService {
       },
       verifyPresentationBinding: async () => {
         if (!buildInput) return true;
-        const plan = await this.compiler.resolveScopedResourcePackPlan(serverId, latest?.runtimeSnapshot.manifest ?? null);
-        return plan?.exactTarget === buildInput.exactTarget &&
-          plan.modulePlanHash === buildInput.modulePlanHash;
+        const plan = await this.compiler.resolveScopedResourcePackPlan(
+          serverId,
+          latest?.runtimeSnapshot.manifest ?? null,
+        );
+        return plan?.exactTarget === buildInput.exactTarget && plan.modulePlanHash === buildInput.modulePlanHash;
       },
     });
     await this.emitPublicationEvents(recorded);
@@ -478,7 +459,10 @@ export class RuntimePublishService {
       idempotent: recorded.idempotent,
       sourceHash: captured.sourceHash,
       publication: { status: "accepted", scope: PUBLICATION_SCOPE.RESOURCE_PACK },
-      runtimeSnapshot: { contentHash: recorded.runtimeSnapshot.contentHash, formatVersion: recorded.runtimeSnapshot.formatVersion },
+      runtimeSnapshot: {
+        contentHash: recorded.runtimeSnapshot.contentHash,
+        formatVersion: recorded.runtimeSnapshot.formatVersion,
+      },
       runtime: { status: "not_applied", activeDeploymentId: null },
       capabilityPreflight: { status: "unknown" },
       acquiredDeployment: {
@@ -502,23 +486,16 @@ export class RuntimePublishService {
     if (!acquisition || acquisition.serverId !== serverId) {
       throw new NotFoundException("Publication not found");
     }
-    const latestPublication =
-      await this.acquisitions.findLatestByServer(serverId);
+    const latestPublication = await this.acquisitions.findLatestByServer(serverId);
     if (latestPublication?.id !== acquisition.id) {
-      throw new ConflictException(
-        "A newer publication exists: retrying this delivery would restore outdated content.",
-      );
+      throw new ConflictException("A newer publication exists: retrying this delivery would restore outdated content.");
     }
     // A delivery waits on its pack: retrying it cannot help a pack whose build failed for good.
     const build = latestPublication.resourcePackBuild;
     if (build?.status === "failed") throw new ConflictException(buildFailureMessage(build));
-    const latest = [...acquisition.deliveries].sort(
-      (a, b) => b.updatedAt.getTime() - a.updatedAt.getTime(),
-    )[0];
+    const latest = [...acquisition.deliveries].sort((a, b) => b.updatedAt.getTime() - a.updatedAt.getTime())[0];
     if (!latest || latest.status !== "failed") {
-      throw new ConflictException(
-        "You can only retry a failed delivery.",
-      );
+      throw new ConflictException("You can only retry a failed delivery.");
     }
     const delivery = await this.deliveries.retryLatestFailed({
       serverId,
@@ -526,9 +503,7 @@ export class RuntimePublishService {
       verifyBaseline: (state, manager) => this.unlocks.assertBaseline(state, manager),
     });
     if (!delivery) {
-      throw new ConflictException(
-        "You can only retry a failed delivery.",
-      );
+      throw new ConflictException("You can only retry a failed delivery.");
     }
     await this.events.emitAsync(RUNTIME_DEPLOYMENT_DELIVERY_REQUESTED, {
       tenantId: acquisition.tenantId,
@@ -548,22 +523,16 @@ export class RuntimePublishService {
   }
 
   async reconcile(serverId: string) {
-    if (!(await this.servers.findById(serverId)))
-      throw new NotFoundException("Server not found");
+    if (!(await this.servers.findById(serverId))) throw new NotFoundException("Server not found");
     const active = await this.acquisitions.findActiveByServer(serverId);
-    if (!active)
-      throw new ConflictException(
-        "There is no active publication to restore.",
-      );
+    if (!active) throw new ConflictException("There is no active publication to restore.");
     const delivery = await this.deliveries.reconcileLatestApplied({
       serverId,
       acquiredDeploymentId: active.id,
       verifyBaseline: (state, manager) => this.unlocks.assertBaseline(state, manager),
     });
     if (!delivery) {
-      throw new ConflictException(
-        "The active publication cannot be reconciled while a delivery is in progress.",
-      );
+      throw new ConflictException("The active publication cannot be reconciled while a delivery is in progress.");
     }
     await this.events.emitAsync(RUNTIME_DEPLOYMENT_DELIVERY_REQUESTED, {
       tenantId: active.tenantId,
@@ -589,7 +558,11 @@ export class RuntimePublishService {
    * publication or a newer one is accepted, `current` when nothing needs re-binding, `failed` (nothing recorded) with
    * the contributors' reasons.
    */
-  async republishLive(serverId: string, reason: LiveRepublishReason, expectedLock: ExtensionLockRef): Promise<LiveRepublishResult> {
+  async republishLive(
+    serverId: string,
+    reason: LiveRepublishReason,
+    expectedLock: ExtensionLockRef,
+  ): Promise<LiveRepublishResult> {
     const active = await this.acquisitions.findActiveByServer(serverId);
     if (!active) return { status: "skipped", reason: "no-live" };
     const latest = await this.acquisitions.findLatestByServer(serverId);
@@ -610,7 +583,11 @@ export class RuntimePublishService {
         if (diagnostics.length) return { status: "failed", diagnostics };
         return {
           status: "rebound",
-          manifest: await finalizeRuntimeSnapshot({ resources: rebound.resources, assets: live.assets, requiredCapabilities: live.requiredCapabilities }),
+          manifest: await finalizeRuntimeSnapshot({
+            resources: rebound.resources,
+            assets: live.assets,
+            requiredCapabilities: live.requiredCapabilities,
+          }),
           sourceHash: republicationSourceHash(active, rebound.sources),
         };
       },
@@ -620,10 +597,7 @@ export class RuntimePublishService {
     return { status: "republished", acquiredDeploymentId: outcome.recorded.acquiredDeployment.id };
   }
 
-  private async compile(
-    serverId: string,
-    candidate: Awaited<ReturnType<PublishCaptureService["capture"]>>,
-  ) {
+  private async compile(serverId: string, candidate: Awaited<ReturnType<PublishCaptureService["capture"]>>) {
     try {
       return await this.compiler.compile(serverId, candidate);
     } catch (error) {
@@ -695,10 +669,14 @@ export type LiveRepublishResult =
  * and the draft may have moved on since.
  */
 function republicationSourceHash(baseline: AcquiredDeployment, sources: unknown[]): string {
-  return createHash("sha256").update(canonicalJson({
-    republicationOf: baseline.publicationState?.slices?.[PUBLICATION_SCOPE.ALL]?.sourceHash ?? baseline.sourceHash,
-    serverModules: sources,
-  })).digest("hex");
+  return createHash("sha256")
+    .update(
+      canonicalJson({
+        republicationOf: baseline.publicationState?.slices?.[PUBLICATION_SCOPE.ALL]?.sourceHash ?? baseline.sourceHash,
+        serverModules: sources,
+      }),
+    )
+    .digest("hex");
 }
 
 /** The name shown for a publication the platform recorded (actor kind `system`). */
@@ -712,9 +690,7 @@ function publicationStateFor(
     resourcePackBuildInput: ResourcePackBuildInput | null;
   },
 ): PublicationState {
-  const slices = Object.fromEntries(
-    (candidate.publicationSlices ?? []).map((slice) => [slice.scope, slice]),
-  );
+  const slices = Object.fromEntries((candidate.publicationSlices ?? []).map((slice) => [slice.scope, slice]));
   const pack = slices[PUBLICATION_SCOPE.RESOURCE_PACK];
   if (pack) {
     pack.runtimeResourceKeys = [
@@ -735,7 +711,12 @@ function publicationStateFor(
     requiredCapabilities: [],
     presentationInputHash: presentation.presentationInputHash,
   };
-  return { version: 1, slices, catalog: presentation.catalog, itemMechanicReview: captureItemMechanicReview(candidate) };
+  return {
+    version: 1,
+    slices,
+    catalog: presentation.catalog,
+    itemMechanicReview: captureItemMechanicReview(candidate),
+  };
 }
 
 export async function mergeResourcePackManifest(
@@ -750,9 +731,7 @@ export async function mergeResourcePackManifest(
     ...(previousSlice?.runtimeResourceKeys ?? []),
   ]);
   const previousAssetHashes = new Set(
-    (previousBuild?.assets ?? [])
-      .filter((asset) => asset.kind !== "base-pack")
-      .map((asset) => asset.sha256),
+    (previousBuild?.assets ?? []).filter((asset) => asset.kind !== "base-pack").map((asset) => asset.sha256),
   );
   for (const hash of previousSlice?.runtimeAssetHashes ?? []) previousAssetHashes.add(hash);
   const presentationInputHash = nextBuild?.presentationInputHash;
@@ -761,9 +740,12 @@ export async function mergeResourcePackManifest(
     // The Gesture bundle keeps the emote decision its full publication froze: only a publication
     // the tenant reviewed changes it (ADR-0116 §6), and this one reviews the pack alone.
     .map((resource) => {
-      if (!presentationInputHash ||
-        (resource.kind !== "theatron:content.item" && resource.kind !== "theatron:hud.definition" &&
-          resource.kind !== "theatron:gesture.bundle")) {
+      if (
+        !presentationInputHash ||
+        (resource.kind !== "theatron:content.item" &&
+          resource.kind !== "theatron:hud.definition" &&
+          resource.kind !== "theatron:gesture.bundle")
+      ) {
         return resource;
       }
       return { ...resource, body: { ...resource.body, presentationInputHash } };
@@ -774,10 +756,7 @@ export async function mergeResourcePackManifest(
     ...(previousBuild?.hudResources ?? []).flatMap((resource) => resource.requiredCapabilities ?? []),
   ]);
   if (nextBuild) {
-    resources.push(
-      ...nextBuild.contentResources.map(runtimeContentItemResource),
-      ...nextBuild.hudResources,
-    );
+    resources.push(...nextBuild.contentResources.map(runtimeContentItemResource), ...nextBuild.hudResources);
     assets.push(
       ...nextBuild.assets
         .filter((asset) => asset.kind !== "base-pack")

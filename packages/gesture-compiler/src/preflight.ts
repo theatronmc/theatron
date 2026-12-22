@@ -16,21 +16,20 @@ export interface GestureBundlePreflightLimits {
   processingMilliseconds: number;
 }
 
-export const DEFAULT_GESTURE_PREFLIGHT_LIMITS: Readonly<GestureBundlePreflightLimits> =
-  {
-    archiveBytes: 8 * 1024 * 1024,
-    entries: 128,
-    files: 64,
-    expandedBytes: 32 * 1024 * 1024,
-    fileBytes: 8 * 1024 * 1024,
-    compressionRatio: 100,
-    pathBytes: 240,
-    jsonDepth: 64,
-    jsonNodes: 100_000,
-    stringBytes: 16 * 1024,
-    diagnostics: 256,
-    processingMilliseconds: 5_000,
-  };
+export const DEFAULT_GESTURE_PREFLIGHT_LIMITS: Readonly<GestureBundlePreflightLimits> = {
+  archiveBytes: 8 * 1024 * 1024,
+  entries: 128,
+  files: 64,
+  expandedBytes: 32 * 1024 * 1024,
+  fileBytes: 8 * 1024 * 1024,
+  compressionRatio: 100,
+  pathBytes: 240,
+  jsonDepth: 64,
+  jsonNodes: 100_000,
+  stringBytes: 16 * 1024,
+  diagnostics: 256,
+  processingMilliseconds: 5_000,
+};
 
 export interface GestureBundleDiagnostic {
   severity: "error" | "warning";
@@ -114,13 +113,7 @@ export function preflightGestureBundle(
     const collisionKey = path.normalize("NFC").toLowerCase();
     const previous = canonicalPaths.get(collisionKey);
     if (previous !== undefined) {
-      diagnostics.push(
-        error(
-          "path_collision",
-          `Entry collides case-insensitively with ${previous}`,
-          path,
-        ),
-      );
+      diagnostics.push(error("path_collision", `Entry collides case-insensitively with ${previous}`, path));
     } else {
       canonicalPaths.set(collisionKey, path);
     }
@@ -140,72 +133,38 @@ export function preflightGestureBundle(
   };
 
   for (const path of paths) {
-    if (
-      path === "manifest.json" ||
-      path.endsWith(".bbmodel") ||
-      path.endsWith(".png")
-    ) {
+    if (path === "manifest.json" || path.endsWith(".bbmodel") || path.endsWith(".png")) {
       const bytes = extracted[path];
       if (path.endsWith(".png") && bytes && !hasPngSignature(bytes)) {
-        diagnostics.push(
-          error("png_invalid", "Texture does not have a PNG signature", path),
-        );
+        diagnostics.push(error("png_invalid", "Texture does not have a PNG signature", path));
       }
       continue;
     }
     diagnostics.push(
-      error(
-        "unsupported_file",
-        "Only one .bbmodel, manifest.json and local PNG textures are allowed",
-        path,
-      ),
+      error("unsupported_file", "Only one .bbmodel, manifest.json and local PNG textures are allowed", path),
     );
   }
 
   const modelPaths = paths.filter((path) => path.endsWith(".bbmodel"));
   let acceptedModel: Record<string, unknown> | null = null;
   if (modelPaths.length !== 1) {
-    diagnostics.push(
-      error("bbmodel_count", "Bundle must contain exactly one .bbmodel source"),
-    );
+    diagnostics.push(error("bbmodel_count", "Bundle must contain exactly one .bbmodel source"));
   } else {
     const modelPath = modelPaths[0]!;
     const modelBytes = extracted[modelPath];
     if (modelBytes) {
       try {
         const model = JSON.parse(decoder.decode(modelBytes));
-        diagnostics.push(
-          ...validateJsonTree(model, modelPath, limits, started),
-        );
+        diagnostics.push(...validateJsonTree(model, modelPath, limits, started));
         if (!model || typeof model !== "object" || Array.isArray(model)) {
-          diagnostics.push(
-            error(
-              "bbmodel_root_invalid",
-              ".bbmodel source root must be a JSON object",
-              modelPath,
-            ),
-          );
+          diagnostics.push(error("bbmodel_root_invalid", ".bbmodel source root must be a JSON object", modelPath));
         } else {
           acceptedModel = model as Record<string, unknown>;
           diagnostics.push(...scanModel(model, modelPath, limits, started));
-          diagnostics.push(
-            ...validateTextureReferences(
-              model,
-              modelPath,
-              paths,
-              limits,
-              started,
-            ),
-          );
+          diagnostics.push(...validateTextureReferences(model, modelPath, paths, limits, started));
         }
       } catch {
-        diagnostics.push(
-          error(
-            "bbmodel_invalid",
-            ".bbmodel source must be valid UTF-8 JSON",
-            modelPath,
-          ),
-        );
+        diagnostics.push(error("bbmodel_invalid", ".bbmodel source must be valid UTF-8 JSON", modelPath));
       }
     }
   }
@@ -213,37 +172,21 @@ export function preflightGestureBundle(
   let provenance: GestureBundleProvenanceClaims | null = null;
   const manifestBytes = extracted["manifest.json"];
   if (!manifestBytes) {
-    diagnostics.push(
-      error("manifest_missing", "manifest.json is required for provenance"),
-    );
+    diagnostics.push(error("manifest_missing", "manifest.json is required for provenance"));
   } else {
     try {
       const manifest = JSON.parse(decoder.decode(manifestBytes));
-      diagnostics.push(
-        ...validateJsonTree(manifest, "manifest.json", limits, started),
-      );
+      diagnostics.push(...validateJsonTree(manifest, "manifest.json", limits, started));
       provenance = parseProvenance(manifest);
     } catch (cause) {
       diagnostics.push(
-        error(
-          "manifest_invalid",
-          cause instanceof Error ? cause.message : "manifest.json is invalid",
-          "manifest.json",
-        ),
+        error("manifest_invalid", cause instanceof Error ? cause.message : "manifest.json is invalid", "manifest.json"),
       );
     }
   }
 
-  if (
-    timedOut(started, limits) &&
-    !diagnostics.some((diagnostic) => diagnostic.code === "processing_timeout")
-  ) {
-    diagnostics.push(
-      error(
-        "processing_timeout",
-        "Gesture bundle preflight exceeded its time limit",
-      ),
-    );
+  if (timedOut(started, limits) && !diagnostics.some((diagnostic) => diagnostic.code === "processing_timeout")) {
+    diagnostics.push(error("processing_timeout", "Gesture bundle preflight exceeded its time limit"));
   }
   diagnostics.sort(compareDiagnostics);
   const boundedDiagnostics =
@@ -251,10 +194,7 @@ export function preflightGestureBundle(
       ? diagnostics
       : [
           ...diagnostics.slice(0, Math.max(0, limits.diagnostics - 1)),
-          error(
-            "diagnostic_count_limit",
-            "Additional diagnostics were suppressed at the limit",
-          ),
+          error("diagnostic_count_limit", "Additional diagnostics were suppressed at the limit"),
         ];
   boundedDiagnostics.sort(compareDiagnostics);
   const modelPath = modelPaths.length === 1 ? modelPaths[0] : undefined;
@@ -262,9 +202,7 @@ export function preflightGestureBundle(
     inventory,
     provenance,
     boundedDiagnostics,
-    modelPath !== undefined && acceptedModel !== null
-      ? { modelPath, model: acceptedModel }
-      : null,
+    modelPath !== undefined && acceptedModel !== null ? { modelPath, model: acceptedModel } : null,
   );
 }
 
@@ -283,34 +221,20 @@ function validateTextureReferences(
       ? (model as Record<string, unknown>).textures
       : undefined;
   if (textures !== undefined && !Array.isArray(textures)) {
-    diagnostics.push(
-      error(
-        "textures_invalid",
-        ".bbmodel textures must be an array",
-        modelPath,
-      ),
-    );
+    diagnostics.push(error("textures_invalid", ".bbmodel textures must be an array", modelPath));
   }
   if (Array.isArray(textures)) {
     for (let index = 0; index < textures.length; index += 1) {
-      if (timedOut(started, limits) || diagnostics.length >= limits.diagnostics)
-        break;
+      if (timedOut(started, limits) || diagnostics.length >= limits.diagnostics) break;
       const texture = textures[index];
       if (!texture || typeof texture !== "object" || Array.isArray(texture)) {
         diagnostics.push(
-          error(
-            "texture_reference_invalid",
-            `Texture ${index} must be an object with a local path`,
-            modelPath,
-          ),
+          error("texture_reference_invalid", `Texture ${index} must be an object with a local path`, modelPath),
         );
         continue;
       }
       const value = texture as Record<string, unknown>;
-      const raw =
-        typeof value.relative_path === "string"
-          ? value.relative_path
-          : value.path;
+      const raw = typeof value.relative_path === "string" ? value.relative_path : value.path;
       if (
         typeof raw !== "string" ||
         raw.length === 0 ||
@@ -331,29 +255,14 @@ function validateTextureReferences(
       const resolved = slash < 0 ? raw : `${modelPath.slice(0, slash)}/${raw}`;
       referenced.add(resolved);
       if (!available.has(resolved)) {
-        diagnostics.push(
-          error(
-            "texture_missing",
-            `Texture ${index} references missing entry ${resolved}`,
-            modelPath,
-          ),
-        );
+        diagnostics.push(error("texture_missing", `Texture ${index} references missing entry ${resolved}`, modelPath));
       }
     }
   }
-  for (const path of archivePaths.filter((candidate) =>
-    candidate.endsWith(".png"),
-  )) {
-    if (timedOut(started, limits) || diagnostics.length >= limits.diagnostics)
-      break;
+  for (const path of archivePaths.filter((candidate) => candidate.endsWith(".png"))) {
+    if (timedOut(started, limits) || diagnostics.length >= limits.diagnostics) break;
     if (!referenced.has(path)) {
-      diagnostics.push(
-        warning(
-          "texture_unreferenced",
-          "PNG texture is not referenced by the .bbmodel source",
-          path,
-        ),
-      );
+      diagnostics.push(warning("texture_unreferenced", "PNG texture is not referenced by the .bbmodel source", path));
     }
   }
   return diagnostics;
@@ -366,67 +275,35 @@ function validateJsonTree(
   started: number,
 ): GestureBundleDiagnostic[] {
   const diagnostics: GestureBundleDiagnostic[] = [];
-  const pending: Array<{ value: unknown; depth: number; jsonPath: string }> = [
-    { value, depth: 0, jsonPath: "$" },
-  ];
+  const pending: Array<{ value: unknown; depth: number; jsonPath: string }> = [{ value, depth: 0, jsonPath: "$" }];
   let nodes = 0;
   while (pending.length > 0) {
     nodes += 1;
     if (nodes > limits.jsonNodes) {
-      diagnostics.push(
-        error("json_node_limit", "JSON node count exceeds the limit", path),
-      );
+      diagnostics.push(error("json_node_limit", "JSON node count exceeds the limit", path));
       break;
     }
     if (timedOut(started, limits)) {
-      diagnostics.push(
-        error(
-          "processing_timeout",
-          "Gesture bundle preflight exceeded its time limit",
-        ),
-      );
+      diagnostics.push(error("processing_timeout", "Gesture bundle preflight exceeded its time limit"));
       break;
     }
     if (diagnostics.length >= limits.diagnostics) {
-      diagnostics.push(
-        error(
-          "diagnostic_count_limit",
-          "Additional JSON diagnostics were suppressed",
-        ),
-      );
+      diagnostics.push(error("diagnostic_count_limit", "Additional JSON diagnostics were suppressed"));
       break;
     }
     const current = pending.pop()!;
     if (current.depth > limits.jsonDepth) {
-      diagnostics.push(
-        error(
-          "json_depth_limit",
-          `JSON depth exceeds the limit at ${current.jsonPath}`,
-          path,
-        ),
-      );
+      diagnostics.push(error("json_depth_limit", `JSON depth exceeds the limit at ${current.jsonPath}`, path));
       continue;
     }
     if (typeof current.value === "string") {
       if (encoder.encode(current.value).byteLength > limits.stringBytes) {
-        diagnostics.push(
-          error(
-            "string_size_limit",
-            `JSON string exceeds the byte limit at ${current.jsonPath}`,
-            path,
-          ),
-        );
+        diagnostics.push(error("string_size_limit", `JSON string exceeds the byte limit at ${current.jsonPath}`, path));
       }
       continue;
     }
     if (typeof current.value === "number" && !Number.isFinite(current.value)) {
-      diagnostics.push(
-        error(
-          "non_finite_number",
-          `JSON number must be finite at ${current.jsonPath}`,
-          path,
-        ),
-      );
+      diagnostics.push(error("non_finite_number", `JSON number must be finite at ${current.jsonPath}`, path));
       continue;
     }
     if (Array.isArray(current.value)) {
@@ -444,13 +321,7 @@ function validateJsonTree(
       for (let index = entries.length - 1; index >= 0; index -= 1) {
         const [key, child] = entries[index]!;
         if (encoder.encode(key).byteLength > limits.stringBytes) {
-          diagnostics.push(
-            error(
-              "string_size_limit",
-              `JSON key exceeds the byte limit at ${current.jsonPath}`,
-              path,
-            ),
-          );
+          diagnostics.push(error("string_size_limit", `JSON key exceeds the byte limit at ${current.jsonPath}`, path));
         }
         pending.push({
           value: child,
@@ -482,31 +353,19 @@ interface ParsedZip {
   diagnostics: GestureBundleDiagnostic[];
 }
 
-function readBoundedZip(
-  archive: Uint8Array,
-  limits: GestureBundlePreflightLimits,
-  started: number,
-): ParsedZip {
+function readBoundedZip(archive: Uint8Array, limits: GestureBundlePreflightLimits, started: number): ParsedZip {
   // Central metadata is the admission boundary: no entry is inflated until every declared
   // aggregate bound is known, and each entry is still capped by its own advertised size.
   const diagnostics: GestureBundleDiagnostic[] = [];
   const empty = (): ParsedZip => ({ entries: [], files: {}, diagnostics });
   if (archive.byteLength > limits.archiveBytes) {
-    diagnostics.push(
-      error("archive_size_limit", "ZIP exceeds the compressed byte limit"),
-    );
+    diagnostics.push(error("archive_size_limit", "ZIP exceeds the compressed byte limit"));
     return empty();
   }
-  const view = new DataView(
-    archive.buffer,
-    archive.byteOffset,
-    archive.byteLength,
-  );
+  const view = new DataView(archive.buffer, archive.byteOffset, archive.byteLength);
   const eocd = findEndOfCentralDirectory(view);
   if (eocd < 0) {
-    diagnostics.push(
-      error("invalid_zip", "Bundle must be a readable non-ZIP64 ZIP archive"),
-    );
+    diagnostics.push(error("invalid_zip", "Bundle must be a readable non-ZIP64 ZIP archive"));
     return empty();
   }
   const disk = view.getUint16(eocd + 4, true);
@@ -516,33 +375,18 @@ function readBoundedZip(
   const centralSize = view.getUint32(eocd + 12, true);
   const centralOffset = view.getUint32(eocd + 16, true);
   if (disk !== 0 || centralDisk !== 0 || diskEntries !== entryCount) {
-    diagnostics.push(
-      error("multidisk_zip", "Multi-disk ZIP archives are not supported"),
-    );
+    diagnostics.push(error("multidisk_zip", "Multi-disk ZIP archives are not supported"));
     return empty();
   }
-  if (
-    entryCount === 0xffff ||
-    centralSize === 0xffffffff ||
-    centralOffset === 0xffffffff
-  ) {
-    diagnostics.push(
-      error("zip64_unsupported", "ZIP64 archives are not supported"),
-    );
+  if (entryCount === 0xffff || centralSize === 0xffffffff || centralOffset === 0xffffffff) {
+    diagnostics.push(error("zip64_unsupported", "ZIP64 archives are not supported"));
     return empty();
   }
   if (entryCount > limits.entries) {
-    diagnostics.push(
-      error("entry_count_limit", "ZIP entry count exceeds the limit"),
-    );
+    diagnostics.push(error("entry_count_limit", "ZIP entry count exceeds the limit"));
   }
-  if (
-    centralOffset + centralSize !== eocd ||
-    centralOffset > archive.byteLength
-  ) {
-    diagnostics.push(
-      error("invalid_zip", "ZIP central directory bounds are invalid"),
-    );
+  if (centralOffset + centralSize !== eocd || centralOffset > archive.byteLength) {
+    diagnostics.push(error("invalid_zip", "ZIP central directory bounds are invalid"));
     return empty();
   }
 
@@ -552,9 +396,7 @@ function readBoundedZip(
   const parseCount = Math.min(entryCount, limits.entries + 1);
   for (let index = 0; index < parseCount; index += 1) {
     if (cursor + 46 > eocd || view.getUint32(cursor, true) !== 0x02014b50) {
-      diagnostics.push(
-        error("invalid_zip", "ZIP central directory entry is invalid"),
-      );
+      diagnostics.push(error("invalid_zip", "ZIP central directory entry is invalid"));
       return { entries, files: {}, diagnostics };
     }
     const madeBy = view.getUint16(cursor + 4, true);
@@ -569,18 +411,8 @@ function readBoundedZip(
     const localOffset = view.getUint32(cursor + 42, true);
     const externalAttributes = view.getUint32(cursor + 38, true);
     const end = cursor + 46 + nameLength + extraLength + commentLength;
-    if (
-      end > eocd ||
-      compressedSize === 0xffffffff ||
-      expandedSize === 0xffffffff ||
-      localOffset === 0xffffffff
-    ) {
-      diagnostics.push(
-        error(
-          "zip64_unsupported",
-          "ZIP64 or truncated entries are not supported",
-        ),
-      );
+    if (end > eocd || compressedSize === 0xffffffff || expandedSize === 0xffffffff || localOffset === 0xffffffff) {
+      diagnostics.push(error("zip64_unsupported", "ZIP64 or truncated entries are not supported"));
       return { entries, files: {}, diagnostics };
     }
     const nameBytes = archive.subarray(cursor + 46, cursor + 46 + nameLength);
@@ -588,20 +420,12 @@ function readBoundedZip(
     try {
       path = decoder.decode(nameBytes);
     } catch {
-      diagnostics.push(
-        error("filename_encoding", "ZIP entry name must be valid UTF-8"),
-      );
+      diagnostics.push(error("filename_encoding", "ZIP entry name must be valid UTF-8"));
       cursor = end;
       continue;
     }
     if ((flags & 0x800) === 0 && nameBytes.some((byte) => byte > 0x7f)) {
-      diagnostics.push(
-        error(
-          "filename_encoding",
-          "Non-ASCII ZIP names must declare UTF-8",
-          path,
-        ),
-      );
+      diagnostics.push(error("filename_encoding", "Non-ASCII ZIP names must declare UTF-8", path));
     }
     const directory = path.endsWith("/");
     const entry: ZipEntry = {
@@ -619,70 +443,33 @@ function readBoundedZip(
     entries.push(entry);
     expandedTotal += expandedSize;
     if ((flags & 1) !== 0) {
-      diagnostics.push(
-        error(
-          "encrypted_entry",
-          "Encrypted ZIP entries are not supported",
-          path,
-        ),
-      );
+      diagnostics.push(error("encrypted_entry", "Encrypted ZIP entries are not supported", path));
     }
     if (method !== 0 && method !== 8) {
-      diagnostics.push(
-        error(
-          "compression_method",
-          "Only stored and deflated ZIP entries are supported",
-          path,
-        ),
-      );
+      diagnostics.push(error("compression_method", "Only stored and deflated ZIP entries are supported", path));
     }
     if (expandedSize > limits.fileBytes) {
-      diagnostics.push(
-        error(
-          "file_size_limit",
-          "Expanded entry exceeds the per-file limit",
-          path,
-        ),
-      );
+      diagnostics.push(error("file_size_limit", "Expanded entry exceeds the per-file limit", path));
     }
-    const ratio =
-      expandedSize === 0 ? 0 : expandedSize / Math.max(1, compressedSize);
+    const ratio = expandedSize === 0 ? 0 : expandedSize / Math.max(1, compressedSize);
     if (ratio > limits.compressionRatio) {
-      diagnostics.push(
-        error(
-          "compression_ratio_limit",
-          "ZIP entry exceeds the compression-ratio limit",
-          path,
-        ),
-      );
+      diagnostics.push(error("compression_ratio_limit", "ZIP entry exceeds the compression-ratio limit", path));
     }
     if (isUnixSymlink(entry)) {
-      diagnostics.push(
-        error(
-          "symlink_entry",
-          "Symbolic links are not allowed in Gesture bundles",
-          path,
-        ),
-      );
+      diagnostics.push(error("symlink_entry", "Symbolic links are not allowed in Gesture bundles", path));
     }
     cursor = end;
   }
   if (entryCount <= limits.entries && cursor !== eocd) {
-    diagnostics.push(
-      error("invalid_zip", "ZIP central directory contains hidden entries"),
-    );
+    diagnostics.push(error("invalid_zip", "ZIP central directory contains hidden entries"));
     return { entries, files: {}, diagnostics };
   }
   const fileCount = entries.filter((entry) => !entry.directory).length;
   if (entryCount > limits.files || fileCount > limits.files) {
-    diagnostics.push(
-      error("file_count_limit", "ZIP file count exceeds the limit"),
-    );
+    diagnostics.push(error("file_count_limit", "ZIP file count exceeds the limit"));
   }
   if (expandedTotal > limits.expandedBytes) {
-    diagnostics.push(
-      error("expanded_size_limit", "ZIP exceeds the total expanded byte limit"),
-    );
+    diagnostics.push(error("expanded_size_limit", "ZIP exceeds the total expanded byte limit"));
   }
   if (
     entryCount > limits.entries ||
@@ -691,12 +478,7 @@ function readBoundedZip(
     timedOut(started, limits)
   ) {
     if (timedOut(started, limits)) {
-      diagnostics.push(
-        error(
-          "processing_timeout",
-          "Gesture bundle preflight exceeded its time limit",
-        ),
-      );
+      diagnostics.push(error("processing_timeout", "Gesture bundle preflight exceeded its time limit"));
     }
     return { entries, files: {}, diagnostics };
   }
@@ -707,8 +489,7 @@ function readBoundedZip(
     if (
       entry.directory ||
       entry.expandedSize > limits.fileBytes ||
-      entry.expandedSize / Math.max(1, entry.compressedSize) >
-        limits.compressionRatio ||
+      entry.expandedSize / Math.max(1, entry.compressedSize) > limits.compressionRatio ||
       (entry.flags & 1) !== 0 ||
       (entry.method !== 0 && entry.method !== 8) ||
       isUnixSymlink(entry) ||
@@ -719,21 +500,10 @@ function readBoundedZip(
     const collisionKey = entry.path.normalize("NFC").toLowerCase();
     if (seen.has(collisionKey)) continue;
     seen.add(collisionKey);
-    const bytes = inflateEntry(
-      archive,
-      view,
-      entry,
-      centralOffset,
-      diagnostics,
-    );
+    const bytes = inflateEntry(archive, view, entry, centralOffset, diagnostics);
     if (bytes) files[entry.path] = bytes;
     if (timedOut(started, limits)) {
-      diagnostics.push(
-        error(
-          "processing_timeout",
-          "Gesture bundle preflight exceeded its time limit",
-        ),
-      );
+      diagnostics.push(error("processing_timeout", "Gesture bundle preflight exceeded its time limit"));
       break;
     }
   }
@@ -764,13 +534,8 @@ function inflateEntry(
   diagnostics: GestureBundleDiagnostic[],
 ): Uint8Array | null {
   const offset = entry.localOffset;
-  if (
-    offset + 30 > centralOffset ||
-    view.getUint32(offset, true) !== 0x04034b50
-  ) {
-    diagnostics.push(
-      error("invalid_zip", "ZIP local entry header is invalid", entry.path),
-    );
+  if (offset + 30 > centralOffset || view.getUint32(offset, true) !== 0x04034b50) {
+    diagnostics.push(error("invalid_zip", "ZIP local entry header is invalid", entry.path));
     return null;
   }
   const flags = view.getUint16(offset + 6, true);
@@ -779,43 +544,19 @@ function inflateEntry(
   const extraLength = view.getUint16(offset + 28, true);
   const dataOffset = offset + 30 + nameLength + extraLength;
   const dataEnd = dataOffset + entry.compressedSize;
-  if (
-    flags !== entry.flags ||
-    method !== entry.method ||
-    dataEnd > centralOffset
-  ) {
-    diagnostics.push(
-      error(
-        "invalid_zip",
-        "ZIP local and central metadata do not match",
-        entry.path,
-      ),
-    );
+  if (flags !== entry.flags || method !== entry.method || dataEnd > centralOffset) {
+    diagnostics.push(error("invalid_zip", "ZIP local and central metadata do not match", entry.path));
     return null;
   }
   let localPath: string;
   try {
-    localPath = decoder.decode(
-      archive.subarray(offset + 30, offset + 30 + nameLength),
-    );
+    localPath = decoder.decode(archive.subarray(offset + 30, offset + 30 + nameLength));
   } catch {
-    diagnostics.push(
-      error(
-        "filename_encoding",
-        "ZIP local entry name must be valid UTF-8",
-        entry.path,
-      ),
-    );
+    diagnostics.push(error("filename_encoding", "ZIP local entry name must be valid UTF-8", entry.path));
     return null;
   }
   if (localPath !== entry.path) {
-    diagnostics.push(
-      error(
-        "invalid_zip",
-        "ZIP local and central names do not match",
-        entry.path,
-      ),
-    );
+    diagnostics.push(error("invalid_zip", "ZIP local and central names do not match", entry.path));
     return null;
   }
   const compressed = archive.subarray(dataOffset, dataEnd);
@@ -828,26 +569,11 @@ function inflateEntry(
             maxOutputLength: Math.max(1, entry.expandedSize),
           });
   } catch {
-    diagnostics.push(
-      error(
-        "decompression_failed",
-        "ZIP entry could not be expanded safely",
-        entry.path,
-      ),
-    );
+    diagnostics.push(error("decompression_failed", "ZIP entry could not be expanded safely", entry.path));
     return null;
   }
-  if (
-    expanded.byteLength !== entry.expandedSize ||
-    crc32(expanded) !== entry.crc32
-  ) {
-    diagnostics.push(
-      error(
-        "integrity_mismatch",
-        "ZIP entry size or CRC-32 does not match",
-        entry.path,
-      ),
-    );
+  if (expanded.byteLength !== entry.expandedSize || crc32(expanded) !== entry.crc32) {
+    diagnostics.push(error("integrity_mismatch", "ZIP entry size or CRC-32 does not match", entry.path));
     return null;
   }
   return expanded;
@@ -864,10 +590,7 @@ function crc32(bytes: Uint8Array): number {
   return (crc ^ 0xffffffff) >>> 0;
 }
 
-function timedOut(
-  started: number,
-  limits: GestureBundlePreflightLimits,
-): boolean {
+function timedOut(started: number, limits: GestureBundlePreflightLimits): boolean {
   return performance.now() - started > limits.processingMilliseconds;
 }
 
@@ -883,42 +606,24 @@ function scanModel(
   started: number,
 ): GestureBundleDiagnostic[] {
   const diagnostics: GestureBundleDiagnostic[] = [];
-  const pending: Array<{ value: unknown; jsonPath: string }> = [
-    { value, jsonPath: "$" },
-  ];
+  const pending: Array<{ value: unknown; jsonPath: string }> = [{ value, jsonPath: "$" }];
   let nodes = 0;
   while (pending.length > 0) {
     nodes += 1;
-    if (nodes > limits.jsonNodes || diagnostics.length >= limits.diagnostics)
-      break;
+    if (nodes > limits.jsonNodes || diagnostics.length >= limits.diagnostics) break;
     if (timedOut(started, limits)) {
-      diagnostics.push(
-        error(
-          "processing_timeout",
-          "Gesture bundle preflight exceeded its time limit",
-        ),
-      );
+      diagnostics.push(error("processing_timeout", "Gesture bundle preflight exceeded its time limit"));
       break;
     }
     const current = pending.pop()!;
     if (typeof current.value === "string") {
       const text = current.value.trim();
       if (/(?:https?|ftp|file):\/\/|data:/i.test(text)) {
-        diagnostics.push(
-          error(
-            "remote_reference",
-            `Remote reference is forbidden at ${current.jsonPath}`,
-            modelPath,
-          ),
-        );
+        diagnostics.push(error("remote_reference", `Remote reference is forbidden at ${current.jsonPath}`, modelPath));
       }
       if (/(?:javascript|command|function|molang):/i.test(text)) {
         diagnostics.push(
-          error(
-            "executable_content",
-            `Executable expression is forbidden at ${current.jsonPath}`,
-            modelPath,
-          ),
+          error("executable_content", `Executable expression is forbidden at ${current.jsonPath}`, modelPath),
         );
       }
       if (/magicgestures/i.test(text)) {
@@ -946,18 +651,8 @@ function scanModel(
       for (let index = entries.length - 1; index >= 0; index -= 1) {
         const [key, child] = entries[index]!;
         const jsonPath = `${current.jsonPath}.${key}`;
-        if (
-          /^(?:script|scripts|command|commands|javascript|molang|expression|expressions)$/i.test(
-            key,
-          )
-        ) {
-          diagnostics.push(
-            error(
-              "executable_content",
-              `Executable field is forbidden at ${jsonPath}`,
-              modelPath,
-            ),
-          );
+        if (/^(?:script|scripts|command|commands|javascript|molang|expression|expressions)$/i.test(key)) {
+          diagnostics.push(error("executable_content", `Executable field is forbidden at ${jsonPath}`, modelPath));
         }
         pending.push({ value: child, jsonPath });
       }
@@ -966,72 +661,35 @@ function scanModel(
   return diagnostics;
 }
 
-function validatePath(
-  path: string,
-  limits: GestureBundlePreflightLimits,
-): GestureBundleDiagnostic[] {
+function validatePath(path: string, limits: GestureBundlePreflightLimits): GestureBundleDiagnostic[] {
   const diagnostics: GestureBundleDiagnostic[] = [];
   if (encoder.encode(path).byteLength > limits.pathBytes) {
-    diagnostics.push(
-      error("path_too_long", "Entry path exceeds the byte limit", path),
-    );
+    diagnostics.push(error("path_too_long", "Entry path exceeds the byte limit", path));
   }
   if (path.startsWith("/") || /^[A-Za-z]:/.test(path)) {
-    diagnostics.push(
-      error("path_absolute", "Entry path must be relative", path),
-    );
+    diagnostics.push(error("path_absolute", "Entry path must be relative", path));
   }
   if (path.includes("\\")) {
-    diagnostics.push(
-      error("path_separator", "Entry path must use forward slashes", path),
-    );
+    diagnostics.push(error("path_separator", "Entry path must use forward slashes", path));
   }
   if (path.endsWith("/")) {
-    diagnostics.push(
-      error(
-        "directory_entry",
-        "Explicit directory entries are not allowed",
-        path,
-      ),
-    );
+    diagnostics.push(error("directory_entry", "Explicit directory entries are not allowed", path));
   }
   const segments = path.split("/");
   if (segments.some((segment) => segment.length === 0)) {
-    diagnostics.push(
-      error("path_empty_segment", "Entry path contains an empty segment", path),
-    );
+    diagnostics.push(error("path_empty_segment", "Entry path contains an empty segment", path));
   }
   if (segments.includes("..")) {
-    diagnostics.push(
-      error("path_traversal", "Entry path contains a parent segment", path),
-    );
+    diagnostics.push(error("path_traversal", "Entry path contains a parent segment", path));
   }
   if (segments.includes(".")) {
-    diagnostics.push(
-      error(
-        "path_dot_segment",
-        "Entry path contains a current-directory segment",
-        path,
-      ),
-    );
+    diagnostics.push(error("path_dot_segment", "Entry path contains a current-directory segment", path));
   }
   if (path !== path.normalize("NFC")) {
-    diagnostics.push(
-      error(
-        "path_unicode",
-        "Entry path must use NFC Unicode normalization",
-        path,
-      ),
-    );
+    diagnostics.push(error("path_unicode", "Entry path must use NFC Unicode normalization", path));
   }
   if (/\p{Cc}/u.test(path)) {
-    diagnostics.push(
-      error(
-        "path_control_character",
-        "Entry path contains a control character",
-        path,
-      ),
-    );
+    diagnostics.push(error("path_control_character", "Entry path contains a control character", path));
   }
   return diagnostics;
 }
@@ -1053,21 +711,14 @@ function parseProvenance(value: unknown): GestureBundleProvenanceClaims {
     .filter((key) => !allowed.has(key))
     .sort(compareText);
   if (unknown.length > 0) {
-    throw new Error(
-      `Manifest contains unsupported fields: ${unknown.join(", ")}`,
-    );
+    throw new Error(`Manifest contains unsupported fields: ${unknown.join(", ")}`);
   }
-  if (manifest.schemaVersion !== 1)
-    throw new Error("Manifest must use schemaVersion 1");
+  if (manifest.schemaVersion !== 1) throw new Error("Manifest must use schemaVersion 1");
   const creator = requiredText(manifest.creator, "creator");
   const source = requiredText(manifest.source, "source");
   const licence = requiredText(manifest.licence, "licence");
-  if (
-    [creator, source, licence].some((field) => /magicgestures/i.test(field))
-  ) {
-    throw new Error(
-      "MagicGestures source, formats and assets are prohibited inputs",
-    );
+  if ([creator, source, licence].some((field) => /magicgestures/i.test(field))) {
+    throw new Error("MagicGestures source, formats and assets are prohibited inputs");
   }
   if (manifest.redistributionRights !== true) {
     throw new Error("Manifest must grant public redistribution rights");
@@ -1101,9 +752,7 @@ function result(
 ): GestureBundlePreflightResult {
   const inventoryArtifact = artifact(inventory);
   const provenance: GestureBundleProvenance | null =
-    provenanceClaims === null
-      ? null
-      : { ...provenanceClaims, inventorySha256: inventoryArtifact.sha256 };
+    provenanceClaims === null ? null : { ...provenanceClaims, inventorySha256: inventoryArtifact.sha256 };
   const ok = !diagnostics.some((diagnostic) => diagnostic.severity === "error");
   return {
     ok,
@@ -1141,8 +790,7 @@ function canonicalize(value: unknown): unknown {
 }
 
 function mediaType(path: string): string {
-  if (path.endsWith(".bbmodel") || path === "manifest.json")
-    return "application/json";
+  if (path.endsWith(".bbmodel") || path === "manifest.json") return "application/json";
   if (path.endsWith(".png")) return "image/png";
   return "application/octet-stream";
 }
@@ -1151,11 +799,7 @@ function sha256(bytes: Uint8Array): string {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
-function error(
-  code: string,
-  message: string,
-  path?: string,
-): GestureBundleDiagnostic {
+function error(code: string, message: string, path?: string): GestureBundleDiagnostic {
   return {
     severity: "error",
     code,
@@ -1164,11 +808,7 @@ function error(
   };
 }
 
-function warning(
-  code: string,
-  message: string,
-  path?: string,
-): GestureBundleDiagnostic {
+function warning(code: string, message: string, path?: string): GestureBundleDiagnostic {
   return {
     severity: "warning",
     code,
@@ -1181,10 +821,7 @@ function compareText(left: string, right: string): number {
   return left < right ? -1 : left > right ? 1 : 0;
 }
 
-function compareDiagnostics(
-  left: GestureBundleDiagnostic,
-  right: GestureBundleDiagnostic,
-): number {
+function compareDiagnostics(left: GestureBundleDiagnostic, right: GestureBundleDiagnostic): number {
   return (
     compareText(left.path ?? "", right.path ?? "") ||
     compareText(left.code, right.code) ||

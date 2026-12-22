@@ -1,7 +1,12 @@
 import { useState } from "react";
 import { useTranslations } from "next-intl";
 import { InspectorSelect } from "@/features/studio-flow/components/flow/inspector-select";
-import { COOLDOWN_UNIT_SECONDS, rewardCooldownParts, STUDIO_FLOW_LIMITS, type CooldownUnit } from "@/features/studio-flow/components/flow/studio-flow-contract";
+import {
+  COOLDOWN_UNIT_SECONDS,
+  rewardCooldownParts,
+  STUDIO_FLOW_LIMITS,
+  type CooldownUnit,
+} from "@/features/studio-flow/components/flow/studio-flow-contract";
 import { numberConfig } from "@/features/studio-flow/components/flow/scoped/scoped-flow-model";
 import { ScopedNumberField } from "@/features/studio-flow/components/flow/scoped/fields/number-fields";
 
@@ -26,9 +31,7 @@ export function RepeatabilityFields({
         }
       : rewardCooldownParts(60);
   const [cooldownValue, setCooldownValue] = useState(initialCooldown.value);
-  const [cooldownUnit, setCooldownUnit] = useState<CooldownUnit>(
-    initialCooldown.unit,
-  );
+  const [cooldownUnit, setCooldownUnit] = useState<CooldownUnit>(initialCooldown.unit);
   const persistCooldown = (value: number, unit: CooldownUnit) => {
     setCooldownValue(value);
     setCooldownUnit(unit);
@@ -68,10 +71,7 @@ export function RepeatabilityFields({
           <ScopedNumberField
             label={t("fields.duration")}
             min={1}
-            max={Math.floor(
-              STUDIO_FLOW_LIMITS.rewardCooldownSeconds /
-                COOLDOWN_UNIT_SECONDS[cooldownUnit],
-            )}
+            max={Math.floor(STUDIO_FLOW_LIMITS.rewardCooldownSeconds / COOLDOWN_UNIT_SECONDS[cooldownUnit])}
             value={cooldownValue}
             onChange={(value) => persistCooldown(value, cooldownUnit)}
           />
@@ -82,9 +82,7 @@ export function RepeatabilityFields({
               value: unit,
               label: t(`fields.units.${unit}`),
             }))}
-            onChange={(unit) =>
-              persistCooldown(cooldownValue, unit as CooldownUnit)
-            }
+            onChange={(unit) => persistCooldown(cooldownValue, unit as CooldownUnit)}
           />
         </div>
       ) : null}

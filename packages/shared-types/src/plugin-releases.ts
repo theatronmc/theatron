@@ -23,9 +23,7 @@ export const MODULE_KEY_PREFIX = "plugin-module/";
 /** Private S3 prefix reserved for authoritative release-certification evidence. */
 export const PLUGIN_CERTIFICATION_KEY_PREFIX = "plugin-certification/";
 export const MODULE_PACK_CONTRIBUTION_KEY_PREFIX = "resource-pack-contribution/";
-export const MODULE_PACK_CONTRIBUTION_KEY = new RegExp(
-  `^${MODULE_PACK_CONTRIBUTION_KEY_PREFIX}(?!.*\\.\\.)[\\w./-]+$`,
-);
+export const MODULE_PACK_CONTRIBUTION_KEY = new RegExp(`^${MODULE_PACK_CONTRIBUTION_KEY_PREFIX}(?!.*\\.\\.)[\\w./-]+$`);
 
 export interface PluginModulePackContribution {
   moduleId: string;
@@ -60,12 +58,7 @@ export const PROVIDER_CAPABILITY_IDS = [
 ] as const;
 export type ProviderCapabilityId = (typeof PROVIDER_CAPABILITY_IDS)[number];
 
-export const PROVIDER_RESOLUTION_STATES = [
-  "certified",
-  "unverified",
-  "incompatible",
-  "missing",
-] as const;
+export const PROVIDER_RESOLUTION_STATES = ["certified", "unverified", "incompatible", "missing"] as const;
 export type ProviderResolutionState = (typeof PROVIDER_RESOLUTION_STATES)[number];
 
 /** One provider contract a Runtime Module needs from the running Paper process. */
@@ -110,10 +103,7 @@ export interface PluginDependency {
  * local development session that installs them straight from the checkout. `document` is the
  * parsed YAML; `source` names it in errors.
  */
-export function parseProviderManifest(
-  document: unknown,
-  source: string,
-): Record<string, PluginDependency[]> {
+export function parseProviderManifest(document: unknown, source: string): Record<string, PluginDependency[]> {
   const byMinecraft = (document as { dependencies?: Record<string, unknown> } | null)?.dependencies ?? {};
   const out: Record<string, PluginDependency[]> = {};
   for (const [minecraftVersion, pins] of Object.entries(byMinecraft)) {
@@ -140,9 +130,12 @@ function providerPin(pin: Partial<ProviderPin>, source: string): PluginDependenc
     throw new Error(`${pin.name} ${pin.version}: sha256 must be a 64-char hex digest`);
   }
   const capabilities = pin.providesCapabilities;
-  if (!Array.isArray(capabilities) || capabilities.length === 0
-    || capabilities.some((capability) => !PROVIDER_CAPABILITY_IDS.includes(capability as ProviderCapabilityId))
-    || new Set(capabilities).size !== capabilities.length) {
+  if (
+    !Array.isArray(capabilities) ||
+    capabilities.length === 0 ||
+    capabilities.some((capability) => !PROVIDER_CAPABILITY_IDS.includes(capability as ProviderCapabilityId)) ||
+    new Set(capabilities).size !== capabilities.length
+  ) {
     throw new Error(`${pin.name} ${pin.version}: providesCapabilities must contain unique known capabilities`);
   }
   const slug = pin.name.toLowerCase().replace(/[^a-z0-9.-]/g, "-");
@@ -220,8 +213,7 @@ export type ServerModulePlan = ServerModulePlanReady | ServerModulePlanConflict;
 export type PluginReleaseArtifact = PluginDependency | PluginModuleRelease;
 
 export const PLUGIN_RELEASE_CERTIFICATION_KINDS = ["verified", "legacy-declared"] as const;
-export type PluginReleaseCertificationKind =
-  (typeof PLUGIN_RELEASE_CERTIFICATION_KINDS)[number];
+export type PluginReleaseCertificationKind = (typeof PLUGIN_RELEASE_CERTIFICATION_KINDS)[number];
 
 /** Evidence gates that must have passed in one authoritative release rehearsal. */
 export const PLUGIN_RELEASE_CERTIFICATION_GATES = {
@@ -409,10 +401,7 @@ export interface PublishPluginReleaseInput {
   mandatory?: boolean;
 }
 
-type CertificationSubjectTarget = Omit<
-  PluginReleaseTargetInput,
-  "certificationManifest" | "certification"
->;
+type CertificationSubjectTarget = Omit<PluginReleaseTargetInput, "certificationManifest" | "certification">;
 
 function stableCertificationValue(value: unknown): unknown {
   if (Array.isArray(value)) {
@@ -438,25 +427,29 @@ export function pluginReleaseCertificationSubjectJson(
   release: Omit<PublishPluginReleaseInput, "targets">,
   targets: Array<CertificationSubjectTarget | PluginReleaseTargetInput>,
 ): string {
-  const subjectTargets = targets.map((target) => {
-    const subjectTarget = Object.fromEntries(
-      Object.entries(target).filter(([key]) => key !== "certificationManifest" && key !== "certification"),
-    ) as CertificationSubjectTarget;
-    const artifacts = [...subjectTarget.artifacts]
-      .map((artifact) => stableCertificationValue(artifact))
-      .sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right)));
-    return { ...subjectTarget, artifacts };
-  }).sort((left, right) => left.target.localeCompare(right.target));
-  return JSON.stringify(stableCertificationValue({
-    release: {
-      version: release.version,
-      channel: release.channel,
-      minProtocol: release.minProtocol,
-      maxProtocol: release.maxProtocol,
-      changelog: release.changelog ?? null,
-      featured: release.featured ?? false,
-      mandatory: release.mandatory ?? false,
-    },
-    targets: subjectTargets,
-  }));
+  const subjectTargets = targets
+    .map((target) => {
+      const subjectTarget = Object.fromEntries(
+        Object.entries(target).filter(([key]) => key !== "certificationManifest" && key !== "certification"),
+      ) as CertificationSubjectTarget;
+      const artifacts = [...subjectTarget.artifacts]
+        .map((artifact) => stableCertificationValue(artifact))
+        .sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right)));
+      return { ...subjectTarget, artifacts };
+    })
+    .sort((left, right) => left.target.localeCompare(right.target));
+  return JSON.stringify(
+    stableCertificationValue({
+      release: {
+        version: release.version,
+        channel: release.channel,
+        minProtocol: release.minProtocol,
+        maxProtocol: release.maxProtocol,
+        changelog: release.changelog ?? null,
+        featured: release.featured ?? false,
+        mandatory: release.mandatory ?? false,
+      },
+      targets: subjectTargets,
+    }),
+  );
 }

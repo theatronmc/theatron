@@ -1,12 +1,4 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  Index,
-  OneToMany,
-  PrimaryGeneratedColumn,
-  type Relation,
-} from "typeorm";
+import { Column, CreateDateColumn, Entity, Index, OneToMany, PrimaryGeneratedColumn, type Relation } from "typeorm";
 import type { RuntimeSnapshotManifest } from "@apeyron-engineering/shared-types";
 import { AcquiredDeployment } from "./acquired-deployment.entity.ts";
 

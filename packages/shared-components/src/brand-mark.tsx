@@ -38,10 +38,7 @@ export function BrandMark({
   size?: number;
 }) {
   return (
-    <span
-      className={cn("relative inline-flex shrink-0", className)}
-      style={{ width: size, height: size }}
-    >
+    <span className={cn("relative inline-flex shrink-0", className)} style={{ width: size, height: size }}>
       <img
         src={src}
         alt=""

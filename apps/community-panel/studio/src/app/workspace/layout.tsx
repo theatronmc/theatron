@@ -11,7 +11,8 @@ import { useAuth } from "@/lib/auth";
 export default function Workspace({ children }: { children: ReactNode }) {
   const { status } = useAuth();
   useEffect(() => {
-    if (status === "anonymous") location.replace("/login?from=" + encodeURIComponent(location.pathname + location.search));
+    if (status === "anonymous")
+      location.replace("/login?from=" + encodeURIComponent(location.pathname + location.search));
   }, [status]);
   if (status !== "authenticated") return null;
   return <SignedInWorkspace>{children}</SignedInWorkspace>;

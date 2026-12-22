@@ -5,7 +5,17 @@ import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 
 /** The one-time offer, non-modal: it takes no focus and blocks nothing. `TourLayer` places it, bottom left. */
-export function TourInvite({ title, body, onAccept, onDismiss }: { title: string; body: string; onAccept: () => void; onDismiss: () => void }) {
+export function TourInvite({
+  title,
+  body,
+  onAccept,
+  onDismiss,
+}: {
+  title: string;
+  body: string;
+  onAccept: () => void;
+  onDismiss: () => void;
+}) {
   const t = useTranslations("Tour");
   const id = useId();
   return (

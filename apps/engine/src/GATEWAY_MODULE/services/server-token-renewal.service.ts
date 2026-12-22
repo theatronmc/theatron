@@ -61,9 +61,7 @@ export class ServerTokenRenewalService {
       this.servers.findById(installation.serverId),
     );
     if (!server || !server.active) {
-      this.logger.warn(
-        `Refused server token renewal: server ${installation.serverId} is not active.`,
-      );
+      this.logger.warn(`Refused server token renewal: server ${installation.serverId} is not active.`);
       throw new UnauthorizedException(REFUSED);
     }
 

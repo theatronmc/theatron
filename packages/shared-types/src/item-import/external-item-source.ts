@@ -23,13 +23,16 @@ export { isRecord };
  * win over its template's; nested maps merge one level per key so `Pack` or `Mechanics` of the
  * template survive beside the item's own. Cycles and unknown templates leave the item as written.
  */
-export function mergeTemplates(items: Record<string, Record<string, unknown>>): Map<string, { fields: Record<string, unknown>; inherited: string[] }> {
+export function mergeTemplates(
+  items: Record<string, Record<string, unknown>>,
+): Map<string, { fields: Record<string, unknown>; inherited: string[] }> {
   const resolved = new Map<string, { fields: Record<string, unknown>; inherited: string[] }>();
   const resolve = (id: string, seen: Set<string>): { fields: Record<string, unknown>; inherited: string[] } => {
     const cached = resolved.get(id);
     if (cached) return cached;
     const own = items[id] ?? {};
-    const templateId = typeof own.template === "string" ? own.template : typeof own.injectId === "string" ? own.injectId : undefined;
+    const templateId =
+      typeof own.template === "string" ? own.template : typeof own.injectId === "string" ? own.injectId : undefined;
     if (!templateId || seen.has(templateId) || !items[templateId]) {
       const result = { fields: { ...own }, inherited: [] };
       resolved.set(id, result);
@@ -63,8 +66,10 @@ export function externalItemsOf(parsed: unknown, dialect: ExternalItemDialect): 
   const items: Record<string, Record<string, unknown>> = {};
   for (const [key, value] of Object.entries(parsed)) if (key && isRecord(value)) items[key] = value;
   const merged = mergeTemplates(items);
-  return Object.keys(items)
-    // A template-only entry (`injectable: true`, or nothing but a template body) is not an item.
-    .filter((id) => items[id]!.injectable !== true)
-    .map((id) => ({ dialect, sourceId: id, fields: merged.get(id)!.fields, inherited: merged.get(id)!.inherited }));
+  return (
+    Object.keys(items)
+      // A template-only entry (`injectable: true`, or nothing but a template body) is not an item.
+      .filter((id) => items[id]!.injectable !== true)
+      .map((id) => ({ dialect, sourceId: id, fields: merged.get(id)!.fields, inherited: merged.get(id)!.inherited }))
+  );
 }

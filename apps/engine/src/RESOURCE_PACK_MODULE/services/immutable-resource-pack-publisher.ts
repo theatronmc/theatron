@@ -11,8 +11,7 @@ import type {
   StoredResourcePackArtifact,
 } from "../ports/resource-pack-artifact-storage.port.ts";
 
-export const RESOURCE_PACK_CACHE_CONTROL =
-  "public, max-age=31536000, immutable";
+export const RESOURCE_PACK_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
 export interface ResourcePackObjectMetadata {
   contentLength?: number;
@@ -33,10 +32,7 @@ export interface ResourcePackObjectStore {
   putIfAbsent(request: ResourcePackObjectWrite): Promise<"created" | "exists">;
 }
 
-export type ResourcePackPublicFetch = (
-  input: string,
-  init?: RequestInit,
-) => Promise<Response>;
+export type ResourcePackPublicFetch = (input: string, init?: RequestInit) => Promise<Response>;
 
 /** One immutable public object: its key and everything its delivery headers and bytes must match. */
 interface ImmutableObject {
@@ -54,10 +50,7 @@ export class ImmutableResourcePackPublisher implements ResourcePackArtifactStora
     private readonly fetchPublic: ResourcePackPublicFetch = fetch,
   ) {}
 
-  publish(
-    bytes: Buffer,
-    artifact: ResourcePackArtifact,
-  ): Promise<StoredResourcePackArtifact> {
+  publish(bytes: Buffer, artifact: ResourcePackArtifact): Promise<StoredResourcePackArtifact> {
     const prefix = `theatron-${artifact.exactTarget}-${artifact.artifactSha256.slice(0, 12)}`;
     return this.publishObject(bytes, {
       objectKey: `resource-packs/v1/${artifact.exactTarget}/${artifact.artifactSha256}.zip`,
@@ -128,32 +121,23 @@ export class ImmutableResourcePackPublisher implements ResourcePackArtifactStora
     ) {
       throw new Error("resource-pack object metadata verification failed");
     }
-    const response = await this.fetchPublic(
-      publicUrl(this.publicBase, object.objectKey),
-      {
-        redirect: "error",
-        signal: AbortSignal.timeout(30_000),
-      },
-    );
+    const response = await this.fetchPublic(publicUrl(this.publicBase, object.objectKey), {
+      redirect: "error",
+      signal: AbortSignal.timeout(30_000),
+    });
     if (!response.ok) {
-      throw new Error(
-        `anonymous resource-pack verification returned ${response.status}`,
-      );
+      throw new Error(`anonymous resource-pack verification returned ${response.status}`);
     }
     if (
       response.headers.get("content-disposition") !== object.contentDisposition ||
       response.headers.get("cache-control") !== RESOURCE_PACK_CACHE_CONTROL ||
       response.headers.get("content-type")?.split(";", 1)[0] !== object.contentType
     ) {
-      throw new Error(
-        "anonymous resource-pack verification returned unexpected headers",
-      );
+      throw new Error("anonymous resource-pack verification returned unexpected headers");
     }
     const publicLength = Number(response.headers.get("content-length"));
     if (Number.isFinite(publicLength) && publicLength !== object.sizeBytes) {
-      throw new Error(
-        "anonymous resource-pack verification returned an unexpected size",
-      );
+      throw new Error("anonymous resource-pack verification returned an unexpected size");
     }
     verifyDigest(await digestBounded(response, object.sizeBytes), object);
   }
@@ -168,9 +152,7 @@ function verifyDigest(
   object: Pick<ImmutableObject, "sizeBytes" | "sha256">,
 ): void {
   if (digest.sizeBytes !== object.sizeBytes || digest.sha256 !== object.sha256) {
-    throw new Error(
-      "resource-pack artifact bytes do not match compiler metadata",
-    );
+    throw new Error("resource-pack artifact bytes do not match compiler metadata");
   }
 }
 
@@ -194,9 +176,7 @@ async function digestBounded(
     total += value.byteLength;
     if (total > expectedBytes) {
       await reader.cancel();
-      throw new Error(
-        "anonymous resource-pack verification exceeded the expected size",
-      );
+      throw new Error("anonymous resource-pack verification exceeded the expected size");
     }
     hash.update(value);
   }

@@ -25,10 +25,8 @@ import { join } from "node:path";
 function keyPaths() {
   const root = process.cwd();
   return {
-    privatePath:
-      process.env.JWT_PRIVATE_KEY_FILE ?? join(root, "jwt-keys", "jwt.key"),
-    publicPath:
-      process.env.JWT_PUBLIC_KEY_FILE ?? join(root, "jwt-keys", "jwt.key.pub"),
+    privatePath: process.env.JWT_PRIVATE_KEY_FILE ?? join(root, "jwt-keys", "jwt.key"),
+    publicPath: process.env.JWT_PUBLIC_KEY_FILE ?? join(root, "jwt-keys", "jwt.key.pub"),
   };
 }
 
@@ -56,9 +54,7 @@ export function jwtClaims(config: ConfigService): JwtClaims {
   };
 }
 
-export type JwtKeys =
-  | { mode: "rs256"; privateKey: string; publicKey: string }
-  | { mode: "dev-hs256" };
+export type JwtKeys = { mode: "rs256"; privateKey: string; publicKey: string } | { mode: "dev-hs256" };
 
 function readKey(path: string): string | null {
   try {

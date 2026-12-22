@@ -16,8 +16,7 @@ export function publicAddressLabel(serverId: string): string {
   let label = "";
   for (let i = 0; i < PUBLIC_ADDRESS_LABEL_LENGTH; i++) {
     let index = 0;
-    for (let bit = i * 5; bit < i * 5 + 5; bit++)
-      index = (index << 1) | ((digest[bit >> 3]! >> (7 - (bit & 7))) & 1);
+    for (let bit = i * 5; bit < i * 5 + 5; bit++) index = (index << 1) | ((digest[bit >> 3]! >> (7 - (bit & 7))) & 1);
     label += PUBLIC_ADDRESS_ALPHABET[index];
   }
   return label;
@@ -105,13 +104,7 @@ export class DatagramReader {
   }
 }
 
-export type RelayCloseReason =
-  | "expired"
-  | "taken_over"
-  | "address_in_use"
-  | "bad_token"
-  | "draining"
-  | "protocol";
+export type RelayCloseReason = "expired" | "taken_over" | "address_in_use" | "bad_token" | "draining" | "protocol";
 
 export type AgentMessage =
   | { kind: "hello"; protocol: typeof RELAY_PROTOCOL_VERSION; token: string }

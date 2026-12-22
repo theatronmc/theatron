@@ -1,7 +1,13 @@
 import { EXTENSION_ENTRY_NODE_TYPE } from "../flow-extension-node";
 import type { FlowBookBody } from "../authoring";
 import type { ProductRequirement } from "../product-requirement";
-import { extractFlowNodeVariableUsages, flowPageNodeSpecFor, type FlowPageBody, type FlowPageEdge, type FlowPageNode } from "../flow";
+import {
+  extractFlowNodeVariableUsages,
+  flowPageNodeSpecFor,
+  type FlowPageBody,
+  type FlowPageEdge,
+  type FlowPageNode,
+} from "../flow";
 import { isQuestObjectiveNode, questProgressVariableKey } from "../quest-objectives";
 import { classifyFlowQuests } from "../quest-flow-compatibility";
 import { canonicalJson } from "../runtime-snapshot";
@@ -97,9 +103,17 @@ export function exportChapter(
   familyOf: (type: string) => NodeFamily | undefined = registeredFamily,
 ): ChapterExport {
   const chapter = source.book.chapters.find((entry) => entry.id === chapterId);
-  if (!chapter) return { ok: false, issues: [{ code: "export.chapter-missing", path: "chapterId", message: "Chapter not found." }] };
+  if (!chapter)
+    return {
+      ok: false,
+      issues: [{ code: "export.chapter-missing", path: "chapterId", message: "Chapter not found." }],
+    };
   const entries = source.book.pages.filter((page) => page.chapterId === chapterId);
-  if (!entries.length) return { ok: false, issues: [{ code: "export.chapter-empty", path: "chapterId", message: "The chapter has no pages." }] };
+  if (!entries.length)
+    return {
+      ok: false,
+      issues: [{ code: "export.chapter-empty", path: "chapterId", message: "The chapter has no pages." }],
+    };
   const issues: ChapterIssue[] = [];
   const features = new Map<string, ProductRequirement>();
   const bindings: ProductRequirement[] = [];
@@ -110,29 +124,51 @@ export function exportChapter(
     const stored = source.pages.find((page) => page.pageId === entry.id);
     const kind = stored && characterPageKindOf(stored);
     if (kind) {
-      issues.push({ code: `export.${kind.stem}-page`, path: `pages.${index}`, message: CHARACTER_PAGE_EXPORT[kind.stem](entry.label) });
+      issues.push({
+        code: `export.${kind.stem}-page`,
+        path: `pages.${index}`,
+        message: CHARACTER_PAGE_EXPORT[kind.stem](entry.label),
+      });
       continue;
     }
     const body = stored as FlowPageBody | undefined;
     if (!body) {
-      issues.push({ code: "export.page-missing", path: `pages.${index}`, message: `The page «${entry.label}» was not found.` });
+      issues.push({
+        code: "export.page-missing",
+        path: `pages.${index}`,
+        message: `The page «${entry.label}» was not found.`,
+      });
       continue;
     }
     const kept: FlowPageNode[] = [];
     for (const node of body.nodes) {
       const path = `pages.${index}.nodes.${node.id}`;
       if (node.nodeType === EXTENSION_ENTRY_NODE_TYPE) {
-        issues.push({ code: "export.extension-node", path, message: `The node «${nodeName(node)}» uses an extension and is not exported: extensions are not portable between servers.` });
+        issues.push({
+          code: "export.extension-node",
+          path,
+          message: `The node «${nodeName(node)}» uses an extension and is not exported: extensions are not portable between servers.`,
+        });
         continue;
       }
       const family = familyOf(node.nodeType);
-      if (!family) issues.push({ code: "export.unknown-family", path, message: `The node «${nodeName(node)}» does not belong to a known family.` });
+      if (!family)
+        issues.push({
+          code: "export.unknown-family",
+          path,
+          message: `The node «${nodeName(node)}» does not belong to a known family.`,
+        });
       else if (family.portability === "server-local")
-        issues.push({ code: "export.server-local", path, message: `The node «${nodeName(node)}» belongs to this server and is not exported.` });
+        issues.push({
+          code: "export.server-local",
+          path,
+          message: `The node «${nodeName(node)}» belongs to this server and is not exported.`,
+        });
       else if (family.portability === "binding") bindings.push(bindingRequirement(node));
       else {
         kept.push(node);
-        for (const feature of family.requirements.features) features.set(canonicalJson(feature), { kind: "feature", key: feature.key, value: feature.value });
+        for (const feature of family.requirements.features)
+          features.set(canonicalJson(feature), { kind: "feature", key: feature.key, value: feature.value });
         for (const usage of extractFlowNodeVariableUsages(node)) variableKeys.add(usage.variableKey);
       }
     }
@@ -151,7 +187,11 @@ export function exportChapter(
     for (const node of page.nodes) {
       for (const target of referencedNodeIds(node)) {
         if (!inChapter.has(target))
-          issues.push({ code: "export.reference-outside", path: `pages.${index}.nodes.${node.id}`, message: `The node «${nodeName(node)}» refers to a node outside the chapter.` });
+          issues.push({
+            code: "export.reference-outside",
+            path: `pages.${index}.nodes.${node.id}`,
+            message: `The node «${nodeName(node)}» refers to a node outside the chapter.`,
+          });
       }
     }
   }
@@ -159,11 +199,19 @@ export function exportChapter(
   const variables = [...variableKeys].sort().flatMap((key): PortableChapterVariable[] => {
     const resource = source.storyResources.find((row) => row.key === key);
     if (!resource) {
-      issues.push({ code: "export.variable-missing", path: `variables.${key}`, message: `The variable ${key} does not exist.` });
+      issues.push({
+        code: "export.variable-missing",
+        path: `variables.${key}`,
+        message: `The variable ${key} does not exist.`,
+      });
       return [];
     }
     if (resource.kind !== "variable") {
-      issues.push({ code: "export.variable-server-local", path: `variables.${key}`, message: `${key} is an external value of this server and is not exported.` });
+      issues.push({
+        code: "export.variable-server-local",
+        path: `variables.${key}`,
+        message: `${key} is an external value of this server and is not exported.`,
+      });
       return [];
     }
     return [{ key: resource.key, label: resource.label, body: resource.body }];
@@ -171,14 +219,30 @@ export function exportChapter(
 
   if (issues.length) return { ok: false, issues };
   const latched = new Set(source.advancedQuestKeys ?? []);
-  const advancedQuests = pages.flatMap((page) => page.nodes
-    .filter((node) => node.nodeType === "quest" && latched.has(String(node.config.questKey)))
-    .map((node) => node.id));
+  const advancedQuests = pages.flatMap((page) =>
+    page.nodes
+      .filter((node) => node.nodeType === "quest" && latched.has(String(node.config.questKey)))
+      .map((node) => node.id),
+  );
   const document: PortableChapterDocument = {
-    schemaVersion: 1, label: chapter.label, pages, variables, requirements: [...features.values(), ...bindings], advancedQuests,
+    schemaVersion: 1,
+    label: chapter.label,
+    pages,
+    variables,
+    requirements: [...features.values(), ...bindings],
+    advancedQuests,
   };
   if (new TextEncoder().encode(canonicalJson(document)).length > CHAPTER_DOCUMENT_MAX_BYTES)
-    return { ok: false, issues: [{ code: "export.too-large", path: "chapterId", message: "The chapter exceeds 1 MiB and is not exported: split it into smaller chapters." }] };
+    return {
+      ok: false,
+      issues: [
+        {
+          code: "export.too-large",
+          path: "chapterId",
+          message: "The chapter exceeds 1 MiB and is not exported: split it into smaller chapters.",
+        },
+      ],
+    };
   return { ok: true, document };
 }
 
@@ -225,9 +289,14 @@ export interface ChapterInstall {
 export function installChapter(document: PortableChapterDocument, target: ChapterInstallTarget): ChapterInstall {
   const newId = target.newId ?? (() => crypto.randomUUID());
   const taken = new Set([...target.storyResources.keys(), ...(target.usedKeys ?? [])]);
-  const aliases = new Set([...target.storyResources.values()].flatMap((resource) =>
-    typeof resource.body.publicAlias === "string" ? [resource.body.publicAlias] : []));
-  const generated = new Set(document.pages.flatMap((page) => page.nodes.flatMap((node) => generatedProgressKey(node) ?? [])));
+  const aliases = new Set(
+    [...target.storyResources.values()].flatMap((resource) =>
+      typeof resource.body.publicAlias === "string" ? [resource.body.publicAlias] : [],
+    ),
+  );
+  const generated = new Set(
+    document.pages.flatMap((page) => page.nodes.flatMap((node) => generatedProgressKey(node) ?? [])),
+  );
   const renamed = new Map<string, string>();
   const unpublishedAliases: string[] = [];
   const variables: InstalledVariable[] = [];
@@ -244,15 +313,26 @@ export function installChapter(document: PortableChapterDocument, target: Chapte
   const remapped = remapFlowNodes(document.pages, newId, renamed);
   const progress = progressVariableCopies(document, remapped);
   variables.push(...progress.variables);
-  for (const page of remapped) for (const node of page.nodes) node.config = remapVariableReferences(node, progress.renames);
+  for (const page of remapped)
+    for (const node of page.nodes) node.config = remapVariableReferences(node, progress.renames);
   // `remapped` keeps the document's order, so each original node's copy sits at the same place.
-  const copies = new Map(document.pages.flatMap((page, pageIndex) => page.nodes.map((node, nodeIndex) => [node.id, remapped[pageIndex]!.nodes[nodeIndex]!] as const)));
+  const copies = new Map(
+    document.pages.flatMap((page, pageIndex) =>
+      page.nodes.map((node, nodeIndex) => [node.id, remapped[pageIndex]!.nodes[nodeIndex]!] as const),
+    ),
+  );
   const pages = document.pages.map((page, index) => {
     const pageId = newId();
     const quest = page.namedAfterQuest ? copies.get(page.namedAfterQuest) : undefined;
     return {
       entry: { id: pageId, label: page.label, chapterId: chapter.id },
-      body: { schemaVersion: 1 as const, pageId, nodes: remapped[index]!.nodes, edges: remapped[index]!.edges, viewport: { x: 0, y: 0, zoom: 1 } },
+      body: {
+        schemaVersion: 1 as const,
+        pageId,
+        nodes: remapped[index]!.nodes,
+        edges: remapped[index]!.edges,
+        viewport: { x: 0, y: 0, zoom: 1 },
+      },
       ...(quest ? { authoringMetadata: { generatedName: true as const, questNodeId: quest.id } } : {}),
     };
   });
@@ -260,8 +340,17 @@ export function installChapter(document: PortableChapterDocument, target: Chapte
     const questKey = copies.get(id)?.config.questKey;
     return typeof questKey === "string" ? [questKey] : [];
   });
-  const advanced = classifyFlowQuests(pages.map((page) => page.body)).filter((quest) => quest.status === "advanced").map((quest) => quest.questKey);
-  return { chapter, pages, variables, renamedVariables: renamed, unpublishedAliases, advancedQuestKeys: [...new Set([...latched, ...advanced])].sort() };
+  const advanced = classifyFlowQuests(pages.map((page) => page.body))
+    .filter((quest) => quest.status === "advanced")
+    .map((quest) => quest.questKey);
+  return {
+    chapter,
+    pages,
+    variables,
+    renamedVariables: renamed,
+    unpublishedAliases,
+    advancedQuestKeys: [...new Set([...latched, ...advanced])].sort(),
+  };
 }
 
 /**
@@ -287,7 +376,8 @@ export function remapFlowNodes(
         const value = node.config[reference.configKey];
         if (typeof value === "string" && !ids.has(value) && reference.local) delete node.config[reference.configKey];
         else if (typeof value === "string") node.config[reference.configKey] = ids.get(value) ?? value;
-        else if (Array.isArray(value)) node.config[reference.configKey] = value.map((id) => (typeof id === "string" ? (ids.get(id) ?? id) : id));
+        else if (Array.isArray(value))
+          node.config[reference.configKey] = value.map((id) => (typeof id === "string" ? (ids.get(id) ?? id) : id));
       }
       rederiveKeys(node);
       return node;
@@ -326,16 +416,23 @@ function progressVariableCopies(
   const byKey = new Map(document.variables.map((variable) => [variable.key, variable]));
   const renames = new Map<string, string>();
   const variables: InstalledVariable[] = [];
-  document.pages.forEach((page, pageIndex) => page.nodes.forEach((original, nodeIndex) => {
-    const key = generatedProgressKey(original);
-    const variable = key ? byKey.get(key) : undefined;
-    if (!key || !variable || renames.has(key)) return;
-    const copy = remapped[pageIndex]!.nodes[nodeIndex]!;
-    const questNodeId = copy.config.questRef as string;
-    const next = questProgressVariableKey(questNodeId, copy.id);
-    renames.set(key, next);
-    variables.push({ key: next, label: variable.label, body: variable.body, generatedByObjective: { questNodeId, objectiveNodeId: copy.id } });
-  }));
+  document.pages.forEach((page, pageIndex) =>
+    page.nodes.forEach((original, nodeIndex) => {
+      const key = generatedProgressKey(original);
+      const variable = key ? byKey.get(key) : undefined;
+      if (!key || !variable || renames.has(key)) return;
+      const copy = remapped[pageIndex]!.nodes[nodeIndex]!;
+      const questNodeId = copy.config.questRef as string;
+      const next = questProgressVariableKey(questNodeId, copy.id);
+      renames.set(key, next);
+      variables.push({
+        key: next,
+        label: variable.label,
+        body: variable.body,
+        generatedByObjective: { questNodeId, objectiveNodeId: copy.id },
+      });
+    }),
+  );
   return { renames, variables };
 }
 
@@ -355,7 +452,7 @@ function referencedNodeIds(node: FlowPageNode): string[] {
 
 /** Rewrite reference fields without replacing matching literal data. */
 function remapVariableReferences(node: FlowPageNode, renamed: ReadonlyMap<string, string>): Record<string, unknown> {
-  const rename = (value: unknown): unknown => typeof value === "string" ? renamed.get(value) ?? value : value;
+  const rename = (value: unknown): unknown => (typeof value === "string" ? (renamed.get(value) ?? value) : value);
   const visit = (value: unknown): unknown => {
     if (Array.isArray(value)) return value.map(visit);
     if (value && typeof value === "object") {
@@ -381,7 +478,11 @@ function remapVariableReferences(node: FlowPageNode, renamed: ReadonlyMap<string
   return config;
 }
 
-function withFreeAlias(body: Record<string, unknown>, aliases: Set<string>, dropped: string[]): Record<string, unknown> {
+function withFreeAlias(
+  body: Record<string, unknown>,
+  aliases: Set<string>,
+  dropped: string[],
+): Record<string, unknown> {
   const alias = body.publicAlias;
   if (typeof alias !== "string") return body;
   if (!aliases.has(alias)) {
@@ -409,7 +510,8 @@ function freeVariableKey(key: string, taken: ReadonlySet<string>): string {
  * server's map, named by the node's own label (a placement's) and subject key, else its id.
  */
 function bindingRequirement(node: FlowPageNode): ProductRequirement {
-  const text = (value: unknown, fallback: string, max: number) => (typeof value === "string" && value ? value : fallback).slice(0, max);
+  const text = (value: unknown, fallback: string, max: number) =>
+    (typeof value === "string" && value ? value : fallback).slice(0, max);
   return {
     kind: "binding",
     family: node.nodeType.slice(0, BINDING_LIMITS.family),

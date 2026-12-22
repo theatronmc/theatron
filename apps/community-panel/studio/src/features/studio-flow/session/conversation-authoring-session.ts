@@ -1,7 +1,8 @@
 import type { ConversationDefinition } from "@apeyron-engineering/shared-types";
 import type { ConversationAuthoringSnapshot } from "@/features/studio-flow/codec/conversation-projection";
 
-export type ConversationLifecycle = "initial" | "clean" | "dirty" | "saving" | "conflicted" | "load-error" | "save-error";
+export type ConversationLifecycle =
+  "initial" | "clean" | "dirty" | "saving" | "conflicted" | "load-error" | "save-error";
 
 export interface ConversationSessionState {
   scopeKey: string;
@@ -38,29 +39,55 @@ export function createConversationAuthoringSession(input: {
 }): ConversationAuthoringSession {
   const listeners = new Set<() => void>();
   let state: ConversationSessionState = {
-    scopeKey: input.scopeKey, snapshot: null, conversation: null,
-    npc: { name: "NPC" }, destinations: [], storyResources: [],
-    lifecycle: "initial", dirty: false, saving: false,
+    scopeKey: input.scopeKey,
+    snapshot: null,
+    conversation: null,
+    npc: { name: "NPC" },
+    destinations: [],
+    storyResources: [],
+    lifecycle: "initial",
+    dirty: false,
+    saving: false,
   };
   const emit = () => listeners.forEach((listener) => listener());
-  const set = (patch: Partial<ConversationSessionState>) => { state = { ...state, ...patch }; emit(); };
-  const replace = (snapshot: ConversationAuthoringSnapshot, scopeKey = state.scopeKey) => set({
-    scopeKey, snapshot, conversation: structuredClone(snapshot.conversation),
-    npc: structuredClone(snapshot.npc),
-    destinations: structuredClone(snapshot.destinations),
-    storyResources: structuredClone(snapshot.storyResources),
-    lifecycle: "clean", dirty: false, saving: false,
-  });
+  const set = (patch: Partial<ConversationSessionState>) => {
+    state = { ...state, ...patch };
+    emit();
+  };
+  const replace = (snapshot: ConversationAuthoringSnapshot, scopeKey = state.scopeKey) =>
+    set({
+      scopeKey,
+      snapshot,
+      conversation: structuredClone(snapshot.conversation),
+      npc: structuredClone(snapshot.npc),
+      destinations: structuredClone(snapshot.destinations),
+      storyResources: structuredClone(snapshot.storyResources),
+      lifecycle: "clean",
+      dirty: false,
+      saving: false,
+    });
 
   return {
     getState: () => state,
-    subscribe(listener) { listeners.add(listener); return () => listeners.delete(listener); },
+    subscribe(listener) {
+      listeners.add(listener);
+      return () => listeners.delete(listener);
+    },
     async load() {
-      try { replace(await input.adapter.load()); }
-      catch (error) { set({ lifecycle: "load-error" }); throw error; }
+      try {
+        replace(await input.adapter.load());
+      } catch (error) {
+        set({ lifecycle: "load-error" });
+        throw error;
+      }
     },
     acceptRemote(snapshot, scopeKey = state.scopeKey) {
-      if (scopeKey !== state.scopeKey || state.lifecycle === "initial" || state.lifecycle === "clean" || state.lifecycle === "load-error") {
+      if (
+        scopeKey !== state.scopeKey ||
+        state.lifecycle === "initial" ||
+        state.lifecycle === "clean" ||
+        state.lifecycle === "load-error"
+      ) {
         replace(snapshot, scopeKey);
       } else {
         set({
@@ -86,24 +113,39 @@ export function createConversationAuthoringSession(input: {
       if (!state.conversation || !state.snapshot || state.saving) return;
       const draft = structuredClone(state.conversation);
       set({ saving: true, lifecycle: "saving" });
-      try { replace(await input.adapter.save(draft, state.snapshot)); }
-      catch (error) {
-        const status = typeof error === "object" && error !== null && "status" in error ? (error as { status?: unknown }).status : null;
+      try {
+        replace(await input.adapter.save(draft, state.snapshot));
+      } catch (error) {
+        const status =
+          typeof error === "object" && error !== null && "status" in error
+            ? (error as { status?: unknown }).status
+            : null;
         set({ saving: false, dirty: true, lifecycle: status === 409 ? "conflicted" : "save-error" });
         throw error;
       }
     },
-    async reload() { replace(await input.adapter.load()); },
+    async reload() {
+      replace(await input.adapter.load());
+    },
     recover(draft, compositionId) {
       if (state.lifecycle !== "initial" && state.lifecycle !== "load-error") return;
       set({
         snapshot: {
-          conversation: structuredClone(draft), component: null, compositionId,
-          npc: { name: "NPC" }, destinations: [], storyResources: [], revision: "local-recovery",
+          conversation: structuredClone(draft),
+          component: null,
+          compositionId,
+          npc: { name: "NPC" },
+          destinations: [],
+          storyResources: [],
+          revision: "local-recovery",
         },
         conversation: structuredClone(draft),
-        npc: { name: "NPC" }, destinations: [], storyResources: [],
-        lifecycle: "dirty", dirty: true, saving: false,
+        npc: { name: "NPC" },
+        destinations: [],
+        storyResources: [],
+        lifecycle: "dirty",
+        dirty: true,
+        saving: false,
       });
     },
   };

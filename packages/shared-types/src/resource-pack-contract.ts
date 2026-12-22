@@ -23,10 +23,7 @@ export const RESOURCE_PACK_TARGET_METADATA: Readonly<
   Record<ResourcePackExactTarget, { packFormat: number; protocol: number }>
 > = Object.freeze(
   Object.fromEntries(
-    PLUGIN_EXACT_TARGETS.map((target) => [
-      target.name,
-      { packFormat: target.packFormat, protocol: target.protocol },
-    ]),
+    PLUGIN_EXACT_TARGETS.map((target) => [target.name, { packFormat: target.packFormat, protocol: target.protocol }]),
   ) as Record<ResourcePackExactTarget, { packFormat: number; protocol: number }>,
 );
 
@@ -46,8 +43,7 @@ export const RESOURCE_PACK_LIMITS = Object.freeze({
   diagnosticCharacters: 512,
 });
 
-export type ResourcePackExactTarget =
-  (typeof RESOURCE_PACK_EXACT_TARGETS)[number];
+export type ResourcePackExactTarget = (typeof RESOURCE_PACK_EXACT_TARGETS)[number];
 export type NamespacedResourceKey = `${string}:${string}`;
 export type Sha256Hex = string;
 export type MinecraftSha1Hex = string;
@@ -85,8 +81,7 @@ export interface RuntimeBedrockPackManifest {
   mappingsSizeBytes: number;
 }
 
-export type RuntimeResourcePackProjection =
-  RuntimeResourcePackNone | RuntimeResourcePackManifest;
+export type RuntimeResourcePackProjection = RuntimeResourcePackNone | RuntimeResourcePackManifest;
 
 export type RuntimeContentComponent =
   | { type: "flag" }
@@ -135,7 +130,10 @@ export interface RuntimeContentItemBody {
   /** Canonical authoring identity sealed by Engine; absent on older non-referenceable snapshots. */
   definitionSha256?: Sha256Hex;
   /** Graphs are separately compiled Extension resources; Content owns only admission policy. */
-  interactions?: Omit<import("./item-interactions").ItemInteractionBinding, "program" | "presetType" | "presetVersion">[];
+  interactions?: Omit<
+    import("./item-interactions").ItemInteractionBinding,
+    "program" | "presetType" | "presetVersion"
+  >[];
   presentationInputHash: Sha256Hex;
   presentation: {
     key: NamespacedResourceKey;
@@ -172,10 +170,7 @@ export interface RuntimeContentItemBody {
   }>;
 }
 
-export type RuntimeContentItemResource = Omit<
-  RuntimeResource,
-  "kind" | "schemaVersion" | "body"
-> & {
+export type RuntimeContentItemResource = Omit<RuntimeResource, "kind" | "schemaVersion" | "body"> & {
   kind: "theatron:content.item";
   schemaVersion: typeof RESOURCE_PACK_CONTRACT_VERSION;
   body: RuntimeContentItemBody & Record<string, unknown>;
@@ -196,10 +191,7 @@ export interface RuntimeHudDefinitionBody {
   }>;
 }
 
-export type RuntimeHudDefinitionResource = Omit<
-  RuntimeResource,
-  "kind" | "schemaVersion" | "body"
-> & {
+export type RuntimeHudDefinitionResource = Omit<RuntimeResource, "kind" | "schemaVersion" | "body"> & {
   kind: "theatron:hud.definition";
   schemaVersion: typeof RESOURCE_PACK_CONTRACT_VERSION;
   body: RuntimeHudDefinitionBody & Record<string, unknown>;
@@ -239,7 +231,13 @@ export interface ResourcePackBedrockPack {
 
 /** Why a file of the uploaded Java pack did not reach the Bedrock Pack (Sprint 200). */
 export const BEDROCK_CONVERSION_SKIP_REASONS = [
-  "shader", "custom-gui", "non-default-font", "texture-only-model", "animated-item-texture", "unreadable", "other",
+  "shader",
+  "custom-gui",
+  "non-default-font",
+  "texture-only-model",
+  "animated-item-texture",
+  "unreadable",
+  "other",
 ] as const;
 export type BedrockConversionSkipReason = (typeof BEDROCK_CONVERSION_SKIP_REASONS)[number];
 
@@ -289,8 +287,7 @@ export interface ResourcePackArtifact {
   bedrock?: ResourcePackBedrockOutput;
 }
 
-export type ResourcePackBuildStatus =
-  "pending" | "running" | "succeeded" | "failed" | "superseded";
+export type ResourcePackBuildStatus = "pending" | "running" | "succeeded" | "failed" | "superseded";
 
 export interface ResourcePackSourceAsset {
   ownerKey: NamespacedResourceKey;
@@ -358,28 +355,18 @@ export async function resourcePackBuildIdentity(
   options: { maxArtifactBytes?: number | null } = {},
 ): Promise<Sha256Hex> {
   const canonical = canonicalBuildIdentity(input);
-  const subject = options.maxArtifactBytes == null
-    ? canonical
-    : { build: canonical, maxArtifactBytes: options.maxArtifactBytes };
-  const digest = await crypto.subtle.digest(
-    "SHA-256",
-    new TextEncoder().encode(JSON.stringify(subject)),
-  );
-  return [...new Uint8Array(digest)]
-    .map((byte) => byte.toString(16).padStart(2, "0"))
-    .join("");
+  const subject =
+    options.maxArtifactBytes == null ? canonical : { build: canonical, maxArtifactBytes: options.maxArtifactBytes };
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(JSON.stringify(subject)));
+  return [...new Uint8Array(digest)].map((byte) => byte.toString(16).padStart(2, "0")).join("");
 }
 
 function canonicalBuildIdentity(input: ResourcePackBuildInput): unknown {
   const withoutLocation = <T extends { sourceKey: string }>(entry: T) => {
-    return Object.fromEntries(
-      Object.entries(entry).filter(([key]) => key !== "sourceKey"),
-    ) as Omit<T, "sourceKey">;
+    return Object.fromEntries(Object.entries(entry).filter(([key]) => key !== "sourceKey")) as Omit<T, "sourceKey">;
   };
   const ordered = <T>(entries: T[]) =>
-    [...entries].sort((left, right) =>
-      JSON.stringify(left).localeCompare(JSON.stringify(right)),
-    );
+    [...entries].sort((left, right) => JSON.stringify(left).localeCompare(JSON.stringify(right)));
   return {
     contractVersion: input.contractVersion,
     exactTarget: input.exactTarget,
@@ -390,10 +377,14 @@ function canonicalBuildIdentity(input: ResourcePackBuildInput): unknown {
     assets: ordered(input.assets.map(withoutLocation)),
     contributions: ordered(input.contributions.map(withoutLocation)),
     ...(input.bedrock ? { bedrock: bedrockBuildIdentity(input) } : {}),
-    ...(input.gesture ? { gesture: {
-      compilerVersion: input.gesture.compilerVersion,
-      sources: ordered(input.gesture.sources.map(withoutLocation)),
-    } } : {}),
+    ...(input.gesture
+      ? {
+          gesture: {
+            compilerVersion: input.gesture.compilerVersion,
+            sources: ordered(input.gesture.sources.map(withoutLocation)),
+          },
+        }
+      : {}),
   };
 }
 
@@ -403,11 +394,13 @@ function canonicalBuildIdentity(input: ResourcePackBuildInput): unknown {
  */
 function bedrockBuildIdentity(input: ResourcePackBuildInput): unknown {
   return input.contentResources
-    .map(resource => ({
+    .map((resource) => ({
       key: resource.key,
-      dataComponents: Object.fromEntries(BEDROCK_TRANSLATED_COMPONENTS
-        .filter(component => resource.body.dataComponents[component] !== undefined)
-        .map(component => [component, resource.body.dataComponents[component]])),
+      dataComponents: Object.fromEntries(
+        BEDROCK_TRANSLATED_COMPONENTS.filter((component) => resource.body.dataComponents[component] !== undefined).map(
+          (component) => [component, resource.body.dataComponents[component]],
+        ),
+      ),
     }))
     .sort((left, right) => left.key.localeCompare(right.key));
 }
@@ -448,19 +441,12 @@ export interface ResourcePackCompilerFailureEnvelope {
  * A well-formed envelope from compiler stderr, or null for anything else (a stack trace, noise).
  * The envelope is the whole output or its last line, so a JVM warning printed first is tolerated.
  */
-export function decodeResourcePackCompilerFailure(
-  detail: string,
-): ResourcePackCompilerFailureEnvelope | null {
+export function decodeResourcePackCompilerFailure(detail: string): ResourcePackCompilerFailureEnvelope | null {
   const trimmed = detail.trim();
-  return (
-    parseFailureEnvelope(trimmed) ??
-    parseFailureEnvelope(trimmed.slice(trimmed.lastIndexOf("\n") + 1))
-  );
+  return parseFailureEnvelope(trimmed) ?? parseFailureEnvelope(trimmed.slice(trimmed.lastIndexOf("\n") + 1));
 }
 
-function parseFailureEnvelope(
-  detail: string,
-): ResourcePackCompilerFailureEnvelope | null {
+function parseFailureEnvelope(detail: string): ResourcePackCompilerFailureEnvelope | null {
   try {
     const value = JSON.parse(detail) as Record<string, unknown>;
     if (

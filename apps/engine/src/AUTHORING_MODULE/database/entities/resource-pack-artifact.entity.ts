@@ -1,16 +1,5 @@
-import {
-  Column,
-  CreateDateColumn,
-  Entity,
-  Index,
-  OneToMany,
-  PrimaryGeneratedColumn,
-  type Relation,
-} from "typeorm";
-import type {
-  ResourcePackExactTarget,
-  ResourcePackNormalizedEntry,
-} from "@apeyron-engineering/shared-types";
+import { Column, CreateDateColumn, Entity, Index, OneToMany, PrimaryGeneratedColumn, type Relation } from "typeorm";
+import type { ResourcePackExactTarget, ResourcePackNormalizedEntry } from "@apeyron-engineering/shared-types";
 import { ResourcePackBuild } from "./resource-pack-build.entity.ts";
 
 @Entity("resource_pack_artifacts")
@@ -55,6 +44,6 @@ export class ResourcePackArtifactEntity {
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;
 
-  @OneToMany(() => ResourcePackBuild, build => build.artifact)
+  @OneToMany(() => ResourcePackBuild, (build) => build.artifact)
   builds: Relation<ResourcePackBuild>[];
 }

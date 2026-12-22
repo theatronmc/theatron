@@ -2,7 +2,16 @@
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 
-export function SettingSelect({ id, helpId, value, placeholder, options, disabled, clearLabel, onChange }: {
+export function SettingSelect({
+  id,
+  helpId,
+  value,
+  placeholder,
+  options,
+  disabled,
+  clearLabel,
+  onChange,
+}: {
   id: string;
   helpId?: string;
   value: string | null;
@@ -24,7 +33,9 @@ export function SettingSelect({ id, helpId, value, placeholder, options, disable
       <SelectContent align="start">
         {clearLabel !== undefined ? <SelectItem value="unset">{clearLabel}</SelectItem> : null}
         {options.map((option) => (
-          <SelectItem key={option.value} value={`option:${option.value}`}>{option.label}</SelectItem>
+          <SelectItem key={option.value} value={`option:${option.value}`}>
+            {option.label}
+          </SelectItem>
         ))}
       </SelectContent>
     </Select>

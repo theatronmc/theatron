@@ -23,30 +23,21 @@ const RECOGNIZED_STUDIO_SEARCH_PARAMS = new Set([
   "nodeId",
 ]);
 const MAX_RECOGNIZED_STUDIO_SEARCH_PARAM_LENGTH = 512;
-const STUDIO_SERVER_ID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const STUDIO_SERVER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type SearchParams = Pick<URLSearchParams, "entries">;
-export type StudioPageSearchParams = Record<
-  string,
-  string | string[] | undefined
->;
+export type StudioPageSearchParams = Record<string, string | string[] | undefined>;
 
 /** Accepts only the UUID identity carried by the dynamic server route segment. */
 export function parseStudioServerId(value: unknown): string | null {
-  return typeof value === "string" && STUDIO_SERVER_ID.test(value)
-    ? value
-    : null;
+  return typeof value === "string" && STUDIO_SERVER_ID.test(value) ? value : null;
 }
 
 export function canonicalPublishPath(serverId: string): string {
   return `/workspace/servers/${encodeURIComponent(serverId)}/publish`;
 }
 
-export function canonicalStudioPath(
-  serverId: string,
-  destination: StudioDestination,
-): string {
+export function canonicalStudioPath(serverId: string, destination: StudioDestination): string {
   return `/workspace/servers/${encodeURIComponent(serverId)}/studio/${STUDIO_DESTINATIONS[destination]}`;
 }
 
@@ -56,25 +47,16 @@ export function npcSheetPath(
   worldKey: string,
   focus: string | { pageId: string; subjectNodeId?: string },
 ): string {
-  const resourceKey = typeof focus === "string"
-    ? focus
-    : focus.subjectNodeId
-      ? `node:${focus.subjectNodeId}`
-      : `page:${focus.pageId}`;
+  const resourceKey =
+    typeof focus === "string" ? focus : focus.subjectNodeId ? `node:${focus.subjectNodeId}` : `page:${focus.pageId}`;
   return `${canonicalStudioPath(serverId, "npcs")}?world=${encodeURIComponent(worldKey)}&focus=${encodeURIComponent(resourceKey)}`;
 }
 
-export function canonicalStudioScenarioPath(
-  serverId: string,
-  scenarioId: string,
-): string {
+export function canonicalStudioScenarioPath(serverId: string, scenarioId: string): string {
   return `${canonicalStudioPath(serverId, "scenarios")}/${encodeURIComponent(scenarioId)}`;
 }
 
-export function canonicalStudioConversationPath(
-  serverId: string,
-  conversationId: string,
-): string {
+export function canonicalStudioConversationPath(serverId: string, conversationId: string): string {
   return `/workspace/servers/${encodeURIComponent(serverId)}/studio/conversations/${encodeURIComponent(conversationId)}`;
 }
 
@@ -91,11 +73,7 @@ export function canonicalStudioFlowPagePath(serverId: string, pageId: string, no
   return `${canonicalStudioPath(serverId, "flow")}?${params.toString()}`;
 }
 
-export function canonicalStudioScopedFlowPath(
-  serverId: string,
-  scope: StudioFlowScope,
-  ownerKey: string,
-): string {
+export function canonicalStudioScopedFlowPath(serverId: string, scope: StudioFlowScope, ownerKey: string): string {
   return `/workspace/servers/${encodeURIComponent(serverId)}/studio/${STUDIO_FLOW_SCOPE_SEGMENTS[scope]}/${encodeURIComponent(ownerKey)}/flow`;
 }
 
@@ -105,9 +83,7 @@ export function canonicalOperationalWorldPath(serverId: string): string {
 }
 
 /** Converts Next App Router page queries into the platform URL type used by bounded parsers. */
-export function studioPageSearchParams(
-  values: StudioPageSearchParams,
-): URLSearchParams {
+export function studioPageSearchParams(values: StudioPageSearchParams): URLSearchParams {
   const searchParams = new URLSearchParams();
   for (const [key, value] of Object.entries(values)) {
     if (typeof value === "string") searchParams.append(key, value);
@@ -136,10 +112,7 @@ export function recognizedStudioSearchParams(searchParams: SearchParams): URLSea
  * Builds the local post-login destination for a protected request. Studio links retain only
  * the bounded shared route state; every other path is returned unchanged.
  */
-export function protectedLoginReturnPath(
-  pathname: string,
-  searchParams: SearchParams,
-): string {
+export function protectedLoginReturnPath(pathname: string, searchParams: SearchParams): string {
   const segments = pathname.split("/").filter(Boolean);
   const canonicalStudioRoute =
     segments[0] === "workspace" &&

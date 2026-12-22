@@ -37,7 +37,9 @@ export function presentTourSteps<Id extends string>(
   copy: TourCopy<Id>,
   isOnScreen: (target: string) => boolean,
 ): RunningTourStep[] {
-  return steps.flatMap((step, index) => (isOnScreen(step.target) ? [{ ...step, ...copy.step(step.id), position: index + 1 }] : []));
+  return steps.flatMap((step, index) =>
+    isOnScreen(step.target) ? [{ ...step, ...copy.step(step.id), position: index + 1 }] : [],
+  );
 }
 
 export interface GuidedTour<Id extends string = string> {

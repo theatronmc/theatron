@@ -47,7 +47,9 @@
   transform-origin: center;
   transition: transform var(--acc-chevron) var(--acc-ease);
 }
-.t-acc-chevron path { vector-effect: non-scaling-stroke; }
+.t-acc-chevron path {
+  vector-effect: non-scaling-stroke;
+}
 .t-acc-chevron[data-open="true"] {
   transform: scaleY(-1);
 }
@@ -73,7 +75,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .t-acc-panel, .t-acc-panel-inner, .t-acc-chevron, .t-details::details-content {
+  .t-acc-panel,
+  .t-acc-panel-inner,
+  .t-acc-chevron,
+  .t-details::details-content {
     transition: none !important;
   }
 }

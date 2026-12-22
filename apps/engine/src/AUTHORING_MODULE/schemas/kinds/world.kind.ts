@@ -31,9 +31,7 @@ export const worldKind: ContentKindSpec = {
      * can resolve every referenced asset in one query — but the body is the authored source
      * of truth, and the column follows it.
      */
-    assetHash: z
-      .string()
-      .regex(/^[0-9a-f]{64}$/, "a lowercase hexadecimal SHA-256 hash"),
+    assetHash: z.string().regex(/^[0-9a-f]{64}$/, "a lowercase hexadecimal SHA-256 hash"),
     /** Where the schematic's origin lands, relative to the paste anchor. */
     anchor: z
       .object({

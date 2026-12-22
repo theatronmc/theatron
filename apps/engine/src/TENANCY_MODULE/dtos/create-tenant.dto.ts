@@ -1,12 +1,4 @@
-import {
-  IsEmail,
-  IsOptional,
-  IsString,
-  IsUUID,
-  Matches,
-  MaxLength,
-  MinLength,
-} from "class-validator";
+import { IsEmail, IsOptional, IsString, IsUUID, Matches, MaxLength, MinLength } from "class-validator";
 import { IsIanaTimeZone } from "../utils/timezone.util.ts";
 
 export class CreateTenantDto {

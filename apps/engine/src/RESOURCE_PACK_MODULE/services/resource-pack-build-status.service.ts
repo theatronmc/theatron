@@ -13,31 +13,21 @@ export class ResourcePackBuildStatusService {
 
   async list(serverId: string) {
     await this.requireServer(serverId);
-    return Promise.all(
-      (await this.builds.listForServer(serverId)).map((build) =>
-        this.view(build),
-      ),
-    );
+    return Promise.all((await this.builds.listForServer(serverId)).map((build) => this.view(build)));
   }
 
   async retry(serverId: string, buildId: string) {
     await this.requireServer(serverId);
     const build = await this.builds.findById(buildId);
-    if (!build || build.serverId !== serverId)
-      throw new NotFoundException("Resource-pack build not found");
+    if (!build || build.serverId !== serverId) throw new NotFoundException("Resource-pack build not found");
     return this.view(await this.orchestrator.retry(buildId));
   }
 
   private async requireServer(serverId: string): Promise<void> {
-    if (!(await this.servers.findById(serverId)))
-      throw new NotFoundException("Server not found");
+    if (!(await this.servers.findById(serverId))) throw new NotFoundException("Server not found");
   }
 
-  private view(
-    build: NonNullable<
-      Awaited<ReturnType<ResourcePackBuildRepository["findById"]>>
-    >,
-  ) {
+  private view(build: NonNullable<Awaited<ReturnType<ResourcePackBuildRepository["findById"]>>>) {
     const artifact = build.artifact;
     return {
       id: build.id,

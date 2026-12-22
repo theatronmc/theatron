@@ -75,13 +75,10 @@ function EntityRendererLoading() {
   );
 }
 
-const NpcEntityStage = dynamic(
-  () => import("./npc-entity-stage").then(module => module.NpcEntityStage),
-  {
-    ssr: false,
-    loading: () => <EntityRendererLoading />,
-  },
-);
+const NpcEntityStage = dynamic(() => import("./npc-entity-stage").then((module) => module.NpcEntityStage), {
+  ssr: false,
+  loading: () => <EntityRendererLoading />,
+});
 
 function EntityTypePicker({
   value,
@@ -95,15 +92,16 @@ function EntityTypePicker({
   const t = useTranslations("NpcProfile");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
-  const selected = items.find(item => item.value === value);
+  const selected = items.find((item) => item.value === value);
   const matches = useMemo(() => {
     const q = query.trim().toLowerCase();
     if (!q) return items;
-    return items.filter(item => (
-      item.label.toLowerCase().includes(q)
-      || item.value.toLowerCase().includes(q)
-      || item.aliases.some(alias => alias.toLowerCase().includes(q))
-    ));
+    return items.filter(
+      (item) =>
+        item.label.toLowerCase().includes(q) ||
+        item.value.toLowerCase().includes(q) ||
+        item.aliases.some((alias) => alias.toLowerCase().includes(q)),
+    );
   }, [items, query]);
   const groups = useMemo(() => {
     const grouped = new Map<string, NpcEntityTypeOption[]>();
@@ -112,10 +110,13 @@ function EntityTypePicker({
   }, [matches]);
 
   return (
-    <Popover open={open} onOpenChange={(next) => {
-      setOpen(next);
-      if (!next) setQuery("");
-    }}>
+    <Popover
+      open={open}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (!next) setQuery("");
+      }}
+    >
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -143,29 +144,31 @@ function EntityTypePicker({
         <div className="max-h-64 space-y-1 overflow-y-auto">
           {matches.length === 0 ? (
             <p className="text-muted-foreground px-2 py-1.5 text-xs">{t("noTypeFound")}</p>
-          ) : groups.map(([category, categoryItems]) => (
-            <div key={category} className="not-last:mb-2">
-              <p className="text-muted-foreground px-3 py-1 text-[11px] font-medium uppercase">{category}</p>
-              {categoryItems.map(item => (
-                <button
-                  key={item.value}
-                  type="button"
-                  onClick={() => {
-                    onChange(item.value);
-                    setOpen(false);
-                    setQuery("");
-                  }}
-                  className={cn(
-                    "hover:bg-muted flex w-full items-center gap-2 rounded-full px-3 py-1.5 text-left text-xs transition-colors duration-[var(--duration-quick)]",
-                    item.value === value && "bg-muted",
-                  )}
-                >
-                  <span className="min-w-0 flex-1 truncate">{item.label}</span>
-                  {item.value === value ? <Check className="size-3.5 shrink-0" aria-hidden /> : null}
-                </button>
-              ))}
-            </div>
-          ))}
+          ) : (
+            groups.map(([category, categoryItems]) => (
+              <div key={category} className="not-last:mb-2">
+                <p className="text-muted-foreground px-3 py-1 text-[11px] font-medium uppercase">{category}</p>
+                {categoryItems.map((item) => (
+                  <button
+                    key={item.value}
+                    type="button"
+                    onClick={() => {
+                      onChange(item.value);
+                      setOpen(false);
+                      setQuery("");
+                    }}
+                    className={cn(
+                      "hover:bg-muted flex w-full items-center gap-2 rounded-full px-3 py-1.5 text-left text-xs transition-colors duration-[var(--duration-quick)]",
+                      item.value === value && "bg-muted",
+                    )}
+                  >
+                    <span className="min-w-0 flex-1 truncate">{item.label}</span>
+                    {item.value === value ? <Check className="size-3.5 shrink-0" aria-hidden /> : null}
+                  </button>
+                ))}
+              </div>
+            ))
+          )}
         </div>
       </PopoverContent>
     </Popover>
@@ -213,17 +216,13 @@ export function NpcProfile({
   const [skinPreviewCandidate, setSkinPreviewCandidate] = useState<SkinPreviewCandidate | null>(null);
   const authoredName = override?.name ?? "";
   const [nameDraft, setNameDraft] = useState(authoredName);
-  const [skinMethod, setSkinMethod] = useState<"mojang-account" | "preset">(
-    skinSource?.type ?? "mojang-account",
-  );
+  const [skinMethod, setSkinMethod] = useState<"mojang-account" | "preset">(skinSource?.type ?? "mojang-account");
 
   useEffect(() => {
     setNameDraft(authoredName);
   }, [authoredName]);
   const capabilities = useNpcCapabilities(serverId);
-  const appliedPreset = usePresetSkin(
-    skinSource?.type === "preset" ? skinSource.presetKey : null,
-  );
+  const appliedPreset = usePresetSkin(skinSource?.type === "preset" ? skinSource.presetKey : null);
   useEffect(() => {
     setSkinMethod(skinSource?.type ?? "mojang-account");
   }, [index, skinSource?.type]);
@@ -232,22 +231,24 @@ export function NpcProfile({
   const scaleProperty = properties["theatron:npc.appearance.scale"];
   const effectiveNpcScale = resolveNpcScaleFromProperty(scaleProperty);
   const entityTypeProperty = properties["theatron:npc.identity.entity-type"];
-  const entityType = entityTypeProperty && "value" in entityTypeProperty && typeof entityTypeProperty.value === "string"
-    ? entityTypeProperty.value
-    : "minecraft:player";
+  const entityType =
+    entityTypeProperty && "value" in entityTypeProperty && typeof entityTypeProperty.value === "string"
+      ? entityTypeProperty.value
+      : "minecraft:player";
   const authoringProfile = useMemo(() => npcEntityAuthoringProfile(entityType), [entityType]);
   const canEquip = (authoringProfile?.equipmentSlots.length ?? 0) > 0;
   const canCarryInventory = authoringProfile?.inventory === "usable";
-  const canUseCombatGoals = authoringProfile?.combat.some(mode => mode !== "passive") ?? false;
+  const canUseCombatGoals = authoringProfile?.combat.some((mode) => mode !== "passive") ?? false;
   const canUseMovement = authoringProfile?.genericPropertyKeys.includes("theatron:npc.navigation.wander") ?? false;
   const canEditGlow = authoringProfile?.genericPropertyKeys.includes("theatron:npc.appearance.glow") ?? false;
   const npcPreview = useMemo(() => resolveNpcPreview({ entityType }), [entityType]);
   const entityTypeItems = useMemo(
-    () => buildNpcEntityTypeOptions(
-      capabilities.data?.catalog.entityTypeDescriptors ?? NPC_ENTITY_TYPE_CATALOG,
-      entityType,
-      { language, unsupported: t("unsupportedType"), legacyCategory: t("legacyCategory") },
-    ),
+    () =>
+      buildNpcEntityTypeOptions(
+        capabilities.data?.catalog.entityTypeDescriptors ?? NPC_ENTITY_TYPE_CATALOG,
+        entityType,
+        { language, unsupported: t("unsupportedType"), legacyCategory: t("legacyCategory") },
+      ),
     [capabilities.data?.catalog.entityTypeDescriptors, entityType, language, t],
   );
   const canEditScale = npcScaleControlAvailable(
@@ -268,13 +269,9 @@ export function NpcProfile({
   const patrol = readPatrolRoute(override?.patrol);
   const movementChoice = (movement ?? (isPoint ? "idle" : "inherit")) as MovementChoice;
   const pointMovementValue: NpcPointMovementValue = {
-    movement:
-      movementChoice === "roam" || movementChoice === "patrol"
-        ? movementChoice
-        : "idle",
+    movement: movementChoice === "roam" || movementChoice === "patrol" ? movementChoice : "idle",
     roamRadius: override?.roamRadius ?? DEFAULT_NPC_POINT.roamRadius,
-    speed:
-      speed === "slow" || speed === "fast" ? speed : "normal",
+    speed: speed === "slow" || speed === "fast" ? speed : "normal",
     pauseSeconds: pause ?? DEFAULT_NPC_POINT.pauseSeconds,
     patrol,
   };
@@ -314,15 +311,15 @@ export function NpcProfile({
   const previewSource = skinPreviewOpen ? skinPreviewCandidate?.source : null;
   const appliedMojangSkin = skinSource?.type === "mojang-account" ? skinSource.username : skin;
   const stageSkin = previewSource?.type === "mojang-account" ? previewSource.username : appliedMojangSkin;
-  const stageSkinUrl = previewSource?.type === "preset"
-    ? skinPreviewCandidate?.sourceUrl ?? (
-      skinSource?.type === "preset" && previewSource.presetKey === skinSource.presetKey
-        ? appliedPreset.data?.sourceUrl
-        : undefined
-    )
-    : previewSource
-      ? undefined
-      : appliedPreset.data?.sourceUrl;
+  const stageSkinUrl =
+    previewSource?.type === "preset"
+      ? (skinPreviewCandidate?.sourceUrl ??
+        (skinSource?.type === "preset" && previewSource.presetKey === skinSource.presetKey
+          ? appliedPreset.data?.sourceUrl
+          : undefined))
+      : previewSource
+        ? undefined
+        : appliedPreset.data?.sourceUrl;
 
   return (
     <div ref={stageRef} className="relative min-h-0 flex-1 overflow-hidden">
@@ -341,7 +338,13 @@ export function NpcProfile({
 
       <div className="absolute inset-0 flex">
         {npcPreview.status === "ready" && npcPreview.renderer === "player-skin" ? (
-          <SkinStage skin={stageSkin} skinUrlOverride={stageSkinUrl} display={display} scale={effectiveNpcScale} onCapeAvailable={() => {}} />
+          <SkinStage
+            skin={stageSkin}
+            skinUrlOverride={stageSkinUrl}
+            display={display}
+            scale={effectiveNpcScale}
+            onCapeAvailable={() => {}}
+          />
         ) : npcPreview.status === "ready" && npcPreview.renderer === "entity-3d" ? (
           <NpcEntityStage modelKey={npcPreview.modelKey} rotate={display.rotate} />
         ) : (
@@ -349,317 +352,321 @@ export function NpcProfile({
         )}
       </div>
 
-      <CrossFade contentKey={skinPreviewOpen && entityType === "minecraft:player" ? "skin" : "hud"} className="pointer-events-none absolute inset-0">
-      {skinPreviewOpen && entityType === "minecraft:player" ? (
-        <SkinPreviewMode
-          initialSource={skinSource}
-          constraintsRef={stageRef}
-          onPreviewChange={handleSkinPreviewChange}
-          onCancel={() => {
-            setSkinPreviewOpen(false);
-            setSkinPreviewCandidate(null);
-          }}
-          onApply={(source) => {
-            onPatch({
-              skinSource: source,
-              skin: source.type === "mojang-account" ? source.username : null,
-            });
-            setSkinMethod(source.type);
-            setSkinPreviewOpen(false);
-            setSkinPreviewCandidate(null);
-          }}
-        />
-      ) : (
-        <>
-      {canEquip ? (
-        <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center">
-          <div className="pointer-events-auto">
-            <EquipmentHud
-              serverId={serverId}
-              equipment={equipment}
-              onChange={(next) => onPatch({ equipment: next })}
-            />
-          </div>
-        </div>
-      ) : null}
-
-      <FloatingPanel
-        icon={Eye}
-        title={t("visualSettings")}
-        initial={{ top: 24, left: 24 }}
-        width={430}
-        fill
-        constraintsRef={stageRef}
-        initialOpen
+      <CrossFade
+        contentKey={skinPreviewOpen && entityType === "minecraft:player" ? "skin" : "hud"}
+        className="pointer-events-none absolute inset-0"
       >
-        <div className="space-y-4 pt-1">
-          <Field label={t("typeLabel")}>
-            <EntityTypePicker
-              items={entityTypeItems}
-              value={entityType}
-              onChange={(value) => {
-                const nextPatch: OverridePatch = {
-                  properties: {
-                    ...properties,
-                    "theatron:npc.identity.entity-type": {
-                      type: "namespaced-key",
-                      value: value as NamespacedKey,
-                    },
-                  },
-                };
-                onPatch(nextPatch);
-              }}
-            />
-          </Field>
-          <Field label={t("name")}>
-            <Input
-              aria-label={t("nameAria")}
-              value={nameDraft}
-              placeholder={defaults.genericName}
-              onChange={(event) => {
-                const nextName = event.target.value;
-                setNameDraft(nextName);
-                if (nextName) onPatch({ name: nextName });
-              }}
-              onBlur={() => {
-                if (!nameDraft) setNameDraft(authoredName);
-              }}
-            />
-          </Field>
-          {entityType === "minecraft:player" ? (
-            <Tabs value={skinMethod} onValueChange={(value) => setSkinMethod(value as "mojang-account" | "preset")}>
-              <TabsList className="w-full">
-                <TabsTrigger value="mojang-account">{t("mojangAccount")}</TabsTrigger>
-                <TabsTrigger value="preset">{t("catalog")}</TabsTrigger>
-              </TabsList>
-              <TabsContent value="mojang-account">
-                <Field label={t("skinUsername")}>
-                  <Input
-                    value={appliedMojangSkin}
-                    placeholder={t("skinPlaceholder")}
-                    onChange={(e) => onPatch({
-                      skin: e.target.value || null,
-                      skinSource: e.target.value ? { type: "mojang-account", username: e.target.value } : null,
-                    })}
-                  />
-                </Field>
-              </TabsContent>
-              <TabsContent value="preset">
-                <Button
-                  type="button"
-                  variant="secondary"
-                  className="w-full"
-                  onClick={() => {
-                    setSkinPreviewCandidate({
-                      source: skinSource?.type === "preset"
-                        ? skinSource
-                        : { type: "preset", presetKey: "" },
-                    });
-                    setSkinPreviewOpen(true);
-                  }}
-                >
-                  {t("openSkinCatalog")}
-                </Button>
-              </TabsContent>
-            </Tabs>
-          ) : null}
-        </div>
-
-        {canEditScale ? (
-          <NpcSizeControl
-            value={scaleProperty}
-            onChange={(next) => {
-              const nextProperties = { ...properties };
-              if (next) nextProperties["theatron:npc.appearance.scale"] = next;
-              else delete nextProperties["theatron:npc.appearance.scale"];
-              onPatch({ properties: nextProperties });
+        {skinPreviewOpen && entityType === "minecraft:player" ? (
+          <SkinPreviewMode
+            initialSource={skinSource}
+            constraintsRef={stageRef}
+            onPreviewChange={handleSkinPreviewChange}
+            onCancel={() => {
+              setSkinPreviewOpen(false);
+              setSkinPreviewCandidate(null);
+            }}
+            onApply={(source) => {
+              onPatch({
+                skinSource: source,
+                skin: source.type === "mojang-account" ? source.username : null,
+              });
+              setSkinMethod(source.type);
+              setSkinPreviewOpen(false);
+              setSkinPreviewCandidate(null);
             }}
           />
-        ) : null}
-
-        <div className="border-border mt-5 space-y-4 border-t pt-4">
-          {entityType === "minecraft:player" ? (
-            <ToggleRow label={t("autoRotate")}>
-              <Switch
-                aria-label={t("autoRotate")}
-                checked={display.rotate}
-                onCheckedChange={(v) => setDisplayField("rotate", v)}
-              />
-            </ToggleRow>
-          ) : null}
-
-          <NpcAppearancePanel
-            lookClose={override?.lookClose ?? null}
-            pose={pose}
-            nameplate={override?.nameplate ?? null}
-            glowControl={canEditGlow ? (
-              <NpcGlowControl
-                value={properties["theatron:npc.appearance.glow"]}
-                onUpdate={(next) => onPatch({
-                  properties: { ...properties, "theatron:npc.appearance.glow": next },
-                })}
-              />
+        ) : (
+          <>
+            {canEquip ? (
+              <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center">
+                <div className="pointer-events-auto">
+                  <EquipmentHud
+                    serverId={serverId}
+                    equipment={equipment}
+                    onChange={(next) => onPatch({ equipment: next })}
+                  />
+                </div>
+              </div>
             ) : null}
-            onPatch={onPatch}
-          />
-        </div>
-        <NpcPropertySections
-          serverId={serverId}
-          entityType={entityType as NamespacedKey}
-          surface="appearance"
-          values={properties}
-          excludedKeys={[
-            "theatron:npc.appearance.scale",
-            ...(canEditGlow ? ["theatron:npc.appearance.glow" as const] : []),
-          ]}
-          onChange={next => onPatch({ properties: next })}
-        />
-      </FloatingPanel>
 
-      <FloatingPanel
-        icon={Gauge}
-        title={t("traits")}
-        initial={{ top: 24, right: 24 }}
-        width={380}
-        fill
-        constraintsRef={stageRef}
-        initialOpen
-      >
-        <div className="space-y-4 pt-1">
-          {canUseMovement ? (
-            isPoint ? (
-              <NpcPointMovementControls
-                value={pointMovementValue}
-                onChange={(next) => onPatch(next)}
-                patrolAnchorAvailable={Boolean(patrolAnchor)}
-                onOpenPatrol={() => {
-                  if (patrolAnchor) setPatrolEditorOpen(true);
-                }}
-              />
-            ) : (
-              <>
-                <Field label={t("movement")} hint={poseStatic ? terms.t("posedNoWalk") : undefined}>
-                  <Segmented
-                    value={movementChoice}
-                    onChange={setMovementMode}
-                    options={movementOptions}
+            <FloatingPanel
+              icon={Eye}
+              title={t("visualSettings")}
+              initial={{ top: 24, left: 24 }}
+              width={430}
+              fill
+              constraintsRef={stageRef}
+              initialOpen
+            >
+              <div className="space-y-4 pt-1">
+                <Field label={t("typeLabel")}>
+                  <EntityTypePicker
+                    items={entityTypeItems}
+                    value={entityType}
+                    onChange={(value) => {
+                      const nextPatch: OverridePatch = {
+                        properties: {
+                          ...properties,
+                          "theatron:npc.identity.entity-type": {
+                            type: "namespaced-key",
+                            value: value as NamespacedKey,
+                          },
+                        },
+                      };
+                      onPatch(nextPatch);
+                    }}
                   />
                 </Field>
-                {movementChoice === "roam" || movementChoice === "patrol" ? (
-                  <>
-                    <Field label={t("speed")}>
-                      <Segmented
-                        value={speed ?? "inherit"}
-                        onChange={(v) => onPatch({ speed: v === "inherit" ? null : v })}
-                        options={[
-                          { value: "inherit", label: t("inherit") },
-                          ...SPEEDS.map((s) => ({ value: s as string, label: terms.speed(s) })),
-                        ]}
-                      />
-                    </Field>
-                    <Field label={t("pause")}>
-                      <Input
-                        type="number"
-                        inputMode="numeric"
-                        min={0}
-                        max={120}
-                        value={pause ?? ""}
-                        placeholder={t("pausePlaceholder")}
-                        className="h-9"
-                        onChange={(e) => setMovementPause(e.target.value)}
-                      />
-                    </Field>
-                  </>
+                <Field label={t("name")}>
+                  <Input
+                    aria-label={t("nameAria")}
+                    value={nameDraft}
+                    placeholder={defaults.genericName}
+                    onChange={(event) => {
+                      const nextName = event.target.value;
+                      setNameDraft(nextName);
+                      if (nextName) onPatch({ name: nextName });
+                    }}
+                    onBlur={() => {
+                      if (!nameDraft) setNameDraft(authoredName);
+                    }}
+                  />
+                </Field>
+                {entityType === "minecraft:player" ? (
+                  <Tabs
+                    value={skinMethod}
+                    onValueChange={(value) => setSkinMethod(value as "mojang-account" | "preset")}
+                  >
+                    <TabsList className="w-full">
+                      <TabsTrigger value="mojang-account">{t("mojangAccount")}</TabsTrigger>
+                      <TabsTrigger value="preset">{t("catalog")}</TabsTrigger>
+                    </TabsList>
+                    <TabsContent value="mojang-account">
+                      <Field label={t("skinUsername")}>
+                        <Input
+                          value={appliedMojangSkin}
+                          placeholder={t("skinPlaceholder")}
+                          onChange={(e) =>
+                            onPatch({
+                              skin: e.target.value || null,
+                              skinSource: e.target.value ? { type: "mojang-account", username: e.target.value } : null,
+                            })
+                          }
+                        />
+                      </Field>
+                    </TabsContent>
+                    <TabsContent value="preset">
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        className="w-full"
+                        onClick={() => {
+                          setSkinPreviewCandidate({
+                            source: skinSource?.type === "preset" ? skinSource : { type: "preset", presetKey: "" },
+                          });
+                          setSkinPreviewOpen(true);
+                        }}
+                      >
+                        {t("openSkinCatalog")}
+                      </Button>
+                    </TabsContent>
+                  </Tabs>
                 ) : null}
-              </>
-            )
-          ) : null}
-        </div>
-        {isPoint ? null : (
-          <div className={cn(canUseMovement ? "border-border mt-5 border-t pt-4" : "pt-1")}>
-            <Field label={t("temperament")}>
-              <Segmented
-                value={character ?? "mixed"}
-                columns={3}
-                onChange={(v) => onPatch({ character: v === "mixed" ? null : v })}
-                options={[
-                  { value: "mixed", label: terms.character("mixed") },
-                  ...CHARACTERS.map((c) => ({ value: c as string, label: terms.character(c) })),
+              </div>
+
+              {canEditScale ? (
+                <NpcSizeControl
+                  value={scaleProperty}
+                  onChange={(next) => {
+                    const nextProperties = { ...properties };
+                    if (next) nextProperties["theatron:npc.appearance.scale"] = next;
+                    else delete nextProperties["theatron:npc.appearance.scale"];
+                    onPatch({ properties: nextProperties });
+                  }}
+                />
+              ) : null}
+
+              <div className="border-border mt-5 space-y-4 border-t pt-4">
+                {entityType === "minecraft:player" ? (
+                  <ToggleRow label={t("autoRotate")}>
+                    <Switch
+                      aria-label={t("autoRotate")}
+                      checked={display.rotate}
+                      onCheckedChange={(v) => setDisplayField("rotate", v)}
+                    />
+                  </ToggleRow>
+                ) : null}
+
+                <NpcAppearancePanel
+                  lookClose={override?.lookClose ?? null}
+                  pose={pose}
+                  nameplate={override?.nameplate ?? null}
+                  glowControl={
+                    canEditGlow ? (
+                      <NpcGlowControl
+                        value={properties["theatron:npc.appearance.glow"]}
+                        onUpdate={(next) =>
+                          onPatch({
+                            properties: { ...properties, "theatron:npc.appearance.glow": next },
+                          })
+                        }
+                      />
+                    ) : null
+                  }
+                  onPatch={onPatch}
+                />
+              </div>
+              <NpcPropertySections
+                serverId={serverId}
+                entityType={entityType as NamespacedKey}
+                surface="appearance"
+                values={properties}
+                excludedKeys={[
+                  "theatron:npc.appearance.scale",
+                  ...(canEditGlow ? ["theatron:npc.appearance.glow" as const] : []),
                 ]}
+                onChange={(next) => onPatch({ properties: next })}
               />
-            </Field>
-          </div>
+            </FloatingPanel>
+
+            <FloatingPanel
+              icon={Gauge}
+              title={t("traits")}
+              initial={{ top: 24, right: 24 }}
+              width={380}
+              fill
+              constraintsRef={stageRef}
+              initialOpen
+            >
+              <div className="space-y-4 pt-1">
+                {canUseMovement ? (
+                  isPoint ? (
+                    <NpcPointMovementControls
+                      value={pointMovementValue}
+                      onChange={(next) => onPatch(next)}
+                      patrolAnchorAvailable={Boolean(patrolAnchor)}
+                      onOpenPatrol={() => {
+                        if (patrolAnchor) setPatrolEditorOpen(true);
+                      }}
+                    />
+                  ) : (
+                    <>
+                      <Field label={t("movement")} hint={poseStatic ? terms.t("posedNoWalk") : undefined}>
+                        <Segmented value={movementChoice} onChange={setMovementMode} options={movementOptions} />
+                      </Field>
+                      {movementChoice === "roam" || movementChoice === "patrol" ? (
+                        <>
+                          <Field label={t("speed")}>
+                            <Segmented
+                              value={speed ?? "inherit"}
+                              onChange={(v) => onPatch({ speed: v === "inherit" ? null : v })}
+                              options={[
+                                { value: "inherit", label: t("inherit") },
+                                ...SPEEDS.map((s) => ({ value: s as string, label: terms.speed(s) })),
+                              ]}
+                            />
+                          </Field>
+                          <Field label={t("pause")}>
+                            <Input
+                              type="number"
+                              inputMode="numeric"
+                              min={0}
+                              max={120}
+                              value={pause ?? ""}
+                              placeholder={t("pausePlaceholder")}
+                              className="h-9"
+                              onChange={(e) => setMovementPause(e.target.value)}
+                            />
+                          </Field>
+                        </>
+                      ) : null}
+                    </>
+                  )
+                ) : null}
+              </div>
+              {isPoint ? null : (
+                <div className={cn(canUseMovement ? "border-border mt-5 border-t pt-4" : "pt-1")}>
+                  <Field label={t("temperament")}>
+                    <Segmented
+                      value={character ?? "mixed"}
+                      columns={3}
+                      onChange={(v) => onPatch({ character: v === "mixed" ? null : v })}
+                      options={[
+                        { value: "mixed", label: terms.character("mixed") },
+                        ...CHARACTERS.map((c) => ({ value: c as string, label: terms.character(c) })),
+                      ]}
+                    />
+                  </Field>
+                </div>
+              )}
+
+              {canUseCombatGoals ? (
+                <div className="border-border mt-5 border-t pt-4">
+                  <NpcGoalPanel
+                    goal={readGoal(override?.goal)}
+                    crowdGoal={readGoal(config.goal) ?? DEFAULT_GOAL}
+                    allowInherit={!isPoint}
+                    bare
+                    onChange={(next) => onPatch({ goal: next })}
+                  />
+                </div>
+              ) : null}
+              <NpcPropertySections
+                serverId={serverId}
+                entityType={entityType as NamespacedKey}
+                surface="behavior"
+                values={properties}
+                excludedKeys={["theatron:npc.identity.entity-type"]}
+                onChange={(next) => onPatch({ properties: next })}
+              />
+            </FloatingPanel>
+
+            <FloatingPanel
+              icon={MessageCircle}
+              title={t("interactions")}
+              initial={{ top: 68, right: 430 }}
+              width={390}
+              constraintsRef={stageRef}
+            >
+              <p className="text-muted-foreground text-xs">{t("interactionsHint")}</p>
+              <Button asChild size="sm" className="mt-3 w-full">
+                <Link href={interactionsHref}>{t("openFlow")}</Link>
+              </Button>
+            </FloatingPanel>
+
+            {canCarryInventory ? (
+              <FloatingPanel
+                icon={Backpack}
+                title={t("inventory")}
+                initial={{ top: 24, right: 430 }}
+                width={430}
+                constraintsRef={stageRef}
+              >
+                <div className="pt-1">
+                  <NpcInventoryGrid
+                    serverId={serverId}
+                    inventory={readInventory(override?.inventory)}
+                    onChange={(next) => onPatch({ inventory: next })}
+                  />
+                </div>
+              </FloatingPanel>
+            ) : null}
+            <Presence show={patrolEditorOpen && Boolean(patrolAnchor)} enter="fade" className="pointer-events-auto">
+              {patrolEditorOpen && patrolAnchor ? (
+                <PatrolRouteMapEditor
+                  serverId={serverId}
+                  map={patrolMap}
+                  worldKey={worldKey}
+                  anchor={patrolAnchor}
+                  patrol={patrol}
+                  allowedPolygon={patrolPolygon}
+                  onChange={(next) => onPatch({ patrol: next })}
+                  onClose={() => setPatrolEditorOpen(false)}
+                />
+              ) : null}
+            </Presence>
+          </>
         )}
-
-        {canUseCombatGoals ? (
-          <div className="border-border mt-5 border-t pt-4">
-            <NpcGoalPanel
-              goal={readGoal(override?.goal)}
-              crowdGoal={readGoal(config.goal) ?? DEFAULT_GOAL}
-              allowInherit={!isPoint}
-              bare
-              onChange={(next) => onPatch({ goal: next })}
-            />
-          </div>
-        ) : null}
-        <NpcPropertySections
-          serverId={serverId}
-          entityType={entityType as NamespacedKey}
-          surface="behavior"
-          values={properties}
-          excludedKeys={["theatron:npc.identity.entity-type"]}
-          onChange={next => onPatch({ properties: next })}
-        />
-      </FloatingPanel>
-
-      <FloatingPanel
-        icon={MessageCircle}
-        title={t("interactions")}
-        initial={{ top: 68, right: 430 }}
-        width={390}
-        constraintsRef={stageRef}
-      >
-        <p className="text-muted-foreground text-xs">
-          {t("interactionsHint")}
-        </p>
-        <Button asChild size="sm" className="mt-3 w-full">
-          <Link href={interactionsHref}>{t("openFlow")}</Link>
-        </Button>
-      </FloatingPanel>
-
-      {canCarryInventory ? (
-        <FloatingPanel
-          icon={Backpack}
-          title={t("inventory")}
-          initial={{ top: 24, right: 430 }}
-          width={430}
-          constraintsRef={stageRef}
-        >
-          <div className="pt-1">
-            <NpcInventoryGrid
-              serverId={serverId}
-              inventory={readInventory(override?.inventory)}
-              onChange={(next) => onPatch({ inventory: next })}
-            />
-          </div>
-        </FloatingPanel>
-      ) : null}
-      <Presence show={patrolEditorOpen && Boolean(patrolAnchor)} enter="fade" className="pointer-events-auto">
-        {patrolEditorOpen && patrolAnchor ? (
-          <PatrolRouteMapEditor
-            serverId={serverId}
-            map={patrolMap}
-            worldKey={worldKey}
-            anchor={patrolAnchor}
-            patrol={patrol}
-            allowedPolygon={patrolPolygon}
-            onChange={(next) => onPatch({ patrol: next })}
-            onClose={() => setPatrolEditorOpen(false)}
-          />
-        ) : null}
-      </Presence>
-        </>
-      )}
       </CrossFade>
     </div>
   );

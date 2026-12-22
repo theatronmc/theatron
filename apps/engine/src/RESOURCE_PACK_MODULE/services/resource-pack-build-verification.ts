@@ -33,10 +33,7 @@ export class ResourcePackBuildDeadlineExceeded extends Error {
 }
 
 export function verifyCompilerResult(
-  input: Pick<
-    ResourcePackBuildInput,
-    "exactTarget" | "compilerVersion" | "presentationInputHash" | "gesture"
-  >,
+  input: Pick<ResourcePackBuildInput, "exactTarget" | "compilerVersion" | "presentationInputHash" | "gesture">,
   artifact: ResourcePackArtifact,
   bytes: Buffer,
 ): void {
@@ -54,11 +51,7 @@ export function verifyCompilerResult(
           }),
         );
   } catch {
-    throw new ResourcePackBuildFailure(
-      "compiler.integrity",
-      "result",
-      "compiler output ZIP or manifest is invalid",
-    );
+    throw new ResourcePackBuildFailure("compiler.integrity", "result", "compiler output ZIP or manifest is invalid");
   }
   if (
     artifact.contractVersion !== RESOURCE_PACK_CONTRACT_VERSION ||
@@ -102,7 +95,10 @@ export function verifiedBedrockOutput(
   if (!pack) return output;
   const matches = (bytes: Buffer | undefined, sha256: string, sizeBytes: number) =>
     bytes !== undefined && bytes.length === sizeBytes && createHash("sha256").update(bytes).digest("hex") === sha256;
-  if (!matches(files?.pack, pack.sha256, pack.sizeBytes) || !matches(files?.mappings, pack.mappingsSha256, pack.mappingsSizeBytes))
+  if (
+    !matches(files?.pack, pack.sha256, pack.sizeBytes) ||
+    !matches(files?.mappings, pack.mappingsSha256, pack.mappingsSizeBytes)
+  )
     return { pack: null, items: [], failure: "The Bedrock Pack does not match what the compiler reported." };
   return output;
 }
@@ -119,25 +115,15 @@ export function classifyResourcePackBuildFailure(error: unknown): {
       retryable: true,
     };
   }
-  if (
-    error instanceof ResourcePackBuildFailure ||
-    error instanceof ResourcePackCompilerFailure
-  ) {
+  if (error instanceof ResourcePackBuildFailure || error instanceof ResourcePackCompilerFailure) {
     return {
       code: error.code,
-      diagnostics: [
-        { code: error.code, path: error.path, message: error.message },
-      ],
+      diagnostics: [{ code: error.code, path: error.path, message: error.message }],
       retryable: false,
     };
   }
-  const message =
-    error instanceof Error
-      ? error.message
-      : "unknown resource-pack build failure";
-  const code = message.includes("timeout")
-    ? "compiler.timeout"
-    : "build.internal";
+  const message = error instanceof Error ? error.message : "unknown resource-pack build failure";
+  const code = message.includes("timeout") ? "compiler.timeout" : "build.internal";
   return {
     code,
     diagnostics: [{ code, path: "build", message: message.slice(0, 512) }],
@@ -154,17 +140,13 @@ function readZipEntries(
   let failure: Error | undefined;
   const unzip = new Unzip((file) => {
     if (failure) return;
-    if (
-      !safeEntryPath(file.name) ||
-      entries.length >= RESOURCE_PACK_LIMITS.files
-    ) {
+    if (!safeEntryPath(file.name) || entries.length >= RESOURCE_PACK_LIMITS.files) {
       failure = new Error("resource-pack ZIP entry metadata is unsafe");
       return;
     }
     const digest = createHash("sha256");
     const manifestChunks: Uint8Array[] = [];
-    const isGestureManifest =
-      file.name === "assets/theatron/gesture/artifacts/manifest.json";
+    const isGestureManifest = file.name === "assets/theatron/gesture/artifacts/manifest.json";
     let sizeBytes = 0;
     file.ondata = (error, chunk, final) => {
       if (failure) return;
@@ -174,10 +156,7 @@ function readZipEntries(
       }
       sizeBytes += chunk.byteLength;
       expandedBytes += chunk.byteLength;
-      if (
-        sizeBytes > RESOURCE_PACK_LIMITS.assetBytes ||
-        expandedBytes > RESOURCE_PACK_LIMITS.zipOutputBytes
-      ) {
+      if (sizeBytes > RESOURCE_PACK_LIMITS.assetBytes || expandedBytes > RESOURCE_PACK_LIMITS.zipOutputBytes) {
         failure = new Error("resource-pack ZIP expands beyond its limits");
         file.terminate?.();
         return;
@@ -192,10 +171,7 @@ function readZipEntries(
         manifestChunks.push(chunk);
       }
       if (final) {
-        if (isGestureManifest)
-          captureGestureManifest(
-            JSON.parse(Buffer.concat(manifestChunks).toString("utf8")),
-          );
+        if (isGestureManifest) captureGestureManifest(JSON.parse(Buffer.concat(manifestChunks).toString("utf8")));
         entries.push({
           path: file.name,
           sha256: digest.digest("hex"),
@@ -209,10 +185,7 @@ function readZipEntries(
   try {
     unzip.push(bytes, true);
   } catch (error) {
-    failure ??=
-      error instanceof Error
-        ? error
-        : new Error("resource-pack ZIP is invalid");
+    failure ??= error instanceof Error ? error : new Error("resource-pack ZIP is invalid");
   }
   if (failure) throw failure;
   return orderedEntries(entries);
@@ -230,8 +203,7 @@ function gestureMatches(
     manifest.schemaVersion !== 2 ||
     manifest.owner !== "gesture" ||
     !Array.isArray(manifest.sources) ||
-    JSON.stringify(manifest.sources) !==
-      JSON.stringify(input.gesture.sources.map(({ sha256 }) => sha256).sort()) ||
+    JSON.stringify(manifest.sources) !== JSON.stringify(input.gesture.sources.map(({ sha256 }) => sha256).sort()) ||
     manifest.compilerVersion !== input.gesture.compilerVersion ||
     manifest.exactTarget !== input.exactTarget ||
     !Array.isArray(manifest.artifacts) ||
@@ -241,8 +213,7 @@ function gestureMatches(
   const artifacts: unknown[] = manifest.artifacts;
   return ["rig", "clips", "provenance", "skin-index"].every((kind, index) => {
     const candidate = artifacts[index];
-    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate))
-      return false;
+    if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) return false;
     const artifact = candidate as Record<string, unknown>;
     const path = `assets/theatron/gesture/artifacts/${kind}.json`;
     const entry = entries.find((candidate) => candidate.path === path);
@@ -256,12 +227,8 @@ function gestureMatches(
   });
 }
 
-function orderedEntries(
-  entries: ResourcePackNormalizedEntry[],
-): ResourcePackNormalizedEntry[] {
-  return [...entries].sort((left, right) =>
-    left.path.localeCompare(right.path),
-  );
+function orderedEntries(entries: ResourcePackNormalizedEntry[]): ResourcePackNormalizedEntry[] {
+  return [...entries].sort((left, right) => left.path.localeCompare(right.path));
 }
 
 function safeEntryPath(path: string): boolean {
@@ -270,9 +237,7 @@ function safeEntryPath(path: string): boolean {
     path.length <= 512 &&
     !path.startsWith("/") &&
     !path.includes("\\") &&
-    path
-      .split("/")
-      .every((segment) => segment !== "" && segment !== "." && segment !== "..")
+    path.split("/").every((segment) => segment !== "" && segment !== "." && segment !== "..")
   );
 }
 

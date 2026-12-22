@@ -14,13 +14,16 @@ export class ServerModuleRequirementsRegistry {
   register(owner: string, provider: RequirementsProvider): () => void {
     if (this.providers.has(owner)) throw new Error(`Duplicate module requirements provider: ${owner}`);
     this.providers.set(owner, provider);
-    return () => { if (this.providers.get(owner) === provider) this.providers.delete(owner); };
+    return () => {
+      if (this.providers.get(owner) === provider) this.providers.delete(owner);
+    };
   }
 
   async extensionContracts(serverId: string): Promise<ContractPins> {
     this.context.requireTenantId();
-    const contributions = await Promise.all([...this.providers].sort(([a], [b]) => a.localeCompare(b))
-      .map(([, provider]) => provider(serverId)));
+    const contributions = await Promise.all(
+      [...this.providers].sort(([a], [b]) => a.localeCompare(b)).map(([, provider]) => provider(serverId)),
+    );
     const pins = new Map<string, ContractPins[number]>();
     for (const contribution of contributions) {
       if (contribution.length > 128) throw new Error("Module contract requirements exceed the installation bound");

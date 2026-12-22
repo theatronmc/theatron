@@ -33,7 +33,7 @@ export class ServerPermissionState {
   @Column({ type: "varchar", length: 500, nullable: true })
   reason: string | null;
 
-  @Column({ type: "jsonb", default: () => "'{\"roles\":[],\"tracks\":[],\"defaultRoleId\":null}'::jsonb" })
+  @Column({ type: "jsonb", default: () => '\'{"roles":[],"tracks":[],"defaultRoleId":null}\'::jsonb' })
   draft: PermissionDraft;
 
   @Column({ name: "lock_version", type: "integer", default: 0 })
@@ -73,7 +73,13 @@ export class ServerPermissionState {
   catalogRevision: string | null;
 
   @Column({ type: "jsonb", default: () => "'[]'::jsonb" })
-  retirements: Array<{ roleId: string; providerKey: string; replacementRoleId: string | null; replacementProviderKey: string | null; remove: boolean }>;
+  retirements: Array<{
+    roleId: string;
+    providerKey: string;
+    replacementRoleId: string | null;
+    replacementProviderKey: string | null;
+    remove: boolean;
+  }>;
 
   @CreateDateColumn({ name: "created_at", type: "timestamptz" })
   createdAt: Date;

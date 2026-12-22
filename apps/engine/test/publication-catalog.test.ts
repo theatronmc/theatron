@@ -33,16 +33,19 @@ test("a successor checks the accepted version even when the draft has moved on",
   const draft = capture();
   const state: PublicationState = { version: 1, slices: {}, catalog: publicationCatalog(draft) };
   expect(state.catalog?.items).toEqual([{ key: "lantern", versionId: "first" }]);
-  const access = new CatalogUnlockService({
-    previewUnavailableSkins: false,
-    locksFor: () => new LocalCatalogAccess().locksFor(),
-    async publicationDiagnostics(tenantId, catalog) {
-      expect(tenantId).toBe("workspace");
-      return catalog?.items.some(item => item.versionId === "first")
-        ? [{ code: "item.unavailable", path: "items.lantern", message: "Replace the lantern" }]
-        : [];
+  const access = new CatalogUnlockService(
+    {
+      previewUnavailableSkins: false,
+      locksFor: () => new LocalCatalogAccess().locksFor(),
+      async publicationDiagnostics(tenantId, catalog) {
+        expect(tenantId).toBe("workspace");
+        return catalog?.items.some((item) => item.versionId === "first")
+          ? [{ code: "item.unavailable", path: "items.lantern", message: "Replace the lantern" }]
+          : [];
+      },
     },
-  }, ctx);
+    ctx,
+  );
   await ctx.runAs("workspace", undefined, async () => {
     expect(await access.draftDiagnostics(draft, [])).toHaveLength(1);
     draft.composition.items![1]!.platformItemVersionId = "second";
@@ -66,17 +69,30 @@ test("the accepted catalog records each preset and gesture once", () => {
   const draft = capture();
   const skin = { type: "preset", presetKey: "village:merchant" };
   draft.composition.components.push({
-    kind: "npc", key: "merchant", label: "Merchant", schemaVersion: 1,
+    kind: "npc",
+    key: "merchant",
+    label: "Merchant",
+    schemaVersion: 1,
     body: { skinSource: skin, alternate: skin },
   });
   draft.flowBook = {
-    schemaVersion: 2, executable: true, chapters: [], variables: [],
-    pages: [{
-      id: "intro", label: "Intro", chapterId: null, edges: [],
-      nodes: ["start", "end"].map(id => ({
-        id, nodeType: "action.npc-gesture", config: { clipId: "wave" },
-      })),
-    }],
+    schemaVersion: 2,
+    executable: true,
+    chapters: [],
+    variables: [],
+    pages: [
+      {
+        id: "intro",
+        label: "Intro",
+        chapterId: null,
+        edges: [],
+        nodes: ["start", "end"].map((id) => ({
+          id,
+          nodeType: "action.npc-gesture",
+          config: { clipId: "wave" },
+        })),
+      },
+    ],
   };
   expect(publicationCatalog(draft)).toEqual({
     items: [{ key: "lantern", versionId: "first" }],
@@ -97,15 +113,18 @@ test("pin-only updates and previously untracked catalogs need a fresh acceptance
 
 test("a bundled clip stays in the accepted catalog even without a gesture node", async () => {
   const ctx = new TenantContextService();
-  const access = new CatalogUnlockService({
-    previewUnavailableSkins: false,
-    locksFor: () => new LocalCatalogAccess().locksFor(),
-    async publicationDiagnostics(_, catalog) {
-      return catalog?.clipIds.includes("wave")
-        ? [{ code: "gesture.unavailable", path: "clips.wave", message: "Refresh the pack" }]
-        : [];
+  const access = new CatalogUnlockService(
+    {
+      previewUnavailableSkins: false,
+      locksFor: () => new LocalCatalogAccess().locksFor(),
+      async publicationDiagnostics(_, catalog) {
+        return catalog?.clipIds.includes("wave")
+          ? [{ code: "gesture.unavailable", path: "clips.wave", message: "Refresh the pack" }]
+          : [];
+      },
     },
-  }, ctx);
+    ctx,
+  );
   const state: PublicationState = { version: 1, slices: {}, catalog: access.references(capture(), ["wave"]) };
   await ctx.runAs("workspace", undefined, async () => {
     expect(await access.draftDiagnostics(capture(), [])).toEqual([]);

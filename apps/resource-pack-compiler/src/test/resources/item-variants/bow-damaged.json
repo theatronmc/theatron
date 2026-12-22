@@ -1,1 +1,13 @@
-{"model":{"type":"minecraft:range_dispatch","entries":[{"model":{"type":"minecraft:model","model":"theatron:item/bow/damaged_0"},"threshold":0.25},{"model":{"type":"minecraft:model","model":"theatron:item/bow/damaged_1"},"threshold":0.5},{"model":{"type":"minecraft:model","model":"theatron:item/bow/damaged_2"},"threshold":0.75}],"fallback":{"type":"minecraft:model","model":"theatron:item/bow"},"property":"minecraft:damage","normalize":true}}
+{
+  "model": {
+    "type": "minecraft:range_dispatch",
+    "entries": [
+      { "model": { "type": "minecraft:model", "model": "theatron:item/bow/damaged_0" }, "threshold": 0.25 },
+      { "model": { "type": "minecraft:model", "model": "theatron:item/bow/damaged_1" }, "threshold": 0.5 },
+      { "model": { "type": "minecraft:model", "model": "theatron:item/bow/damaged_2" }, "threshold": 0.75 }
+    ],
+    "fallback": { "type": "minecraft:model", "model": "theatron:item/bow" },
+    "property": "minecraft:damage",
+    "normalize": true
+  }
+}

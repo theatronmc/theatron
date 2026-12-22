@@ -26,54 +26,90 @@ export function scopedFlowReferenceDiagnostic(
   const nodePath = site.nodePath(node.id);
   // ADR-0137 / ADR-0083: printing an External Value reads PlaceholderAPI, which the hot-path flows never do.
   if (!flowAllowsExternalValues(site.vocabulary)) {
-    const field = flowActionTextFields(node.nodeType).find((name) => storyTextKeys(node.config[name]).externalKeys.length > 0);
-    if (field) return {
-      code: "compile.flow.external-value-hot-path",
-      path: `${nodePath}.${field}`,
-      message: "External Values are not allowed in movement, Region, point and spawn Flows.",
-      details: { ...site.details, nodeId: site.nodeId(node.id) },
-    };
+    const field = flowActionTextFields(node.nodeType).find(
+      (name) => storyTextKeys(node.config[name]).externalKeys.length > 0,
+    );
+    if (field)
+      return {
+        code: "compile.flow.external-value-hot-path",
+        path: `${nodePath}.${field}`,
+        message: "External Values are not allowed in movement, Region, point and spawn Flows.",
+        details: { ...site.details, nodeId: site.nodeId(node.id) },
+      };
   }
-  if (node.nodeType === "condition.comparison" || node.nodeType === "condition.gate" || node.nodeType === "action.variable-set") {
+  if (
+    node.nodeType === "condition.comparison" ||
+    node.nodeType === "condition.gate" ||
+    node.nodeType === "action.variable-set"
+  ) {
     const references = new Set<string>();
     const externalReferences = new Set<string>();
-    if ((node.nodeType === "condition.comparison" || node.nodeType === "condition.gate") && node.config.condition !== undefined) {
-      try { const analysis = analyzeStoryCondition(node.config.condition);
+    if (
+      (node.nodeType === "condition.comparison" || node.nodeType === "condition.gate") &&
+      node.config.condition !== undefined
+    ) {
+      try {
+        const analysis = analyzeStoryCondition(node.config.condition);
         for (const key of analysis.references) references.add(key);
         for (const key of analysis.externalReferences) externalReferences.add(key);
+      } catch {
+        return null;
       }
-      catch { return null; }
     } else if (typeof node.config.variableKey === "string") references.add(node.config.variableKey);
-    if (externalReferences.size > 0 && !flowAllowsExternalValues(site.vocabulary)) return {
-      code: "compile.flow.external-value-hot-path",
-      path: `${nodePath}.condition`,
-      message: "External Values are not allowed in movement, Region, point and spawn Flows.",
-      details: { ...site.details, nodeId: site.nodeId(node.id) },
-    };
-    const externalKey = [...externalReferences].find(key => !candidate.composition.components.some(
-      component => component.kind === CONTENT_KIND.EXTERNAL_VALUE && component.key === key));
-    if (externalKey) return {
-      code: "compile.flow.external-value-missing",
-      path: `${nodePath}.condition`,
-      message: `The Flow External Value "${externalKey}" does not exist in this Composition.`,
-      details: { ...site.details, nodeId: site.nodeId(node.id), nodeType: node.nodeType, externalKey },
-    };
-    const missingVariableKey = [...references].find(key => !candidate.composition.components.some(
-      component => component.kind === CONTENT_KIND.VARIABLE && component.key === key,
-    ));
-    if (missingVariableKey) return {
-      code: "compile.flow.variable-missing",
-      path: `${nodePath}.variableKey`,
-      message: `The Flow variable "${missingVariableKey}" does not exist in this Composition.`,
-      details: { ...site.details, nodeId: site.nodeId(node.id), nodeType: node.nodeType, variableKey: missingVariableKey },
-    };
-    if (node.nodeType === "action.variable-set") return storyMutationDiagnostic(
-      candidate, node.config, nodePath, "compile.flow.mutation-invalid",
+    if (externalReferences.size > 0 && !flowAllowsExternalValues(site.vocabulary))
+      return {
+        code: "compile.flow.external-value-hot-path",
+        path: `${nodePath}.condition`,
+        message: "External Values are not allowed in movement, Region, point and spawn Flows.",
+        details: { ...site.details, nodeId: site.nodeId(node.id) },
+      };
+    const externalKey = [...externalReferences].find(
+      (key) =>
+        !candidate.composition.components.some(
+          (component) => component.kind === CONTENT_KIND.EXTERNAL_VALUE && component.key === key,
+        ),
     );
-    const variablesByKey = new Map(candidate.composition.components.filter(component => component.kind === CONTENT_KIND.VARIABLE).map(component => [component.key, component.body as Record<string, unknown>]));
-    const externalsByKey = new Map(candidate.composition.components.filter(component => component.kind === CONTENT_KIND.EXTERNAL_VALUE).map(component => [component.key, component.body as Record<string, unknown>]));
+    if (externalKey)
+      return {
+        code: "compile.flow.external-value-missing",
+        path: `${nodePath}.condition`,
+        message: `The Flow External Value "${externalKey}" does not exist in this Composition.`,
+        details: { ...site.details, nodeId: site.nodeId(node.id), nodeType: node.nodeType, externalKey },
+      };
+    const missingVariableKey = [...references].find(
+      (key) =>
+        !candidate.composition.components.some(
+          (component) => component.kind === CONTENT_KIND.VARIABLE && component.key === key,
+        ),
+    );
+    if (missingVariableKey)
+      return {
+        code: "compile.flow.variable-missing",
+        path: `${nodePath}.variableKey`,
+        message: `The Flow variable "${missingVariableKey}" does not exist in this Composition.`,
+        details: {
+          ...site.details,
+          nodeId: site.nodeId(node.id),
+          nodeType: node.nodeType,
+          variableKey: missingVariableKey,
+        },
+      };
+    if (node.nodeType === "action.variable-set")
+      return storyMutationDiagnostic(candidate, node.config, nodePath, "compile.flow.mutation-invalid");
+    const variablesByKey = new Map(
+      candidate.composition.components
+        .filter((component) => component.kind === CONTENT_KIND.VARIABLE)
+        .map((component) => [component.key, component.body as Record<string, unknown>]),
+    );
+    const externalsByKey = new Map(
+      candidate.composition.components
+        .filter((component) => component.kind === CONTENT_KIND.EXTERNAL_VALUE)
+        .map((component) => [component.key, component.body as Record<string, unknown>]),
+    );
     const typeIssue = storyConditionTypeIssue(node.config.condition, variablesByKey, externalsByKey);
-    return typeIssue ? { code: "compile.flow.condition-type", path: `${nodePath}.condition`, message: typeIssue } : null;
+    return typeIssue
+      ? { code: "compile.flow.condition-type", path: `${nodePath}.condition`, message: typeIssue }
+      : null;
   }
   const references = nodePlaceReferences(node);
   if (!references.length) return null;
@@ -84,7 +120,13 @@ export function scopedFlowReferenceDiagnostic(
     code: "compile.flow.reference-missing",
     path: `${nodePath}.${reference.path}`,
     message: `The Flow target "${reference.key}" does not exist or does not have the required type.`,
-    details: { ...site.details, nodeId: site.nodeId(node.id), nodeType: node.nodeType, destinationKind: reference.destinationKind, key: reference.key },
+    details: {
+      ...site.details,
+      nodeId: site.nodeId(node.id),
+      nodeType: node.nodeType,
+      destinationKind: reference.destinationKind,
+      key: reference.key,
+    },
   };
 }
 
@@ -94,9 +136,11 @@ function scopedFlowDynamicReferenceDiagnostic(
   node: ScopedFlowNode,
 ): AuthoringResourceDiagnostic | null {
   const textReferenceFields = new Set(["message", "title", "subtitle", "actionbar", "command"]);
-  const variables = new Map(candidate.composition.components
-    .filter(component => component.kind === CONTENT_KIND.VARIABLE)
-    .map(component => [component.key, component.body as Record<string, unknown>]));
+  const variables = new Map(
+    candidate.composition.components
+      .filter((component) => component.kind === CONTENT_KIND.VARIABLE)
+      .map((component) => [component.key, component.body as Record<string, unknown>]),
+  );
   let diagnostic: AuthoringResourceDiagnostic | null = null;
   const pathFor = (path: string) => site.nodePath(node.id) + (path ? "." + path : "");
   const visit = (value: unknown, path: string): void => {
@@ -108,8 +152,13 @@ function scopedFlowDynamicReferenceDiagnostic(
         diagnostic = {
           code: "compile.flow.variable-missing",
           path: pathFor(path),
-          message: "The Flow variable \"" + value.variableKey + "\" does not exist in this Composition.",
-          details: { ...site.details, nodeId: site.nodeId(node.id), nodeType: node.nodeType, variableKey: value.variableKey },
+          message: 'The Flow variable "' + value.variableKey + '" does not exist in this Composition.',
+          details: {
+            ...site.details,
+            nodeId: site.nodeId(node.id),
+            nodeType: node.nodeType,
+            variableKey: value.variableKey,
+          },
         };
         return;
       }
@@ -118,8 +167,16 @@ function scopedFlowDynamicReferenceDiagnostic(
         diagnostic = {
           code: "compile.flow.value-type",
           path: pathFor(path),
-          message: "The Flow variable \"" + value.variableKey + "\" is not compatible with the dynamic field \"" + path + "\".",
-          details: { ...site.details, nodeId: site.nodeId(node.id), nodeType: node.nodeType, variableKey: value.variableKey, expected, actual: variable.type },
+          message:
+            'The Flow variable "' + value.variableKey + '" is not compatible with the dynamic field "' + path + '".',
+          details: {
+            ...site.details,
+            nodeId: site.nodeId(node.id),
+            nodeType: node.nodeType,
+            variableKey: value.variableKey,
+            expected,
+            actual: variable.type,
+          },
         };
       }
       return;
@@ -132,7 +189,7 @@ function scopedFlowDynamicReferenceDiagnostic(
           diagnostic = {
             code: "compile.flow.variable-missing",
             path: pathFor(path),
-            message: "The Flow variable \"" + variableKey + "\" does not exist in this Composition.",
+            message: 'The Flow variable "' + variableKey + '" does not exist in this Composition.',
             details: { ...site.details, nodeId: site.nodeId(node.id), nodeType: node.nodeType, variableKey },
           };
           return;
@@ -141,7 +198,8 @@ function scopedFlowDynamicReferenceDiagnostic(
       return;
     }
     if (!value || typeof value !== "object" || Array.isArray(value)) return;
-    for (const [key, child] of Object.entries(value as Record<string, unknown>)) visit(child, path ? path + "." + key : key);
+    for (const [key, child] of Object.entries(value as Record<string, unknown>))
+      visit(child, path ? path + "." + key : key);
   };
   visit(node.config, "");
   return diagnostic;
@@ -151,6 +209,7 @@ function scopedStoryVariableTypeCompatible(actual: string, expected: string): bo
   if (expected === "any" || expected === "story-value") return true;
   if (expected === "integer") return actual === "integer";
   if (expected === "number") return actual === "integer" || actual === "decimal";
-  if (["string", "item-key", "point-key", "entity-type"].includes(expected)) return actual === "string" || actual === "enum";
+  if (["string", "item-key", "point-key", "entity-type"].includes(expected))
+    return actual === "string" || actual === "enum";
   return true;
 }

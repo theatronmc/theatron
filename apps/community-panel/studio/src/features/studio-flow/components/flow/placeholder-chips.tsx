@@ -20,9 +20,7 @@ export function PlaceholderChips({
 }) {
   return (
     <div className="space-y-2">
-      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-        {title}
-      </p>
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>
       <div className="flex flex-wrap gap-2">
         {placeholders.map(({ token, label }) => (
           <button

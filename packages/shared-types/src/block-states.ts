@@ -27,7 +27,11 @@ export function validateBlockStatesConfig(config: Record<string, unknown>, path:
     if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > BLOCK_STATE_LIMITS.light) {
       add(at, "range", `A light level is an integer from 0 to ${BLOCK_STATE_LIMITS.light}.`);
     } else if (nativelyLit) {
-      add(at, "shape-light", "This block gives its light natively, from lit: set lit in its states instead of a light level.");
+      add(
+        at,
+        "shape-light",
+        "This block gives its light natively, from lit: set lit in its states instead of a light level.",
+      );
     }
   };
   if (config.light !== undefined) lightProblem(config.light, `${path}.light`);
@@ -38,10 +42,14 @@ export function validateBlockStatesConfig(config: Record<string, unknown>, path:
   if (states !== undefined && !Array.isArray(states)) {
     add(`${path}.states`, "type", "States must be an array.");
   } else if (Array.isArray(states)) {
-    if (states.length > BLOCK_STATE_LIMITS.states) add(`${path}.states`, "limit", `At most ${BLOCK_STATE_LIMITS.states} states are allowed.`);
+    if (states.length > BLOCK_STATE_LIMITS.states)
+      add(`${path}.states`, "limit", `At most ${BLOCK_STATE_LIMITS.states} states are allowed.`);
     states.forEach((raw, index) => {
       const at = `${path}.states.${index}`;
-      if (!isRecord(raw)) { add(at, "type", "A state must be an object."); return; }
+      if (!isRecord(raw)) {
+        add(at, "type", "A state must be an object.");
+        return;
+      }
       for (const field of Object.keys(raw)) {
         if (!STATE_FIELDS.has(field)) add(`${at}.${field}`, "unsupported", `A state has no "${field}" field.`);
       }
@@ -58,18 +66,34 @@ export function validateBlockStatesConfig(config: Record<string, unknown>, path:
           const values = hasOwn(BLOCK_STATEFUL_PROPERTIES, property) ? BLOCK_STATEFUL_PROPERTIES[property] : undefined;
           if (config.shape === "door" || config.shape === "slab") {
             // A door or slab declares no state: its states change only their light.
-            add(`${at}.state.${property}`, "state-property", config.shape === "door"
-              ? `A door's "${property}" never changes with a state: open is its native use's (nativeUse), the rest its placement's. A door's states change only its light.`
-              : `A slab's "${property}" never changes with a state: type is its placement's and its merge's. A slab's states change only its light.`);
+            add(
+              `${at}.state.${property}`,
+              "state-property",
+              config.shape === "door"
+                ? `A door's "${property}" never changes with a state: open is its native use's (nativeUse), the rest its placement's. A door's states change only its light.`
+                : `A slab's "${property}" never changes with a state: type is its placement's and its merge's. A slab's states change only its light.`,
+            );
           } else if (!values || !hasOwn(declared, property)) {
-            add(`${at}.state.${property}`, "state-property", `A state overrides only a declared lit or open, not "${property}".`);
+            add(
+              `${at}.state.${property}`,
+              "state-property",
+              `A state overrides only a declared lit or open, not "${property}".`,
+            );
           } else if (!values.includes(value as string)) {
             add(`${at}.state.${property}`, "state-property", `A state cannot place ${property}=${String(value)}.`);
           } else if (property === "open" && config.nativeUse === "allow") {
-            add(`${at}.state.${property}`, "state-native-use", "The backing's native use already opens and closes it: deny it to change open with states.");
+            add(
+              `${at}.state.${property}`,
+              "state-native-use",
+              "The backing's native use already opens and closes it: deny it to change open with states.",
+            );
           } else if (property === "open" && isRecord(config.physics) && config.physics.redstone === "allow") {
             // Redstone the physics allows opens it too; a bulb's lit is not this (its redstone stays native).
-            add(`${at}.state.${property}`, "state-redstone", "Redstone already opens and closes it (physics.redstone allow): deny it to change open with states.");
+            add(
+              `${at}.state.${property}`,
+              "state-redstone",
+              "Redstone already opens and closes it (physics.redstone allow): deny it to change open with states.",
+            );
           }
         }
       }
@@ -79,15 +103,23 @@ export function validateBlockStatesConfig(config: Record<string, unknown>, path:
 
   const initial = config.initialState;
   if (stateful) {
-    if (initial === undefined) add(`${path}.initialState`, "state-initial", "A block with states names its initial state.");
-    else if (typeof initial !== "string" || !ids.has(initial)) add(`${path}.initialState`, "state-reference", "The initial state is one of the block's states.");
+    if (initial === undefined)
+      add(`${path}.initialState`, "state-initial", "A block with states names its initial state.");
+    else if (typeof initial !== "string" || !ids.has(initial))
+      add(`${path}.initialState`, "state-reference", "The initial state is one of the block's states.");
   } else if (initial !== undefined) {
     add(`${path}.initialState`, "state-initial", "Only a block with states names an initial state.");
   }
   validateTransitions(config, path, ids, stateful, add);
 }
 
-function validateTransitions(config: Record<string, unknown>, path: string, ids: ReadonlySet<string>, stateful: boolean, add: Add): void {
+function validateTransitions(
+  config: Record<string, unknown>,
+  path: string,
+  ids: ReadonlySet<string>,
+  stateful: boolean,
+  add: Add,
+): void {
   if (!Array.isArray(config.interactions)) return;
   const changing: Array<{ index: number; id: unknown; click: unknown; sneaking: unknown }> = [];
   config.interactions.forEach((binding, index) => {
@@ -102,10 +134,16 @@ function validateTransitions(config: Record<string, unknown>, path: string, ids:
       return;
     }
     if (binding.set !== undefined) {
-      if (typeof binding.set !== "string" || !ids.has(binding.set)) add(`${at}.set`, "state-reference", "The state set is one of the block's states.");
+      if (typeof binding.set !== "string" || !ids.has(binding.set))
+        add(`${at}.set`, "state-reference", "The state set is one of the block's states.");
     } else {
       const toggle = binding.toggle;
-      if (!Array.isArray(toggle) || toggle.length !== 2 || toggle.some((state) => typeof state !== "string") || toggle[0] === toggle[1]) {
+      if (
+        !Array.isArray(toggle) ||
+        toggle.length !== 2 ||
+        toggle.some((state) => typeof state !== "string") ||
+        toggle[0] === toggle[1]
+      ) {
         add(`${at}.toggle`, "type", "A toggle names two different states.");
       } else if (!toggle.every((state) => ids.has(state as string))) {
         add(`${at}.toggle`, "state-reference", "A toggled state is one of the block's states.");
@@ -115,11 +153,18 @@ function validateTransitions(config: Record<string, unknown>, path: string, ids:
   });
   const overlaps = (left: unknown, right: unknown) => left === "any" || right === "any" || left === right;
   for (let second = 1; second < changing.length; second++) {
-    const other = changing.slice(0, second).find((first) =>
-      overlaps(first.click, changing[second]!.click) && overlaps(first.sneaking, changing[second]!.sneaking));
+    const other = changing
+      .slice(0, second)
+      .find(
+        (first) =>
+          overlaps(first.click, changing[second]!.click) && overlaps(first.sneaking, changing[second]!.sneaking),
+      );
     if (other) {
-      add(`${path}.interactions.${changing[second]!.index}`, "transition-ambiguous",
-        `Binding "${String(other.id)}" already changes the block's state on the same click.`);
+      add(
+        `${path}.interactions.${changing[second]!.index}`,
+        "transition-ambiguous",
+        `Binding "${String(other.id)}" already changes the block's state on the same click.`,
+      );
     }
   }
 }
@@ -129,16 +174,23 @@ export function normalizeBlockStates(config: Record<string, unknown>): Record<st
   const states = Array.isArray(config.states) ? config.states.filter(isRecord) : [];
   return {
     ...(config.light !== undefined ? { light: config.light } : {}),
-    ...(states.length > 0 ? {
-      states: states
-        .map((state) => ({
-          id: state.id,
-          state: Object.fromEntries(Object.entries(isRecord(state.state) ? state.state : {})
-            .sort(([left], [right]) => (left < right ? -1 : left > right ? 1 : 0))),
-          ...(state.light !== undefined ? { light: state.light } : {}),
-        }))
-        .sort((left, right) => (String(left.id) < String(right.id) ? -1 : String(left.id) > String(right.id) ? 1 : 0)),
-    } : {}),
+    ...(states.length > 0
+      ? {
+          states: states
+            .map((state) => ({
+              id: state.id,
+              state: Object.fromEntries(
+                Object.entries(isRecord(state.state) ? state.state : {}).sort(([left], [right]) =>
+                  left < right ? -1 : left > right ? 1 : 0,
+                ),
+              ),
+              ...(state.light !== undefined ? { light: state.light } : {}),
+            }))
+            .sort((left, right) =>
+              String(left.id) < String(right.id) ? -1 : String(left.id) > String(right.id) ? 1 : 0,
+            ),
+        }
+      : {}),
     ...(config.initialState !== undefined ? { initialState: config.initialState } : {}),
   };
 }

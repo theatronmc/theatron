@@ -1,8 +1,5 @@
 import { z } from "zod";
-import {
-  isServerResourcePackArchive,
-  PUBLICATION_SCOPE,
-} from "@apeyron-engineering/shared-types";
+import { isServerResourcePackArchive, PUBLICATION_SCOPE } from "@apeyron-engineering/shared-types";
 import type { ContentKindSpec } from "../content-kind.ts";
 
 export const resourcePackKind: ContentKindSpec = {
@@ -15,11 +12,9 @@ export const resourcePackKind: ContentKindSpec = {
   requiredCapabilities: [],
   schema: z
     .object({
-      archive: z
-        .unknown()
-        .refine((value) => value === null || isServerResourcePackArchive(value), {
-          message: "The resource pack must identify a valid ZIP archive.",
-        }),
+      archive: z.unknown().refine((value) => value === null || isServerResourcePackArchive(value), {
+        message: "The resource pack must identify a valid ZIP archive.",
+      }),
     })
     .strict(),
 };

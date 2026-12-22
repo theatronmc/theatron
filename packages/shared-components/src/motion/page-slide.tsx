@@ -55,12 +55,7 @@ export function PageSlide({
   }, [exiting]);
 
   return (
-    <div
-      ref={ref}
-      className={cn("t-page-slide", className)}
-      data-page={pageKey}
-      data-direction={direction}
-    >
+    <div ref={ref} className={cn("t-page-slide", className)} data-page={pageKey} data-direction={direction}>
       {exiting && (
         <div key={exiting.key} className="t-page" data-state="exit" aria-hidden inert>
           {exiting.node}

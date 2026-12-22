@@ -187,15 +187,15 @@ export type StoreLinkView =
   | { state: "unavailable" }
   | { state: "unlinked"; ended?: StoreLinkEnding }
   | {
-    state: "pending";
-    approveUrl: string;
-    expiresAt: string;
-    /**
-     * Set by a check when the store reports the link approved: it now waits only for the one-time
-     * code the browser carried back. A browser that lost that code can only start again.
-     */
-    approved?: true;
-  }
+      state: "pending";
+      approveUrl: string;
+      expiresAt: string;
+      /**
+       * Set by a check when the store reports the link approved: it now waits only for the one-time
+       * code the browser carried back. A browser that lost that code can only start again.
+       */
+      approved?: true;
+    }
   | { state: "linked"; workspace: { id: string; name: string }; linkedAt: string };
 
 /** What disconnecting did: the local credential is always gone; `revokedAtStore` is false when the store could not be told. */
@@ -312,7 +312,12 @@ export const STORE_CONTRACT_HEADER = "Theatron-Store-Contract";
  * Why an engine could not read its store, as it tells Studio (`{ error: { code } }`): the store
  * is down, answers off-contract, is rate limiting this engine, or refused the request itself.
  */
-export const STORE_FAILURES = ["STORE_UNAVAILABLE", "STORE_INCOMPATIBLE", "RATE_LIMITED", "STORE_REQUEST_INVALID"] as const;
+export const STORE_FAILURES = [
+  "STORE_UNAVAILABLE",
+  "STORE_INCOMPATIBLE",
+  "RATE_LIMITED",
+  "STORE_REQUEST_INVALID",
+] as const;
 export type StoreFailure = (typeof STORE_FAILURES)[number];
 
 export { storeShelfSearch } from "./shelf-search.ts";

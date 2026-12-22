@@ -2,8 +2,24 @@ import { useTranslations } from "next-intl";
 import { useRef } from "react";
 import { BookUp, MoreHorizontal, Pencil, Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuLabel, DropdownMenuRadioGroup, DropdownMenuRadioItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { CHAPTER_COLORS, CHAPTER_ICONS, DEFAULT_CHAPTER_ICON, type ChapterColor, type ChapterIcon, type ChapterStyle } from "@apeyron-engineering/shared-types";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  CHAPTER_COLORS,
+  CHAPTER_ICONS,
+  DEFAULT_CHAPTER_ICON,
+  type ChapterColor,
+  type ChapterIcon,
+  type ChapterStyle,
+} from "@apeyron-engineering/shared-types";
 import { cn } from "@/components/ui/utils";
 import type { BookState } from "@/features/studio-flow/components/flow/book/flow-book-view-model";
 import { CHAPTER_ICON_COMPONENTS } from "@/features/studio-flow/components/flow/book/flow-book-view-model";

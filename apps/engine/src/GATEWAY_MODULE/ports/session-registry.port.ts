@@ -240,11 +240,7 @@ export interface SessionRegistry {
    * it. A plugin build that stops sending `tps` should make the number stale, not make the
    * dashboard flicker between a value and a dash on alternate heartbeats.
    */
-  touch(
-    serverId: string,
-    connectionId: string,
-    metrics?: LinkMetrics,
-  ): Promise<boolean>;
+  touch(serverId: string, connectionId: string, metrics?: LinkMetrics): Promise<boolean>;
 
   /**
    * Replace the reported player positions, only if `connectionId` still owns the entry.
@@ -254,21 +250,13 @@ export interface SessionRegistry {
    * tick (making the heartbeat deadline meaningless) or make `touch`'s contract ambiguous. This
    * updates presence data and nothing about liveness.
    */
-  setPositions(
-    serverId: string,
-    connectionId: string,
-    positions: PlayerPosition[],
-  ): Promise<boolean>;
+  setPositions(serverId: string, connectionId: string, positions: PlayerPosition[]): Promise<boolean>;
 
   /**
    * Replace the reported LIVE NPC positions, only if `connectionId` still owns the entry. Same
    * contract as {@link setPositions}: presence, nothing about liveness, a full replace.
    */
-  setNpcPositions(
-    serverId: string,
-    connectionId: string,
-    npcPositions: NpcPosition[],
-  ): Promise<boolean>;
+  setNpcPositions(serverId: string, connectionId: string, npcPositions: NpcPosition[]): Promise<boolean>;
 
   /** Register a request if it is new and supersede the previous request for its world. */
   requestMapViewport(
@@ -277,29 +265,13 @@ export interface SessionRegistry {
     request: MapViewportRequest,
   ): Promise<"created" | "renew" | "existing" | "rejected">;
 
-  startMapViewport(
-    serverId: string,
-    connectionId: string,
-    start: MapViewportStart,
-  ): Promise<boolean>;
+  startMapViewport(serverId: string, connectionId: string, start: MapViewportStart): Promise<boolean>;
 
-  putMapViewportTile(
-    serverId: string,
-    connectionId: string,
-    chunk: MapViewportTileChunk,
-  ): Promise<boolean>;
+  putMapViewportTile(serverId: string, connectionId: string, chunk: MapViewportTileChunk): Promise<boolean>;
 
-  completeMapViewport(
-    serverId: string,
-    connectionId: string,
-    complete: MapViewportComplete,
-  ): Promise<boolean>;
+  completeMapViewport(serverId: string, connectionId: string, complete: MapViewportComplete): Promise<boolean>;
 
-  rejectMapViewport(
-    serverId: string,
-    connectionId: string,
-    rejected: MapViewportRejected,
-  ): Promise<boolean>;
+  rejectMapViewport(serverId: string, connectionId: string, rejected: MapViewportRejected): Promise<boolean>;
 
   /** Return one completed response and immediately release its retained terrain bytes. */
   consumeMapViewport(
@@ -307,23 +279,13 @@ export interface SessionRegistry {
     worldKey: string,
     requestId: string,
   ): Promise<
-    | { status: "ready"; manifest: MapManifest; tiles: MapTile[] }
-    | { status: "pending" | "expired" | "rejected" }
-    | null
+    { status: "ready"; manifest: MapManifest; tiles: MapTile[] } | { status: "pending" | "expired" | "rejected" } | null
   >;
 
   /** Replace the complete World Catalog snapshot without changing link liveness. */
-  setWorldCatalog(
-    serverId: string,
-    connectionId: string,
-    catalog: WorldCatalog,
-  ): Promise<boolean>;
+  setWorldCatalog(serverId: string, connectionId: string, catalog: WorldCatalog): Promise<boolean>;
 
-  setRegionCatalog(
-    serverId: string,
-    connectionId: string,
-    catalog: RegionCatalogSnapshot,
-  ): Promise<boolean>;
+  setRegionCatalog(serverId: string, connectionId: string, catalog: RegionCatalogSnapshot): Promise<boolean>;
 
   setRegionCatalogUnavailable(
     serverId: string,
@@ -355,12 +317,7 @@ export interface SessionRegistry {
    * snapshot for that player, leaving other players' snapshots untouched. Presence data pulled on
    * demand, nothing about liveness (see {@link setPositions}).
    */
-  setInventory(
-    serverId: string,
-    connectionId: string,
-    uuid: string,
-    inventory: PlayerInventory,
-  ): Promise<boolean>;
+  setInventory(serverId: string, connectionId: string, uuid: string, inventory: PlayerInventory): Promise<boolean>;
 
   /**
    * The latest inventory snapshot held for one player on one server, or `null` when none has landed
@@ -405,35 +362,15 @@ export interface SessionRegistry {
   ): Promise<"created" | "existing" | "rejected" | "full">;
 
   /** Current state of one diagnostic read; `null` when unknown to this connection. */
-  getDiagnostics(
-    serverId: string,
-    connectionId: string,
-    requestId: string,
-  ): Promise<DiagnosticsSlotState | null>;
+  getDiagnostics(serverId: string, connectionId: string, requestId: string): Promise<DiagnosticsSlotState | null>;
 
-  setDiagnosticsLogSnapshot(
-    serverId: string,
-    connectionId: string,
-    snapshot: DiagnosticsLogSnapshot,
-  ): Promise<boolean>;
+  setDiagnosticsLogSnapshot(serverId: string, connectionId: string, snapshot: DiagnosticsLogSnapshot): Promise<boolean>;
 
-  setDiagnosticsFilesPage(
-    serverId: string,
-    connectionId: string,
-    page: DiagnosticsFilesPage,
-  ): Promise<boolean>;
+  setDiagnosticsFilesPage(serverId: string, connectionId: string, page: DiagnosticsFilesPage): Promise<boolean>;
 
-  setDiagnosticsFileContent(
-    serverId: string,
-    connectionId: string,
-    content: DiagnosticsFileContent,
-  ): Promise<boolean>;
+  setDiagnosticsFileContent(serverId: string, connectionId: string, content: DiagnosticsFileContent): Promise<boolean>;
 
-  setDiagnosticsBackupsList(
-    serverId: string,
-    connectionId: string,
-    list: DiagnosticsBackupsList,
-  ): Promise<boolean>;
+  setDiagnosticsBackupsList(serverId: string, connectionId: string, list: DiagnosticsBackupsList): Promise<boolean>;
 
   setDiagnosticsChangePreview(
     serverId: string,
@@ -513,7 +450,5 @@ export interface DispatchBus {
    * Register how THIS replica delivers a frame to a socket it owns. Called once by the
    * WebSocket server at boot; the adapter invokes it for frames that land here.
    */
-  onLocalDelivery(
-    handler: (serverId: string, frame: GatewayFrame) => Promise<boolean>,
-  ): void;
+  onLocalDelivery(handler: (serverId: string, frame: GatewayFrame) => Promise<boolean>): void;
 }

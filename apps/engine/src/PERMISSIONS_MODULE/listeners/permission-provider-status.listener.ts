@@ -63,11 +63,12 @@ export class PermissionProviderStatusListener {
     syncId: string,
     progress: { complete: boolean; nextPageIndex: number },
   ): Promise<boolean> {
-    return this.bus.publish(serverId, gatewayFrame(
-      progress.complete ? "permission.catalog.complete" : "permission.catalog.page.request",
-      progress.complete
-        ? { syncId }
-        : { syncId, pageIndex: progress.nextPageIndex, pageSize: 100 },
-    ));
+    return this.bus.publish(
+      serverId,
+      gatewayFrame(
+        progress.complete ? "permission.catalog.complete" : "permission.catalog.page.request",
+        progress.complete ? { syncId } : { syncId, pageIndex: progress.nextPageIndex, pageSize: 100 },
+      ),
+    );
   }
 }

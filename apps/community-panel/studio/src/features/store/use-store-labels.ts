@@ -17,7 +17,9 @@ export function useStoreLabels() {
       product: (product: Pick<StoreProduct, "kind" | "subkind" | "skins" | "items">) => {
         if (product.skins) return t("skinPack");
         if (product.items) return t("itemPack");
-        return product.subkind ? t("withSubkind", { kind: kind(product.kind), subkind: product.subkind }) : kind(product.kind);
+        return product.subkind
+          ? t("withSubkind", { kind: kind(product.kind), subkind: product.subkind })
+          : kind(product.kind);
       },
       currency: (currency: PriceCurrency) => t(`currency.${currency}`),
     };

@@ -10,11 +10,7 @@ export function ServerDialogs() {
 
   return (
     <>
-      <ServerActionDialog
-        open={actionDialog.open}
-        onOpenChange={actionDialog.setOpen}
-        server={actionDialog.row}
-      />
+      <ServerActionDialog open={actionDialog.open} onOpenChange={actionDialog.setOpen} server={actionDialog.row} />
       <ServerLifecycleDialogs />
     </>
   );
@@ -25,16 +21,8 @@ export function ServerLifecycleDialogs() {
 
   return (
     <>
-      <ServerStatusDialog
-        open={statusDialog.open}
-        onOpenChange={statusDialog.setOpen}
-        server={statusDialog.row}
-      />
-      <ServerDeleteDialog
-        open={removeDialog.open}
-        onOpenChange={removeDialog.setOpen}
-        server={removeDialog.row}
-      />
+      <ServerStatusDialog open={statusDialog.open} onOpenChange={statusDialog.setOpen} server={statusDialog.row} />
+      <ServerDeleteDialog open={removeDialog.open} onOpenChange={removeDialog.setOpen} server={removeDialog.row} />
     </>
   );
 }

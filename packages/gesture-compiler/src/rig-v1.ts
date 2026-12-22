@@ -113,9 +113,7 @@ const BONES: readonly BoneContract[] = [
 const encoder = new TextEncoder();
 const decoder = new TextDecoder("utf-8", { fatal: true });
 
-export function compileRigV1Bundle(
-  archive: Uint8Array,
-): RigV1CompilationResult {
+export function compileRigV1Bundle(archive: Uint8Array): RigV1CompilationResult {
   const preflight = preflightGestureBundle(archive);
   if (!preflight.ok || preflight.acceptedSource === null) {
     return {
@@ -126,17 +124,9 @@ export function compileRigV1Bundle(
       preflight,
     };
   }
-  const compiled = compileModel(
-    preflight.acceptedSource.model,
-    preflight.acceptedSource.modelPath,
-  );
-  const diagnostics = [...preflight.diagnostics, ...compiled.diagnostics].sort(
-    compareDiagnostics,
-  );
-  if (
-    diagnostics.some((item) => item.severity === "error") ||
-    compiled.rig === null
-  ) {
+  const compiled = compileModel(preflight.acceptedSource.model, preflight.acceptedSource.modelPath);
+  const diagnostics = [...preflight.diagnostics, ...compiled.diagnostics].sort(compareDiagnostics);
+  if (diagnostics.some((item) => item.severity === "error") || compiled.rig === null) {
     return { ok: false, rig: null, artifact: null, diagnostics, preflight };
   }
   return {
@@ -156,42 +146,22 @@ function compileModel(
   if (!isRecord(model))
     return {
       rig: null,
-      diagnostics: [
-        diagnostic(
-          "rig_source_invalid",
-          "Model root must be an object",
-          sourcePath,
-        ),
-      ],
+      diagnostics: [diagnostic("rig_source_invalid", "Model root must be an object", sourcePath)],
     };
-  const metadata =
-    isRecord(model.meta) && isRecord(model.meta.theatron)
-      ? model.meta.theatron
-      : null;
+  const metadata = isRecord(model.meta) && isRecord(model.meta.theatron) ? model.meta.theatron : null;
   if (metadata === null)
     return {
       rig: null,
       diagnostics: [
-        diagnostic(
-          "profile_missing",
-          "Theatron profile metadata is required",
-          `${sourcePath}#/meta/theatron`,
-        ),
+        diagnostic("profile_missing", "Theatron profile metadata is required", `${sourcePath}#/meta/theatron`),
       ],
     };
   validateMetadata(metadata, sourcePath, diagnostics);
 
-  const groups = new Map<
-    string,
-    { value: Record<string, unknown>; parent: string | null }
-  >();
+  const groups = new Map<string, { value: Record<string, unknown>; parent: string | null }>();
   const referencedCubeIds = new Set<string>();
   const outliner = Array.isArray(model.outliner) ? model.outliner : [];
-  const visit = (
-    candidate: unknown,
-    parent: string | null,
-    ancestors: readonly string[],
-  ): void => {
+  const visit = (candidate: unknown, parent: string | null, ancestors: readonly string[]): void => {
     if (!isRecord(candidate)) return;
     const owned = isRecord(candidate.theatron) ? candidate.theatron : null;
     const id = owned && typeof owned.boneId === "string" ? owned.boneId : null;
@@ -239,9 +209,7 @@ function compileModel(
         ),
       );
     else groups.set(id, { value: candidate, parent });
-    for (const child of Array.isArray(candidate.children)
-      ? candidate.children
-      : []) {
+    for (const child of Array.isArray(candidate.children) ? candidate.children : []) {
       if (typeof child === "string") {
         if (referencedCubeIds.has(child))
           diagnostics.push(
@@ -271,9 +239,7 @@ function compileModel(
       ),
     );
 
-  const elements = Array.isArray(model.elements)
-    ? model.elements.filter(isRecord)
-    : [];
+  const elements = Array.isArray(model.elements) ? model.elements.filter(isRecord) : [];
   if (elements.length > 64)
     diagnostics.push(
       diagnostic(
@@ -382,9 +348,9 @@ function compileModel(
           "rig-v1.bind-transform",
         ),
       );
-    const childIds = (
-      Array.isArray(group.value.children) ? group.value.children : []
-    ).filter((child): child is string => typeof child === "string");
+    const childIds = (Array.isArray(group.value.children) ? group.value.children : []).filter(
+      (child): child is string => typeof child === "string",
+    );
     const boneCubes = childIds
       .map((id) => cubes.get(id))
       .filter((cube): cube is Record<string, unknown> => cube !== undefined);
@@ -399,19 +365,14 @@ function compileModel(
         ),
       );
     const bounds = boundsFor(contract, boneCubes, sourcePath, diagnostics);
-    const parent =
-      contract.parent === null ? null : BONES[indexById.get(contract.parent)!]!;
+    const parent = contract.parent === null ? null : BONES[indexById.get(contract.parent)!]!;
     compiledBones.push({
       index,
       id: contract.id,
-      parentIndex:
-        contract.parent === null ? -1 : indexById.get(contract.parent)!,
+      parentIndex: contract.parent === null ? -1 : indexById.get(contract.parent)!,
       subtreeEndIndex: contract.subtreeEndIndex,
       bind: {
-        translation: scaleVec(
-          subtract(contract.pivot, parent?.pivot ?? [0, 0, 0]),
-          1 / 16,
-        ),
+        translation: scaleVec(subtract(contract.pivot, parent?.pivot ?? [0, 0, 0]), 1 / 16),
         rotation: [0, 0, 0, 1],
         scale: [1, 1, 1],
       },
@@ -432,10 +393,7 @@ function compileModel(
         ),
       );
   if (compiledBones.length !== BONES.length) return { rig: null, diagnostics };
-  const semanticSource: Omit<
-    RigV1,
-    "schemaVersion" | "compilerVersion" | "sourceSha256"
-  > = {
+  const semanticSource: Omit<RigV1, "schemaVersion" | "compilerVersion" | "sourceSha256"> = {
     profile: "theatron-humanoid-v1",
     coordinateSystem: { handedness: "right", up: "+y", forward: "+z" },
     bones: compiledBones,
@@ -520,14 +478,8 @@ function validateMetadata(
         "theatron-humanoid-v1.material-slots",
       ),
     );
-  const requiredGeometry = [
-    ...BONES.map((bone) => bone.id),
-    "cloak",
-    "accessory_head",
-  ];
-  if (
-    JSON.stringify(metadata.geometrySlots) !== JSON.stringify(requiredGeometry)
-  )
+  const requiredGeometry = [...BONES.map((bone) => bone.id), "cloak", "accessory_head"];
+  if (JSON.stringify(metadata.geometrySlots) !== JSON.stringify(requiredGeometry))
     diagnostics.push(
       diagnostic(
         "geometry_slots_unsupported",
@@ -537,10 +489,7 @@ function validateMetadata(
         "theatron-humanoid-v1.geometry-slots",
       ),
     );
-  if (
-    JSON.stringify(metadata.allowedInterpolations) !==
-    JSON.stringify(["linear"])
-  )
+  if (JSON.stringify(metadata.allowedInterpolations) !== JSON.stringify(["linear"]))
     diagnostics.push(
       diagnostic(
         "interpolations_unsupported",
@@ -550,10 +499,7 @@ function validateMetadata(
         "clip-v1.interpolation",
       ),
     );
-  if (
-    JSON.stringify(metadata.markerTypes) !==
-    JSON.stringify(["sound", "particle"])
-  )
+  if (JSON.stringify(metadata.markerTypes) !== JSON.stringify(["sound", "particle"]))
     diagnostics.push(
       diagnostic(
         "marker_types_unsupported",
@@ -563,9 +509,7 @@ function validateMetadata(
         "clip-v1.marker-types",
       ),
     );
-  const required = Array.isArray(metadata.requiredFeatures)
-    ? metadata.requiredFeatures
-    : [];
+  const required = Array.isArray(metadata.requiredFeatures) ? metadata.requiredFeatures : [];
   if (!required.includes("rig-v1"))
     diagnostics.push(
       diagnostic(
@@ -587,9 +531,7 @@ function validateMetadata(
           "rig-v1.required-features",
         ),
       );
-  const optional = Array.isArray(metadata.optionalFeatures)
-    ? metadata.optionalFeatures
-    : [];
+  const optional = Array.isArray(metadata.optionalFeatures) ? metadata.optionalFeatures : [];
   for (const feature of optional)
     diagnostics.push(
       diagnostic(
@@ -661,11 +603,7 @@ function boundsFor(
       );
     const from = vec3(cube.from);
     const to = vec3(cube.to);
-    if (
-      from === null ||
-      to === null ||
-      from.some((value, axis) => value > to[axis]!)
-    ) {
+    if (from === null || to === null || from.some((value, axis) => value > to[axis]!)) {
       diagnostics.push(
         diagnostic(
           "geometry_bounds_invalid",
@@ -739,19 +677,13 @@ function diagnostic(
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === "object" && !Array.isArray(value);
 }
-function recordEquals(
-  value: unknown,
-  expected: Record<string, unknown>,
-): boolean {
+function recordEquals(value: unknown, expected: Record<string, unknown>): boolean {
   if (!isRecord(value)) return false;
   const keys = Object.keys(value).sort();
   const expectedKeys = Object.keys(expected).sort();
   return (
     keys.length === expectedKeys.length &&
-    keys.every(
-      (key, index) =>
-        key === expectedKeys[index] && value[key] === expected[key],
-    )
+    keys.every((key, index) => key === expectedKeys[index] && value[key] === expected[key])
   );
 }
 function vec3(value: unknown): Vec3 | null {
@@ -781,10 +713,7 @@ export function canonicalize(value: unknown): unknown {
     );
   return value;
 }
-function compareDiagnostics(
-  left: GestureBundleDiagnostic,
-  right: GestureBundleDiagnostic,
-): number {
+function compareDiagnostics(left: GestureBundleDiagnostic, right: GestureBundleDiagnostic): number {
   return (
     compareText(left.path ?? "", right.path ?? "") ||
     compareText(left.code, right.code) ||

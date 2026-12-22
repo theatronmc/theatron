@@ -14,7 +14,7 @@ export const SHAPELESS_GRID_SLOTS = 9;
 
 /** Native shaped recipes are rectangular: every row of the shape has the same width. */
 export function hasEqualWidthRows(shape: readonly unknown[]): boolean {
-  return new Set(shape.map(row => String(row).length)).size <= 1;
+  return new Set(shape.map((row) => String(row).length)).size <= 1;
 }
 
 /** Grid slots a shapeless ingredient list occupies once each `amount` is expanded. */

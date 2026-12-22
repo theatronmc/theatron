@@ -4,7 +4,7 @@ import { DataSource } from "typeorm";
 import { owner, withCommunity } from "./community.ts";
 
 test("Launcher and manual enrollment share one grant and the same retry identity", () =>
-  withCommunity(async app => {
+  withCommunity(async (app) => {
     const url = await app.getUrl();
     const [{ id: tenantId }] = await app.get(DataSource).query("SELECT id FROM tenants");
     const post = (path: string, body: object, headers: Record<string, string> = {}) =>
@@ -16,11 +16,17 @@ test("Launcher and manual enrollment share one grant and the same retry identity
     const origin = "https://panel.example.test";
     const login = await post("/auth/login", owner, { origin });
     expect(login.ok).toBe(true);
-    const cookie = login.headers.getSetCookie().map(value => value.split(";")[0]).join("; ");
+    const cookie = login.headers
+      .getSetCookie()
+      .map((value) => value.split(";")[0])
+      .join("; ");
     const headers = { origin, cookie, "x-tenant-id": tenantId };
     const keys = {
       proofPublicKeyPem: generateKeyPairSync("ed25519").publicKey.export({ type: "spki", format: "pem" }),
-      wrappingPublicKeyPem: generateKeyPairSync("rsa", { modulusLength: 3072 }).publicKey.export({ type: "spki", format: "pem" }),
+      wrappingPublicKeyPem: generateKeyPairSync("rsa", { modulusLength: 3072 }).publicKey.export({
+        type: "spki",
+        format: "pem",
+      }),
     };
 
     for (const first of ["launcher", "manual"]) {
@@ -56,5 +62,4 @@ test("Launcher and manual enrollment share one grant and the same retry identity
       expect((await retry.json()).installationId).toBe((await accepted.json()).installationId);
       expect((await enroll(alternate, crypto.randomUUID())).status).toBe(401);
     }
-  }),
-);
+  }));

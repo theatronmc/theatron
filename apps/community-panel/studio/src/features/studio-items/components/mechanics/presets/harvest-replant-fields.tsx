@@ -4,7 +4,11 @@ import { cn } from "@/components/ui/utils";
 import { type MechanicSelection } from "@/features/studio-items/components/mechanics/use-mechanic-selection";
 import { Numeric } from "@/features/studio-items/components/mechanics/mechanic-fields";
 
-export function HarvestReplantFields({ active, disabled, selection }: {
+export function HarvestReplantFields({
+  active,
+  disabled,
+  selection,
+}: {
   active: Extract<ItemMechanicPreset, { type: "harvest-replant" }>;
   disabled: boolean;
   selection: Pick<MechanicSelection, "t" | "update">;
@@ -29,18 +33,14 @@ export function HarvestReplantFields({ active, disabled, selection }: {
           onChange={(height) => update({ ...active, height })}
         />
         <div className="sm:col-span-2 xl:col-span-1">
-          <p
-            id="mechanic-replant-label"
-            className="mb-2 text-xs font-medium"
-          >
+          <p id="mechanic-replant-label" className="mb-2 text-xs font-medium">
             {t("form.afterHarvest")}
           </p>
           <Select
             disabled={disabled}
             value={active.replant}
             onValueChange={(replant) => {
-              if (replant === "inventory" || replant === "none")
-                update({ ...active, replant });
+              if (replant === "inventory" || replant === "none") update({ ...active, replant });
             }}
           >
             <SelectTrigger
@@ -50,27 +50,21 @@ export function HarvestReplantFields({ active, disabled, selection }: {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="inventory">
-                {t("form.replantInventory")}
-              </SelectItem>
+              <SelectItem value="inventory">{t("form.replantInventory")}</SelectItem>
               <SelectItem value="none">{t("form.harvestOnly")}</SelectItem>
             </SelectContent>
           </Select>
         </div>
       </div>
       <fieldset>
-        <legend className="mb-2 text-xs font-medium">
-          {t("form.cropsLegend")}
-        </legend>
+        <legend className="mb-2 text-xs font-medium">{t("form.cropsLegend")}</legend>
         <div className="flex flex-wrap gap-2">
           {ITEM_MECHANIC_CROPS.map((crop) => (
             <label
               key={crop}
               className={cn(
                 "flex cursor-pointer items-center gap-2 rounded-[28px] px-3 py-2 text-xs",
-                active.crops.includes(crop)
-                  ? "bg-primary/10"
-                  : "bg-surface-raised",
+                active.crops.includes(crop) ? "bg-primary/10" : "bg-surface-raised",
               )}
             >
               <input
@@ -82,9 +76,7 @@ export function HarvestReplantFields({ active, disabled, selection }: {
                     ...active,
                     crops: event.target.checked
                       ? [...active.crops, crop]
-                      : active.crops.filter(
-                          (value) => value !== crop,
-                        ),
+                      : active.crops.filter((value) => value !== crop),
                   })
                 }
               />
@@ -94,9 +86,7 @@ export function HarvestReplantFields({ active, disabled, selection }: {
         </div>
       </fieldset>
 
-      <p className="text-xs text-muted-foreground">
-        {t("form.replantNote")}
-      </p>
+      <p className="text-xs text-muted-foreground">{t("form.replantNote")}</p>
     </>
   );
 }

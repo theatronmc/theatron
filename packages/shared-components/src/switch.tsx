@@ -68,7 +68,9 @@ export function Switch({
         !label && className,
       )}
     >
-      <span className={cn("t-toggle-thumb bg-switch-thumb ml-0.5 inline-block rounded-full", large ? "size-6" : "size-4")} />
+      <span
+        className={cn("t-toggle-thumb bg-switch-thumb ml-0.5 inline-block rounded-full", large ? "size-6" : "size-4")}
+      />
     </button>
   );
   if (!label) return control;

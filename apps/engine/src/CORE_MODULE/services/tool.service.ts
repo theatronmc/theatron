@@ -58,9 +58,7 @@ export class ToolService {
       await this.grants.save({ serverId, toolId });
     }
     if (toRevoke.length || toGrant.length) {
-      this.logger.log(
-        `Server ${serverId} tools: +${toGrant.length} / -${toRevoke.length}`,
-      );
+      this.logger.log(`Server ${serverId} tools: +${toGrant.length} / -${toRevoke.length}`);
     }
     return this.grants.findByServer(serverId);
   }

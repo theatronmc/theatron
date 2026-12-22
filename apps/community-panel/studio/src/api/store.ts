@@ -142,7 +142,11 @@ export function useStoreLinkActions() {
     void client.invalidateQueries({ queryKey: queryKeys.store.library(tenantId) });
   };
   return {
-    start: useMutation({ meta: { silentError: true }, mutationFn: () => api.post<StoreLinkView>(LINK), onSuccess: settle }),
+    start: useMutation({
+      meta: { silentError: true },
+      mutationFn: () => api.post<StoreLinkView>(LINK),
+      onSuccess: settle,
+    }),
     complete: useMutation({
       meta: { silentError: true },
       mutationFn: (returned: StoreLinkCompletion) => api.post<StoreLinkView>(`${LINK}/complete`, returned),
@@ -241,7 +245,8 @@ export function useStoreUpdate() {
   const { tenantId } = useWorkspaceScope();
   return useMutation({
     meta: { silentError: true },
-    mutationFn: (productId: string) => api.post<StoreInstallResult>(`${INSTALLS}/${encodeURIComponent(productId)}/update`),
+    mutationFn: (productId: string) =>
+      api.post<StoreInstallResult>(`${INSTALLS}/${encodeURIComponent(productId)}/update`),
     onSuccess: ({ library }) => client.setQueryData(queryKeys.store.library(tenantId), library),
   });
 }

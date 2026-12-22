@@ -1,12 +1,19 @@
-import { ITEM_EVENT_ROOTS, ITEM_PLACED_ROOTS, type ContentDefinitionDocument, type ContentRecipe } from "@apeyron-engineering/shared-types";
+import {
+  ITEM_EVENT_ROOTS,
+  ITEM_PLACED_ROOTS,
+  type ContentDefinitionDocument,
+  type ContentRecipe,
+} from "@apeyron-engineering/shared-types";
 
 /** Canonical JSON: sorted keys, no whitespace, `undefined` members omitted — so two bodies compare by bytes. */
 export function canonicalDocumentJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalDocumentJson).join(",")}]`;
   if (value && typeof value === "object") {
-    return `{${Object.keys(value as Record<string, unknown>).sort()
+    return `{${Object.keys(value as Record<string, unknown>)
+      .sort()
       .filter((key) => (value as Record<string, unknown>)[key] !== undefined)
-      .map((key) => `${JSON.stringify(key)}:${canonicalDocumentJson((value as Record<string, unknown>)[key])}`).join(",")}}`;
+      .map((key) => `${JSON.stringify(key)}:${canonicalDocumentJson((value as Record<string, unknown>)[key])}`)
+      .join(",")}}`;
   }
   return JSON.stringify(value) ?? "null";
 }
@@ -24,7 +31,9 @@ export function rewriteItemKey<T>(value: T, from: string, to: string): T {
   if (value && typeof value === "object") {
     const record = value as Record<string, unknown>;
     if (record.kind === "theatron:item" && record.key === from) return { ...record, key: to } as T;
-    return Object.fromEntries(Object.entries(record).map(([key, entry]) => [key, rewriteItemKey(entry, from, to)])) as T;
+    return Object.fromEntries(
+      Object.entries(record).map(([key, entry]) => [key, rewriteItemKey(entry, from, to)]),
+    ) as T;
   }
   return value;
 }
@@ -36,28 +45,43 @@ const OWNED_ENTRIES = new Set<string>([...ITEM_EVENT_ROOTS, ...ITEM_PLACED_ROOTS
  * (`theatron:<slug>`, the key `rewriteItemKey` re-aims at a copy's own). Such a binding could never
  * run on a copy: the workspace publication would refuse it, so the Platform Item refuses it first.
  */
-export function foreignItemBindingNodes(document: Pick<ContentDefinitionDocument, "interactions">, ownKey: string): Array<{ path: string; key: string }> {
+export function foreignItemBindingNodes(
+  document: Pick<ContentDefinitionDocument, "interactions">,
+  ownKey: string,
+): Array<{ path: string; key: string }> {
   const found: Array<{ path: string; key: string }> = [];
   (document.interactions ?? []).forEach((binding, index) => {
     (binding.program?.nodes ?? []).forEach((node, nodeIndex) => {
       if (!OWNED_ENTRIES.has(node.entryId)) return;
       const item = (node.configuration as { item?: { kind?: unknown; key?: unknown } } | undefined)?.item;
       const key = typeof item?.key === "string" ? item.key : "";
-      if (item?.kind !== "theatron:item" || key !== ownKey) found.push({ path: `interactions.${index}.program.nodes.${nodeIndex}`, key });
+      if (item?.kind !== "theatron:item" || key !== ownKey)
+        found.push({ path: `interactions.${index}.program.nodes.${nodeIndex}`, key });
     });
   });
   return found;
 }
 
 /** A copy keeps a recipe only when every ingredient is vanilla: a material or a tag. */
-export function splitCopyRecipes(recipes: ContentRecipe[]): { kept: ContentRecipe[]; dropped: Array<{ recipeId: string; missingIngredient: string }> } {
+export function splitCopyRecipes(recipes: ContentRecipe[]): {
+  kept: ContentRecipe[];
+  dropped: Array<{ recipeId: string; missingIngredient: string }>;
+} {
   const kept: ContentRecipe[] = [];
   const dropped: Array<{ recipeId: string; missingIngredient: string }> = [];
   for (const recipe of recipes) {
-    const ingredients = recipe.type === "shaped" ? Object.values(recipe.ingredients)
-      : recipe.type === "shapeless" ? recipe.ingredients : [recipe.ingredient];
+    const ingredients =
+      recipe.type === "shaped"
+        ? Object.values(recipe.ingredients)
+        : recipe.type === "shapeless"
+          ? recipe.ingredients
+          : [recipe.ingredient];
     const foreign = ingredients.find((ingredient) => ingredient.type !== "material" && ingredient.type !== "tag");
-    if (foreign) dropped.push({ recipeId: recipe.id, missingIngredient: foreign.type === "content" ? foreign.contentId : JSON.stringify(foreign) });
+    if (foreign)
+      dropped.push({
+        recipeId: recipe.id,
+        missingIngredient: foreign.type === "content" ? foreign.contentId : JSON.stringify(foreign),
+      });
     else kept.push(recipe);
   }
   return { kept, dropped };
@@ -74,7 +98,8 @@ export function findLockedChange(pinned: ContentDefinitionDocument, next: Conten
     delete rest.id;
     for (const path of EDITABLE_PATHS) rest = withValueAt(rest, path, undefined);
     // Bindings are a set keyed by id: the editor writes them in its own order; each must still match by sha256, slot, sourceRef, forModel.
-    if (Array.isArray(rest.assets)) rest.assets = Object.fromEntries((rest.assets as Array<{ id: string }>).map((asset) => [asset.id, asset]));
+    if (Array.isArray(rest.assets))
+      rest.assets = Object.fromEntries((rest.assets as Array<{ id: string }>).map((asset) => [asset.id, asset]));
     return rest;
   };
   return firstDifference(strip(pinned), strip(next), "");
@@ -82,7 +107,12 @@ export function findLockedChange(pinned: ContentDefinitionDocument, next: Conten
 
 /** The value at a dotted path of a body (`presentation.name`), or undefined. */
 export function valueAt(body: Record<string, unknown>, path: string): unknown {
-  return path.split(".").reduce<unknown>((value, key) => (value && typeof value === "object" ? (value as Record<string, unknown>)[key] : undefined), body);
+  return path
+    .split(".")
+    .reduce<unknown>(
+      (value, key) => (value && typeof value === "object" ? (value as Record<string, unknown>)[key] : undefined),
+      body,
+    );
 }
 
 /** A copy of `body` with `value` at a dotted path, or that path removed when `value` is undefined. */
@@ -123,7 +153,12 @@ export function keepWorkspaceEdits(
  * base model, then each variant's model followed by its textures by slot; anything else after. A
  * version frozen in this order round-trips the copy's first PATCH byte for byte.
  */
-export function canonicalAssetOrder<T extends { assets: Array<{ id: string; kind: string; slot?: string; forModel?: string }>; presentation: { variants?: Array<{ model: string }> } }>(body: T): T {
+export function canonicalAssetOrder<
+  T extends {
+    assets: Array<{ id: string; kind: string; slot?: string; forModel?: string }>;
+    presentation: { variants?: Array<{ model: string }> };
+  },
+>(body: T): T {
   const layer = (slot?: string) => Number((slot ?? "layer0").replace(/^layer/, "")) || 0;
   const variantModels = (body.presentation.variants ?? []).map((variant) => variant.model);
   const isBaseTexture = (asset: T["assets"][number]) => asset.kind === "texture" && asset.forModel === undefined;
@@ -133,7 +168,9 @@ export function canonicalAssetOrder<T extends { assets: Array<{ id: string; kind
     ...body.assets.filter(isBaseModel),
     ...variantModels.flatMap((model) => [
       ...body.assets.filter((asset) => asset.kind === "model" && asset.id === model),
-      ...body.assets.filter((asset) => asset.kind === "texture" && asset.forModel === model).sort((a, b) => layer(a.slot) - layer(b.slot)),
+      ...body.assets
+        .filter((asset) => asset.kind === "texture" && asset.forModel === model)
+        .sort((a, b) => layer(a.slot) - layer(b.slot)),
     ]),
   ];
   const seen = new Set(ordered.map((asset) => asset.id));
@@ -151,7 +188,14 @@ function firstDifference(rawPinned: unknown, rawNext: unknown, path: string): st
   if (canonicalDocumentJson(pinned) === canonicalDocumentJson(next)) return null;
   // A list is named whole (`presentation.lore`, `interactions`): the tenant reads the field, not an index.
   if (Array.isArray(pinned) || Array.isArray(next)) return path || "body";
-  if (pinned && next && typeof pinned === "object" && typeof next === "object" && !Array.isArray(pinned) && !Array.isArray(next)) {
+  if (
+    pinned &&
+    next &&
+    typeof pinned === "object" &&
+    typeof next === "object" &&
+    !Array.isArray(pinned) &&
+    !Array.isArray(next)
+  ) {
     const left = pinned as Record<string, unknown>;
     const right = next as Record<string, unknown>;
     for (const key of [...new Set([...Object.keys(left), ...Object.keys(right)])].sort()) {

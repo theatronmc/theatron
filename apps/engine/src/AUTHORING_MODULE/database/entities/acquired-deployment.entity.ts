@@ -26,13 +26,9 @@ export type PublicationActorKind = "human" | "system" | "legacy";
 @Index("UQ_acquired_deployments_tenant_id_pair", ["tenantId", "id"], {
   unique: true,
 })
-@Index(
-  "UQ_acquired_deployments_server_idempotency",
-  ["tenantId", "serverId", "idempotencyKey"],
-  {
-    unique: true,
-  },
-)
+@Index("UQ_acquired_deployments_server_idempotency", ["tenantId", "serverId", "idempotencyKey"], {
+  unique: true,
+})
 export class AcquiredDeployment {
   @PrimaryGeneratedColumn("uuid")
   id: string;
@@ -136,18 +132,11 @@ export class AcquiredDeployment {
   ])
   server: Relation<Server>;
 
-  @ManyToOne(
-    () => RuntimeSnapshot,
-    (snapshot) => snapshot.acquiredDeployments,
-    { onDelete: "RESTRICT" },
-  )
+  @ManyToOne(() => RuntimeSnapshot, (snapshot) => snapshot.acquiredDeployments, { onDelete: "RESTRICT" })
   @JoinColumn({ name: "runtime_snapshot_id", referencedColumnName: "id" })
   runtimeSnapshot: Relation<RuntimeSnapshot>;
 
-  @OneToMany(
-    () => DeploymentDelivery,
-    (delivery) => delivery.acquiredDeployment,
-  )
+  @OneToMany(() => DeploymentDelivery, (delivery) => delivery.acquiredDeployment)
   deliveries: Relation<DeploymentDelivery>[];
 
   @ManyToOne(() => ResourcePackBuild, { nullable: true, onDelete: "RESTRICT" })

@@ -44,12 +44,22 @@ test("a skin draws from the store's preview: a skin product's own, a skin bundle
 test("an item draws from its flat render; without one the Cover, then the kind's icon stand in", () => {
   const rendered = preview("/render.png");
   expect(productArtwork(source({ kind: "item", item: rendered }))).toEqual({ kind: "item", preview: rendered });
-  expect(productArtwork(source({ kind: "item", item: preview(null), coverUrl: "/cover.png" }))).toEqual({ kind: "cover", url: "/cover.png" });
+  expect(productArtwork(source({ kind: "item", item: preview(null), coverUrl: "/cover.png" }))).toEqual({
+    kind: "cover",
+    url: "/cover.png",
+  });
   expect(productArtwork(source({ kind: "item", item: preview(null) }))).toEqual({ kind: "icon", productKind: "item" });
 });
 
 test("an item bundle shows its rarest item only when it has no Cover of its own", () => {
   const rarest = preview("/epic.png");
-  expect(productArtwork(source({ items: { count: 3, cover: rarest } }))).toEqual({ kind: "item", preview: rarest, count: 3 });
-  expect(productArtwork(source({ items: { count: 3, cover: rarest }, coverUrl: "/bundle.png" }))).toEqual({ kind: "cover", url: "/bundle.png" });
+  expect(productArtwork(source({ items: { count: 3, cover: rarest } }))).toEqual({
+    kind: "item",
+    preview: rarest,
+    count: 3,
+  });
+  expect(productArtwork(source({ items: { count: 3, cover: rarest }, coverUrl: "/bundle.png" }))).toEqual({
+    kind: "cover",
+    url: "/bundle.png",
+  });
 });

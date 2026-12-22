@@ -38,27 +38,14 @@ export function PlayerMarker({
   onDragCancel?: () => void;
   highlighted?: boolean;
 }) {
-  const head = useServerPlayerHead(
-    serverId,
-    player.uuid ?? player.name,
-    player.name,
-  );
-  const dataUrl = head.data
-    ? `data:${head.data.contentType};base64,${head.data.bytes}`
-    : null;
+  const head = useServerPlayerHead(serverId, player.uuid ?? player.name, player.name);
+  const dataUrl = head.data ? `data:${head.data.contentType};base64,${head.data.bytes}` : null;
 
   const size = r * 2.4;
   const y0 = player.z - size / 2;
   const strokeW = worldPerPx * 1.5;
 
-  const canDrag = !!(
-    draggable &&
-    player.uuid &&
-    toWorld &&
-    onDragStart &&
-    onDragMove &&
-    onDrop
-  );
+  const canDrag = !!(draggable && player.uuid && toWorld && onDragStart && onDragMove && onDrop);
   const interactive = !!onTap || canDrag;
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -74,7 +61,6 @@ export function PlayerMarker({
   useEffect(() => clearTimer, []);
 
   function handleDown(e: React.PointerEvent<SVGGElement>) {
-
     e.stopPropagation();
     e.currentTarget.setPointerCapture?.(e.pointerId);
     startRef.current = { x: e.clientX, y: e.clientY };
@@ -136,9 +122,7 @@ export function PlayerMarker({
       onPointerUp={interactive ? handleUp : undefined}
       onPointerCancel={interactive ? handleCancel : undefined}
     >
-      {highlighted ? (
-        <SelectionRing cx={player.x} cz={player.z} r={size * 0.85} worldPerPx={worldPerPx} />
-      ) : null}
+      {highlighted ? <SelectionRing cx={player.x} cz={player.z} r={size * 0.85} worldPerPx={worldPerPx} /> : null}
       {dataUrl ? (
         <HeadFace
           image={{ url: dataUrl, skinAtlas: false }}
@@ -150,13 +134,7 @@ export function PlayerMarker({
         />
       ) : (
         <>
-          <circle
-            cx={player.x}
-            cy={player.z}
-            r={r * 1.5}
-            fill="var(--status-online)"
-            fillOpacity={0.25}
-          />
+          <circle cx={player.x} cy={player.z} r={r * 1.5} fill="var(--status-online)" fillOpacity={0.25} />
           <circle
             cx={player.x}
             cy={player.z}

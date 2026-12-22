@@ -21,7 +21,14 @@ export function capturePlacePages(
 ): { placements: CapturePlacement[]; unplacedRegions: RegionRow[]; diagnostics: AuthoringResourceDiagnostic[] } {
   const published = publishedPlacePages(pages, storedPlaceKeys(captured), kinds, modules);
   return {
-    placements: published.rows.map(({ kind, key, label, body }) => ({ kind, key, label, schemaVersion: kinds.schemaVersionOf(kind), definitionId: null, body })),
+    placements: published.rows.map(({ kind, key, label, body }) => ({
+      kind,
+      key,
+      label,
+      schemaVersion: kinds.schemaVersionOf(kind),
+      definitionId: null,
+      body,
+    })),
     unplacedRegions: published.unplacedRegions,
     diagnostics: published.diagnostics,
   };

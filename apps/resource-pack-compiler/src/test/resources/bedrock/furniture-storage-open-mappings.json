@@ -1,1 +1,15 @@
-{"format_version":2,"items":{"minecraft:paper":[{"type":"definition","model":"theatron:item/chest","bedrock_identifier":"theatron:chest_836dc96b","display_name":"Item","priority":0,"bedrock_options":{"icon":"theatron.chest_836dc96b","allow_offhand":true,"display_handheld":false}}]}}
+{
+  "format_version": 2,
+  "items": {
+    "minecraft:paper": [
+      {
+        "type": "definition",
+        "model": "theatron:item/chest",
+        "bedrock_identifier": "theatron:chest_836dc96b",
+        "display_name": "Item",
+        "priority": 0,
+        "bedrock_options": { "icon": "theatron.chest_836dc96b", "allow_offhand": true, "display_handheld": false }
+      }
+    ]
+  }
+}

@@ -1,22 +1,13 @@
 import { GraphPublicationRepository } from "../database/repositories/graph-publication.repository.ts";
-import {
-  Injectable,
-  type OnModuleDestroy,
-  type OnModuleInit,
-} from "@nestjs/common";
-import {
-  CONTENT_KIND,
-  type StoryVariableBody,
-} from "@apeyron-engineering/shared-types";
+import { Injectable, type OnModuleDestroy, type OnModuleInit } from "@nestjs/common";
+import { CONTENT_KIND, type StoryVariableBody } from "@apeyron-engineering/shared-types";
 import { ExtensionResourceRegistry } from "../../CORE_MODULE/services/extension-resource.registry.ts";
 import { ServerCompositionRepository } from "../database/repositories/server-composition.repository.ts";
 import { CompositionComponentRepository } from "../database/repositories/composition-component.repository.ts";
 
 /** Authoring owns resource semantics; the extension validator sees only the public kind/key contract. */
 @Injectable()
-export class ExtensionAuthoringResourcesProvider
-  implements OnModuleInit, OnModuleDestroy
-{
+export class ExtensionAuthoringResourcesProvider implements OnModuleInit, OnModuleDestroy {
   private readonly unregister: Array<() => void> = [];
   constructor(
     private readonly registry: ExtensionResourceRegistry,
@@ -41,34 +32,21 @@ export class ExtensionAuthoringResourcesProvider
       this.unregister.push(
         this.registry.register(kind, {
           resolve: async (serverId, keys) => {
-            const composition =
-              await this.compositions.findByServerId(serverId);
+            const composition = await this.compositions.findByServerId(serverId);
             if (!composition) return new Set();
-            const rows = await this.components.findByCompositionKeys(
-              composition.id,
-              keys,
-            );
+            const rows = await this.components.findByCompositionKeys(composition.id, keys);
             return new Set(
               rows
-                .filter(
-                  (row) =>
-                    row.kind === contentKind &&
-                    (type === undefined || row.body.type === type),
-                )
+                .filter((row) => row.kind === contentKind && (type === undefined || row.body.type === type))
                 .map((row) => row.key),
             );
           },
           freeze: (serverId, keys, manager) =>
             this.graphs.freezeStoryResources(serverId, keys, manager, contentKind, type),
           catalog: async (serverId, query) => {
-            const composition =
-              await this.compositions.findByServerId(serverId);
+            const composition = await this.compositions.findByServerId(serverId);
             return composition
-              ? this.components.findExtensionResourceChoices(
-                  composition.id,
-                  contentKind,
-                  { ...query, type },
-                )
+              ? this.components.findExtensionResourceChoices(composition.id, contentKind, { ...query, type })
               : [];
           },
         }),

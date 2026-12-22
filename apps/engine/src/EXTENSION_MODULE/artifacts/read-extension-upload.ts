@@ -19,14 +19,27 @@ const EXTENSION_UPLOAD_MESSAGES: UploadMessages = {
 };
 
 export async function readExtensionUpload(req: Request) {
-  const form = await readMultipartForm(req, { maxBytes: MAX_EXTENSION_ARTIFACT_BYTES, extraBytes: 1048576, messages: EXTENSION_UPLOAD_MESSAGES });
+  const form = await readMultipartForm(req, {
+    maxBytes: MAX_EXTENSION_ARTIFACT_BYTES,
+    extraBytes: 1048576,
+    messages: EXTENSION_UPLOAD_MESSAGES,
+  });
   try {
     const fields: string[] = [];
     form.forEach((_value, key) => fields.push(key));
     if (fields.sort().join() !== "file,metadata") throw new Error("Expected exactly file and metadata");
-    const file = form.get("file"), metadata = form.get("metadata");
-    if (!(file instanceof File) || !file.size || file.size > MAX_EXTENSION_ARTIFACT_BYTES || typeof metadata !== "string" || Buffer.byteLength(metadata) > 1048576)
+    const file = form.get("file"),
+      metadata = form.get("metadata");
+    if (
+      !(file instanceof File) ||
+      !file.size ||
+      file.size > MAX_EXTENSION_ARTIFACT_BYTES ||
+      typeof metadata !== "string" ||
+      Buffer.byteLength(metadata) > 1048576
+    )
       throw new Error("Invalid file or metadata size");
     return { bytes: Buffer.from(await file.arrayBuffer()), metadata: metadataSchema.parse(JSON.parse(metadata)) };
-  } catch { throw new BadRequestException("Malformed extension upload metadata or file"); }
+  } catch {
+    throw new BadRequestException("Malformed extension upload metadata or file");
+  }
 }

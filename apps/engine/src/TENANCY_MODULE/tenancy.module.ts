@@ -1,10 +1,4 @@
-import {
-  Global,
-  type MiddlewareConsumer,
-  Module,
-  type NestModule,
-  RequestMethod,
-} from "@nestjs/common";
+import { Global, type MiddlewareConsumer, Module, type NestModule, RequestMethod } from "@nestjs/common";
 import { TypeOrmModule } from "@nestjs/typeorm";
 import { Tenant } from "./database/entities/tenant.entity.ts";
 import { TenantMembership } from "./database/entities/tenant-membership.entity.ts";
@@ -31,10 +25,7 @@ import { TenantSupportWriteGuard } from "./guards/tenant-support-write.guard.ts"
  */
 @Global()
 @Module({
-  imports: [
-    TypeOrmModule.forFeature([Tenant, TenantMembership]),
-    IdentityModule,
-  ],
+  imports: [TypeOrmModule.forFeature([Tenant, TenantMembership]), IdentityModule],
   controllers: [TenantController, WorkspacePolicyController],
   providers: [
     TenantContextService,
@@ -65,8 +56,6 @@ export class TenancyModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
     // `forRoutes("*")` is the deprecated wildcard under Express 5 (path-to-regexp 8),
     // where a bare "*" is no longer a valid path. Named splat + explicit method instead.
-    consumer
-      .apply(PrincipalMiddleware, TenantMiddleware)
-      .forRoutes({ path: "*path", method: RequestMethod.ALL });
+    consumer.apply(PrincipalMiddleware, TenantMiddleware).forRoutes({ path: "*path", method: RequestMethod.ALL });
   }
 }

@@ -1,5 +1,9 @@
 import { useTranslations } from "next-intl";
-import { regionPermissionState, type RegionPolicy, type RegionPolicyStateField } from "@apeyron-engineering/shared-types";
+import {
+  regionPermissionState,
+  type RegionPolicy,
+  type RegionPolicyStateField,
+} from "@apeyron-engineering/shared-types";
 import { AlertTriangle } from "lucide-react";
 import { type StateSpec } from "@/features/studio-world/components/world-map/region-policy-catalog";
 import { cn } from "@/components/ui/utils";
@@ -31,9 +35,7 @@ export function StateRow({
     >
       <div className="min-w-0">
         <p className="text-sm font-medium">{label}</p>
-        {spec.help ? (
-          <p className="text-muted-foreground text-xs">{t(`help.${spec.field}` as never)}</p>
-        ) : null}
+        {spec.help ? <p className="text-muted-foreground text-xs">{t(`help.${spec.field}` as never)}</p> : null}
         {warning ? (
           <p className="text-warning mt-1 flex items-center gap-1 text-xs">
             <AlertTriangle className="size-3" aria-hidden />

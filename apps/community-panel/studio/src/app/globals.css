@@ -25,29 +25,29 @@
   --chapter-reserved: oklch(0.72 0.15 300);
 
   /* Official Discord brand fill, used only by outbound community actions. */
-  --discord-brand: #5865F2;
+  --discord-brand: #5865f2;
 
   /* Official Windows logo blue, used only by the launcher's Windows download icon. */
-  --windows-brand: #0078D4;
+  --windows-brand: #0078d4;
 
   /*
    * Minecraft chat/team colours used as authored game data in swatches. These are not app
    * palette colours: the selected value is serialized to the server and must match Minecraft.
    */
-  --minecraft-color-white: #FFFFFF;
-  --minecraft-color-yellow: #FFFF55;
-  --minecraft-color-gold: #FFAA00;
-  --minecraft-color-red: #FF5555;
-  --minecraft-color-dark_red: #AA0000;
-  --minecraft-color-light_purple: #FF55FF;
-  --minecraft-color-dark_purple: #AA00AA;
-  --minecraft-color-blue: #5555FF;
-  --minecraft-color-dark_blue: #0000AA;
-  --minecraft-color-aqua: #55FFFF;
-  --minecraft-color-dark_aqua: #00AAAA;
-  --minecraft-color-green: #55FF55;
-  --minecraft-color-dark_green: #00AA00;
-  --minecraft-color-gray: #AAAAAA;
+  --minecraft-color-white: #ffffff;
+  --minecraft-color-yellow: #ffff55;
+  --minecraft-color-gold: #ffaa00;
+  --minecraft-color-red: #ff5555;
+  --minecraft-color-dark_red: #aa0000;
+  --minecraft-color-light_purple: #ff55ff;
+  --minecraft-color-dark_purple: #aa00aa;
+  --minecraft-color-blue: #5555ff;
+  --minecraft-color-dark_blue: #0000aa;
+  --minecraft-color-aqua: #55ffff;
+  --minecraft-color-dark_aqua: #00aaaa;
+  --minecraft-color-green: #55ff55;
+  --minecraft-color-dark_green: #00aa00;
+  --minecraft-color-gray: #aaaaaa;
   --minecraft-color-dark_gray: #555555;
   --minecraft-color-black: #000000;
 }
@@ -73,8 +73,20 @@
    * pads at least as much there, so at rest nothing is faded. `-webkit-` for Safari.
    */
   .scroll-fade-y {
-    -webkit-mask-image: linear-gradient(to bottom, transparent, black var(--scroll-fade-top, 1.5rem), black calc(100% - var(--scroll-fade-bottom, 3rem)), transparent);
-    mask-image: linear-gradient(to bottom, transparent, black var(--scroll-fade-top, 1.5rem), black calc(100% - var(--scroll-fade-bottom, 3rem)), transparent);
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      black var(--scroll-fade-top, 1.5rem),
+      black calc(100% - var(--scroll-fade-bottom, 3rem)),
+      transparent
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      transparent,
+      black var(--scroll-fade-top, 1.5rem),
+      black calc(100% - var(--scroll-fade-bottom, 3rem)),
+      transparent
+    );
   }
 
   .glass-strong {

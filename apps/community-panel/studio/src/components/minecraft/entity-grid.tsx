@@ -10,8 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
  */
 // Matches the fleet's "your servers" grid — up to three columns, not four, so the cards keep the
 // same presence as the FleetCard they're modelled on.
-export const entityGridClassName =
-  "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3";
+export const entityGridClassName = "grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3";
 
 export function GridSkeleton() {
   return (

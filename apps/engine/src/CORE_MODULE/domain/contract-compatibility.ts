@@ -6,6 +6,9 @@ import semver from "semver";
  * major serves every older pin; a new major, or an older version, never does. Caret semantics, so
  * a 0.x contract treats its minor as breaking.
  */
-export function contractServes(provided: { id: string; version: string }, pin: { id: string; version: string }): boolean {
+export function contractServes(
+  provided: { id: string; version: string },
+  pin: { id: string; version: string },
+): boolean {
   return provided.id === pin.id && semver.satisfies(provided.version, `^${pin.version}`);
 }

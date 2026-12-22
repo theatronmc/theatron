@@ -1,1 +1,28 @@
-{"format_version":2,"items":{"minecraft:crossbow":[{"type":"definition","model":"theatron:item/gun","bedrock_identifier":"theatron:gun_1e5cd8c2","display_name":"Item","priority":0,"bedrock_options":{"icon":"theatron.gun_1e5cd8c2","allow_offhand":true,"display_handheld":false}},{"type":"definition","model":"theatron:item/gun","bedrock_identifier":"theatron:gun_1e5cd8c2_charged","display_name":"Item","priority":1,"predicate":[{"type":"match","property":"charge_type","value":"arrow"},{"type":"match","property":"charge_type","value":"rocket"}],"predicate_strategy":"or","bedrock_options":{"icon":"theatron.gun_1e5cd8c2_charged","allow_offhand":true,"display_handheld":false}}]}}
+{
+  "format_version": 2,
+  "items": {
+    "minecraft:crossbow": [
+      {
+        "type": "definition",
+        "model": "theatron:item/gun",
+        "bedrock_identifier": "theatron:gun_1e5cd8c2",
+        "display_name": "Item",
+        "priority": 0,
+        "bedrock_options": { "icon": "theatron.gun_1e5cd8c2", "allow_offhand": true, "display_handheld": false }
+      },
+      {
+        "type": "definition",
+        "model": "theatron:item/gun",
+        "bedrock_identifier": "theatron:gun_1e5cd8c2_charged",
+        "display_name": "Item",
+        "priority": 1,
+        "predicate": [
+          { "type": "match", "property": "charge_type", "value": "arrow" },
+          { "type": "match", "property": "charge_type", "value": "rocket" }
+        ],
+        "predicate_strategy": "or",
+        "bedrock_options": { "icon": "theatron.gun_1e5cd8c2_charged", "allow_offhand": true, "display_handheld": false }
+      }
+    ]
+  }
+}

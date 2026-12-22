@@ -24,7 +24,9 @@ export function admitPages<T extends { page: { pageId: string }; claims: readonl
   clashes: PageClashes,
 ): { admitted: T[]; diagnostics: AuthoringResourceDiagnostic[] } {
   const pagesUsing = new Map<string, number>();
-  for (const { claims } of candidates) for (const token of new Set(claims.map((entry) => entry.token))) pagesUsing.set(token, (pagesUsing.get(token) ?? 0) + 1);
+  for (const { claims } of candidates)
+    for (const token of new Set(claims.map((entry) => entry.token)))
+      pagesUsing.set(token, (pagesUsing.get(token) ?? 0) + 1);
   const admitted: T[] = [];
   const diagnostics: AuthoringResourceDiagnostic[] = [];
   for (const candidate of candidates) {

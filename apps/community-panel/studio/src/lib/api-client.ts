@@ -5,12 +5,7 @@ import { apiFetch, apiRequest } from "@/lib/api-transport";
 import { useAuth } from "@/lib/auth";
 import { useWorkspaceScope } from "@/lib/workspace-scope";
 
-export {
-  ApiError,
-  apiFetch,
-  apiRequest,
-  type ApiFetchContext,
-} from "@/lib/api-transport";
+export { ApiError, apiFetch, apiRequest, type ApiFetchContext } from "@/lib/api-transport";
 
 type ApiInit = Omit<RequestInit, "method" | "body">;
 
@@ -33,8 +28,10 @@ function encodeBody(body: unknown): BodyInit | undefined {
 
 /** The `Api` over a transport `call`: the per-verb helpers all go through it. */
 export function withVerbs(call: <T>(path: string, init?: RequestInit) => Promise<T>): Api {
-  const withBody = (method: string) => <T>(path: string, body?: unknown, init?: ApiInit) =>
-    call<T>(path, { ...init, method, body: encodeBody(body) });
+  const withBody =
+    (method: string) =>
+    <T>(path: string, body?: unknown, init?: ApiInit) =>
+      call<T>(path, { ...init, method, body: encodeBody(body) });
   return Object.assign(call, {
     get: <T>(path: string, init?: ApiInit) => call<T>(path, { ...init, method: "GET" }),
     post: withBody("POST"),
@@ -61,10 +58,7 @@ export function useApi(): Api {
   }, [scope.exitSupportMode, scope.terminateSupportMode, supportTenantId, tenantId]);
 }
 
-export function useApiRequest(): (
-  path: string,
-  init?: RequestInit,
-) => Promise<Response> {
+export function useApiRequest(): (path: string, init?: RequestInit) => Promise<Response> {
   const { activeTenant } = useAuth();
   const scope = useWorkspaceScope();
   const tenantId = scope.isSupportMode ? null : activeTenant;
@@ -77,11 +71,6 @@ export function useApiRequest(): (
         onSupportUnavailable: scope.terminateSupportMode,
         onTerminalAuth: scope.exitSupportMode,
       }),
-    [
-      scope.exitSupportMode,
-      scope.terminateSupportMode,
-      supportTenantId,
-      tenantId,
-    ],
+    [scope.exitSupportMode, scope.terminateSupportMode, supportTenantId, tenantId],
   );
 }

@@ -63,17 +63,18 @@ import {
   FlowVariablesQueryDto,
   QuestFlowProjectionQueryDto,
 } from "../dtos/composition-component-page.dto.ts";
-import {
-  CreatePlacementDto,
-  UpdatePlacementDto,
-  UpdatePlacementMetadataDto,
-} from "../dtos/placement.dto.ts";
+import { CreatePlacementDto, UpdatePlacementDto, UpdatePlacementMetadataDto } from "../dtos/placement.dto.ts";
 import { PlacementPageQueryDto } from "../dtos/placement-page.dto.ts";
 import { CreateCompositionScenarioRefDto } from "../dtos/composition-scenario-ref.dto.ts";
 import { SaveCompositionUnitDto } from "../dtos/composition-save-unit.dto.ts";
 import { TenantGuard } from "../../TENANCY_MODULE/guards/tenant.guard.ts";
 import { TenantAdminGuard } from "../../TENANCY_MODULE/guards/tenant-admin.guard.ts";
-import { CreateCustomItemDto, CreateCustomItemImportDto, CustomItemPageQueryDto, UpdateCustomItemDto } from "../dtos/custom-item.dto.ts";
+import {
+  CreateCustomItemDto,
+  CreateCustomItemImportDto,
+  CustomItemPageQueryDto,
+  UpdateCustomItemDto,
+} from "../dtos/custom-item.dto.ts";
 
 /**
  * The authoring surface — `api/tenants/authoring/*` (ADR-0014, sprint 02).
@@ -173,10 +174,7 @@ export class AuthoringController {
   }
 
   @Patch("scenarios/:id")
-  updateScenario(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() dto: UpdateScenarioDto,
-  ) {
+  updateScenario(@Param("id", ParseUUIDPipe) id: string, @Body() dto: UpdateScenarioDto) {
     return this.scenarios.update(id, dto);
   }
 
@@ -246,7 +244,10 @@ export class AuthoringController {
 
   @Post("servers/:serverId/item-mechanic-presets/preflight")
   @HttpCode(200)
-  preflightItemMechanics(@Param("serverId", ParseUUIDPipe) serverId: string, @Body() dto: ItemMechanicPresetPreflightDto) {
+  preflightItemMechanics(
+    @Param("serverId", ParseUUIDPipe) serverId: string,
+    @Body() dto: ItemMechanicPresetPreflightDto,
+  ) {
     return this.itemPresets.preflight(serverId, dto);
   }
 
@@ -275,10 +276,7 @@ export class AuthoringController {
 
   @Patch("items/:id")
   @UseGuards(TenantAdminGuard)
-  updateCustomItem(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() dto: UpdateCustomItemDto,
-  ) {
+  updateCustomItem(@Param("id", ParseUUIDPipe) id: string, @Body() dto: UpdateCustomItemDto) {
     return this.libraryDefinitions.updateCustomItem(id, dto);
   }
 
@@ -288,10 +286,7 @@ export class AuthoringController {
   }
 
   @Patch("library-definitions/:id")
-  updateLibraryDefinition(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() dto: UpdateLibraryDefinitionDto,
-  ) {
+  updateLibraryDefinition(@Param("id", ParseUUIDPipe) id: string, @Body() dto: UpdateLibraryDefinitionDto) {
     return this.libraryDefinitions.update(id, dto);
   }
 
@@ -321,17 +316,11 @@ export class AuthoringController {
     @Query("includeDeleted") includeDeleted?: string,
     @Query("kind") kind?: string,
   ) {
-    return this.compositionComponents.list(
-      compositionId,
-      includeDeleted === "true",
-      kind,
-    );
+    return this.compositionComponents.list(compositionId, includeDeleted === "true", kind);
   }
 
   @Get("compositions/:compositionId/snapshot")
-  getCompositionSnapshot(
-    @Param("compositionId", ParseUUIDPipe) compositionId: string,
-  ) {
+  getCompositionSnapshot(@Param("compositionId", ParseUUIDPipe) compositionId: string) {
     return this.compositionSnapshots.get(compositionId);
   }
 
@@ -360,11 +349,7 @@ export class AuthoringController {
     @Query("worldKey") worldKey = "world",
     @Query("resourceKey") resourceKey?: string,
   ) {
-    return this.focusedAuthoring.npcProfile(
-      compositionId,
-      worldKey,
-      resourceKey,
-    );
+    return this.focusedAuthoring.npcProfile(compositionId, worldKey, resourceKey);
   }
 
   @Get("compositions/:compositionId/scoped-flows/:ownerHandle")
@@ -375,12 +360,7 @@ export class AuthoringController {
     @Query("worldKey") worldKey = "world",
     @Query("scope") scope?: string,
   ) {
-    return this.focusedAuthoring.scopedFlow(
-      compositionId,
-      ownerHandle,
-      worldKey,
-      scope,
-    );
+    return this.focusedAuthoring.scopedFlow(compositionId, ownerHandle, worldKey, scope);
   }
 
   @Get("compositions/:compositionId/flow-book")
@@ -436,22 +416,23 @@ export class AuthoringController {
     @Param("compositionId", ParseUUIDPipe) compositionId: string,
     @Param("pageId", ParseUUIDPipe) pageId: string,
     @Query() query: NodeListQueryDto,
-  ) { return this.nodeInspection.list(compositionId, pageId, query); }
+  ) {
+    return this.nodeInspection.list(compositionId, pageId, query);
+  }
 
   @Get("compositions/:compositionId/pages/:pageId/nodes/:nodeId")
   inspectPageNode(
     @Param("compositionId", ParseUUIDPipe) compositionId: string,
     @Param("pageId", ParseUUIDPipe) pageId: string,
     @Param("nodeId") nodeId: string,
-  ) { return this.nodeInspection.inspect(compositionId, pageId, nodeId); }
+  ) {
+    return this.nodeInspection.inspect(compositionId, pageId, nodeId);
+  }
 
   @Post("compositions/:compositionId/node-commands")
   @UseGuards(TenantAdminGuard)
   @HttpCode(200)
-  executeNodeCommands(
-    @Param("compositionId", ParseUUIDPipe) compositionId: string,
-    @Body() dto: PageNodeCommandDto,
-  ) {
+  executeNodeCommands(@Param("compositionId", ParseUUIDPipe) compositionId: string, @Body() dto: PageNodeCommandDto) {
     return this.saveUnits.executeNodeCommands(compositionId, dto);
   }
 
@@ -461,7 +442,9 @@ export class AuthoringController {
   executeNodeCommandBatch(
     @Param("compositionId", ParseUUIDPipe) compositionId: string,
     @Body() dto: PageNodeCommandBatchDto,
-  ) { return this.saveUnits.executeNodeCommandBatch(compositionId, dto); }
+  ) {
+    return this.saveUnits.executeNodeCommandBatch(compositionId, dto);
+  }
 
   @Post("compositions/:compositionId/save-unit")
   @HttpCode(200)
@@ -473,28 +456,19 @@ export class AuthoringController {
   }
 
   @Get("components/:id")
-  getCompositionComponent(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Query() query: FlowVariableDetailQueryDto,
-  ) {
+  getCompositionComponent(@Param("id", ParseUUIDPipe) id: string, @Query() query: FlowVariableDetailQueryDto) {
     return query.includeUsages || query.focused
       ? this.focusedAuthoring.flowVariableDetail(id, query)
       : this.compositionComponents.get(id);
   }
 
   @Get("components/:id/usages")
-  getCompositionComponentUsages(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Query() query: FlowVariableUsageQueryDto,
-  ) {
+  getCompositionComponentUsages(@Param("id", ParseUUIDPipe) id: string, @Query() query: FlowVariableUsageQueryDto) {
     return this.focusedAuthoring.flowVariableUsages(id, query);
   }
 
   @Patch("components/:id")
-  updateCompositionComponent(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() dto: UpdateCompositionComponentDto,
-  ) {
+  updateCompositionComponent(@Param("id", ParseUUIDPipe) id: string, @Body() dto: UpdateCompositionComponentDto) {
     return this.compositionComponents.update(id, dto);
   }
 
@@ -526,18 +500,12 @@ export class AuthoringController {
   }
 
   @Get("compositions/:compositionId/placements/page")
-  pagePlacements(
-    @Param("compositionId", ParseUUIDPipe) compositionId: string,
-    @Query() query: PlacementPageQueryDto,
-  ) {
+  pagePlacements(@Param("compositionId", ParseUUIDPipe) compositionId: string, @Query() query: PlacementPageQueryDto) {
     return this.placements.page(compositionId, query);
   }
 
   @Post("compositions/:compositionId/placements")
-  createPlacement(
-    @Param("compositionId", ParseUUIDPipe) compositionId: string,
-    @Body() dto: CreatePlacementDto,
-  ) {
+  createPlacement(@Param("compositionId", ParseUUIDPipe) compositionId: string, @Body() dto: CreatePlacementDto) {
     return this.placements.create(compositionId, dto);
   }
 
@@ -547,18 +515,12 @@ export class AuthoringController {
   }
 
   @Patch("placements/:id")
-  updatePlacement(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() dto: UpdatePlacementDto,
-  ) {
+  updatePlacement(@Param("id", ParseUUIDPipe) id: string, @Body() dto: UpdatePlacementDto) {
     return this.placements.update(id, dto);
   }
 
   @Patch("placements/:id/metadata")
-  updatePlacementMetadata(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() dto: UpdatePlacementMetadataDto,
-  ) {
+  updatePlacementMetadata(@Param("id", ParseUUIDPipe) id: string, @Body() dto: UpdatePlacementMetadataDto) {
     return this.placements.updateMetadata(id, dto);
   }
 
@@ -574,9 +536,7 @@ export class AuthoringController {
   }
 
   @Get("compositions/:compositionId/scenario-refs")
-  listCompositionScenarioRefs(
-    @Param("compositionId", ParseUUIDPipe) compositionId: string,
-  ) {
+  listCompositionScenarioRefs(@Param("compositionId", ParseUUIDPipe) compositionId: string) {
     return this.compositionScenarioRefs.list(compositionId);
   }
 
@@ -595,25 +555,17 @@ export class AuthoringController {
 
   @Post("compositions/:compositionId/capture")
   @HttpCode(200)
-  captureComposition(
-    @Param("compositionId", ParseUUIDPipe) compositionId: string,
-  ) {
+  captureComposition(@Param("compositionId", ParseUUIDPipe) compositionId: string) {
     return this.publishCapture.capture(compositionId);
   }
 
   @Get("scenarios/:id/definitions")
-  listDefinitions(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Query("kind") kind?: string,
-  ) {
+  listDefinitions(@Param("id", ParseUUIDPipe) id: string, @Query("kind") kind?: string) {
     return this.scenarios.listDefinitions(id, kind);
   }
 
   @Post("scenarios/:id/definitions")
-  createDefinition(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() dto: CreateDefinitionDto,
-  ) {
+  createDefinition(@Param("id", ParseUUIDPipe) id: string, @Body() dto: CreateDefinitionDto) {
     return this.scenarios.createDefinition(id, dto);
   }
 
@@ -623,10 +575,7 @@ export class AuthoringController {
   }
 
   @Patch("definitions/:id")
-  updateDefinition(
-    @Param("id", ParseUUIDPipe) id: string,
-    @Body() dto: UpdateDefinitionDto,
-  ) {
+  updateDefinition(@Param("id", ParseUUIDPipe) id: string, @Body() dto: UpdateDefinitionDto) {
     return this.scenarios.updateDefinition(id, dto);
   }
 

@@ -1,11 +1,26 @@
-import { ITEM_PRESENTATION_LIMITS, inspectItemModelTextures, normalizeItemModel } from "@apeyron-engineering/shared-types";
+import {
+  ITEM_PRESENTATION_LIMITS,
+  inspectItemModelTextures,
+  normalizeItemModel,
+} from "@apeyron-engineering/shared-types";
 import { matchTexture } from "@/components/item-editor/item-import";
 import type { ItemEditorState } from "./use-item-editor-state";
 
 export function itemFileImportActions(isEditing: boolean, state: ItemEditorState) {
   const {
-    t, setError, setReading, setTextureAssignments, model, textureAssignments, setModel, setModelRemoved,
-    setZipFile, setZipModelId, setZipOperationId, zipImport, setDragging,
+    t,
+    setError,
+    setReading,
+    setTextureAssignments,
+    model,
+    textureAssignments,
+    setModel,
+    setModelRemoved,
+    setZipFile,
+    setZipModelId,
+    setZipOperationId,
+    zipImport,
+    setDragging,
   } = state;
 
   async function inspectTexture(file: File): Promise<File> {
@@ -29,13 +44,13 @@ export function itemFileImportActions(isEditing: boolean, state: ItemEditorState
     setReading(true);
     try {
       const inspected = await inspectTexture(file);
-      setTextureAssignments((current) => current.length
-        ? current.map((assignment, index) => index === 0 ? { ...assignment, file: inspected } : assignment)
-        : [{ reference: "layer0", file: inspected }]);
-    } catch (cause) {
-      setError(
-        cause instanceof Error ? cause.message : t("errors.invalidPng"),
+      setTextureAssignments((current) =>
+        current.length
+          ? current.map((assignment, index) => (index === 0 ? { ...assignment, file: inspected } : assignment))
+          : [{ reference: "layer0", file: inspected }],
       );
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : t("errors.invalidPng"));
     } finally {
       setReading(false);
     }
@@ -47,13 +62,19 @@ export function itemFileImportActions(isEditing: boolean, state: ItemEditorState
     try {
       const inspected = await Promise.all(files.slice(0, ITEM_PRESENTATION_LIMITS.textures).map(inspectTexture));
       if (!inspected.length) throw new Error(t("errors.atLeastOne"));
-      const references = model?.references ?? inspected.map((_file, index) => textureAssignments[index]?.reference ?? `layer${index}`);
+      const references =
+        model?.references ?? inspected.map((_file, index) => textureAssignments[index]?.reference ?? `layer${index}`);
       const candidates = inspected.map((file) => ({ path: file.name, file }));
-      setTextureAssignments(references.map((reference, index) => {
-        if (!model) return { reference, file: inspected[index] };
-        const matched = matchTexture(reference, candidates);
-        return { reference, file: matched.selectedPath ? candidates.find(({ path }) => path === matched.selectedPath)?.file : undefined };
-      }));
+      setTextureAssignments(
+        references.map((reference, index) => {
+          if (!model) return { reference, file: inspected[index] };
+          const matched = matchTexture(reference, candidates);
+          return {
+            reference,
+            file: matched.selectedPath ? candidates.find(({ path }) => path === matched.selectedPath)?.file : undefined,
+          };
+        }),
+      );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("errors.invalidPngs"));
     } finally {
@@ -64,9 +85,7 @@ export function itemFileImportActions(isEditing: boolean, state: ItemEditorState
   async function selectModel(file: File) {
     setError(null);
     if (!file.size || file.size > ITEM_PRESENTATION_LIMITS.modelBytes) {
-      setError(
-        t("errors.modelEmpty", { kb: ITEM_PRESENTATION_LIMITS.modelBytes / 1024 }),
-      );
+      setError(t("errors.modelEmpty", { kb: ITEM_PRESENTATION_LIMITS.modelBytes / 1024 }));
       return;
     }
     setReading(true);
@@ -74,20 +93,30 @@ export function itemFileImportActions(isEditing: boolean, state: ItemEditorState
       const value: unknown = JSON.parse(await file.text());
       const normalized = normalizeItemModel(value, "theatron:preview");
       const inspection = inspectItemModelTextures(value);
-      if (!normalized)
-        throw new Error(t("errors.modelUnsupported"));
+      if (!normalized) throw new Error(t("errors.modelUnsupported"));
       if (!inspection.valid) throw new Error(t("errors.textureRefs", { code: inspection.code }));
       const currentByReference = new Map(textureAssignments.map((assignment) => [assignment.reference, assignment]));
-      const candidates = textureAssignments.flatMap(({ file }) => file ? [{ path: file.name, file }] : []);
-      setTextureAssignments(inspection.references.map((reference, index) => {
-        const exact = currentByReference.get(reference);
-        if (exact) return exact;
-        const matched = matchTexture(reference, candidates);
-        const matchedFile = matched.selectedPath ? candidates.find(({ path }) => path === matched.selectedPath)?.file : undefined;
-        const singleTextureFallback = !isEditing && inspection.references.length === 1 ? textureAssignments[index]?.file : undefined;
-        return { reference, file: matchedFile ?? singleTextureFallback };
-      }));
-      setModel({ file, model: normalized, source: value, references: inspection.references, inactiveOverrideReferences: inspection.inactiveOverrideReferences });
+      const candidates = textureAssignments.flatMap(({ file }) => (file ? [{ path: file.name, file }] : []));
+      setTextureAssignments(
+        inspection.references.map((reference, index) => {
+          const exact = currentByReference.get(reference);
+          if (exact) return exact;
+          const matched = matchTexture(reference, candidates);
+          const matchedFile = matched.selectedPath
+            ? candidates.find(({ path }) => path === matched.selectedPath)?.file
+            : undefined;
+          const singleTextureFallback =
+            !isEditing && inspection.references.length === 1 ? textureAssignments[index]?.file : undefined;
+          return { reference, file: matchedFile ?? singleTextureFallback };
+        }),
+      );
+      setModel({
+        file,
+        model: normalized,
+        source: value,
+        references: inspection.references,
+        inactiveOverrideReferences: inspection.inactiveOverrideReferences,
+      });
       setModelRemoved(false);
     } catch (cause) {
       setError(
@@ -114,18 +143,15 @@ export function itemFileImportActions(isEditing: boolean, state: ItemEditorState
     setError(null);
     try {
       const inspected = await inspectTexture(file);
-      setTextureAssignments((current) => current.map((entry, entryIndex) =>
-        entryIndex === index ? { ...entry, file: inspected } : entry,
-      ));
+      setTextureAssignments((current) =>
+        current.map((entry, entryIndex) => (entryIndex === index ? { ...entry, file: inspected } : entry)),
+      );
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : t("errors.invalidTexture"));
     }
   }
 
-  function handleDragOver(
-    event: React.DragEvent<HTMLElement>,
-    target: "texture" | "model" | "archive",
-  ) {
+  function handleDragOver(event: React.DragEvent<HTMLElement>, target: "texture" | "model" | "archive") {
     event.preventDefault();
     event.dataTransfer.dropEffect = "copy";
     setDragging(target);
@@ -138,10 +164,7 @@ export function itemFileImportActions(isEditing: boolean, state: ItemEditorState
     setDragging(null);
   }
 
-  function handleDrop(
-    event: React.DragEvent<HTMLElement>,
-    target: "texture" | "model" | "archive",
-  ) {
+  function handleDrop(event: React.DragEvent<HTMLElement>, target: "texture" | "model" | "archive") {
     event.preventDefault();
     setDragging(null);
     const files = [...(event.dataTransfer.files ?? [])];
@@ -151,7 +174,16 @@ export function itemFileImportActions(isEditing: boolean, state: ItemEditorState
     else selectArchive(files[0]!);
   }
 
-  return { replaceTexture, handleDragOver, handleDragLeave, handleDrop, selectArchive, selectTexture, selectTextures, selectModel };
+  return {
+    replaceTexture,
+    handleDragOver,
+    handleDragLeave,
+    handleDrop,
+    selectArchive,
+    selectTexture,
+    selectTextures,
+    selectModel,
+  };
 }
 
 export type ItemFileImportActions = ReturnType<typeof itemFileImportActions>;

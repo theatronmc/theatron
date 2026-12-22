@@ -1,17 +1,47 @@
 import type { ItemNameStyle } from "../item-name-style";
 
 const LEGACY_COLORS: Record<string, string> = {
-  "0": "#000000", "1": "#0000aa", "2": "#00aa00", "3": "#00aaaa",
-  "4": "#aa0000", "5": "#aa00aa", "6": "#ffaa00", "7": "#aaaaaa",
-  "8": "#555555", "9": "#5555ff", a: "#55ff55", b: "#55ffff",
-  c: "#ff5555", d: "#ff55ff", e: "#ffff55", f: "#ffffff",
+  "0": "#000000",
+  "1": "#0000aa",
+  "2": "#00aa00",
+  "3": "#00aaaa",
+  "4": "#aa0000",
+  "5": "#aa00aa",
+  "6": "#ffaa00",
+  "7": "#aaaaaa",
+  "8": "#555555",
+  "9": "#5555ff",
+  a: "#55ff55",
+  b: "#55ffff",
+  c: "#ff5555",
+  d: "#ff55ff",
+  e: "#ffff55",
+  f: "#ffffff",
 };
-const LEGACY_DECORATIONS: Record<string, string> = { l: "bold", o: "italic", n: "underlined", m: "strikethrough", k: "obfuscated" };
+const LEGACY_DECORATIONS: Record<string, string> = {
+  l: "bold",
+  o: "italic",
+  n: "underlined",
+  m: "strikethrough",
+  k: "obfuscated",
+};
 const NAMED_COLORS: Record<string, string> = {
-  black: "#000000", dark_blue: "#0000aa", dark_green: "#00aa00", dark_aqua: "#00aaaa",
-  dark_red: "#aa0000", dark_purple: "#aa00aa", gold: "#ffaa00", gray: "#aaaaaa",
-  dark_gray: "#555555", blue: "#5555ff", green: "#55ff55", aqua: "#55ffff",
-  red: "#ff5555", light_purple: "#ff55ff", yellow: "#ffff55", white: "#ffffff",
+  black: "#000000",
+  dark_blue: "#0000aa",
+  dark_green: "#00aa00",
+  dark_aqua: "#00aaaa",
+  dark_red: "#aa0000",
+  dark_purple: "#aa00aa",
+  gold: "#ffaa00",
+  gray: "#aaaaaa",
+  dark_gray: "#555555",
+  blue: "#5555ff",
+  green: "#55ff55",
+  aqua: "#55ffff",
+  red: "#ff5555",
+  light_purple: "#ff55ff",
+  yellow: "#ffff55",
+  white: "#ffffff",
 };
 
 /** Whether a text carries legacy `&x` / `§x` codes. */
@@ -23,14 +53,31 @@ export function hasLegacyCodes(text: string): boolean {
 export function legacyToMiniMessage(text: string): string {
   let out = "";
   const open: string[] = [];
-  const closeAll = () => { while (open.length) out += `</${open.pop()}>`; };
+  const closeAll = () => {
+    while (open.length) out += `</${open.pop()}>`;
+  };
   for (let index = 0; index < text.length; index += 1) {
     const char = text[index]!;
     if ((char === "&" || char === "§") && index + 1 < text.length) {
       const code = text[index + 1]!.toLowerCase();
-      if (LEGACY_COLORS[code]) { closeAll(); out += `<${LEGACY_COLORS[code]}>`; open.push(LEGACY_COLORS[code]!); index += 1; continue; }
-      if (LEGACY_DECORATIONS[code]) { out += `<${LEGACY_DECORATIONS[code]}>`; open.push(LEGACY_DECORATIONS[code]!); index += 1; continue; }
-      if (code === "r") { closeAll(); index += 1; continue; }
+      if (LEGACY_COLORS[code]) {
+        closeAll();
+        out += `<${LEGACY_COLORS[code]}>`;
+        open.push(LEGACY_COLORS[code]!);
+        index += 1;
+        continue;
+      }
+      if (LEGACY_DECORATIONS[code]) {
+        out += `<${LEGACY_DECORATIONS[code]}>`;
+        open.push(LEGACY_DECORATIONS[code]!);
+        index += 1;
+        continue;
+      }
+      if (code === "r") {
+        closeAll();
+        index += 1;
+        continue;
+      }
     }
     out += char;
   }
@@ -70,7 +117,10 @@ export function splitLeadingStyle(name: string): { name: string; nameStyle?: Ite
     const [head, ...args] = inner.trim().toLowerCase().split(":");
     const colour = colourOf(head === "color" || head === "colour" || head === "c" ? args[0] : head);
     if (colour || head === "rainbow" || head === "gradient") {
-      if (paint) { approximated = true; return ""; }
+      if (paint) {
+        approximated = true;
+        return "";
+      }
       if (head === "rainbow") paint = { kind: "rainbow" };
       else if (colour) paint = { kind: "solid", color: colour };
       else {
@@ -86,15 +136,27 @@ export function splitLeadingStyle(name: string): { name: string; nameStyle?: Ite
     return "";
   });
   if (!tagged) return { name: source, approximated };
-  const nameStyle: ItemNameStyle | undefined = paint || Object.keys(decorations).length
-    ? { paint: paint ?? { kind: "solid", color: "#ffffff" }, ...(Object.keys(decorations).length ? { decorations } : {}) }
-    : undefined;
+  const nameStyle: ItemNameStyle | undefined =
+    paint || Object.keys(decorations).length
+      ? {
+          paint: paint ?? { kind: "solid", color: "#ffffff" },
+          ...(Object.keys(decorations).length ? { decorations } : {}),
+        }
+      : undefined;
   return { name: text.replace(/\s+/g, " ").trim(), ...(nameStyle ? { nameStyle } : {}), approximated };
 }
 
 const DECORATION_TAGS: Record<string, "bold" | "italic" | "underline" | "strikethrough"> = {
-  bold: "bold", b: "bold", italic: "italic", i: "italic", em: "italic",
-  underlined: "underline", underline: "underline", u: "underline", strikethrough: "strikethrough", st: "strikethrough",
+  bold: "bold",
+  b: "bold",
+  italic: "italic",
+  i: "italic",
+  em: "italic",
+  underlined: "underline",
+  underline: "underline",
+  u: "underline",
+  strikethrough: "strikethrough",
+  st: "strikethrough",
 };
 
 function colourOf(value: string | undefined): string | undefined {

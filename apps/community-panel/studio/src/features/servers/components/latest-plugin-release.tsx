@@ -32,7 +32,9 @@ export function LatestPluginRelease({ newest }: { newest: PluginVersionDownload 
           </p>
         </div>
         {newest.changelog ? (
-          <p className="text-foreground/85 max-w-xl text-base leading-relaxed whitespace-pre-wrap">{newest.changelog}</p>
+          <p className="text-foreground/85 max-w-xl text-base leading-relaxed whitespace-pre-wrap">
+            {newest.changelog}
+          </p>
         ) : null}
       </div>
 
@@ -70,7 +72,12 @@ function DownloadCard({ release }: { release: PluginVersionDownload }) {
 
       <div className="flex flex-col gap-2">
         <span className="text-muted-foreground text-sm">{t("serverVersion")}</span>
-        <MinecraftVersionPicker targets={targets} value={target.targetId} onChange={setSelectedId} className="h-11 w-full" />
+        <MinecraftVersionPicker
+          targets={targets}
+          value={target.targetId}
+          onChange={setSelectedId}
+          className="h-11 w-full"
+        />
       </div>
 
       <dl className="grid grid-cols-3 gap-2">

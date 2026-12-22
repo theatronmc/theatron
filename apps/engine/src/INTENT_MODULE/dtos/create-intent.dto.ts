@@ -1,15 +1,5 @@
-import {
-  IsIn,
-  IsObject,
-  IsOptional,
-  IsString,
-  IsUUID,
-  MaxLength,
-} from "class-validator";
-import {
-  CONTROL_INTENT_TYPES,
-  type ControlIntentType,
-} from "../domain/intent.catalog.ts";
+import { IsIn, IsObject, IsOptional, IsString, IsUUID, MaxLength } from "class-validator";
+import { CONTROL_INTENT_TYPES, type ControlIntentType } from "../domain/intent.catalog.ts";
 
 /** The catalog validates the params for each intent type. Missing params default to an empty object. */
 export class CreateIntentDto {

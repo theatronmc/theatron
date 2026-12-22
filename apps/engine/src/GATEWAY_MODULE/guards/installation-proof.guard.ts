@@ -1,16 +1,8 @@
-import {
-  type CanActivate,
-  type ExecutionContext,
-  Injectable,
-  UnauthorizedException,
-} from "@nestjs/common";
+import { type CanActivate, type ExecutionContext, Injectable, UnauthorizedException } from "@nestjs/common";
 import type { Request } from "express";
 import type { ServerJwtPayload } from "../services/server-token.service.ts";
 import type { ServerInstallation } from "../database/entities/server-installation.entity.ts";
-import {
-  InstallationProofError,
-  InstallationProofService,
-} from "../services/installation-proof.service.ts";
+import { InstallationProofError, InstallationProofService } from "../services/installation-proof.service.ts";
 
 export interface InstallationProofRequest extends Request {
   serverToken?: ServerJwtPayload;
@@ -22,9 +14,7 @@ export class InstallationProofGuard implements CanActivate {
   constructor(private readonly proof: InstallationProofService) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
-    const request = context.switchToHttp().getRequest<
-      InstallationProofRequest & { rawBody?: Buffer }
-    >();
+    const request = context.switchToHttp().getRequest<InstallationProofRequest & { rawBody?: Buffer }>();
     try {
       const verified = await this.proof.verify({
         headers: request.headers,

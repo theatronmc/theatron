@@ -1,9 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import type {
-  AuthoringResourceDiagnostic,
-  ContentKind,
-  RuntimeResource,
-} from "@apeyron-engineering/shared-types";
+import type { AuthoringResourceDiagnostic, ContentKind, RuntimeResource } from "@apeyron-engineering/shared-types";
 import { CONTENT_KIND, compileQuestStoryTexts, questBodyRequiredCapabilities } from "@apeyron-engineering/shared-types";
 import { ContentKindRegistry } from "../schemas/content-kind.registry.ts";
 import { validateNpcPlacementBody } from "../schemas/npc-placement.schema.ts";
@@ -36,9 +32,7 @@ export interface RuntimeCompileResult {
 
 export class RuntimeCompilationError extends Error {
   constructor(readonly diagnostics: AuthoringResourceDiagnostic[]) {
-    super(
-      diagnostics[0]?.message ?? "This resource cannot be published.",
-    );
+    super(diagnostics[0]?.message ?? "This resource cannot be published.");
   }
 }
 
@@ -50,9 +44,12 @@ export class RuntimeKindCompilerRegistry {
     return this.kinds.describe().map((kind) => ({
       kind: kind.kind,
       schemaVersion: kind.schemaVersion,
-      runtimeResourceKinds: (isFlowBookFoundationKind(kind.kind) || kind.kind === CONTENT_KIND.GLOBAL_FLOW || kind.kind === CONTENT_KIND.FLOW_GRAPH)
-        ? []
-        : [runtimeResourceKind(kind.kind)],
+      runtimeResourceKinds:
+        isFlowBookFoundationKind(kind.kind) ||
+        kind.kind === CONTENT_KIND.GLOBAL_FLOW ||
+        kind.kind === CONTENT_KIND.FLOW_GRAPH
+          ? []
+          : [runtimeResourceKind(kind.kind)],
       requiredCapabilities: kind.requiredCapabilities,
       assetPaths: kind.usesAsset ? ["assetHash"] : [],
     }));
@@ -76,24 +73,27 @@ export class RuntimeKindCompilerRegistry {
     }
 
     let body =
-      input.resource.owner === "placement" &&
-      input.resource.kind === CONTENT_KIND.NPC
+      input.resource.owner === "placement" && input.resource.kind === CONTENT_KIND.NPC
         ? validateNpcPlacementBody(input.resource.body)
-        : this.kinds.projectStored(
-            input.resource.kind,
-            input.resource.schemaVersion,
-            input.resource.body,
-          ).body;
-    if (isFlowBookFoundationKind(input.resource.kind) || input.resource.kind === CONTENT_KIND.GLOBAL_FLOW || input.resource.kind === CONTENT_KIND.FLOW_GRAPH) {
+        : this.kinds.projectStored(input.resource.kind, input.resource.schemaVersion, input.resource.body).body;
+    if (
+      isFlowBookFoundationKind(input.resource.kind) ||
+      input.resource.kind === CONTENT_KIND.GLOBAL_FLOW ||
+      input.resource.kind === CONTENT_KIND.FLOW_GRAPH
+    ) {
       return { resources: [], requiredCapabilities: [], assetHashes: [] };
     }
     const assetHashes = spec.usesAsset ? collectAssetHashes(body) : [];
     // A Quest needs modules that understand every optional Objective feature it uses; an older
     // module then becomes a module-plan conflict instead of a refusal at activation.
-    const questCapabilities = input.resource.kind === CONTENT_KIND.QUEST
-      ? questBodyRequiredCapabilities(body as { objectiveMode?: unknown; objectives?: unknown[] }) : [];
+    const questCapabilities =
+      input.resource.kind === CONTENT_KIND.QUEST
+        ? questBodyRequiredCapabilities(body as { objectiveMode?: unknown; objectives?: unknown[] })
+        : [];
     if (input.resource.kind === CONTENT_KIND.QUEST) body = compileQuestStoryTexts(body);
-    const requiredCapabilities = questCapabilities.length ? [...spec.requiredCapabilities, ...questCapabilities] : spec.requiredCapabilities;
+    const requiredCapabilities = questCapabilities.length
+      ? [...spec.requiredCapabilities, ...questCapabilities]
+      : spec.requiredCapabilities;
     const resource: RuntimeResource = {
       key: input.runtimeKey,
       kind: runtimeResourceKind(input.resource.kind),
@@ -132,22 +132,13 @@ function publicResource(input: RuntimeCompileInput) {
   };
 }
 
-function assertProviderAgnostic(
-  input: RuntimeCompileInput,
-  resource: RuntimeResource,
-): void {
-  const providerScanResource = resource.kind === CONTENT_KIND.EXTERNAL_VALUE
-    ? { ...resource, body: Object.fromEntries(Object.entries(resource.body).filter(([key]) => key !== "papiToken")) }
-    : resource;
+function assertProviderAgnostic(input: RuntimeCompileInput, resource: RuntimeResource): void {
+  const providerScanResource =
+    resource.kind === CONTENT_KIND.EXTERNAL_VALUE
+      ? { ...resource, body: Object.fromEntries(Object.entries(resource.body).filter(([key]) => key !== "papiToken")) }
+      : resource;
   const serialized = JSON.stringify(providerScanResource).toLowerCase();
-  const forbidden = [
-    "citizens",
-    "dynmap",
-    "vault",
-    "coinsengine",
-    "pelican",
-    "wings",
-  ];
+  const forbidden = ["citizens", "dynmap", "vault", "coinsengine", "pelican", "wings"];
   const provider = forbidden.find((name) => serialized.includes(name));
   if (provider) {
     throw new RuntimeCompilationError([
@@ -174,16 +165,12 @@ function assertProviderAgnostic(
 }
 
 function findForbiddenKeys(value: unknown, path: string[] = []): string[] {
-  if (Array.isArray(value))
-    return value.flatMap((item, index) =>
-      findForbiddenKeys(item, [...path, String(index)]),
-    );
+  if (Array.isArray(value)) return value.flatMap((item, index) => findForbiddenKeys(item, [...path, String(index)]));
   if (!value || typeof value !== "object") return [];
   const out: string[] = [];
   for (const [key, child] of Object.entries(value as Record<string, unknown>)) {
     const next = [...path, key];
-    if (["tenantId", "serverId", "installationId", "providerId"].includes(key))
-      out.push(next.join("."));
+    if (["tenantId", "serverId", "installationId", "providerId"].includes(key)) out.push(next.join("."));
     out.push(...findForbiddenKeys(child, next));
   }
   return out;

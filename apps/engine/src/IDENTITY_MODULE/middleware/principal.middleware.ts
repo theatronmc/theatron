@@ -31,11 +31,8 @@ export class PrincipalMiddleware implements NestMiddleware {
   ) {}
 
   async use(req: Request, _res: Response, next: NextFunction): Promise<void> {
-    const cookie = (req.cookies as Record<string, string> | undefined)
-      ?.access_token;
-    const header = req.headers.authorization?.startsWith("Bearer ")
-      ? req.headers.authorization.slice(7)
-      : undefined;
+    const cookie = (req.cookies as Record<string, string> | undefined)?.access_token;
+    const header = req.headers.authorization?.startsWith("Bearer ") ? req.headers.authorization.slice(7) : undefined;
     const token = cookie ?? header;
     if (token) {
       try {

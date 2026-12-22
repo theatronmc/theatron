@@ -32,8 +32,7 @@ export function PlaceholderTextField({
       const cursor = start + placeholder.length;
       onValueChange(next);
       requestAnimationFrame(() => {
-        const nextField =
-          kind === "input" ? inputRef.current : textareaRef.current;
+        const nextField = kind === "input" ? inputRef.current : textareaRef.current;
         nextField?.focus();
         nextField?.setSelectionRange(cursor, cursor);
       });
@@ -53,9 +52,7 @@ export function PlaceholderTextField({
   return (
     <div className="space-y-3">
       <label className="block space-y-2">
-        <span className="text-xs font-medium text-muted-foreground">
-          {label}
-        </span>
+        <span className="text-xs font-medium text-muted-foreground">{label}</span>
         {kind === "input" ? (
           <StoryTextField
             ref={inputRef}

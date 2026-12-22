@@ -6,7 +6,10 @@ import type { ExtensionResourceCatalogQuery } from "../dtos/extension-resource-c
 
 @Injectable()
 export class ExtensionResourceCatalogService {
-  constructor(private readonly servers: ServerRepository, private readonly resources: ExtensionResourceRegistry) {}
+  constructor(
+    private readonly servers: ServerRepository,
+    private readonly resources: ExtensionResourceRegistry,
+  ) {}
 
   async list(serverId: string, kind: string, query: ExtensionResourceCatalogQuery) {
     await this.requireServer(serverId, kind);
@@ -27,5 +30,4 @@ export class ExtensionResourceCatalogService {
     const server = await this.servers.findById(serverId);
     if (!server) throw new NotFoundException("Server not found");
   }
-
 }

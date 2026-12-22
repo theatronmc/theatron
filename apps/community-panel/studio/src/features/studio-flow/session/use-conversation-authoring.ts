@@ -26,36 +26,40 @@ export function useConversationAuthoring(serverId: string, conversationId: strin
   });
   const saveUnit = useSaveCompositionUnit();
   const scopeKey = `${serverId}:${conversationId}`;
-  const session = useMemo(() => createConversationAuthoringSession({
-    scopeKey,
-    adapter: {
-      load: async () => {
-        const result = await projection.refetch();
-        if (!result.isSuccess || !result.data) {
-          throw result.error ?? new Error("Dialogue not found.");
-        }
-        return conversationProjectionToSnapshot(result.data);
-      },
-      save: async (draft, baseline) => {
-        await saveUnit.mutateAsync({
-          compositionId: baseline.compositionId,
-          input: conversationSaveInput(baseline, draft),
-        });
-        const refreshed = await projection.refetch();
-        if (refreshed.isSuccess && refreshed.data) {
-          return conversationProjectionToSnapshot(refreshed.data);
-        }
-        return {
-          ...baseline,
-          conversation: structuredClone(draft),
-          component: baseline.component
-            ? { ...baseline.component, lockVersion: baseline.component.lockVersion + 1 }
-            : null,
-          saveIdentityAvailable: baseline.component !== null,
-        };
-      },
-    },
-  }), [scopeKey, compositionId]);
+  const session = useMemo(
+    () =>
+      createConversationAuthoringSession({
+        scopeKey,
+        adapter: {
+          load: async () => {
+            const result = await projection.refetch();
+            if (!result.isSuccess || !result.data) {
+              throw result.error ?? new Error("Dialogue not found.");
+            }
+            return conversationProjectionToSnapshot(result.data);
+          },
+          save: async (draft, baseline) => {
+            await saveUnit.mutateAsync({
+              compositionId: baseline.compositionId,
+              input: conversationSaveInput(baseline, draft),
+            });
+            const refreshed = await projection.refetch();
+            if (refreshed.isSuccess && refreshed.data) {
+              return conversationProjectionToSnapshot(refreshed.data);
+            }
+            return {
+              ...baseline,
+              conversation: structuredClone(draft),
+              component: baseline.component
+                ? { ...baseline.component, lockVersion: baseline.component.lockVersion + 1 }
+                : null,
+              saveIdentityAvailable: baseline.component !== null,
+            };
+          },
+        },
+      }),
+    [scopeKey, compositionId],
+  );
   const state = useSyncExternalStore(session.subscribe, session.getState, session.getState);
 
   useEffect(() => {
@@ -70,9 +74,12 @@ export function useConversationAuthoring(serverId: string, conversationId: strin
     }
   }, [recoveryContext.data, session]);
 
-  const recover = useCallback((draft: ConversationDefinition) => {
-    if (compositionId) session.recover(draft, compositionId);
-  }, [compositionId, session]);
+  const recover = useCallback(
+    (draft: ConversationDefinition) => {
+      if (compositionId) session.recover(draft, compositionId);
+    },
+    [compositionId, session],
+  );
 
   return {
     conversation: state.conversation,

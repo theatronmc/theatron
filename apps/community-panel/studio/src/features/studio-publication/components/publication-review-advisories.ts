@@ -16,7 +16,9 @@ export function publicationAdvisoryNotices(
   return advisories.map((advisory, index) => ({
     key: `${advisory.code}:${advisory.path}:${index}`,
     title:
-      advisory.code === "review.region-duplicate-effect" ? t("notices.duplicateEffect.title") : t("notices.checkRecommended.title"),
+      advisory.code === "review.region-duplicate-effect"
+        ? t("notices.duplicateEffect.title")
+        : t("notices.checkRecommended.title"),
     message: advisory.message,
     tone: "muted",
   }));

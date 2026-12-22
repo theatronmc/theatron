@@ -57,17 +57,22 @@ function gestureUses(candidate: PublishCaptureCandidate): GestureUse[] {
   for (const page of candidate.npcPrograms.programs) {
     // An NPC's entity type lives on its definition. Population inhabitants have none: they are always
     // player-shaped.
-    const entityType = page.definitionKey === null ? PLAYER_ENTITY_TYPE : definitions.get(page.definitionKey)?.entityType;
+    const entityType =
+      page.definitionKey === null ? PLAYER_ENTITY_TYPE : definitions.get(page.definitionKey)?.entityType;
     const flow = normalizeScopedFlow("npc-page", page.flow);
-    const reachable = reachableNodeIds(flow.nodes.filter(isRuntimeStartNode).map((node) => node.id), flow.edges);
+    const reachable = reachableNodeIds(
+      flow.nodes.filter(isRuntimeStartNode).map((node) => node.id),
+      flow.edges,
+    );
     for (const node of flow.nodes) {
       if (!reachable.has(node.id)) continue;
       const use = { page, nodeId: node.id, entityType };
       if (node.nodeType === "action.npc-gesture") uses.push(use);
       // A shared Conversation is checked against every NPC that opens it, on its "Open dialogue" node.
-      const conversation = node.nodeType === "action.conversation"
-        ? conversations.get(String(node.config.conversationId ?? ""))
-        : undefined;
+      const conversation =
+        node.nodeType === "action.conversation"
+          ? conversations.get(String(node.config.conversationId ?? ""))
+          : undefined;
       if (conversation?.nodes.some((entry) => entry.kind === "action" && entry.actionType === "action.npc-gesture"))
         uses.push({ ...use, conversation: { id: conversation.id, title: conversation.title } });
     }

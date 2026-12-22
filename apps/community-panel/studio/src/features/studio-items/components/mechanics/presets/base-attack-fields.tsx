@@ -4,7 +4,12 @@ import { type Draft } from "@/features/studio-items/components/mechanics/mechani
 import { type MechanicSelection } from "@/features/studio-items/components/mechanics/use-mechanic-selection";
 import { Numeric } from "@/features/studio-items/components/mechanics/mechanic-fields";
 
-export function BaseAttackFields({ disabled, draft, material, selection }: {
+export function BaseAttackFields({
+  disabled,
+  draft,
+  material,
+  selection,
+}: {
   disabled: boolean;
   draft: Draft;
   material: string;
@@ -15,7 +20,9 @@ export function BaseAttackFields({ disabled, draft, material, selection }: {
   return (
     <>
       <div>
-        <p id="attack-type-label" className="mb-2 text-xs font-medium">{t("form.attackType")}</p>
+        <p id="attack-type-label" className="mb-2 text-xs font-medium">
+          {t("form.attackType")}
+        </p>
         <Select
           disabled={disabled}
           value={attackCone ? "cone" : "single"}
@@ -38,20 +45,30 @@ export function BaseAttackFields({ disabled, draft, material, selection }: {
         </Select>
       </div>
       {draft.baseAttackConflict ? (
-        <p className="text-sm text-muted-foreground">
-          {t("form.advancedKept")}
-        </p>
+        <p className="text-sm text-muted-foreground">{t("form.advancedKept")}</p>
       ) : draft.baseAttack ? (
         <>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Numeric slider label={t("form.baseDamage")} value={draft.baseAttack.damageHearts} min={0.5} max={20} step={0.5}
-              onChange={(damageHearts) => draft.setBaseAttack({ ...draft.baseAttack!, damageHearts })} />
-            <Numeric slider label={t("form.attackSpeed")} value={draft.baseAttack.attackSpeed} min={0.1} max={4} step={0.1}
-              onChange={(attackSpeed) => draft.setBaseAttack({ ...draft.baseAttack!, attackSpeed })} />
+            <Numeric
+              slider
+              label={t("form.baseDamage")}
+              value={draft.baseAttack.damageHearts}
+              min={0.5}
+              max={20}
+              step={0.5}
+              onChange={(damageHearts) => draft.setBaseAttack({ ...draft.baseAttack!, damageHearts })}
+            />
+            <Numeric
+              slider
+              label={t("form.attackSpeed")}
+              value={draft.baseAttack.attackSpeed}
+              min={0.1}
+              max={4}
+              step={0.1}
+              onChange={(attackSpeed) => draft.setBaseAttack({ ...draft.baseAttack!, attackSpeed })}
+            />
           </div>
-          <p className="text-xs text-muted-foreground">
-            {t("form.directNote")}
-          </p>
+          <p className="text-xs text-muted-foreground">{t("form.directNote")}</p>
         </>
       ) : (
         <p className="text-xs text-muted-foreground">
@@ -62,24 +79,57 @@ export function BaseAttackFields({ disabled, draft, material, selection }: {
         <>
           <h5 className="mt-2 text-xs font-semibold">{t("form.areaSweep")}</h5>
           <div className="grid gap-3 sm:grid-cols-2">
-            <Numeric slider label={t("form.sweepRange")} value={attackCone.range} min={1} max={16} step={0.5}
-              onChange={(range) => update({ ...attackCone, range })} />
-            <Numeric slider label={t("form.sweepAngle")} value={attackCone.angle} min={1} max={180} step={1}
-              onChange={(angle) => update({ ...attackCone, angle })} />
-            <Numeric slider label={t("form.sweepTargets")} value={attackCone.maxTargets} min={1} max={8} step={1}
-              onChange={(maxTargets) => update({ ...attackCone, maxTargets })} />
-            <Numeric slider label={t("form.sweepDamage")} value={attackCone.damageHearts} min={0.5} max={20} step={0.5}
-              onChange={(damageHearts) => update({ ...attackCone, damageHearts })} />
-            <Numeric label={t("form.sweepCooldown")} value={attackCone.cooldownSeconds} min={0} max={3600} step={0.05}
-              onChange={(cooldownSeconds) => update({ ...attackCone, cooldownSeconds })} />
+            <Numeric
+              slider
+              label={t("form.sweepRange")}
+              value={attackCone.range}
+              min={1}
+              max={16}
+              step={0.5}
+              onChange={(range) => update({ ...attackCone, range })}
+            />
+            <Numeric
+              slider
+              label={t("form.sweepAngle")}
+              value={attackCone.angle}
+              min={1}
+              max={180}
+              step={1}
+              onChange={(angle) => update({ ...attackCone, angle })}
+            />
+            <Numeric
+              slider
+              label={t("form.sweepTargets")}
+              value={attackCone.maxTargets}
+              min={1}
+              max={8}
+              step={1}
+              onChange={(maxTargets) => update({ ...attackCone, maxTargets })}
+            />
+            <Numeric
+              slider
+              label={t("form.sweepDamage")}
+              value={attackCone.damageHearts}
+              min={0.5}
+              max={20}
+              step={0.5}
+              onChange={(damageHearts) => update({ ...attackCone, damageHearts })}
+            />
+            <Numeric
+              label={t("form.sweepCooldown")}
+              value={attackCone.cooldownSeconds}
+              min={0}
+              max={3600}
+              step={0.05}
+              onChange={(cooldownSeconds) => update({ ...attackCone, cooldownSeconds })}
+            />
           </div>
-          <p className="text-xs text-muted-foreground">
-            {t("form.sweepNote")}
-          </p>
+          <p className="text-xs text-muted-foreground">{t("form.sweepNote")}</p>
         </>
       )}
       <p className="text-xs text-muted-foreground">
-        {t("form.removeAttack")}{draft.hasOtherAttributes ? t("form.otherAttributes") : ""}
+        {t("form.removeAttack")}
+        {draft.hasOtherAttributes ? t("form.otherAttributes") : ""}
       </p>
     </>
   );

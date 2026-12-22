@@ -28,10 +28,13 @@ function SwapVariant({ value, swapKey, className }: { value: ReactNode; swapKey:
   // below with .is-enter-start (no transition). 3. reflow, drop it, and the text rises to rest.
   useEffect(() => {
     if (!changed) return;
-    const id = setTimeout(() => {
-      setEntering(true);
-      settle();
-    }, motionMs("--text-swap-dur", 150));
+    const id = setTimeout(
+      () => {
+        setEntering(true);
+        settle();
+      },
+      motionMs("--text-swap-dur", 150),
+    );
     return () => clearTimeout(id);
   }, [changed, swapKey]);
 

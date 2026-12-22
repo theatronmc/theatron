@@ -15,9 +15,7 @@ export const ambienceModules: ModuleSpec[] = [
     requiredCapabilities: ["particles"],
     targets: ["region"],
     schema: z.object({
-      particle: z
-        .enum(["flame", "smoke", "heart", "portal", "crit", "note", "spell", "cloud"])
-        .default("cloud"),
+      particle: z.enum(["flame", "smoke", "heart", "portal", "crit", "note", "spell", "cloud"]).default("cloud"),
       density: z.number().int().min(1).max(100).default(20),
     }),
   },

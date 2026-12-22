@@ -9,10 +9,7 @@ export function FleetSkeleton() {
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="bg-background/40 grid grid-cols-1 gap-4 rounded-[28px] p-4 sm:grid-cols-2 sm:p-5 lg:col-span-2 lg:min-h-[420px]">
           {[0, 1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="glass flex flex-col justify-between gap-4 rounded-2xl p-5"
-            >
+            <div key={i} className="glass flex flex-col justify-between gap-4 rounded-2xl p-5">
               <div className="flex items-center justify-between">
                 <Skeleton className="h-3 w-24 rounded-xs" />
                 <Skeleton className="size-4 rounded-xs" />
@@ -23,10 +20,7 @@ export function FleetSkeleton() {
         </div>
         <div className="flex flex-col gap-4">
           {[0, 1].map((i) => (
-            <Skeleton
-              key={i}
-              className="min-h-[220px] flex-1 rounded-[28px] lg:min-h-[150px]"
-            />
+            <Skeleton key={i} className="min-h-[220px] flex-1 rounded-[28px] lg:min-h-[150px]" />
           ))}
         </div>
       </div>
@@ -52,10 +46,7 @@ export function FleetSkeleton() {
 
 function FleetCardSkeleton() {
   return (
-    <div
-      className="glass flex flex-col overflow-hidden rounded-[28px]"
-      aria-hidden
-    >
+    <div className="glass flex flex-col overflow-hidden rounded-[28px]" aria-hidden>
       <div className="relative h-24 w-full shrink-0">
         <Skeleton className="h-full w-full rounded-none" />
         <div className="from-surface absolute inset-0 bg-gradient-to-t to-transparent to-60%" />

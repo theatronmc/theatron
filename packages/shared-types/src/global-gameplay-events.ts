@@ -47,7 +47,7 @@ export const GLOBAL_GAMEPLAY_EVENT_TYPES = [
   "npc.died",
 ] as const;
 
-export type GlobalGameplayEventType = typeof GLOBAL_GAMEPLAY_EVENT_TYPES[number];
+export type GlobalGameplayEventType = (typeof GLOBAL_GAMEPLAY_EVENT_TYPES)[number];
 export type GameplayEventType = GlobalGameplayEventType;
 
 export const GLOBAL_GAMEPLAY_EVENT_NODE_TYPES = [
@@ -87,7 +87,7 @@ export const GLOBAL_GAMEPLAY_EVENT_NODE_TYPES = [
   "event.npc-died",
 ] as const;
 
-export type GlobalGameplayEventNodeType = typeof GLOBAL_GAMEPLAY_EVENT_NODE_TYPES[number];
+export type GlobalGameplayEventNodeType = (typeof GLOBAL_GAMEPLAY_EVENT_NODE_TYPES)[number];
 
 export interface GlobalGameplayEventBaseConfig<EventType extends GlobalGameplayEventType = GlobalGameplayEventType> {
   label: string;
@@ -110,7 +110,10 @@ export type GlobalGameplayEventNodeConfig =
       interaction?: "right-click" | "left-click" | null;
     })
   | (GlobalGameplayEventBaseConfig<"entity.kill"> & { entityType?: string | null })
-  | (GlobalGameplayEventBaseConfig<"item.pickup"> & { itemKey?: string | null; amount?: GlobalGameplayAmountFilter | null })
+  | (GlobalGameplayEventBaseConfig<"item.pickup"> & {
+      itemKey?: string | null;
+      amount?: GlobalGameplayAmountFilter | null;
+    })
   | (GlobalGameplayEventBaseConfig<"npc.interaction"> & { npcKey?: string | null })
   | (GlobalGameplayEventBaseConfig<"region.enter"> & { regionKey?: string | null })
   | (GlobalGameplayEventBaseConfig<"region.exit"> & { regionKey?: string | null })
@@ -118,9 +121,22 @@ export type GlobalGameplayEventNodeConfig =
   | ExpandedGlobalGameplayEventNodeConfig;
 
 export type ExpandedGlobalGameplayEventNodeConfig = GlobalGameplayEventBaseConfig<
-  Exclude<GlobalGameplayEventType,
-    "player.join" | "player.respawn" | "block.break" | "block.place" | "block.interact" | "entity.kill" | "item.pickup" | "npc.interaction" | "region.enter" | "region.exit" | "story.variable-changed">
-> & Record<string, unknown>;
+  Exclude<
+    GlobalGameplayEventType,
+    | "player.join"
+    | "player.respawn"
+    | "block.break"
+    | "block.place"
+    | "block.interact"
+    | "entity.kill"
+    | "item.pickup"
+    | "npc.interaction"
+    | "region.enter"
+    | "region.exit"
+    | "story.variable-changed"
+  >
+> &
+  Record<string, unknown>;
 
 export type GameplayEventPrimitive = string | number | boolean | null;
 
@@ -184,12 +200,7 @@ const executionOutput: FlowPortSpec = {
   multiple: true,
 };
 
-function contextPort(
-  key: string,
-  label: string,
-  valueType: FlowValueType,
-  required = false,
-): GameplayEventContextPort {
+function contextPort(key: string, label: string, valueType: FlowValueType, required = false): GameplayEventContextPort {
   return { key, portId: key, label, valueType, ...(required ? { required: true } : {}) };
 }
 
@@ -349,8 +360,11 @@ const INITIAL_GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS: readonly GlobalGameplayEventDes
 ] as const;
 
 const P0_GLOBAL_GAMEPLAY_EVENT_DEFINITIONS: ReadonlyArray<{
-  eventType: Exclude<GlobalGameplayEventType, typeof INITIAL_GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS[number]["eventType"]>;
-  nodeType: Exclude<GlobalGameplayEventNodeType, typeof INITIAL_GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS[number]["nodeType"]>;
+  eventType: Exclude<GlobalGameplayEventType, (typeof INITIAL_GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS)[number]["eventType"]>;
+  nodeType: Exclude<
+    GlobalGameplayEventNodeType,
+    (typeof INITIAL_GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS)[number]["nodeType"]
+  >;
   label: string;
   hint: string;
   context: ReadonlyArray<[string, string, FlowValueType, boolean?]>;
@@ -382,87 +396,182 @@ const P0_GLOBAL_GAMEPLAY_EVENT_DEFINITIONS: ReadonlyArray<{
   ["npc.attacked", "event.npc-attacked", "NPC attacked"],
   ["npc.died", "event.npc-died", "NPC killed"],
 ].map(([eventType, nodeType, label]) => ({
-  eventType, nodeType, label, hint: `Fires when this happens: ${label.toLowerCase()}.`,
+  eventType,
+  nodeType,
+  label,
+  hint: `Fires when this happens: ${label.toLowerCase()}.`,
   context: [["player", "Player", "player", true]],
   requiredCapabilities: p0RequiredCapabilities(eventType as GlobalGameplayEventType),
   playerAttribution: p0AllowsServerOccurrence(eventType as GlobalGameplayEventType) ? "optional" : "required",
 })) as unknown as ReadonlyArray<{
-  eventType: Exclude<GlobalGameplayEventType, typeof INITIAL_GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS[number]["eventType"]>;
-  nodeType: Exclude<GlobalGameplayEventNodeType, typeof INITIAL_GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS[number]["nodeType"]>;
-  label: string; hint: string; context: ReadonlyArray<[string, string, FlowValueType, boolean?]>; filters?: ReadonlyArray<[string, string, FlowValueType]>; requiredCapabilities?: readonly string[]; playerAttribution?: "required" | "optional";
+  eventType: Exclude<GlobalGameplayEventType, (typeof INITIAL_GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS)[number]["eventType"]>;
+  nodeType: Exclude<
+    GlobalGameplayEventNodeType,
+    (typeof INITIAL_GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS)[number]["nodeType"]
+  >;
+  label: string;
+  hint: string;
+  context: ReadonlyArray<[string, string, FlowValueType, boolean?]>;
+  filters?: ReadonlyArray<[string, string, FlowValueType]>;
+  requiredCapabilities?: readonly string[];
+  playerAttribution?: "required" | "optional";
 }>;
 
 function p0RequiredCapabilities(eventType: GlobalGameplayEventType): readonly string[] {
   if (["npc.attacked", "npc.died"].includes(eventType)) return ["flow", "npc"];
-  if (["quest.started", "quest.completed", "quest.status-changed", "objective.progressed", "objective.completed"].includes(eventType)) return ["flow", "quest-runtime", "player"];
+  if (
+    [
+      "quest.started",
+      "quest.completed",
+      "quest.status-changed",
+      "objective.progressed",
+      "objective.completed",
+    ].includes(eventType)
+  )
+    return ["flow", "quest-runtime", "player"];
   // Vanilla Paper listeners provide these occurrences directly. Content remains
   // an optional contributor for custom item/projectile semantics, not a runtime
   // prerequisite for native triggers.
-  if (["item.consume", "item.equip", "item.unequip", "projectile.hit-block", "projectile.hit-entity"].includes(eventType)) return ["flow", "player"];
+  if (
+    ["item.consume", "item.equip", "item.unequip", "projectile.hit-block", "projectile.hit-entity"].includes(eventType)
+  )
+    return ["flow", "player"];
   return ["flow", "player"];
 }
 
-const P0_GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS: readonly GlobalGameplayEventDescriptor[] = P0_GLOBAL_GAMEPLAY_EVENT_DEFINITIONS.map((definition) => ({
-  eventType: definition.eventType,
-  nodeType: definition.nodeType,
-  label: definition.label,
-  hint: definition.hint,
-  searchTerms: [definition.eventType, definition.label.toLowerCase()],
-  contextPorts: p0ContextPorts(definition).map(([key, label, valueType, required]) => contextPort(key, label, valueType, required)),
-  filters: (definition.filters ?? p0FilterSpecs(definition.eventType)).map(([key, configKey, valueType]) => ({ key, configKey, label: key, valueType })),
-  requiredCapabilities: definition.requiredCapabilities ?? ["flow"],
-  playerAttribution: definition.playerAttribution ?? (p0AllowsServerOccurrence(definition.eventType) ? "optional" : "required"),
-}));
+const P0_GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS: readonly GlobalGameplayEventDescriptor[] =
+  P0_GLOBAL_GAMEPLAY_EVENT_DEFINITIONS.map((definition) => ({
+    eventType: definition.eventType,
+    nodeType: definition.nodeType,
+    label: definition.label,
+    hint: definition.hint,
+    searchTerms: [definition.eventType, definition.label.toLowerCase()],
+    contextPorts: p0ContextPorts(definition).map(([key, label, valueType, required]) =>
+      contextPort(key, label, valueType, required),
+    ),
+    filters: (definition.filters ?? p0FilterSpecs(definition.eventType)).map(([key, configKey, valueType]) => ({
+      key,
+      configKey,
+      label: key,
+      valueType,
+    })),
+    requiredCapabilities: definition.requiredCapabilities ?? ["flow"],
+    playerAttribution:
+      definition.playerAttribution ?? (p0AllowsServerOccurrence(definition.eventType) ? "optional" : "required"),
+  }));
 
-function p0ContextPorts(definition: (typeof P0_GLOBAL_GAMEPLAY_EVENT_DEFINITIONS)[number]): ReadonlyArray<[string, string, FlowValueType, boolean?]> {
+function p0ContextPorts(
+  definition: (typeof P0_GLOBAL_GAMEPLAY_EVENT_DEFINITIONS)[number],
+): ReadonlyArray<[string, string, FlowValueType, boolean?]> {
   const base = [...definition.context];
   if (p0AllowsServerOccurrence(definition.eventType)) base[0] = ["player", "Player", "player", false];
   const add = (...ports: Array<[string, string, FlowValueType, boolean?]>) => base.push(...ports);
   switch (definition.eventType) {
     case "player.death":
-      add(["cause", "Cause", "string"], ["killer", "Killer", "player"]); break;
+      add(["cause", "Cause", "string"], ["killer", "Killer", "player"]);
+      break;
     case "player.teleport":
-      add(["fromWorld", "Previous world", "string"], ["toWorld", "Next world", "string"], ["cause", "Cause", "string"]); break;
+      add(["fromWorld", "Previous world", "string"], ["toWorld", "Next world", "string"], ["cause", "Cause", "string"]);
+      break;
     case "player.world-change":
-      add(["fromWorld", "Previous world", "string"], ["toWorld", "Next world", "string", true]); break;
+      add(["fromWorld", "Previous world", "string"], ["toWorld", "Next world", "string", true]);
+      break;
     case "player.kill-player":
-      add(["victim", "Victim", "player"], ["weapon", "Weapon", "item-key"]); break;
+      add(["victim", "Victim", "player"], ["weapon", "Weapon", "item-key"]);
+      break;
     case "player.gamemode-change":
-      add(["previousGameMode", "Previous mode", "string"], ["newGameMode", "New mode", "string", true]); break;
+      add(["previousGameMode", "Previous mode", "string"], ["newGameMode", "New mode", "string", true]);
+      break;
     case "player.held-slot-change":
-      add(["previousSlot", "Previous slot", "integer"], ["newSlot", "New slot", "integer", true], ["itemKey", "Item", "item-key"]); break;
-    case "item.consume": case "item.drop": case "item.craft": case "item.equip": case "item.unequip":
-      add(["itemKey", "Item", "item-key", true], ["amount", "Amount", "integer", true], ["hand", "Hand", "string"], ["equipmentSlot", "Equipment slot", "string"], ["recipeKey", "Recipe", "string"]); break;
+      add(
+        ["previousSlot", "Previous slot", "integer"],
+        ["newSlot", "New slot", "integer", true],
+        ["itemKey", "Item", "item-key"],
+      );
+      break;
+    case "item.consume":
+    case "item.drop":
+    case "item.craft":
+    case "item.equip":
+    case "item.unequip":
+      add(
+        ["itemKey", "Item", "item-key", true],
+        ["amount", "Amount", "integer", true],
+        ["hand", "Hand", "string"],
+        ["equipmentSlot", "Equipment slot", "string"],
+        ["recipeKey", "Recipe", "string"],
+      );
+      break;
     case "player.hit-entity":
-      add(["entityType", "Entity", "entity-type", true], ["amount", "Damage", "number"], ["weapon", "Weapon", "item-key"]); break;
+      add(
+        ["entityType", "Entity", "entity-type", true],
+        ["amount", "Damage", "number"],
+        ["weapon", "Weapon", "item-key"],
+      );
+      break;
     case "player.damaged":
-      add(["cause", "Cause", "string"], ["attacker", "Attacker", "entity-type"], ["amount", "Damage", "number"]); break;
+      add(["cause", "Cause", "string"], ["attacker", "Attacker", "entity-type"], ["amount", "Damage", "number"]);
+      break;
     case "projectile.hit-entity":
-      add(["projectile", "Projectile", "entity-type"], ["entityType", "Entity", "entity-type", true], ["amount", "Damage", "number", true]); break;
+      add(
+        ["projectile", "Projectile", "entity-type"],
+        ["entityType", "Entity", "entity-type", true],
+        ["amount", "Damage", "number", true],
+      );
+      break;
     case "npc.attacked":
-      add(["npcKey", "NPC", "npc-key", true], ["attacker", "Attacker", "entity-type"], ["entityType", "Entity", "entity-type"], ["amount", "Damage", "number"]); break;
+      add(
+        ["npcKey", "NPC", "npc-key", true],
+        ["attacker", "Attacker", "entity-type"],
+        ["entityType", "Entity", "entity-type"],
+        ["amount", "Damage", "number"],
+      );
+      break;
     case "npc.died":
-      add(["npcKey", "NPC", "npc-key", true], ["killer", "Killer", "player"]); break;
-    case "projectile.hit-block": add(["projectile", "Projectile", "entity-type"], ["blockKey", "Block", "block-key", true]); break;
-    case "quest.started": case "quest.completed": case "quest.status-changed":
-      add(["questKey", "Quest", "variable-key", true], ["previousStatus", "Previous status", "string"], ["newStatus", "New status", "string"], ["status", "Status", "string"]); break;
+      add(["npcKey", "NPC", "npc-key", true], ["killer", "Killer", "player"]);
+      break;
+    case "projectile.hit-block":
+      add(["projectile", "Projectile", "entity-type"], ["blockKey", "Block", "block-key", true]);
+      break;
+    case "quest.started":
+    case "quest.completed":
+    case "quest.status-changed":
+      add(
+        ["questKey", "Quest", "variable-key", true],
+        ["previousStatus", "Previous status", "string"],
+        ["newStatus", "New status", "string"],
+        ["status", "Status", "string"],
+      );
+      break;
     case "objective.progressed":
-      add(["questKey", "Quest", "variable-key", true], ["objectiveKey", "Objective", "variable-key", true], ["previousProgress", "Previous progress", "number"], ["progress", "Progress", "number", true]); break;
+      add(
+        ["questKey", "Quest", "variable-key", true],
+        ["objectiveKey", "Objective", "variable-key", true],
+        ["previousProgress", "Previous progress", "number"],
+        ["progress", "Progress", "number", true],
+      );
+      break;
     case "objective.completed":
-      add(["questKey", "Quest", "variable-key", true], ["objectiveKey", "Objective", "variable-key", true]); break;
-    default: break;
+      add(["questKey", "Quest", "variable-key", true], ["objectiveKey", "Objective", "variable-key", true]);
+      break;
+    default:
+      break;
   }
   return base;
 }
 
 function p0FilterSpecs(eventType: GlobalGameplayEventType): ReadonlyArray<[string, string, FlowValueType]> {
-  if (["item.consume", "item.drop", "item.craft", "item.equip", "item.unequip"].includes(eventType)) return [["itemKey", "itemKey", "item-key"]];
-  if (["player.hit-entity", "projectile.hit-entity"].includes(eventType)) return [["entityType", "entityType", "entity-type"]];
+  if (["item.consume", "item.drop", "item.craft", "item.equip", "item.unequip"].includes(eventType))
+    return [["itemKey", "itemKey", "item-key"]];
+  if (["player.hit-entity", "projectile.hit-entity"].includes(eventType))
+    return [["entityType", "entityType", "entity-type"]];
   if (eventType === "npc.attacked") return [["npcKey", "npcKey", "npc-key"]];
   if (eventType === "npc.died") return [["npcKey", "npcKey", "npc-key"]];
   if (eventType === "projectile.hit-block") return [["blockKey", "blockKey", "block-key"]];
-  if (["quest.started", "quest.completed", "quest.status-changed"].includes(eventType)) return [["questKey", "questKey", "variable-key"]];
-  if (["objective.progressed", "objective.completed"].includes(eventType)) return [["objectiveKey", "objectiveKey", "variable-key"]];
+  if (["quest.started", "quest.completed", "quest.status-changed"].includes(eventType))
+    return [["questKey", "questKey", "variable-key"]];
+  if (["objective.progressed", "objective.completed"].includes(eventType))
+    return [["objectiveKey", "objectiveKey", "variable-key"]];
   return [];
 }
 
@@ -492,17 +601,13 @@ const descriptorByEventType = new Map<string, GlobalGameplayEventDescriptor>(
   GLOBAL_GAMEPLAY_EVENT_DESCRIPTORS.map((descriptor) => [descriptor.eventType, descriptor]),
 );
 
-export function globalGameplayEventDescriptor(
-  nodeType: string,
-): GlobalGameplayEventDescriptor | undefined {
+export function globalGameplayEventDescriptor(nodeType: string): GlobalGameplayEventDescriptor | undefined {
   return descriptorByNodeType.get(nodeType);
 }
 
 export const globalGameplayEventDescriptorForNodeType = globalGameplayEventDescriptor;
 
-export function globalGameplayEventDescriptorForType(
-  eventType: string,
-): GlobalGameplayEventDescriptor | undefined {
+export function globalGameplayEventDescriptorForType(eventType: string): GlobalGameplayEventDescriptor | undefined {
   return descriptorByEventType.get(eventType as GlobalGameplayEventType);
 }
 
@@ -512,8 +617,8 @@ function globalEventDefaultConfig(descriptor: GlobalGameplayEventDescriptor): Re
   return config;
 }
 
-export const GLOBAL_GAMEPLAY_EVENT_NODE_SPECS: readonly FlowPageNodeSpec[] =
-  globalFlowEventDescriptors.map((descriptor) => ({
+export const GLOBAL_GAMEPLAY_EVENT_NODE_SPECS: readonly FlowPageNodeSpec[] = globalFlowEventDescriptors.map(
+  (descriptor) => ({
     type: descriptor.nodeType,
     label: descriptor.label,
     hint: descriptor.hint,
@@ -521,7 +626,8 @@ export const GLOBAL_GAMEPLAY_EVENT_NODE_SPECS: readonly FlowPageNodeSpec[] =
     defaultConfig: globalEventDefaultConfig(descriptor),
     ports: eventPorts(),
     requiredCapabilities: descriptor.requiredCapabilities,
-  }));
+  }),
+);
 
 export const GLOBAL_GAMEPLAY_EVENT_NODE_CATALOG = GLOBAL_GAMEPLAY_EVENT_NODE_SPECS;
 
@@ -540,7 +646,15 @@ export const GLOBAL_GAMEPLAY_CONDITION_NODE_SPECS: readonly FlowPageNodeSpec[] =
     variableAccess: "condition",
     requiredCapabilities: ["flow", "story-state"],
     ports: [
-      { id: "in", label: "Input", direction: "input", kind: "execution", valueType: "flow", multiple: true, acceptsCondition: true },
+      {
+        id: "in",
+        label: "Input",
+        direction: "input",
+        kind: "execution",
+        valueType: "flow",
+        multiple: true,
+        acceptsCondition: true,
+      },
       { id: "out", label: "True", direction: "output", kind: "execution", valueType: "flow", multiple: true },
       { id: "else", label: "False", direction: "output", kind: "execution", valueType: "flow", multiple: true },
     ],
@@ -585,26 +699,51 @@ export function globalGameplayEventConfigIssues(
   const supported = new Set(descriptor.filters.map((filter) => filter.configKey));
   for (const key of Object.keys(config)) {
     if (key === "label" || key === "eventType") continue;
-    if (!supported.has(key)) issues.push({ code: "unsupported-filter", path: key, message: "This filter is not supported by the event type." });
+    if (!supported.has(key))
+      issues.push({
+        code: "unsupported-filter",
+        path: key,
+        message: "This filter is not supported by the event type.",
+      });
   }
   for (const filter of descriptor.filters) {
     const value = config[filter.configKey];
     if (value === undefined || value === null) {
-      if (filter.required) issues.push({ code: "required-filter", path: filter.configKey, message: "Choose a filter for this event." });
+      if (filter.required)
+        issues.push({ code: "required-filter", path: filter.configKey, message: "Choose a filter for this event." });
       continue;
     }
     if (filter.configKey === "amount") {
       if (!value || typeof value !== "object" || Array.isArray(value)) {
-        issues.push({ code: "invalid-filter", path: filter.configKey, message: "The amount must state an operator and a value." });
+        issues.push({
+          code: "invalid-filter",
+          path: filter.configKey,
+          message: "The amount must state an operator and a value.",
+        });
         continue;
       }
       const amount = value as Record<string, unknown>;
-      if (!(filter.operators ?? []).includes(amount.operator as GameplayEventFilterOperator) || !validFilterValue(filter, amount.value))
-        issues.push({ code: "invalid-filter", path: filter.configKey, message: "The amount uses an invalid operator or value." });
+      if (
+        !(filter.operators ?? []).includes(amount.operator as GameplayEventFilterOperator) ||
+        !validFilterValue(filter, amount.value)
+      )
+        issues.push({
+          code: "invalid-filter",
+          path: filter.configKey,
+          message: "The amount uses an invalid operator or value.",
+        });
       if (Object.keys(amount).some((key) => key !== "operator" && key !== "value"))
-        issues.push({ code: "invalid-filter", path: filter.configKey, message: "The amount contains unsupported fields." });
+        issues.push({
+          code: "invalid-filter",
+          path: filter.configKey,
+          message: "The amount contains unsupported fields.",
+        });
     } else if (!validFilterValue(filter, value)) {
-      issues.push({ code: "invalid-filter", path: filter.configKey, message: "The filter must be a valid semantic key." });
+      issues.push({
+        code: "invalid-filter",
+        path: filter.configKey,
+        message: "The filter must be a valid semantic key.",
+      });
     }
   }
   return issues;
@@ -625,19 +764,32 @@ export function validGlobalGameplayEventNodeConfig(
 export function normalizeGameplayEventOccurrence(
   occurrence: NormalizedGameplayEventOccurrence,
 ): NormalizedGameplayEventOccurrence {
-  if (typeof occurrence.occurrenceId !== "string" || occurrence.occurrenceId.length === 0 || occurrence.occurrenceId.length > 256)
+  if (
+    typeof occurrence.occurrenceId !== "string" ||
+    occurrence.occurrenceId.length === 0 ||
+    occurrence.occurrenceId.length > 256
+  )
     throw new TypeError("Gameplay event occurrenceId must be a bounded non-empty string");
   const descriptor = globalGameplayEventDescriptorForType(occurrence.eventType);
   if (!descriptor) throw new TypeError("Unsupported gameplay event type");
   if (descriptor.playerAttribution === "required" && typeof occurrence.playerUuid !== "string")
     throw new TypeError("This gameplay event requires player attribution");
-  if (occurrence.playerUuid !== null && (typeof occurrence.playerUuid !== "string" || occurrence.playerUuid.length > 128))
+  if (
+    occurrence.playerUuid !== null &&
+    (typeof occurrence.playerUuid !== "string" || occurrence.playerUuid.length > 128)
+  )
     throw new TypeError("Gameplay event playerUuid is invalid");
-  if (occurrence.sourceCapability !== undefined && (typeof occurrence.sourceCapability !== "string"
-    || occurrence.sourceCapability.length > 128
-    || (occurrence.sourceCapability.length > 0 && !/^[a-z][a-z0-9_.:-]{0,127}$/.test(occurrence.sourceCapability))))
+  if (
+    occurrence.sourceCapability !== undefined &&
+    (typeof occurrence.sourceCapability !== "string" ||
+      occurrence.sourceCapability.length > 128 ||
+      (occurrence.sourceCapability.length > 0 && !/^[a-z][a-z0-9_.:-]{0,127}$/.test(occurrence.sourceCapability)))
+  )
     throw new TypeError("Gameplay event sourceCapability is invalid");
-  if (occurrence.causationId !== undefined && (typeof occurrence.causationId !== "string" || occurrence.causationId.length > 160))
+  if (
+    occurrence.causationId !== undefined &&
+    (typeof occurrence.causationId !== "string" || occurrence.causationId.length > 160)
+  )
     throw new TypeError("Gameplay event causationId is invalid");
   const ports = new Map(descriptor.contextPorts.map((port) => [port.key, port]));
   const filters = new Map(descriptor.filters.map((filter) => [filter.key, filter]));
@@ -645,13 +797,21 @@ export function normalizeGameplayEventOccurrence(
     if (value === null) return true;
     if (valueType === "integer") return Number.isSafeInteger(value);
     if (valueType === "block-interaction") return value === "right-click" || value === "left-click";
-    if (["block-key", "entity-type", "item-key", "npc-key", "region-key", "point-key", "variable-key"].includes(valueType)) return validSemanticKey(value);
+    if (
+      ["block-key", "entity-type", "item-key", "npc-key", "region-key", "point-key", "variable-key"].includes(valueType)
+    )
+      return validSemanticKey(value);
     if (valueType === "player") return typeof value === "string" && value.length <= 128;
     if (valueType === "number") return typeof value === "number" && Number.isFinite(value);
     if (valueType === "boolean") return typeof value === "boolean";
-    return typeof value === "string" ? value.length <= 256 : typeof value === "number" && Number.isFinite(value) || typeof value === "boolean";
+    return typeof value === "string"
+      ? value.length <= 256
+      : (typeof value === "number" && Number.isFinite(value)) || typeof value === "boolean";
   };
-  const bounded = (values: Readonly<Record<string, GameplayEventPrimitive>>, allowed: Map<string, { valueType: FlowValueType }>) => {
+  const bounded = (
+    values: Readonly<Record<string, GameplayEventPrimitive>>,
+    allowed: Map<string, { valueType: FlowValueType }>,
+  ) => {
     const entries = Object.entries(values ?? {});
     if (entries.length > 32) throw new TypeError("Gameplay event context has too many fields");
     const result: Record<string, GameplayEventPrimitive> = {};
@@ -674,8 +834,10 @@ export function normalizeGameplayEventOccurrence(
     playerUuid: occurrence.playerUuid,
     context,
     filterKeys: bounded(occurrence.filterKeys, filters),
-    sourceCapability: occurrence.sourceCapability === undefined || occurrence.sourceCapability.length === 0
-      ? DEFAULT_GAMEPLAY_EVENT_SOURCE_CAPABILITY : occurrence.sourceCapability,
+    sourceCapability:
+      occurrence.sourceCapability === undefined || occurrence.sourceCapability.length === 0
+        ? DEFAULT_GAMEPLAY_EVENT_SOURCE_CAPABILITY
+        : occurrence.sourceCapability,
     ...(occurrence.causationId === undefined ? {} : { causationId: occurrence.causationId }),
     ...(occurrence.occurredAt === undefined ? {} : { occurredAt: occurrence.occurredAt }),
   });
@@ -688,7 +850,12 @@ export function gameplayEventMatchesConfig(
   config: Record<string, unknown>,
 ): boolean {
   const descriptor = globalGameplayEventDescriptor(nodeType);
-  if (!descriptor || occurrence.eventType !== descriptor.eventType || !validGlobalGameplayEventNodeConfig(nodeType, config)) return false;
+  if (
+    !descriptor ||
+    occurrence.eventType !== descriptor.eventType ||
+    !validGlobalGameplayEventNodeConfig(nodeType, config)
+  )
+    return false;
   for (const filter of descriptor.filters) {
     const expected = config[filter.configKey];
     if (expected === null || expected === undefined) continue;
@@ -696,7 +863,12 @@ export function gameplayEventMatchesConfig(
     if (filter.configKey === "amount" && expected && typeof expected === "object") {
       const amount = expected as { operator?: GameplayEventFilterOperator; value?: unknown };
       if (typeof actual !== "number" || typeof amount.value !== "number") return false;
-      if (amount.operator === "eq" && actual !== amount.value || amount.operator === "gte" && actual < amount.value || amount.operator === "lte" && actual > amount.value) return false;
+      if (
+        (amount.operator === "eq" && actual !== amount.value) ||
+        (amount.operator === "gte" && actual < amount.value) ||
+        (amount.operator === "lte" && actual > amount.value)
+      )
+        return false;
     } else if (actual !== expected) return false;
   }
   return true;

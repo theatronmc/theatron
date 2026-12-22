@@ -6,9 +6,16 @@ import { ServerSessionRepository } from "../database/repositories/server-session
 @Injectable()
 export class RuntimeHostCapabilitiesService implements OnModuleInit, OnModuleDestroy {
   private unregister?: () => void;
-  constructor(private readonly registry: RuntimeHostCapabilitiesRegistry, private readonly sessions: ServerSessionRepository) {}
+  constructor(
+    private readonly registry: RuntimeHostCapabilitiesRegistry,
+    private readonly sessions: ServerSessionRepository,
+  ) {}
   onModuleInit() {
-    this.unregister = this.registry.register(async serverId => (await this.sessions.currentForServer(serverId))?.runtimeCapabilities ?? null);
+    this.unregister = this.registry.register(
+      async (serverId) => (await this.sessions.currentForServer(serverId))?.runtimeCapabilities ?? null,
+    );
   }
-  onModuleDestroy() { this.unregister?.(); }
+  onModuleDestroy() {
+    this.unregister?.();
+  }
 }

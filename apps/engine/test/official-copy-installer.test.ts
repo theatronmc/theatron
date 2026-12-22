@@ -1,5 +1,8 @@
 import { expect, test } from "bun:test";
-import type { ItemProductCopyService, OfficialItemCopy } from "../src/AUTHORING_MODULE/services/item-product-copy.service.ts";
+import type {
+  ItemProductCopyService,
+  OfficialItemCopy,
+} from "../src/AUTHORING_MODULE/services/item-product-copy.service.ts";
 import { OfficialCopyInstaller } from "../src/AUTHORING_MODULE/services/official-copy-installer.ts";
 import type { S3Service } from "../src/S3_MODULE/services/s3.service.ts";
 
@@ -45,13 +48,19 @@ function installer(s3: S3Service, installed: OfficialItemCopy[] = [], upgraded: 
 test("stage hands the work each file under one private prefix, then removes every staged object", async () => {
   const { objects, s3 } = storage();
   let seen: OfficialItemCopy["assets"] = [];
-  const result = await installer(s3).stage("store-installs", [file("a".repeat(64)), file("b".repeat(64), "application/json")], async (assets) => {
-    seen = assets;
-    expect([...objects.keys()]).toEqual(assets.map((asset) => asset.sourceKey));
-    return "done";
-  });
+  const result = await installer(s3).stage(
+    "store-installs",
+    [file("a".repeat(64)), file("b".repeat(64), "application/json")],
+    async (assets) => {
+      seen = assets;
+      expect([...objects.keys()]).toEqual(assets.map((asset) => asset.sourceKey));
+      return "done";
+    },
+  );
   expect(result).toBe("done");
-  expect(seen.map(({ hash, filename, contentType, sizeBytes }) => ({ hash, filename, contentType, sizeBytes }))).toEqual([
+  expect(
+    seen.map(({ hash, filename, contentType, sizeBytes }) => ({ hash, filename, contentType, sizeBytes })),
+  ).toEqual([
     { hash: "a".repeat(64), filename: "a".repeat(64) + ".png", contentType: "image/png", sizeBytes: 3 },
     { hash: "b".repeat(64), filename: "b".repeat(64) + ".json", contentType: "application/json", sizeBytes: 3 },
   ]);
@@ -63,16 +72,20 @@ test("stage hands the work each file under one private prefix, then removes ever
 
 test("a failed work or a broken upload leaves nothing staged", async () => {
   const failing = storage();
-  await expect(installer(failing.s3).stage("acquisitions", [file("a".repeat(64))], async () => {
-    throw new Error("refused");
-  })).rejects.toThrow("refused");
+  await expect(
+    installer(failing.s3).stage("acquisitions", [file("a".repeat(64))], async () => {
+      throw new Error("refused");
+    }),
+  ).rejects.toThrow("refused");
   expect(failing.objects.size).toBe(0);
 
   const broken = storage("b".repeat(64));
   let worked = false;
-  await expect(installer(broken.s3).stage("acquisitions", [file("a".repeat(64)), file("b".repeat(64))], async () => {
-    worked = true;
-  })).rejects.toThrow("upload broke off");
+  await expect(
+    installer(broken.s3).stage("acquisitions", [file("a".repeat(64)), file("b".repeat(64))], async () => {
+      worked = true;
+    }),
+  ).rejects.toThrow("upload broke off");
   expect(worked).toBe(false);
   expect(broken.objects.size).toBe(0);
 });
@@ -81,7 +94,10 @@ test("installPinned pins first and copies only a pinned version", async () => {
   const { s3 } = storage();
   const installed: OfficialItemCopy[] = [];
   const order: string[] = [];
-  const pinned = await installer(s3, installed).installPinned(copy, async () => (order.push(installed.length ? "pinned after the copy" : "pinned before the copy"), true));
+  const pinned = await installer(s3, installed).installPinned(
+    copy,
+    async () => (order.push(installed.length ? "pinned after the copy" : "pinned before the copy"), true),
+  );
   expect(pinned).toEqual({ id: "definition-1" } as never);
   expect(installed).toEqual([copy]);
   expect(order).toEqual(["pinned before the copy"]);
@@ -96,7 +112,11 @@ test("upgradePinned pins the new version first and moves the copy only once it i
   const upgraded: OfficialItemCopy[] = [];
   const order: string[] = [];
   const previous = async () => null;
-  const moved = await installer(s3, [], upgraded).upgradePinned(copy, previous, async () => (order.push(upgraded.length ? "after" : "before"), true));
+  const moved = await installer(s3, [], upgraded).upgradePinned(
+    copy,
+    previous,
+    async () => (order.push(upgraded.length ? "after" : "before"), true),
+  );
   expect(moved).toEqual({ id: "definition-1" } as never);
   expect(upgraded).toEqual([copy]);
   expect(order).toEqual(["before"]);

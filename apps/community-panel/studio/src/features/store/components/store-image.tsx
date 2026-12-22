@@ -5,7 +5,13 @@ import { cn } from "@/components/ui/utils";
 import { storeAssetUrl } from "../asset-url";
 
 /** A store image, whole and never cropped; `fallback` stands in when it does not load. */
-export function StoreImage({ address, alt = "", fallback, pixelated, className }: {
+export function StoreImage({
+  address,
+  alt = "",
+  fallback,
+  pixelated,
+  className,
+}: {
   address: string;
   alt?: string;
   fallback: ReactNode;

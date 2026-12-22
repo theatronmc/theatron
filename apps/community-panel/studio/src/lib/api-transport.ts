@@ -28,9 +28,7 @@ export function engineFetch(path: string, init: RequestInit = {}): Promise<Respo
 
 interface ErrorEnvelope {
   statusCode: number;
-  error:
-    | string
-    | { message?: string | string[]; error?: string; [key: string]: unknown };
+  error: string | { message?: string | string[]; error?: string; [key: string]: unknown };
   timestamp: string;
 }
 
@@ -108,14 +106,12 @@ export async function apiRequest(
   isRetry = false,
 ): Promise<Response> {
   const headers = new Headers(init.headers);
-  const isFormData =
-    typeof FormData !== "undefined" && init.body instanceof FormData;
+  const isFormData = typeof FormData !== "undefined" && init.body instanceof FormData;
   if (!headers.has("Content-Type") && init.body !== undefined && !isFormData) {
     headers.set("Content-Type", "application/json");
   }
   if (ctx.tenantId) headers.set("X-Tenant-Id", ctx.tenantId);
-  if (ctx.supportTenantId)
-    headers.set("X-Tenant-Support-Id", ctx.supportTenantId);
+  if (ctx.supportTenantId) headers.set("X-Tenant-Support-Id", ctx.supportTenantId);
 
   const res = await engineFetch(path, { ...init, headers });
   const bounce = (ctx.onUnauthorized ?? "redirect") === "redirect";

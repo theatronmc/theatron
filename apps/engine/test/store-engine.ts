@@ -40,23 +40,38 @@ export async function session(app: NestExpressApplication, who: { email: string;
     body: JSON.stringify(who),
   });
   expect(login.status).toBeLessThan(300);
-  const cookie = login.headers.getSetCookie().map(value => value.split(";")[0]).join("; ");
+  const cookie = login.headers
+    .getSetCookie()
+    .map((value) => value.split(";")[0])
+    .join("; ");
   const [{ id: first }] = await app.get(DataSource).query("SELECT id FROM tenants ORDER BY created_at LIMIT 1");
   /** A call as this person, to a store path (`/installs`) or any API path (`/api/…`). */
   return async (method: string, path: string, body?: unknown) => {
     const response = await fetch(url + (path.startsWith("/api/") ? path : "/api/tenants/store" + path), {
       method,
-      headers: { origin: panel, cookie, "x-tenant-id": tenant ?? first, ...(body !== undefined && { "content-type": "application/json" }) },
+      headers: {
+        origin: panel,
+        cookie,
+        "x-tenant-id": tenant ?? first,
+        ...(body !== undefined && { "content-type": "application/json" }),
+      },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     return { status: response.status, body: (await response.json().catch(() => null)) as Record<string, any> | null };
   };
 }
 
-export async function withStore(check: (app: NestExpressApplication, store: Store, objects: Map<string, Uint8Array>) => Promise<void>) {
+export async function withStore(
+  check: (app: NestExpressApplication, store: Store, objects: Map<string, Uint8Array>) => Promise<void>,
+) {
   const store = stubLinkStore();
   try {
-    await withCommunity(app => check(app, store, memoryStorage(app)), undefined, new HttpStoreSource(store.origin), new HttpStoreClient(store.origin));
+    await withCommunity(
+      (app) => check(app, store, memoryStorage(app)),
+      undefined,
+      new HttpStoreSource(store.origin),
+      new HttpStoreClient(store.origin),
+    );
   } finally {
     await store.stop();
   }
@@ -68,4 +83,3 @@ export async function linked(app: NestExpressApplication, store: Store) {
   expect((await admin("POST", "/link/complete", store.approve())).body).toMatchObject({ state: "linked" });
   return admin;
 }
-

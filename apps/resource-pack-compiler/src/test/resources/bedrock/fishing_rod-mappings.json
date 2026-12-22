@@ -1,1 +1,24 @@
-{"format_version":2,"items":{"minecraft:fishing_rod":[{"type":"definition","model":"theatron:item/rod","bedrock_identifier":"theatron:rod_8aa58e3e","display_name":"Item","priority":0,"bedrock_options":{"icon":"theatron.rod_8aa58e3e","allow_offhand":true,"display_handheld":false}},{"type":"definition","model":"theatron:item/rod","bedrock_identifier":"theatron:rod_8aa58e3e_cast","display_name":"Item","priority":1,"predicate":{"type":"condition","property":"fishing_rod_cast"},"bedrock_options":{"icon":"theatron.rod_8aa58e3e_cast","allow_offhand":true,"display_handheld":false}}]}}
+{
+  "format_version": 2,
+  "items": {
+    "minecraft:fishing_rod": [
+      {
+        "type": "definition",
+        "model": "theatron:item/rod",
+        "bedrock_identifier": "theatron:rod_8aa58e3e",
+        "display_name": "Item",
+        "priority": 0,
+        "bedrock_options": { "icon": "theatron.rod_8aa58e3e", "allow_offhand": true, "display_handheld": false }
+      },
+      {
+        "type": "definition",
+        "model": "theatron:item/rod",
+        "bedrock_identifier": "theatron:rod_8aa58e3e_cast",
+        "display_name": "Item",
+        "priority": 1,
+        "predicate": { "type": "condition", "property": "fishing_rod_cast" },
+        "bedrock_options": { "icon": "theatron.rod_8aa58e3e_cast", "allow_offhand": true, "display_handheld": false }
+      }
+    ]
+  }
+}

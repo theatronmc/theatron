@@ -13,11 +13,7 @@ import { useFormatLocale } from "@/i18n/use-format-locale";
 import { ServerMark } from "@/features/servers/components/server-identity";
 import { Edit, Globe, KeyRound, Power, Trash2, Users } from "lucide-react";
 
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 
 import { useServerDialogs } from "@/features/servers/context/servers-context";
 import { useAuthorization } from "@/components/auth/authorization";
@@ -32,8 +28,7 @@ type ColumnsT = ReturnType<typeof useTranslations<"ServersColumns">>;
 
 function linkDetail(link: ServerLinkRow, t: ColumnsT, locale: FormatLocale): string {
   return link.status === "online"
-    ? [link.pluginVersion, link.minecraftVersion].filter(Boolean).join(" · ") ||
-        t("connected")
+    ? [link.pluginVersion, link.minecraftVersion].filter(Boolean).join(" · ") || t("connected")
     : link.status === "never-connected"
       ? t("neverConnected")
       : link.lastSeenAt
@@ -68,13 +63,7 @@ function LinkCell({ link }: { link: ServerLinkRow | undefined }) {
 }
 
 /** Connection credentials are issued only through enrollment. Fleet actions can link to that flow. */
-function ServerRowActions({
-  server,
-  authoring,
-}: {
-  server: ServerSummary;
-  authoring: boolean;
-}) {
+function ServerRowActions({ server, authoring }: { server: ServerSummary; authoring: boolean }) {
   const t = useTranslations("ServersColumns");
   const { actionDialog, statusDialog, removeDialog } = useServerDialogs();
   const isActive = server.active ?? true;
@@ -209,9 +198,7 @@ function buildColumns(
       header: t("minecraft"),
       cell: ({ row }) => (
         <span className="text-mono">
-          {links?.get(row.original.id)?.minecraftVersion ??
-            row.original.declaredMinecraftVersion ??
-            "—"}
+          {links?.get(row.original.id)?.minecraftVersion ?? row.original.declaredMinecraftVersion ?? "—"}
         </span>
       ),
     },
@@ -221,26 +208,19 @@ function buildColumns(
       header: t("created"),
       cell: ({ row }) => (
         <span className="text-muted-foreground">
-          {row.original.createdAt
-            ? new Date(row.original.createdAt).toLocaleDateString(locale)
-            : "—"}
+          {row.original.createdAt ? new Date(row.original.createdAt).toLocaleDateString(locale) : "—"}
         </span>
       ),
     },
     {
       id: "actions",
       header: () => <span className="sr-only">{t("actions")}</span>,
-      cell: ({ row }) => (
-        <ServerRowActions server={row.original} authoring={authoring} />
-      ),
+      cell: ({ row }) => <ServerRowActions server={row.original} authoring={authoring} />,
     },
   ];
 }
 
-export function useServerMobileCard(
-  links?: Map<string, ServerLinkRow>,
-  authoring = false,
-) {
+export function useServerMobileCard(links?: Map<string, ServerLinkRow>, authoring = false) {
   const t = useTranslations("ServersColumns");
   const locale = useFormatLocale();
   const statusLabel = useLinkStatusLabel();
@@ -281,9 +261,7 @@ function buildServerMobileCard(
                       </span>
                     )}
                   </span>
-                  <span className="text-muted-foreground text-[11px]">
-                    {linkDetail(link, t, locale)}
-                  </span>
+                  <span className="text-muted-foreground text-[11px]">{linkDetail(link, t, locale)}</span>
                 </span>
               ) : (
                 "—"
@@ -295,9 +273,7 @@ function buildServerMobileCard(
             },
             {
               label: t("created"),
-              value: server.createdAt
-                ? new Date(server.createdAt).toLocaleDateString(locale)
-                : "—",
+              value: server.createdAt ? new Date(server.createdAt).toLocaleDateString(locale) : "—",
             },
           ]}
         />

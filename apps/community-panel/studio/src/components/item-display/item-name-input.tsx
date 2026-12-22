@@ -5,11 +5,7 @@ import { useTranslations } from "next-intl";
 import type { ItemNameStyle } from "@apeyron-engineering/shared-types";
 import { Palette, RotateCcw } from "lucide-react";
 import { Input } from "@/components/ui/input";
-import {
-  Popover,
-  PopoverTrigger,
-  PopoverContent,
-} from "@/components/ui/popover";
+import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
 import { MINECRAFT_COLOR_HEX } from "@/lib/minecraft-colors";
 import { TextDecorationToolbar } from "@/components/ui/text-decoration-toolbar";
 import { PermissionPaintSelect } from "@/components/ui/permission-styled-text-controls";
@@ -57,8 +53,7 @@ export function ItemNameInput({
         placeholder={placeholder}
         className="pr-12"
         style={{
-          color:
-            current.paint.kind === "solid" ? current.paint.color : undefined,
+          color: current.paint.kind === "solid" ? current.paint.color : undefined,
           ...(current.paint.kind === "rainbow"
             ? {
                 backgroundImage: `linear-gradient(90deg,${[MINECRAFT_COLOR_HEX.red, MINECRAFT_COLOR_HEX.gold, MINECRAFT_COLOR_HEX.yellow, MINECRAFT_COLOR_HEX.green, MINECRAFT_COLOR_HEX.aqua, MINECRAFT_COLOR_HEX.blue, MINECRAFT_COLOR_HEX.light_purple].join(",")})`,
@@ -71,10 +66,7 @@ export function ItemNameInput({
           fontWeight: current.decorations?.bold ? 700 : undefined,
           fontStyle: current.decorations?.italic ? "italic" : undefined,
           textDecorationLine:
-            [
-              current.decorations?.underline && "underline",
-              current.decorations?.strikethrough && "line-through",
-            ]
+            [current.decorations?.underline && "underline", current.decorations?.strikethrough && "line-through"]
               .filter(Boolean)
               .join(" ") || undefined,
         }}
@@ -100,9 +92,7 @@ export function ItemNameInput({
         >
           <TextDecorationToolbar
             value={current.decorations}
-            onChange={(decorations) =>
-              onStyleChange({ ...current, decorations })
-            }
+            onChange={(decorations) => onStyleChange({ ...current, decorations })}
           />
           <div className="flex items-center gap-1 border-l border-border/50 pl-2">
             <button
@@ -114,10 +104,7 @@ export function ItemNameInput({
             >
               <RotateCcw className="size-4" />
             </button>
-            <PermissionPaintSelect
-              value={current.paint}
-              onChange={(paint) => onStyleChange({ ...current, paint })}
-            />
+            <PermissionPaintSelect value={current.paint} onChange={(paint) => onStyleChange({ ...current, paint })} />
           </div>
         </PopoverContent>
       </Popover>

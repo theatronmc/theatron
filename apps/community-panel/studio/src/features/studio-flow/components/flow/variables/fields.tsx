@@ -24,20 +24,8 @@ export function ReadonlyField({
     <div className="grid gap-2 text-xs font-medium">
       <span>{label}</span>
       <div className="bg-surface-raised flex min-h-11 items-center justify-between gap-3 rounded-2xl px-4 py-2 text-sm font-normal">
-        <span
-          className={cn(
-            "min-w-0 break-all",
-            mono && "font-mono text-xs",
-          )}
-        >
-          {value}
-        </span>
-        {locked ? (
-          <LockKeyhole
-            className="text-muted-foreground size-4 shrink-0"
-            aria-hidden
-          />
-        ) : null}
+        <span className={cn("min-w-0 break-all", mono && "font-mono text-xs")}>{value}</span>
+        {locked ? <LockKeyhole className="text-muted-foreground size-4 shrink-0" aria-hidden /> : null}
       </div>
       {error ? <FieldError message={error} /> : null}
     </div>
@@ -75,21 +63,8 @@ export function FieldError({ message }: { message: string }) {
   return <span className="text-destructive-text text-xs">{message}</span>;
 }
 
-export function VariableIcon({
-  type,
-  className = "size-4",
-}: {
-  type: string;
-  className?: string;
-}) {
-  const Icon =
-    type === "boolean"
-      ? Check
-      : type === "integer"
-        ? Hash
-        : type === "decimal"
-          ? Braces
-          : List;
+export function VariableIcon({ type, className = "size-4" }: { type: string; className?: string }) {
+  const Icon = type === "boolean" ? Check : type === "integer" ? Hash : type === "decimal" ? Braces : List;
   return <Icon className={cn("shrink-0", className)} aria-hidden />;
 }
 
@@ -126,7 +101,9 @@ export function StoryTokenCopyButton({ variable }: { variable: FlowVariableSumma
             <Copy className="text-muted-foreground group-hover:text-foreground size-4 transition-colors" />
           )}
         </IconSwap>
-        <span className="sr-only" aria-live="polite">{copied ? t("token.copied") : ""}</span>
+        <span className="sr-only" aria-live="polite">
+          {copied ? t("token.copied") : ""}
+        </span>
       </button>
     </span>
   );

@@ -1,11 +1,4 @@
-import {
-  IsObject,
-  IsOptional,
-  IsString,
-  Matches,
-  MaxLength,
-  MinLength,
-} from "class-validator";
+import { IsObject, IsOptional, IsString, Matches, MaxLength, MinLength } from "class-validator";
 
 /** URL-safe slug: lowercase letters, digits and single hyphens. Becomes the package name. */
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;

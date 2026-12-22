@@ -29,9 +29,7 @@ export function Metric({
     muted: "text-muted-foreground",
   };
   const valueClass =
-    size === "sm"
-      ? "text-sm font-medium"
-      : "font-mono text-2xl leading-none font-semibold tabular-nums";
+    size === "sm" ? "text-sm font-medium" : "font-mono text-2xl leading-none font-semibold tabular-nums";
 
   return (
     <div className={cn("min-w-0 space-y-1", className)}>
@@ -40,12 +38,8 @@ export function Metric({
         <span className="truncate">{label}</span>
       </div>
       <div className="flex items-baseline gap-1.5">
-        <span className={cn(valueClass, known ? TONE[tone] : "text-muted-foreground")}>
-          {known ? value : "—"}
-        </span>
-        {hint && known && (
-          <span className="text-muted-foreground text-xs">{hint}</span>
-        )}
+        <span className={cn(valueClass, known ? TONE[tone] : "text-muted-foreground")}>{known ? value : "—"}</span>
+        {hint && known && <span className="text-muted-foreground text-xs">{hint}</span>}
       </div>
     </div>
   );

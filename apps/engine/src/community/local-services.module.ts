@@ -26,13 +26,22 @@ import { StoreInstallRepository } from "./store/store-install.repository.ts";
 import { StoreItemVersionRepository } from "./store/store-item-version.repository.ts";
 
 const emptyHistory = {
-  async findAllForUser() { return []; },
+  async findAllForUser() {
+    return [];
+  },
   async deleteAllForUser() {},
 } satisfies LinkedAccounts & AccountEvents;
 
 @Global()
 @Module({
-  controllers: [DesktopController, MembershipsController, InvitationsController, ReportController, StoreLinkController, StoreCheckoutController],
+  controllers: [
+    DesktopController,
+    MembershipsController,
+    InvitationsController,
+    ReportController,
+    StoreLinkController,
+    StoreCheckoutController,
+  ],
   providers: [
     DesktopGrants,
     StoreLinkRepository,
@@ -49,15 +58,37 @@ const emptyHistory = {
     { provide: PendingMember, useExisting: InvitationsRepository },
     {
       provide: CaptchaCheck,
-      useValue: { active: false, async verify() { return { kind: "unavailable" }; } } satisfies CaptchaCheck,
+      useValue: {
+        active: false,
+        async verify() {
+          return { kind: "unavailable" };
+        },
+      } satisfies CaptchaCheck,
     },
     { provide: LinkedAccounts, useValue: emptyHistory },
     { provide: AccountEvents, useValue: emptyHistory },
-    { provide: PolicyHistory, useValue: { async forUser() { return []; } } satisfies PolicyHistory },
+    {
+      provide: PolicyHistory,
+      useValue: {
+        async forUser() {
+          return [];
+        },
+      } satisfies PolicyHistory,
+    },
     // An official copy is pinned to the item version its store install recorded.
     { provide: OfficialCopySource, useExisting: StoreItemVersionRepository },
   ],
-  exports: [PendingMember, CaptchaCheck, LinkedAccounts, AccountEvents, PolicyHistory, OfficialCopySource, StoreLinkService, StoreInstallRepository, StoreItemVersionRepository],
+  exports: [
+    PendingMember,
+    CaptchaCheck,
+    LinkedAccounts,
+    AccountEvents,
+    PolicyHistory,
+    OfficialCopySource,
+    StoreLinkService,
+    StoreInstallRepository,
+    StoreItemVersionRepository,
+  ],
 })
 export class LocalServicesModule {
   /**

@@ -29,7 +29,10 @@ export function buildFailedForGood(build: FailedBuildView | null | undefined): b
 }
 
 /** The words a tenant reads: the plan limit's own message, a plain sentence for anything internal. */
-export function buildFailureMessage(build: { failureCode: string | null; diagnostics: ResourcePackDiagnostic[] }): string {
+export function buildFailureMessage(build: {
+  failureCode: string | null;
+  diagnostics: ResourcePackDiagnostic[];
+}): string {
   return build.failureCode === PLAN_SIZE_FAILURE && build.diagnostics[0]?.message
     ? build.diagnostics[0].message
     : GENERIC_BUILD_FAILURE_MESSAGE;

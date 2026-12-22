@@ -14,10 +14,7 @@ import { CrossFade } from "@/components/motion/cross-fade";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/components/ui/utils";
-import {
-  useUploadAuthoringAsset,
-  useLatestResourcePackBuild,
-} from "@/features/authoring-kernel/public";
+import { useUploadAuthoringAsset, useLatestResourcePackBuild } from "@/features/authoring-kernel/public";
 import { describeBedrockConversion, type BedrockConversionView } from "./bedrock-conversion";
 import { useWorkspacePolicy } from "@/api/workspace-policy";
 import { ImmediateSettingBadge } from "@/components/ui/immediate-setting-badge";
@@ -73,11 +70,7 @@ export function ResourcePackArchiveCard({
       onChange({ assetHash: asset.hash, filename: asset.filename });
       toast.success(t("uploaded"));
     } catch (error) {
-      toast.error(
-        error instanceof Error
-          ? t("uploadFailedWith", { message: error.message })
-          : t("uploadFailed"),
-      );
+      toast.error(error instanceof Error ? t("uploadFailedWith", { message: error.message }) : t("uploadFailed"));
     }
   }
 
@@ -106,13 +99,7 @@ export function ResourcePackArchiveCard({
     if (file) void uploadArchive(file);
   }
 
-  const statusLabel = uploading
-    ? t("uploading")
-    : publishing
-      ? removing
-        ? t("removing")
-        : t("publishing")
-      : null;
+  const statusLabel = uploading ? t("uploading") : publishing ? (removing ? t("removing") : t("publishing")) : null;
 
   return (
     <section className="bg-background/40 rounded-[28px] p-4 sm:p-5">
@@ -145,10 +132,7 @@ export function ResourcePackArchiveCard({
       >
         <label
           htmlFor="resource-pack-input"
-          className={cn(
-            "flex w-full flex-col items-center gap-1",
-            busy ? "pointer-events-none" : "cursor-pointer",
-          )}
+          className={cn("flex w-full flex-col items-center gap-1", busy ? "pointer-events-none" : "cursor-pointer")}
         >
           <Input
             ref={fileInput}
@@ -183,21 +167,13 @@ export function ResourcePackArchiveCard({
               <span className="text-sm font-medium">{statusLabel}</span>
             ) : value ? (
               <>
-                <span className="max-w-full truncate text-sm font-medium">
-                  {value.filename}
-                </span>
-                <span className="text-muted-foreground text-xs">
-                  {t("replace")}
-                </span>
+                <span className="max-w-full truncate text-sm font-medium">{value.filename}</span>
+                <span className="text-muted-foreground text-xs">{t("replace")}</span>
               </>
             ) : (
               <>
-                <span className="text-sm font-medium">
-                  {t("dragHere")}
-                </span>
-                <span className="text-muted-foreground text-xs">
-                  {t("orClick")}
-                </span>
+                <span className="text-sm font-medium">{t("dragHere")}</span>
+                <span className="text-muted-foreground text-xs">{t("orClick")}</span>
               </>
             )}
           </CrossFade>

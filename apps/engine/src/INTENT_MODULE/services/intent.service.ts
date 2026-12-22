@@ -97,9 +97,7 @@ export class IntentService {
    * server id resolves to `null` and this throws NotFound → 404, never 403 (the property the
    * isolation fence holds — a 403 would confirm the id exists).
    */
-  async create(
-    dto: CreateIntentDto,
-  ): Promise<{ id: string; status: IntentStatus }> {
+  async create(dto: CreateIntentDto): Promise<{ id: string; status: IntentStatus }> {
     // 0) A type the catalog flags as person-bound is refused in Tenant Support Mode, like
     //    `TenantSupportWriteGuard` refuses a route. Keyed by the flag, never by the type name.
     const def = INTENT_CATALOG[dto.type];
@@ -114,24 +112,21 @@ export class IntentService {
     // 2) Per-type param validation (400 on bad params), producing the snapshot to persist.
     const params = def.validate(dto.params ?? {});
     if (def.target === "player" && !dto.targetUuid) {
-      throw new BadRequestException(
-        "targetUuid is required for player intents.",
-      );
+      throw new BadRequestException("targetUuid is required for player intents.");
     }
     if (def.target !== "player" && dto.targetUuid !== undefined) {
-      throw new BadRequestException(
-        "targetUuid is not allowed for map intents.",
-      );
+      throw new BadRequestException("targetUuid is not allowed for map intents.");
     }
 
     // 3) Online with the module that owns this action? Decided BEFORE the write so the row's
     //    status is truthful: `dispatched` only when the runtime can consume the frame.
     const session = await this.registry.get(dto.serverId);
     const online = session !== null;
-    const moduleAvailable =
-      session?.moduleHealth?.loaded.includes(def.requiredModule) === true;
+    const moduleAvailable = session?.moduleHealth?.loaded.includes(def.requiredModule) === true;
     const preflightError = await this.preflights.run(dto.type, {
-      serverId: dto.serverId, targetUuid: dto.targetUuid ?? null, params,
+      serverId: dto.serverId,
+      targetUuid: dto.targetUuid ?? null,
+      params,
     });
     const dispatchable = online && moduleAvailable && preflightError === null;
 
@@ -140,9 +135,7 @@ export class IntentService {
       // The guard guarantees an authenticated principal; a missing user id here is a wiring
       // bug, not a client error. A 500 (never a 404) keeps it distinct from the foreign-server
       // 404 above, so it cannot be mistaken for "bad server id" while debugging.
-      throw new InternalServerErrorException(
-        "No acting principal resolved for this request",
-      );
+      throw new InternalServerErrorException("No acting principal resolved for this request");
     }
 
     // 4) Write the audit row BEFORE dispatch (ADR-0011). `save` stamps the tenant from scope.
@@ -157,9 +150,9 @@ export class IntentService {
         ? null
         : {
             ok: false,
-            error: preflightError ?? (!online
-              ? def.target === "player" ? "server-offline" : "SERVER_OFFLINE"
-              : "module-unavailable"),
+            error:
+              preflightError ??
+              (!online ? (def.target === "player" ? "server-offline" : "SERVER_OFFLINE") : "module-unavailable"),
           },
       settledAt: dispatchable ? null : new Date(),
     });
@@ -168,10 +161,7 @@ export class IntentService {
     //    intent type; the catalog built the payload — no per-type branch here.
     if (dispatchable) {
       const payload = def.buildPayload(row);
-      const delivered = await this.bus.publish(
-        dto.serverId,
-        gatewayFrame(row.type as GatewayFrameType, payload),
-      );
+      const delivered = await this.bus.publish(dto.serverId, gatewayFrame(row.type as GatewayFrameType, payload));
       if (!delivered) {
         // Raced: the socket dropped between the registry read and the publish. The row stays
         // `dispatched` and will be settled `failed` by the disconnect sweep — a hanging row is
@@ -294,7 +284,10 @@ export class IntentService {
 
   /** Immutable dispatch context for module listeners reacting to an acknowledged intent. */
   async findDispatchContext(intentId: string): Promise<{
-    serverId: string; type: ControlIntentType; targetUuid: string | null; params: Record<string, unknown>;
+    serverId: string;
+    type: ControlIntentType;
+    targetUuid: string | null;
+    params: Record<string, unknown>;
   } | null> {
     const row = await this.intents.findById(intentId);
     if (!row || !isControlIntentType(row.type)) return null;
@@ -319,14 +312,16 @@ export class IntentService {
     error?: string,
     details: { outcome?: string | StoryVariablesResetOutcome; from?: string; to?: string } = {},
   ): Promise<void> {
-    const result = details.outcome !== undefined || details.from !== undefined || details.to !== undefined
-      ? {
-          ok, error: error ?? null,
-          outcome: details.outcome ?? null,
-          from: details.from ?? null,
-          to: details.to ?? null,
-        }
-      : { ok, error: error ?? null };
+    const result =
+      details.outcome !== undefined || details.from !== undefined || details.to !== undefined
+        ? {
+            ok,
+            error: error ?? null,
+            outcome: details.outcome ?? null,
+            from: details.from ?? null,
+            to: details.to ?? null,
+          }
+        : { ok, error: error ?? null };
     const affected = await this.intents.update(
       { id: intentId, serverId, status: "dispatched", type: Not(In([...SERVER_FILE_INTENT_TYPES])) },
       {
@@ -336,9 +331,7 @@ export class IntentService {
       },
     );
     if (affected > 0) {
-      this.logger.log(
-        `Intent ${intentId} settled ${ok ? "acked" : "failed"}${error ? ` (${error})` : ""}.`,
-      );
+      this.logger.log(`Intent ${intentId} settled ${ok ? "acked" : "failed"}${error ? ` (${error})` : ""}.`);
     }
   }
 
@@ -357,9 +350,7 @@ export class IntentService {
       },
     );
     if (affected > 0) {
-      this.logger.log(
-        `Failed ${affected} in-flight intent(s) for server ${serverId} on disconnect.`,
-      );
+      this.logger.log(`Failed ${affected} in-flight intent(s) for server ${serverId} on disconnect.`);
     }
   }
 }

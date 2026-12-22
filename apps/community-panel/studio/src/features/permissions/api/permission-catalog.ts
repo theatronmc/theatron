@@ -61,10 +61,7 @@ export const permissionPresetsQueryOptions = (api: Api, serverId: string) =>
     staleTime: 30_000,
   });
 
-export function usePermissionPresets(
-  serverId: string,
-  config?: QueryConfig<typeof permissionPresetsQueryOptions>,
-) {
+export function usePermissionPresets(serverId: string, config?: QueryConfig<typeof permissionPresetsQueryOptions>) {
   const api = useApi();
   return useQuery({ ...permissionPresetsQueryOptions(api, serverId), ...config });
 }

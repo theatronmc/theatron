@@ -28,8 +28,7 @@ export interface ConversationExportV2 {
 }
 
 export type ConversationImportResult =
-  | { ok: true; conversation: ConversationDefinition }
-  | { ok: false; error: string; errors: ConversationImportIssue[] };
+  { ok: true; conversation: ConversationDefinition } | { ok: false; error: string; errors: ConversationImportIssue[] };
 
 export interface ConversationImportIssue {
   code: string;
@@ -97,12 +96,17 @@ export function importConversationExport(
   currentConversationId: string,
   options: ImportOptions = {},
 ): ConversationImportResult {
-  const parsed = typeof input === "string" ? parseJson(input) : { ok: true, value: input } as const;
+  const parsed = typeof input === "string" ? parseJson(input) : ({ ok: true, value: input } as const);
   if (!parsed.ok) return parsed;
   if (!isRecord(parsed.value)) return fail("The file doesn't contain a valid Dialogue export.", "export-invalid");
 
   const errors: ConversationImportIssue[] = [];
-  rejectUnknownFields(parsed.value, ["type", "version", "exportedAt", "instructions", "conversation"], "wrapper", errors);
+  rejectUnknownFields(
+    parsed.value,
+    ["type", "version", "exportedAt", "instructions", "conversation"],
+    "wrapper",
+    errors,
+  );
   if (parsed.value.type !== CONVERSATION_EXPORT_TYPE) {
     errors.push(importIssue("wrapper-invalid", "wrapper", "type", "The file isn't a Theatron Dialogue export."));
   }
@@ -118,10 +122,17 @@ export function importConversationExport(
 
   const conversation = parsed.value.conversation;
   if (!isRecord(conversation)) {
-    errors.push(importIssue("conversation-invalid", "conversation", "conversation", "The file doesn't contain a valid Dialogue."));
+    errors.push(
+      importIssue("conversation-invalid", "conversation", "conversation", "The file doesn't contain a valid Dialogue."),
+    );
     return failFromIssues(errors);
   }
-  rejectUnknownFields(conversation, ["schemaVersion", "id", "title", "rootMessageId", "nodes", "edges"], "conversation", errors);
+  rejectUnknownFields(
+    conversation,
+    ["schemaVersion", "id", "title", "rootMessageId", "nodes", "edges"],
+    "conversation",
+    errors,
+  );
   if (conversation.schemaVersion !== CONVERSATION_SCHEMA_VERSION) {
     errors.push(importIssue("conversation-version", "conversation", "schemaVersion", "Unsupported Dialogue version."));
   }
@@ -150,28 +161,50 @@ export function importConversationExport(
     }
     const importedId = typeof item.id === "string" ? item.id : undefined;
     const element = { elementId: importedId, elementKind: typeof item.kind === "string" ? item.kind : undefined };
-    const allowedNodeFields = item.kind === "action"
-      ? ["id", "kind", "actionType", "config"]
-      : (item.kind === "condition" || item.kind === "predicate") ? ["id", "kind", "condition"]
-        : item.kind === "reply" ? ["id", "kind", "text", "visibleWhen"] : ["id", "kind", "text"];
+    const allowedNodeFields =
+      item.kind === "action"
+        ? ["id", "kind", "actionType", "config"]
+        : item.kind === "condition" || item.kind === "predicate"
+          ? ["id", "kind", "condition"]
+          : item.kind === "reply"
+            ? ["id", "kind", "text", "visibleWhen"]
+            : ["id", "kind", "text"];
     rejectUnknownFields(item, allowedNodeFields, "node", errors, element);
     if (!importedId || importedNodeIds.has(importedId)) {
       errors.push(importIssue("node-id-invalid", "node", "id", "Dialogue node is duplicated or has no id.", element));
       continue;
     }
-    if (item.kind !== "message" && item.kind !== "reply" && item.kind !== "action" && item.kind !== "condition" && item.kind !== "predicate") {
+    if (
+      item.kind !== "message" &&
+      item.kind !== "reply" &&
+      item.kind !== "action" &&
+      item.kind !== "condition" &&
+      item.kind !== "predicate"
+    ) {
       errors.push(importIssue("node-kind-invalid", "node", "kind", "Unsupported Dialogue node type.", element));
       continue;
     }
     importedNodeIds.add(importedId);
     if (item.kind === "condition" || item.kind === "predicate") {
       if (item.condition !== undefined) {
-        try { analyzeStoryCondition(item.condition); }
-        catch { errors.push(importIssue("condition-config-invalid", "node", "condition", "Invalid condition.", element)); continue; }
+        try {
+          analyzeStoryCondition(item.condition);
+        } catch {
+          errors.push(importIssue("condition-config-invalid", "node", "condition", "Invalid condition.", element));
+          continue;
+        }
       }
-      nodes.push({ id: importedId, kind: item.kind, ...(item.condition !== undefined ? { condition: item.condition as StoryCondition } : {}) });
+      nodes.push({
+        id: importedId,
+        kind: item.kind,
+        ...(item.condition !== undefined ? { condition: item.condition as StoryCondition } : {}),
+      });
     } else if (item.kind === "action") {
-      if (typeof item.actionType !== "string" || !CONVERSATION_ACTION_TYPES.includes(item.actionType as ConversationActionType) || !isRecord(item.config)) {
+      if (
+        typeof item.actionType !== "string" ||
+        !CONVERSATION_ACTION_TYPES.includes(item.actionType as ConversationActionType) ||
+        !isRecord(item.config)
+      ) {
         errors.push(importIssue("action-invalid", "node", "config", "Invalid Dialogue action configuration.", element));
         continue;
       }
@@ -216,13 +249,21 @@ export function importConversationExport(
       continue;
     }
     if (item.branch !== undefined && item.branch !== "true" && item.branch !== "false") {
-      errors.push(importIssue("edge-branch-invalid", "edge", "branch", "Invalid branch.", element)); continue;
+      errors.push(importIssue("edge-branch-invalid", "edge", "branch", "Invalid branch.", element));
+      continue;
     }
     importedEdgeIds.add(importedId);
     if (item.targetPort !== undefined && item.targetPort !== "condition") {
-      errors.push(importIssue("edge-port-invalid", "edge", "targetPort", "Invalid input.", element)); continue;
+      errors.push(importIssue("edge-port-invalid", "edge", "targetPort", "Invalid input.", element));
+      continue;
     }
-    edges.push({ ...(item.targetPort ? { targetPort: item.targetPort } : {}), id: importedId, source: item.source, target: item.target, ...(item.branch ? { branch: item.branch } : {}) });
+    edges.push({
+      ...(item.targetPort ? { targetPort: item.targetPort } : {}),
+      id: importedId,
+      source: item.source,
+      target: item.target,
+      ...(item.branch ? { branch: item.branch } : {}),
+    });
   }
 
   const imported: ConversationDefinition = {
@@ -243,9 +284,11 @@ export function importConversationExport(
   const normalized: ConversationDefinition = {
     ...imported,
     rootMessageId: nodeIdMap.get(imported.rootMessageId)!,
-    nodes: imported.nodes.map((node): ConversationNode => node.kind === "action"
-      ? { ...node, id: nodeIdMap.get(node.id)! } as ConversationActionNode
-      : { ...node, id: nodeIdMap.get(node.id)! }),
+    nodes: imported.nodes.map((node): ConversationNode =>
+      node.kind === "action"
+        ? ({ ...node, id: nodeIdMap.get(node.id)! } as ConversationActionNode)
+        : { ...node, id: nodeIdMap.get(node.id)! },
+    ),
     edges: imported.edges.map((edge) => ({
       ...(edge.targetPort ? { targetPort: edge.targetPort } : {}),
       ...(edge.branch ? { branch: edge.branch } : {}),
@@ -268,14 +311,16 @@ function rejectUnknownFields(
   const allowedSet = new Set(allowed);
   for (const key of Object.keys(value)) {
     if (allowedSet.has(key)) continue;
-    errors.push(importIssue(
-      "unknown-field",
-      elementType,
-      `${prefix}${key}`,
-      `The field "${prefix}${key}" isn't supported.`,
-      element,
-      { field: `${prefix}${key}` },
-    ));
+    errors.push(
+      importIssue(
+        "unknown-field",
+        elementType,
+        `${prefix}${key}`,
+        `The field "${prefix}${key}" isn't supported.`,
+        element,
+        { field: `${prefix}${key}` },
+      ),
+    );
   }
 }
 
@@ -297,8 +342,10 @@ function rejectUnknownActionConfig(
   const element = { elementId: nodeId, elementKind: "action" };
   rejectUnknownFields(config, fields[actionType], "node", errors, element, "config.");
 
-  if ((actionType === "action.player-give-item" || actionType === "action.player-give-experience")
-    && isRecord(config.rewardPolicy)) {
+  if (
+    (actionType === "action.player-give-item" || actionType === "action.player-give-experience") &&
+    isRecord(config.rewardPolicy)
+  ) {
     rejectUnknownFields(
       config.rewardPolicy,
       ["mode", "duration", "unit"],
@@ -309,11 +356,12 @@ function rejectUnknownActionConfig(
     );
   }
   if (actionType === "action.player-teleport" && isRecord(config.destination)) {
-    const allowed = config.destination.kind === "world-point"
-      ? ["kind", "pointKey"]
-      : config.destination.kind === "spawn"
-        ? ["kind", "spawnKey"]
-        : ["kind"];
+    const allowed =
+      config.destination.kind === "world-point"
+        ? ["kind", "pointKey"]
+        : config.destination.kind === "spawn"
+          ? ["kind", "spawnKey"]
+          : ["kind"];
     rejectUnknownFields(config.destination, allowed, "node", errors, element, "config.destination.");
   }
 }
@@ -372,25 +420,33 @@ function conversationReferenceImportIssues(
   for (const node of conversation.nodes) {
     if (node.kind !== "action" || node.actionType !== "action.player-teleport") continue;
     const destination = node.config.destination;
-    if (destination.kind === "world-point" && options.worldPointKeys && !options.worldPointKeys.has(destination.pointKey)) {
-      errors.push(importIssue(
-        "reference-missing",
-        "node",
-        "config.destination.pointKey",
-        `The point "${destination.pointKey}" doesn't exist in the current composition.`,
-        { elementId: node.id, elementKind: node.kind },
-        { key: destination.pointKey },
-      ));
+    if (
+      destination.kind === "world-point" &&
+      options.worldPointKeys &&
+      !options.worldPointKeys.has(destination.pointKey)
+    ) {
+      errors.push(
+        importIssue(
+          "reference-missing",
+          "node",
+          "config.destination.pointKey",
+          `The point "${destination.pointKey}" doesn't exist in the current composition.`,
+          { elementId: node.id, elementKind: node.kind },
+          { key: destination.pointKey },
+        ),
+      );
     }
     if (destination.kind === "spawn" && options.spawnKeys && !options.spawnKeys.has(destination.spawnKey)) {
-      errors.push(importIssue(
-        "reference-missing",
-        "node",
-        "config.destination.spawnKey",
-        `The spawn "${destination.spawnKey}" doesn't exist in the current composition.`,
-        { elementId: node.id, elementKind: node.kind },
-        { key: destination.spawnKey },
-      ));
+      errors.push(
+        importIssue(
+          "reference-missing",
+          "node",
+          "config.destination.spawnKey",
+          `The spawn "${destination.spawnKey}" doesn't exist in the current composition.`,
+          { elementId: node.id, elementKind: node.kind },
+          { key: destination.spawnKey },
+        ),
+      );
     }
   }
   return errors;
@@ -422,18 +478,32 @@ function stripEditorPositions(conversation: ConversationDefinition): Conversatio
     title: conversation.title,
     rootMessageId: conversation.rootMessageId,
     nodes: conversation.nodes.map((node): ConversationNode => {
-      if (node.kind === "condition" || node.kind === "predicate") return { id: node.id, kind: node.kind, ...(node.condition ? { condition: node.condition } : {}) };
+      if (node.kind === "condition" || node.kind === "predicate")
+        return { id: node.id, kind: node.kind, ...(node.condition ? { condition: node.condition } : {}) };
       if (node.kind === "action") {
-        return { id: node.id, kind: node.kind, actionType: node.actionType, config: node.config } as ConversationActionNode;
+        return {
+          id: node.id,
+          kind: node.kind,
+          actionType: node.actionType,
+          config: node.config,
+        } as ConversationActionNode;
       }
       if (node.kind === "message") return { id: node.id, kind: node.kind, text: normalizeConversationText(node.text) };
       return { id: node.id, kind: node.kind, text: node.text };
     }),
-    edges: conversation.edges.map((edge) => ({ id: edge.id, source: edge.source, target: edge.target, ...(edge.targetPort ? { targetPort: edge.targetPort } : {}), ...(edge.branch ? { branch: edge.branch } : {}) })),
+    edges: conversation.edges.map((edge) => ({
+      id: edge.id,
+      source: edge.source,
+      target: edge.target,
+      ...(edge.targetPort ? { targetPort: edge.targetPort } : {}),
+      ...(edge.branch ? { branch: edge.branch } : {}),
+    })),
   };
 }
 
-function parseJson(value: string): { ok: true; value: unknown } | { ok: false; error: string; errors: ConversationImportIssue[] } {
+function parseJson(
+  value: string,
+): { ok: true; value: unknown } | { ok: false; error: string; errors: ConversationImportIssue[] } {
   try {
     return { ok: true, value: JSON.parse(value) as unknown };
   } catch {

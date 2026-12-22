@@ -18,16 +18,8 @@ import { useServerCapacity } from "@/api/workspace-policy";
 import { useListParams } from "@/hooks/use-list-params";
 
 function ServersTable({ enabled, tenantId }: { enabled: boolean; tenantId?: string }) {
-  const {
-    search,
-    currentPage,
-    offset,
-    limit,
-    pageSize,
-    onSearchChange,
-    onPageChange,
-    onPageSizeChange,
-  } = useListParams();
+  const { search, currentPage, offset, limit, pageSize, onSearchChange, onPageChange, onPageSizeChange } =
+    useListParams();
   const t = useTranslations("ServersTable");
   const { actionDialog } = useServerDialogs();
   const { data: tenantName } = useTenantName(tenantId ?? null);
@@ -47,10 +39,7 @@ function ServersTable({ enabled, tenantId }: { enabled: boolean; tenantId?: stri
   const linksEnabled = enabled && !tenantId;
   const { data: links } = useServerLinks({ enabled: linksEnabled });
 
-  const linkByServer = useMemo(
-    () => new Map((links?.data ?? []).map((row) => [row.serverId, row])),
-    [links],
-  );
+  const linkByServer = useMemo(() => new Map((links?.data ?? []).map((row) => [row.serverId, row])), [links]);
   const columns = useServerColumns(linksEnabled ? linkByServer : undefined, linksEnabled);
   const mobileCard = useServerMobileCard(linksEnabled ? linkByServer : undefined, linksEnabled);
 
@@ -65,7 +54,9 @@ function ServersTable({ enabled, tenantId }: { enabled: boolean; tenantId?: stri
   return (
     <ResourceListScreen
       title={t("title")}
-      description={tenantName ? t("descriptionIn", { count: total, name: tenantName }) : t("description", { count: total })}
+      description={
+        tenantName ? t("descriptionIn", { count: total, name: tenantName }) : t("description", { count: total })
+      }
       headerActions={
         isAdmin ? (
           <Button
@@ -112,13 +103,7 @@ function ServersTable({ enabled, tenantId }: { enabled: boolean; tenantId?: stri
 /**
  * @param tenantId set by `/admin/tenants/:id/servers`; omitted on `/workspace/servers`.
  */
-export function ServersScreen({
-  enabled = true,
-  tenantId,
-}: {
-  enabled?: boolean;
-  tenantId?: string;
-}) {
+export function ServersScreen({ enabled = true, tenantId }: { enabled?: boolean; tenantId?: string }) {
   return (
     <ServersProvider tenantId={tenantId}>
       {/* useSearchParams requires Suspense to preserve static rendering. */}

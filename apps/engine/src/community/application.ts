@@ -19,7 +19,14 @@ import type { StoreClient } from "../STORE_MODULE/ports/store-client.ts";
 
 @Module({})
 export class CommunityApplication {
-  static forRoot({ url, panelOrigin, trust, apiOrigin, store, storeClient }: {
+  static forRoot({
+    url,
+    panelOrigin,
+    trust,
+    apiOrigin,
+    store,
+    storeClient,
+  }: {
     url: string;
     panelOrigin: string;
     trust: InstallationTrust;
@@ -34,22 +41,27 @@ export class CommunityApplication {
         ConfigModule.forRoot({
           isGlobal: true,
           ignoreEnvFile: true,
-          load: [() => ({
-            launcher: apiOrigin ? launcherInstance({ apiOrigin, panelOrigin, rootFingerprint: trust.rootFingerprint }) : null,
-            community: {
-              operatorId: process.env.COMMUNITY_OPERATOR_ID,
-              reportingOff: reportingOff(process.env),
-            },
-            packOrigin: process.env.RESOURCE_PACK_S3_PUBLIC_URL_BASE
-              ? new URL(process.env.RESOURCE_PACK_S3_PUBLIC_URL_BASE).origin : null,
-            cors: { allowedHosts: [panelOrigin] },
-            auth: {
-              appUrl: panelOrigin,
-              issuer: trust.issuer,
-              audience: panelOrigin,
-              requireEmailVerification: true,
-            },
-          })],
+          load: [
+            () => ({
+              launcher: apiOrigin
+                ? launcherInstance({ apiOrigin, panelOrigin, rootFingerprint: trust.rootFingerprint })
+                : null,
+              community: {
+                operatorId: process.env.COMMUNITY_OPERATOR_ID,
+                reportingOff: reportingOff(process.env),
+              },
+              packOrigin: process.env.RESOURCE_PACK_S3_PUBLIC_URL_BASE
+                ? new URL(process.env.RESOURCE_PACK_S3_PUBLIC_URL_BASE).origin
+                : null,
+              cors: { allowedHosts: [panelOrigin] },
+              auth: {
+                appUrl: panelOrigin,
+                issuer: trust.issuer,
+                audience: panelOrigin,
+                requireEmailVerification: true,
+              },
+            }),
+          ],
         }),
         LoggerModule.forRoot({
           pinoHttp: {

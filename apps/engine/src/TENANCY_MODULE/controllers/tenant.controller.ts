@@ -1,15 +1,4 @@
-import {
-  Body,
-  Controller,
-  Delete,
-  Get,
-  Param,
-  ParseUUIDPipe,
-  Patch,
-  Post,
-  Query,
-  UseGuards,
-} from "@nestjs/common";
+import { Body, Controller, Delete, Get, Param, ParseUUIDPipe, Patch, Post, Query, UseGuards } from "@nestjs/common";
 import { TenantService } from "../services/tenant.service.ts";
 import { TenantMembershipService } from "../services/tenant-membership.service.ts";
 import { AddMemberDto, UpdateMemberDto } from "../dtos/add-member.dto.ts";
@@ -64,10 +53,7 @@ export class TenantController {
   /** Role, active flag, or both. Reactivating a revoked membership is `{ active: true }`. */
   @Patch("current/members/:userId")
   @UseGuards(TenantGuard)
-  updateMember(
-    @Param("userId", ParseUUIDPipe) userId: string,
-    @Body() dto: UpdateMemberDto,
-  ): Promise<void> {
+  updateMember(@Param("userId", ParseUUIDPipe) userId: string, @Body() dto: UpdateMemberDto): Promise<void> {
     return this.memberships.updateMember(userId, dto);
   }
 
