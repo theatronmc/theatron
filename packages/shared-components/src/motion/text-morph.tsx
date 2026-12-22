@@ -43,7 +43,7 @@ export function TextMorph({ text, className }: { text: string; className?: strin
     const to = inn.getBoundingClientRect().width;
     swap.classList.remove("is-morphing");
     swap.style.width = `${from}px`;
-    void swap.offsetWidth;
+    swap.getBoundingClientRect();
     swap.classList.add("is-morphing");
     swap.style.width = `${to}px`;
 

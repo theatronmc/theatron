@@ -338,17 +338,29 @@ export function createEmptyConversation(id: string, title: string): Conversation
   };
 }
 
-export function createConversationId(
-  seed: string = globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`,
-): string {
+let fallbackSeedCounter = 0;
+
+/** A unique seed where `randomUUID` is missing (an insecure browser context still has `getRandomValues`). */
+function fallbackSeed(): string {
+  fallbackSeedCounter += 1;
+  const random = globalThis.crypto?.getRandomValues?.(new Uint32Array(2));
+  return `${Date.now()}-${random ? random.join("-") : fallbackSeedCounter}`;
+}
+
+export function createConversationId(seed: string = globalThis.crypto?.randomUUID?.() ?? fallbackSeed()): string {
   return `conversation_${portableSuffix(seed) || "new"}`;
 }
 
 function portableSuffix(value: string): string {
-  return value
-    .toLowerCase()
-    .replace(/[^a-z0-9_]+/g, "_")
-    .replace(/^_+|_+$/g, "");
+  return trimUnderscores(value.toLowerCase().replace(/[^a-z0-9_]+/g, "_"));
+}
+
+function trimUnderscores(value: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value[start] === "_") start++;
+  while (end > start && value[end - 1] === "_") end--;
+  return value.slice(start, end);
 }
 
 function nodeMap(conversation: ConversationDefinition): Map<string, ConversationNode> {
@@ -411,93 +423,122 @@ export function validateConversationDraft(conversation: ConversationDefinition):
   if (!root) issues.push(issue({ code: "missing-root", nodeId: conversation.rootMessageId }));
   else if (root.kind !== "message") issues.push(issue({ code: "root-not-message", nodeId: root.id }));
 
-  for (const edge of conversation.edges) {
-    const source = nodes.get(edge.source);
-    const target = nodes.get(edge.target);
-    if (!source || !target) {
-      issues.push(issue({ code: "missing-edge-node", edgeId: edge.id }));
-      continue;
-    }
-    if (edge.targetPort !== undefined) {
-      if (
-        edge.targetPort !== "condition" ||
-        source.kind !== "predicate" ||
-        target.kind !== "condition" ||
-        edge.branch !== undefined ||
-        conversation.edges.filter((item) => item.target === target.id && item.targetPort === "condition").length > 1
-      ) {
-        issues.push(issue({ code: "invalid-edge-kind", edgeId: edge.id }));
-      }
-      continue;
-    }
-    if (
-      source.kind === "condition"
-        ? !["true", "false"].includes(edge.branch ?? "") ||
-          (outgoing.get(source.id) ?? []).filter((item) => item.branch === edge.branch).length > 1
-        : edge.branch !== undefined
-    ) {
-      issues.push(issue({ code: "condition-branch-invalid", edgeId: edge.id, nodeId: source.id }));
-    }
-    if (!canConnectConversationNodes(source.kind, target.kind)) {
-      issues.push(issue({ code: "invalid-edge-kind", edgeId: edge.id }));
-    }
-  }
+  for (const edge of conversation.edges) issues.push(...draftEdgeIssues(conversation, nodes, outgoing, edge));
   const reachable = reachableNodeIds(conversation);
-  for (const node of conversation.nodes) {
-    const parents = conversation.edges.filter((edge) => edge.target === node.id && edge.targetPort !== "condition");
-    if (parents.length > (node.id === conversation.rootMessageId ? 0 : 1)) {
-      issues.push(issue({ code: "multiple-parents", nodeId: node.id }));
-    }
-    if ((node.kind === "condition" || node.kind === "predicate") && node.condition !== undefined) {
-      try {
-        analyzeStoryCondition(node.condition);
-      } catch {
-        issues.push(issue({ code: "condition-invalid", nodeId: node.id, field: "condition" }));
-      }
-    }
-    const allowedFields =
-      node.kind === "condition" || node.kind === "predicate"
-        ? new Set(["id", "kind", "condition", "pos"])
-        : node.kind === "message"
-          ? new Set(["id", "kind", "text", "pos"])
-          : node.kind === "reply"
-            ? new Set(["id", "kind", "text", "visibleWhen", "pos"]) // Legacy field is accepted but never evaluated or compiled.
-            : new Set(["id", "kind", "actionType", "config", "pos"]);
-    const unknownField = Object.keys(node).find((field) => !allowedFields.has(field));
-    if (unknownField) issues.push(issue({ code: "node-field-invalid", nodeId: node.id, field: unknownField }));
-    if (!reachable.has(node.id)) {
-      issues.push(issue({ code: "unreachable-node", nodeId: node.id }));
-    }
-  }
-  for (const node of conversation.nodes) {
-    const children = (outgoing.get(node.id) ?? [])
-      .map((edge) => ({ edge, node: nodes.get(edge.target) }))
-      .filter((child): child is { edge: ConversationEdge; node: ConversationNode } => !!child.node);
-    if (node.kind === "message") {
-      issues.push(...conversationTextIssues(node.text, node.id));
-      const linearChildren = children.filter((child) => child.node.kind !== "reply");
-      const replyChildren = children.filter((child) => child.node.kind === "reply");
-      if (linearChildren.length > 0 && replyChildren.length > 0) {
-        issues.push(issue({ code: "mixed-message-children", nodeId: node.id }));
-      }
-      if (linearChildren.length > 1) {
-        issues.push(issue({ code: "too-many-message-children", nodeId: node.id }));
-      }
-      if (replyChildren.length > CONVERSATION_MAX_REPLIES_PER_MESSAGE) {
-        issues.push(issue({ code: "too-many-replies", nodeId: node.id }));
-      }
-    } else {
-      if (children.length > (node.kind === "condition" ? 2 : 1)) {
-        issues.push(issue({ code: "too-many-reply-children", nodeId: node.id }));
-      }
-    }
-  }
+  for (const node of conversation.nodes) issues.push(...draftNodeShapeIssues(conversation, reachable, node));
+  for (const node of conversation.nodes) issues.push(...draftChildrenIssues(nodes, outgoing, node));
   issues.push(
     ...conversationCycles(conversation, nodes, outgoing).map((edge) =>
       issue({ code: "cycle-detected", edgeId: edge.id }),
     ),
   );
   return { ok: issues.length === 0, issues };
+}
+
+function draftEdgeIssues(
+  conversation: ConversationDefinition,
+  nodes: Map<string, ConversationNode>,
+  outgoing: Map<string, ConversationEdge[]>,
+  edge: ConversationEdge,
+): ConversationValidationIssue[] {
+  const source = nodes.get(edge.source);
+  const target = nodes.get(edge.target);
+  if (!source || !target) return [issue({ code: "missing-edge-node", edgeId: edge.id })];
+  if (edge.targetPort !== undefined) {
+    return conditionPortEdgeIsInvalid(conversation, edge, source, target)
+      ? [issue({ code: "invalid-edge-kind", edgeId: edge.id })]
+      : [];
+  }
+  const issues: ConversationValidationIssue[] = [];
+  if (
+    source.kind === "condition"
+      ? !["true", "false"].includes(edge.branch ?? "") ||
+        (outgoing.get(source.id) ?? []).filter((item) => item.branch === edge.branch).length > 1
+      : edge.branch !== undefined
+  ) {
+    issues.push(issue({ code: "condition-branch-invalid", edgeId: edge.id, nodeId: source.id }));
+  }
+  if (!canConnectConversationNodes(source.kind, target.kind)) {
+    issues.push(issue({ code: "invalid-edge-kind", edgeId: edge.id }));
+  }
+  return issues;
+}
+
+function conditionPortEdgeIsInvalid(
+  conversation: ConversationDefinition,
+  edge: ConversationEdge,
+  source: ConversationNode,
+  target: ConversationNode,
+): boolean {
+  return (
+    edge.targetPort !== "condition" ||
+    source.kind !== "predicate" ||
+    target.kind !== "condition" ||
+    edge.branch !== undefined ||
+    conversation.edges.filter((item) => item.target === target.id && item.targetPort === "condition").length > 1
+  );
+}
+
+function allowedNodeFields(node: ConversationNode): Set<string> {
+  if (node.kind === "condition" || node.kind === "predicate") return new Set(["id", "kind", "condition", "pos"]);
+  if (node.kind === "message") return new Set(["id", "kind", "text", "pos"]);
+  // Legacy field is accepted but never evaluated or compiled.
+  if (node.kind === "reply") return new Set(["id", "kind", "text", "visibleWhen", "pos"]);
+  return new Set(["id", "kind", "actionType", "config", "pos"]);
+}
+
+function draftNodeShapeIssues(
+  conversation: ConversationDefinition,
+  reachable: Set<string>,
+  node: ConversationNode,
+): ConversationValidationIssue[] {
+  const issues: ConversationValidationIssue[] = [];
+  const parents = conversation.edges.filter((edge) => edge.target === node.id && edge.targetPort !== "condition");
+  if (parents.length > (node.id === conversation.rootMessageId ? 0 : 1)) {
+    issues.push(issue({ code: "multiple-parents", nodeId: node.id }));
+  }
+  if ((node.kind === "condition" || node.kind === "predicate") && node.condition !== undefined) {
+    try {
+      analyzeStoryCondition(node.condition);
+    } catch {
+      issues.push(issue({ code: "condition-invalid", nodeId: node.id, field: "condition" }));
+    }
+  }
+  const allowedFields = allowedNodeFields(node);
+  const unknownField = Object.keys(node).find((field) => !allowedFields.has(field));
+  if (unknownField) issues.push(issue({ code: "node-field-invalid", nodeId: node.id, field: unknownField }));
+  if (!reachable.has(node.id)) {
+    issues.push(issue({ code: "unreachable-node", nodeId: node.id }));
+  }
+  return issues;
+}
+
+function draftChildrenIssues(
+  nodes: Map<string, ConversationNode>,
+  outgoing: Map<string, ConversationEdge[]>,
+  node: ConversationNode,
+): ConversationValidationIssue[] {
+  const children = (outgoing.get(node.id) ?? [])
+    .map((edge) => ({ edge, node: nodes.get(edge.target) }))
+    .filter((child): child is { edge: ConversationEdge; node: ConversationNode } => !!child.node);
+  if (node.kind !== "message") {
+    return children.length > (node.kind === "condition" ? 2 : 1)
+      ? [issue({ code: "too-many-reply-children", nodeId: node.id })]
+      : [];
+  }
+  const issues = [...conversationTextIssues(node.text, node.id)];
+  const linearChildren = children.filter((child) => child.node.kind !== "reply");
+  const replyChildren = children.filter((child) => child.node.kind === "reply");
+  if (linearChildren.length > 0 && replyChildren.length > 0) {
+    issues.push(issue({ code: "mixed-message-children", nodeId: node.id }));
+  }
+  if (linearChildren.length > 1) {
+    issues.push(issue({ code: "too-many-message-children", nodeId: node.id }));
+  }
+  if (replyChildren.length > CONVERSATION_MAX_REPLIES_PER_MESSAGE) {
+    issues.push(issue({ code: "too-many-replies", nodeId: node.id }));
+  }
+  return issues;
 }
 
 export function validateConversationForPublish(conversation: ConversationDefinition): ConversationValidationResult {

@@ -8,7 +8,14 @@ import {
   type CapturedNpcProgramOwner,
 } from "../authoring";
 import type { ConversationDefinition } from "../conversation";
-import { flowNodeSpecsFor, type FlowNodeSpec, type FlowPageNode, type FlowVocabulary, type ScopedFlow } from "../flow";
+import {
+  flowNodeSpecsFor,
+  type FlowNodeSpec,
+  type FlowPageNode,
+  type FlowPortSpec,
+  type FlowVocabulary,
+  type ScopedFlow,
+} from "../flow";
 import {
   characterPageCodes,
   characterPageInteraction,
@@ -356,6 +363,143 @@ export function projectNpcPages(pages: readonly NpcPageBody[]): NpcPageProjectio
   return projectNpcNodes(pages);
 }
 
+type NpcPageNode = BookPageBody["nodes"][number];
+
+function entityConfigIssues(page: BookPageBody, entityTypes: ReadonlySet<string>): NpcPageIssue[] {
+  const issues: NpcPageIssue[] = [];
+  for (const [index, node] of page.nodes.entries()) {
+    if (!entityTypes.has(node.nodeType)) continue;
+    for (const invalid of nodeFamily(node.nodeType)!.schema(node.config))
+      issues.push({
+        code: "npc-page.node-config-invalid",
+        path: `pages.${page.pageId}.nodes.${index}.config.${invalid.path}`,
+        message: invalid.message,
+      });
+  }
+  return issues;
+}
+
+function triggerRuleIssues(page: BookPageBody): NpcPageIssue[] {
+  return validateSubjectTriggers(page, NPC_PAGE_TRIGGERS).map((invalid) => {
+    const code =
+      invalid.rule === "config"
+        ? "npc-page.node-config-invalid"
+        : invalid.rule === "count"
+          ? "npc-page.trigger-count"
+          : "npc-page.unbound";
+    return { code, path: `pages.${page.pageId}.${invalid.path}`, message: invalid.message };
+  });
+}
+
+function projectCharacters(
+  page: BookPageBody,
+  characters: ReadonlyMap<string, NpcPageNode>,
+  vocabulary: ReadonlyMap<string, readonly FlowPortSpec[]>,
+  rows: NpcCaptureRows,
+) {
+  for (const character of characters.values()) {
+    const definitionKey = character.nodeType === "npc" ? (character.config.key as string) : null;
+    const programPage = subjectProgramPage(page, character.id, NPC_PAGE_TRIGGERS, (type) => vocabulary.get(type) ?? []);
+    const interaction = programPage && characterPageProgram(programPage, NPC_PAGE_KIND);
+    if (interaction)
+      rows.programs.push({ subjectNodeId: character.id, pageId: page.pageId, ...interaction, definitionKey });
+    if (character.nodeType === "npc")
+      rows.definitions.push({
+        key: definitionKey!,
+        label: character.config.label as string,
+        body: character.config.definition as Record<string, unknown>,
+      });
+  }
+}
+
+function projectPlacement(rows: NpcCaptureRows, page: BookPageBody, node: NpcPageNode, character: NpcPageNode) {
+  const placement = {
+    key: (node.config.resourceKey ?? node.config.key) as string,
+    label: node.config.label as string,
+    body: placementBody(node.config, character.config.key as string),
+  };
+  rows.placements.push(placement);
+  rows.owners.push({
+    subjectNodeId: character.id,
+    origin: "placement",
+    ownerKey: npcPlacementIdentity(placement.key, placement.body.key),
+    label: placement.label,
+    pageId: page.pageId,
+    sourceKey: placement.key,
+  });
+}
+
+function projectPopulation(
+  rows: NpcCaptureRows,
+  page: BookPageBody,
+  node: NpcPageNode,
+  character: NpcPageNode,
+  populationSubjects: Set<string>,
+): boolean {
+  if (populationSubjects.has(character.id)) return false;
+  populationSubjects.add(character.id);
+  rows.populations.push({
+    subjectNodeId: character.id,
+    pageId: page.pageId,
+    region: node.config.region as string,
+    module: node.config.module as string,
+    crowd: crowdFields(character.config),
+  });
+  return true;
+}
+
+function projectBoundNode(
+  rows: NpcCaptureRows,
+  issues: NpcPageIssue[],
+  page: BookPageBody,
+  node: NpcPageNode,
+  index: number,
+  characters: ReadonlyMap<string, NpcPageNode>,
+  populationSubjects: Set<string>,
+) {
+  const bindings = page.edges.filter(
+    (edge) => edge.target === node.id && edge.targetPort === "subject" && edge.sourcePort === "npc",
+  );
+  const character = bindings.length === 1 ? characters.get(bindings[0].source) : undefined;
+  const expected = node.nodeType === "placement" ? "npc" : "crowd";
+  if (!character || character.nodeType !== expected) {
+    issues.push({
+      code: "npc-page.unbound",
+      path: `pages.${page.pageId}.nodes.${index}`,
+      message: `The ${node.nodeType} node must receive a single ${expected}.`,
+    });
+    return;
+  }
+  if (node.nodeType === "placement") projectPlacement(rows, page, node, character);
+  else if (!projectPopulation(rows, page, node, character, populationSubjects))
+    issues.push({
+      code: "npc-page.population-invalid",
+      path: `pages.${page.pageId}.nodes.${index}`,
+      message: "The population can be connected to a single module.",
+    });
+}
+
+function projectPageNodes(
+  rows: NpcCaptureRows,
+  issues: NpcPageIssue[],
+  page: BookPageBody,
+  characters: ReadonlyMap<string, NpcPageNode>,
+) {
+  const populationSubjects = new Set<string>();
+  for (const [index, node] of page.nodes.entries()) {
+    if (node.nodeType === "placement" || node.nodeType === "population")
+      projectBoundNode(rows, issues, page, node, index, characters, populationSubjects);
+    if (node.nodeType === "dialogue") {
+      const conversation = node.config.conversation as ConversationDefinition;
+      rows.dialogues.push({
+        key: `conversation:${conversation.id}`,
+        label: node.config.label as string,
+        body: { conversation },
+      });
+    }
+  }
+}
+
 /** NPC module contribution after graph validation; page membership does not select the subject. */
 export function projectNpcNodes(pages: readonly BookPageBody[]): NpcPageProjection {
   const issues: NpcPageIssue[] = [];
@@ -370,106 +514,14 @@ export function projectNpcNodes(pages: readonly BookPageBody[]): NpcPageProjecti
   const vocabulary = new Map(NPC_PAGE_NODE_SPECS.map((spec) => [spec.type, spec.ports]));
   const entityTypes = new Set<string>(NPC_PAGE_ENTITY_TYPES);
   for (const page of pages) {
-    const previousIssueCount = issues.length;
+    const pageIssues = [...entityConfigIssues(page, entityTypes), ...triggerRuleIssues(page)];
+    issues.push(...pageIssues);
+    if (pageIssues.length) continue;
     const characters = new Map(
       page.nodes.filter((node) => node.nodeType === "npc" || node.nodeType === "crowd").map((node) => [node.id, node]),
     );
-    const populationSubjects = new Set<string>();
-    for (const [index, node] of page.nodes.entries()) {
-      if (!entityTypes.has(node.nodeType)) continue;
-      for (const invalid of nodeFamily(node.nodeType)!.schema(node.config))
-        issues.push({
-          code: "npc-page.node-config-invalid",
-          path: `pages.${page.pageId}.nodes.${index}.config.${invalid.path}`,
-          message: invalid.message,
-        });
-    }
-    for (const invalid of validateSubjectTriggers(page, NPC_PAGE_TRIGGERS)) {
-      const code =
-        invalid.rule === "config"
-          ? "npc-page.node-config-invalid"
-          : invalid.rule === "count"
-            ? "npc-page.trigger-count"
-            : "npc-page.unbound";
-      issues.push({ code, path: `pages.${page.pageId}.${invalid.path}`, message: invalid.message });
-    }
-    if (issues.length > previousIssueCount) continue;
-    for (const character of characters.values()) {
-      const definitionKey = character.nodeType === "npc" ? (character.config.key as string) : null;
-      const programPage = subjectProgramPage(
-        page,
-        character.id,
-        NPC_PAGE_TRIGGERS,
-        (type) => vocabulary.get(type) ?? [],
-      );
-      const interaction = programPage && characterPageProgram(programPage, NPC_PAGE_KIND);
-      if (interaction)
-        rows.programs.push({ subjectNodeId: character.id, pageId: page.pageId, ...interaction, definitionKey });
-      if (character.nodeType === "npc")
-        rows.definitions.push({
-          key: definitionKey!,
-          label: character.config.label as string,
-          body: character.config.definition as Record<string, unknown>,
-        });
-    }
-    for (const [index, node] of page.nodes.entries()) {
-      if (node.nodeType === "placement" || node.nodeType === "population") {
-        const bindings = page.edges.filter(
-          (edge) => edge.target === node.id && edge.targetPort === "subject" && edge.sourcePort === "npc",
-        );
-        const character = bindings.length === 1 ? characters.get(bindings[0].source) : undefined;
-        const expected = node.nodeType === "placement" ? "npc" : "crowd";
-        if (!character || character.nodeType !== expected) {
-          issues.push({
-            code: "npc-page.unbound",
-            path: `pages.${page.pageId}.nodes.${index}`,
-            message: `The ${node.nodeType} node must receive a single ${expected}.`,
-          });
-          continue;
-        }
-        if (node.nodeType === "placement") {
-          const placement = {
-            key: (node.config.resourceKey ?? node.config.key) as string,
-            label: node.config.label as string,
-            body: placementBody(node.config, character.config.key as string),
-          };
-          rows.placements.push(placement);
-          rows.owners.push({
-            subjectNodeId: character.id,
-            origin: "placement",
-            ownerKey: npcPlacementIdentity(placement.key, placement.body.key),
-            label: placement.label,
-            pageId: page.pageId,
-            sourceKey: placement.key,
-          });
-        } else {
-          if (populationSubjects.has(character.id)) {
-            issues.push({
-              code: "npc-page.population-invalid",
-              path: `pages.${page.pageId}.nodes.${index}`,
-              message: "The population can be connected to a single module.",
-            });
-            continue;
-          }
-          populationSubjects.add(character.id);
-          rows.populations.push({
-            subjectNodeId: character.id,
-            pageId: page.pageId,
-            region: node.config.region as string,
-            module: node.config.module as string,
-            crowd: crowdFields(character.config),
-          });
-        }
-      }
-      if (node.nodeType === "dialogue") {
-        const conversation = node.config.conversation as ConversationDefinition;
-        rows.dialogues.push({
-          key: `conversation:${conversation.id}`,
-          label: node.config.label as string,
-          body: { conversation },
-        });
-      }
-    }
+    projectCharacters(page, characters, vocabulary, rows);
+    projectPageNodes(rows, issues, page, characters);
   }
   if (issues.length) return { ok: false, issues };
   const duplicates = [

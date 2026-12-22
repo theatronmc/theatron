@@ -164,9 +164,9 @@ export class PublicationReviewService {
     const resourcePackValue = resourcePackArchive(candidate);
     const resourcePackChanged = latest
       ? acceptedResourcePackSourceHash === null
-        ? resourcePackValue !== undefined && resourcePackValue !== null
+        ? resourcePackValue !== null
         : acceptedResourcePackSourceHash !== resourcePackSourceHash
-      : resourcePackValue !== undefined && resourcePackValue !== null;
+      : resourcePackValue !== null;
 
     let manifest: RuntimeSnapshotManifest | null = null;
     let presentationInputHash: string | null = null;

@@ -6,13 +6,10 @@ import { communityOperatorId } from "engine/shared/environment/community.ts";
 import { jwtPrivateKeyFile } from "engine/shared/environment/identity.ts";
 import { resourcePackPublicUrlBase } from "engine/shared/environment/resource-pack.ts";
 
-const httpOrigin = z
-  .string()
-  .url()
-  .refine((value) => {
-    const url = new URL(value);
-    return ["http:", "https:"].includes(url.protocol) && value === url.origin;
-  }, "Expected the panel origin without a path");
+const httpOrigin = z.url().refine((value) => {
+  const url = new URL(value);
+  return ["http:", "https:"].includes(url.protocol) && value === url.origin;
+}, "Expected the panel origin without a path");
 
 /** Unset and empty both mean "not set": an operator clears a default with `COMMUNITY_STORE_URL=`. */
 const optionalOrigin = z.preprocess(
@@ -28,10 +25,7 @@ const keyPath = z
 const schema = z.object({
   THEATRON_PROFILE: z.literal("community").optional(),
   NODE_ENV: z.enum(["production", "development", "test"]).default("production"),
-  COMMUNITY_DATABASE_URI: z
-    .string()
-    .url()
-    .regex(/^postgres(ql)?:\/\//),
+  COMMUNITY_DATABASE_URI: z.url().regex(/^postgres(ql)?:\/\//),
   COMMUNITY_PANEL_ORIGIN: httpOrigin,
   COMMUNITY_ENGINE_ORIGIN: httpOrigin.optional(),
   /** The store this engine buys from. Unset or empty: no store (`NO_STORE`). */

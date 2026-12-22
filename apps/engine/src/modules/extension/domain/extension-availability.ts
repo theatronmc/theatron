@@ -83,10 +83,13 @@ export function unavailableLocal(row: ServerLocalExtension): UnavailableExtensio
 
 function explain(problem: UnavailableExtension, provider?: ExtensionProviderIssue) {
   const id = problem.extensionId;
-  if (problem.code === EXTENSION_AVAILABILITY_CODES.blocked && provider)
-    return provider.state === "missing"
-      ? `The extension ${id} is blocked: the plugin ${provider.plugin} is missing${provider.required ? ` (needs ${provider.required})` : ""}.`
-      : `The extension ${id} is blocked: the plugin ${provider.plugin} ${provider.foundVersion ?? ""} is outside ${provider.required ?? "the declared range"}.`;
+  if (problem.code === EXTENSION_AVAILABILITY_CODES.blocked && provider) {
+    if (provider.state === "missing") {
+      const needs = provider.required ? ` (needs ${provider.required})` : "";
+      return `The extension ${id} is blocked: the plugin ${provider.plugin} is missing${needs}.`;
+    }
+    return `The extension ${id} is blocked: the plugin ${provider.plugin} ${provider.foundVersion ?? ""} is outside ${provider.required ?? "the declared range"}.`;
+  }
   return Object.values(LOCAL_STATES)
     .find((state) => state.code === problem.code)!
     .explain(id, problem.reason);

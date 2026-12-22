@@ -106,7 +106,7 @@ export function defineFamilies<const T extends Record<string, NodeFamily>>(famil
         throw new Error(`Node family "${name}" has an invalid identity`);
       for (const path of [...identity.fields, ...(identity.optionalFields ?? [])]) {
         if (
-          !/^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$/.test(path) ||
+          !/^[a-zA-Z_]\w*(\.[a-zA-Z_]\w*)*$/.test(path) ||
           path.split(".").some((field) => ["__proto__", "prototype", "constructor"].includes(field)) ||
           paths.has(path)
         )
@@ -117,7 +117,7 @@ export function defineFamilies<const T extends Record<string, NodeFamily>>(famil
     const referencePaths = new Set<string>();
     for (const reference of family.references) {
       if (
-        !/^[a-zA-Z_][a-zA-Z0-9_]*(\.[a-zA-Z_][a-zA-Z0-9_]*)*$/.test(reference.path) ||
+        !/^[a-zA-Z_]\w*(\.[a-zA-Z_]\w*)*$/.test(reference.path) ||
         reference.path.split(".").some((field) => ["__proto__", "prototype", "constructor"].includes(field)) ||
         paths.has(reference.path) ||
         referencePaths.has(reference.path) ||

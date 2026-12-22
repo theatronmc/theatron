@@ -9,6 +9,7 @@ import {
   type RuntimeResourcePackProjection,
 } from "./resource-pack-contract";
 import { validateDeploymentEnvelopeMetadata } from "./resource-pack-validation";
+import { compareCodeUnits } from "./code-unit-order";
 
 interface RuntimeEnvelopeIdentity {
   tenantId: string;
@@ -113,5 +114,5 @@ function presentationKeys(input: ResourcePackBuildInput): `${string}:${string}`[
         ...resource.body.glyphs.map((glyph) => glyph.key),
       ]),
     ]),
-  ].sort();
+  ].sort(compareCodeUnits);
 }

@@ -233,17 +233,17 @@ export function readPatrolRoute(raw: unknown): PatrolRoute | null {
         .map((point) => {
           const x = finiteNumber(point.x);
           const z = finiteNumber(point.z);
-          if (x === null || x === undefined || z === null || z === undefined) return null;
+          if (x === null || z === null) return null;
           return { x, y: finiteNumber(point.y), z } satisfies PatrolPoint;
         })
-        .filter((point): point is PatrolPoint => point !== null && point !== undefined)
+        .filter((point): point is PatrolPoint => point !== null)
         .slice(0, 24)
     : [];
   const pause = finiteNumber(route.pauseSeconds);
   return {
     enabled: route.enabled === true,
     points,
-    pauseSeconds: pause === null || pause === undefined ? 2 : Math.max(0, Math.min(120, Math.floor(pause))),
+    pauseSeconds: pause === null ? 2 : Math.max(0, Math.min(120, Math.floor(pause))),
   };
 }
 

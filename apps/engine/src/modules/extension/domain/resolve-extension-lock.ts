@@ -3,6 +3,7 @@ import type { ExtensionDependencyLock } from "@apeyron-engineering/shared-types/
 import type { ExtensionRelease } from "engine/modules/extension/database/entities/extension-release.entity.ts";
 import semver from "semver";
 import { contractServes } from "engine/modules/core";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -63,7 +64,7 @@ export async function resolveExtensionLock(
   return {
     protocol: 1,
     target,
-    roots: roots.map((row) => row.id).sort(),
+    roots: roots.map((row) => row.id).sort(compareCodeUnits),
     releases,
     modules: [...modules].sort(([a], [b]) => compare(a, b)).map(([id, version]) => ({ id, version })),
   };

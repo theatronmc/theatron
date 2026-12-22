@@ -7,12 +7,12 @@ import {
 } from "@apeyron-engineering/shared-types";
 import type { ContentKindSpec } from "engine/modules/authoring/schemas/content-kind.ts";
 
-const coordinate = z.number().finite().min(-FLOW_BOOK_CANVAS_LIMITS.coordinate).max(FLOW_BOOK_CANVAS_LIMITS.coordinate);
+const coordinate = z.number().min(-FLOW_BOOK_CANVAS_LIMITS.coordinate).max(FLOW_BOOK_CANVAS_LIMITS.coordinate);
 const identity = z.string().trim().min(1).max(128);
 const schema = z
   .object({
     schemaVersion: z.literal(1),
-    pageId: z.string().uuid(),
+    pageId: z.uuid(),
     nodes: z
       .array(
         z
@@ -40,7 +40,7 @@ const schema = z
             sourcePort: identity.optional(),
             target: identity,
             targetPort: identity.optional(),
-            waitSeconds: z.number().finite().optional(),
+            waitSeconds: z.number().optional(),
           })
           .strict(),
       )
@@ -49,7 +49,7 @@ const schema = z
       .object({
         x: coordinate,
         y: coordinate,
-        zoom: z.number().finite().min(FLOW_BOOK_CANVAS_LIMITS.minZoom).max(FLOW_BOOK_CANVAS_LIMITS.maxZoom),
+        zoom: z.number().min(FLOW_BOOK_CANVAS_LIMITS.minZoom).max(FLOW_BOOK_CANVAS_LIMITS.maxZoom),
       })
       .strict(),
   })

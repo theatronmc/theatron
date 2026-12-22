@@ -57,7 +57,7 @@ export function validateScopedFlows(candidate: PublishCaptureCandidate): void {
     diagnostics.push(...scopedFlowStartIssues(site, owner.scope, flow));
     diagnostics.push(...flowIssues(candidate, site, flow));
   }
-  // An NPC's interaction speaks its page's vocabulary (Sprint 154e) and is checked once per page
+  // An NPC's interaction speaks its page's vocabulary and is checked once per page
   // (154e-3c): placed NPCs and population inhabitants alike, since the plugin runs every trigger for
   // both. The page rules hold its triggers, so it has no start checks.
   for (const page of candidate.npcPrograms.programs)
@@ -293,20 +293,23 @@ function hasReachableCycle(
 }
 
 function scopedFlowConfigDiagnostics(site: FlowSite, node: ScopedFlowNode): AuthoringResourceDiagnostic[] {
-  return scopedFlowNodeConfigIssues(node, flowContextKeys(site.vocabulary)).map((issue) => ({
-    code:
-      node.nodeType === "action.conversation" && issue.path === "conversationId"
-        ? "compile.conversation-reference-missing-id"
-        : issue.path === "operation" && issue.code === "invalid"
-          ? "compile.flow.operation-unsupported"
-          : "compile.flow.node-incomplete",
-    path: `${site.nodePath(node.id)}${issue.path ? `.${issue.path}` : ""}`,
-    message: issue.message,
-    details: {
-      ...site.details,
-      nodeId: site.nodeId(node.id),
-      nodeType: node.nodeType,
-      field: issue.path,
-    },
-  }));
+  return scopedFlowNodeConfigIssues(node, flowContextKeys(site.vocabulary)).map((issue) => {
+    const issueSuffix = issue.path ? `.${issue.path}` : "";
+    return {
+      code:
+        node.nodeType === "action.conversation" && issue.path === "conversationId"
+          ? "compile.conversation-reference-missing-id"
+          : issue.path === "operation" && issue.code === "invalid"
+            ? "compile.flow.operation-unsupported"
+            : "compile.flow.node-incomplete",
+      path: `${site.nodePath(node.id)}${issueSuffix}`,
+      message: issue.message,
+      details: {
+        ...site.details,
+        nodeId: site.nodeId(node.id),
+        nodeType: node.nodeType,
+        field: issue.path,
+      },
+    };
+  });
 }

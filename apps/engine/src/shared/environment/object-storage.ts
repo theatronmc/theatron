@@ -1,3 +1,5 @@
+import { trimTrailingSlashes } from "engine/shared/string-edges.ts";
+
 /** The variables of the main object store, read when they are used so a process that sets them late still works. */
 export function objectStorageSettings() {
   const { env } = process;
@@ -10,7 +12,7 @@ export function objectStorageSettings() {
     endpoint: env.S3_ENDPOINT || undefined,
     forcePathStyle: env.S3_FORCE_PATH_STYLE === "true",
     defaultAcl: env.S3_DEFAULT_ACL || undefined,
-    publicUrlBase: (env.S3_PUBLIC_URL_BASE ?? "").replace(/\/+$/, ""),
+    publicUrlBase: trimTrailingSlashes(env.S3_PUBLIC_URL_BASE ?? ""),
   };
 }
 

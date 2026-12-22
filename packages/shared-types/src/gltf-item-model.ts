@@ -263,7 +263,8 @@ function axisRotation(axis: 0 | 1 | 2, degrees: number): Mat3 {
 const displayRotation = (r: Vec3): Mat3 =>
   mul3(mul3(axisRotation(0, r[0]), axisRotation(1, r[1])), axisRotation(2, r[2]));
 
-const ELEMENT_ROTATIONS: Array<{ axis: 0 | 1 | 2; angle: number } | null> = [
+type ElementRotationCandidate = { axis: 0 | 1 | 2; angle: number } | null;
+const ELEMENT_ROTATIONS: ElementRotationCandidate[] = [
   null,
   ...([0, 1, 2] as const).flatMap((axis) => [22.5, -22.5, 45, -45].map((angle) => ({ axis, angle }))),
 ];
@@ -274,7 +275,7 @@ function rotationCandidates(world: Mat4) {
     const length = Math.hypot(...v) || 1;
     return v.map((x) => x / length);
   });
-  const distance = (candidate: (typeof ELEMENT_ROTATIONS)[number]) => {
+  const distance = (candidate: ElementRotationCandidate) => {
     const q = candidate ? axisRotation(candidate.axis, candidate.angle) : axisRotation(0, 0);
     let sum = 0;
     for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) sum += (q[r][c] - columns[c][r]) ** 2;
@@ -351,6 +352,250 @@ type Element = {
   faces: Partial<Record<Direction, { uv: [number, number, number, number]; texture: string; rotation?: number }>>;
 };
 
+type Triangle = { points: [Vec3, Vec3, Vec3]; uvs: [number, number][]; texture: string };
+type FaceCorner = { point: Vec3; uv: [number, number]; texture: string };
+type ElementFace = NonNullable<Element["faces"][Direction]>;
+type InwardFace = { direction: Direction; plane: number; face: ElementFace };
+type FaceOutcome =
+  | { status: "invalid" }
+  | { status: "skip" }
+  | { status: "solved"; face: ElementFace; inverted: boolean; plane: number };
+type GltfSource = { gltf: Gltf; bin: Uint8Array | undefined; resources: Record<string, Uint8Array> };
+type ImageKeyFor = (materialIndex: number | undefined, label: string) => { key: string; texCoord: number } | null;
+type MeshGeometry = { triangles: Triangle[]; worldPoints: Vec3[]; hiddenFaces: number };
+type MeshShape = {
+  triangles: Triangle[];
+  worldPoints: Vec3[];
+  center: Vec3;
+  mirrored: boolean;
+  label: string;
+  nodeName: string | undefined;
+  warnings: string[];
+};
+
+function attributeIndex(primitive: GltfPrimitive, name: string): number | undefined {
+  return primitive.attributes[name];
+}
+
+function pixelPositions(source: GltfSource, accessor: number, world: Mat4, pixelsPerUnit: number): Vec3[] {
+  return readAccessor(source.gltf, accessor, source.bin, source.resources).map(
+    (p) => apply4(world, p).map((c) => c * pixelsPerUnit + 8) as Vec3,
+  );
+}
+
+function addHiddenPrimitive(
+  source: GltfSource,
+  primitive: GltfPrimitive,
+  world: Mat4,
+  pixelsPerUnit: number,
+  geometry: MeshGeometry,
+): void {
+  geometry.worldPoints.push(...pixelPositions(source, primitive.attributes.POSITION, world, pixelsPerUnit));
+  geometry.hiddenFaces += Math.floor(
+    (primitive.indices === undefined
+      ? source.gltf.accessors![primitive.attributes.POSITION].count
+      : source.gltf.accessors![primitive.indices].count) / 6,
+  );
+}
+
+function addTexturedPrimitive(
+  source: GltfSource,
+  primitive: GltfPrimitive,
+  material: { key: string; texCoord: number },
+  placement: { world: Mat4; pixelsPerUnit: number; label: string },
+  geometry: MeshGeometry,
+): void {
+  const { key, texCoord } = material;
+  const uvAccessor = attributeIndex(primitive, `TEXCOORD_${texCoord}`);
+  if (attributeIndex(primitive, "POSITION") === undefined || uvAccessor === undefined)
+    throw new GltfItemModelError(`${placement.label}: POSITION and TEXCOORD_${texCoord} are required.`);
+  // glTF is centred on the origin; Minecraft pixels are centred on 8.
+  const positions = pixelPositions(source, primitive.attributes.POSITION, placement.world, placement.pixelsPerUnit);
+  const uvs = readAccessor(source.gltf, uvAccessor, source.bin, source.resources).map(
+    ([u, v]) => [u * 16, v * 16] as [number, number],
+  );
+  const indices =
+    primitive.indices === undefined
+      ? positions.map((_p, i) => i)
+      : readAccessor(source.gltf, primitive.indices, source.bin, source.resources).map(([i]) => i);
+  geometry.worldPoints.push(...positions);
+  for (let t = 0; t + 2 < indices.length; t += 3) {
+    const ids = [indices[t], indices[t + 1], indices[t + 2]];
+    geometry.triangles.push({
+      points: ids.map((i) => positions[i]) as Triangle["points"],
+      uvs: ids.map((i) => uvs[i]),
+      texture: key,
+    });
+  }
+}
+
+function collectMeshGeometry(
+  source: GltfSource,
+  mesh: NonNullable<Gltf["meshes"]>[number],
+  placement: { world: Mat4; pixelsPerUnit: number; label: string },
+  imageKeyFor: ImageKeyFor,
+): MeshGeometry {
+  const geometry: MeshGeometry = { triangles: [], worldPoints: [], hiddenFaces: 0 };
+  for (const primitive of mesh.primitives) {
+    if ((primitive.mode ?? 4) !== 4) throw new GltfItemModelError(`${placement.label}: only triangles are supported.`);
+    const material = imageKeyFor(primitive.material, placement.label);
+    if (!material) addHiddenPrimitive(source, primitive, placement.world, placement.pixelsPerUnit, geometry);
+    else addTexturedPrimitive(source, primitive, material, placement, geometry);
+  }
+  return geometry;
+}
+
+function collectFaceCorners(
+  triangles: Triangle[],
+  local: (p: Vec3) => Vec3,
+  mirrored: boolean,
+): Map<Direction, Map<string, FaceCorner>> | null {
+  const corners = new Map<Direction, Map<string, FaceCorner>>();
+  for (const tri of triangles) {
+    const p = tri.points.map(local) as [Vec3, Vec3, Vec3];
+    const normal = cross(sub(p[1], p[0]), sub(p[2], p[0]));
+    const direction = directionOf(mirrored ? (normal.map((c) => -c) as Vec3) : normal);
+    if (Math.hypot(...normal) < 1e-9) continue;
+    if (!direction) return null;
+    const bucket = corners.get(direction) ?? new Map();
+    corners.set(direction, bucket);
+    p.forEach((point, i) =>
+      bucket.set(`${point.map((c) => c.toFixed(3)).join(",")}|${tri.uvs[i].map((c) => c.toFixed(3)).join(",")}`, {
+        point,
+        uv: tri.uvs[i],
+        texture: tri.texture,
+      }),
+    );
+  }
+  return corners;
+}
+
+/** Corner slots: 0 (0,0) top-left, 1 (0,1), 2 (1,1), 3 (1,0). */
+function orderFaceCorners(
+  entries: FaceCorner[],
+  face: (typeof FACES)[Direction],
+  min: Vec3,
+  max: Vec3,
+): Array<[number, number] | undefined> {
+  const along = ([axis, sign]: [number, 1 | -1], point: Vec3) => {
+    const size = max[axis] - min[axis];
+    if (size < EPS) return null;
+    return Math.round(sign > 0 ? (point[axis] - min[axis]) / size : (max[axis] - point[axis]) / size);
+  };
+  const ordered: Array<[number, number] | undefined> = new Array(4);
+  for (const entry of entries) {
+    const s = along(face.u, entry.point),
+      t = along(face.v, entry.point);
+    if (s === null || t === null) break;
+    ordered[s === 0 ? (t === 0 ? 0 : 1) : t === 1 ? 2 : 3] = entry.uv;
+  }
+  return ordered;
+}
+
+function solveElementFace(
+  direction: Direction,
+  bucket: Map<string, FaceCorner>,
+  bounds: { min: Vec3; max: Vec3 },
+  label: string,
+  warnings: string[],
+): FaceOutcome {
+  const { min, max } = bounds;
+  const face = FACES[direction];
+  const entries = [...bucket.values()];
+  const onPlane = (plane: number) => entries.every((e) => Math.abs(e.point[face.axis] - plane) <= EPS);
+  const outward = face.max ? max[face.axis] : min[face.axis];
+  const opposite = face.max ? min[face.axis] : max[face.axis];
+  const inverted = !onPlane(outward) && onPlane(opposite);
+  if (entries.length !== 4 || (!onPlane(outward) && !inverted) || new Set(entries.map((e) => e.texture)).size !== 1)
+    return { status: "invalid" };
+  const ordered = orderFaceCorners(entries, face, min, max);
+  if (ordered.includes(undefined)) {
+    warnings.push(`${label}: faccia ${direction} degenere, omessa.`);
+    return { status: "skip" };
+  }
+  const solved = solveFaceUv(ordered as Array<[number, number]>);
+  if (!solved) return { status: "invalid" };
+  return {
+    status: "solved",
+    face: {
+      uv: solved.uv,
+      texture: `#${entries[0].texture}`,
+      ...(solved.rotation ? { rotation: solved.rotation } : {}),
+    },
+    inverted,
+    plane: opposite,
+  };
+}
+
+function boxElements(
+  nodeName: string | undefined,
+  bounds: { min: Vec3; max: Vec3 },
+  rotation: Pick<Element, "rotation">,
+  parts: { faces: Element["faces"]; inward: InwardFace[] },
+): Element[] {
+  const { min, max } = bounds;
+  const result: Element[] = [];
+  if (Object.keys(parts.faces).length)
+    result.push({
+      ...(nodeName ? { name: nodeName } : {}),
+      from: min.map(round) as Vec3,
+      to: max.map(round) as Vec3,
+      ...rotation,
+      faces: parts.faces,
+    });
+  for (const { direction, plane, face } of parts.inward) {
+    const axis = FACES[direction].axis;
+    const from = min.map((c, a) => round(a === axis ? plane : c)) as Vec3;
+    const to = max.map((c, a) => round(a === axis ? plane : c)) as Vec3;
+    result.push({
+      ...(nodeName ? { name: `${nodeName}_inner_${direction}` } : {}),
+      from,
+      to,
+      ...rotation,
+      faces: { [direction]: face },
+    });
+  }
+  return result;
+}
+
+function elementsForRotation(
+  candidate: ElementRotationCandidate,
+  shape: MeshShape,
+): { elements: Element[]; inverted: boolean } | null {
+  const { worldPoints, center } = shape;
+  const undo = candidate ? axisRotation(candidate.axis, -candidate.angle) : null;
+  const local = (p: Vec3) => (undo ? add(apply3(undo, sub(p, center)), center) : p);
+  const points = worldPoints.map(local);
+  const min = [0, 1, 2].map((a) => Math.min(...points.map((p) => p[a]))) as Vec3;
+  const max = [0, 1, 2].map((a) => Math.max(...points.map((p) => p[a]))) as Vec3;
+  const onBox = points.every((p) => p.every((c, a) => Math.abs(c - min[a]) < EPS || Math.abs(c - max[a]) < EPS));
+  if (!onBox) return null;
+
+  const corners = collectFaceCorners(shape.triangles, local, shape.mirrored);
+  if (!corners) return null;
+
+  const faces: Element["faces"] = {};
+  // An inside-out cube (Blockbench's trick for a hollow, e.g. under a handle) has faces on the
+  // opposite plane to their normal. Java faces only show outward, so each becomes a flat element.
+  const inward: InwardFace[] = [];
+  for (const direction of DIRECTION_ORDER) {
+    const bucket = corners.get(direction);
+    if (!bucket) continue;
+    const outcome = solveElementFace(direction, bucket, { min, max }, shape.label, shape.warnings);
+    if (outcome.status === "invalid") return null;
+    if (outcome.status === "skip") continue;
+    if (outcome.inverted) inward.push({ direction, plane: outcome.plane, face: outcome.face });
+    else faces[direction] = outcome.face;
+  }
+  const rotation = candidate
+    ? { rotation: { angle: candidate.angle, axis: AXES[candidate.axis], origin: center.map(round) as Vec3 } }
+    : {};
+  return {
+    elements: boxElements(shape.nodeName, { min, max }, rotation, { faces, inward }),
+    inverted: inward.length > 0,
+  };
+}
+
 export function convertGltfToItemModel(input: unknown, options: GltfItemModelOptions): GltfItemModelResult {
   const { gltf, bin } = parseGltfContainer(input);
   const resources = options.resources ?? {};
@@ -403,167 +648,25 @@ export function convertGltfToItemModel(input: unknown, options: GltfItemModelOpt
   };
 
   function convertMesh(nodeIndex: number, node: GltfNode, world: Mat4): Element[] {
-    const label = `Nodo ${nodeIndex}${node.name ? ` "${node.name}"` : ""}`;
+    const nodeLabel = node.name ? ` "${node.name}"` : "";
+    const label = `Nodo ${nodeIndex}${nodeLabel}`;
     const mesh = gltf.meshes?.[node.mesh!];
     if (!mesh) throw new GltfItemModelError(`${label}: missing mesh.`);
     const mirrored = det3of4(world) < 0;
-    type Tri = { points: [Vec3, Vec3, Vec3]; uvs: [number, number][]; texture: string };
-    const triangles: Tri[] = [];
-    const worldPoints: Vec3[] = [];
-    for (const primitive of mesh.primitives) {
-      if ((primitive.mode ?? 4) !== 4) throw new GltfItemModelError(`${label}: only triangles are supported.`);
-      const material = imageKeyFor(primitive.material, label);
-      if (!material) {
-        worldPoints.push(
-          ...readAccessor(gltf, primitive.attributes.POSITION, bin, resources).map(
-            (p) => apply4(world, p).map((c) => c * pixelsPerUnit + 8) as Vec3,
-          ),
-        );
-        hiddenFaces += Math.floor(
-          (primitive.indices === undefined
-            ? gltf.accessors![primitive.attributes.POSITION].count
-            : gltf.accessors![primitive.indices].count) / 6,
-        );
-        continue;
-      }
-      const { key, texCoord } = material;
-      const uvAccessor = primitive.attributes[`TEXCOORD_${texCoord}`];
-      if (primitive.attributes.POSITION === undefined || uvAccessor === undefined)
-        throw new GltfItemModelError(`${label}: POSITION and TEXCOORD_${texCoord} are required.`);
-      // glTF is centred on the origin; Minecraft pixels are centred on 8.
-      const positions = readAccessor(gltf, primitive.attributes.POSITION, bin, resources).map(
-        (p) => apply4(world, p).map((c) => c * pixelsPerUnit + 8) as Vec3,
-      );
-      const uvs = readAccessor(gltf, uvAccessor, bin, resources).map(([u, v]) => [u * 16, v * 16] as [number, number]);
-      const indices =
-        primitive.indices === undefined
-          ? positions.map((_p, i) => i)
-          : readAccessor(gltf, primitive.indices, bin, resources).map(([i]) => i);
-      worldPoints.push(...positions);
-      for (let t = 0; t + 2 < indices.length; t += 3) {
-        const ids = [indices[t], indices[t + 1], indices[t + 2]];
-        triangles.push({
-          points: ids.map((i) => positions[i]) as Tri["points"],
-          uvs: ids.map((i) => uvs[i]),
-          texture: key,
-        });
-      }
-    }
+    const geometry = collectMeshGeometry({ gltf, bin, resources }, mesh, { world, pixelsPerUnit, label }, imageKeyFor);
+    hiddenFaces += geometry.hiddenFaces;
+    const { triangles, worldPoints } = geometry;
     if (!worldPoints.length) throw new GltfItemModelError(`${label}: empty mesh.`);
 
     const center = worldPoints
       .reduce((a, p) => add(a, p), [0, 0, 0] as Vec3)
       .map((c) => c / worldPoints.length) as Vec3;
+    const shape: MeshShape = { triangles, worldPoints, center, mirrored, label, nodeName: node.name, warnings };
     for (const candidate of rotationCandidates(world)) {
-      const undo = candidate ? axisRotation(candidate.axis, -candidate.angle) : null;
-      const local = (p: Vec3) => (undo ? add(apply3(undo, sub(p, center)), center) : p);
-      const points = worldPoints.map(local);
-      const min = [0, 1, 2].map((a) => Math.min(...points.map((p) => p[a]))) as Vec3;
-      const max = [0, 1, 2].map((a) => Math.max(...points.map((p) => p[a]))) as Vec3;
-      const onBox = points.every((p) => p.every((c, a) => Math.abs(c - min[a]) < EPS || Math.abs(c - max[a]) < EPS));
-      if (!onBox) continue;
-
-      const corners = new Map<Direction, Map<string, { point: Vec3; uv: [number, number]; texture: string }>>();
-      let valid = true;
-      for (const tri of triangles) {
-        const p = tri.points.map(local) as [Vec3, Vec3, Vec3];
-        const normal = cross(sub(p[1], p[0]), sub(p[2], p[0]));
-        const direction = directionOf(mirrored ? (normal.map((c) => -c) as Vec3) : normal);
-        if (Math.hypot(...normal) < 1e-9) continue;
-        if (!direction) {
-          valid = false;
-          break;
-        }
-        const bucket = corners.get(direction) ?? new Map();
-        corners.set(direction, bucket);
-        p.forEach((point, i) =>
-          bucket.set(`${point.map((c) => c.toFixed(3)).join(",")}|${tri.uvs[i].map((c) => c.toFixed(3)).join(",")}`, {
-            point,
-            uv: tri.uvs[i],
-            texture: tri.texture,
-          }),
-        );
-      }
-      if (!valid) continue;
-
-      const faces: Element["faces"] = {};
-      // An inside-out cube (Blockbench's trick for a hollow, e.g. under a handle) has faces on the
-      // opposite plane to their normal. Java faces only show outward, so each becomes a flat element.
-      const inward: Array<{ direction: Direction; plane: number; face: NonNullable<Element["faces"][Direction]> }> = [];
-      for (const direction of DIRECTION_ORDER) {
-        const bucket = corners.get(direction);
-        if (!bucket) continue;
-        const face = FACES[direction];
-        const entries = [...bucket.values()];
-        const onPlane = (plane: number) => entries.every((e) => Math.abs(e.point[face.axis] - plane) <= EPS);
-        const outward = face.max ? max[face.axis] : min[face.axis];
-        const opposite = face.max ? min[face.axis] : max[face.axis];
-        const inverted = !onPlane(outward) && onPlane(opposite);
-        if (
-          entries.length !== 4 ||
-          (!onPlane(outward) && !inverted) ||
-          new Set(entries.map((e) => e.texture)).size !== 1
-        ) {
-          valid = false;
-          break;
-        }
-        const along = ([axis, sign]: [number, 1 | -1], point: Vec3) => {
-          const size = max[axis] - min[axis];
-          if (size < EPS) return null;
-          return Math.round(sign > 0 ? (point[axis] - min[axis]) / size : (max[axis] - point[axis]) / size);
-        };
-        const ordered: Array<[number, number] | undefined> = new Array(4);
-        for (const entry of entries) {
-          const s = along(face.u, entry.point),
-            t = along(face.v, entry.point);
-          if (s === null || t === null) break;
-          // corner index: 0 (0,0) top-left, 1 (0,1), 2 (1,1), 3 (1,0)
-          ordered[s === 0 ? (t === 0 ? 0 : 1) : t === 1 ? 2 : 3] = entry.uv;
-        }
-        if (ordered.includes(undefined)) {
-          warnings.push(`${label}: faccia ${direction} degenere, omessa.`);
-          continue;
-        }
-        const solved = solveFaceUv(ordered as Array<[number, number]>);
-        if (!solved) {
-          valid = false;
-          break;
-        }
-        const converted = {
-          uv: solved.uv,
-          texture: `#${entries[0].texture}`,
-          ...(solved.rotation ? { rotation: solved.rotation } : {}),
-        };
-        if (inverted) inward.push({ direction, plane: opposite, face: converted });
-        else faces[direction] = converted;
-      }
-      if (!valid) continue;
-      const rotation = candidate
-        ? { rotation: { angle: candidate.angle, axis: AXES[candidate.axis], origin: center.map(round) as Vec3 } }
-        : {};
-      const result: Element[] = [];
-      if (Object.keys(faces).length)
-        result.push({
-          ...(node.name ? { name: node.name } : {}),
-          from: min.map(round) as Vec3,
-          to: max.map(round) as Vec3,
-          ...rotation,
-          faces,
-        });
-      if (inward.length) invertedCubes += 1;
-      for (const { direction, plane, face } of inward) {
-        const axis = FACES[direction].axis;
-        const from = min.map((c, a) => round(a === axis ? plane : c)) as Vec3;
-        const to = max.map((c, a) => round(a === axis ? plane : c)) as Vec3;
-        result.push({
-          ...(node.name ? { name: `${node.name}_inner_${direction}` } : {}),
-          from,
-          to,
-          ...rotation,
-          faces: { [direction]: face },
-        });
-      }
-      return result;
+      const found = elementsForRotation(candidate, shape);
+      if (!found) continue;
+      if (found.inverted) invertedCubes += 1;
+      return found.elements;
     }
     throw new GltfItemModelError(
       `${label}: not an axis-aligned cube with a valid Minecraft rotation (±22.5° or ±45° on a single axis). ` +
@@ -579,7 +682,7 @@ export function convertGltfToItemModel(input: unknown, options: GltfItemModelOpt
     for (const root of sceneRoots)
       walk(root, orientation, (_i, node, world) => {
         for (const primitive of gltf.meshes?.[node.mesh!]?.primitives ?? []) {
-          if (primitive.attributes.POSITION === undefined) continue;
+          if (attributeIndex(primitive, "POSITION") === undefined) continue;
           for (const p of readAccessor(gltf, primitive.attributes.POSITION, bin, resources))
             apply4(world, p).forEach((c, a) => {
               min[a] = Math.min(min[a], c);
@@ -834,39 +937,94 @@ function fitIntoRange(elements: Element[], display: Record<string, DisplayTransf
   return out;
 }
 
-/** True when every pixel of an 8-bit PNG is fully transparent (the untextured-face material). */
-export function pngIsFullyTransparent(bytes: Uint8Array): boolean {
-  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-  if (bytes.byteLength < 33 || view.getUint32(0) !== 0x89504e47) return false;
-  let offset = 8,
-    width = 0,
-    height = 0,
-    depth = 0,
-    color = 0;
-  const idat: Uint8Array[] = [];
-  let trns: Uint8Array | undefined;
+type PngInfo = {
+  width: number;
+  height: number;
+  depth: number;
+  color: number;
+  idat: Uint8Array[];
+  trns: Uint8Array | undefined;
+};
+
+function readPngChunks(bytes: Uint8Array, view: DataView): PngInfo {
+  const info: PngInfo = { width: 0, height: 0, depth: 0, color: 0, idat: [], trns: undefined };
+  let offset = 8;
   while (offset + 8 <= bytes.byteLength) {
     const length = view.getUint32(offset);
     const type = String.fromCharCode(...bytes.subarray(offset + 4, offset + 8));
     const chunk = bytes.subarray(offset + 8, offset + 8 + length);
     if (type === "IHDR") {
-      width = view.getUint32(offset + 8);
-      height = view.getUint32(offset + 12);
-      depth = chunk[8]!;
-      color = chunk[9]!;
-    } else if (type === "IDAT") idat.push(chunk);
-    else if (type === "tRNS") trns = chunk;
+      info.width = view.getUint32(offset + 8);
+      info.height = view.getUint32(offset + 12);
+      info.depth = chunk[8]!;
+      info.color = chunk[9]!;
+    } else if (type === "IDAT") info.idat.push(chunk);
+    else if (type === "tRNS") info.trns = chunk;
     offset += 12 + length;
   }
+  return info;
+}
+
+const PNG_CHANNELS: Record<number, number> = { 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 };
+
+function paethPredictor(a: number, b: number, c: number): number {
+  const p = a + b - c,
+    pa = Math.abs(p - a),
+    pb = Math.abs(p - b),
+    pc = Math.abs(p - c);
+  if (pa <= pb && pa <= pc) return a;
+  return pb <= pc ? b : c;
+}
+
+function scanlinePredictor(filter: number, a: number, b: number, c: number): number {
+  if (filter === 1) return a;
+  if (filter === 2) return b;
+  if (filter === 3) return (a + b) >> 1;
+  if (filter === 4) return paethPredictor(a, b, c);
+  return 0;
+}
+
+function unfilterScanline(line: Uint8Array, previous: Uint8Array, filter: number, channels: number): void {
+  for (let i = 0; i < line.length; i++) {
+    const a = i >= channels ? line[i - channels] : 0,
+      b = previous[i],
+      c = i >= channels ? previous[i - channels] : 0;
+    line[i] = (line[i] + scanlinePredictor(filter, a, b, c)) & 0xff;
+  }
+}
+
+const sample16 = (data: Uint8Array, at: number) => (data[at] << 8) | data[at + 1];
+
+function pixelAlpha(color: number, px: Uint8Array, trns: Uint8Array | undefined): number {
+  if (color === 6) return px[3];
+  if (color === 4) return px[1];
+  if (color === 3) return trns && px[0] < trns.length ? trns[px[0]] : 255;
+  if (color === 0) return trns && sample16(trns, 0) === px[0] ? 0 : 255;
+  return trns && sample16(trns, 0) === px[0] && sample16(trns, 2) === px[1] && sample16(trns, 4) === px[2] ? 0 : 255;
+}
+
+function concatChunks(chunks: Uint8Array[]): Uint8Array {
+  const joined = new Uint8Array(chunks.reduce((n, c) => n + c.length, 0));
+  let at = 0;
+  for (const chunk of chunks) {
+    joined.set(chunk, at);
+    at += chunk.length;
+  }
+  return joined;
+}
+
+/** True when every pixel of an 8-bit PNG is fully transparent (the untextured-face material). */
+export function pngIsFullyTransparent(bytes: Uint8Array): boolean {
+  const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+  if (bytes.byteLength < 33 || view.getUint32(0) !== 0x89504e47) return false;
+  const { width, height, depth, color, idat, trns } = readPngChunks(bytes, view);
   if (depth !== 8 || !idat.length) return false;
-  const channels = ({ 0: 1, 2: 3, 3: 1, 4: 2, 6: 4 } as Record<number, number>)[color];
+  const channels = PNG_CHANNELS[color];
   if (!channels) return false;
   if ((color === 0 || color === 2) && !trns) return false;
-  const joined = new Uint8Array(idat.reduce((n, c) => n + c.length, 0));
-  idat.reduce((at, c) => (joined.set(c, at), at + c.length), 0);
   let raw: Uint8Array;
   try {
-    raw = unzlibSync(joined);
+    raw = unzlibSync(concatChunks(idat));
   } catch {
     return false;
   }
@@ -875,52 +1033,10 @@ export function pngIsFullyTransparent(bytes: Uint8Array): boolean {
   for (let y = 0; y < height; y++) {
     const filter = raw[y * (stride + 1)];
     const line = raw.slice(y * (stride + 1) + 1, (y + 1) * (stride + 1));
-    for (let i = 0; i < stride; i++) {
-      const a = i >= channels ? line[i - channels] : 0,
-        b = previous[i],
-        c = i >= channels ? previous[i - channels] : 0;
-      const p = a + b - c,
-        pa = Math.abs(p - a),
-        pb = Math.abs(p - b),
-        pc = Math.abs(p - c);
-      const predictor =
-        filter === 1
-          ? a
-          : filter === 2
-            ? b
-            : filter === 3
-              ? (a + b) >> 1
-              : filter === 4
-                ? pa <= pb && pa <= pc
-                  ? a
-                  : pb <= pc
-                    ? b
-                    : c
-                : 0;
-      line[i] = (line[i] + predictor) & 0xff;
-    }
+    unfilterScanline(line, previous, filter, channels);
     for (let x = 0; x < width; x++) {
       const px = line.subarray(x * channels, (x + 1) * channels);
-      const alpha =
-        color === 6
-          ? px[3]
-          : color === 4
-            ? px[1]
-            : color === 3
-              ? trns && px[0] < trns.length
-                ? trns[px[0]]
-                : 255
-              : color === 0
-                ? trns && ((trns[0] << 8) | trns[1]) === px[0]
-                  ? 0
-                  : 255
-                : trns &&
-                    ((trns[0] << 8) | trns[1]) === px[0] &&
-                    ((trns[2] << 8) | trns[3]) === px[1] &&
-                    ((trns[4] << 8) | trns[5]) === px[2]
-                  ? 0
-                  : 255;
-      if (alpha !== 0) return false;
+      if (pixelAlpha(color, px, trns) !== 0) return false;
     }
     previous = line;
   }

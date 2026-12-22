@@ -15,6 +15,7 @@ import { UserProvisioningService } from "engine/modules/identity";
 import type { CreateTenantDto } from "engine/modules/tenancy/dtos/create-tenant.dto.ts";
 import type { UpdateTenantDto } from "engine/modules/tenancy/dtos/update-tenant.dto.ts";
 import type { UpdateWorkspaceDto } from "engine/modules/tenancy/dtos/update-workspace.dto.ts";
+import { trimEdgeHyphens } from "engine/shared/string-edges.ts";
 
 @Injectable()
 export class TenantService {
@@ -101,13 +102,13 @@ export class TenantService {
    */
   private async deriveUniqueSlug(name: string): Promise<string> {
     const base =
-      name
-        .toLowerCase()
-        .normalize("NFD")
-        .replace(/[\u0300-\u036f]/g, "")
-        .replace(/[^a-z0-9]+/g, "-")
-        .replace(/^-+|-+$/g, "")
-        .slice(0, 60) || "tenant";
+      trimEdgeHyphens(
+        name
+          .toLowerCase()
+          .normalize("NFD")
+          .replace(/[\u0300-\u036f]/g, "")
+          .replace(/[^a-z0-9]+/g, "-"),
+      ).slice(0, 60) || "tenant";
 
     if (!(await this.tenants.findBySlug(base))) return base;
     for (let n = 2; n < 100; n++) {

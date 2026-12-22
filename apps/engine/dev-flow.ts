@@ -18,7 +18,7 @@ if (
 ) {
   throw new Error("Use the local workspace started with bun run dev:packs.");
 }
-const identity = z.object({ tenantId: z.string().uuid(), serverId: z.string().uuid() });
+const identity = z.object({ tenantId: z.uuid(), serverId: z.uuid() });
 const { tenantId, serverId } = identity.parse(
   JSON.parse(readFileSync(resolve(plugins, "Theatron/installation.json"), "utf8")),
 );

@@ -1,6 +1,7 @@
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import ts from "typescript";
+import { compareCodeUnits } from "./order.ts";
 import type { Area, SourceFileEntry } from "./types.ts";
 
 const SKIPPED_DIRECTORIES = new Set([
@@ -45,7 +46,7 @@ function isGenerated(text: string): boolean {
 export function loadAreaFiles(area: Area): SourceFileEntry[] {
   if (!existsSync(area.dir)) return [];
   const entries: SourceFileEntry[] = [];
-  for (const absolutePath of listSourcePaths(area.dir).sort()) {
+  for (const absolutePath of listSourcePaths(area.dir).sort(compareCodeUnits)) {
     const text = readFileSync(absolutePath, "utf8");
     if (isGenerated(text)) continue;
     entries.push({ absolutePath, source: parse(absolutePath, text) });

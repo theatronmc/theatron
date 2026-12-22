@@ -488,36 +488,9 @@ function recipe(value: unknown, path: string, add: AddIssue): void {
   ) {
     add(`${path}.permission`, "format", "Recipe permission is invalid.");
   }
-  if (value.type === "shaped") {
-    array(value.shape, 3, `${path}.shape`, add, (row, rowPath) => text(row, 1, 3, rowPath, add));
-    if (Array.isArray(value.shape) && !hasEqualWidthRows(value.shape)) {
-      add(`${path}.shape`, "shape", "Shaped recipe rows must have equal width.");
-    }
-    if (!record(value.ingredients)) add(`${path}.ingredients`, "type", "Ingredients must be keyed by symbol.");
-    else
-      for (const [symbol, ingredientValue] of Object.entries(value.ingredients)) {
-        if (symbol.length !== 1)
-          add(`${path}.ingredients.${symbol}`, "key", "Ingredient symbol must be one character.");
-        ingredient(ingredientValue, `${path}.ingredients.${symbol}`, add);
-      }
-    if (record(value.ingredients) && Array.isArray(value.shape)) {
-      // The plugin requires exactly one ingredient per symbol the shape uses, and no other.
-      const used = new Set(
-        value.shape.flatMap((row) => (typeof row === "string" ? [...row] : [])).filter((symbol) => symbol !== " "),
-      );
-      const symbols = Object.keys(value.ingredients);
-      if (symbols.length !== used.size || symbols.some((symbol) => !used.has(symbol))) {
-        add(`${path}.ingredients`, "shape", "Shape symbols and ingredients must match.");
-      }
-    }
-  } else if (value.type === "shapeless") {
-    array(value.ingredients, SHAPELESS_GRID_SLOTS, `${path}.ingredients`, add, (entry, entryPath) =>
-      ingredient(entry, entryPath, add),
-    );
-    if (Array.isArray(value.ingredients) && expandedShapelessSlots(value.ingredients) > SHAPELESS_GRID_SLOTS) {
-      add(`${path}.ingredients`, "limit", "Shapeless ingredient amounts exceed nine grid slots.");
-    }
-  } else {
+  if (value.type === "shaped") shapedRecipe(value, path, add);
+  else if (value.type === "shapeless") shapelessRecipe(value, path, add);
+  else {
     ingredient(value.ingredient, `${path}.ingredient`, add);
     if (value.type === "cooking") {
       if (!RECIPE_COOKING_STATIONS.includes(String(value.station))) {
@@ -526,6 +499,38 @@ function recipe(value: unknown, path: string, add: AddIssue): void {
       number(value.experience, 0, 1_000, `${path}.experience`, add);
       integer(value.cookingTime, 1, 72_000, `${path}.cookingTime`, add);
     }
+  }
+}
+
+function shapedRecipe(value: Record<string, unknown>, path: string, add: AddIssue): void {
+  array(value.shape, 3, `${path}.shape`, add, (row, rowPath) => text(row, 1, 3, rowPath, add));
+  if (Array.isArray(value.shape) && !hasEqualWidthRows(value.shape)) {
+    add(`${path}.shape`, "shape", "Shaped recipe rows must have equal width.");
+  }
+  if (!record(value.ingredients)) add(`${path}.ingredients`, "type", "Ingredients must be keyed by symbol.");
+  else
+    for (const [symbol, ingredientValue] of Object.entries(value.ingredients)) {
+      if (symbol.length !== 1) add(`${path}.ingredients.${symbol}`, "key", "Ingredient symbol must be one character.");
+      ingredient(ingredientValue, `${path}.ingredients.${symbol}`, add);
+    }
+  if (record(value.ingredients) && Array.isArray(value.shape)) {
+    // The plugin requires exactly one ingredient per symbol the shape uses, and no other.
+    const used = new Set(
+      value.shape.flatMap((row) => (typeof row === "string" ? [...row] : [])).filter((symbol) => symbol !== " "),
+    );
+    const symbols = Object.keys(value.ingredients);
+    if (symbols.length !== used.size || symbols.some((symbol) => !used.has(symbol))) {
+      add(`${path}.ingredients`, "shape", "Shape symbols and ingredients must match.");
+    }
+  }
+}
+
+function shapelessRecipe(value: Record<string, unknown>, path: string, add: AddIssue): void {
+  array(value.ingredients, SHAPELESS_GRID_SLOTS, `${path}.ingredients`, add, (entry, entryPath) =>
+    ingredient(entry, entryPath, add),
+  );
+  if (Array.isArray(value.ingredients) && expandedShapelessSlots(value.ingredients) > SHAPELESS_GRID_SLOTS) {
+    add(`${path}.ingredients`, "limit", "Shapeless ingredient amounts exceed nine grid slots.");
   }
 }
 
@@ -597,16 +602,7 @@ function componentValue(componentKey: string, value: unknown, path: string, add:
   if (value.type === "boolean" && typeof value.value === "boolean") return;
   if (value.type === "integer" && Number.isSafeInteger(value.value)) {
     const integerValue = value.value as number;
-    const bounds =
-      componentKey === "minecraft:max_stack_size"
-        ? [1, 99]
-        : componentKey === "minecraft:enchantable"
-          ? [0, 255]
-          : componentKey === "minecraft:damage"
-            ? [0, 2_147_483_647]
-            : componentKey === "minecraft:max_damage"
-              ? [1, 2_147_483_647]
-              : undefined;
+    const bounds = INTEGER_COMPONENT_BOUNDS.get(componentKey);
     if (bounds && (integerValue < bounds[0] || integerValue > bounds[1])) {
       add(`${path}.value`, "range", `Component value must be between ${bounds[0]} and ${bounds[1]}.`);
     }
@@ -620,13 +616,7 @@ function componentValue(componentKey: string, value: unknown, path: string, add:
     return;
   if (value.type === "namespaced-key" && typeof value.value === "string" && NAMESPACED_KEY.test(value.value)) return;
   if (value.type === "object" && record(value.value)) {
-    if (componentKey === "minecraft:enchantments") validateEnchantments(value.value, path, add);
-    else if (componentKey === "minecraft:equippable") validateEquippable(value.value, path, add);
-    else if (componentKey === "minecraft:food") validateFood(value.value, path, add);
-    else if (componentKey === "minecraft:consumable") validateConsumable(value.value, path, add);
-    else if (componentKey === "minecraft:use_cooldown") validateUseCooldown(value.value, path, add);
-    else if (componentKey === "minecraft:tool") validateTool(value.value, path, add);
-    else if (componentKey === "minecraft:repairable") validateRepairable(value.value, path, add);
+    OBJECT_COMPONENT_VALIDATORS.get(componentKey)?.(value.value, path, add);
     return;
   }
   if (value.type === "list" && Array.isArray(value.value)) {
@@ -635,6 +625,26 @@ function componentValue(componentKey: string, value: unknown, path: string, add:
   }
   add(path, "value", "Component value is invalid or unsupported.");
 }
+
+const INTEGER_COMPONENT_BOUNDS = new Map<string, readonly [number, number]>([
+  ["minecraft:max_stack_size", [1, 99]],
+  ["minecraft:enchantable", [0, 255]],
+  ["minecraft:damage", [0, 2_147_483_647]],
+  ["minecraft:max_damage", [1, 2_147_483_647]],
+]);
+
+const OBJECT_COMPONENT_VALIDATORS = new Map<
+  string,
+  (value: Record<string, unknown>, path: string, add: AddIssue) => void
+>([
+  ["minecraft:enchantments", validateEnchantments],
+  ["minecraft:equippable", validateEquippable],
+  ["minecraft:food", validateFood],
+  ["minecraft:consumable", validateConsumable],
+  ["minecraft:use_cooldown", validateUseCooldown],
+  ["minecraft:tool", validateTool],
+  ["minecraft:repairable", validateRepairable],
+]);
 
 function validateFood(value: Record<string, unknown>, path: string, add: AddIssue): void {
   rejectUnknown(value, new Set(["nutrition", "saturation", "canAlwaysEat"]), path, add);

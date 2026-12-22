@@ -193,31 +193,7 @@ export function validateFurnitureCoexistence(
       ];
 }
 
-/**
- * `authored` may omit every field (all faces, no filters, cardinal rotation, the anchor alone, no blocking cell, one full-block
- * hitbox, no seat, no bed, no storage, no state); `published` states each but `seats`, `beds`, `access`, `storage` and the states
- * (`states`, `initialState`, `transitions`), which stay absent where none was authored. `storage` is the one container an
- * instance owns, in whole rows of nine (at most 54 slots). Both refuse an
- * unknown field. Cells are integer offsets from the anchor, the cell beside the face clicked; a hitbox is an axis-aligned box
- * whose bottom centre is offset from the anchor's bottom centre, and every cell it touches belongs to the footprint; a seat is a
- * point offset the same way, inside a footprint cell, facing in eighths of a turn from the furniture's own facing; a bed is a
- * footprint cell itself, with a cardinal head direction and two flags (skip the night, reset phantoms). The display, the
- * hitboxes and the seats are the instance's helper entities; a bed spawns none. Diagonal rotation turns the display by eighths,
- * never a grid: its footprint, blocking cells, hitboxes, seats and beds lie on the anchor's vertical axis.
- */
-export function validateFurnitureProfileConfig(
-  config: Record<string, unknown>,
-  path: string,
-  form: "authored" | "published",
-  registries?: BlockProfileRegistries,
-): BlockProfileIssue[] {
-  const issues: BlockProfileIssue[] = [];
-  const add: Add = (at, code, message) => issues.push({ path: at, code, message });
-  for (const field of Object.keys(config)) {
-    if (!FIELDS.has(field)) add(`${path}.${field}`, "unsupported", `A furniture profile has no "${field}" field.`);
-  }
-
-  const faces = config.faces;
+function validateFurnitureFaces(faces: unknown, form: "authored" | "published", path: string, add: Add): void {
   if (faces === undefined) {
     if (form === "published") add(`${path}.faces`, "type", "Faces must state floor, wall and ceiling.");
   } else if (!isRecord(faces)) {
@@ -234,46 +210,60 @@ export function validateFurnitureProfileConfig(
     if (BLOCK_FACES.every((face) => faces[face] === false))
       add(`${path}.faces`, "range", "At least one face must allow placement.");
   }
+}
 
-  validateSupportFilters(config.supportFilters, `${path}.supportFilters`, form, registries, add);
-
-  const rotation = config.rotation;
-  if (rotation === undefined) {
-    if (form === "published") add(`${path}.rotation`, "type", "The rotation must be stated.");
-  } else if (!(FURNITURE_ROTATIONS as readonly unknown[]).includes(rotation)) {
-    add(`${path}.rotation`, "enum", "The rotation must be fixed, cardinal or diagonal.");
+function validateFootprintCells(footprint: Cell[], path: string, add: Add): void {
+  if (footprint.length === 0) add(`${path}.footprint`, "range", "A footprint holds at least its anchor cell.");
+  else if (!footprint.some((cell) => cell.x === 0 && cell.y === 0 && cell.z === 0)) {
+    add(`${path}.footprint`, "footprint-anchor", "A footprint holds its anchor cell, { x: 0, y: 0, z: 0 }.");
   }
-
-  const footprint = cellList(
-    config.footprint,
-    `${path}.footprint`,
-    form,
-    "footprint",
-    add,
-    DEFAULT_FURNITURE_FOOTPRINT,
-  );
-  if (footprint) {
-    if (footprint.length === 0) add(`${path}.footprint`, "range", "A footprint holds at least its anchor cell.");
-    else if (!footprint.some((cell) => cell.x === 0 && cell.y === 0 && cell.z === 0)) {
-      add(`${path}.footprint`, "footprint-anchor", "A footprint holds its anchor cell, { x: 0, y: 0, z: 0 }.");
-    }
-    if (footprint.length > FURNITURE_PROFILE_LIMITS.footprintCells) {
-      add(`${path}.footprint`, "limit", `A footprint holds at most ${FURNITURE_PROFILE_LIMITS.footprintCells} cells.`);
-    }
-    for (const axis of ["x", "y", "z"] as const) {
-      const values = footprint.map((cell) => cell[axis]);
-      if (
-        values.length > 0 &&
-        Math.max(...values) - Math.min(...values) + 1 > FURNITURE_PROFILE_LIMITS.footprintExtent
-      ) {
-        add(
-          `${path}.footprint`,
-          "limit",
-          `A footprint spans at most ${FURNITURE_PROFILE_LIMITS.footprintExtent} cells along ${axis}.`,
-        );
-      }
+  if (footprint.length > FURNITURE_PROFILE_LIMITS.footprintCells) {
+    add(`${path}.footprint`, "limit", `A footprint holds at most ${FURNITURE_PROFILE_LIMITS.footprintCells} cells.`);
+  }
+  for (const axis of ["x", "y", "z"] as const) {
+    const values = footprint.map((cell) => cell[axis]);
+    if (values.length > 0 && Math.max(...values) - Math.min(...values) + 1 > FURNITURE_PROFILE_LIMITS.footprintExtent) {
+      add(
+        `${path}.footprint`,
+        "limit",
+        `A footprint spans at most ${FURNITURE_PROFILE_LIMITS.footprintExtent} cells along ${axis}.`,
+      );
     }
   }
+}
+
+/** Seats are owned entities too: the display, the hitboxes and the seats share one budget. Each list's own bound is its own issue. */
+function validateHelperEntityBudget(config: Record<string, unknown>, path: string, add: Add): void {
+  const hitboxCount = Array.isArray(config.hitboxes) ? config.hitboxes.length : config.hitboxes === undefined ? 1 : 0;
+  const seatCount = Array.isArray(config.seats) ? config.seats.length : 0;
+  if (
+    seatCount > 0 &&
+    seatCount <= FURNITURE_PROFILE_LIMITS.seats &&
+    hitboxCount <= FURNITURE_PROFILE_LIMITS.hitboxes &&
+    1 + hitboxCount + seatCount > FURNITURE_PROFILE_LIMITS.helperEntities
+  ) {
+    add(
+      `${path}.seats`,
+      "limit",
+      `Furniture owns at most ${FURNITURE_PROFILE_LIMITS.helperEntities} helper entities: its display,` +
+        " its hitboxes and its seats.",
+    );
+  }
+}
+
+/** Every cell a footprint-bound list names must be one of the footprint's cells. */
+function validateInsideFootprint(
+  config: Record<string, unknown>,
+  path: string,
+  form: "authored" | "published",
+  footprint: Cell[] | undefined,
+  add: Add,
+): {
+  blocking: Cell[] | undefined;
+  hitboxes: Hitbox[] | undefined;
+  seats: Seat[] | undefined;
+  beds: Bed[] | undefined;
+} {
   const occupied = new Set((footprint ?? []).map(cellKey));
 
   const blocking = cellList(config.blocking, `${path}.blocking`, form, "blocking", add, []);
@@ -300,22 +290,7 @@ export function validateFurnitureProfileConfig(
       add(`${path}.seats.${index}`, "footprint-seat", "A seat lies inside one of the footprint's cells.");
     }
   });
-  // Seats are owned entities too: the display, the hitboxes and the seats share one budget. Each list's own bound is its own issue.
-  const hitboxCount = Array.isArray(config.hitboxes) ? config.hitboxes.length : config.hitboxes === undefined ? 1 : 0;
-  const seatCount = Array.isArray(config.seats) ? config.seats.length : 0;
-  if (
-    seatCount > 0 &&
-    seatCount <= FURNITURE_PROFILE_LIMITS.seats &&
-    hitboxCount <= FURNITURE_PROFILE_LIMITS.hitboxes &&
-    1 + hitboxCount + seatCount > FURNITURE_PROFILE_LIMITS.helperEntities
-  ) {
-    add(
-      `${path}.seats`,
-      "limit",
-      `Furniture owns at most ${FURNITURE_PROFILE_LIMITS.helperEntities} helper entities: its display,` +
-        " its hitboxes and its seats.",
-    );
-  }
+  validateHelperEntityBudget(config, path, add);
 
   // Beds are cells, not helper entities (lying is a client presentation, no entity of its own): no helper budget applies.
   const beds = bedList(config.beds, `${path}.beds`, add);
@@ -324,27 +299,83 @@ export function validateFurnitureProfileConfig(
       add(`${path}.beds.${index}`, "footprint-bed", "A bed lies inside one of the footprint's cells.");
     }
   });
+  return { blocking, hitboxes, seats, beds };
+}
 
-  // A grid cannot turn by an eighth: diagonal furniture keeps its geometry on the anchor's vertical axis.
-  if (rotation === "diagonal") {
-    const offAxis = [...(footprint ?? []), ...(blocking ?? []), ...(hitboxes ?? []), ...(seats ?? [])].some(
-      (entry) => entry.x !== 0 || entry.z !== 0,
+/** A grid cannot turn by an eighth: diagonal furniture keeps its geometry on the anchor's vertical axis. */
+function validateDiagonalGeometry(
+  path: string,
+  footprint: Cell[] | undefined,
+  placed: { blocking?: Cell[]; hitboxes?: Hitbox[]; seats?: Seat[]; beds?: Bed[] },
+  add: Add,
+): void {
+  const offAxis = [
+    ...(footprint ?? []),
+    ...(placed.blocking ?? []),
+    ...(placed.hitboxes ?? []),
+    ...(placed.seats ?? []),
+  ].some((entry) => entry.x !== 0 || entry.z !== 0);
+  if (offAxis) {
+    add(
+      `${path}.rotation`,
+      "rotation-geometry",
+      "Diagonal furniture keeps its footprint, blocking cells, hitboxes and seats on the anchor's vertical axis (x and z are 0).",
     );
-    if (offAxis) {
-      add(
-        `${path}.rotation`,
-        "rotation-geometry",
-        "Diagonal furniture keeps its footprint, blocking cells, hitboxes and seats on the anchor's vertical axis (x and z are 0).",
-      );
-    }
-    // A sleeper lies along a cardinal direction: no bed turns by an eighth, even on the anchor's axis.
-    if (beds?.length)
-      add(
-        `${path}.rotation`,
-        "rotation-geometry",
-        "Diagonal furniture has no beds: a bed lies along a cardinal direction.",
-      );
   }
+  // A sleeper lies along a cardinal direction: no bed turns by an eighth, even on the anchor's axis.
+  if (placed.beds?.length)
+    add(
+      `${path}.rotation`,
+      "rotation-geometry",
+      "Diagonal furniture has no beds: a bed lies along a cardinal direction.",
+    );
+}
+
+/**
+ * `authored` may omit every field (all faces, no filters, cardinal rotation, the anchor alone, no blocking cell, one full-block
+ * hitbox, no seat, no bed, no storage, no state); `published` states each but `seats`, `beds`, `access`, `storage` and the states
+ * (`states`, `initialState`, `transitions`), which stay absent where none was authored. `storage` is the one container an
+ * instance owns, in whole rows of nine (at most 54 slots). Both refuse an
+ * unknown field. Cells are integer offsets from the anchor, the cell beside the face clicked; a hitbox is an axis-aligned box
+ * whose bottom centre is offset from the anchor's bottom centre, and every cell it touches belongs to the footprint; a seat is a
+ * point offset the same way, inside a footprint cell, facing in eighths of a turn from the furniture's own facing; a bed is a
+ * footprint cell itself, with a cardinal head direction and two flags (skip the night, reset phantoms). The display, the
+ * hitboxes and the seats are the instance's helper entities; a bed spawns none. Diagonal rotation turns the display by eighths,
+ * never a grid: its footprint, blocking cells, hitboxes, seats and beds lie on the anchor's vertical axis.
+ */
+export function validateFurnitureProfileConfig(
+  config: Record<string, unknown>,
+  path: string,
+  form: "authored" | "published",
+  registries?: BlockProfileRegistries,
+): BlockProfileIssue[] {
+  const issues: BlockProfileIssue[] = [];
+  const add: Add = (at, code, message) => issues.push({ path: at, code, message });
+  for (const field of Object.keys(config)) {
+    if (!FIELDS.has(field)) add(`${path}.${field}`, "unsupported", `A furniture profile has no "${field}" field.`);
+  }
+
+  validateFurnitureFaces(config.faces, form, path, add);
+  validateSupportFilters(config.supportFilters, `${path}.supportFilters`, form, registries, add);
+
+  const rotation = config.rotation;
+  if (rotation === undefined) {
+    if (form === "published") add(`${path}.rotation`, "type", "The rotation must be stated.");
+  } else if (!(FURNITURE_ROTATIONS as readonly unknown[]).includes(rotation)) {
+    add(`${path}.rotation`, "enum", "The rotation must be fixed, cardinal or diagonal.");
+  }
+
+  const footprint = cellList(
+    config.footprint,
+    `${path}.footprint`,
+    form,
+    "footprint",
+    add,
+    DEFAULT_FURNITURE_FOOTPRINT,
+  );
+  if (footprint) validateFootprintCells(footprint, path, add);
+  const placed = validateInsideFootprint(config, path, form, footprint, add);
+  if (rotation === "diagonal") validateDiagonalGeometry(path, footprint, placed, add);
   validateAccess(config.access, `${path}.access`, add);
   validateStorage(config.storage, `${path}.storage`, add);
   validateStates(config, path, form, add);

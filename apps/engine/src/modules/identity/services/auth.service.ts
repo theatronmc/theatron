@@ -17,6 +17,7 @@ import type { LoginDto } from "engine/modules/identity/dtos/login.dto.ts";
 import { User } from "engine/modules/identity/database/entities/user.entity.ts";
 import { recipientLanguage, type InterfaceLanguage } from "@apeyron-engineering/shared-types";
 import { isProduction } from "engine/shared/environment/runtime.ts";
+import { trimTrailingSlashes } from "engine/shared/string-edges.ts";
 
 /**
  * Minimal mailer surface. Injected optionally so Identity doesn't hard-depend on Email
@@ -62,7 +63,7 @@ export class AuthService {
     // config.yml `auth.appUrl` is the single source. There is deliberately no APP_URL
     // env override: ConfigService reads the YAML BEFORE process.env, so the env var only
     // ever appeared to work and silently lost to the committed file.
-    const raw = (config.get<string>("auth.appUrl") || "").trim().replace(/\/+$/, "");
+    const raw = trimTrailingSlashes((config.get<string>("auth.appUrl") || "").trim());
     if (!raw) {
       // Fail fast at boot rather than mailing dead links for months: an empty value used
       // to produce a RELATIVE "/reset-password?token=…" that no mail client can follow.

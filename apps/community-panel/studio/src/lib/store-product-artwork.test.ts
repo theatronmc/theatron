@@ -1,8 +1,8 @@
 import { expect, test } from "bun:test";
 import type { StoreItemPreview } from "@apeyron-engineering/store-contract";
 import { engineUrl } from "@/lib/api-transport";
-import { storeAssetUrl } from "./asset-url";
-import { productArtwork, type ArtworkSource } from "./product-artwork";
+import { storeAssetUrl } from "./store-asset-url";
+import { productArtwork, type ArtworkSource } from "./store-product-artwork";
 
 const source = (overrides: Partial<ArtworkSource>): ArtworkSource => ({
   kind: "bundle",

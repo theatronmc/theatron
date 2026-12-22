@@ -13,7 +13,7 @@ function useShakeReplay() {
     if (!el) return;
     clearTimeout(timer.current);
     el.classList.remove("is-shaking");
-    void el.offsetWidth;
+    el.getBoundingClientRect();
     el.classList.add("is-shaking");
     const shakeMs = motionMs("--shake-dur-a", 80) * 2 + motionMs("--shake-dur-b", 60) * 2;
     timer.current = setTimeout(() => el.classList.remove("is-shaking"), shakeMs + 20);

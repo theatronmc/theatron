@@ -28,7 +28,7 @@ const identity = z
   .min(1)
   .max(128)
   .refine((value) => value.trim() === value);
-const coordinate = z.number().finite().min(-FLOW_BOOK_CANVAS_LIMITS.coordinate).max(FLOW_BOOK_CANVAS_LIMITS.coordinate);
+const coordinate = z.number().min(-FLOW_BOOK_CANVAS_LIMITS.coordinate).max(FLOW_BOOK_CANVAS_LIMITS.coordinate);
 const authoringMetadata = z
   .object({ expandedObjective: z.object({ questNodeId: identity, objectiveNodeId: identity }).strict() })
   .strict();
@@ -79,7 +79,7 @@ export const pageNodeCommandsSchema = z
               target: identity,
               sourcePort: identity,
               targetPort: identity,
-              waitSeconds: z.number().finite().min(0).optional(),
+              waitSeconds: z.number().min(0).optional(),
             })
             .strict(),
         })
@@ -94,7 +94,7 @@ export const pageNodeCommandsSchema = z
               target: identity,
               sourcePort: identity,
               targetPort: identity,
-              waitSeconds: z.number().finite().min(0).optional(),
+              waitSeconds: z.number().min(0).optional(),
             })
             .strict(),
         })
@@ -107,7 +107,7 @@ export const pageNodeCommandsSchema = z
             .object({
               x: coordinate,
               y: coordinate,
-              zoom: z.number().finite().min(FLOW_BOOK_CANVAS_LIMITS.minZoom).max(FLOW_BOOK_CANVAS_LIMITS.maxZoom),
+              zoom: z.number().min(FLOW_BOOK_CANVAS_LIMITS.minZoom).max(FLOW_BOOK_CANVAS_LIMITS.maxZoom),
             })
             .strict(),
         })
@@ -186,14 +186,14 @@ export const bookCommandsSchema = z
       z
         .object({
           type: z.literal("page.remove"),
-          pageId: z.string().uuid(),
+          pageId: z.uuid(),
           expectedPageRevision: z.number().int().min(1),
         })
         .strict(),
       z
         .object({
           type: z.literal("page.rename"),
-          pageId: z.string().uuid(),
+          pageId: z.uuid(),
           label: z.string().trim().min(1).max(160),
           expectedPageRevision: z.number().int().min(1),
         })
@@ -201,7 +201,7 @@ export const bookCommandsSchema = z
       z
         .object({
           type: z.literal("page.move"),
-          pageId: z.string().uuid(),
+          pageId: z.uuid(),
           chapterId: identity.nullable(),
           index: z.number().int().min(0).max(1024),
         })

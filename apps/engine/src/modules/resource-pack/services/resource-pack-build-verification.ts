@@ -12,6 +12,12 @@ import {
 } from "@apeyron-engineering/shared-types";
 import { ResourcePackCompilerFailure } from "engine/modules/resource-pack/ports/resource-pack-compiler.port.ts";
 import type { ResourcePackBedrockFiles } from "engine/modules/resource-pack/ports/resource-pack-artifact-storage.port.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
+
+/** The resource-pack protocol identifies a pack by its SHA-1, so the digest cannot change. */
+function minecraftSha1Of(bytes: Uint8Array): string {
+  return new Bun.CryptoHasher("sha1").update(bytes).digest("hex");
+}
 
 export class ResourcePackBuildFailure extends Error {
   constructor(
@@ -64,7 +70,7 @@ export function verifyCompilerResult(
     artifact.protocolMax !== target.protocol ||
     artifact.sizeBytes !== bytes.length ||
     artifact.artifactSha256 !== artifactSha256 ||
-    artifact.minecraftSha1 !== createHash("sha1").update(bytes).digest("hex") ||
+    artifact.minecraftSha1 !== minecraftSha1Of(bytes) ||
     artifact.uuid !== deterministicUuid(artifactSha256) ||
     !Array.isArray(artifact.diagnostics) ||
     artifact.diagnostics.length > 0 ||
@@ -203,7 +209,8 @@ function gestureMatches(
     manifest.schemaVersion !== 2 ||
     manifest.owner !== "gesture" ||
     !Array.isArray(manifest.sources) ||
-    JSON.stringify(manifest.sources) !== JSON.stringify(input.gesture.sources.map(({ sha256 }) => sha256).sort()) ||
+    JSON.stringify(manifest.sources) !==
+      JSON.stringify(input.gesture.sources.map(({ sha256 }) => sha256).sort(compareCodeUnits)) ||
     manifest.compilerVersion !== input.gesture.compilerVersion ||
     manifest.exactTarget !== input.exactTarget ||
     !Array.isArray(manifest.artifacts) ||

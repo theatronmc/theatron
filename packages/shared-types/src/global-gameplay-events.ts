@@ -48,7 +48,7 @@ export const GLOBAL_GAMEPLAY_EVENT_TYPES = [
 ] as const;
 
 export type GlobalGameplayEventType = (typeof GLOBAL_GAMEPLAY_EVENT_TYPES)[number];
-export type GameplayEventType = GlobalGameplayEventType;
+export type { GlobalGameplayEventType as GameplayEventType };
 
 export const GLOBAL_GAMEPLAY_EVENT_NODE_TYPES = [
   "event.player-join",
@@ -835,6 +835,10 @@ export function normalizeGameplayEventOccurrence(
   });
 }
 
+function filterValueEquals(actual: GameplayEventPrimitive | undefined, expected: unknown): boolean {
+  return actual === expected;
+}
+
 /** Runtime subscriber matching is deliberately restricted to descriptor filters. */
 export function gameplayEventMatchesConfig(
   occurrence: NormalizedGameplayEventOccurrence,
@@ -861,7 +865,7 @@ export function gameplayEventMatchesConfig(
         (amount.operator === "lte" && actual > amount.value)
       )
         return false;
-    } else if (actual !== expected) return false;
+    } else if (!filterValueEquals(actual, expected)) return false;
   }
   return true;
 }

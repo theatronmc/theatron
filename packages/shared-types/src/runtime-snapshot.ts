@@ -1,4 +1,5 @@
 import { plainRuntimeSnapshotNumbers } from "./runtime-snapshot-numbers";
+import { compareCodeUnits } from "./code-unit-order";
 
 export const RUNTIME_SNAPSHOT_FORMAT_VERSION = 1;
 export const RUNTIME_SNAPSHOT_MAX_BYTES = 16 * 1024 * 1024;
@@ -125,7 +126,7 @@ function normalizeAsset(asset: RuntimeAsset): RuntimeAsset {
 }
 
 function sortedUnique(values: string[]): string[] {
-  return [...new Set(values)].sort();
+  return [...new Set(values)].sort(compareCodeUnits);
 }
 
 function canonicalize(value: unknown, options: CanonicalJsonOptions, path: string[]): unknown {
@@ -140,7 +141,7 @@ function canonicalize(value: unknown, options: CanonicalJsonOptions, path: strin
     const source = value as Record<string, unknown>;
     const omitKeys = new Set(options.omitKeys ?? []);
     const out: Record<string, unknown> = {};
-    for (const key of Object.keys(source).sort()) {
+    for (const key of Object.keys(source).sort(compareCodeUnits)) {
       if (omitKeys.has(key)) continue;
       out[key] = canonicalize(source[key], options, [...path, key]);
     }

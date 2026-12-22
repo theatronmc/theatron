@@ -59,344 +59,468 @@ export interface FlowBookGraphInspection {
   diagnostics: AuthoringResourceDiagnostic[];
 }
 
+type StoryResourceRows = readonly { key: string; kind: string; body: Record<string, unknown> }[];
+type StoryBody = Record<string, unknown>;
+type IssueReporter = (code: string, path: string, message: string, details: Record<string, unknown>) => void;
+type BookPageEntry = FlowBookBody["pages"][number];
+
+interface InspectionState {
+  readonly book: FlowBookBody;
+  readonly flowPages: FlowPageBody[];
+  readonly storyResources: StoryResourceRows | undefined;
+  readonly variables: Map<string, StoryBody>;
+  readonly externals: Map<string, StoryBody>;
+  readonly result: FlowBookGraphInspection;
+  readonly questKeys: Set<string>;
+  readonly budgets: {
+    composition: { over: string; nodes: number; usages: number; spentNodes: number; spentUsages: number };
+  };
+  readonly issue: IssueReporter;
+}
+
+type Budget = keyof InspectionState["budgets"];
+
+// A character page's interaction nodes need not carry a label.
+const nodeLabel = (node: FlowPageNode) => (typeof node.config.label === "string" ? node.config.label : node.nodeType);
+const compareNodesByLabel = (a: FlowPageNode, b: FlowPageNode) =>
+  nodeLabel(a).localeCompare(nodeLabel(b)) || a.id.localeCompare(b.id);
+
+function createInspectionState(
+  book: FlowBookBody,
+  pages: readonly BookPageBody[],
+  storyResources: StoryResourceRows | undefined,
+): InspectionState {
+  const result: FlowBookGraphInspection = { nodeIndex: [], references: [], variableUsages: [], diagnostics: [] };
+  const rowsOfKind = (kind: string) =>
+    new Map<string, StoryBody>(storyResources?.filter((row) => row.kind === kind).map((row) => [row.key, row.body]));
+  return {
+    book,
+    flowPages: pages as FlowPageBody[],
+    storyResources,
+    variables: rowsOfKind("variable"),
+    externals: rowsOfKind("external-value"),
+    result,
+    questKeys: new Set<string>(),
+    // One aggregate budget: adding a family cannot change the containing page's allowance.
+    budgets: {
+      composition: {
+        over: "The Flow Book exceeds",
+        nodes: COMPOSITION_GRAPH_LIMITS.totalNodes,
+        usages: COMPOSITION_GRAPH_LIMITS.totalReferences,
+        spentNodes: 0,
+        spentUsages: 0,
+      },
+    },
+    issue: (code, path, message, details) => {
+      result.diagnostics.push({ code: `flow-book.${code}`, path, message, details });
+    },
+  };
+}
+
+/** Indexes a node; false, reported, once its budget passes its node limit. */
+function indexNode(state: InspectionState, budget: Budget, entry: BookPageEntry, node: FlowPageNode): boolean {
+  const { budgets, book, issue } = state;
+  state.result.nodeIndex.push({
+    nodeId: node.id,
+    nodeType: node.nodeType,
+    nodeLabel: nodeLabel(node),
+    pageId: entry.id,
+    pageLabel: entry.label,
+    chapterId: entry.chapterId,
+    chapterLabel: book.chapters.find((chapter) => chapter.id === entry.chapterId)?.label ?? null,
+  });
+  if (++budgets[budget].spentNodes <= budgets[budget].nodes) return true;
+  issue("graph-limit-exceeded", "nodes", `${budgets[budget].over} the global node limit.`, { budget });
+  return false;
+}
+
+/** Records a node's variable usages against its budget. */
+function recordUsages(state: InspectionState, budget: Budget, usages: FlowVariableUsage[]): void {
+  state.result.variableUsages.push(...usages);
+  state.budgets[budget].spentUsages += usages.length;
+}
+
+/** False, reported, once a budget passes its limit of variable usages. */
+function usagesWithinLimit(state: InspectionState, budget: Budget): boolean {
+  const { budgets, issue } = state;
+  if (budgets[budget].spentUsages <= budgets[budget].usages) return true;
+  issue("graph-limit-exceeded", "variables", `${budgets[budget].over} the global limit of Variable usages.`, {
+    budget,
+  });
+  return false;
+}
+
 /** Saved Flow Book only: no runtime traversal and no cross-Page edge resolution. */
 export function inspectFlowBookGraph(
   book: FlowBookBody,
   pages: readonly BookPageBody[],
-  storyResources?: readonly { key: string; kind: string; body: Record<string, unknown> }[],
+  storyResources?: StoryResourceRows,
 ): FlowBookGraphInspection {
-  const nodeIndex: FlowBookNodeIndexEntry[] = [];
-  const references: FlowBookReferenceUsage[] = [];
-  const variableUsages: FlowVariableUsage[] = [];
-  const diagnostics: AuthoringResourceDiagnostic[] = [];
-  const variables = new Map(storyResources?.filter((row) => row.kind === "variable").map((row) => [row.key, row.body]));
-  const externals = new Map(
-    storyResources?.filter((row) => row.kind === "external-value").map((row) => [row.key, row.body]),
-  );
-  const issue = (code: string, path: string, message: string, details: Record<string, unknown>) =>
-    diagnostics.push({ code: `flow-book.${code}`, path, message, details });
-  const flowPages = pages as FlowPageBody[];
-  // A character page's interaction nodes need not carry a label.
-  const nodeLabel = (node: FlowPageNode) => (typeof node.config.label === "string" ? node.config.label : node.nodeType);
-  const byLabel = (a: FlowPageNode, b: FlowPageNode) =>
-    nodeLabel(a).localeCompare(nodeLabel(b)) || a.id.localeCompare(b.id);
-  // One aggregate budget: adding a family cannot change the containing page's allowance.
-  const budgets = {
-    composition: {
-      over: "The Flow Book exceeds",
-      nodes: COMPOSITION_GRAPH_LIMITS.totalNodes,
-      usages: COMPOSITION_GRAPH_LIMITS.totalReferences,
-      spentNodes: 0,
-      spentUsages: 0,
-    },
-  };
-  type Budget = keyof typeof budgets;
-  /** Indexes a node; false, reported, once its budget passes its node limit. */
-  const indexed = (budget: Budget, entry: FlowBookBody["pages"][number], node: FlowPageNode): boolean => {
-    nodeIndex.push({
-      nodeId: node.id,
-      nodeType: node.nodeType,
-      nodeLabel: nodeLabel(node),
-      pageId: entry.id,
-      pageLabel: entry.label,
-      chapterId: entry.chapterId,
-      chapterLabel: book.chapters.find((chapter) => chapter.id === entry.chapterId)?.label ?? null,
-    });
-    if (++budgets[budget].spentNodes <= budgets[budget].nodes) return true;
-    issue("graph-limit-exceeded", "nodes", `${budgets[budget].over} the global node limit.`, { budget });
-    return false;
-  };
-  /** Records a node's variable usages against its budget. */
-  const record = (budget: Budget, usages: FlowVariableUsage[]) => {
-    variableUsages.push(...usages);
-    budgets[budget].spentUsages += usages.length;
-  };
-  /** False, reported, once a budget passes its limit of variable usages. */
-  const usagesWithinLimit = (budget: Budget): boolean => {
-    if (budgets[budget].spentUsages <= budgets[budget].usages) return true;
-    issue("graph-limit-exceeded", "variables", `${budgets[budget].over} the global limit of Variable usages.`, {
-      budget,
-    });
-    return false;
-  };
-  const questKeys = new Set<string>();
-  for (const entry of book.pages) {
-    const page = flowPages.find((candidate) => candidate.pageId === entry.id);
+  const state = createInspectionState(book, pages, storyResources);
+  if (!inspectBookPages(state)) return state.result;
+  addQuestReaderUsages(state);
+  reportNodeIdentityAndReferenceIssues(state);
+  validateExpandedObjectiveProvenance(state.flowPages, state.issue);
+  return state.result;
+}
+
+/** False once a global limit stops the inspection early. */
+function inspectBookPages(state: InspectionState): boolean {
+  for (const entry of state.book.pages) {
+    const page = state.flowPages.find((candidate) => candidate.pageId === entry.id);
     if (!page) {
-      issue("page-missing", `pages.${entry.id}`, "Missing Flow Page.", {
+      state.issue("page-missing", `pages.${entry.id}`, "Missing Flow Page.", {
         sourcePageId: entry.id,
       });
       continue;
     }
     for (const invalid of validateCompositionPage(page))
-      issue(invalid.code, `pages.${entry.id}.${invalid.path}`, invalid.message, { sourcePageId: entry.id });
-    for (const node of [...page.nodes].sort(byLabel)) {
-      if (!indexed("composition", entry, node)) return { nodeIndex, references, variableUsages, diagnostics };
-      if (node.nodeType === "quest" && typeof node.config.questKey === "string") {
-        if (questKeys.has(node.config.questKey))
-          issue(
-            "quest-key-duplicate",
-            `pages.${entry.id}.nodes.${node.id}.config.questKey`,
-            "The Quest key must be unique in the Book.",
-            { questKey: node.config.questKey },
-          );
-        questKeys.add(node.config.questKey);
-      }
-      const usages = [
-        ...new Map(
-          [...extractFlowNodeVariableUsages(node), ...scanStoryVariableUsages(node)].map((usage) => [
-            `${usage.variableKey}:${usage.access}`,
-            usage,
-          ]),
-        ).values(),
-      ].map((usage) => ({ ...nodeIndex[nodeIndex.length - 1], ...usage }));
-      record("composition", usages);
-      const objectiveType = smartObjectiveType(node.nodeType);
-      if (storyResources && objectiveType && objectiveType !== "condition") {
-        const field = objectiveType === "kill-entity" ? "progressVariableKey" : "completionVariableKey";
-        const key = String(node.config[field] ?? "");
-        const body = variables.get(key);
-        const expectedType = objectiveType === "kill-entity" ? "integer" : "boolean";
-        const constraints = body?.constraints as { min?: number; max?: number } | undefined;
-        const message = !body
-          ? "Choose an existing progress Variable."
-          : body.type !== expectedType || body.scope !== "player"
-            ? `The Objective needs a ${expectedType} player Variable.`
-            : objectiveType === "kill-entity" &&
-                (body.initialValue !== 0 ||
-                  constraints?.min !== 0 ||
-                  typeof constraints.max !== "number" ||
-                  constraints.max < Number(node.config.target))
-              ? "The counter must start at 0, have a minimum of 0 and a maximum large enough for the target."
-              : undefined;
-        if (message)
-          issue(
-            body ? "variable-incompatible" : "variable-missing",
-            `pages.${entry.id}.nodes.${node.id}.config.${field}`,
-            message,
-            { variableKey: key, sourcePageId: entry.id, sourceNodeId: node.id },
-          );
-      }
-      if (storyResources && flowPageNodeSpec(node.nodeType)?.variableAccess) {
-        const path = `pages.${entry.id}.nodes.${node.id}.config`;
-        const details = {
-          sourcePageId: entry.id,
-          sourcePageLabel: entry.label,
-          sourceNodeId: node.id,
-          sourceNodeLabel: String(node.config.label),
-        };
-        const access = flowPageNodeSpec(node.nodeType)?.variableAccess;
-        const connectedGate =
-          node.nodeType === "condition.gate" &&
-          page.edges.some((edge) => edge.target === node.id && isFlowGateConditionEdge(page, edge));
-        if (
-          (access === "mutation" && usages.length === 0) ||
-          (access === "condition" &&
-            (node.config.condition === null || node.config.condition === undefined) &&
-            !connectedGate)
-        )
-          issue(
-            "variable-missing",
-            path,
-            node.nodeType === "condition.gate"
-              ? "Configure the If / Else Condition."
-              : "Choose a Variable for the node.",
-            details,
-          );
-        if (access === "condition" && node.config.condition !== null && node.config.condition !== undefined) {
-          try {
-            const analysis = analyzeStoryCondition(node.config.condition);
-            for (const key of analysis.externalReferences)
-              if (!externals.has(key))
-                issue("external-missing", path, "The referenced External Value does not exist.", {
-                  ...details,
-                  externalKey: key,
-                });
-            const message = storyConditionTypeIssue(node.config.condition, variables, externals, null);
-            if (message) issue("variable-incompatible", path, message, details);
-          } catch {
-            /* The structural diagnostic is already recorded above. */
-          }
-        }
-        for (const usage of usages) {
-          // External reads were checked against their own typed registry above.
-          if (usage.access === "read" && externals.has(usage.variableKey)) continue;
-          const body = variables.get(usage.variableKey);
-          const message = !body
-            ? "The referenced Variable does not exist."
-            : usage.access === "read"
-              ? node.config.condition
-                ? (storyConditionTypeIssue(node.config.condition, variables, externals, usage.variableKey) ??
-                  storyConditionConstraintIssue(node.config.condition, variables, usage.variableKey))
-                : null
-              : mutationDiagnostic(body, node.config, path);
-          if (message)
-            issue(body ? "variable-incompatible" : "variable-missing", path, message, {
-              ...details,
-              variableKey: usage.variableKey,
-              access: usage.access,
-            });
-        }
-      }
-      if (storyResources) {
-        // A sentence never prints a sì/no value: the author branches on it instead (ADR-0137 §4).
-        for (const [field, text] of storyTextFieldsOf(node)) {
-          for (const found of storyTextIssues(text, [], { variables, externals })) {
-            if (found.code === "story-text.boolean-unsupported")
-              issue("story-text-boolean", `pages.${entry.id}.nodes.${node.id}.config.${field}`, found.message, {
-                sourcePageId: entry.id,
-                sourceNodeId: node.id,
-                token: found.token,
-              });
-          }
-        }
-        for (const usage of usages.filter((item) => item.access === "read")) {
-          // External Value reads are validated against the external registry above;
-          // never report them as missing Story Variables.
-          if (externals.has(usage.variableKey) || usage.variableKey.startsWith("external:")) continue;
-          const body = variables.get(usage.variableKey);
-          if (!body) {
-            issue(
-              "variable-missing",
-              `pages.${entry.id}.nodes.${node.id}.config`,
-              "The referenced Variable does not exist.",
-              {
-                sourcePageId: entry.id,
-                sourceNodeId: node.id,
-                variableKey: usage.variableKey,
-                access: usage.access,
-              },
-            );
-            continue;
-          }
-          const expected = flowValueRefExpectedType(node.config, usage.variableKey, "", node.nodeType);
-          if (expected && !storyTypeCompatible(body.type, expected)) {
-            issue(
-              "variable-incompatible",
-              `pages.${entry.id}.nodes.${node.id}.config`,
-              "The Story reference is not compatible with the Flow field.",
-              {
-                sourcePageId: entry.id,
-                sourceNodeId: node.id,
-                variableKey: usage.variableKey,
-                expectedType: expected,
-                actualType: body.type,
-              },
-            );
-          }
-          if (
-            node.nodeType.startsWith("action.") &&
-            body.scope === "player" &&
-            !globalPlayerGuaranteed(page, node.id)
-          ) {
-            issue(
-              "variable-incompatible",
-              `pages.${entry.id}.nodes.${node.id}.config`,
-              "The player Variable needs an event that guarantees a player.",
-              {
-                sourcePageId: entry.id,
-                sourceNodeId: node.id,
-                variableKey: usage.variableKey,
-                scope: body.scope,
-              },
-            );
-          }
-        }
-      }
-      if (!usagesWithinLimit("composition")) return { nodeIndex, references, variableUsages, diagnostics };
-      for (const input of flowPageNodeSpec(node.nodeType)?.referenceInputs ?? []) {
-        const value = node.config[input.configKey];
-        const target = typeof value === "string" && value ? value : null;
-        const details = {
-          sourcePageId: entry.id,
-          sourcePageLabel: entry.label,
-          sourceNodeId: node.id,
-          sourceNodeLabel: String(node.config.label),
-          configKey: input.configKey,
-        };
-        const path = `pages.${entry.id}.nodes.${node.id}.config.${input.configKey}`;
-        if (input.required && target === null)
-          issue(
-            "reference-missing",
-            path,
-            `In node “${details.sourceNodeLabel}” of Page “${details.sourcePageLabel}” the reference “${input.label}” is missing.`,
-            {
-              ...details,
-              targetNodeId: null,
-            },
-          );
-        if (target !== null) {
-          references.push({ ...details, targetNodeId: target });
-          if (references.length > COMPOSITION_GRAPH_LIMITS.totalReferences) {
-            issue("graph-limit-exceeded", "references", "The Flow Book exceeds the global reference limit.", {});
-            return { nodeIndex, references, variableUsages, diagnostics };
-          }
-        }
-      }
+      state.issue(invalid.code, `pages.${entry.id}.${invalid.path}`, invalid.message, { sourcePageId: entry.id });
+    for (const node of [...page.nodes].sort(compareNodesByLabel)) {
+      if (!inspectNode(state, entry, page, node)) return false;
     }
   }
-  // A Quest is the stable navigation owner of its activation/completion Story
-  // reads, even though the executable condition is authored by separate
-  // comparison nodes. Keep the concrete node usages above and add one semantic
-  // Quest-level reader so the simple editor can open the owning Quest directly.
-  for (const page of flowPages) {
-    for (const quest of page.nodes.filter((node) => node.nodeType === "quest")) {
-      const owner = nodeIndex.find((entry) => entry.nodeId === quest.id && entry.pageId === page.pageId);
-      if (!owner) continue;
-      const keys = new Set<string>();
-      for (const port of ["activeWhen", "completedWhen"] as const) {
-        const localDiagnostics: AuthoringResourceDiagnostic[] = [];
-        const condition = flowConditionForPort(flowPages, page.pageId, quest.id, port, true, localDiagnostics);
-        if (!condition) continue;
-        try {
-          const analysis = analyzeStoryCondition(condition);
-          for (const key of [...analysis.references, ...analysis.externalReferences]) keys.add(key);
-        } catch {
-          // The concrete condition node already owns the structural diagnostic.
-        }
-      }
-      for (const variableKey of keys) variableUsages.push({ ...owner, variableKey, access: "read" });
-    }
+  return true;
+}
+
+function inspectNode(state: InspectionState, entry: BookPageEntry, page: FlowPageBody, node: FlowPageNode): boolean {
+  if (!indexNode(state, "composition", entry, node)) return false;
+  reportDuplicateQuestKey(state, entry, node);
+  const usages = indexedNodeUsages(state, node);
+  recordUsages(state, "composition", usages);
+  reportSmartObjectiveVariable(state, entry, node);
+  reportVariableAccess(state, entry, page, node, usages);
+  if (state.storyResources) {
+    reportStoryTextBooleans(state, entry, node);
+    for (const usage of usages.filter((item) => item.access === "read"))
+      reportStoryRead(state, entry, page, node, usage);
   }
-  const byId = new Map<string, FlowBookNodeIndexEntry[]>();
-  for (const node of nodeIndex) byId.set(node.nodeId, [...(byId.get(node.nodeId) ?? []), node]);
-  for (const [nodeId, entries] of byId)
-    if (entries.length > 1)
-      issue("node-id-duplicate", "nodes", "The node identity must be unique in the Flow Book.", { nodeId });
-  for (const reference of references) {
-    const source = byId.get(reference.sourceNodeId)?.[0];
-    const input = flowPageNodeSpec(source?.nodeType ?? "")?.referenceInputs?.find(
-      (entry) => entry.configKey === reference.configKey,
+  if (!usagesWithinLimit(state, "composition")) return false;
+  return collectNodeReferences(state, entry, node);
+}
+
+function reportDuplicateQuestKey(state: InspectionState, entry: BookPageEntry, node: FlowPageNode): void {
+  if (node.nodeType !== "quest" || typeof node.config.questKey !== "string") return;
+  if (state.questKeys.has(node.config.questKey))
+    state.issue(
+      "quest-key-duplicate",
+      `pages.${entry.id}.nodes.${node.id}.config.questKey`,
+      "The Quest key must be unique in the Book.",
+      { questKey: node.config.questKey },
     );
-    const targets = byId.get(reference.targetNodeId) ?? [];
-    const path = `pages.${reference.sourcePageId}.nodes.${reference.sourceNodeId}.config.${reference.configKey}`;
-    if (targets.length === 0)
+  state.questKeys.add(node.config.questKey);
+}
+
+function indexedNodeUsages(state: InspectionState, node: FlowPageNode): FlowVariableUsage[] {
+  const { nodeIndex } = state.result;
+  return [
+    ...new Map(
+      [...extractFlowNodeVariableUsages(node), ...scanStoryVariableUsages(node)].map((usage) => [
+        `${usage.variableKey}:${usage.access}`,
+        usage,
+      ]),
+    ).values(),
+  ].map((usage) => ({ ...nodeIndex[nodeIndex.length - 1], ...usage }));
+}
+
+function smartObjectiveVariableMessage(
+  body: StoryBody | undefined,
+  objectiveType: string,
+  config: Record<string, unknown>,
+): string | undefined {
+  if (!body) return "Choose an existing progress Variable.";
+  const expectedType = objectiveType === "kill-entity" ? "integer" : "boolean";
+  if (body.type !== expectedType || body.scope !== "player")
+    return `The Objective needs a ${expectedType} player Variable.`;
+  if (objectiveType !== "kill-entity") return undefined;
+  const constraints = body.constraints as { min?: number; max?: number } | undefined;
+  const counterInvalid =
+    body.initialValue !== 0 ||
+    constraints?.min !== 0 ||
+    typeof constraints.max !== "number" ||
+    constraints.max < Number(config.target);
+  return counterInvalid
+    ? "The counter must start at 0, have a minimum of 0 and a maximum large enough for the target."
+    : undefined;
+}
+
+function reportSmartObjectiveVariable(state: InspectionState, entry: BookPageEntry, node: FlowPageNode): void {
+  const objectiveType = smartObjectiveType(node.nodeType);
+  if (!state.storyResources || !objectiveType || objectiveType === "condition") return;
+  const field = objectiveType === "kill-entity" ? "progressVariableKey" : "completionVariableKey";
+  const key = String(node.config[field] ?? "");
+  const body = state.variables.get(key);
+  const message = smartObjectiveVariableMessage(body, objectiveType, node.config);
+  if (message)
+    state.issue(
+      body ? "variable-incompatible" : "variable-missing",
+      `pages.${entry.id}.nodes.${node.id}.config.${field}`,
+      message,
+      { variableKey: key, sourcePageId: entry.id, sourceNodeId: node.id },
+    );
+}
+
+function reportVariableAccess(
+  state: InspectionState,
+  entry: BookPageEntry,
+  page: FlowPageBody,
+  node: FlowPageNode,
+  usages: readonly FlowVariableUsage[],
+): void {
+  const access = flowPageNodeSpec(node.nodeType)?.variableAccess;
+  if (!state.storyResources || !access) return;
+  const path = `pages.${entry.id}.nodes.${node.id}.config`;
+  const details = {
+    sourcePageId: entry.id,
+    sourcePageLabel: entry.label,
+    sourceNodeId: node.id,
+    sourceNodeLabel: String(node.config.label),
+  };
+  const connectedGate =
+    node.nodeType === "condition.gate" &&
+    page.edges.some((edge) => edge.target === node.id && isFlowGateConditionEdge(page, edge));
+  if (
+    (access === "mutation" && usages.length === 0) ||
+    (access === "condition" &&
+      (node.config.condition === null || node.config.condition === undefined) &&
+      !connectedGate)
+  )
+    state.issue(
+      "variable-missing",
+      path,
+      node.nodeType === "condition.gate" ? "Configure the If / Else Condition." : "Choose a Variable for the node.",
+      details,
+    );
+  if (access === "condition" && node.config.condition !== null && node.config.condition !== undefined)
+    reportConditionReferences(state, node, path, details);
+  for (const usage of usages) reportVariableUsage(state, node, usage, path, details);
+}
+
+function reportConditionReferences(
+  state: InspectionState,
+  node: FlowPageNode,
+  path: string,
+  details: Record<string, unknown>,
+): void {
+  const { externals, issue, variables } = state;
+  try {
+    const analysis = analyzeStoryCondition(node.config.condition);
+    for (const key of analysis.externalReferences)
+      if (!externals.has(key))
+        issue("external-missing", path, "The referenced External Value does not exist.", {
+          ...details,
+          externalKey: key,
+        });
+    const message = storyConditionTypeIssue(node.config.condition, variables, externals, null);
+    if (message) issue("variable-incompatible", path, message, details);
+  } catch {
+    /* The structural diagnostic is already recorded above. */
+  }
+}
+
+function variableUsageMessage(
+  state: InspectionState,
+  node: FlowPageNode,
+  usage: FlowVariableUsage,
+  body: StoryBody | undefined,
+  path: string,
+): string | null {
+  if (!body) return "The referenced Variable does not exist.";
+  if (usage.access !== "read") return mutationDiagnostic(body, node.config, path);
+  if (!node.config.condition) return null;
+  const { externals, variables } = state;
+  return (
+    storyConditionTypeIssue(node.config.condition, variables, externals, usage.variableKey) ??
+    storyConditionConstraintIssue(node.config.condition, variables, usage.variableKey)
+  );
+}
+
+function reportVariableUsage(
+  state: InspectionState,
+  node: FlowPageNode,
+  usage: FlowVariableUsage,
+  path: string,
+  details: Record<string, unknown>,
+): void {
+  // External reads were checked against their own typed registry above.
+  if (usage.access === "read" && state.externals.has(usage.variableKey)) return;
+  const body = state.variables.get(usage.variableKey);
+  const message = variableUsageMessage(state, node, usage, body, path);
+  if (message)
+    state.issue(body ? "variable-incompatible" : "variable-missing", path, message, {
+      ...details,
+      variableKey: usage.variableKey,
+      access: usage.access,
+    });
+}
+
+function reportStoryTextBooleans(state: InspectionState, entry: BookPageEntry, node: FlowPageNode): void {
+  const { externals, issue, variables } = state;
+  // A sentence never prints a sì/no value: the author branches on it instead (ADR-0137 §4).
+  for (const [field, text] of storyTextFieldsOf(node)) {
+    for (const found of storyTextIssues(text, [], { variables, externals })) {
+      if (found.code === "story-text.boolean-unsupported")
+        issue("story-text-boolean", `pages.${entry.id}.nodes.${node.id}.config.${field}`, found.message, {
+          sourcePageId: entry.id,
+          sourceNodeId: node.id,
+          token: found.token,
+        });
+    }
+  }
+}
+
+function reportStoryRead(
+  state: InspectionState,
+  entry: BookPageEntry,
+  page: FlowPageBody,
+  node: FlowPageNode,
+  usage: FlowVariableUsage,
+): void {
+  // External Value reads are validated against the external registry above;
+  // never report them as missing Story Variables.
+  if (state.externals.has(usage.variableKey) || usage.variableKey.startsWith("external:")) return;
+  const path = `pages.${entry.id}.nodes.${node.id}.config`;
+  const body = state.variables.get(usage.variableKey);
+  if (!body) {
+    state.issue("variable-missing", path, "The referenced Variable does not exist.", {
+      sourcePageId: entry.id,
+      sourceNodeId: node.id,
+      variableKey: usage.variableKey,
+      access: usage.access,
+    });
+    return;
+  }
+  const expected = flowValueRefExpectedType(node.config, usage.variableKey, "", node.nodeType);
+  if (expected && !storyTypeCompatible(body.type, expected)) {
+    state.issue("variable-incompatible", path, "The Story reference is not compatible with the Flow field.", {
+      sourcePageId: entry.id,
+      sourceNodeId: node.id,
+      variableKey: usage.variableKey,
+      expectedType: expected,
+      actualType: body.type,
+    });
+  }
+  if (node.nodeType.startsWith("action.") && body.scope === "player" && !globalPlayerGuaranteed(page, node.id)) {
+    state.issue("variable-incompatible", path, "The player Variable needs an event that guarantees a player.", {
+      sourcePageId: entry.id,
+      sourceNodeId: node.id,
+      variableKey: usage.variableKey,
+      scope: body.scope,
+    });
+  }
+}
+
+/** False, reported, once the global reference limit is passed. */
+function collectNodeReferences(state: InspectionState, entry: BookPageEntry, node: FlowPageNode): boolean {
+  const { issue, result } = state;
+  for (const input of flowPageNodeSpec(node.nodeType)?.referenceInputs ?? []) {
+    const value = node.config[input.configKey];
+    const target = typeof value === "string" && value ? value : null;
+    const details = {
+      sourcePageId: entry.id,
+      sourcePageLabel: entry.label,
+      sourceNodeId: node.id,
+      sourceNodeLabel: String(node.config.label),
+      configKey: input.configKey,
+    };
+    const path = `pages.${entry.id}.nodes.${node.id}.config.${input.configKey}`;
+    if (input.required && target === null)
       issue(
         "reference-missing",
         path,
-        `In node “${reference.sourceNodeLabel}” of Page “${reference.sourcePageLabel}” the reference “${reference.configKey}” points to a node that does not exist.`,
-        { ...reference },
+        `In node “${details.sourceNodeLabel}” of Page “${details.sourcePageLabel}” the reference “${input.label}” is missing.`,
+        {
+          ...details,
+          targetNodeId: null,
+        },
       );
-    else if (targets.length > 1)
-      issue(
-        "reference-ambiguous",
-        path,
-        `In node “${reference.sourceNodeLabel}” of Page “${reference.sourcePageLabel}” the reference “${reference.configKey}” points to an ambiguous identity.`,
-        { ...reference },
-      );
-    else if (
-      !input?.acceptsNodeTypes.includes(targets[0].nodeType) ||
-      (!input.allowSelf && reference.sourceNodeId === reference.targetNodeId)
-    )
-      issue(
-        "reference-kind",
-        path,
-        `In node “${reference.sourceNodeLabel}” of Page “${reference.sourcePageLabel}” the reference “${reference.configKey}” uses an incompatible node type.`,
-        { ...reference },
-      );
+    if (target === null) continue;
+    result.references.push({ ...details, targetNodeId: target });
+    if (result.references.length > COMPOSITION_GRAPH_LIMITS.totalReferences) {
+      issue("graph-limit-exceeded", "references", "The Flow Book exceeds the global reference limit.", {});
+      return false;
+    }
   }
-  validateExpandedObjectiveProvenance(flowPages, issue);
-  return { nodeIndex, references, variableUsages, diagnostics };
+  return true;
+}
+
+// A Quest is the stable navigation owner of its activation/completion Story
+// reads, even though the executable condition is authored by separate
+// comparison nodes. Keep the concrete node usages above and add one semantic
+// Quest-level reader so the simple editor can open the owning Quest directly.
+function addQuestReaderUsages(state: InspectionState): void {
+  const { nodeIndex, variableUsages } = state.result;
+  for (const page of state.flowPages) {
+    for (const quest of page.nodes.filter((node) => node.nodeType === "quest")) {
+      const owner = nodeIndex.find((entry) => entry.nodeId === quest.id && entry.pageId === page.pageId);
+      if (!owner) continue;
+      for (const variableKey of questReaderKeys(state.flowPages, page, quest))
+        variableUsages.push({ ...owner, variableKey, access: "read" });
+    }
+  }
+}
+
+function questReaderKeys(flowPages: readonly FlowPageBody[], page: FlowPageBody, quest: FlowPageNode): Set<string> {
+  const keys = new Set<string>();
+  for (const port of ["activeWhen", "completedWhen"] as const) {
+    const localDiagnostics: AuthoringResourceDiagnostic[] = [];
+    const condition = flowConditionForPort(flowPages, page.pageId, quest.id, port, true, localDiagnostics);
+    if (!condition) continue;
+    try {
+      const analysis = analyzeStoryCondition(condition);
+      for (const key of [...analysis.references, ...analysis.externalReferences]) keys.add(key);
+    } catch {
+      // The concrete condition node already owns the structural diagnostic.
+    }
+  }
+  return keys;
+}
+
+function reportNodeIdentityAndReferenceIssues(state: InspectionState): void {
+  const { issue, result } = state;
+  const byId = new Map<string, FlowBookNodeIndexEntry[]>();
+  for (const node of result.nodeIndex) byId.set(node.nodeId, [...(byId.get(node.nodeId) ?? []), node]);
+  for (const [nodeId, entries] of byId)
+    if (entries.length > 1)
+      issue("node-id-duplicate", "nodes", "The node identity must be unique in the Flow Book.", { nodeId });
+  for (const reference of result.references) reportReferenceTarget(issue, byId, reference);
+}
+
+function reportReferenceTarget(
+  issue: IssueReporter,
+  byId: ReadonlyMap<string, FlowBookNodeIndexEntry[]>,
+  reference: FlowBookReferenceUsage,
+): void {
+  const source = byId.get(reference.sourceNodeId)?.[0];
+  const input = flowPageNodeSpec(source?.nodeType ?? "")?.referenceInputs?.find(
+    (entry) => entry.configKey === reference.configKey,
+  );
+  const targets = byId.get(reference.targetNodeId) ?? [];
+  const path = `pages.${reference.sourcePageId}.nodes.${reference.sourceNodeId}.config.${reference.configKey}`;
+  if (targets.length === 0)
+    issue(
+      "reference-missing",
+      path,
+      `In node “${reference.sourceNodeLabel}” of Page “${reference.sourcePageLabel}” the reference “${reference.configKey}” points to a node that does not exist.`,
+      { ...reference },
+    );
+  else if (targets.length > 1)
+    issue(
+      "reference-ambiguous",
+      path,
+      `In node “${reference.sourceNodeLabel}” of Page “${reference.sourcePageLabel}” the reference “${reference.configKey}” points to an ambiguous identity.`,
+      { ...reference },
+    );
+  else if (
+    !input?.acceptsNodeTypes.includes(targets[0].nodeType) ||
+    (!input.allowSelf && reference.sourceNodeId === reference.targetNodeId)
+  )
+    issue(
+      "reference-kind",
+      path,
+      `In node “${reference.sourceNodeLabel}” of Page “${reference.sourcePageLabel}” the reference “${reference.configKey}” uses an incompatible node type.`,
+      { ...reference },
+    );
 }
 
 function flowValueRefExpectedType(
@@ -560,7 +684,7 @@ function expandedObjectiveWriter(
       operation: "set",
       value: true,
     };
-  return;
+  return undefined;
 }
 
 function sameConfigExceptLabel(left: Record<string, unknown>, right: Record<string, unknown>): boolean {
@@ -626,312 +750,452 @@ export function compileGlobalGameplayFlowBook(
   const byPageId = new Map(pages.map((page) => [page.pageId, page]));
   const bookPages = book.pages
     .map((entry) => ({ entry, page: byPageId.get(entry.id) }))
-    .filter((value): value is { entry: FlowBookBody["pages"][number]; page: FlowPageBody } => !!value.page);
-  const graphs: CompiledGlobalGameplayEntryGraph[] = [];
-  const writers: Array<{
-    graphId: string;
-    eventType: GlobalGameplayEventType | "extension.event";
-    extensionEntryId?: string;
-    variableKey: string;
-    config: Record<string, unknown>;
-    pageId: string;
-    nodeId: string;
-  }> = [];
-  const externalObjectives: Array<{
-    eventType: GlobalGameplayEventType;
-    variableKey: string;
-    config: Record<string, unknown>;
-    pageId: string;
-    nodeId: string;
-  }> = [];
-  const capabilities = new Set<string>();
-  const issue = (code: string, path: string, message: string, details: Record<string, unknown>) =>
-    diagnostics.push({ code: `flow-book.${code}`, path, message, details });
+    .filter((value): value is { entry: BookPageEntry; page: FlowPageBody } => !!value.page);
+  const compilation: GlobalCompilationState = {
+    pages,
+    diagnostics,
+    graphs: [],
+    writers: [],
+    externalObjectives: [],
+    capabilities: new Set<string>(),
+    issue: (code, path, message, details) => {
+      diagnostics.push({ code: `flow-book.${code}`, path, message, details });
+    },
+  };
+  for (const { entry, page } of bookPages) compileBookPage(compilation, entry, page);
+  const { graphs, writers, externalObjectives, capabilities, issue } = compilation;
+  reportVariableCausationCycles(writers, issue);
+  reportWriterOverlaps(writers, issue);
+  reportMissingExternalObjectiveWriters(externalObjectives, writers, issue);
 
-  for (const { entry, page } of bookPages) {
-    const nodeById = new Map(page.nodes.map((node) => [node.id, node]));
-    // Obiettivi compatti mantengono writer built-in salvo espansione esplicita.
-    // Include them in the ownership plan so a newly authored generic graph
-    // cannot silently mutate the same Variable for the same occurrence.
-    for (const node of page.nodes) {
-      const type = smartObjectiveType(node.nodeType);
-      if (!type) continue;
-      const writer = smartObjectiveWriter(type, node.config);
-      if (!writer) continue;
-      if (node.config.tracking === "external") {
-        externalObjectives.push({ ...writer, pageId: page.pageId, nodeId: node.id });
-      } else {
-        writers.push({
-          graphId: `smart-objective:${page.pageId}:${node.id}`,
-          ...writer,
-          pageId: page.pageId,
-          nodeId: node.id,
-        });
-      }
-    }
-    const edges = page.edges.flatMap((edge) => {
-      const source = nodeById.get(edge.source);
-      const target = nodeById.get(edge.target);
-      if (!source || !target) return [];
-      const sourceSpec = flowPageNodeSpecFor(source);
-      const targetSpec = flowPageNodeSpecFor(target);
-      const sourcePort = sourceSpec?.ports.find((port) => port.id === edge.sourcePort);
-      const targetPort = targetSpec?.ports.find((port) => port.id === edge.targetPort);
-      if (!sourcePort || !targetPort) return [];
-      return [
-        {
-          ...edge,
-          sourceNode: source,
-          targetNode: target,
-          sourcePortSpec: sourcePort,
-          targetPortSpec: targetPort,
-        },
-      ];
-    });
-    for (const root of page.nodes) {
-      const descriptor = globalGameplayEventDescriptor(root.nodeType);
-      const snapshot = root.nodeType === EXTENSION_ENTRY_NODE_TYPE ? extensionEntryNodeConfig(root.config) : undefined;
-      const extensionTrigger = snapshot && extensionEntryNodeRole(snapshot.ports) === "event" ? snapshot : undefined;
-      const eventType = descriptor?.eventType ?? (extensionTrigger ? "extension.event" : undefined);
-      if (!eventType) continue;
-      const configIssues = descriptor ? globalGameplayEventConfigIssues(root.nodeType, root.config) : [];
-      for (const invalid of configIssues)
-        issue("event-config-invalid", `pages.${page.pageId}.nodes.${root.id}.config.${invalid.path}`, invalid.message, {
-          pageId: page.pageId,
-          nodeId: root.id,
-          eventType,
-          reason: invalid.code,
-        });
-      if (configIssues.length > 0) continue;
+  // Inspection diagnostics are owned by the full graph validator. The optional
+  // inspection argument lets capture reuse that single pass and keeps this
+  // compiler focused on executable preparation diagnostics.
+  if (!inspection) {
+    for (const invalid of inspectFlowBookGraph(book, pages).diagnostics) diagnostics.push(invalid);
+  }
+  graphs.sort((a, b) => a.id.localeCompare(b.id));
+  const inspectionInvalid = (inspection?.diagnostics.length ?? 0) > 0;
+  return {
+    executable:
+      graphs.length > 0 &&
+      !diagnostics.some((diagnostic) => EXECUTION_BLOCKING_DIAGNOSTIC_CODES.has(diagnostic.code)) &&
+      !inspectionInvalid,
+    graphs,
+    requiredCapabilities: [...capabilities].sort((a, b) => a.localeCompare(b)),
+    diagnostics,
+  };
+}
 
-      // Execution follows only execution ports. Data and condition edges are
-      // dependencies of an executable node and are pulled into the graph, but
-      // never become branches themselves.
-      const included = new Set<string>([root.id]);
-      const queue = [root.id];
-      for (let cursor = 0; cursor < queue.length; cursor++) {
-        const nodeId = queue[cursor];
-        for (const edge of edges) {
-          const followsExecution =
-            edge.source === nodeId &&
-            edge.sourcePortSpec.kind === "execution" &&
-            edge.targetPortSpec.kind === "execution";
-          const suppliesInput =
-            (included.has(edge.target) &&
-              edge.sourcePortSpec.kind !== "execution" &&
-              edge.targetPortSpec.kind !== "execution") ||
-            (included.has(edge.target) &&
-              nodeById.get(edge.target)?.nodeType === "condition.gate" &&
-              edge.targetPort === "in" &&
-              edge.sourcePortSpec.kind === "condition");
-          if ((followsExecution || suppliesInput) && !included.has(followsExecution ? edge.target : edge.source)) {
-            const next = followsExecution ? edge.target : edge.source;
-            included.add(next);
-            queue.push(next);
-          }
-        }
-      }
-      const selectedNodes = [...included]
-        .map((id) => nodeById.get(id))
-        .filter((node): node is FlowPageNode => !!node)
-        .sort((a, b) => a.id.localeCompare(b.id));
-      const selectedEdges = edges
-        .filter((edge) => included.has(edge.source) && included.has(edge.target))
-        .sort((a, b) => a.id.localeCompare(b.id));
-      // Condition/data producers are compiled into gate predicates. They are
-      // dependencies of the executable graph, not runtime nodes. Keeping them
-      // published makes the Paper materializer reject valid generic Objective
-      // and condition dependencies as unsupported nodes.
-      const runtimeNodes = selectedNodes.filter((node) => {
-        const descriptor = globalGameplayEventDescriptor(node.nodeType);
-        return (
-          !!descriptor ||
-          node.nodeType === EXTENSION_ENTRY_NODE_TYPE ||
-          node.nodeType === "condition.gate" ||
-          (node.nodeType.startsWith("action.") && !isQuestRewardNode(node.nodeType))
-        );
+type GlobalFlowEventType = GlobalGameplayEventType | "extension.event";
+
+const EXECUTION_BLOCKING_DIAGNOSTIC_CODES: ReadonlySet<string> = new Set([
+  "extension.scope",
+  "flow-book.global-node-unsupported",
+  "flow-book.event-config-invalid",
+  "flow-book.global-condition-invalid",
+  "flow-book.external-value-hot-path",
+  "flow-book.global-writer-overlap",
+  "flow-book.global-variable-causation-cycle",
+  "flow-book.external-objective-writer-missing",
+]);
+
+interface GlobalFlowWriter {
+  graphId: string;
+  eventType: GlobalFlowEventType;
+  extensionEntryId?: string;
+  variableKey: string;
+  config: Record<string, unknown>;
+  pageId: string;
+  nodeId: string;
+}
+
+interface ExternalObjectiveWriter {
+  eventType: GlobalGameplayEventType;
+  variableKey: string;
+  config: Record<string, unknown>;
+  pageId: string;
+  nodeId: string;
+}
+
+interface GlobalCompilationState {
+  readonly pages: readonly FlowPageBody[];
+  readonly diagnostics: AuthoringResourceDiagnostic[];
+  readonly graphs: CompiledGlobalGameplayEntryGraph[];
+  readonly writers: GlobalFlowWriter[];
+  readonly externalObjectives: ExternalObjectiveWriter[];
+  readonly capabilities: Set<string>;
+  readonly issue: IssueReporter;
+}
+
+function resolvePageEdges(page: FlowPageBody, nodeById: ReadonlyMap<string, FlowPageNode>) {
+  return page.edges.flatMap((edge) => {
+    const source = nodeById.get(edge.source);
+    const target = nodeById.get(edge.target);
+    if (!source || !target) return [];
+    const sourceSpec = flowPageNodeSpecFor(source);
+    const targetSpec = flowPageNodeSpecFor(target);
+    const sourcePort = sourceSpec?.ports.find((port) => port.id === edge.sourcePort);
+    const targetPort = targetSpec?.ports.find((port) => port.id === edge.targetPort);
+    if (!sourcePort || !targetPort) return [];
+    return [
+      {
+        ...edge,
+        sourceNode: source,
+        targetNode: target,
+        sourcePortSpec: sourcePort,
+        targetPortSpec: targetPort,
+      },
+    ];
+  });
+}
+
+type ResolvedPageEdge = ReturnType<typeof resolvePageEdges>[number];
+type ExtensionEventTrigger = NonNullable<ReturnType<typeof extensionEntryNodeConfig>>;
+
+function compileBookPage(state: GlobalCompilationState, entry: BookPageEntry, page: FlowPageBody): void {
+  const nodeById = new Map(page.nodes.map((node) => [node.id, node]));
+  registerSmartObjectiveWriters(state, page);
+  const edges = resolvePageEdges(page, nodeById);
+  for (const root of page.nodes) compileEventRoot(state, entry, page, nodeById, edges, root);
+}
+
+// Obiettivi compatti mantengono writer built-in salvo espansione esplicita.
+// Include them in the ownership plan so a newly authored generic graph
+// cannot silently mutate the same Variable for the same occurrence.
+function registerSmartObjectiveWriters(state: GlobalCompilationState, page: FlowPageBody): void {
+  for (const node of page.nodes) {
+    const type = smartObjectiveType(node.nodeType);
+    if (!type) continue;
+    const writer = smartObjectiveWriter(type, node.config);
+    if (!writer) continue;
+    if (node.config.tracking === "external") {
+      state.externalObjectives.push({ ...writer, pageId: page.pageId, nodeId: node.id });
+    } else {
+      state.writers.push({
+        graphId: `smart-objective:${page.pageId}:${node.id}`,
+        ...writer,
+        pageId: page.pageId,
+        nodeId: node.id,
       });
-      const runtimeNodeIds = new Set(runtimeNodes.map((node) => node.id));
-      const runtimeEdges = selectedEdges.filter((edge) => {
-        if (!runtimeNodeIds.has(edge.source) || !runtimeNodeIds.has(edge.target)) return false;
-        if (edge.sourcePortSpec.kind === "execution") return edge.targetPortSpec.kind === "execution";
-        return (
-          edge.sourceNode.nodeType === EXTENSION_ENTRY_NODE_TYPE &&
-          (edge.targetNode.nodeType === EXTENSION_ENTRY_NODE_TYPE ||
-            (edge.targetNode.nodeType === "condition.gate" && edge.sourcePortSpec.kind === "condition"))
-        );
-      });
-      const graphCapabilities = new Set<string>([
-        GLOBAL_GAMEPLAY_RUNTIME_CAPABILITY,
-        ...(descriptor?.requiredCapabilities ?? []),
-      ]);
-      const compiledConditions = new Map<string, Record<string, StoryCondition>>();
-      for (const node of selectedNodes) {
-        if (extensionTrigger && triggerPlayerAttribution(root) !== "required" && gameplayStepRequiresPlayer(node)) {
-          const label = String(node.config.label ?? node.nodeType);
-          diagnostics.push({
-            code: "extension.scope",
-            path: `pages.${page.pageId}.nodes.${node.id}`,
-            message: `Start ${label} from an event that always has a player.`,
-            details: {
-              sourcePageId: page.pageId,
-              sourcePageLabel: entry.label,
-              sourceNodeId: node.id,
-              sourceNodeLabel: label,
-            },
-          });
-        }
-        if (
-          extensionTrigger &&
-          node.nodeType === EXTENSION_ENTRY_NODE_TYPE &&
-          Object.keys(extensionEntryNodeConfig(node.config)?.inputs ?? {}).length
-        ) {
-          issue(
-            "event-config-invalid",
-            `pages.${page.pageId}.nodes.${node.id}.config.inputs`,
-            "Connect an output or set a typed value when the Flow starts from an extension event.",
-            { pageId: page.pageId, nodeId: node.id, eventType },
-          );
-        }
-        const spec = flowPageNodeSpecFor(node);
-        const textKey =
-          node.nodeType === "action.command"
-            ? "command"
-            : node.nodeType === "action.player-title"
-              ? "title"
-              : ["action.message", "action.player-actionbar"].includes(node.nodeType)
-                ? "message"
-                : undefined;
-        if (textKey && (typeof node.config[textKey] !== "string" || !node.config[textKey].trim())) {
-          issue(
-            "global-action-incomplete",
-            `pages.${page.pageId}.nodes.${node.id}.config.${textKey}`,
-            "Complete the action text before publishing.",
-            { pageId: page.pageId, nodeId: node.id },
-          );
-        }
-        if (
-          isStrictStoryCondition(node.config.condition) &&
-          analyzeStoryCondition(node.config.condition).externalReferences.size > 0 &&
-          eventType !== "npc.interaction"
-        ) {
-          issue(
-            "external-value-hot-path",
-            `pages.${page.pageId}.nodes.${node.id}.config.condition`,
-            "External Variables can only be read in Flows started by an NPC interaction.",
-            { pageId: page.pageId, nodeId: node.id, eventType },
-          );
-        }
-        for (const field of flowActionTextFields(node.nodeType)) {
-          if (eventType !== "npc.interaction" && storyTextKeys(node.config[field]).externalKeys.length > 0) {
-            issue(
-              "external-value-hot-path",
-              `pages.${page.pageId}.nodes.${node.id}.config.${field}`,
-              "External Variables can only be read in Flows started by an NPC interaction.",
-              { pageId: page.pageId, nodeId: node.id, eventType },
-            );
-          }
-        }
-        for (const capability of spec?.requiredCapabilities ?? []) graphCapabilities.add(capability);
-        if (isQuestRewardNode(node.nodeType))
-          issue(
-            "global-node-unsupported",
-            `pages.${page.pageId}.nodes.${node.id}.nodeType`,
-            "Quest Rewards can only be connected to the Quest completion.",
-            { pageId: page.pageId, nodeId: node.id, nodeType: node.nodeType },
-          );
-        if (node.nodeType === "condition.gate") {
-          const suppliers = runtimeEdges.filter(
-            (edge) => edge.target === node.id && edge.sourcePortSpec.kind === "condition",
-          );
-          if (suppliers.length === 1) continue;
-          if (suppliers.length > 1) {
-            issue(
-              "global-condition-invalid",
-              `pages.${page.pageId}.nodes.${node.id}.config.condition`,
-              "Connect exactly one extension condition.",
-              { pageId: page.pageId, nodeId: node.id },
-            );
-            continue;
-          }
-          const condition = flowGateCondition(pages, page.pageId, node, diagnostics);
-          if (condition) {
-            compiledConditions.set(node.id, { condition });
-          } else {
-            issue(
-              "global-condition-invalid",
-              `pages.${page.pageId}.nodes.${node.id}.config.condition`,
-              "Complete the If / Else condition.",
-              { pageId: page.pageId, nodeId: node.id },
-            );
-          }
-        }
-      }
-      const graph: CompiledGlobalGameplayEntryGraph = {
-        id: `global-flow:${page.pageId}:${root.id}`,
-        eventType,
-        rootNodeId: root.id,
-        rootPageId: page.pageId,
-        nodes: runtimeNodes.map((node) => ({
-          id: node.id,
-          nodeType: node.nodeType,
-          config: runtimeGlobalFlowConfig(node),
-          pageId: page.pageId,
-          pageLabel: entry.label,
-          ...(compiledConditions.has(node.id) ? { conditions: compiledConditions.get(node.id) } : {}),
-        })),
-        edges: runtimeEdges.map((edge) => ({
-          id: edge.id,
-          source: edge.source,
-          sourcePort: edge.sourcePort,
-          target: edge.target,
-          targetPort: edge.targetPort,
-          sourcePageId: page.pageId,
-          targetPageId: page.pageId,
-          ...(edge.waitSeconds ? { waitSeconds: edge.waitSeconds } : {}),
-        })),
-        requiredCapabilities: [...graphCapabilities].sort((a, b) => a.localeCompare(b)),
-      };
-      graphs.push(graph);
-      for (const node of runtimeNodes) {
-        if (
-          flowPageNodeSpec(node.nodeType)?.variableAccess !== "mutation" ||
-          typeof node.config.variableKey !== "string"
-        )
-          continue;
-        writers.push({
-          graphId: graph.id,
-          eventType,
-          ...(extensionTrigger && { extensionEntryId: extensionTrigger.entryId }),
-          variableKey: node.config.variableKey,
-          config: root.config,
-          pageId: page.pageId,
-          nodeId: node.id,
-        });
-      }
-      for (const capability of graph.requiredCapabilities) capabilities.add(capability);
     }
   }
+}
 
-  // Local execution DAGs may still form a causal cycle through committed Variable events.
-  const variableWriters = writers.filter((writer) => writer.eventType === "story.variable-changed");
-  const reaches = (from: string, target: string, visited: Set<string>): boolean => {
-    if (visited.has(from)) return false;
-    visited.add(from);
-    return variableWriters
-      .filter((writer) => writer.graphId === from)
-      .some((writer) =>
-        variableWriters.some(
-          (subscriber) =>
-            (subscriber.config.variableKey === null ||
-              subscriber.config.variableKey === undefined ||
-              subscriber.config.variableKey === writer.variableKey) &&
-            (subscriber.graphId === target || reaches(subscriber.graphId, target, visited)),
-        ),
-      );
+function eventRootTrigger(root: FlowPageNode) {
+  const descriptor = globalGameplayEventDescriptor(root.nodeType);
+  const snapshot = root.nodeType === EXTENSION_ENTRY_NODE_TYPE ? extensionEntryNodeConfig(root.config) : undefined;
+  const extensionTrigger = snapshot && extensionEntryNodeRole(snapshot.ports) === "event" ? snapshot : undefined;
+  const eventType: GlobalFlowEventType | undefined =
+    descriptor?.eventType ?? (extensionTrigger ? "extension.event" : undefined);
+  return { descriptor, extensionTrigger, eventType };
+}
+
+function followsExecutionPort(edge: ResolvedPageEdge, nodeId: string): boolean {
+  return edge.source === nodeId && edge.sourcePortSpec.kind === "execution" && edge.targetPortSpec.kind === "execution";
+}
+
+function suppliesIncludedInput(
+  edge: ResolvedPageEdge,
+  included: ReadonlySet<string>,
+  nodeById: ReadonlyMap<string, FlowPageNode>,
+): boolean {
+  return (
+    (included.has(edge.target) &&
+      edge.sourcePortSpec.kind !== "execution" &&
+      edge.targetPortSpec.kind !== "execution") ||
+    (included.has(edge.target) &&
+      nodeById.get(edge.target)?.nodeType === "condition.gate" &&
+      edge.targetPort === "in" &&
+      edge.sourcePortSpec.kind === "condition")
+  );
+}
+
+// Execution follows only execution ports. Data and condition edges are
+// dependencies of an executable node and are pulled into the graph, but
+// never become branches themselves.
+function collectIncludedNodeIds(
+  rootId: string,
+  edges: readonly ResolvedPageEdge[],
+  nodeById: ReadonlyMap<string, FlowPageNode>,
+): Set<string> {
+  const included = new Set<string>([rootId]);
+  const queue = [rootId];
+  for (let cursor = 0; cursor < queue.length; cursor++) {
+    const nodeId = queue[cursor];
+    for (const edge of edges) {
+      const followsExecution = followsExecutionPort(edge, nodeId);
+      if (!followsExecution && !suppliesIncludedInput(edge, included, nodeById)) continue;
+      const next = followsExecution ? edge.target : edge.source;
+      if (included.has(next)) continue;
+      included.add(next);
+      queue.push(next);
+    }
+  }
+  return included;
+}
+
+// Condition/data producers are compiled into gate predicates. They are
+// dependencies of the executable graph, not runtime nodes. Keeping them
+// published makes the Paper materializer reject valid generic Objective
+// and condition dependencies as unsupported nodes.
+function isRuntimeGraphNode(node: FlowPageNode): boolean {
+  return (
+    !!globalGameplayEventDescriptor(node.nodeType) ||
+    node.nodeType === EXTENSION_ENTRY_NODE_TYPE ||
+    node.nodeType === "condition.gate" ||
+    (node.nodeType.startsWith("action.") && !isQuestRewardNode(node.nodeType))
+  );
+}
+
+function isRuntimeGraphEdge(edge: ResolvedPageEdge): boolean {
+  if (edge.sourcePortSpec.kind === "execution") return edge.targetPortSpec.kind === "execution";
+  return (
+    edge.sourceNode.nodeType === EXTENSION_ENTRY_NODE_TYPE &&
+    (edge.targetNode.nodeType === EXTENSION_ENTRY_NODE_TYPE ||
+      (edge.targetNode.nodeType === "condition.gate" && edge.sourcePortSpec.kind === "condition"))
+  );
+}
+
+interface EventRootScope {
+  readonly state: GlobalCompilationState;
+  readonly entry: BookPageEntry;
+  readonly page: FlowPageBody;
+  readonly root: FlowPageNode;
+  readonly eventType: GlobalFlowEventType;
+  readonly extensionTrigger: ExtensionEventTrigger | undefined;
+  readonly runtimeEdges: readonly ResolvedPageEdge[];
+  readonly graphCapabilities: Set<string>;
+  readonly compiledConditions: Map<string, Record<string, StoryCondition>>;
+}
+
+function compileEventRoot(
+  state: GlobalCompilationState,
+  entry: BookPageEntry,
+  page: FlowPageBody,
+  nodeById: ReadonlyMap<string, FlowPageNode>,
+  edges: readonly ResolvedPageEdge[],
+  root: FlowPageNode,
+): void {
+  const { descriptor, extensionTrigger, eventType } = eventRootTrigger(root);
+  if (!eventType) return;
+  const configIssues = descriptor ? globalGameplayEventConfigIssues(root.nodeType, root.config) : [];
+  for (const invalid of configIssues)
+    state.issue(
+      "event-config-invalid",
+      `pages.${page.pageId}.nodes.${root.id}.config.${invalid.path}`,
+      invalid.message,
+      {
+        pageId: page.pageId,
+        nodeId: root.id,
+        eventType,
+        reason: invalid.code,
+      },
+    );
+  if (configIssues.length > 0) return;
+
+  const included = collectIncludedNodeIds(root.id, edges, nodeById);
+  const selectedNodes = [...included]
+    .map((id) => nodeById.get(id))
+    .filter((node): node is FlowPageNode => !!node)
+    .sort((a, b) => a.id.localeCompare(b.id));
+  const selectedEdges = edges
+    .filter((edge) => included.has(edge.source) && included.has(edge.target))
+    .sort((a, b) => a.id.localeCompare(b.id));
+  const runtimeNodes = selectedNodes.filter(isRuntimeGraphNode);
+  const runtimeNodeIds = new Set(runtimeNodes.map((node) => node.id));
+  const runtimeEdges = selectedEdges.filter(
+    (edge) => runtimeNodeIds.has(edge.source) && runtimeNodeIds.has(edge.target) && isRuntimeGraphEdge(edge),
+  );
+  const scope: EventRootScope = {
+    state,
+    entry,
+    page,
+    root,
+    eventType,
+    extensionTrigger,
+    runtimeEdges,
+    graphCapabilities: new Set<string>([
+      GLOBAL_GAMEPLAY_RUNTIME_CAPABILITY,
+      ...(descriptor?.requiredCapabilities ?? []),
+    ]),
+    compiledConditions: new Map<string, Record<string, StoryCondition>>(),
   };
+  for (const node of selectedNodes) validateSelectedNode(scope, node);
+  const graph = buildEntryGraph(scope, runtimeNodes);
+  state.graphs.push(graph);
+  registerGraphWriters(scope, graph, runtimeNodes);
+  for (const capability of graph.requiredCapabilities) state.capabilities.add(capability);
+}
+
+function buildEntryGraph(
+  scope: EventRootScope,
+  runtimeNodes: readonly FlowPageNode[],
+): CompiledGlobalGameplayEntryGraph {
+  const { page, root, entry, compiledConditions } = scope;
+  return {
+    id: `global-flow:${page.pageId}:${root.id}`,
+    eventType: scope.eventType,
+    rootNodeId: root.id,
+    rootPageId: page.pageId,
+    nodes: runtimeNodes.map((node) => ({
+      id: node.id,
+      nodeType: node.nodeType,
+      config: runtimeGlobalFlowConfig(node),
+      pageId: page.pageId,
+      pageLabel: entry.label,
+      ...(compiledConditions.has(node.id) ? { conditions: compiledConditions.get(node.id) } : {}),
+    })),
+    edges: scope.runtimeEdges.map((edge) => ({
+      id: edge.id,
+      source: edge.source,
+      sourcePort: edge.sourcePort,
+      target: edge.target,
+      targetPort: edge.targetPort,
+      sourcePageId: page.pageId,
+      targetPageId: page.pageId,
+      ...(edge.waitSeconds ? { waitSeconds: edge.waitSeconds } : {}),
+    })),
+    requiredCapabilities: [...scope.graphCapabilities].sort((a, b) => a.localeCompare(b)),
+  };
+}
+
+function registerGraphWriters(
+  scope: EventRootScope,
+  graph: CompiledGlobalGameplayEntryGraph,
+  runtimeNodes: readonly FlowPageNode[],
+): void {
+  const { extensionTrigger, page, root, state } = scope;
+  for (const node of runtimeNodes) {
+    if (flowPageNodeSpec(node.nodeType)?.variableAccess !== "mutation" || typeof node.config.variableKey !== "string")
+      continue;
+    state.writers.push({
+      graphId: graph.id,
+      eventType: scope.eventType,
+      ...(extensionTrigger && { extensionEntryId: extensionTrigger.entryId }),
+      variableKey: node.config.variableKey,
+      config: root.config,
+      pageId: page.pageId,
+      nodeId: node.id,
+    });
+  }
+}
+
+function validateSelectedNode(scope: EventRootScope, node: FlowPageNode): void {
+  reportExtensionPlayerScope(scope, node);
+  reportExtensionEntryInputs(scope, node);
+  reportIncompleteActionText(scope, node);
+  reportExternalValueHotPath(scope, node);
+  for (const capability of flowPageNodeSpecFor(node)?.requiredCapabilities ?? [])
+    scope.graphCapabilities.add(capability);
+  if (isQuestRewardNode(node.nodeType))
+    scope.state.issue(
+      "global-node-unsupported",
+      `pages.${scope.page.pageId}.nodes.${node.id}.nodeType`,
+      "Quest Rewards can only be connected to the Quest completion.",
+      { pageId: scope.page.pageId, nodeId: node.id, nodeType: node.nodeType },
+    );
+  if (node.nodeType === "condition.gate") compileGateCondition(scope, node);
+}
+
+function reportExtensionPlayerScope(scope: EventRootScope, node: FlowPageNode): void {
+  const { entry, extensionTrigger, page, root, state } = scope;
+  if (!extensionTrigger || triggerPlayerAttribution(root) === "required" || !gameplayStepRequiresPlayer(node)) return;
+  const label = String(node.config.label ?? node.nodeType);
+  state.diagnostics.push({
+    code: "extension.scope",
+    path: `pages.${page.pageId}.nodes.${node.id}`,
+    message: `Start ${label} from an event that always has a player.`,
+    details: {
+      sourcePageId: page.pageId,
+      sourcePageLabel: entry.label,
+      sourceNodeId: node.id,
+      sourceNodeLabel: label,
+    },
+  });
+}
+
+function reportExtensionEntryInputs(scope: EventRootScope, node: FlowPageNode): void {
+  if (
+    !scope.extensionTrigger ||
+    node.nodeType !== EXTENSION_ENTRY_NODE_TYPE ||
+    !Object.keys(extensionEntryNodeConfig(node.config)?.inputs ?? {}).length
+  )
+    return;
+  scope.state.issue(
+    "event-config-invalid",
+    `pages.${scope.page.pageId}.nodes.${node.id}.config.inputs`,
+    "Connect an output or set a typed value when the Flow starts from an extension event.",
+    { pageId: scope.page.pageId, nodeId: node.id, eventType: scope.eventType },
+  );
+}
+
+function actionTextKey(nodeType: string): "command" | "title" | "message" | undefined {
+  if (nodeType === "action.command") return "command";
+  if (nodeType === "action.player-title") return "title";
+  if (nodeType === "action.message" || nodeType === "action.player-actionbar") return "message";
+  return undefined;
+}
+
+function reportIncompleteActionText(scope: EventRootScope, node: FlowPageNode): void {
+  const textKey = actionTextKey(node.nodeType);
+  if (!textKey || (typeof node.config[textKey] === "string" && node.config[textKey].trim())) return;
+  scope.state.issue(
+    "global-action-incomplete",
+    `pages.${scope.page.pageId}.nodes.${node.id}.config.${textKey}`,
+    "Complete the action text before publishing.",
+    { pageId: scope.page.pageId, nodeId: node.id },
+  );
+}
+
+function reportExternalValueHotPath(scope: EventRootScope, node: FlowPageNode): void {
+  const { eventType, page, state } = scope;
+  const report = (configKey: string) =>
+    state.issue(
+      "external-value-hot-path",
+      `pages.${page.pageId}.nodes.${node.id}.config.${configKey}`,
+      "External Variables can only be read in Flows started by an NPC interaction.",
+      { pageId: page.pageId, nodeId: node.id, eventType },
+    );
+  if (
+    isStrictStoryCondition(node.config.condition) &&
+    analyzeStoryCondition(node.config.condition).externalReferences.size > 0 &&
+    eventType !== "npc.interaction"
+  )
+    report("condition");
+  for (const field of flowActionTextFields(node.nodeType)) {
+    if (eventType !== "npc.interaction" && storyTextKeys(node.config[field]).externalKeys.length > 0) report(field);
+  }
+}
+
+function compileGateCondition(scope: EventRootScope, node: FlowPageNode): void {
+  const { compiledConditions, page, runtimeEdges, state } = scope;
+  const path = `pages.${page.pageId}.nodes.${node.id}.config.condition`;
+  const suppliers = runtimeEdges.filter((edge) => edge.target === node.id && edge.sourcePortSpec.kind === "condition");
+  if (suppliers.length === 1) return;
+  if (suppliers.length > 1) {
+    state.issue("global-condition-invalid", path, "Connect exactly one extension condition.", {
+      pageId: page.pageId,
+      nodeId: node.id,
+    });
+    return;
+  }
+  const condition = flowGateCondition(state.pages, page.pageId, node, state.diagnostics);
+  if (condition) {
+    compiledConditions.set(node.id, { condition });
+  } else {
+    state.issue("global-condition-invalid", path, "Complete the If / Else condition.", {
+      pageId: page.pageId,
+      nodeId: node.id,
+    });
+  }
+}
+
+// Local execution DAGs may still form a causal cycle through committed Variable events.
+function reportVariableCausationCycles(writers: readonly GlobalFlowWriter[], issue: IssueReporter): void {
+  const variableWriters = writers.filter((writer) => writer.eventType === "story.variable-changed");
   for (const writer of variableWriters) {
-    if (reaches(writer.graphId, writer.graphId, new Set()))
+    if (variableWritersReach(variableWriters, writer.graphId, writer.graphId, new Set()))
       issue(
         "global-variable-causation-cycle",
         `pages.${writer.pageId}.nodes.${writer.nodeId}.config.variableKey`,
@@ -939,29 +1203,37 @@ export function compileGlobalGameplayFlowBook(
         { graphId: writer.graphId, variableKey: writer.variableKey },
       );
   }
+}
 
-  // Two subscriptions for the same event family may be intentional, but two
-  // writers for one Variable are unsafe unless their filters are provably
-  // disjoint. Distinct entity/item keys can still share a counter deliberately.
+function variableWritersReach(
+  variableWriters: readonly GlobalFlowWriter[],
+  from: string,
+  target: string,
+  visited: Set<string>,
+): boolean {
+  if (visited.has(from)) return false;
+  visited.add(from);
+  return variableWriters
+    .filter((writer) => writer.graphId === from)
+    .some((writer) =>
+      variableWriters.some(
+        (subscriber) =>
+          (subscriber.config.variableKey === null ||
+            subscriber.config.variableKey === undefined ||
+            subscriber.config.variableKey === writer.variableKey) &&
+          (subscriber.graphId === target || variableWritersReach(variableWriters, subscriber.graphId, target, visited)),
+      ),
+    );
+}
+
+// Two subscriptions for the same event family may be intentional, but two
+// writers for one Variable are unsafe unless their filters are provably
+// disjoint. Distinct entity/item keys can still share a counter deliberately.
+function reportWriterOverlaps(writers: readonly GlobalFlowWriter[], issue: IssueReporter): void {
   for (let index = 0; index < writers.length; index++) {
     const left = writers[index];
     for (const right of writers.slice(index + 1)) {
-      // The compact Quest runtime already groups these by Variable and occurrence (ADR-0082).
-      if (left.graphId.startsWith("smart-objective:") && right.graphId.startsWith("smart-objective:")) continue;
-      // Writers in one executable graph are already ordered and may be
-      // intentionally branch-exclusive (for example If/Else true/false
-      // writes). Overlap diagnostics protect independent subscriptions only.
-      if (
-        left.graphId === right.graphId ||
-        left.eventType !== right.eventType ||
-        left.variableKey !== right.variableKey
-      )
-        continue;
-      const overlaps =
-        left.eventType === "extension.event"
-          ? left.extensionEntryId === right.extensionEntryId
-          : eventFiltersMayOverlap(left.eventType, left.config, right.config);
-      if (!overlaps) continue;
+      if (!writersOverlap(left, right)) continue;
       issue(
         "global-writer-overlap",
         `pages.${right.pageId}.nodes.${right.nodeId}.config.variableKey`,
@@ -975,10 +1247,29 @@ export function compileGlobalGameplayFlowBook(
       );
     }
   }
+}
 
-  // The external marker is only valid when the corresponding generated Global
-  // Flow writer is present exactly once. This prevents a hand-authored marker
-  // from silently disabling the compact Quest subscription.
+function writersOverlap(left: GlobalFlowWriter, right: GlobalFlowWriter): boolean {
+  // The compact Quest runtime already groups these by Variable and occurrence (ADR-0082).
+  if (left.graphId.startsWith("smart-objective:") && right.graphId.startsWith("smart-objective:")) return false;
+  // Writers in one executable graph are already ordered and may be
+  // intentionally branch-exclusive (for example If/Else true/false
+  // writes). Overlap diagnostics protect independent subscriptions only.
+  if (left.graphId === right.graphId || left.eventType !== right.eventType || left.variableKey !== right.variableKey)
+    return false;
+  return left.eventType === "extension.event"
+    ? left.extensionEntryId === right.extensionEntryId
+    : eventFiltersMayOverlap(left.eventType, left.config, right.config);
+}
+
+// The external marker is only valid when the corresponding generated Global
+// Flow writer is present exactly once. This prevents a hand-authored marker
+// from silently disabling the compact Quest subscription.
+function reportMissingExternalObjectiveWriters(
+  externalObjectives: readonly ExternalObjectiveWriter[],
+  writers: readonly GlobalFlowWriter[],
+  issue: IssueReporter,
+): void {
   for (const objective of externalObjectives) {
     const matches = writers.filter(
       (writer) =>
@@ -986,49 +1277,20 @@ export function compileGlobalGameplayFlowBook(
         writer.variableKey === objective.variableKey &&
         eventFilterConfigMatches(objective.eventType, objective.config, writer.config),
     );
-    if (matches.length !== 1) {
-      issue(
-        "external-objective-writer-missing",
-        `pages.${objective.pageId}.nodes.${objective.nodeId}.config.tracking`,
-        "The expanded Objective must have exactly one matching Global Flow writer.",
-        {
-          pageId: objective.pageId,
-          nodeId: objective.nodeId,
-          eventType: objective.eventType,
-          variableKey: objective.variableKey,
-          writers: matches.length,
-        },
-      );
-    }
+    if (matches.length === 1) continue;
+    issue(
+      "external-objective-writer-missing",
+      `pages.${objective.pageId}.nodes.${objective.nodeId}.config.tracking`,
+      "The expanded Objective must have exactly one matching Global Flow writer.",
+      {
+        pageId: objective.pageId,
+        nodeId: objective.nodeId,
+        eventType: objective.eventType,
+        variableKey: objective.variableKey,
+        writers: matches.length,
+      },
+    );
   }
-
-  // Inspection diagnostics are owned by the full graph validator. The optional
-  // inspection argument lets capture reuse that single pass and keeps this
-  // compiler focused on executable preparation diagnostics.
-  if (!inspection) {
-    for (const invalid of inspectFlowBookGraph(book, pages).diagnostics) diagnostics.push(invalid);
-  }
-  graphs.sort((a, b) => a.id.localeCompare(b.id));
-  const inspectionInvalid = (inspection?.diagnostics.length ?? 0) > 0;
-  return {
-    executable:
-      graphs.length > 0 &&
-      !diagnostics.some(
-        (diagnostic) =>
-          diagnostic.code === "extension.scope" ||
-          diagnostic.code === "flow-book.global-node-unsupported" ||
-          diagnostic.code === "flow-book.event-config-invalid" ||
-          diagnostic.code === "flow-book.global-condition-invalid" ||
-          diagnostic.code === "flow-book.external-value-hot-path" ||
-          diagnostic.code === "flow-book.global-writer-overlap" ||
-          diagnostic.code === "flow-book.global-variable-causation-cycle" ||
-          diagnostic.code === "flow-book.external-objective-writer-missing",
-      ) &&
-      !inspectionInvalid,
-    graphs,
-    requiredCapabilities: [...capabilities].sort((a, b) => a.localeCompare(b)),
-    diagnostics,
-  };
 }
 
 function gameplayStepRequiresPlayer(node: FlowPageNode): boolean {
@@ -1089,7 +1351,7 @@ function eventFiltersMayOverlap(
       if (candidate.operator === "eq") return { min: candidate.value, max: candidate.value };
       if (candidate.operator === "gte") return { min: candidate.value, max: 64 };
       if (candidate.operator === "lte") return { min: 1, max: candidate.value };
-      return;
+      return undefined;
     };
     const first = range(a);
     const second = range(b);

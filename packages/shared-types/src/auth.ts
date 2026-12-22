@@ -82,7 +82,7 @@ export interface DesktopAuthorization {
   state: string;
 }
 
-const DESKTOP_REDIRECT = /^http:\/\/127\.0\.0\.1:([1-9][0-9]{0,4})\/oauth\/callback$/;
+const DESKTOP_REDIRECT = /^http:\/\/127\.0\.0\.1:([1-9]\d{0,4})\/oauth\/callback$/;
 
 /**
  * Read a desktop sign-in from `desktop_redirect_uri`, `desktop_code_challenge` and `desktop_state`,

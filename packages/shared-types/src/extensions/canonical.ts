@@ -1,5 +1,6 @@
-import { sha256 } from "@noble/hashes/sha256";
+import { sha256 } from "@noble/hashes/sha2";
 import { bytesToHex } from "@noble/hashes/utils";
+import { compareCodeUnits } from "../code-unit-order";
 
 export const EXTENSION_LIMITS = Object.freeze({ bytes: 1048576, depth: 32, values: 50000, diagnostics: 64 });
 
@@ -55,7 +56,7 @@ export function canonicalExtensionJson(input: unknown): string {
       if (Object.getOwnPropertyNames(value).length !== Object.keys(value).length)
         throw new Error("Extension JSON cannot contain hidden properties");
       const fields = Object.keys(value)
-        .sort()
+        .sort(compareCodeUnits)
         .map((k) => {
           const descriptor = Object.getOwnPropertyDescriptor(value, k)!;
           if (!Object.hasOwn(descriptor, "value")) throw new Error("Extension JSON cannot contain accessors");

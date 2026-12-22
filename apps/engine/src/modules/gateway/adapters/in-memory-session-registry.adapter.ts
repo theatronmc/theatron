@@ -217,7 +217,8 @@ export class InMemorySessionRegistry implements SessionRegistry {
       chunks: new Map(),
       encodedBytes: 0,
     });
-    (existing.currentMapViewportByConsumer ??= new Map()).set(consumerKey, request.requestId);
+    existing.currentMapViewportByConsumer ??= new Map();
+    existing.currentMapViewportByConsumer.set(consumerKey, request.requestId);
     while (viewports.size > MAX_ACTIVE_VIEWPORTS_PER_SESSION) {
       const oldestId = viewports.keys().next().value;
       if (!oldestId) break;

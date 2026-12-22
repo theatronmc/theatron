@@ -44,11 +44,11 @@ const integerVariable = z
   .object({
     type: z.literal("integer"),
     scope,
-    initialValue: z.number().int().safe(),
+    initialValue: z.number().int(),
     constraints: z
       .object({
-        min: z.number().int().safe(),
-        max: z.number().int().safe(),
+        min: z.number().int(),
+        max: z.number().int(),
       })
       .strict(),
     publicAlias,
@@ -197,13 +197,20 @@ function compareDecimal(left: DecimalParts, right: DecimalParts): number {
   return leftScaled < rightScaled ? -1 : leftScaled > rightScaled ? 1 : 0;
 }
 
+function trimTrailingZeros(text: string): string {
+  let end = text.length;
+  while (end > 0 && text[end - 1] === "0") end -= 1;
+  return text.slice(0, end);
+}
+
 function canonicalDecimal(value: string): string {
   const negative = value.startsWith("-");
   const unsigned = negative ? value.slice(1) : value;
   const [integer, rawFraction = ""] = unsigned.split(".");
-  const fraction = rawFraction.replace(/0+$/, "");
+  const fraction = trimTrailingZeros(rawFraction);
   const zero = BigInt(integer) === 0n && (!fraction || BigInt(fraction) === 0n);
-  return `${negative && !zero ? "-" : ""}${BigInt(integer).toString()}${fraction ? `.${fraction}` : ""}`;
+  const fractionSuffix = fraction ? `.${fraction}` : "";
+  return `${negative && !zero ? "-" : ""}${BigInt(integer).toString()}${fractionSuffix}`;
 }
 
 function normalizeVariable(body: Record<string, unknown>): Record<string, unknown> {

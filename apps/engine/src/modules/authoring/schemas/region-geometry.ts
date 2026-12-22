@@ -65,10 +65,10 @@ function oppositeSigns(a: bigint, b: bigint): boolean {
   return (a < 0n && b > 0n) || (a > 0n && b < 0n);
 }
 
-function orientation(a: Vertex, b: Vertex, c: Vertex): bigint {
+function orientation(start: Vertex, end: Vertex, point: Vertex): bigint {
   return (
-    (BigInt(b.x) - BigInt(a.x)) * (BigInt(c.z) - BigInt(a.z)) -
-    (BigInt(b.z) - BigInt(a.z)) * (BigInt(c.x) - BigInt(a.x))
+    (BigInt(end.x) - BigInt(start.x)) * (BigInt(point.z) - BigInt(start.z)) -
+    (BigInt(end.z) - BigInt(start.z)) * (BigInt(point.x) - BigInt(start.x))
   );
 }
 

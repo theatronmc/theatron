@@ -231,17 +231,15 @@ export class PermissionManagementService {
           rank: 0 | 1 | 2;
         } => candidate.rank !== null,
       );
+    rankedItems.sort((a, b) => {
+      const aNode = normalizePermissionNode(a.item.node);
+      const bNode = normalizePermissionNode(b.item.node);
+      return a.rank - b.rank || compareNormalizedNodes(aNode, bNode);
+    });
     return {
       nonExhaustive: true,
       revision: state?.catalogRevision ?? null,
-      items: rankedItems
-        .sort((a, b) => {
-          const aNode = normalizePermissionNode(a.item.node);
-          const bNode = normalizePermissionNode(b.item.node);
-          return a.rank - b.rank || compareNormalizedNodes(aNode, bNode);
-        })
-        .slice(0, Math.max(1, Math.min(limit, 100)))
-        .map(({ item }) => item),
+      items: rankedItems.slice(0, Math.max(1, Math.min(limit, 100))).map(({ item }) => item),
     };
   }
 

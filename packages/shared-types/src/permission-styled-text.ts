@@ -139,60 +139,23 @@ function decodeLegacy(raw: string, marker: "&" | "§"): PermissionStyledText {
   return normalizePermissionStyledText({ text, paint: { kind: "solid", color }, decorations });
 }
 
-function decodeMiniMessage(raw: string): PermissionStyledText {
-  let start = 0;
-  let end = raw.length;
-  let paint: StyledTextPaint = { kind: "solid", color: "#FFFFFF" };
-  let paintSeen = false;
-  const decorations: StyledTextDecorations = {};
-  const closes: string[] = [];
-  while (raw[start] === "<") {
-    const close = raw.indexOf(">", start + 1);
-    if (close < 0) throw new Error("unclosed tag");
-    const tag = raw.slice(start + 1, close).toLowerCase();
-    if (tag.startsWith("/")) break;
-    if (tag === "rainbow") {
-      if (paintSeen) throw new Error("multiple paints are ambiguous");
-      paint = { kind: "rainbow" };
-      paintSeen = true;
-      closes.push("rainbow");
-    } else if (/^color:#[0-9a-f]{6}$/.test(tag)) {
-      if (paintSeen) throw new Error("multiple paints are ambiguous");
-      paint = { kind: "solid", color: tag.slice(6) };
-      paintSeen = true;
-      closes.push("color");
-    } else if (/^#[0-9a-f]{6}$/.test(tag)) {
-      if (paintSeen) throw new Error("multiple paints are ambiguous");
-      paint = { kind: "solid", color: tag };
-      paintSeen = true;
-      closes.push(tag);
-    } else if (NAMED_COLORS[tag]) {
-      if (paintSeen) throw new Error("multiple paints are ambiguous");
-      paint = { kind: "solid", color: NAMED_COLORS[tag] };
-      paintSeen = true;
-      closes.push(tag);
-    } else if (tag === "bold" && !decorations.bold) {
-      decorations.bold = true;
-      closes.push("bold");
-    } else if (tag === "italic" && !decorations.italic) {
-      decorations.italic = true;
-      closes.push("italic");
-    } else if ((tag === "underlined" || tag === "underline") && !decorations.underline) {
-      decorations.underline = true;
-      closes.push(tag);
-    } else if (tag === "strikethrough" && !decorations.strikethrough) {
-      decorations.strikethrough = true;
-      closes.push("strikethrough");
-    } else throw new Error("unsupported tag");
-    start = close + 1;
-  }
-  for (const close of closes) {
-    const suffix = `</${close}>`;
-    if (!raw.slice(0, end).toLowerCase().endsWith(suffix)) throw new Error("unbalanced tag");
-    end -= suffix.length;
-  }
-  if (end < start) throw new Error("overlapping tags");
-  const encoded = raw.slice(start, end);
+const MINI_MESSAGE_DECORATION_TAGS = new Map<string, StyledTextDecoration>([
+  ["bold", "bold"],
+  ["italic", "italic"],
+  ["underlined", "underline"],
+  ["underline", "underline"],
+  ["strikethrough", "strikethrough"],
+]);
+
+function miniMessagePaintTag(tag: string): { paint: StyledTextPaint; close: string } | undefined {
+  if (tag === "rainbow") return { paint: { kind: "rainbow" }, close: "rainbow" };
+  if (/^color:#[0-9a-f]{6}$/.test(tag)) return { paint: { kind: "solid", color: tag.slice(6) }, close: "color" };
+  if (/^#[0-9a-f]{6}$/.test(tag)) return { paint: { kind: "solid", color: tag }, close: tag };
+  if (NAMED_COLORS[tag]) return { paint: { kind: "solid", color: NAMED_COLORS[tag] }, close: tag };
+  return undefined;
+}
+
+function unescapeMiniMessageText(encoded: string): string {
   let text = "";
   for (let index = 0; index < encoded.length; index += 1) {
     const character = encoded[index];
@@ -205,7 +168,41 @@ function decodeMiniMessage(raw: string): PermissionStyledText {
     if (escaped !== "\\" && escaped !== "<" && escaped !== ">") throw new Error("unsupported escape");
     text += escaped;
   }
-  return normalizePermissionStyledText({ text, paint, decorations });
+  return text;
+}
+
+function decodeMiniMessage(raw: string): PermissionStyledText {
+  let start = 0;
+  let end = raw.length;
+  let paint: StyledTextPaint = { kind: "solid", color: "#FFFFFF" };
+  let paintSeen = false;
+  const decorations: StyledTextDecorations = {};
+  const closes: string[] = [];
+  while (raw[start] === "<") {
+    const close = raw.indexOf(">", start + 1);
+    if (close < 0) throw new Error("unclosed tag");
+    const tag = raw.slice(start + 1, close).toLowerCase();
+    if (tag.startsWith("/")) break;
+    const paintTag = miniMessagePaintTag(tag);
+    const decoration = MINI_MESSAGE_DECORATION_TAGS.get(tag);
+    if (paintTag) {
+      if (paintSeen) throw new Error("multiple paints are ambiguous");
+      paint = paintTag.paint;
+      paintSeen = true;
+      closes.push(paintTag.close);
+    } else if (decoration && !decorations[decoration]) {
+      decorations[decoration] = true;
+      closes.push(tag);
+    } else throw new Error("unsupported tag");
+    start = close + 1;
+  }
+  for (const close of closes) {
+    const suffix = `</${close}>`;
+    if (!raw.slice(0, end).toLowerCase().endsWith(suffix)) throw new Error("unbalanced tag");
+    end -= suffix.length;
+  }
+  if (end < start) throw new Error("overlapping tags");
+  return normalizePermissionStyledText({ text: unescapeMiniMessageText(raw.slice(start, end)), paint, decorations });
 }
 
 function graphemeCount(value: string): number {

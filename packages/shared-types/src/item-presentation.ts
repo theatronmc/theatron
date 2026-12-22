@@ -105,130 +105,228 @@ function vector(value: unknown, length: number, min: number, max: number) {
   return Array.isArray(value) && value.length === length && value.every((n) => number(n, min, max));
 }
 
+function resolveTextureReference(
+  textures: Record<string, unknown>,
+  aliases: Record<string, string>,
+  reference: string,
+): string | null {
+  if (!reference.startsWith("#")) return reference;
+  let key = reference.slice(1);
+  const seen = new Set<string>();
+  const traversed: string[] = [];
+  while (true) {
+    if (!Object.prototype.hasOwnProperty.call(textures, key)) return null;
+    if (seen.has(key)) return "#cycle";
+    seen.add(key);
+    traversed.push(key);
+    const next = textures[key];
+    if (typeof next !== "string" || !next.length || next.length > 512) return null;
+    if (!next.startsWith("#")) {
+      for (const alias of traversed) aliases[alias] = next;
+      return next;
+    }
+    if (next === `#${key}` && /^layer\d+$/.test(key)) {
+      for (const alias of traversed) aliases[alias] = key;
+      return key;
+    }
+    key = next.slice(1);
+  }
+}
+
+type TextureReferenceAdder = (reference: unknown) => ItemModelTextureInspection | null;
+
+function addElementTextures(elements: unknown[], add: TextureReferenceAdder): ItemModelTextureInspection | null {
+  for (const element of elements) {
+    if (!record(element) || !record(element.faces)) continue;
+    for (const face of Object.values(element.faces)) {
+      if (!record(face)) continue;
+      const failure = add(face.texture);
+      if (failure) return failure;
+    }
+  }
+  return null;
+}
+
+function addLayerTextures(textures: Record<string, unknown>, add: TextureReferenceAdder) {
+  const layers = Object.entries(textures)
+    .filter(([key]) => /^layer\d+$/.test(key))
+    .map(([key, reference]) => ({ index: Number(key.slice("layer".length)), reference }))
+    .sort((left, right) => left.index - right.index);
+  if (layers.length < 1 || layers.length > 5 || layers.some((layer, index) => layer.index !== index))
+    return { valid: false, code: "texture-map" } as const;
+  for (const { reference } of layers) {
+    const failure = add(reference);
+    if (failure) return failure;
+  }
+  return null;
+}
+
+function inactiveOverrideModels(overrides: unknown): string[] {
+  const models: string[] = [];
+  if (!Array.isArray(overrides)) return models;
+  for (const override of overrides) {
+    if (!record(override) || typeof override.model !== "string") continue;
+    if (!models.includes(override.model)) models.push(override.model);
+  }
+  return models;
+}
+
 /** Resolve active static texture dependencies without activating model overrides. */
 export function inspectItemModelTextures(value: unknown): ItemModelTextureInspection {
   if (!record(value) || !record(value.textures)) return { valid: false, code: "texture-map" };
   const textures = value.textures;
   const aliases: Record<string, string> = {};
-  const resolve = (reference: string): string | null => {
-    if (!reference.startsWith("#")) return reference;
-    let key = reference.slice(1);
-    const seen = new Set<string>();
-    const traversed: string[] = [];
-    while (true) {
-      if (!Object.prototype.hasOwnProperty.call(textures, key)) return null;
-      if (seen.has(key)) return "#cycle";
-      seen.add(key);
-      traversed.push(key);
-      const next = textures[key];
-      if (typeof next !== "string" || !next.length || next.length > 512) return null;
-      if (!next.startsWith("#")) {
-        for (const alias of traversed) aliases[alias] = next;
-        return next;
-      }
-      if (next === `#${key}` && /^layer\d+$/.test(key)) {
-        for (const alias of traversed) aliases[alias] = key;
-        return key;
-      }
-      key = next.slice(1);
-    }
-  };
   for (const [key, reference] of Object.entries(textures)) {
-    if (!/^[a-zA-Z0-9_]+$/.test(key) || typeof reference !== "string") return { valid: false, code: "texture-map" };
+    if (!/^\w+$/.test(key) || typeof reference !== "string") return { valid: false, code: "texture-map" };
   }
   const used: string[] = [];
-  const add = (reference: unknown): ItemModelTextureInspection | null => {
+  const add: TextureReferenceAdder = (reference) => {
     if (typeof reference !== "string" || !reference.length || reference.length > 512)
       return { valid: false, code: "texture-reference", reference: String(reference) };
-    const terminal = resolve(reference);
+    const terminal = resolveTextureReference(textures, aliases, reference);
     if (terminal === "#cycle") return { valid: false, code: "texture-cycle", reference };
     if (!terminal) return { valid: false, code: "texture-reference", reference };
     if (!used.includes(terminal)) used.push(terminal);
     return null;
   };
-  if (Array.isArray(value.elements)) {
-    for (const element of value.elements) {
-      if (!record(element) || !record(element.faces)) continue;
-      for (const face of Object.values(element.faces)) {
-        if (!record(face)) continue;
-        const failure = add(face.texture);
-        if (failure) return failure;
-      }
-    }
-    if (typeof textures.particle === "string") {
-      const failure = add(textures.particle);
-      if (failure) return failure;
-    }
-  } else {
-    const layers = Object.entries(textures)
-      .filter(([key]) => /^layer\d+$/.test(key))
-      .map(([key, reference]) => ({ index: Number(key.slice("layer".length)), reference }))
-      .sort((left, right) => left.index - right.index);
-    if (layers.length < 1 || layers.length > 5 || layers.some((layer, index) => layer.index !== index))
-      return { valid: false, code: "texture-map" };
-    for (const { reference } of layers) {
-      const failure = add(reference);
-      if (failure) return failure;
-    }
-    if (typeof textures.particle === "string") {
-      const failure = add(textures.particle);
-      if (failure) return failure;
-    }
+  const failure = Array.isArray(value.elements)
+    ? addElementTextures(value.elements, add)
+    : addLayerTextures(textures, add);
+  if (failure) return failure;
+  if (typeof textures.particle === "string") {
+    const particleFailure = add(textures.particle);
+    if (particleFailure) return particleFailure;
   }
-  const inactiveOverrideReferences: string[] = [];
-  if (Array.isArray(value.overrides)) {
-    for (const override of value.overrides) {
-      if (!record(override) || typeof override.model !== "string") continue;
-      if (!inactiveOverrideReferences.includes(override.model)) inactiveOverrideReferences.push(override.model);
-    }
-  }
+  const inactiveOverrideReferences = inactiveOverrideModels(value.overrides);
   return used.length
     ? { valid: true, references: used, aliases, inactiveOverrideReferences }
     : { valid: false, code: "texture-reference" };
 }
+
+const MODEL_KEYS = [
+  "parent",
+  "textures",
+  "elements",
+  "display",
+  "gui_light",
+  "ambientocclusion",
+  "format_version",
+  "credit",
+  "texture_size",
+  "groups",
+  "mcmodels",
+  "overrides",
+];
+
+function hasValidTextureMap(textures: unknown): textures is Record<string, unknown> {
+  return (
+    record(textures) &&
+    !!Object.keys(textures).length &&
+    Object.keys(textures).length <= ITEM_PRESENTATION_LIMITS.textures &&
+    Object.entries(textures).every(
+      ([key, texture]) =>
+        /^\w+$/.test(key) && typeof texture === "string" && texture.length > 0 && texture.length <= 512,
+    )
+  );
+}
+
+function hasValidGeometricElements(value: Record<string, unknown>): boolean {
+  return (
+    Array.isArray(value.elements) &&
+    !!value.elements.length &&
+    value.elements.length <= ITEM_PRESENTATION_LIMITS.modelElements &&
+    value.parent === undefined
+  );
+}
+
+function isValidElementRotation(r: unknown): boolean {
+  return (
+    record(r) &&
+    keys(r, ["angle", "axis", "origin", "rescale"]) &&
+    [-45, -22.5, 0, 22.5, 45].includes(r.angle as number) &&
+    ["x", "y", "z"].includes(r.axis as string) &&
+    vector(r.origin, 3, -16, 32) &&
+    (r.rescale === undefined || typeof r.rescale === "boolean")
+  );
+}
+
+function isValidElementFace(face: unknown): face is Record<string, unknown> {
+  if (
+    !record(face) ||
+    !keys(face, ["texture", "uv", "rotation", "cullface", "tintindex"]) ||
+    typeof face.texture !== "string" ||
+    !face.texture.length ||
+    face.texture.length > 512
+  )
+    return false;
+  if (face.uv !== undefined && !vector(face.uv, 4, -1024, 1024)) return false;
+  if (face.rotation !== undefined && ![0, 90, 180, 270].includes(face.rotation as number)) return false;
+  if (face.cullface !== undefined && !DIRECTIONS.includes(face.cullface as string)) return false;
+  if (face.tintindex !== undefined && (!number(face.tintindex, -1, 255) || !Number.isInteger(face.tintindex)))
+    return false;
+  return true;
+}
+
+function normalizeElementFaces(
+  elementFaces: Record<string, unknown>,
+  resolveLayer: (reference: string) => string | undefined,
+): Record<string, ItemModelFace> | null {
+  const faces: Record<string, ItemModelFace> = {};
+  for (const [direction, face] of Object.entries(elementFaces)) {
+    if (!isValidElementFace(face)) return null;
+    const layer = resolveLayer(face.texture as string);
+    if (!layer) return null;
+    faces[direction] = { ...face, texture: `#${layer}` };
+  }
+  return faces;
+}
+
+function normalizeModelElement(
+  element: unknown,
+  resolveLayer: (reference: string) => string | undefined,
+): ItemModelElement | null {
+  if (
+    !record(element) ||
+    !keys(element, ["from", "to", "rotation", "shade", "faces", "name"]) ||
+    !vector(element.from, 3, -16, 32) ||
+    !vector(element.to, 3, -16, 32)
+  )
+    return null;
+  // Signed dimensions are intentional in inverted-hull outlines. Preserve the
+  // authored endpoints: sorting them changes face orientation and appearance.
+  if (element.shade !== undefined && typeof element.shade !== "boolean") return null;
+  if (element.rotation !== undefined && !isValidElementRotation(element.rotation)) return null;
+  if (!record(element.faces) || !Object.keys(element.faces).length || !keys(element.faces, DIRECTIONS)) return null;
+  const faces = normalizeElementFaces(element.faces, resolveLayer);
+  if (!faces) return null;
+  const geometry = { ...element };
+  delete geometry.name;
+  return { ...geometry, faces } as ItemModelElement;
+}
+
+function normalizeModelDisplay(rawDisplay: unknown): SupportedItemModel["display"] | null {
+  if (!record(rawDisplay)) return null;
+  const display = Object.fromEntries(Object.entries(rawDisplay).filter(([context]) => DISPLAYS.includes(context)));
+  for (const transform of Object.values(display)) {
+    if (!record(transform) || !keys(transform, ["rotation", "translation", "scale"])) return null;
+    if (transform.rotation !== undefined && !vector(transform.rotation, 3, -360, 360)) return null;
+    if (transform.translation !== undefined && !vector(transform.translation, 3, -80, 80)) return null;
+    // Vanilla clamps display scale to ±4; a negative scale mirrors the model (Blockbench off-hand poses).
+    if (transform.scale !== undefined && !vector(transform.scale, 3, -4, 4)) return null;
+  }
+  return Object.keys(display).length ? (display as SupportedItemModel["display"]) : undefined;
+}
+
 /** Validate Minecraft Java geometry and bind source texture keys to owned layer slots. Export metadata is inert. */
 export function normalizeItemModel(value: unknown, presentationKey: string): SupportedItemModel | null {
-  if (
-    !record(value) ||
-    !keys(value, [
-      "parent",
-      "textures",
-      "elements",
-      "display",
-      "gui_light",
-      "ambientocclusion",
-      "format_version",
-      "credit",
-      "texture_size",
-      "groups",
-      "mcmodels",
-      "overrides",
-    ])
-  )
-    return null;
+  if (!record(value) || !keys(value, MODEL_KEYS)) return null;
   if (value.parent !== undefined && (typeof value.parent !== "string" || !PARENTS.includes(value.parent))) return null;
-  if (
-    !record(value.textures) ||
-    !Object.keys(value.textures).length ||
-    Object.keys(value.textures).length > ITEM_PRESENTATION_LIMITS.textures ||
-    !Object.entries(value.textures).every(
-      ([key, texture]) =>
-        /^[a-zA-Z0-9_]+$/.test(key) && typeof texture === "string" && texture.length > 0 && texture.length <= 512,
-    )
-  )
-    return null;
+  if (!hasValidTextureMap(value.textures)) return null;
   const textureInspection = inspectItemModelTextures(value);
   if (!textureInspection.valid || textureInspection.references.length > ITEM_PRESENTATION_LIMITS.textures) return null;
   const geometric = value.elements !== undefined;
   if (!geometric && value.parent === undefined) return null;
-  if (
-    geometric &&
-    (!Array.isArray(value.elements) ||
-      !value.elements.length ||
-      value.elements.length > ITEM_PRESENTATION_LIMITS.modelElements ||
-      value.parent !== undefined)
-  )
-    return null;
+  if (geometric && !hasValidGeometricElements(value)) return null;
   const referenceToLayer = new Map(
     textureInspection.references.map((reference, index) => [reference, `layer${index}`]),
   );
@@ -248,66 +346,17 @@ export function normalizeItemModel(value: unknown, presentationKey: string): Sup
     model.textures.particle = presentationKey;
     model.elements = [];
     for (const element of value.elements as unknown[]) {
-      if (
-        !record(element) ||
-        !keys(element, ["from", "to", "rotation", "shade", "faces", "name"]) ||
-        !vector(element.from, 3, -16, 32) ||
-        !vector(element.to, 3, -16, 32)
-      )
-        return null;
-      // Signed dimensions are intentional in inverted-hull outlines. Preserve the
-      // authored endpoints: sorting them changes face orientation and appearance.
-      if (element.shade !== undefined && typeof element.shade !== "boolean") return null;
-      if (element.rotation !== undefined) {
-        const r = element.rotation;
-        if (
-          !record(r) ||
-          !keys(r, ["angle", "axis", "origin", "rescale"]) ||
-          ![-45, -22.5, 0, 22.5, 45].includes(r.angle as number) ||
-          !["x", "y", "z"].includes(r.axis as string) ||
-          !vector(r.origin, 3, -16, 32) ||
-          (r.rescale !== undefined && typeof r.rescale !== "boolean")
-        )
-          return null;
-      }
-      if (!record(element.faces) || !Object.keys(element.faces).length || !keys(element.faces, DIRECTIONS)) return null;
-      const faces: Record<string, ItemModelFace> = {};
-      for (const [direction, face] of Object.entries(element.faces)) {
-        if (
-          !record(face) ||
-          !keys(face, ["texture", "uv", "rotation", "cullface", "tintindex"]) ||
-          typeof face.texture !== "string" ||
-          !face.texture.length ||
-          face.texture.length > 512
-        )
-          return null;
-        if (face.uv !== undefined && !vector(face.uv, 4, -1024, 1024)) return null;
-        if (face.rotation !== undefined && ![0, 90, 180, 270].includes(face.rotation as number)) return null;
-        if (face.cullface !== undefined && !DIRECTIONS.includes(face.cullface as string)) return null;
-        if (face.tintindex !== undefined && (!number(face.tintindex, -1, 255) || !Number.isInteger(face.tintindex)))
-          return null;
-        const layer = resolveLayer(face.texture);
-        if (!layer) return null;
-        faces[direction] = { ...face, texture: `#${layer}` };
-      }
-      const geometry = { ...element };
-      delete geometry.name;
-      model.elements.push({ ...geometry, faces } as ItemModelElement);
+      const normalized = normalizeModelElement(element, resolveLayer);
+      if (!normalized) return null;
+      model.elements.push(normalized);
     }
   } else if (typeof value.textures.particle === "string") {
     model.textures.particle = presentationKey;
   }
   if (value.display !== undefined) {
-    if (!record(value.display)) return null;
-    const display = Object.fromEntries(Object.entries(value.display).filter(([context]) => DISPLAYS.includes(context)));
-    for (const transform of Object.values(display)) {
-      if (!record(transform) || !keys(transform, ["rotation", "translation", "scale"])) return null;
-      if (transform.rotation !== undefined && !vector(transform.rotation, 3, -360, 360)) return null;
-      if (transform.translation !== undefined && !vector(transform.translation, 3, -80, 80)) return null;
-      // Vanilla clamps display scale to ±4; a negative scale mirrors the model (Blockbench off-hand poses).
-      if (transform.scale !== undefined && !vector(transform.scale, 3, -4, 4)) return null;
-    }
-    if (Object.keys(display).length) model.display = display as SupportedItemModel["display"];
+    const display = normalizeModelDisplay(value.display);
+    if (display === null) return null;
+    if (display) model.display = display;
   }
   if (value.gui_light !== undefined) {
     if (value.gui_light !== "front" && value.gui_light !== "side") return null;

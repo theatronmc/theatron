@@ -2,7 +2,6 @@ import type { z } from "zod";
 import type {
   AuthoredReference,
   ContentDependencyDescriptor,
-  ContentKind,
   PublicationScope,
 } from "@apeyron-engineering/shared-types";
 
@@ -19,7 +18,7 @@ export interface ExtractedContentDependency extends ContentDependencyDescriptor 
  * makes a new kind a single file instead of a sprint.
  */
 export interface ContentKindSpec {
-  kind: ContentKind;
+  kind: string;
   /** Shown to the author, Italian. */
   label: string;
   /** One line under the label — a kind is rarely self-evident from one word. */

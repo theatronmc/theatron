@@ -1,11 +1,12 @@
 import { type ContentDefinitionDocument, type ContentRecipe } from "@apeyron-engineering/shared-types";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 /** Canonical JSON: sorted keys, no whitespace, `undefined` members omitted — so two bodies compare by bytes. */
 export function canonicalDocumentJson(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonicalDocumentJson).join(",")}]`;
   if (value && typeof value === "object") {
     return `{${Object.keys(value as Record<string, unknown>)
-      .sort()
+      .sort(compareCodeUnits)
       .filter((key) => (value as Record<string, unknown>)[key] !== undefined)
       .map((key) => `${JSON.stringify(key)}:${canonicalDocumentJson((value as Record<string, unknown>)[key])}`)
       .join(",")}}`;
@@ -140,7 +141,7 @@ function firstDifference(rawPinned: unknown, rawNext: unknown, path: string): st
   ) {
     const left = pinned as Record<string, unknown>;
     const right = next as Record<string, unknown>;
-    for (const key of [...new Set([...Object.keys(left), ...Object.keys(right)])].sort()) {
+    for (const key of [...new Set([...Object.keys(left), ...Object.keys(right)])].sort(compareCodeUnits)) {
       if (left[key] === undefined && right[key] === undefined) continue;
       const found = firstDifference(left[key], right[key], path ? `${path}.${key}` : key);
       if (found) return found;

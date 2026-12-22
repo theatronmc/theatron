@@ -20,8 +20,10 @@ export const TENANT_ROLE_RANK: Record<TenantRole, number> = {
   [TenantRole.MEMBER]: 10,
 };
 
+type HeldTenantRole = TenantRole | string | undefined;
+
 /** "held is `needed` or better". An unranked role ranks 0 and never satisfies anything. */
-export function tenantRoleAtLeast(held: TenantRole | string | undefined, needed: TenantRole): boolean {
+export function tenantRoleAtLeast(held: HeldTenantRole, needed: TenantRole): boolean {
   const heldRank = TENANT_ROLE_RANK[held as TenantRole] ?? 0;
   return heldRank > 0 && heldRank >= TENANT_ROLE_RANK[needed];
 }

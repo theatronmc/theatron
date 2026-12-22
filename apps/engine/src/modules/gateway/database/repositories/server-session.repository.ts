@@ -7,6 +7,7 @@ import { DataSource, IsNull, type EntityManager } from "typeorm";
 import { ServerSession } from "engine/modules/gateway/database/entities/server-session.entity.ts";
 import { TenantContextService, TenantScopedRepository } from "engine/modules/tenancy";
 import type { RuntimeSessionIdentity, ServerSessions } from "engine/modules/gateway/ports/server-sessions.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 /** One row per server per UTC day it was seen online (Sprint 190.3); a second write that day is a no-op. */
 const RECORD_ONLINE_DAY = `INSERT INTO "server_online_days" ("server_id", "day", "tenant_id")
@@ -85,7 +86,7 @@ export class ServerSessionRepository extends TenantScopedRepository<ServerSessio
           pluginVersion: input.hello.pluginVersion,
           pluginTarget: input.hello.pluginTarget ?? null,
           minecraftVersion: input.hello.minecraftVersion,
-          runtimeCapabilities: [...new Set(input.hello.runtimeCapabilities ?? [])].sort(),
+          runtimeCapabilities: [...new Set(input.hello.runtimeCapabilities ?? [])].sort(compareCodeUnits),
           serverBrand: input.hello.serverBrand,
           remoteIp: input.remoteIp,
           nodeId: input.nodeId,

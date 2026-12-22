@@ -40,9 +40,56 @@ const SCANNED = /\.(tsx?|css)$/;
 
 const HEX = /(?<![\w&#])#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])/g;
 const COLOR_FUNCTION = /\b(?:rgba?|hsla?|hwb|lab|lch|oklab|oklch)\(([^)]*)\)/g;
-const SCRIM = /^\s*(?:0\s*[, ]\s*0\s*[, ]\s*0|255\s*[, ]\s*255\s*[, ]\s*255)\s*[,/]/;
-const TAILWIND_PALETTE =
-  /\b(?:bg|text|border|ring|fill|stroke|from|via|to|decoration|outline|shadow|accent|caret|divide|placeholder)-(?:slate|gray|zinc|neutral|stone|red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|fuchsia|pink|rose)-\d{2,3}\b/g;
+const COLOR_SEPARATOR = String.raw`(?:\s*,\s*|\s+)`;
+const channels = (value: number) => [value, value, value].join(COLOR_SEPARATOR);
+// A black or white scrim: `0 0 0` or `255 255 255`, followed by the alpha separator.
+const SCRIM = new RegExp(String.raw`^\s*(?:${channels(0)}|${channels(255)})\s*[,/]`);
+const TAILWIND_UTILITIES = [
+  "bg",
+  "text",
+  "border",
+  "ring",
+  "fill",
+  "stroke",
+  "from",
+  "via",
+  "to",
+  "decoration",
+  "outline",
+  "shadow",
+  "accent",
+  "caret",
+  "divide",
+  "placeholder",
+];
+const TAILWIND_COLORS = [
+  "slate",
+  "gray",
+  "zinc",
+  "neutral",
+  "stone",
+  "red",
+  "orange",
+  "amber",
+  "yellow",
+  "lime",
+  "green",
+  "emerald",
+  "teal",
+  "cyan",
+  "sky",
+  "blue",
+  "indigo",
+  "violet",
+  "purple",
+  "fuchsia",
+  "pink",
+  "rose",
+];
+const TAILWIND_PALETTE = new RegExp(
+  String.raw`\b(?:${TAILWIND_UTILITIES.join("|")})-(?:${TAILWIND_COLORS.join("|")})-\d{2,3}\b`,
+  "g",
+);
 const TOKEN_DECLARATION = /^\s*--[\w-]+\s*:/;
 
 function readJson<T>(root: string, path: string): T {
@@ -92,7 +139,7 @@ function scanFile(file: string, label: string): string[] {
           "    Use a design token. If this color is data and not design, add the file to the allowlist with a reason.",
       );
     }
-    for (const hit of line.match(TAILWIND_PALETTE) ?? []) {
+    for (const [hit] of line.matchAll(TAILWIND_PALETTE)) {
       found.push(`${label}:${index + 1}  Tailwind palette color ${hit}\n    Use a semantic token such as bg-surface.`);
     }
   });

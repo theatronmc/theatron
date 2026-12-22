@@ -1,4 +1,4 @@
-import { sha256 } from "@noble/hashes/sha256";
+import { sha256 } from "@noble/hashes/sha2";
 
 /**
  * Online Sharing contract (ADR-0150, Sprint 196): the Public Address derivation, the relay token

@@ -43,6 +43,7 @@ import {
   PLUGIN_RELEASE_PUBLISHED,
   type PluginReleasePublishedEvent,
 } from "engine/modules/core/events/plugin-release.events.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 /** What a server's pack build is bound to: its lane, its module plan and the Bedrock Pack it needs. */
 export interface ResourcePackPlan {
@@ -576,7 +577,7 @@ export class PluginReleaseService {
             minecraftVersion,
             pluginTarget: target,
             pluginVersion: server.pluginVersion ?? null,
-            requiredCapabilities: [...new Set(requiredCapabilities)].sort(),
+            requiredCapabilities: [...new Set(requiredCapabilities)].sort(compareCodeUnits),
             requiredExtensionContracts: [...requiredExtensionContracts].sort(
               (left, right) => left.id.localeCompare(right.id) || left.version.localeCompare(right.version),
             ),

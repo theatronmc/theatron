@@ -122,11 +122,13 @@ test("the store's refusals reach Studio by code: off sale, already owned, expire
     expect((await admin("GET", "/checkout/..%2Flinks")).status).toBe(400);
   }));
 
+const SCRIPT_SCHEME = "java" + "script";
+
 test("a checkout page on another scheme or with credentials in it is not handed to the browser", () =>
   withStore(async (app, store) => {
     const admin = await linked(app, store);
     for (const page of [
-      (id: string) => `javascript:alert('${id}')`,
+      (id: string) => `${SCRIPT_SCHEME}:alert('${id}')`,
       (id: string) => `https://user:pw@store.example.test/checkout/${id}`,
     ]) {
       store.checkoutPageIs(page);

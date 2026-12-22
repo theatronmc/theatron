@@ -38,7 +38,7 @@ export class ItemMechanicPresetService {
     // Resolve all tenant selectors before returning configuration diagnostics.
     const item = input.itemId ? await this.definitions.findById(input.itemId) : null;
     if (input.itemId && (!item || item.kind !== "item")) throw new NotFoundException("Item not found.");
-    // An Official Copy's behaviours are locked (Sprint 183): refused before any graph is compiled.
+    // An Official Copy's behaviours are locked: refused before any graph is compiled.
     this.officialCopyLock.assertNotOfficialCopy(item);
     const selection = { serverId, lockDigest: input.expectedExtensionLockDigest };
     const catalog = await this.catalog(serverId, selection.lockDigest);
@@ -131,16 +131,21 @@ export class ItemMechanicPresetService {
   ) {
     const groups = recognizeItemMechanicPresets(bindings, itemKey);
     return issues.map((issue) => {
-      const match = /^interactions\.(\d+)(.*)$/.exec(issue.path);
-      if (!match) return issue;
-      const binding = bindings[Number(match[1])];
+      const location = parseInteractionPath(issue.path);
+      if (!location) return issue;
+      const binding = bindings[location.index];
       const preset = binding ? groups.find((group) => group.bindingIds.includes(binding.id))?.preset : undefined;
       const index = preset ? presets.findIndex((entry) => entry.type === preset.type) : -1;
-      return index < 0 ? issue : { ...issue, path: `presets.${index}${match[2]}` };
+      return index < 0 ? issue : { ...issue, path: `presets.${index}${location.rest}` };
     });
   }
 
   private refuse(diagnostics: { path: string; code: string; message: string }[]): never {
     throw new BadRequestException({ message: "Check the mechanics configuration.", diagnostics });
   }
+}
+
+export function parseInteractionPath(path: string): { index: number; rest: string } | null {
+  const match = /^interactions\.(\d+)(?!\d)(.*)$/.exec(path);
+  return match ? { index: Number(match[1]), rest: match[2] } : null;
 }

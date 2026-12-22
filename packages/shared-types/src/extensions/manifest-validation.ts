@@ -9,6 +9,7 @@ import type {
   ExtensionEntry,
   ExtensionManifest,
   ExtensionRelease,
+  ExtensionSchemaNode,
   ExtensionValidation,
 } from "./types";
 
@@ -23,27 +24,28 @@ export function sameExtensionType(left: ExtensionDataType, right: ExtensionDataT
   );
 }
 
-function validateEntry(entry: ExtensionEntry, modules: Set<string>): ExtensionDiagnostic[] {
-  const errors: ExtensionDiagnostic[] = [
-    ...validateConfigurationDefinition(entry.configuration),
-    ...validateLiteralInputBindings(entry),
-  ];
-  const fail = (path: string, message: string) => errors.push({ code: "extension.entry", path, message });
-  const unique = (ids: string[], path: string) => {
-    if (new Set(ids).size !== ids.length) fail(path, "Duplicate identifier");
-  };
-  const type = (value: ExtensionDataType, path: string) => {
-    if (["reference", "structured"].includes(value.kind) !== (value.target !== undefined))
-      fail(path, "Reference and structured types require a target identity");
-    if ((value.kind === "structured") !== (value.schema !== undefined))
-      fail(path, "Only structured types require a schema");
-    if (value.kind === "structured" && value.schema) {
-      errors.push(...validateConfigurationDefinition(value.schema));
-      const root = value.schema.nodes.find((node) => node.id === value.schema!.root);
-      if (!root || root.kind !== "object") fail(path, "Structured values require an object root");
-    }
-  };
-  const nodes = new Map(entry.configuration.nodes.map((n) => [n.id, n]));
+interface EntryCheck {
+  entry: ExtensionEntry;
+  errors: ExtensionDiagnostic[];
+  nodes: ReadonlyMap<string, ExtensionSchemaNode>;
+  fail(path: string, message: string): void;
+  unique(ids: string[], path: string): void;
+}
+
+function checkDataType({ errors, fail }: EntryCheck, value: ExtensionDataType, path: string) {
+  if (["reference", "structured"].includes(value.kind) !== (value.target !== undefined))
+    fail(path, "Reference and structured types require a target identity");
+  if ((value.kind === "structured") !== (value.schema !== undefined))
+    fail(path, "Only structured types require a schema");
+  if (value.kind === "structured" && value.schema) {
+    errors.push(...validateConfigurationDefinition(value.schema));
+    const root = value.schema.nodes.find((node) => node.id === value.schema!.root);
+    if (!root || root.kind !== "object") fail(path, "Structured values require an object root");
+  }
+}
+
+function checkDeclaredPorts(check: EntryCheck) {
+  const { entry, fail, unique } = check;
   unique(
     entry.ports.map((p) => p.id),
     "ports",
@@ -56,21 +58,27 @@ function validateEntry(entry: ExtensionEntry, modules: Set<string>): ExtensionDi
     entry.produces.map((c) => c.key),
     "produces",
   );
-  for (const context of [...entry.consumes, ...entry.produces]) type(context.type, `context.${context.key}`);
+  for (const context of [...entry.consumes, ...entry.produces])
+    checkDataType(check, context.type, `context.${context.key}`);
   for (const port of entry.ports) {
     if ((port.channel === "execution") !== (port.type === undefined))
       fail(`ports.${port.id}`, "Execution ports are untyped; value/condition ports require a type");
-    if (port.type) type(port.type, `ports.${port.id}`);
+    if (port.type) checkDataType(check, port.type, `ports.${port.id}`);
     if (port.channel === "condition" && port.type?.kind !== "boolean")
       fail(`ports.${port.id}`, "Conditions produce boolean values");
   }
-  const evaluator = entry.family === "condition" || entry.family === "value";
+}
+
+function checkEvaluatorShape({ entry, fail }: EntryCheck, evaluator: boolean) {
   const outputs = entry.ports.filter((p) => p.direction === "output");
   if (evaluator && (outputs.length !== 1 || outputs[0]?.channel !== entry.family))
     fail("ports", "Evaluators return exactly one result on their family channel");
   if (evaluator && entry.produces.length > 1) fail("produces", "Evaluators produce at most their single result");
   if (entry.family === "event" && (entry.consumes.length || entry.ports.some((p) => p.direction === "input")))
     fail("ports", "Event subscriptions cannot consume occurrence inputs");
+}
+
+function checkPortContexts({ entry, fail, unique }: EntryCheck, evaluator: boolean) {
   const inputBindings = entry.ports
     .filter((p) => p.direction === "input" && p.context !== undefined)
     .map((p) => p.context!);
@@ -90,14 +98,19 @@ function validateEntry(entry: ExtensionEntry, modules: Set<string>): ExtensionDi
         fail(`ports.${port.id}`, "Data ports must bind a matching declared context key and type");
     }
   }
-  const modes = {
-    event: "occurrence",
-    condition: "evaluation",
-    value: "evaluation",
-    action: "action",
-    behavior: "managed",
-  };
-  if (entry.lifecycle.mode !== modes[entry.family]) fail("lifecycle.mode", "Lifecycle does not match entry family");
+}
+
+const LIFECYCLE_MODES = {
+  event: "occurrence",
+  condition: "evaluation",
+  value: "evaluation",
+  action: "action",
+  behavior: "managed",
+};
+
+function checkLifecycle({ entry, fail }: EntryCheck, modules: ReadonlySet<string>) {
+  if (entry.lifecycle.mode !== LIFECYCLE_MODES[entry.family])
+    fail("lifecycle.mode", "Lifecycle does not match entry family");
   if (!modules.has(entry.lifecycle.contract))
     fail("lifecycle.contract", "Lifecycle contract must be a declared module dependency");
   if (entry.presentation.guide && !modules.has(entry.presentation.guide))
@@ -106,6 +119,9 @@ function validateEntry(entry: ExtensionEntry, modules: Set<string>): ExtensionDi
     fail("lifecycle.effect", "Events and evaluations cannot declare side effects");
   if (entry.lifecycle.thread === "pure" && entry.lifecycle.effect !== "none")
     fail("lifecycle.thread", "Pure execution cannot produce effects");
+}
+
+function checkFamilyPorts({ entry, fail }: EntryCheck) {
   if ((entry.family === "condition" || entry.family === "value") && entry.ports.some((p) => p.channel === "execution"))
     fail("ports", "Evaluation entries do not accept execution edges");
   if (entry.family === "event" && !entry.ports.some((p) => p.direction === "output" && p.channel === "execution"))
@@ -115,17 +131,9 @@ function validateEntry(entry: ExtensionEntry, modules: Set<string>): ExtensionDi
     !entry.ports.some((p) => p.direction === "input" && p.channel === "execution")
   )
     fail("ports", "Actions and behaviors require an execution input");
-  const widgets = {
-    boolean: "toggle",
-    integer: "number",
-    decimal: "number",
-    string: "text",
-    enum: "select",
-    reference: "resource",
-    object: "group",
-    list: "list",
-    choice: "choice",
-  };
+}
+
+function checkPresentationLabels({ entry, nodes, fail, unique }: EntryCheck) {
   unique(
     (entry.presentation.ports ?? []).map((row) => row.port),
     "presentation.ports",
@@ -152,6 +160,21 @@ function validateEntry(entry: ExtensionEntry, modules: Set<string>): ExtensionDi
     if (enumeration?.kind !== "enum" || !enumeration.values.includes(binding.value))
       fail("presentation.enumValues", "Enum label must bind a declared enum value");
   }
+}
+
+const WIDGETS = {
+  boolean: "toggle",
+  integer: "number",
+  decimal: "number",
+  string: "text",
+  enum: "select",
+  reference: "resource",
+  object: "group",
+  list: "list",
+  choice: "choice",
+};
+
+function checkControls({ entry, nodes, fail, unique }: EntryCheck) {
   unique(
     entry.presentation.controls.map((c) => `${c.schema}.${c.field}`),
     "presentation.controls",
@@ -160,7 +183,7 @@ function validateEntry(entry: ExtensionEntry, modules: Set<string>): ExtensionDi
     const parent = nodes.get(control.schema);
     const field = parent?.kind === "object" ? parent.fields.find((f) => f.key === control.field) : undefined;
     const node = field && nodes.get(field.schema);
-    if (!node || widgets[node.kind] !== control.widget)
+    if (!node || WIDGETS[node.kind] !== control.widget)
       fail(`presentation.${control.field}`, "Control must bind a compatible schema field");
     if (control.visibleWhen) {
       const sibling =
@@ -174,6 +197,9 @@ function validateEntry(entry: ExtensionEntry, modules: Set<string>): ExtensionDi
         fail(`presentation.${control.field}`, "Visibility compares a valid scalar sibling value");
     }
   }
+}
+
+function checkConstraints({ entry, nodes, fail }: EntryCheck) {
   for (const constraint of entry.constraints) {
     const parent = nodes.get(constraint.schema);
     const field = (key: string) =>
@@ -197,6 +223,32 @@ function validateEntry(entry: ExtensionEntry, modules: Set<string>): ExtensionDi
     if (constraint.operator === "requires" && left.kind !== "boolean")
       fail("constraints", "Requires is gated by a boolean field");
   }
+}
+
+function validateEntry(entry: ExtensionEntry, modules: Set<string>): ExtensionDiagnostic[] {
+  const errors: ExtensionDiagnostic[] = [
+    ...validateConfigurationDefinition(entry.configuration),
+    ...validateLiteralInputBindings(entry),
+  ];
+  const fail = (path: string, message: string) => errors.push({ code: "extension.entry", path, message });
+  const check: EntryCheck = {
+    entry,
+    errors,
+    nodes: new Map(entry.configuration.nodes.map((n) => [n.id, n])),
+    fail,
+    unique: (ids, path) => {
+      if (new Set(ids).size !== ids.length) fail(path, "Duplicate identifier");
+    },
+  };
+  checkDeclaredPorts(check);
+  const evaluator = entry.family === "condition" || entry.family === "value";
+  checkEvaluatorShape(check, evaluator);
+  checkPortContexts(check, evaluator);
+  checkLifecycle(check, modules);
+  checkFamilyPorts(check);
+  checkPresentationLabels(check);
+  checkControls(check);
+  checkConstraints(check);
   if (!errors.length)
     for (const node of entry.configuration.nodes) {
       if (Object.hasOwn(node, "default"))

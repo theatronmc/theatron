@@ -10,6 +10,13 @@ import { compiledQuestComponents } from "./quest-flow-compilation.ts";
 
 const hash = (value: unknown) => createHash("sha256").update(canonicalJson(value)).digest("hex");
 
+function rewardSummary(action: { nodeType: string; config: Record<string, unknown> }): string {
+  if (action.nodeType === "action.quest-reward-item") {
+    return `${action.config.amount ?? 1} × ${action.config.itemKey ?? "Item"}`;
+  }
+  return `${action.config.amount ?? 0} XP ${action.config.mode ?? "points"}`;
+}
+
 /** Named selections over authored rewards. No parallel reward definitions or editable receipt payloads. */
 @Injectable()
 export class ExtensionQuestRewardResourcesProvider implements OnModuleInit, OnModuleDestroy {
@@ -38,11 +45,7 @@ export class ExtensionQuestRewardResourcesProvider implements OnModuleInit, OnMo
                 )
                 .map((action) => ({
                   key: `reward:${hash([quest.key, action.key])}`,
-                  label:
-                    `${String(body.title ?? quest.key)} — ${action.nodeType === "action.quest-reward-item" ? `${action.config.amount ?? 1} × ${action.config.itemKey ?? "Item"}` : `${action.config.amount ?? 0} XP ${action.config.mode ?? "points"}`}`.slice(
-                      0,
-                      160,
-                    ),
+                  label: `${String(body.title ?? quest.key)} — ${rewardSummary(action)}`.slice(0, 160),
                   hash: hash({ questKey: quest.key, storyNamespace, action }),
                 }));
             })

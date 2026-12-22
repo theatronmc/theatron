@@ -1,7 +1,7 @@
 "use client";
 
 import { rarityStageLight } from "@/components/item-display/item-rarity";
-import { productArtwork, type ArtworkSource } from "@/features/store/utils/product-artwork";
+import { productArtwork, type ArtworkSource } from "@/lib/store-product-artwork";
 import { KindGlyph } from "./kind-glyph";
 import { StoreCardStage, StoreThumbStage } from "./store-card-stage";
 import { StoreImage } from "./store-image";

@@ -21,6 +21,7 @@ import { playerEmotesAllowed, resourcePackPlanSizeDiagnostic } from "./runtime-c
 import { USAGE_POLICY, type UsagePolicy } from "engine/modules/tenancy";
 import { CatalogUnlockService } from "./catalog-unlock.service.ts";
 import { isDevelopment } from "engine/shared/environment/runtime.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 @Injectable()
 export class ProspectiveRuntimeCompilerService {
@@ -227,5 +228,5 @@ function presentationCapabilities(base: string[], candidate: PublishCaptureCandi
       ...base,
       ...((candidate.composition.items?.length ?? 0) > 0 ? ["content", "content:item-runtime-v1"] : []),
     ]),
-  ].sort();
+  ].sort(compareCodeUnits);
 }

@@ -13,7 +13,7 @@ export const regionSpatialSchema = z.object({
               x: z.number().int().min(-2147483648).max(2147483647),
               z: z.number().int().min(-2147483648).max(2147483647),
             })
-            .passthrough(),
+            .loose(),
         )
         .min(3)
         .max(64)
@@ -21,7 +21,7 @@ export const regionSpatialSchema = z.object({
       yMin: z.null().default(null),
       yMax: z.null().default(null),
     })
-    .passthrough()
+    .loose()
     .superRefine((shape, context) => {
       const issue = polygonIssue(shape.vertices);
       if (issue)

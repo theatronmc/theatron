@@ -354,7 +354,7 @@ export class RuntimePublicationRepository {
         id: string;
         content_hash: string;
         presentation_input_hash: string;
-        catalog?: PublicationState["catalog"];
+        catalog?: Exclude<PublicationState["catalog"], undefined>;
         bedrock: boolean;
         compiler_version: string | null;
         missing_bedrock_pack: boolean;

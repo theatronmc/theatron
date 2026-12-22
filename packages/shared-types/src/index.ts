@@ -3,6 +3,7 @@
 // No file extension in the specifier: Next's bundler (SWC) rejects explicit ".ts",
 // while Bun/Vite/tsc resolve it fine either way.
 export * from "./auth";
+export * from "./code-unit-order";
 // The Interface Language (ADR-0155): en/it resolution shared by the web and the launcher.
 export * from "./interface-language";
 // The Minecraft-EDU domain contract (modules/core): resource shapes + request bodies.

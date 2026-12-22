@@ -64,6 +64,31 @@ import type {
 } from "engine/modules/authoring/dtos/composition-save-unit.dto.ts";
 import { ContentKindRegistry } from "engine/modules/authoring/schemas/content-kind.registry.ts";
 import { ModuleRegistry } from "engine/modules/authoring/modules/module.registry.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
+
+type ComponentUpdate = SaveCompositionUnitDto["updateComponents"][number];
+type FlowPageNode = FlowPageBody["nodes"][number];
+
+interface GeneratedNameTracking {
+  auxiliary: Set<string>;
+  allowedLabels: Map<string, string>;
+  renamed: Map<string, string>;
+}
+
+interface SaveUnitRows {
+  changedRows: number;
+  components: CompositionComponent[];
+  componentsById: Map<string, CompositionComponent>;
+  placementsById: Map<string, Placement>;
+}
+
+interface NodeCommandScope {
+  pageIds: readonly string[];
+  createdPageIds: readonly string[];
+  createBook: boolean;
+  bookEdit: boolean;
+  deletedPageIds: readonly string[];
+}
 
 @Injectable()
 export class CompositionSaveUnitRepository {
@@ -365,13 +390,29 @@ export class CompositionSaveUnitRepository {
     book: CompositionComponent | null,
     nodeCommandBookEdit = false,
   ): Set<string> {
-    const auxiliary = new Set<string>();
-    const allowedLabels = new Map<string, string>();
-    const renamed = new Map<string, string>();
+    const tracking: GeneratedNameTracking = {
+      auxiliary: new Set<string>(),
+      allowedLabels: new Map<string, string>(),
+      renamed: new Map<string, string>(),
+    };
+    this.assertGeneratedCreatesFollowTheirName(dto);
+    if (dto.unit.type === "flow-book" && book) this.assertBookKeepsGeneratedLabels(dto, pages, book);
+    for (const operation of dto.updateComponents) {
+      const current = pages.find((page) => page.id === operation.id);
+      if (!current) continue;
+      if (nodeCommandBookEdit && operation.authoringMetadata?.generatedName === false) continue;
+      this.trackGeneratedUpdate(dto, pages, operation, current, tracking);
+    }
+    if (tracking.renamed.size) this.assertRenamedBookUpdate(dto, book, nodeCommandBookEdit, tracking);
+    this.assertPageLabelChangesAllowed(dto, pages, nodeCommandBookEdit, tracking.allowedLabels);
+    this.assertAuxiliaryLocks(dto, pages, book, tracking.auxiliary);
+    return tracking.auxiliary;
+  }
+
+  private assertGeneratedCreatesFollowTheirName(dto: SaveCompositionUnitDto): void {
     for (const operation of dto.createComponents.filter(
       (row) => row.kind === CONTENT_KIND.FLOW_PAGE && row.authoringMetadata?.generatedName === true,
     )) {
-      // A generated page carries the name it follows: its NPC's (Sprint 154) or its quest's.
       const body = operation.body as FlowPageBody;
       const quest = body.nodes?.find(
         (node) => node.nodeType === "quest" && node.id === operation.authoringMetadata!.questNodeId,
@@ -381,100 +422,117 @@ export class CompositionSaveUnitRepository {
         (quest ? String(quest.config.title).trim() || "New Quest" : null);
       if (name === null || operation.label !== name) this.invalidUnit("page name origin");
     }
-    if (dto.unit.type === "flow-book" && book) {
-      const changedBook = dto.updateComponents.find((entry) => entry.id === book.id)?.body as FlowBookBody | undefined;
-      if (Array.isArray(changedBook?.pages))
-        for (const page of pages.filter((page) => page.authoringMetadata.generatedName === true)) {
-          const before = (book.body as FlowBookBody).pages.find((entry) => entry.id === page.body.pageId);
-          const after = changedBook.pages.find((entry) => entry.id === page.body.pageId);
-          if (
-            before &&
-            after &&
-            before.label !== after.label &&
-            !dto.updateComponents.some(
-              (entry) => entry.id === page.id && entry.authoringMetadata?.generatedName === false,
-            )
-          )
-            this.invalidUnit("generated page rename");
-        }
-    }
-    for (const operation of dto.updateComponents) {
-      const current = pages.find((page) => page.id === operation.id);
-      if (!current) continue;
-      if (nodeCommandBookEdit && operation.authoringMetadata?.generatedName === false) continue;
+  }
+
+  private assertBookKeepsGeneratedLabels(
+    dto: SaveCompositionUnitDto,
+    pages: CompositionComponent[],
+    book: CompositionComponent,
+  ): void {
+    const changedBook = dto.updateComponents.find((entry) => entry.id === book.id)?.body as FlowBookBody | undefined;
+    if (!Array.isArray(changedBook?.pages)) return;
+    for (const page of pages.filter((page) => page.authoringMetadata.generatedName === true)) {
+      const before = (book.body as FlowBookBody).pages.find((entry) => entry.id === page.body.pageId);
+      const after = changedBook.pages.find((entry) => entry.id === page.body.pageId);
       if (
-        operation.authoringMetadata &&
-        dto.unit.type !== "flow-book" &&
-        (operation.authoringMetadata.generatedName !== current.authoringMetadata.generatedName ||
-          operation.authoringMetadata.questNodeId !== current.authoringMetadata.questNodeId)
+        before &&
+        after &&
+        before.label !== after.label &&
+        !dto.updateComponents.some((entry) => entry.id === page.id && entry.authoringMetadata?.generatedName === false)
       )
-        this.invalidUnit("page name origin");
-      if (!operation.body || !Array.isArray(operation.body.nodes)) continue;
-      // A page named after its NPC follows its NPC's renames, its book entry with it (Sprint 154).
-      const npcName =
-        current.authoringMetadata.generatedName === true ? npcPageName(operation.body as FlowPageBody) : null;
-      if (npcName !== null && npcName !== npcPageName(current.body as FlowPageBody)) {
-        allowedLabels.set(current.id, npcName);
-        renamed.set(String(current.body.pageId), npcName);
-        if (operation.label !== npcName) this.invalidUnit("generated page name");
-      }
-      for (const node of (operation.body as FlowPageBody).nodes.filter((node) => node.nodeType === "quest")) {
-        const previous = pages
-          .flatMap((page) => (page.body as FlowPageBody).nodes)
-          .find((entry) => entry.id === node.id && entry.nodeType === "quest");
-        if (!previous || previous.config.title === node.config.title) continue;
-        const generatedPage = pages.find(
-          (page) => page.authoringMetadata.generatedName === true && page.authoringMetadata.questNodeId === node.id,
-        );
-        if (!generatedPage) continue;
-        const label = String(node.config.title).trim() || "New Quest";
-        allowedLabels.set(generatedPage.id, label);
-        renamed.set(String(generatedPage.body.pageId), label);
-        const pageUpdate = dto.updateComponents.find((entry) => entry.id === generatedPage.id);
-        if (
-          !pageUpdate ||
-          pageUpdate.label !== label ||
-          (pageUpdate.authoringMetadata &&
-            !isDeepStrictEqual(pageUpdate.authoringMetadata, generatedPage.authoringMetadata))
-        )
-          this.invalidUnit("generated page name");
-        if (pageUpdate.body === undefined || isDeepStrictEqual(pageUpdate.body, generatedPage.body))
-          auxiliary.add(generatedPage.id);
-      }
+        this.invalidUnit("generated page rename");
     }
-    if (renamed.size) {
-      const bookUpdate = dto.updateComponents.find((entry) => entry.id === book?.id);
-      const expected = book && {
-        ...book.body,
-        pages: (book.body as FlowBookBody).pages.map((page) =>
-          renamed.has(page.id) ? { ...page, label: renamed.get(page.id)! } : page,
-        ),
-      };
-      const newPageIds = new Set(
-        dto.createComponents.filter((entry) => entry.kind === CONTENT_KIND.FLOW_PAGE).map((entry) => entry.body.pageId),
-      );
-      const comparableBook =
-        bookUpdate?.body && newPageIds.size
-          ? {
-              ...bookUpdate.body,
-              pages: (bookUpdate.body as FlowBookBody).pages.filter((entry) => !newPageIds.has(entry.id)),
-            }
-          : bookUpdate?.body;
-      if (
-        !book ||
-        !bookUpdate ||
-        !(nodeCommandBookEdit
-          ? [...renamed].every(([id, label]) =>
-              (bookUpdate.body as FlowBookBody).pages.some((page) => page.id === id && page.label === label),
-            )
-          : isDeepStrictEqual(comparableBook, expected)) ||
-        (bookUpdate.label !== undefined && bookUpdate.label !== book.label) ||
-        (bookUpdate.authoringMetadata !== undefined &&
-          !isDeepStrictEqual(bookUpdate.authoringMetadata, book.authoringMetadata))
-      )
-        this.invalidUnit("generated page name");
-      if (!nodeCommandBookEdit) auxiliary.add(book.id);
+  }
+
+  private trackGeneratedUpdate(
+    dto: SaveCompositionUnitDto,
+    pages: CompositionComponent[],
+    operation: ComponentUpdate,
+    current: CompositionComponent,
+    tracking: GeneratedNameTracking,
+  ): void {
+    if (
+      operation.authoringMetadata &&
+      dto.unit.type !== "flow-book" &&
+      (operation.authoringMetadata.generatedName !== current.authoringMetadata.generatedName ||
+        operation.authoringMetadata.questNodeId !== current.authoringMetadata.questNodeId)
+    )
+      this.invalidUnit("page name origin");
+    if (!operation.body || !Array.isArray(operation.body.nodes)) return;
+    const npcName =
+      current.authoringMetadata.generatedName === true ? npcPageName(operation.body as FlowPageBody) : null;
+    if (npcName !== null && npcName !== npcPageName(current.body as FlowPageBody)) {
+      tracking.allowedLabels.set(current.id, npcName);
+      tracking.renamed.set(String(current.body.pageId), npcName);
+      if (operation.label !== npcName) this.invalidUnit("generated page name");
     }
+    for (const node of (operation.body as FlowPageBody).nodes.filter((node) => node.nodeType === "quest"))
+      this.trackQuestTitleChange(dto, pages, node, tracking);
+  }
+
+  private trackQuestTitleChange(
+    dto: SaveCompositionUnitDto,
+    pages: CompositionComponent[],
+    node: FlowPageNode,
+    tracking: GeneratedNameTracking,
+  ): void {
+    const previous = pages
+      .flatMap((page) => (page.body as FlowPageBody).nodes)
+      .find((entry) => entry.id === node.id && entry.nodeType === "quest");
+    if (!previous || previous.config.title === node.config.title) return;
+    const generatedPage = pages.find(
+      (page) => page.authoringMetadata.generatedName === true && page.authoringMetadata.questNodeId === node.id,
+    );
+    if (!generatedPage) return;
+    const label = String(node.config.title).trim() || "New Quest";
+    tracking.allowedLabels.set(generatedPage.id, label);
+    tracking.renamed.set(String(generatedPage.body.pageId), label);
+    const pageUpdate = dto.updateComponents.find((entry) => entry.id === generatedPage.id);
+    if (
+      !pageUpdate ||
+      pageUpdate.label !== label ||
+      (pageUpdate.authoringMetadata &&
+        !isDeepStrictEqual(pageUpdate.authoringMetadata, generatedPage.authoringMetadata))
+    )
+      this.invalidUnit("generated page name");
+    if (pageUpdate.body === undefined || isDeepStrictEqual(pageUpdate.body, generatedPage.body))
+      tracking.auxiliary.add(generatedPage.id);
+  }
+
+  private assertRenamedBookUpdate(
+    dto: SaveCompositionUnitDto,
+    book: CompositionComponent | null,
+    nodeCommandBookEdit: boolean,
+    tracking: GeneratedNameTracking,
+  ): void {
+    const bookUpdate = dto.updateComponents.find((entry) => entry.id === book?.id);
+    const expected = book && {
+      ...book.body,
+      pages: (book.body as FlowBookBody).pages.map((page) =>
+        tracking.renamed.has(page.id) ? { ...page, label: tracking.renamed.get(page.id)! } : page,
+      ),
+    };
+    const comparableBook = comparableBookWithoutNewPages(dto, bookUpdate);
+    if (
+      !book ||
+      !bookUpdate ||
+      !(nodeCommandBookEdit
+        ? bookHasRenamedLabels(bookUpdate, tracking.renamed)
+        : isDeepStrictEqual(comparableBook, expected)) ||
+      (bookUpdate.label !== undefined && bookUpdate.label !== book.label) ||
+      (bookUpdate.authoringMetadata !== undefined &&
+        !isDeepStrictEqual(bookUpdate.authoringMetadata, book.authoringMetadata))
+    )
+      this.invalidUnit("generated page name");
+    if (!nodeCommandBookEdit) tracking.auxiliary.add(book.id);
+  }
+
+  private assertPageLabelChangesAllowed(
+    dto: SaveCompositionUnitDto,
+    pages: CompositionComponent[],
+    nodeCommandBookEdit: boolean,
+    allowedLabels: ReadonlyMap<string, string>,
+  ): void {
     for (const operation of dto.updateComponents) {
       const current = pages.find((page) => page.id === operation.id);
       if (
@@ -492,13 +550,20 @@ export class CompositionSaveUnitRepository {
       )
         this.invalidUnit("page name");
     }
+  }
+
+  private assertAuxiliaryLocks(
+    dto: SaveCompositionUnitDto,
+    pages: CompositionComponent[],
+    book: CompositionComponent | null,
+    auxiliary: ReadonlySet<string>,
+  ): void {
     // Auxiliary rows still carry the same public optimistic lock as ordinary writes.
     for (const id of auxiliary) {
       const row = id === book?.id ? book : pages.find((page) => page.id === id)!;
       const operation = dto.updateComponents.find((entry) => entry.id === id)!;
       if (row.lockVersion !== operation.expectedLockVersion) this.conflict(row.label, row.lockVersion, row.key);
     }
-    return auxiliary;
   }
 
   private async applyQuestTransitions(
@@ -543,7 +608,7 @@ export class CompositionSaveUnitRepository {
         ...impacts.map((impact) => impact.questKey),
         ...classifyFlowQuests(touchedPages.map((page) => page.body as FlowPageBody)).map((quest) => quest.questKey),
       ]),
-    ].sort();
+    ].sort(compareCodeUnits);
     if (!impacts.length && keys.every((key) => advancedKeys(previousBook).includes(key))) return 0;
     const book = await manager.findOneOrFail(CompositionComponent, {
       where: { tenantId, compositionId, kind: CONTENT_KIND.FLOW_BOOK, deletedAt: IsNull() },
@@ -912,20 +977,13 @@ export class CompositionSaveUnitRepository {
     if (!result.affected) this.conflict(current.label, current.lockVersion);
   }
 
-  private async assertSingleSemanticUnit(
+  private async loadSaveUnitRows(
     manager: EntityManager,
     tenantId: string,
     compositionId: string,
     dto: SaveCompositionUnitDto,
-    nodeCommandPageIds?: readonly string[],
-    nodeCommandCreatedPageIds: readonly string[] = [],
-    nodeCommandCreateBook = false,
-    nodeCommandBookEdit = false,
-    nodeCommandDeletedPageIds: readonly string[] = [],
-  ): Promise<void> {
-    const changedRows = operationCount(dto);
-    if (changedRows === 0) throw new BadRequestException("The Save Unit contains no changes.");
-
+    changedRows: number,
+  ): Promise<SaveUnitRows> {
     const componentIds = [
       ...dto.updateComponents.map((operation) => operation.id),
       ...dto.deleteComponents.map((operation) => operation.id),
@@ -954,322 +1012,330 @@ export class CompositionSaveUnitRepository {
           },
         })
       : [];
-    const componentsById = new Map(components.map((row) => [row.id, row]));
-    const placementsById = new Map(placements.map((row) => [row.id, row]));
+    return {
+      changedRows,
+      components,
+      componentsById: new Map(components.map((row) => [row.id, row])),
+      placementsById: new Map(placements.map((row) => [row.id, row])),
+    };
+  }
+
+  private async assertSingleSemanticUnit(
+    manager: EntityManager,
+    tenantId: string,
+    compositionId: string,
+    dto: SaveCompositionUnitDto,
+    nodeCommandPageIds?: readonly string[],
+    nodeCommandCreatedPageIds: readonly string[] = [],
+    nodeCommandCreateBook = false,
+    nodeCommandBookEdit = false,
+    nodeCommandDeletedPageIds: readonly string[] = [],
+  ): Promise<void> {
+    const changedRows = operationCount(dto);
+    if (changedRows === 0) throw new BadRequestException("The Save Unit contains no changes.");
+
+    const rows = await this.loadSaveUnitRows(manager, tenantId, compositionId, dto, changedRows);
 
     if (
       dto.createComponents.some((row) => row.key === "server:global-flow") ||
-      dto.updateComponents.some((row) => componentsById.get(row.id)?.key === "server:global-flow")
+      dto.updateComponents.some((row) => rows.componentsById.get(row.id)?.key === "server:global-flow")
     ) {
       throw new BadRequestException("The legacy Global Flow is retired. Use the Flow Book.");
     }
 
     if (nodeCommandPageIds) {
-      const allowed = new Set(nodeCommandPageIds);
-      const created = new Set(nodeCommandCreatedPageIds);
-      const deleted = new Set(nodeCommandDeletedPageIds);
-      const createdBooks = dto.createComponents.filter(
-        (operation) => operation.kind === CONTENT_KIND.FLOW_BOOK && operation.key === "server:flow-book",
-      );
-      const createdPages = dto.createComponents.filter((operation) => operation.kind === CONTENT_KIND.FLOW_PAGE);
-      const pages = components.filter((row) => row.kind === CONTENT_KIND.FLOW_PAGE);
-      const book = components.find((row) => row.kind === CONTENT_KIND.FLOW_BOOK && row.key === "server:flow-book");
-      if (
-        dto.unit.type !== "flow-page" ||
-        changedRows !== dto.updateComponents.length + dto.createComponents.length + dto.deleteComponents.length ||
-        components.length !== dto.updateComponents.length + dto.deleteComponents.length ||
-        allowed.size !== nodeCommandPageIds.length ||
-        components.length !== pages.length + (book ? 1 : 0) ||
-        (book && !created.size && !nodeCommandBookEdit) ||
-        pages.some((row) => !allowed.has(String(row.body.pageId))) ||
-        deleted.size !== dto.deleteComponents.length ||
-        dto.deleteComponents.some((operation) => {
-          const row = componentsById.get(operation.id);
-          return row?.kind !== CONTENT_KIND.FLOW_PAGE || !deleted.has(String(row.body.pageId));
-        }) ||
-        dto.updateComponents.some((operation) => {
-          const row = componentsById.get(operation.id);
-          return row?.kind === CONTENT_KIND.FLOW_PAGE && operation.body?.pageId !== row.body.pageId;
-        }) ||
-        createdBooks.length !== (nodeCommandCreateBook ? 1 : 0) ||
-        dto.createComponents.length !== created.size + createdBooks.length ||
-        createdPages.length !== created.size ||
-        createdPages.some(
-          (operation) =>
-            !created.has(String(operation.body.pageId)) || operation.key !== `flow-page:${operation.body.pageId}`,
-        )
-      ) {
-        this.invalidUnit("page commands");
-      }
+      this.assertNodeCommandUnit(dto, rows, {
+        pageIds: nodeCommandPageIds,
+        createdPageIds: nodeCommandCreatedPageIds,
+        createBook: nodeCommandCreateBook,
+        bookEdit: nodeCommandBookEdit,
+        deletedPageIds: nodeCommandDeletedPageIds,
+      });
       return;
     }
 
     if (dto.unit.type === "map") {
-      this.assertMapPageUpdates(dto, componentsById);
-      // The map places Regions and its points as rows. An NPC stands on its page (Sprint 154d), and so
-      // do Regions and points that are pages (155c): a map save may only move them (`assertMapPageUpdates`).
-      const mapPlacement = (kind: string | undefined, metadata: Record<string, unknown> | undefined) =>
-        kind === CONTENT_KIND.REGION || (kind === "world-point" && metadata?.worldMap === true);
-      const invalid =
-        (dto.questTransitions?.length ?? 0) > 0 ||
-        dto.createComponents.length > 0 ||
-        dto.deleteComponents.length > 0 ||
-        dto.createPlacements.some((operation) => !mapPlacement(operation.kind, operation.authoringMetadata)) ||
-        dto.updatePlacements.some((operation) => {
-          const row = placementsById.get(operation.id);
-          return (
-            !mapPlacement(row?.kind, row?.authoringMetadata) ||
-            operation.body === undefined ||
-            operation.bodyPatch !== undefined ||
-            operation.removeBodyKeys !== undefined ||
-            operation.regionBehaviorsPatch !== undefined
-          );
-        }) ||
-        dto.deletePlacements.some((operation) => {
-          const row = placementsById.get(operation.id);
-          return !mapPlacement(row?.kind, row?.authoringMetadata);
-        });
-      if (invalid) this.invalidUnit("map");
+      this.assertMapUnit(dto, rows);
       return;
     }
 
     const resourceKey = dto.unit.resourceKey?.trim();
     if (!resourceKey) throw new BadRequestException("The Save Unit must name the changed resource.");
 
-    if (dto.unit.type === "resource-pack") {
-      const created = dto.createComponents[0];
-      const updated = dto.updateComponents[0];
-      const updatedRow = updated ? componentsById.get(updated.id) : undefined;
-      const ownerOperationCount =
-        Number(created?.kind === CONTENT_KIND.RESOURCE_PACK && created.key === resourceKey) +
-        Number(updatedRow?.kind === CONTENT_KIND.RESOURCE_PACK && updatedRow.key === resourceKey);
-      if (
-        resourceKey !== "server:resource-pack" ||
-        ownerOperationCount !== 1 ||
-        dto.createComponents.length + dto.updateComponents.length !== 1 ||
-        dto.deleteComponents.length > 0 ||
-        dto.createPlacements.length + dto.updatePlacements.length + dto.deletePlacements.length > 0
-      )
-        this.invalidUnit("resource pack");
-      return;
-    }
-
     if (dto.unit.type === "quest-flow") {
-      await this.assertQuestFlowUnit(manager, tenantId, compositionId, dto, componentsById);
+      await this.assertQuestFlowUnit(manager, tenantId, compositionId, dto, rows.componentsById);
       return;
     }
 
-    if (dto.unit.type === "flow-book") {
-      const ordinaryBookSave = isFlowBookOrganizationSave(dto, componentsById);
-      if (
-        resourceKey !== "server:flow-book" ||
-        dto.createPlacements.length + dto.updatePlacements.length + dto.deletePlacements.length > 0 ||
-        (!ordinaryBookSave && !isFirstFlowBookBootstrap(dto))
-      )
-        this.invalidUnit("Flow Book");
-      return;
-    }
+    this.assertResourceUnit(dto, rows, resourceKey);
+  }
 
-    if (dto.unit.type === "flow-node-move") {
-      if (
-        !resourceKey.startsWith("flow-node:") ||
-        changedRows !== 2 ||
-        dto.updateComponents.length !== 2 ||
-        components.length !== 2
-      ) {
-        this.invalidUnit("node move");
-      }
-      const rows = dto.updateComponents.map((operation) => componentsById.get(operation.id)!);
-      for (const [index, row] of rows.entries()) {
-        const operation = dto.updateComponents[index];
-        if (row.kind !== CONTENT_KIND.FLOW_PAGE || !flowPageRowId(row)) this.invalidUnit("node move");
-        if (row.lockVersion !== operation.expectedLockVersion) this.conflict(row.label, row.lockVersion, row.key);
-        if (
-          (operation.label !== undefined && operation.label !== row.label) ||
-          (operation.authoringMetadata !== undefined &&
-            !isDeepStrictEqual(operation.authoringMetadata, row.authoringMetadata))
-        )
-          this.invalidUnit("node move");
-      }
-      const nodeId = resourceKey.slice("flow-node:".length);
-      const current = rows.map(
-        (row) =>
-          this.kinds.projectStored(CONTENT_KIND.FLOW_PAGE, row.schemaVersion, row.body).body as unknown as FlowPageBody,
-      );
-      const sourceIndex = current.findIndex((page) => page.nodes.some((node) => node.id === nodeId));
-      if (sourceIndex < 0) this.invalidUnit("node move");
-      const destinationIndex = 1 - sourceIndex;
-      const source = current[sourceIndex];
-      const destination = current[destinationIndex];
-      const node = source.nodes.find((entry) => entry.id === nodeId)!;
-      if (source.pageId === destination.pageId || destination.nodes.some((entry) => entry.id === nodeId))
-        this.invalidUnit("node move");
-      const expected = [...current];
-      expected[sourceIndex] = {
-        ...source,
-        nodes: source.nodes.filter((entry) => entry.id !== nodeId),
-        edges: source.edges.filter((edge) => edge.source !== nodeId && edge.target !== nodeId),
-      };
-      expected[destinationIndex] = { ...destination, nodes: [...destination.nodes, node] };
-      for (const [index, operation] of dto.updateComponents.entries()) {
-        if (!isDeepStrictEqual(operation.body, expected[index])) this.invalidUnit("node move");
-      }
-      return;
+  private assertResourceUnit(dto: SaveCompositionUnitDto, rows: SaveUnitRows, resourceKey: string): void {
+    switch (dto.unit.type) {
+      case "resource-pack":
+        return this.assertResourcePackUnit(dto, rows, resourceKey);
+      case "flow-book":
+        return this.assertFlowBookUnit(dto, rows, resourceKey);
+      case "flow-node-move":
+        return this.assertNodeMoveUnit(dto, rows, resourceKey);
+      case "flow-page":
+        return this.assertFlowPageUnit(dto, rows, resourceKey);
+      case "conversation":
+        return this.assertConversationUnit(dto, rows, resourceKey);
+      case "story-variable":
+        return this.assertStoryVariableUnit(dto, rows, resourceKey);
+      case "scoped-flow":
+        return this.assertScopedFlowUnit(dto, rows, resourceKey);
+      case "region-behaviors":
+        return this.assertRegionBehaviorsUnit(dto, rows, resourceKey);
+      case "region-flow-repair":
+        return this.assertRegionFlowRepairUnit(dto, rows, resourceKey);
+      default:
+        return this.invalidUnit(dto.unit.type);
     }
+  }
 
-    if (dto.unit.type === "flow-page") {
-      const contextCreates = dto.createComponents.filter(isContextCreate);
-      const pageUnit = {
-        ...dto,
-        createComponents: dto.createComponents.filter((operation) => !isContextCreate(operation)),
-      };
-      if (
-        !resourceKey.startsWith("flow-page:") ||
-        operationCount(pageUnit) !== 1 ||
-        dto.deleteComponents.length > 0 ||
-        dto.createPlacements.length + dto.updatePlacements.length + dto.deletePlacements.length > 0 ||
-        !allComponentOperationsTarget(pageUnit, componentsById, resourceKey, CONTENT_KIND.FLOW_PAGE) ||
-        !flowPageOperationsMatchIdentity(pageUnit, resourceKey)
-      )
-        this.invalidUnit("Flow Page");
-      if (contextCreates.length) {
-        const update = pageUnit.updateComponents[0];
-        const body =
-          pageUnit.createComponents[0]?.body ??
-          update?.body ??
-          (update ? componentsById.get(update.id)?.body : undefined);
-        const referencedKeys = storyResourceKeys(body);
-        if (contextCreates.some((operation) => !referencedKeys.has(operation.key))) this.invalidUnit("Story resource");
-      }
-      return;
+  private assertNodeCommandUnit(dto: SaveCompositionUnitDto, rows: SaveUnitRows, scope: NodeCommandScope): void {
+    const { components } = rows;
+    const created = new Set(scope.createdPageIds);
+    const createdBooks = dto.createComponents.filter(
+      (operation) => operation.kind === CONTENT_KIND.FLOW_BOOK && operation.key === "server:flow-book",
+    );
+    const createdPages = dto.createComponents.filter((operation) => operation.kind === CONTENT_KIND.FLOW_PAGE);
+    const pages = components.filter((row) => row.kind === CONTENT_KIND.FLOW_PAGE);
+    const book = components.find((row) => row.kind === CONTENT_KIND.FLOW_BOOK && row.key === "server:flow-book");
+    if (
+      nodeCommandCountsInvalid(dto, rows, scope, { created, pages, book }) ||
+      nodeCommandExistingPagesInvalid(dto, rows, scope, pages) ||
+      nodeCommandCreatesInvalid(dto, scope, { created, createdBooks, createdPages })
+    ) {
+      this.invalidUnit("page commands");
     }
+  }
 
-    if (dto.unit.type === "conversation") {
-      const contextValid =
-        dto.createComponents.every(
-          (operation) =>
-            (operation.kind === CONTENT_KIND.GLOBAL_FLOW && operation.key === resourceKey) ||
-            isContextCreate(operation),
-        ) &&
-        dto.updateComponents.every((operation) => {
-          const row = componentsById.get(operation.id);
-          return (row?.kind === CONTENT_KIND.GLOBAL_FLOW && row.key === resourceKey) || isContextRow(row);
-        }) &&
-        dto.deleteComponents.every((operation) => {
-          const row = componentsById.get(operation.id);
-          return (row?.kind === CONTENT_KIND.GLOBAL_FLOW && row.key === resourceKey) || isContextRow(row);
-        });
-      const ownerCreates = dto.createComponents.filter(
-        (operation) => operation.kind === CONTENT_KIND.GLOBAL_FLOW && operation.key === resourceKey,
-      ).length;
-      const ownerUpdates = dto.updateComponents.filter((operation) => {
-        const row = componentsById.get(operation.id);
-        return row?.kind === CONTENT_KIND.GLOBAL_FLOW && row.key === resourceKey;
-      }).length;
-      const ownerDeletes = dto.deleteComponents.filter((operation) => {
-        const row = componentsById.get(operation.id);
-        return row?.kind === CONTENT_KIND.GLOBAL_FLOW && row.key === resourceKey;
-      }).length;
-      if (
-        !resourceKey.startsWith("conversation:") ||
-        ownerCreates + ownerUpdates + ownerDeletes !== 1 ||
-        dto.createPlacements.length + dto.updatePlacements.length + dto.deletePlacements.length > 0 ||
-        !contextValid
-      )
-        this.invalidUnit("conversation");
-      return;
+  private assertMapUnit(dto: SaveCompositionUnitDto, rows: SaveUnitRows): void {
+    this.assertMapPageUpdates(dto, rows.componentsById);
+    if (mapUnitInvalid(dto, rows.placementsById)) this.invalidUnit("map");
+  }
+
+  private assertResourcePackUnit(dto: SaveCompositionUnitDto, rows: SaveUnitRows, resourceKey: string): void {
+    const created = dto.createComponents[0];
+    const updated = dto.updateComponents[0];
+    const updatedRow = updated ? rows.componentsById.get(updated.id) : undefined;
+    const ownerOperationCount =
+      Number(created?.kind === CONTENT_KIND.RESOURCE_PACK && created.key === resourceKey) +
+      Number(updatedRow?.kind === CONTENT_KIND.RESOURCE_PACK && updatedRow.key === resourceKey);
+    if (
+      resourceKey !== "server:resource-pack" ||
+      ownerOperationCount !== 1 ||
+      dto.createComponents.length + dto.updateComponents.length !== 1 ||
+      dto.deleteComponents.length > 0 ||
+      dto.createPlacements.length + dto.updatePlacements.length + dto.deletePlacements.length > 0
+    )
+      this.invalidUnit("resource pack");
+  }
+
+  private assertFlowBookUnit(dto: SaveCompositionUnitDto, rows: SaveUnitRows, resourceKey: string): void {
+    const ordinaryBookSave = isFlowBookOrganizationSave(dto, rows.componentsById);
+    if (
+      resourceKey !== "server:flow-book" ||
+      dto.createPlacements.length + dto.updatePlacements.length + dto.deletePlacements.length > 0 ||
+      (!ordinaryBookSave && !isFirstFlowBookBootstrap(dto))
+    )
+      this.invalidUnit("Flow Book");
+  }
+
+  private assertNodeMoveUnit(dto: SaveCompositionUnitDto, rows: SaveUnitRows, resourceKey: string): void {
+    if (
+      !resourceKey.startsWith("flow-node:") ||
+      rows.changedRows !== 2 ||
+      dto.updateComponents.length !== 2 ||
+      rows.components.length !== 2
+    ) {
+      this.invalidUnit("node move");
     }
-
-    if (dto.unit.type === "story-variable") {
-      if (
-        changedRows !== 1 ||
-        dto.createComponents.length !== 1 ||
-        dto.createComponents[0]?.kind !== CONTENT_KIND.VARIABLE ||
-        dto.createComponents[0].key !== resourceKey ||
-        dto.updateComponents.length > 0 ||
-        dto.deleteComponents.length > 0 ||
-        dto.createPlacements.length > 0 ||
-        dto.updatePlacements.length > 0 ||
-        dto.deletePlacements.length > 0
-      )
-        this.invalidUnit("Story variable");
-      return;
+    const movedRows = dto.updateComponents.map((operation) => rows.componentsById.get(operation.id)!);
+    this.assertNodeMoveRowsUntouched(dto, movedRows);
+    const nodeId = resourceKey.slice("flow-node:".length);
+    const current = movedRows.map(
+      (row) =>
+        this.kinds.projectStored(CONTENT_KIND.FLOW_PAGE, row.schemaVersion, row.body).body as unknown as FlowPageBody,
+    );
+    const sourceIndex = current.findIndex((page) => page.nodes.some((node) => node.id === nodeId));
+    if (sourceIndex < 0) this.invalidUnit("node move");
+    const destinationIndex = 1 - sourceIndex;
+    const source = current[sourceIndex];
+    const destination = current[destinationIndex];
+    const node = source.nodes.find((entry) => entry.id === nodeId)!;
+    if (source.pageId === destination.pageId || destination.nodes.some((entry) => entry.id === nodeId))
+      this.invalidUnit("node move");
+    const expected = [...current];
+    expected[sourceIndex] = {
+      ...source,
+      nodes: source.nodes.filter((entry) => entry.id !== nodeId),
+      edges: source.edges.filter((edge) => edge.source !== nodeId && edge.target !== nodeId),
+    };
+    expected[destinationIndex] = { ...destination, nodes: [...destination.nodes, node] };
+    for (const [index, operation] of dto.updateComponents.entries()) {
+      if (!isDeepStrictEqual(operation.body, expected[index])) this.invalidUnit("node move");
     }
+  }
 
-    if (dto.unit.type === "scoped-flow") {
-      const operation = dto.updatePlacements[0];
-      const row = operation ? placementsById.get(operation.id) : null;
-      const patchKeys = Object.keys(operation?.bodyPatch ?? {});
-      // A Region's or a point's own flow. An NPC's interaction is its page's (Sprint 154d), and so is
-      // a population's (Sprint 154e-3b).
-      const directFlowPatch =
-        (row?.kind === CONTENT_KIND.REGION || row?.kind === "world-point") &&
-        row.key === resourceKey &&
-        patchKeys.every((key) => key === "flow") &&
-        (operation?.removeBodyKeys ?? []).every((key) => key === "flow") &&
-        (patchKeys.length > 0 || operation?.removeBodyKeys !== undefined);
+  private assertNodeMoveRowsUntouched(dto: SaveCompositionUnitDto, movedRows: CompositionComponent[]): void {
+    for (const [index, row] of movedRows.entries()) {
+      const operation = dto.updateComponents[index];
+      if (row.kind !== CONTENT_KIND.FLOW_PAGE || !flowPageRowId(row)) this.invalidUnit("node move");
+      if (row.lockVersion !== operation.expectedLockVersion) this.conflict(row.label, row.lockVersion, row.key);
       if (
-        !contextComponentOperationsValid(dto, componentsById) ||
-        dto.updatePlacements.length !== 1 ||
-        !row ||
-        operation.body !== undefined ||
-        operation.label !== undefined ||
-        operation.authoringMetadata !== undefined ||
-        operation.regionBehaviorsPatch !== undefined ||
-        !directFlowPatch
-      )
-        this.invalidUnit("contextual Flow");
-      if (directFlowPatch && row.kind === CONTENT_KIND.REGION) validateRegionEventFlow(operation?.bodyPatch?.flow);
-      return;
-    }
-
-    if (dto.unit.type === "region-behaviors") {
-      const operation = dto.updatePlacements[0];
-      const row = operation ? placementsById.get(operation.id) : null;
-      if (
-        changedRows !== 1 ||
-        dto.updatePlacements.length !== 1 ||
-        !row ||
-        row.kind !== CONTENT_KIND.REGION ||
-        row.key !== resourceKey ||
-        operation.body !== undefined ||
-        operation.label !== undefined ||
+        (operation.label !== undefined && operation.label !== row.label) ||
         (operation.authoringMetadata !== undefined &&
-          !isRegionBehaviorMetadataUpdate(row.authoringMetadata, operation.authoringMetadata)) ||
-        operation.bodyPatch !== undefined ||
-        operation.removeBodyKeys !== undefined ||
-        operation.regionBehaviorsPatch === undefined
+          !isDeepStrictEqual(operation.authoringMetadata, row.authoringMetadata))
       )
-        this.invalidUnit("Region behaviors");
-      return;
+        this.invalidUnit("node move");
     }
+  }
 
-    if (dto.unit.type === "region-flow-repair") {
-      const operation = dto.updatePlacements[0];
-      const row = operation ? placementsById.get(operation.id) : null;
-      const patchKeys = Object.keys(operation?.bodyPatch ?? {});
-      if (
-        changedRows !== 1 ||
-        dto.updatePlacements.length !== 1 ||
-        !row ||
-        row.kind !== CONTENT_KIND.REGION ||
-        row.key !== resourceKey ||
-        operation.body !== undefined ||
-        operation.label !== undefined ||
-        (operation.authoringMetadata !== undefined &&
-          !isRegionBehaviorMetadataUpdate(row.authoringMetadata, operation.authoringMetadata)) ||
-        operation.regionBehaviorsPatch === undefined ||
-        patchKeys.length !== 1 ||
-        patchKeys[0] !== "flow" ||
-        operation.removeBodyKeys !== undefined
-      )
-        this.invalidUnit("Region Flow repair");
-      validateRegionEventFlow(operation?.bodyPatch?.flow);
-      return;
+  private assertFlowPageUnit(dto: SaveCompositionUnitDto, rows: SaveUnitRows, resourceKey: string): void {
+    const contextCreates = dto.createComponents.filter(isContextCreate);
+    const pageUnit = {
+      ...dto,
+      createComponents: dto.createComponents.filter((operation) => !isContextCreate(operation)),
+    };
+    if (
+      !resourceKey.startsWith("flow-page:") ||
+      operationCount(pageUnit) !== 1 ||
+      dto.deleteComponents.length > 0 ||
+      dto.createPlacements.length + dto.updatePlacements.length + dto.deletePlacements.length > 0 ||
+      !allComponentOperationsTarget(pageUnit, rows.componentsById, resourceKey, CONTENT_KIND.FLOW_PAGE) ||
+      !flowPageOperationsMatchIdentity(pageUnit, resourceKey)
+    )
+      this.invalidUnit("Flow Page");
+    if (contextCreates.length) {
+      const update = pageUnit.updateComponents[0];
+      const body =
+        pageUnit.createComponents[0]?.body ??
+        update?.body ??
+        (update ? rows.componentsById.get(update.id)?.body : undefined);
+      const referencedKeys = storyResourceKeys(body);
+      if (contextCreates.some((operation) => !referencedKeys.has(operation.key))) this.invalidUnit("Story resource");
     }
+  }
 
-    // Every unit type is handled above: anything else is refused.
-    this.invalidUnit(dto.unit.type);
+  private assertConversationUnit(dto: SaveCompositionUnitDto, rows: SaveUnitRows, resourceKey: string): void {
+    const { componentsById } = rows;
+    const ownedByConversation = (row: CompositionComponent | undefined) =>
+      row?.kind === CONTENT_KIND.GLOBAL_FLOW && row.key === resourceKey;
+    const contextValid =
+      dto.createComponents.every(
+        (operation) =>
+          (operation.kind === CONTENT_KIND.GLOBAL_FLOW && operation.key === resourceKey) || isContextCreate(operation),
+      ) &&
+      dto.updateComponents.every((operation) => {
+        const row = componentsById.get(operation.id);
+        return ownedByConversation(row) || isContextRow(row);
+      }) &&
+      dto.deleteComponents.every((operation) => {
+        const row = componentsById.get(operation.id);
+        return ownedByConversation(row) || isContextRow(row);
+      });
+    const ownerCreates = dto.createComponents.filter(
+      (operation) => operation.kind === CONTENT_KIND.GLOBAL_FLOW && operation.key === resourceKey,
+    ).length;
+    const ownerUpdates = dto.updateComponents.filter((operation) =>
+      ownedByConversation(componentsById.get(operation.id)),
+    ).length;
+    const ownerDeletes = dto.deleteComponents.filter((operation) =>
+      ownedByConversation(componentsById.get(operation.id)),
+    ).length;
+    if (
+      !resourceKey.startsWith("conversation:") ||
+      ownerCreates + ownerUpdates + ownerDeletes !== 1 ||
+      dto.createPlacements.length + dto.updatePlacements.length + dto.deletePlacements.length > 0 ||
+      !contextValid
+    )
+      this.invalidUnit("conversation");
+  }
+
+  private assertStoryVariableUnit(dto: SaveCompositionUnitDto, rows: SaveUnitRows, resourceKey: string): void {
+    if (
+      rows.changedRows !== 1 ||
+      dto.createComponents.length !== 1 ||
+      dto.createComponents[0]?.kind !== CONTENT_KIND.VARIABLE ||
+      dto.createComponents[0].key !== resourceKey ||
+      dto.updateComponents.length > 0 ||
+      dto.deleteComponents.length > 0 ||
+      dto.createPlacements.length > 0 ||
+      dto.updatePlacements.length > 0 ||
+      dto.deletePlacements.length > 0
+    )
+      this.invalidUnit("Story variable");
+  }
+
+  private assertScopedFlowUnit(dto: SaveCompositionUnitDto, rows: SaveUnitRows, resourceKey: string): void {
+    const operation = dto.updatePlacements[0];
+    const row = operation ? rows.placementsById.get(operation.id) : null;
+    const patchKeys = Object.keys(operation?.bodyPatch ?? {});
+    const directFlowPatch =
+      (row?.kind === CONTENT_KIND.REGION || row?.kind === "world-point") &&
+      row.key === resourceKey &&
+      patchKeys.every((key) => key === "flow") &&
+      (operation?.removeBodyKeys ?? []).every((key) => key === "flow") &&
+      (patchKeys.length > 0 || operation?.removeBodyKeys !== undefined);
+    if (
+      !contextComponentOperationsValid(dto, rows.componentsById) ||
+      dto.updatePlacements.length !== 1 ||
+      !row ||
+      operation.body !== undefined ||
+      operation.label !== undefined ||
+      operation.authoringMetadata !== undefined ||
+      operation.regionBehaviorsPatch !== undefined ||
+      !directFlowPatch
+    )
+      this.invalidUnit("contextual Flow");
+    if (directFlowPatch && row.kind === CONTENT_KIND.REGION) validateRegionEventFlow(operation?.bodyPatch?.flow);
+  }
+
+  private assertRegionBehaviorsUnit(dto: SaveCompositionUnitDto, rows: SaveUnitRows, resourceKey: string): void {
+    const operation = dto.updatePlacements[0];
+    const row = operation ? rows.placementsById.get(operation.id) : null;
+    if (
+      rows.changedRows !== 1 ||
+      dto.updatePlacements.length !== 1 ||
+      !row ||
+      row.kind !== CONTENT_KIND.REGION ||
+      row.key !== resourceKey ||
+      operation.body !== undefined ||
+      operation.label !== undefined ||
+      (operation.authoringMetadata !== undefined &&
+        !isRegionBehaviorMetadataUpdate(row.authoringMetadata, operation.authoringMetadata)) ||
+      operation.bodyPatch !== undefined ||
+      operation.removeBodyKeys !== undefined ||
+      operation.regionBehaviorsPatch === undefined
+    )
+      this.invalidUnit("Region behaviors");
+  }
+
+  private assertRegionFlowRepairUnit(dto: SaveCompositionUnitDto, rows: SaveUnitRows, resourceKey: string): void {
+    const operation = dto.updatePlacements[0];
+    const row = operation ? rows.placementsById.get(operation.id) : null;
+    const patchKeys = Object.keys(operation?.bodyPatch ?? {});
+    if (
+      rows.changedRows !== 1 ||
+      dto.updatePlacements.length !== 1 ||
+      !row ||
+      row.kind !== CONTENT_KIND.REGION ||
+      row.key !== resourceKey ||
+      operation.body !== undefined ||
+      operation.label !== undefined ||
+      (operation.authoringMetadata !== undefined &&
+        !isRegionBehaviorMetadataUpdate(row.authoringMetadata, operation.authoringMetadata)) ||
+      operation.regionBehaviorsPatch === undefined ||
+      patchKeys.length !== 1 ||
+      patchKeys[0] !== "flow" ||
+      operation.removeBodyKeys !== undefined
+    )
+      this.invalidUnit("Region Flow repair");
+    validateRegionEventFlow(operation?.bodyPatch?.flow);
   }
 
   private async assertQuestFlowUnit(
@@ -1280,6 +1346,58 @@ export class CompositionSaveUnitRepository {
     componentsById: Map<string, CompositionComponent>,
   ): Promise<void> {
     const questKey = dto.unit.resourceKey!;
+    this.assertQuestFlowOperationsCurrent(dto, componentsById);
+    if (dto.createPlacements.length || dto.updatePlacements.length || dto.deletePlacements.length)
+      this.invalidUnit("Quest Flow");
+    const existing = await manager.find(CompositionComponent, {
+      where: { tenantId, compositionId, deletedAt: IsNull() },
+    });
+    const previousBook = existing.find((row) => row.kind === CONTENT_KIND.FLOW_BOOK) ?? null;
+    this.assertQuestFlowKinds(dto, componentsById);
+    const createdPages = dto.createComponents.filter((row) => row.kind === CONTENT_KIND.FLOW_PAGE);
+    const updatedPages = dto.updateComponents.filter(
+      (row) => componentsById.get(row.id)?.kind === CONTENT_KIND.FLOW_PAGE,
+    );
+    if (createdPages.length > 1 || createdPages.length + updatedPages.length === 0) this.invalidUnit("Quest Flow");
+    const previousPages = existing
+      .filter((row) => row.kind === CONTENT_KIND.FLOW_PAGE)
+      .map((row) => row.body as FlowPageBody);
+    const nextPages = this.questFlowNextPages(existing, previousPages, updatedPages, createdPages);
+    const quests = nextPages.flatMap((page) =>
+      page.nodes.filter((node) => node.nodeType === "quest" && node.config.questKey === questKey),
+    );
+    if (quests.length !== 1) this.invalidUnit("Quest Flow");
+    const questId = quests[0].id;
+    const questBody = projectFlowQuests(nextPages).find((quest) => quest.nodeId === questId)?.body;
+    this.assertQuestContextCreates(dto, storyResourceKeys(questBody));
+    const previousQuest = previousPages
+      .flatMap((page) => page.nodes)
+      .find((node) => node.nodeType === "quest" && node.config.questKey === questKey);
+    if (previousQuest && previousQuest.id !== questId) this.invalidUnit("Quest Flow");
+    const previousStripped = stripQuestPages(previousPages, questId);
+    const nextStripped = stripQuestPages(nextPages, questId);
+    this.assertQuestPagesOnlyGainQuest(updatedPages, componentsById, previousStripped, nextStripped);
+    const bookCreates = dto.createComponents.filter((row) => row.kind === CONTENT_KIND.FLOW_BOOK);
+    const bookUpdates = dto.updateComponents.filter(
+      (row) => componentsById.get(row.id)?.kind === CONTENT_KIND.FLOW_BOOK,
+    );
+    if (createdPages.length) {
+      this.assertQuestPageCreation(existing, nextPages, nextStripped, previousQuest, bookCreates, bookUpdates);
+    } else if (
+      !previousQuest ||
+      bookCreates.length ||
+      (bookUpdates.length > 0 &&
+        !this.isGeneratedQuestPageBookRename(bookUpdates, previousBook, existing, nextPages, questId))
+    )
+      this.invalidUnit("Quest Flow");
+    this.assertObjectiveVariableCreates(dto, nextPages, questId);
+    this.assertQuestOperationProvenance(dto, componentsById, questId);
+  }
+
+  private assertQuestFlowOperationsCurrent(
+    dto: SaveCompositionUnitDto,
+    componentsById: Map<string, CompositionComponent>,
+  ): void {
     for (const operation of [...dto.updateComponents, ...dto.deleteComponents]) {
       const current = componentsById.get(operation.id);
       if (!current) throw new NotFoundException("Component not found");
@@ -1292,12 +1410,9 @@ export class CompositionSaveUnitRepository {
       )
         this.invalidUnit("Quest Flow");
     }
-    if (dto.createPlacements.length || dto.updatePlacements.length || dto.deletePlacements.length)
-      this.invalidUnit("Quest Flow");
-    const existing = await manager.find(CompositionComponent, {
-      where: { tenantId, compositionId, deletedAt: IsNull() },
-    });
-    const previousBook = existing.find((row) => row.kind === CONTENT_KIND.FLOW_BOOK) ?? null;
+  }
+
+  private assertQuestFlowKinds(dto: SaveCompositionUnitDto, componentsById: Map<string, CompositionComponent>): void {
     const allowedKinds = new Set<string>([
       CONTENT_KIND.FLOW_BOOK,
       CONTENT_KIND.FLOW_PAGE,
@@ -1310,14 +1425,14 @@ export class CompositionSaveUnitRepository {
       dto.deleteComponents.some((row) => componentsById.get(row.id)!.kind !== CONTENT_KIND.VARIABLE)
     )
       this.invalidUnit("Quest Flow");
-    const createdPages = dto.createComponents.filter((row) => row.kind === CONTENT_KIND.FLOW_PAGE);
-    const updatedPages = dto.updateComponents.filter(
-      (row) => componentsById.get(row.id)?.kind === CONTENT_KIND.FLOW_PAGE,
-    );
-    if (createdPages.length > 1 || createdPages.length + updatedPages.length === 0) this.invalidUnit("Quest Flow");
-    const previousPages = existing
-      .filter((row) => row.kind === CONTENT_KIND.FLOW_PAGE)
-      .map((row) => row.body as FlowPageBody);
+  }
+
+  private questFlowNextPages(
+    existing: CompositionComponent[],
+    previousPages: FlowPageBody[],
+    updatedPages: SaveCompositionUnitDto["updateComponents"],
+    createdPages: SaveCompositionUnitDto["createComponents"],
+  ): FlowPageBody[] {
     const nextPages = previousPages.map((page) => {
       const row = existing.find((row) => row.key === `flow-page:${page.pageId}`)!;
       const operation = updatedPages.find((operation) => operation.id === row.id);
@@ -1328,13 +1443,10 @@ export class CompositionSaveUnitRepository {
       if (operation.key !== `flow-page:${body.pageId}`) this.invalidUnit("Quest Flow");
       nextPages.push(body);
     }
-    const quests = nextPages.flatMap((page) =>
-      page.nodes.filter((node) => node.nodeType === "quest" && node.config.questKey === questKey),
-    );
-    if (quests.length !== 1) this.invalidUnit("Quest Flow");
-    const questId = quests[0].id;
-    const questBody = projectFlowQuests(nextPages).find((quest) => quest.nodeId === questId)?.body;
-    const referencedContextKeys = storyResourceKeys(questBody);
+    return nextPages;
+  }
+
+  private assertQuestContextCreates(dto: SaveCompositionUnitDto, referencedContextKeys: ReadonlySet<string>): void {
     for (const operation of dto.createComponents.filter(
       (row) => row.kind === CONTENT_KIND.VARIABLE || row.kind === CONTENT_KIND.EXTERNAL_VALUE,
     )) {
@@ -1342,12 +1454,14 @@ export class CompositionSaveUnitRepository {
         this.invalidUnit("Story resource");
       if (isContextCreate(operation) && !referencedContextKeys.has(operation.key)) this.invalidUnit("Story resource");
     }
-    const previousQuest = previousPages
-      .flatMap((page) => page.nodes)
-      .find((node) => node.nodeType === "quest" && node.config.questKey === questKey);
-    if (previousQuest && previousQuest.id !== questId) this.invalidUnit("Quest Flow");
-    const previousStripped = stripQuestPages(previousPages, questId);
-    const nextStripped = stripQuestPages(nextPages, questId);
+  }
+
+  private assertQuestPagesOnlyGainQuest(
+    updatedPages: SaveCompositionUnitDto["updateComponents"],
+    componentsById: Map<string, CompositionComponent>,
+    previousStripped: FlowPageBody[],
+    nextStripped: FlowPageBody[],
+  ): void {
     for (const operation of updatedPages) {
       const current = componentsById.get(operation.id)!;
       const pageId = (current.body as FlowPageBody).pageId;
@@ -1359,51 +1473,56 @@ export class CompositionSaveUnitRepository {
       )
         this.invalidUnit("Quest Flow");
     }
-    const bookCreates = dto.createComponents.filter((row) => row.kind === CONTENT_KIND.FLOW_BOOK);
-    const bookUpdates = dto.updateComponents.filter(
-      (row) => componentsById.get(row.id)?.kind === CONTENT_KIND.FLOW_BOOK,
-    );
-    if (createdPages.length) {
-      const page = nextPages.at(-1)!;
-      if (previousQuest || nextStripped.at(-1)!.nodes.length) this.invalidUnit("Quest Flow");
-      const book = existing.find((row) => row.kind === CONTENT_KIND.FLOW_BOOK);
-      if (
-        book
-          ? bookCreates.length !== 0 || bookUpdates.length !== 1 || bookUpdates[0].id !== book.id
-          : bookCreates.length !== 1 || bookUpdates.length !== 0 || bookCreates[0].key !== "server:flow-book"
-      )
-        this.invalidUnit("Quest Flow");
-      const nextBook = this.kinds.validate(
-        CONTENT_KIND.FLOW_BOOK,
-        (bookCreates[0] ?? bookUpdates[0]).body ?? {},
-      ) as FlowBookBody;
-      const currentBook = book?.body as FlowBookBody | undefined;
-      const entry = nextBook.pages.find((entry) => entry.id === page.pageId);
-      const currentQuestChapter = currentBook?.chapters.find((chapter) => chapter.label === "Quest");
-      const questChapter = nextBook.chapters.find(
-        (chapter) => chapter.id === entry?.chapterId && chapter.label === "Quest",
-      );
-      if (
-        !entry ||
-        !questChapter ||
-        (currentQuestChapter && currentQuestChapter.id !== questChapter.id) ||
-        !isDeepStrictEqual(
-          nextBook.pages.filter((entry) => entry.id !== page.pageId),
-          currentBook?.pages ?? [],
-        ) ||
-        !isDeepStrictEqual(
-          nextBook.chapters.filter((chapter) => !(!currentQuestChapter && chapter.id === questChapter.id)),
-          currentBook?.chapters ?? [],
-        )
-      )
-        this.invalidUnit("Quest Flow");
-    } else if (
-      !previousQuest ||
-      bookCreates.length ||
-      (bookUpdates.length > 0 &&
-        !this.isGeneratedQuestPageBookRename(bookUpdates, previousBook, existing, nextPages, questId))
+  }
+
+  private assertQuestPageCreation(
+    existing: CompositionComponent[],
+    nextPages: FlowPageBody[],
+    nextStripped: FlowPageBody[],
+    previousQuest: FlowPageNode | undefined,
+    bookCreates: SaveCompositionUnitDto["createComponents"],
+    bookUpdates: SaveCompositionUnitDto["updateComponents"],
+  ): void {
+    const page = nextPages.at(-1)!;
+    if (previousQuest || nextStripped.at(-1)!.nodes.length) this.invalidUnit("Quest Flow");
+    const book = existing.find((row) => row.kind === CONTENT_KIND.FLOW_BOOK);
+    if (
+      book
+        ? bookCreates.length !== 0 || bookUpdates.length !== 1 || bookUpdates[0].id !== book.id
+        : bookCreates.length !== 1 || bookUpdates.length !== 0 || bookCreates[0].key !== "server:flow-book"
     )
       this.invalidUnit("Quest Flow");
+    const nextBook = this.kinds.validate(
+      CONTENT_KIND.FLOW_BOOK,
+      (bookCreates[0] ?? bookUpdates[0]).body ?? {},
+    ) as FlowBookBody;
+    const currentBook = book?.body as FlowBookBody | undefined;
+    const entry = nextBook.pages.find((entry) => entry.id === page.pageId);
+    const currentQuestChapter = currentBook?.chapters.find((chapter) => chapter.label === "Quest");
+    const questChapter = nextBook.chapters.find(
+      (chapter) => chapter.id === entry?.chapterId && chapter.label === "Quest",
+    );
+    if (
+      !entry ||
+      !questChapter ||
+      (currentQuestChapter && currentQuestChapter.id !== questChapter.id) ||
+      !isDeepStrictEqual(
+        nextBook.pages.filter((entry) => entry.id !== page.pageId),
+        currentBook?.pages ?? [],
+      ) ||
+      !isDeepStrictEqual(
+        nextBook.chapters.filter((chapter) => !(!currentQuestChapter && chapter.id === questChapter.id)),
+        currentBook?.chapters ?? [],
+      )
+    )
+      this.invalidUnit("Quest Flow");
+  }
+
+  private assertObjectiveVariableCreates(
+    dto: SaveCompositionUnitDto,
+    nextPages: FlowPageBody[],
+    questId: string,
+  ): void {
     const objectiveNodes = nextPages
       .flatMap((page) => page.nodes)
       .filter((node) => isQuestObjectiveNode(node.nodeType) && node.config.questRef === questId);
@@ -1424,6 +1543,13 @@ export class CompositionSaveUnitRepository {
       )
         this.invalidUnit("Objective variable");
     }
+  }
+
+  private assertQuestOperationProvenance(
+    dto: SaveCompositionUnitDto,
+    componentsById: Map<string, CompositionComponent>,
+    questId: string,
+  ): void {
     for (const operation of [...dto.updateComponents, ...dto.deleteComponents]) {
       const row = componentsById.get(operation.id)!;
       if (row.kind === CONTENT_KIND.EXTERNAL_VALUE) this.invalidUnit("Story resource");
@@ -1798,4 +1924,109 @@ function storyResourceKeys(value: unknown): Set<string> {
   };
   visit(value);
   return keys;
+}
+
+function comparableBookWithoutNewPages(dto: SaveCompositionUnitDto, bookUpdate: ComponentUpdate | undefined): unknown {
+  const newPageIds = new Set(
+    dto.createComponents.filter((entry) => entry.kind === CONTENT_KIND.FLOW_PAGE).map((entry) => entry.body.pageId),
+  );
+  return bookUpdate?.body && newPageIds.size
+    ? {
+        ...bookUpdate.body,
+        pages: (bookUpdate.body as FlowBookBody).pages.filter((entry) => !newPageIds.has(entry.id)),
+      }
+    : bookUpdate?.body;
+}
+
+function bookHasRenamedLabels(bookUpdate: ComponentUpdate, renamed: ReadonlyMap<string, string>): boolean {
+  return [...renamed].every(([id, label]) =>
+    (bookUpdate.body as FlowBookBody).pages.some((page) => page.id === id && page.label === label),
+  );
+}
+
+function nodeCommandCountsInvalid(
+  dto: SaveCompositionUnitDto,
+  rows: SaveUnitRows,
+  scope: NodeCommandScope,
+  context: { created: ReadonlySet<string>; pages: CompositionComponent[]; book: CompositionComponent | undefined },
+): boolean {
+  const { created, pages, book } = context;
+  return (
+    dto.unit.type !== "flow-page" ||
+    rows.changedRows !== dto.updateComponents.length + dto.createComponents.length + dto.deleteComponents.length ||
+    rows.components.length !== dto.updateComponents.length + dto.deleteComponents.length ||
+    new Set(scope.pageIds).size !== scope.pageIds.length ||
+    rows.components.length !== pages.length + (book ? 1 : 0) ||
+    (book !== undefined && !created.size && !scope.bookEdit)
+  );
+}
+
+function nodeCommandExistingPagesInvalid(
+  dto: SaveCompositionUnitDto,
+  rows: SaveUnitRows,
+  scope: NodeCommandScope,
+  pages: CompositionComponent[],
+): boolean {
+  const allowed = new Set(scope.pageIds);
+  const deleted = new Set(scope.deletedPageIds);
+  return (
+    pages.some((row) => !allowed.has(String(row.body.pageId))) ||
+    deleted.size !== dto.deleteComponents.length ||
+    dto.deleteComponents.some((operation) => {
+      const row = rows.componentsById.get(operation.id);
+      return row?.kind !== CONTENT_KIND.FLOW_PAGE || !deleted.has(String(row.body.pageId));
+    }) ||
+    dto.updateComponents.some((operation) => {
+      const row = rows.componentsById.get(operation.id);
+      return row?.kind === CONTENT_KIND.FLOW_PAGE && operation.body?.pageId !== row.body.pageId;
+    })
+  );
+}
+
+function nodeCommandCreatesInvalid(
+  dto: SaveCompositionUnitDto,
+  scope: NodeCommandScope,
+  context: {
+    created: ReadonlySet<string>;
+    createdBooks: SaveCompositionUnitDto["createComponents"];
+    createdPages: SaveCompositionUnitDto["createComponents"];
+  },
+): boolean {
+  const { created, createdBooks, createdPages } = context;
+  return (
+    createdBooks.length !== (scope.createBook ? 1 : 0) ||
+    dto.createComponents.length !== created.size + createdBooks.length ||
+    createdPages.length !== created.size ||
+    createdPages.some(
+      (operation) =>
+        !created.has(String(operation.body.pageId)) || operation.key !== `flow-page:${operation.body.pageId}`,
+    )
+  );
+}
+
+function isMapPlacement(kind: string | undefined, metadata: Record<string, unknown> | undefined): boolean {
+  return kind === CONTENT_KIND.REGION || (kind === "world-point" && metadata?.worldMap === true);
+}
+
+function mapUnitInvalid(dto: SaveCompositionUnitDto, placementsById: ReadonlyMap<string, Placement>): boolean {
+  return (
+    (dto.questTransitions?.length ?? 0) > 0 ||
+    dto.createComponents.length > 0 ||
+    dto.deleteComponents.length > 0 ||
+    dto.createPlacements.some((operation) => !isMapPlacement(operation.kind, operation.authoringMetadata)) ||
+    dto.updatePlacements.some((operation) => {
+      const row = placementsById.get(operation.id);
+      return (
+        !isMapPlacement(row?.kind, row?.authoringMetadata) ||
+        operation.body === undefined ||
+        operation.bodyPatch !== undefined ||
+        operation.removeBodyKeys !== undefined ||
+        operation.regionBehaviorsPatch !== undefined
+      );
+    }) ||
+    dto.deletePlacements.some((operation) => {
+      const row = placementsById.get(operation.id);
+      return !isMapPlacement(row?.kind, row?.authoringMetadata);
+    })
+  );
 }

@@ -1,10 +1,17 @@
-// The quality rules the repository is working toward, as a block that is not applied yet. The
-// baseline report turns them on to count what would fail. Applying them is one line in
-// `eslint.config.mjs`: add `...plannedQuality` to the config. Recommended SonarJS rules, minus
-// the ones that are noise or need more than a source file, plus three limits.
+// The quality rules, as a block that a config applies to the areas it chooses. The baseline report
+// also turns them on to count what would fail where they are not applied yet. Recommended SonarJS
+// rules, minus the ones that are noise, need more than a source file or move to a later step, plus
+// three limits.
 import sonarjs from "eslint-plugin-sonarjs";
 
-const LEFT_OUT = ["todo-tag", "fixme-tag", "null-dereference", "argument-type"].map((name) => `sonarjs/${name}`);
+const LEFT_OUT = [
+  "todo-tag",
+  "fixme-tag",
+  "null-dereference",
+  "argument-type",
+  "prefer-read-only-props",
+  "no-nested-conditional",
+].map((name) => `sonarjs/${name}`);
 const COGNITIVE_COMPLEXITY_LIMIT = 30;
 const MAX_FUNCTION_LINES = 300;
 

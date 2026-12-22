@@ -891,9 +891,94 @@ export function validateNpcCapabilityCatalog(
   return issues;
 }
 
+type NpcIssueSink = (path: string, code: string, message: string) => void;
+
+function validateNpcLifecycle(lifecycle: unknown, issue: NpcIssueSink): void {
+  if (!record(lifecycle)) {
+    issue("lifecycle", "type", "Lifecycle is required");
+    return;
+  }
+  if (!["persistent", "temporary", "unspawned", "per-viewer"].includes(String(lifecycle.mode)))
+    issue("lifecycle.mode", "enum", "Invalid lifecycle mode");
+  if (lifecycle.mode === "temporary" && (!Number.isInteger(lifecycle.ttlSeconds) || Number(lifecycle.ttlSeconds) < 1))
+    issue("lifecycle.ttlSeconds", "range", "Temporary NPCs require a positive TTL");
+  if (
+    !record(lifecycle.respawn) ||
+    typeof lifecycle.respawn.enabled !== "boolean" ||
+    !Number.isInteger(lifecycle.respawn.delaySeconds)
+  )
+    issue("lifecycle.respawn", "type", "Respawn policy is invalid");
+}
+
+function validateNpcSkinProperties(properties: Record<string, unknown>, issue: NpcIssueSink): void {
+  const scale = properties[NPC_APPEARANCE_SCALE_PROPERTY];
+  if (scale !== undefined && (!record(scale) || scale.type !== "object" || !parseNpcScale(scale.value).valid)) {
+    issue(
+      `properties.${NPC_APPEARANCE_SCALE_PROPERTY}`,
+      "scale",
+      "NPC scale must be a finite value between 0.0625 and 16",
+    );
+  }
+  const account = properties["theatron:npc.skin.account"];
+  const preset = properties["theatron:npc.skin.preset"];
+  if (account !== undefined && preset !== undefined) {
+    issue("properties", "skin-source", "NPC skin account and preset sources are mutually exclusive");
+  }
+  if (
+    account !== undefined &&
+    (!record(account) ||
+      account.type !== "text" ||
+      typeof account.value !== "string" ||
+      !MOJANG_USERNAME_PATTERN.test(account.value.trim()))
+  ) {
+    issue("properties.theatron:npc.skin.account", "skin-source", "Minecraft account skin requires a valid username");
+  }
+  if (preset !== undefined) {
+    const presetValue = record(preset) && preset.type === "object" && record(preset.value) ? preset.value : null;
+    if (!presetValue || typeof presetValue.key !== "string" || !PRESET_SKIN_KEY_PATTERN.test(presetValue.key)) {
+      issue("properties.theatron:npc.skin.preset", "skin-source", "Preset skin requires a valid catalog key");
+    }
+  }
+}
+
+function validateNpcProperties(properties: unknown, issue: NpcIssueSink): void {
+  const known = new Set(NPC_CAPABILITY_KEYS);
+  if (!record(properties)) {
+    issue("properties", "type", "Properties must be a map");
+    return;
+  }
+  for (const [key, property] of Object.entries(properties)) {
+    if (!namespaced(key)) issue(`properties.${key}`, "key", "Property keys must be namespaced");
+    else if (!known.has(key)) issue(`properties.${key}`, "unknown", "Unknown properties belong in extensions");
+    if (!validPropertyValue(property)) issue(`properties.${key}`, "value", "Invalid typed property value");
+  }
+  validateNpcSkinProperties(properties, issue);
+}
+
+function validateNpcTraits(traits: unknown, issue: NpcIssueSink): void {
+  if (!Array.isArray(traits)) {
+    issue("traits", "type", "Traits must be an array");
+    return;
+  }
+  for (const [index, trait] of traits.entries()) {
+    if (!record(trait) || !namespaced(trait.id) || !Number.isInteger(trait.version) || !record(trait.config))
+      issue(`traits.${index}`, "type", "Trait binding is invalid");
+  }
+}
+
+function validateNpcExtensions(extensions: unknown, issue: NpcIssueSink): void {
+  if (extensions === undefined) return;
+  if (!record(extensions)) {
+    issue("extensions", "type", "Extensions must be a map");
+    return;
+  }
+  for (const key of Object.keys(extensions))
+    if (!namespaced(key)) issue(`extensions.${key}`, "key", "Extension keys must be namespaced");
+}
+
 export function validateNpcDefinitionV2(value: unknown): { valid: boolean; issues: NpcValidationIssue[] } {
   const issues: NpcValidationIssue[] = [];
-  const issue = (path: string, code: string, message: string) => issues.push({ path, code, message });
+  const issue: NpcIssueSink = (path, code, message) => issues.push({ path, code, message });
   if (!record(value))
     return { valid: false, issues: [{ path: "", code: "type", message: "NPC Definition must be an object" }] };
   if (value.schemaVersion !== NPC_SCHEMA_VERSION_V2)
@@ -902,72 +987,10 @@ export function validateNpcDefinitionV2(value: unknown): { valid: boolean; issue
   if (typeof value.name !== "string" || value.name.trim().length < 1 || value.name.length > 64)
     issue("name", "length", "Name must contain 1-64 characters");
   if (!namespaced(value.entityType)) issue("entityType", "format", "A namespaced entity type is required");
-  if (!record(value.lifecycle)) issue("lifecycle", "type", "Lifecycle is required");
-  else {
-    if (!["persistent", "temporary", "unspawned", "per-viewer"].includes(String(value.lifecycle.mode)))
-      issue("lifecycle.mode", "enum", "Invalid lifecycle mode");
-    if (
-      value.lifecycle.mode === "temporary" &&
-      (!Number.isInteger(value.lifecycle.ttlSeconds) || Number(value.lifecycle.ttlSeconds) < 1)
-    )
-      issue("lifecycle.ttlSeconds", "range", "Temporary NPCs require a positive TTL");
-    if (
-      !record(value.lifecycle.respawn) ||
-      typeof value.lifecycle.respawn.enabled !== "boolean" ||
-      !Number.isInteger(value.lifecycle.respawn.delaySeconds)
-    )
-      issue("lifecycle.respawn", "type", "Respawn policy is invalid");
-  }
-  const known = new Set(NPC_CAPABILITY_KEYS);
-  if (!record(value.properties)) issue("properties", "type", "Properties must be a map");
-  else
-    for (const [key, property] of Object.entries(value.properties)) {
-      if (!namespaced(key)) issue(`properties.${key}`, "key", "Property keys must be namespaced");
-      else if (!known.has(key)) issue(`properties.${key}`, "unknown", "Unknown properties belong in extensions");
-      if (!validPropertyValue(property)) issue(`properties.${key}`, "value", "Invalid typed property value");
-    }
-  if (record(value.properties)) {
-    const scale = value.properties[NPC_APPEARANCE_SCALE_PROPERTY];
-    if (scale !== undefined && (!record(scale) || scale.type !== "object" || !parseNpcScale(scale.value).valid)) {
-      issue(
-        `properties.${NPC_APPEARANCE_SCALE_PROPERTY}`,
-        "scale",
-        "NPC scale must be a finite value between 0.0625 and 16",
-      );
-    }
-    const account = value.properties["theatron:npc.skin.account"];
-    const preset = value.properties["theatron:npc.skin.preset"];
-    if (account !== undefined && preset !== undefined) {
-      issue("properties", "skin-source", "NPC skin account and preset sources are mutually exclusive");
-    }
-    if (
-      account !== undefined &&
-      (!record(account) ||
-        account.type !== "text" ||
-        typeof account.value !== "string" ||
-        !MOJANG_USERNAME_PATTERN.test(account.value.trim()))
-    ) {
-      issue("properties.theatron:npc.skin.account", "skin-source", "Minecraft account skin requires a valid username");
-    }
-    if (preset !== undefined) {
-      const presetValue = record(preset) && preset.type === "object" && record(preset.value) ? preset.value : null;
-      if (!presetValue || typeof presetValue.key !== "string" || !PRESET_SKIN_KEY_PATTERN.test(presetValue.key)) {
-        issue("properties.theatron:npc.skin.preset", "skin-source", "Preset skin requires a valid catalog key");
-      }
-    }
-  }
-  if (!Array.isArray(value.traits)) issue("traits", "type", "Traits must be an array");
-  else
-    for (const [index, trait] of value.traits.entries()) {
-      if (!record(trait) || !namespaced(trait.id) || !Number.isInteger(trait.version) || !record(trait.config))
-        issue(`traits.${index}`, "type", "Trait binding is invalid");
-    }
-  if (value.extensions !== undefined) {
-    if (!record(value.extensions)) issue("extensions", "type", "Extensions must be a map");
-    else
-      for (const key of Object.keys(value.extensions))
-        if (!namespaced(key)) issue(`extensions.${key}`, "key", "Extension keys must be namespaced");
-  }
+  validateNpcLifecycle(value.lifecycle, issue);
+  validateNpcProperties(value.properties, issue);
+  validateNpcTraits(value.traits, issue);
+  validateNpcExtensions(value.extensions, issue);
   for (const forbidden of findForbiddenKeys(value))
     issue(forbidden, "portability", "Tenant, server and player identifiers are forbidden in NPC Definitions");
   return { valid: issues.length === 0, issues };
@@ -1108,8 +1131,9 @@ function forbiddenKey(key: string): boolean {
 function findForbiddenKeys(value: unknown, path = ""): string[] {
   if (Array.isArray(value)) return value.flatMap((entry, index) => findForbiddenKeys(entry, `${path}.${index}`));
   if (!record(value)) return [];
+  const prefix = path ? `${path}.` : "";
   return Object.entries(value).flatMap(([key, child]) => [
-    ...(forbiddenKey(key) ? [`${path ? `${path}.` : ""}${key}`] : []),
-    ...findForbiddenKeys(child, `${path ? `${path}.` : ""}${key}`),
+    ...(forbiddenKey(key) ? [`${prefix}${key}`] : []),
+    ...findForbiddenKeys(child, `${prefix}${key}`),
   ]);
 }

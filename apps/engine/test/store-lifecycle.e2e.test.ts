@@ -8,6 +8,7 @@ import { StoreInstallRepository } from "engine/community/store/store-install.rep
 import { StoreItemVersionRepository } from "engine/community/store/store-item-version.repository.ts";
 import { stubItem, type StubItem } from "./store-stub.ts";
 import { linked, withStore, type Store } from "./store-engine.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 const db = (app: NestExpressApplication) => app.get(DataSource);
 const copies = (app: NestExpressApplication) =>
@@ -95,7 +96,7 @@ test("a refund stops installs and updates; the installed copy stays, works offli
     await db(app).query("DELETE FROM item_key_reservations WHERE definition_id = $1", [copy.id]);
     await db(app).query("DELETE FROM content_definitions WHERE id = $1", [copy.id]);
     expect((await admin("POST", "/installs")).body!.outcomes).toEqual([]);
-    expect(store.delivery.served.length).toBe(served);
+    expect(store.delivery.served).toHaveLength(served);
     expect(await copies(app)).toEqual([]);
     expect(await installedVersions(app, sword.productId)).toEqual([1]);
 
@@ -153,7 +154,7 @@ test("a pending withdrawal is not a refund: nothing is installed or updated unti
     ]);
     const update = await admin("POST", `/installs/${sword.productId}/update`);
     expect([update.status, update.body?.error?.code]).toEqual([409, "STORE_PRODUCT_WITHDRAWAL_PENDING"]);
-    expect(store.delivery.served.length).toBe(served);
+    expect(store.delivery.served).toHaveLength(served);
     expect(await installedVersions(app, sword.productId)).toEqual([1]);
     expect(await copies(app)).toHaveLength(1);
     expect(await db(app).query("SELECT 1 FROM store_refunds")).toEqual([]);
@@ -176,7 +177,7 @@ test("a pending withdrawal is not a refund: nothing is installed or updated unti
       (await db(app).query("SELECT product_id FROM store_refunds ORDER BY product_id"))
         .map((row: { product_id: string }) => row.product_id)
         .sort(),
-    ).toEqual([shield.productId, sword.productId].sort());
+    ).toEqual([shield.productId, sword.productId].sort(compareCodeUnits));
   }));
 
 test("an update is an administrator's choice, verified first; a failed one keeps the installed version", () =>
@@ -193,11 +194,12 @@ test("an update is an administrator's choice, verified first; a failed one keeps
       productId: sword.productId,
       version: 2,
       art: "sword-2",
-      edit: (item) =>
-        void Object.assign((item.document as { presentation: object }).presentation, {
+      edit: (item) => {
+        Object.assign((item.document as { presentation: object }).presentation, {
           name: "Synthetic sword II",
           lore: ["Forged again"],
-        }),
+        });
+      },
     });
     store.delivery.publish(two);
     // Pulled on request only: listing shows the update and installs nothing.
@@ -258,7 +260,7 @@ test("an update is an administrator's choice, verified first; a failed one keeps
     // Up to date: asking again fetches nothing.
     const served = store.delivery.served.length;
     expect((await admin("POST", `/installs/${sword.productId}/update`)).body!.outcomes).toEqual([]);
-    expect(store.delivery.served.length).toBe(served);
+    expect(store.delivery.served).toHaveLength(served);
     // A product the store does not list for this workspace is refused; a bad id never reaches the store.
     const unknown = await admin("POST", `/installs/${crypto.randomUUID()}/update`);
     expect([unknown.status, unknown.body?.error?.code]).toEqual([409, "STORE_PRODUCT_NOT_OWNED"]);
@@ -273,8 +275,9 @@ test("an update that renames nothing follows the new version's name; a workspace
     const two = stubItem("sword", {
       productId: sword.productId,
       version: 2,
-      edit: (item) =>
-        void Object.assign((item.document as { presentation: object }).presentation, { name: "Synthetic sword II" }),
+      edit: (item) => {
+        Object.assign((item.document as { presentation: object }).presentation, { name: "Synthetic sword II" });
+      },
     });
     store.delivery.publish(two);
     expect((await admin("POST", `/installs/${sword.productId}/update`)).body!.outcomes).toMatchObject([
@@ -304,8 +307,9 @@ test("an editor's save made while an update runs is kept; saves that never stop 
   withStore(async (app, store) => {
     const { admin, sword } = await installedSword(app, store);
     const [before] = await copies(app);
-    const lore = (version: number) => (item: { document: unknown }) =>
-      void Object.assign((item.document as { presentation: object }).presentation, { lore: [`Forged ${version}`] });
+    const lore = (version: number) => (item: { document: unknown }) => {
+      Object.assign((item.document as { presentation: object }).presentation, { lore: [`Forged ${version}`] });
+    };
     const two = stubItem("sword", { productId: sword.productId, version: 2, art: "sword-2", edit: lore(2) });
     store.delivery.publish(two);
     // The update reads the version the copy was pinned to between reading the copy and writing it: the editor saves then.

@@ -57,34 +57,48 @@ export function pageAuthoringIssues(pages: readonly BookPageBody[], pageIds: rea
   for (const page of semantic) {
     if (!touched.has(page.pageId)) continue;
     for (const node of page.nodes) {
-      const name = label(node.id);
-      for (const port of nodeFamily(node.nodeType)?.ports ?? []) {
-        if (port.direction !== "input" || !port.required) continue;
-        if (page.edges.some((edge) => edge.target === node.id && edge.targetPort === port.id)) continue;
-        add({
-          code: "page.input-unconnected",
-          pageId: page.pageId,
-          nodeId: node.id,
-          nodeLabel: name,
-          field: port.id,
-          message: `Connect «${port.label}» on «${name}»: without it, the node does not work in the game.`,
-        });
-      }
-      for (const input of flowPageNodeSpec(node.nodeType)?.referenceInputs ?? []) {
-        const value = node.config[input.configKey];
-        if (!input.required || (typeof value === "string" && value)) continue;
-        add({
-          code: "page.reference-missing",
-          pageId: page.pageId,
-          nodeId: node.id,
-          nodeLabel: name,
-          field: `config.${input.configKey}`,
-          message: `Scegli «${input.label}» per «${name}».`,
-        });
-      }
+      for (const issue of nodeAuthoringIssues(page, node, label(node.id))) add(issue);
     }
   }
+  for (const issue of questAuthoringIssues(semantic, touched, label)) add(issue);
+  return issues.slice(0, PAGE_AUTHORING_ISSUES_MAX);
+}
 
+function nodeAuthoringIssues(page: FlowPageBody, node: FlowPageBody["nodes"][number], name: string) {
+  const issues: PageAuthoringIssue[] = [];
+  for (const port of nodeFamily(node.nodeType)?.ports ?? []) {
+    if (port.direction !== "input" || !port.required) continue;
+    if (page.edges.some((edge) => edge.target === node.id && edge.targetPort === port.id)) continue;
+    issues.push({
+      code: "page.input-unconnected",
+      pageId: page.pageId,
+      nodeId: node.id,
+      nodeLabel: name,
+      field: port.id,
+      message: `Connect «${port.label}» on «${name}»: without it, the node does not work in the game.`,
+    });
+  }
+  for (const input of flowPageNodeSpec(node.nodeType)?.referenceInputs ?? []) {
+    const value = node.config[input.configKey];
+    if (!input.required || (typeof value === "string" && value)) continue;
+    issues.push({
+      code: "page.reference-missing",
+      pageId: page.pageId,
+      nodeId: node.id,
+      nodeLabel: name,
+      field: `config.${input.configKey}`,
+      message: `Scegli «${input.label}» per «${name}».`,
+    });
+  }
+  return issues;
+}
+
+function questAuthoringIssues(
+  semantic: FlowPageBody[],
+  touched: ReadonlySet<string>,
+  label: (nodeId: string) => string,
+) {
+  const issues: PageAuthoringIssue[] = [];
   // What follows a Quest's completion is judged as publication judges it: its completion plan, which
   // takes messages, items, variables and branches. Without the plans the projection falls back to the
   // guided editor's reward-only chain and reported every such action as broken, though it publishes.
@@ -100,16 +114,21 @@ export function pageAuthoringIssues(pages: readonly BookPageBody[], pageIds: rea
       diagnostic.path.startsWith("pages.") ? diagnostic : { ...diagnostic, path: `pages.${diagnostic.path}` },
     );
     if (!location || !touched.has(location.pageId)) continue;
-    add({ code: diagnostic.code, ...location, nodeLabel: label(location.nodeId), message: diagnostic.message });
+    issues.push({ code: diagnostic.code, ...location, nodeLabel: label(location.nodeId), message: diagnostic.message });
   }
   for (const quest of projectFlowQuests(semantic, [], completion.plans)) {
     for (const diagnostic of quest.diagnostics) {
       const location = diagnosticLocation(diagnostic) ?? { pageId: quest.pageId, nodeId: quest.nodeId, field: "" };
       if (!touched.has(location.pageId) && !touched.has(quest.pageId)) continue;
-      add({ code: diagnostic.code, ...location, nodeLabel: label(location.nodeId), message: diagnostic.message });
+      issues.push({
+        code: diagnostic.code,
+        ...location,
+        nodeLabel: label(location.nodeId),
+        message: diagnostic.message,
+      });
     }
   }
-  return issues.slice(0, PAGE_AUTHORING_ISSUES_MAX);
+  return issues;
 }
 
 /** A compiler diagnostic's page, node and field: from its details when present, else its path. */

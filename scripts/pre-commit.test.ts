@@ -3,9 +3,11 @@ import { spawnSync } from "node:child_process";
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { executable } from "./executable.ts";
 
 const ROOT = resolve(import.meta.dirname, "..");
-const HAS_GITLEAKS = spawnSync("gitleaks", ["version"], { stdio: "ignore" }).status === 0;
+const GIT = executable("git");
+const HAS_GITLEAKS = spawnSync(executable("gitleaks"), ["version"], { stdio: "ignore" }).status === 0;
 // Only the case that needs the real scanner is skipped without it. The other cases put a stub
 // scanner that finds nothing in front of it, so they test the rest of the hook everywhere.
 const withGitleaks = HAS_GITLEAKS ? test : test.skip;
@@ -46,7 +48,7 @@ function repository(check = "true", scanner: "stub" | "real" = "stub"): Reposito
   const env = scanner === "stub" ? stubbedEnv : baseEnv;
   const dir = mkdtempSync(join(tmpdir(), "theatron-hook-"));
   created.push(dir);
-  const git = (...args: string[]) => spawnSync("git", args, { cwd: dir, encoding: "utf8", env });
+  const git = (...args: string[]) => spawnSync(GIT, args, { cwd: dir, encoding: "utf8", env });
   git("init", "--quiet");
   git("config", "user.name", "Hook Test");
   git("config", "user.email", "hook@example.test");
@@ -54,7 +56,7 @@ function repository(check = "true", scanner: "stub" | "real" = "stub"): Reposito
   git("config", "core.hooksPath", ".githooks");
   mkdirSync(join(dir, ".githooks"));
   copyFileSync(join(ROOT, ".githooks/pre-commit"), join(dir, ".githooks/pre-commit"));
-  spawnSync("chmod", ["+x", join(dir, ".githooks/pre-commit")]);
+  spawnSync(executable("chmod"), ["+x", join(dir, ".githooks/pre-commit")]);
   for (const file of [".gitleaks.toml", ".prettierrc.json"]) copyFileSync(join(ROOT, file), join(dir, file));
   writeFileSync(join(dir, "eslint.config.mjs"), CONFIG);
   writeFileSync(join(dir, "package.json"), JSON.stringify({ name: "hook-test", scripts: { check } }));
@@ -71,7 +73,7 @@ interface Outcome {
 /** Try to commit what is staged; the hook decides. */
 function tryCommit({ dir, env }: Repository): Outcome {
   const started = performance.now();
-  const result = spawnSync("git", ["commit", "--quiet", "-m", "test"], { cwd: dir, encoding: "utf8", env });
+  const result = spawnSync(GIT, ["commit", "--quiet", "-m", "test"], { cwd: dir, encoding: "utf8", env });
   return {
     status: result.status ?? 1,
     output: `${result.stdout}${result.stderr}`,
@@ -88,7 +90,7 @@ function commit(repo: Repository, file: string, content: string): Outcome {
 function stage({ dir, env }: Repository, file: string, content: string): void {
   mkdirSync(dirname(join(dir, file)), { recursive: true });
   writeFileSync(join(dir, file), content);
-  spawnSync("git", ["add", "--force", "--", file], { cwd: dir, env });
+  spawnSync(GIT, ["add", "--force", "--", file], { cwd: dir, env });
 }
 
 afterAll(() => {
@@ -168,7 +170,7 @@ describe("pre-commit hook", () => {
   test("lets the deletion of a file through", () => {
     const repo = repository();
     expect(commit(repo, "gone.ts", CLEAN).status).toBe(0);
-    spawnSync("git", ["rm", "--quiet", "gone.ts"], { cwd: repo.dir, env: repo.env });
+    spawnSync(GIT, ["rm", "--quiet", "gone.ts"], { cwd: repo.dir, env: repo.env });
     const result = tryCommit(repo);
     expect(result.output).not.toContain("lint failed");
     expect(result.status).toBe(0);

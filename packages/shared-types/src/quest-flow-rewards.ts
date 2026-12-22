@@ -89,8 +89,8 @@ export function projectQuestRewardChain(
   for (const error of questRewardBundleIssues(rewards)) {
     const index = typeof error.path[0] === "number" ? error.path[0] : undefined;
     const nodeId = index === undefined ? questId : nodeIds[index];
-    const field =
-      index === undefined ? "completed" : `config${error.path.length > 1 ? `.${error.path.slice(1).join(".")}` : ""}`;
+    const configSuffix = error.path.length > 1 ? `.${error.path.slice(1).join(".")}` : "";
+    const field = index === undefined ? "completed" : `config${configSuffix}`;
     diagnostics.push({
       code: "compile.quest.reward-bundle-invalid",
       path: `pages.${pageId}.nodes.${nodeId}.${field}`,

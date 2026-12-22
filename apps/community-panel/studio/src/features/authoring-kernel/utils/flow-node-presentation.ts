@@ -1,5 +1,5 @@
 import type { useTranslations } from "next-intl";
-import type { ModuleDescriptor, ModuleType } from "@apeyron-engineering/shared-types";
+import type { ModuleDescriptor } from "@apeyron-engineering/shared-types";
 import {
   inspectPresentation,
   modelSchema,
@@ -51,7 +51,7 @@ const EFFECT_OPTION_LABELS = {
   invisibility: "Invisibility",
 } as const;
 
-function regionModulePresentations(t: RegionModulesT): Partial<Record<ModuleType, RegionModulePresentation>> {
+function regionModulePresentations(t: RegionModulesT): Partial<Record<string, RegionModulePresentation>> {
   const seconds = t("seconds");
   return {
     population: {
@@ -227,7 +227,7 @@ function regionModulePresentations(t: RegionModulesT): Partial<Record<ModuleType
   };
 }
 
-export function presentationForRegionModule(type: ModuleType, t: RegionModulesT): RegionModulePresentation {
+export function presentationForRegionModule(type: string, t: RegionModulesT): RegionModulePresentation {
   return regionModulePresentations(t)[type] ?? {};
 }
 

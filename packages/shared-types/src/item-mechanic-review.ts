@@ -57,8 +57,12 @@ export function itemMechanicPresetSummary(preset: ItemMechanicPreset): string {
       return preset.explosive
         ? `Right click, main hand: explosive ${preset.kind} projectile, speed ${number(preset.speed)} blocks/tick, power ${number(preset.power)}. ${preset.terrain === "none" ? "Does not break blocks." : "Breaks blocks only where protections allow it."} ${cooldown}`
         : `Right click, main hand: vanilla ${preset.kind} projectile, speed ${number(preset.speed)} blocks/tick, no added explosion. ${cooldown}`;
-    case "charged-thrust":
-      return `Right click starts charging, left click releases, main hand. ${preset.dashSpeed ? `Forward dash up to ${number(preset.dashSpeed)} blocks/tick, proportional to the charge. ` : "No character dash. "}Full charge in ${number(preset.chargeSeconds)} seconds, minimum ${number(preset.minimumChargePercent)}%, maximum hold ${number(preset.maxHoldSeconds)} seconds. Range ${number(preset.range)}, radius ${number(preset.radius)}, up to ${number(preset.maxTargets)} targets; damage from ${number(preset.minimumDamageHearts)} to ${number(preset.damageHearts)} hearts, knockback from ${number(preset.minimumKnockback)} to ${number(preset.knockback)}. An invalid release does not start the cooldown; a valid release starts it even with no targets. ${cooldown}`;
+    case "charged-thrust": {
+      const dash = preset.dashSpeed
+        ? `Forward dash up to ${number(preset.dashSpeed)} blocks/tick, proportional to the charge. `
+        : "No character dash. ";
+      return `Right click starts charging, left click releases, main hand. ${dash}Full charge in ${number(preset.chargeSeconds)} seconds, minimum ${number(preset.minimumChargePercent)}%, maximum hold ${number(preset.maxHoldSeconds)} seconds. Range ${number(preset.range)}, radius ${number(preset.radius)}, up to ${number(preset.maxTargets)} targets; damage from ${number(preset.minimumDamageHearts)} to ${number(preset.damageHearts)} hearts, knockback from ${number(preset.minimumKnockback)} to ${number(preset.knockback)}. An invalid release does not start the cooldown; a valid release starts it even with no targets. ${cooldown}`;
+    }
     case "bleeding":
       return `After a successful hit: ${number(preset.chancePercent)}% chance of bleeding, ${number(preset.damageHearts)} hearts every ${number(preset.intervalSeconds)} seconds for ${number(preset.durationSeconds)} seconds. Up to ${number(Math.floor(Math.round(preset.durationSeconds * 20) / Math.round(preset.intervalSeconds * 20)) * preset.damageHearts)} hearts in total if every damage tick is allowed. A new application renews the duration without stacking effects. ${cooldown}`;
     case "combo":

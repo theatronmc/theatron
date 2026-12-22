@@ -1,3 +1,4 @@
+import { compareCodeUnits } from "../../packages/shared-types/src/code-unit-order";
 import { PLUGIN_EXACT_TARGET_NAMES } from "../../packages/shared-types/src/plugin-targets";
 import { registry, output, revision } from "./registry.ts";
 
@@ -27,7 +28,7 @@ for (const target of PLUGIN_EXACT_TARGET_NAMES) {
   const keys = items
     .filter((item) => item.name !== "air")
     .map((item) => "minecraft:" + item.name)
-    .sort();
+    .sort(compareCodeUnits);
   if (!keys.length) throw new Error("Missing inventory items for " + target);
   inventories.set(version, keys);
   lists.set(target, keys);

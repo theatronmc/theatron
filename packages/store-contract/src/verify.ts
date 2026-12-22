@@ -51,7 +51,9 @@ export type ManifestVerification = { ok: true; digest: string } | { ok: false; r
 
 /** Lowercase hex SHA-256 of the manifest's canonical document, which leaves out `digest` and `signature`. */
 export function manifestDigest(manifest: Record<string, unknown>): string {
-  const { digest: _digest, signature: _signature, ...document } = manifest;
+  const document = Object.fromEntries(
+    Object.entries(manifest).filter(([name]) => name !== "digest" && name !== "signature"),
+  );
   return canonicalDigest(document);
 }
 

@@ -36,11 +36,11 @@ function lineSpan(source: ts.SourceFile, range: ts.CommentRange): number {
 }
 
 function leadingCommentBlock(source: ts.SourceFile, ranges: ts.CommentRange[]): ts.CommentRange[] {
-  const first = ranges[0];
+  const first = ranges.at(0);
   if (first === undefined || source.text.slice(0, first.pos).trim() !== "") return [];
   const block = [first];
   for (const range of ranges.slice(1)) {
-    const previous = block[block.length - 1];
+    const previous = block.at(-1);
     if (previous === undefined || BLANK_LINE.test(source.text.slice(previous.end, range.pos))) break;
     block.push(range);
   }

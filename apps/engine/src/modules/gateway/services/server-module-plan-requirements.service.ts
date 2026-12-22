@@ -8,6 +8,7 @@ import { Injectable } from "@nestjs/common";
 import { EXTENSION_GRAPH_RUNTIME_CAPABILITY } from "@apeyron-engineering/shared-types";
 import { AcquiredDeployments, DEPLOYMENT_DELIVERY_STATUS } from "engine/modules/authoring";
 import { TenantContextService } from "engine/modules/tenancy";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 /** Capability roots from the running deployment plus its not-yet-acknowledged replacement. */
 @Injectable()
@@ -50,7 +51,7 @@ export class ServerModulePlanRequirementsService {
       return {
         requiredCapabilities: [...new Set([...capabilities(active), ...capabilities(next)])]
           .filter((capability) => capability !== EXTENSION_GRAPH_RUNTIME_CAPABILITY)
-          .sort(),
+          .sort(compareCodeUnits),
         requiredExtensionContracts: mergeRuntimeContracts(
           runtimePublicationContracts(active?.runtimeSnapshot.manifest.resources ?? []),
           runtimePublicationContracts(next?.runtimeSnapshot.manifest.resources ?? []),

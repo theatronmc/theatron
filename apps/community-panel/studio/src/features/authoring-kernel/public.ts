@@ -153,6 +153,8 @@ export {
   type WorldMapUrlState,
 } from "./domain/world-map-url";
 export { resolvePlacementWorldKey } from "./domain/world-placement";
+/** @public */
+export { npcDefinitionBodyForMarker } from "./domain/npc-definition";
 
 export { flowBookHref, flowBookNodeHref } from "./utils/flow-book-navigation";
 export {

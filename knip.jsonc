@@ -3,8 +3,7 @@
   // An export used only inside its own file is not dead code, so it is not reported.
   "ignoreExportsUsedInFile": true,
   // `next` runs from the Studio folder in the build script, where the Studio package installs it.
-  // `gitleaks` is a system tool, installed with the package manager of the machine.
-  "ignoreBinaries": ["next", "gitleaks"],
+  "ignoreBinaries": ["next"],
   "workspaces": {
     ".": {
       "entry": [

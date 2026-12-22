@@ -23,34 +23,46 @@ export class GameplayGraphInputs {
       const ref = raw as Record<string, unknown>;
       if (ref.kind === "literal") raw = ref.value;
       else {
-        let source: GraphSource;
-        if (ref.kind === "story-variable") {
-          const key = String(ref.variableKey),
-            definition = this.variables.get(key);
-          if (!definition) throw new Error(`Missing input variable: ${key}`);
-          source = this.add(
-            `${id}${field}`,
-            `theatron:story.${definition.type}`,
-            { variable: { kind: `theatron:variable.${definition.type}`, key } },
-            definition.type === "enum" ? "string" : definition.type,
-          );
-        } else if (ref.kind === "context" || ref.kind === "event") {
-          const found = this.context.get(`${ref.kind === "event" ? "event." : ""}${ref.key}`, type);
-          if (!found) throw new Error(`Unavailable input: ${ref.key}`);
-          source = found;
-        } else throw new Error("Unsupported value reference");
-        const sourceType = source.type ?? "string";
-        if (sourceType === "integer" && type === "decimal")
-          source = this.convert(source, `${id}${field}decimal`, "theatron:logic.integer-decimal", "decimal");
-        else if (sourceType === "string" && type === "decimal" && ["x", "y", "z"].includes(String(ref.key)))
-          source = this.convert(source, `${id}${field}decimal`, "theatron:text.parse-decimal", "decimal");
-        else if (sourceType !== type)
-          throw new Error(`Incompatible input for ${field}: ${sourceType} cannot feed ${type}`);
+        const source = this.adaptedSource(this.referencedSource(id, field, ref, type), id, field, type, ref);
         this.connect(source, id, port);
         return;
       }
     }
     configuration[field] = type === "decimal" ? String(raw) : raw;
+  }
+  private referencedSource(id: string, field: string, ref: Record<string, unknown>, type: string): GraphSource {
+    if (ref.kind === "story-variable") {
+      const key = String(ref.variableKey),
+        definition = this.variables.get(key);
+      if (!definition) throw new Error(`Missing input variable: ${key}`);
+      return this.add(
+        `${id}${field}`,
+        `theatron:story.${definition.type}`,
+        { variable: { kind: `theatron:variable.${definition.type}`, key } },
+        definition.type === "enum" ? "string" : definition.type,
+      );
+    }
+    if (ref.kind === "context" || ref.kind === "event") {
+      const found = this.context.get(`${ref.kind === "event" ? "event." : ""}${ref.key}`, type);
+      if (!found) throw new Error(`Unavailable input: ${ref.key}`);
+      return found;
+    }
+    throw new Error("Unsupported value reference");
+  }
+  private adaptedSource(
+    source: GraphSource,
+    id: string,
+    field: string,
+    type: string,
+    ref: Record<string, unknown>,
+  ): GraphSource {
+    const sourceType = source.type ?? "string";
+    if (sourceType === "integer" && type === "decimal")
+      return this.convert(source, `${id}${field}decimal`, "theatron:logic.integer-decimal", "decimal");
+    if (sourceType === "string" && type === "decimal" && ["x", "y", "z"].includes(String(ref.key)))
+      return this.convert(source, `${id}${field}decimal`, "theatron:text.parse-decimal", "decimal");
+    if (sourceType !== type) throw new Error(`Incompatible input for ${field}: ${sourceType} cannot feed ${type}`);
+    return source;
   }
   private add(
     id: string,

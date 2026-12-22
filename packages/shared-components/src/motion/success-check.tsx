@@ -36,7 +36,7 @@ export function SuccessCheck({ play = true, size = 48, className }: SuccessCheck
     if (path) el.style.setProperty("--check-path-len", String(Math.ceil(path.getTotalLength()) + 1));
     // Reset, reflow, then play, so a replay restarts the keyframes from offset 0.
     el.setAttribute("data-state", "out");
-    void el.offsetWidth;
+    el.getBoundingClientRect();
     el.setAttribute("data-state", "in");
     setState("in");
   }, [play]);

@@ -11,11 +11,20 @@ import {
   type PageNodeCommand,
 } from "@apeyron-engineering/shared-types";
 
-/** Allocate once after receipt lookup; resolve only declared references, never matching literal text. */
-export function allocateNodeCommands(
-  groups: readonly (readonly PageNodeCommand[])[],
+type CommandGroups = readonly (readonly PageNodeCommand[])[];
+
+function temporaryIdReused(temporaryId: string) {
+  return new BadRequestException({
+    code: "node-command.temporary-id-reused",
+    message: "The temporary name must be unique within the batch.",
+    temporaryId,
+  });
+}
+
+function occupiedIds(
+  groups: CommandGroups,
   existing: readonly FlowPageNode[],
-  existingEdges: readonly { id: string }[] = [],
+  existingEdges: readonly { id: string }[],
 ) {
   const occupied = new Set([...existing.map((node) => node.id), ...existingEdges.map((edge) => edge.id)]);
   for (const commands of groups)
@@ -23,17 +32,17 @@ export function allocateNodeCommands(
       if (command.type === "node.create") occupied.add(command.node.id);
       if (command.type === "edge.connect") occupied.add(command.edge.id);
     }
+  return occupied;
+}
+
+function allocateNodes(groups: CommandGroups, occupied: ReadonlySet<string>) {
   const allocated = new Map<string, FlowPageNode>();
   const identities: AllocatedNodeIdentity[] = [];
   for (const commands of groups)
     for (const command of commands) {
       if (command.type !== "node.instantiate") continue;
       if (occupied.has(command.temporaryId) || allocated.has(command.temporaryId))
-        throw new BadRequestException({
-          code: "node-command.temporary-id-reused",
-          message: "The temporary name must be unique within the batch.",
-          temporaryId: command.temporaryId,
-        });
+        throw temporaryIdReused(command.temporaryId);
       if (!nodeFamily(command.nodeType))
         throw new BadRequestException({
           code: "node-command.unknown-family",
@@ -55,25 +64,40 @@ export function allocateNodeCommands(
         keys: summarizeCompositionNode(node).stableKeys,
       });
     }
+  return { allocated, identities };
+}
+
+function allocateEdges(
+  groups: CommandGroups,
+  occupied: ReadonlySet<string>,
+  allocated: ReadonlyMap<string, FlowPageNode>,
+) {
   const edges = new Map<string, string>();
   for (const commands of groups)
     for (const command of commands) {
       if (command.type !== "edge.instantiate") continue;
       if (occupied.has(command.temporaryId) || edges.has(command.temporaryId) || allocated.has(command.temporaryId))
-        throw new BadRequestException({
-          code: "node-command.temporary-id-reused",
-          message: "The temporary name must be unique within the batch.",
-          temporaryId: command.temporaryId,
-        });
+        throw temporaryIdReused(command.temporaryId);
       edges.set(command.temporaryId, randomUUID());
     }
-  const resolve = (id: string) => allocated.get(id)?.id ?? id;
+  return edges;
+}
+
+function knownNodeTypes(
+  groups: CommandGroups,
+  existing: readonly FlowPageNode[],
+  allocated: ReadonlyMap<string, FlowPageNode>,
+) {
   const nodeTypes = new Map(existing.map((node) => [node.id, node.nodeType]));
   for (const commands of groups)
     for (const command of commands)
       if (command.type === "node.create") nodeTypes.set(command.node.id, command.node.nodeType);
   for (const node of allocated.values()) nodeTypes.set(node.id, node.nodeType);
-  const references = (type: string, config: Record<string, unknown>) =>
+  return nodeTypes;
+}
+
+function referenceRemapper(allocated: ReadonlyMap<string, FlowPageNode>) {
+  return (type: string, config: Record<string, unknown>) =>
     remapNodeConfigReferences(type, config, (value, reference) => {
       const target = allocated.get(value);
       if (!target) {
@@ -100,55 +124,87 @@ export function allocateNodeCommands(
         });
       return configPathValue(target.config, identity.fields[0]) as string;
     });
-  const mapped = groups.map((commands) =>
-    commands.map((original): PageNodeCommand => {
-      const command = structuredClone(original);
-      if (command.type === "node.instantiate") {
-        const node = allocated.get(command.temporaryId)!;
-        return { type: "node.create", node: { ...node, config: references(node.nodeType, node.config) } };
-      }
-      if (command.type === "edge.instantiate")
-        return {
-          type: "edge.connect",
-          edge: {
-            ...command.edge,
-            id: edges.get(command.temporaryId)!,
-            source: resolve(command.edge.source),
-            target: resolve(command.edge.target),
-          },
-        };
-      if (command.type === "edge.remove") command.edgeId = edges.get(command.edgeId) ?? command.edgeId;
-      if (command.type === "node.create") {
-        command.node.config = references(command.node.nodeType, command.node.config);
-        const expanded = command.node.authoringMetadata?.expandedObjective;
-        if (expanded) {
-          expanded.questNodeId = resolve(expanded.questNodeId);
-          expanded.objectiveNodeId = resolve(expanded.objectiveNodeId);
-        }
-      } else if (command.type === "edge.connect") {
-        command.edge.source = resolve(command.edge.source);
-        command.edge.target = resolve(command.edge.target);
-      } else if ("nodeId" in command) {
-        const allocatedNode = allocated.get(command.nodeId);
-        command.nodeId = resolve(command.nodeId);
-        if (command.type === "node.configure")
-          command.config = references(
-            nodeTypes.get(command.nodeId) ?? "",
-            allocatedNode
-              ? allocatedNodeConfig(allocatedNode.nodeType, allocatedNode.id, command.config)
-              : command.config,
-          );
-        if (command.type === "node.metadata" && command.authoringMetadata?.expandedObjective) {
-          command.authoringMetadata.expandedObjective.questNodeId = resolve(
-            command.authoringMetadata.expandedObjective.questNodeId,
-          );
-          command.authoringMetadata.expandedObjective.objectiveNodeId = resolve(
-            command.authoringMetadata.expandedObjective.objectiveNodeId,
-          );
-        }
-      }
-      return command;
-    }),
-  );
+}
+
+interface MappingContext {
+  allocated: ReadonlyMap<string, FlowPageNode>;
+  edges: ReadonlyMap<string, string>;
+  nodeTypes: ReadonlyMap<string, string>;
+  resolve: (id: string) => string;
+  references: (type: string, config: Record<string, unknown>) => Record<string, unknown>;
+}
+
+function mapNodeCreate(command: Extract<PageNodeCommand, { type: "node.create" }>, context: MappingContext) {
+  command.node.config = context.references(command.node.nodeType, command.node.config);
+  const expanded = command.node.authoringMetadata?.expandedObjective;
+  if (expanded) {
+    expanded.questNodeId = context.resolve(expanded.questNodeId);
+    expanded.objectiveNodeId = context.resolve(expanded.objectiveNodeId);
+  }
+}
+
+function mapNodeTargetedCommand(command: Extract<PageNodeCommand, { nodeId: string }>, context: MappingContext) {
+  const allocatedNode = context.allocated.get(command.nodeId);
+  command.nodeId = context.resolve(command.nodeId);
+  if (command.type === "node.configure")
+    command.config = context.references(
+      context.nodeTypes.get(command.nodeId) ?? "",
+      allocatedNode ? allocatedNodeConfig(allocatedNode.nodeType, allocatedNode.id, command.config) : command.config,
+    );
+  if (command.type === "node.metadata" && command.authoringMetadata?.expandedObjective) {
+    command.authoringMetadata.expandedObjective.questNodeId = context.resolve(
+      command.authoringMetadata.expandedObjective.questNodeId,
+    );
+    command.authoringMetadata.expandedObjective.objectiveNodeId = context.resolve(
+      command.authoringMetadata.expandedObjective.objectiveNodeId,
+    );
+  }
+}
+
+function mapCommand(original: PageNodeCommand, context: MappingContext): PageNodeCommand {
+  const command = structuredClone(original);
+  if (command.type === "node.instantiate") {
+    const node = context.allocated.get(command.temporaryId)!;
+    return { type: "node.create", node: { ...node, config: context.references(node.nodeType, node.config) } };
+  }
+  if (command.type === "edge.instantiate")
+    return {
+      type: "edge.connect",
+      edge: {
+        ...command.edge,
+        id: context.edges.get(command.temporaryId)!,
+        source: context.resolve(command.edge.source),
+        target: context.resolve(command.edge.target),
+      },
+    };
+  if (command.type === "edge.remove") command.edgeId = context.edges.get(command.edgeId) ?? command.edgeId;
+  if (command.type === "node.create") {
+    mapNodeCreate(command, context);
+  } else if (command.type === "edge.connect") {
+    command.edge.source = context.resolve(command.edge.source);
+    command.edge.target = context.resolve(command.edge.target);
+  } else if ("nodeId" in command) {
+    mapNodeTargetedCommand(command, context);
+  }
+  return command;
+}
+
+/** Allocate once after receipt lookup; resolve only declared references, never matching literal text. */
+export function allocateNodeCommands(
+  groups: CommandGroups,
+  existing: readonly FlowPageNode[],
+  existingEdges: readonly { id: string }[] = [],
+) {
+  const occupied = occupiedIds(groups, existing, existingEdges);
+  const { allocated, identities } = allocateNodes(groups, occupied);
+  const edges = allocateEdges(groups, occupied, allocated);
+  const context: MappingContext = {
+    allocated,
+    edges,
+    nodeTypes: knownNodeTypes(groups, existing, allocated),
+    resolve: (id) => allocated.get(id)?.id ?? id,
+    references: referenceRemapper(allocated),
+  };
+  const mapped = groups.map((commands) => commands.map((original) => mapCommand(original, context)));
   return { groups: mapped, identities, edges: [...edges].map(([temporaryId, edgeId]) => ({ temporaryId, edgeId })) };
 }

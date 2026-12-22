@@ -321,7 +321,8 @@ export class IntentService {
       { status: ok ? "acked" : "failed", result },
     );
     if (affected > 0) {
-      this.logger.log(`Intent ${intentId} settled ${ok ? "acked" : "failed"}${error ? ` (${error})` : ""}.`);
+      const errorSuffix = error ? ` (${error})` : "";
+      this.logger.log(`Intent ${intentId} settled ${ok ? "acked" : "failed"}${errorSuffix}.`);
     }
   }
 

@@ -8,8 +8,8 @@ import { BedrockCoverageBadge } from "@/components/item-display/bedrock-coverage
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { cn } from "@/components/ui/utils";
-import { bundleSlides, productBedrockCoverage } from "@/features/store/utils/product-artwork";
-import { useStoreLabels } from "@/features/store/hooks/use-store-labels";
+import { bundleSlides, productBedrockCoverage } from "@/lib/store-product-artwork";
+import { useStoreLabels } from "@/hooks/use-store-labels";
 import { HoldingBadge, StorePriceTag, useOfferLabel } from "./price-amount";
 import { StoreProductMedia, StoreProductThumb } from "./store-product-media";
 

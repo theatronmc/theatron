@@ -39,7 +39,7 @@ export function SkeletonReveal({
   // The content mounts hidden; reflow, then add .is-revealed so both layers transition.
   useLayoutEffect(() => {
     if (phase !== "revealing" || revealed) return;
-    void ref.current?.offsetWidth;
+    ref.current?.getBoundingClientRect();
     setRevealed(true);
   }, [phase, revealed]);
 

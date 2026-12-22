@@ -1,6 +1,22 @@
 import { decimalUnits, validateExtensionConfiguration } from "./configuration-validation";
 import { EXTENSION_LIMITS } from "./canonical";
-import type { ExtensionDiagnostic, ExtensionEntry } from "./types";
+import type { ExtensionDiagnostic, ExtensionEntry, ExtensionSchemaNode } from "./types";
+
+type EntryConstraint = ExtensionEntry["constraints"][number];
+
+function constraintHolds(
+  constraint: EntryConstraint,
+  data: Record<string, unknown>,
+  leftNode: ExtensionSchemaNode,
+): boolean {
+  const left = data[constraint.left],
+    right = data[constraint.right];
+  if (constraint.operator === "requires") return left !== true || Object.hasOwn(data, constraint.right);
+  if (!Object.hasOwn(data, constraint.left) || !Object.hasOwn(data, constraint.right)) return true;
+  const a = leftNode.kind === "decimal" ? decimalUnits(left as string) : left;
+  const b = leftNode.kind === "decimal" ? decimalUnits(right as string) : right;
+  return constraint.operator === "equal" ? a === b : (a as number | bigint) <= (b as number | bigint);
+}
 
 /** Bounded, declarative sibling constraints; no expressions or user-supplied validators. */
 export function validateExtensionEntryConfiguration(
@@ -17,17 +33,8 @@ export function validateExtensionEntryConfiguration(
     if (node.kind === "object") {
       const data = value as Record<string, unknown>;
       for (const constraint of entry.constraints.filter((c) => c.schema === id)) {
-        const left = data[constraint.left],
-          right = data[constraint.right];
         const leftNode = nodes.get(node.fields.find((f) => f.key === constraint.left)!.schema)!;
-        let valid = true;
-        if (constraint.operator === "requires") valid = left !== true || Object.hasOwn(data, constraint.right);
-        else if (Object.hasOwn(data, constraint.left) && Object.hasOwn(data, constraint.right)) {
-          const a = leftNode.kind === "decimal" ? decimalUnits(left as string) : left;
-          const b = leftNode.kind === "decimal" ? decimalUnits(right as string) : right;
-          valid = constraint.operator === "equal" ? a === b : (a as number | bigint) <= (b as number | bigint);
-        }
-        if (!valid)
+        if (!constraintHolds(constraint, data, leftNode))
           errors.push({
             code: "extension.constraint",
             path: `${path}.${constraint.left}`,

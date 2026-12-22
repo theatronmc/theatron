@@ -66,7 +66,7 @@ export interface LinkSession {
   runtimeCapabilities?: string[];
   /** Engine-authorized, volatile local-checkout authority. Never copied from hello directly. */
   localDevelopment?: boolean;
-  moduleHealth?: LinkHello["moduleHealth"];
+  moduleHealth?: Exclude<LinkHello["moduleHealth"], undefined>;
 
   /**
    * PRESENCE, NOT TELEMETRY — and the distinction is the whole reason these are allowed
@@ -202,7 +202,7 @@ export interface MapViewportAssembly {
 export interface LinkMetrics {
   onlinePlayers?: number;
   tps?: number;
-  moduleHealth?: LinkHello["moduleHealth"];
+  moduleHealth?: Exclude<LinkHello["moduleHealth"], undefined>;
 }
 
 export const SESSION_REGISTRY = Symbol("SESSION_REGISTRY");

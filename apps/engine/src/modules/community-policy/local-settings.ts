@@ -3,9 +3,9 @@ import { z } from "zod";
 
 const integer = z
   .string()
-  .regex(/^(0|[1-9][0-9]*)$/)
+  .regex(/^(0|[1-9]\d*)$/)
   .transform(Number)
-  .pipe(z.number().int().safe());
+  .pipe(z.number().int());
 const count = z.union([integer, z.literal("unlimited").transform(() => null)]).optional();
 const flag = z
   .enum(["true", "false"])

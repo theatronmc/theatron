@@ -87,7 +87,17 @@ export function legacyToMiniMessage(text: string): string {
 
 /** A MiniMessage text with every tag removed: what a slug, a title or a plain label is made from. */
 export function stripMiniMessage(text: string): string {
-  return text.replace(/<[^>]*>/g, "");
+  let plain = "";
+  let cursor = 0;
+  let open = text.indexOf("<");
+  while (open !== -1) {
+    const close = text.indexOf(">", open + 1);
+    if (close === -1) break;
+    plain += text.slice(cursor, open);
+    cursor = close + 1;
+    open = text.indexOf("<", cursor);
+  }
+  return plain + text.slice(cursor);
 }
 
 /**

@@ -32,7 +32,7 @@ export function TextsReveal({ as = "div", className, play = true, children }: Te
       setPhase((current) => (current === "shown" ? "hiding" : current));
       return;
     }
-    void ref.current?.offsetHeight; // flush the hidden state so the class change below transitions
+    ref.current?.getBoundingClientRect(); // flush the hidden state so the class change below transitions
     setPhase("shown");
   }, [play]);
 

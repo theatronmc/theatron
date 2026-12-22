@@ -8,6 +8,7 @@ import { NPC_APPEARANCE_SCALE_PROPERTY, resolveEffectiveNpcScale } from "./npc-s
 import { REGION_POLICY_LABELS } from "./region-policy";
 import { flowBookReviewChanges } from "./flow-book-review";
 import type { PublicationScope } from "./publication-scope";
+import { compareCodeUnits } from "./code-unit-order";
 
 export type PublicationChangeType = "added" | "modified" | "removed";
 export type PublicationGroupId = "quests" | "npcs" | "items" | "world" | "server-rules" | "permissions";
@@ -127,12 +128,12 @@ export function buildPublicationFlowRuntimeSummary(
     visit(body);
   }
   return {
-    eventFamilies: [...events].sort(),
-    actionTypes: [...actions].sort(),
+    eventFamilies: [...events].sort(compareCodeUnits),
+    actionTypes: [...actions].sort(compareCodeUnits),
     commandCount,
     commandModes,
-    dynamicStoryDependencies: [...story].sort(),
-    requiredCapabilities: [...new Set(manifest?.requiredCapabilities ?? [])].sort(),
+    dynamicStoryDependencies: [...story].sort(compareCodeUnits),
+    requiredCapabilities: [...new Set(manifest?.requiredCapabilities ?? [])].sort(compareCodeUnits),
   };
 }
 
@@ -169,7 +170,7 @@ export function buildPublicationReviewDiff(
   const candidatePermissionNames = permissionPresentationNames(candidate.resources);
   const changes: Array<PublicationChange & { group: PublicationGroupId; resource: RuntimeResource }> = [];
 
-  for (const key of [...new Set([...before.keys(), ...after.keys()])].sort()) {
+  for (const key of [...new Set([...before.keys(), ...after.keys()])].sort(compareCodeUnits)) {
     const previous = before.get(key);
     const next = after.get(key);
     const presentation = presentationFor(next ?? previous!);
@@ -256,10 +257,10 @@ function nestProductChanges(
     owner.children = [...(owner.children ?? []), change];
   }
   return [...roots.values()]
-    .map((change) => ({
-      ...change,
-      children: change.children?.sort((a, b) => a.label.localeCompare(b.label, "en")),
-    }))
+    .map((change) => {
+      change.children?.sort((a, b) => a.label.localeCompare(b.label, "en"));
+      return { ...change, children: change.children };
+    })
     .sort((a, b) => a.label.localeCompare(b.label, "en"));
 }
 
@@ -440,7 +441,7 @@ function collectStringField(value: unknown, field: string, out = new Set<string>
 function presentationBody(resource: RuntimeResource | undefined): Record<string, unknown> | null {
   if (!resource) return null;
   if (resource.kind === "theatron:content.item") {
-    return { ...resource.body, appearanceAssets: [...(resource.assetHashes ?? [])].sort() };
+    return { ...resource.body, appearanceAssets: [...(resource.assetHashes ?? [])].sort(compareCodeUnits) };
   }
   if (resource.kind === "theatron:flow.global" && resource.body.flow && typeof resource.body.flow === "object") {
     return resource.body.flow as Record<string, unknown>;
@@ -464,7 +465,7 @@ function semanticBytes(resource: RuntimeResource): string {
       kind: resource.kind,
       schemaVersion: resource.schemaVersion,
       body,
-      assetHashes: [...(resource.assetHashes ?? [])].sort(),
+      assetHashes: [...(resource.assetHashes ?? [])].sort(compareCodeUnits),
     });
   }
   if (resource.kind === "theatron:gesture.bundle") {
@@ -1029,7 +1030,7 @@ function regionBehaviorChanges(
   const previous = indexedModules(before);
   const next = indexedModules(after);
   const changes: PublicationFieldChange[] = [];
-  for (const id of [...new Set([...previous.keys(), ...next.keys()])].sort()) {
+  for (const id of [...new Set([...previous.keys(), ...next.keys()])].sort(compareCodeUnits)) {
     const left = previous.get(id);
     const right = next.get(id);
     if (canonicalJson(withoutNpcScale(left)) === canonicalJson(withoutNpcScale(right))) continue;
@@ -1143,7 +1144,7 @@ function regionPopulationScaleChanges(
   const previous = regionPopulationScaleStates(before);
   const next = regionPopulationScaleStates(after);
   const changes: Array<{ before: number | null; after: number | null }> = [];
-  for (const key of [...new Set([...previous.keys(), ...next.keys()])].sort()) {
+  for (const key of [...new Set([...previous.keys(), ...next.keys()])].sort(compareCodeUnits)) {
     const left = previous.get(key);
     const right = next.get(key);
     if (!left || !right) {
@@ -1284,7 +1285,7 @@ function serverRuleFieldChanges(
   }).filter((change) => change.field !== "content");
   const previousRules = recordValue(before?.gameRules);
   const nextRules = recordValue(after?.gameRules);
-  const keys = [...new Set([...Object.keys(previousRules), ...Object.keys(nextRules)])].sort();
+  const keys = [...new Set([...Object.keys(previousRules), ...Object.keys(nextRules)])].sort(compareCodeUnits);
   for (const key of keys) {
     const previous = displayValue(previousRules[key]);
     const next = displayValue(nextRules[key]);

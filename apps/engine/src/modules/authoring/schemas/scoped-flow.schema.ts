@@ -9,12 +9,12 @@ export const scopedFlowSchema = z
           id: z.string().min(1),
           nodeType: z.string().min(1),
           config: z.record(z.string(), z.unknown()).default({}),
-          x: z.number().finite(),
-          y: z.number().finite(),
+          x: z.number(),
+          y: z.number(),
           start: z.boolean().optional(),
           deletable: z.boolean().optional(),
         })
-        .passthrough(),
+        .loose(),
     ),
     edges: z.array(
       z
@@ -25,7 +25,7 @@ export const scopedFlowSchema = z
           sourcePort: z.string().min(1).optional(),
           targetPort: z.string().min(1).optional(),
         })
-        .passthrough(),
+        .loose(),
     ),
   })
   .strict();

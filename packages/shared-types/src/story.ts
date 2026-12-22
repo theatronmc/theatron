@@ -1,3 +1,5 @@
+import { compareCodeUnits } from "./code-unit-order";
+
 /** Exact Story decimal strings: bounded to the extension value domain, with authored scale at most eight. */
 export const STORY_DECIMAL_PATTERN = /^-?(?:0|[1-9]\d{0,17})(?:\.\d{1,8})?$/;
 
@@ -98,7 +100,7 @@ export function isStrictStoryCondition(value: unknown): boolean {
     return false;
   }
   const exactKeys = (record: Record<string, unknown>, expected: string[]) =>
-    Object.keys(record).sort().join(",") === expected.sort().join(",");
+    Object.keys(record).sort(compareCodeUnits).join(",") === expected.toSorted(compareCodeUnits).join(",");
   const key = (value: unknown) =>
     typeof value === "string" && /^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/.test(value);
   const operand = (value: unknown): boolean => {

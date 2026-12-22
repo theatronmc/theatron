@@ -92,29 +92,90 @@ export function convertFurniture(
   itemKey: string,
   report: FurnitureReport,
 ): ConvertedFurniture | null {
-  const nexoHitbox =
-    isRecord(config.hitbox) &&
-    ["barriers", "barrier", "interactions", "shulkers", "ghast"].some((k) => k in (config.hitbox as object));
+  const nexoHitbox = hasNexoHitboxSection(config);
   const hitboxSection = nexoHitbox ? (config.hitbox as Record<string, unknown>) : {};
 
-  // Blocking cells: Oraxen's `barrier`/`barriers`, Nexo's `hitbox.barriers`.
-  const blocking: Cell[] = [];
-  const addCells = (at: string, raw: unknown) => {
-    for (const [index, entry] of (Array.isArray(raw) ? raw : [raw]).entries()) {
-      const cells = parseCells(entry);
-      if (!cells)
-        report.refused(
-          `${at}${Array.isArray(raw) ? `.${index}` : ""}`,
-          "invalid-value",
-          `Unreadable cell: ${JSON.stringify(entry)}.`,
-        );
-      else for (const cell of cells) if (!blocking.some((c) => sameCell(c, cell))) blocking.push(cell);
-    }
+  const blocking = readBlockingCells(key, config, hitboxSection, nexoHitbox, report);
+  const interactionHitboxes = readInteractionHitboxes(key, config, hitboxSection, nexoHitbox, report);
+  const seats = readSeats(key, config, report);
+  const beds = readBeds(key, config, report);
+  const hitboxes = interactionHitboxes.length ? interactionHitboxes : defaultHitboxes(key, blocking, seats, report);
+  const layout: Layout = { blocking, hitboxes, seats, beds, footprint: footprintOf(blocking, hitboxes, seats, beds) };
+
+  const rotation = resolveRotation(key, config, layout, report);
+  reportRotatable(key, config, report);
+
+  const profile: Record<string, unknown> = {
+    rotation,
+    footprint: layout.footprint,
+    blocking,
+    hitboxes,
   };
+  if (isRecord(config.limited_placing)) addPlacingFaces(key, config.limited_placing, profile, report);
+  if (seats.length) profile.seats = seats;
+  if (beds.length) profile.beds = beds;
+  if (isRecord(config.storage)) addStorage(key, config.storage, profile, report);
+  const bindings = isRecord(config.door) ? addDoor(key, config.door, itemKey, profile, report) : [];
+  const clickActions = readClickActions(key, config, report);
+  reportUnhandledKeys(key, config, report);
+
+  const issues = validateFurnitureProfileConfig(profile, "furniture", "authored");
+  if (issues.length) {
+    report.retract(key);
+    report.refused(
+      key,
+      "furniture-profile",
+      `Furniture cannot be converted: ${issues
+        .slice(0, 3)
+        .map((issue) => `${issue.path} — ${issue.message}`)
+        .join("; ")}`,
+    );
+    return null;
+  }
+  report.mapped(
+    key,
+    `theatron:furniture v2: ${layout.footprint.length} celle, ${hitboxes.length} hitbox, rotazione ${rotation}.`,
+  );
+  return {
+    capability: { id: FURNITURE_CAPABILITY, version: FURNITURE_PROFILE_VERSION, config: profile },
+    bindings,
+    clickActions,
+  };
+}
+
+type Rotation = "fixed" | "cardinal" | "diagonal";
+
+interface Layout {
+  blocking: Cell[];
+  hitboxes: Hitbox[];
+  seats: Seat[];
+  beds: Bed[];
+  footprint: Cell[];
+}
+
+const NEXO_HITBOX_SECTIONS = ["barriers", "barrier", "interactions", "shulkers", "ghast"];
+
+function hasNexoHitboxSection(config: Record<string, unknown>): boolean {
+  const hitbox = config.hitbox;
+  return isRecord(hitbox) && NEXO_HITBOX_SECTIONS.some((section) => section in hitbox);
+}
+
+/** Blocking cells: Oraxen's `barrier`/`barriers`, Nexo's `hitbox.barriers`. */
+function readBlockingCells(
+  key: string,
+  config: Record<string, unknown>,
+  hitboxSection: Record<string, unknown>,
+  nexoHitbox: boolean,
+  report: FurnitureReport,
+): Cell[] {
+  const blocking: Cell[] = [];
   if (config.barrier === true) blocking.push({ x: 0, y: 0, z: 0 });
-  if (config.barriers !== undefined) addCells(`${key}.barriers`, config.barriers);
-  if (hitboxSection.barrier !== undefined) addCells(`${key}.hitbox.barrier`, hitboxSection.barrier);
-  if (hitboxSection.barriers !== undefined) addCells(`${key}.hitbox.barriers`, hitboxSection.barriers);
+  const sources: Array<[string, unknown]> = [
+    [`${key}.barriers`, config.barriers],
+    [`${key}.hitbox.barrier`, hitboxSection.barrier],
+    [`${key}.hitbox.barriers`, hitboxSection.barriers],
+  ];
+  for (const [at, raw] of sources) if (raw !== undefined) addCells(blocking, at, raw, report);
   if (blocking.length)
     report.mapped(nexoHitbox ? `${key}.hitbox.barriers` : `${key}.barriers`, `${blocking.length} blocking cells.`);
   for (const other of ["shulkers", "ghast"]) {
@@ -125,9 +186,30 @@ export function convertFurniture(
         `Hitbox ${other} not supported: use barriers for collision.`,
       );
   }
+  return blocking;
+}
 
-  // Interaction hitboxes: Nexo's `hitbox.interactions`, Oraxen's `hitboxes` list or single `hitbox: { width, height }`.
-  let hitboxes: Hitbox[] = [];
+function addCells(blocking: Cell[], at: string, raw: unknown, report: FurnitureReport): void {
+  const listed = Array.isArray(raw);
+  const entries: unknown[] = Array.isArray(raw) ? raw : [raw];
+  for (const [index, entry] of entries.entries()) {
+    const cells = parseCells(entry);
+    if (!cells) {
+      const suffix = listed ? `.${index}` : "";
+      report.refused(`${at}${suffix}`, "invalid-value", `Unreadable cell: ${JSON.stringify(entry)}.`);
+    } else for (const cell of cells) if (!blocking.some((c) => sameCell(c, cell))) blocking.push(cell);
+  }
+}
+
+/** Interaction hitboxes: Nexo's `hitbox.interactions`, Oraxen's `hitboxes` list or single `hitbox: { width, height }`. */
+function readInteractionHitboxes(
+  key: string,
+  config: Record<string, unknown>,
+  hitboxSection: Record<string, unknown>,
+  nexoHitbox: boolean,
+  report: FurnitureReport,
+): Hitbox[] {
+  const hitboxes: Hitbox[] = [];
   const hitboxKey = nexoHitbox
     ? `${key}.hitbox.interactions`
     : Array.isArray(config.hitboxes)
@@ -146,8 +228,11 @@ export function convertFurniture(
     if (width > 0 && height > 0) hitboxes.push({ x: 0, y: 0, z: 0, width, height });
   }
   if (hitboxes.length) report.mapped(hitboxKey, `${hitboxes.length} hitbox d'interazione.`);
+  return hitboxes;
+}
 
-  // Seats: `seat`/`seats` as "x,y,z [yaw]", or Oraxen's legacy `seat: { height, yaw }`.
+/** Seats: `seat`/`seats` as "x,y,z [yaw]", or Oraxen's legacy `seat: { height, yaw }`. */
+function readSeats(key: string, config: Record<string, unknown>, report: FurnitureReport): Seat[] {
   const seats: Seat[] = [];
   const seatKey = config.seats !== undefined ? `${key}.seats` : `${key}.seat`;
   const seatEntries = Array.isArray(config.seats) ? config.seats : config.seat !== undefined ? [config.seat] : [];
@@ -171,13 +256,12 @@ export function convertFurniture(
       report.approximated(seatKey, "seat-height", `${seats.length} seats; those below the base are raised to y = 0.`);
     else report.mapped(seatKey, `${seats.length} sedute.`);
   }
+  return seats;
+}
 
-  // Beds: Nexo's `bed`/`beds` as "x,y,z [skipNight] [resetPhantoms]"; flags default true (a normal bed). Nexo has no bed
-  // direction, so facing always defaults to 0 (+z) and the line says so.
-  const beds: Bed[] = [];
-  const bedKey = config.beds !== undefined ? `${key}.beds` : `${key}.bed`;
-  // Every entry is read, whichever key and shape carries it: `bed` and `beds` together, and `beds` as one string.
-  const bedEntries: Array<{ entry: unknown; at: string }> = [
+/** Every bed entry is read, whichever key and shape carries it: `bed` and `beds` together, and `beds` as one string. */
+function bedEntriesOf(key: string, config: Record<string, unknown>): Array<{ entry: unknown; at: string }> {
+  return [
     ...(config.bed !== undefined ? [{ entry: config.bed, at: `${key}.bed` }] : []),
     ...(Array.isArray(config.beds)
       ? config.beds.map((entry, index) => ({ entry, at: `${key}.beds.${index}` }))
@@ -185,8 +269,17 @@ export function convertFurniture(
         ? [{ entry: config.beds, at: `${key}.beds` }]
         : []),
   ];
+}
+
+/**
+ * Beds: Nexo's `bed`/`beds` as "x,y,z [skipNight] [resetPhantoms]"; flags default true (a normal bed). Nexo has no bed
+ * direction, so facing always defaults to 0 (+z) and the line says so.
+ */
+function readBeds(key: string, config: Record<string, unknown>, report: FurnitureReport): Bed[] {
+  const beds: Bed[] = [];
+  const bedKey = config.beds !== undefined ? `${key}.beds` : `${key}.bed`;
   let bedRounded = false;
-  bedEntries.forEach(({ entry, at }) => {
+  bedEntriesOf(key, config).forEach(({ entry, at }) => {
     const parsed = parseBed(entry);
     if (!parsed) {
       report.refused(at, "invalid-value", `Unreadable bed: ${JSON.stringify(entry)}.`);
@@ -204,32 +297,34 @@ export function convertFurniture(
     if (bedRounded) report.approximated(bedKey, "bed-cell", "Fractional offset: rounded to the nearest cell.");
     report.approximated(bedKey, "bed-facing", "Nexo does not specify the bed's direction: head toward +z (facing 0).");
   }
+  return beds;
+}
 
-  // Theatron needs one hitbox at least: barriers-only furniture gets one per barrier, as Oraxen lets a barrier be clicked.
-  if (!hitboxes.length) {
-    const budget = Math.min(
-      FURNITURE_PROFILE_LIMITS.hitboxes,
-      FURNITURE_PROFILE_LIMITS.helperEntities - 1 - seats.length,
+/** Theatron needs one hitbox at least: barriers-only furniture gets one per barrier, as Oraxen lets a barrier be clicked. */
+function defaultHitboxes(key: string, blocking: Cell[], seats: Seat[], report: FurnitureReport): Hitbox[] {
+  const budget = Math.min(
+    FURNITURE_PROFILE_LIMITS.hitboxes,
+    FURNITURE_PROFILE_LIMITS.helperEntities - 1 - seats.length,
+  );
+  if (!blocking.length) return [{ ...DEFAULT_FURNITURE_HITBOX }];
+  if (blocking.length <= budget) {
+    report.approximated(
+      `${key}.hitbox`,
+      "barrier-hitbox",
+      "No interaction hitbox: a one-block hitbox on every blocking cell.",
     );
-    if (!blocking.length) hitboxes = [{ ...DEFAULT_FURNITURE_HITBOX }];
-    else if (blocking.length <= budget) {
-      hitboxes = blocking.map((cell) => ({ ...cell, width: 1, height: 1 }));
-      report.approximated(
-        `${key}.hitbox`,
-        "barrier-hitbox",
-        "No interaction hitbox: a one-block hitbox on every blocking cell.",
-      );
-    } else {
-      hitboxes = [{ ...DEFAULT_FURNITURE_HITBOX }];
-      report.approximated(
-        `${key}.hitbox`,
-        "barrier-hitbox",
-        "No interaction hitbox: a single hitbox on the anchor (too many blocking cells).",
-      );
-    }
+    return blocking.map((cell) => ({ ...cell, width: 1, height: 1 }));
   }
+  report.approximated(
+    `${key}.hitbox`,
+    "barrier-hitbox",
+    "No interaction hitbox: a single hitbox on the anchor (too many blocking cells).",
+  );
+  return [{ ...DEFAULT_FURNITURE_HITBOX }];
+}
 
-  // Footprint: every cell something of the furniture occupies, the anchor always first.
+/** Every cell something of the furniture occupies, the anchor always first. */
+function footprintOf(blocking: Cell[], hitboxes: Hitbox[], seats: Seat[], beds: Bed[]): Cell[] {
   const footprint: Cell[] = [{ x: 0, y: 0, z: 0 }];
   const occupy = (cell: Cell) => {
     if (!footprint.some((c) => sameCell(c, cell))) footprint.push(cell);
@@ -238,15 +333,24 @@ export function convertFurniture(
   hitboxes.forEach((box) => touchedCells(box).forEach(occupy));
   seats.forEach((seat) => occupy(seatCell(seat)));
   beds.forEach((bed) => occupy({ x: bed.x, y: bed.y, z: bed.z }));
+  return footprint;
+}
 
-  // Rotation: Oraxen/Nexo snap placement to eighths (STRICT, the default) or quarters (VERY_STRICT).
+/** Oraxen/Nexo snap placement to eighths (STRICT, the default) or quarters (VERY_STRICT). */
+function resolveRotation(
+  key: string,
+  config: Record<string, unknown>,
+  layout: Layout,
+  report: FurnitureReport,
+): Rotation {
   const restricted =
     typeof config.restricted_rotation === "string" ? config.restricted_rotation.toUpperCase() : "STRICT";
-  let rotation: "fixed" | "cardinal" | "diagonal" = restricted === "VERY_STRICT" ? "cardinal" : "diagonal";
+  let rotation: Rotation = restricted === "VERY_STRICT" ? "cardinal" : "diagonal";
   if (restricted === "NONE")
     report.approximated(`${key}.restricted_rotation`, "rotation", "Free rotation reduced to eight directions.");
   else if ("restricted_rotation" in config)
     report.mapped(`${key}.restricted_rotation`, `Rotation ${rotation === "cardinal" ? "by 90°" : "by 45°"}.`);
+  const { footprint, hitboxes, seats, beds } = layout;
   const offAxis = [...footprint, ...hitboxes, ...seats, ...beds].some((entry) => entry.x !== 0 || entry.z !== 0);
   if (rotation === "diagonal" && (offAxis || beds.length)) {
     rotation = "cardinal";
@@ -258,86 +362,110 @@ export function convertFurniture(
         : "Furniture wider than one block: it turns by 90°, not by 45°.",
     );
   }
+  return rotation;
+}
+
+function reportRotatable(key: string, config: Record<string, unknown>, report: FurnitureReport): void {
   if (config.rotatable === true)
     report.dropped(`${key}.rotatable`, "no-runtime-meaning", "Rotating furniture after placement is not supported.");
   else if ("rotatable" in config) report.dropped(`${key}.rotatable`, "no-runtime-meaning", "No meaning in Theatron.");
+}
 
-  // Faces: `limited_placing` floor / wall / roof, each true by default.
-  const profile: Record<string, unknown> = { rotation, footprint, blocking, hitboxes };
-  if (isRecord(config.limited_placing)) {
-    const placing = config.limited_placing;
-    const faces = { floor: placing.floor !== false, wall: placing.wall !== false, ceiling: placing.roof !== false };
-    profile.faces = faces;
-    const allowed = [faces.floor && "floor", faces.wall && "wall", faces.ceiling && "ceiling"].filter(Boolean);
-    report.mapped(`${key}.limited_placing`, `Placeable on: ${allowed.join(", ") || "no face"}.`);
-    for (const sub of Object.keys(placing)) {
-      if (!["floor", "wall", "roof"].includes(sub))
-        report.dropped(`${key}.limited_placing.${sub}`, "support-filter", "Support block filters not converted.");
-    }
+/** Faces: `limited_placing` floor / wall / roof, each true by default. */
+function addPlacingFaces(
+  key: string,
+  placing: Record<string, unknown>,
+  profile: Record<string, unknown>,
+  report: FurnitureReport,
+): void {
+  const faces = { floor: placing.floor !== false, wall: placing.wall !== false, ceiling: placing.roof !== false };
+  profile.faces = faces;
+  const allowed = [faces.floor && "floor", faces.wall && "wall", faces.ceiling && "ceiling"].filter(Boolean);
+  report.mapped(`${key}.limited_placing`, `Placeable on: ${allowed.join(", ") || "no face"}.`);
+  for (const sub of Object.keys(placing)) {
+    if (!["floor", "wall", "roof"].includes(sub))
+      report.dropped(`${key}.limited_placing.${sub}`, "support-filter", "Support block filters not converted.");
   }
-  if (seats.length) profile.seats = seats;
-  if (beds.length) profile.beds = beds;
+}
 
-  // Storage: the one container an instance owns.
-  if (isRecord(config.storage)) {
-    const type = typeof config.storage.type === "string" ? config.storage.type.toUpperCase() : "STORAGE";
-    if (type === "STORAGE") {
-      const rows = Math.min(FURNITURE_PROFILE_LIMITS.storageRows, Math.max(1, Math.round(num(config.storage.rows, 6))));
-      profile.storage = { rows };
-      if (rows !== config.storage.rows && config.storage.rows !== undefined)
-        report.approximated(`${key}.storage`, "clamped", `Container with ${rows} rows (1–6).`);
-      else report.mapped(`${key}.storage`, `Container with ${rows} rows.`);
-      for (const sub of Object.keys(config.storage)) {
-        if (!["type", "rows"].includes(sub))
-          report.dropped(
-            `${key}.storage.${sub}`,
-            "no-runtime-meaning",
-            "Container title, sounds and animations not converted.",
-          );
-      }
-    } else
-      report.refused(
-        `${key}.storage`,
-        "unsupported-storage",
-        `Container ${type} not supported: only STORAGE, shared by everyone.`,
-      );
-  }
-
-  // Nexo's door: two states a click toggles, with its sounds on the state change.
-  const bindings: ItemInteractionBinding[] = [];
-  if (isRecord(config.door)) {
-    const door = config.door;
-    profile.states = [{ key: DOOR_CLOSED }, { key: DOOR_OPEN }];
-    profile.initialState = DOOR_CLOSED;
-    profile.transitions = [
-      { from: DOOR_CLOSED, to: DOOR_OPEN },
-      { from: DOOR_OPEN, to: DOOR_CLOSED },
-    ];
-    for (const [sound, into] of [
-      ["open_sound", DOOR_OPEN],
-      ["close_sound", DOOR_CLOSED],
-    ] as const) {
-      if (typeof door[sound] !== "string" || !door[sound]) continue;
-      const builder = new ItemGraphBuilder(itemKey, `import:door-${into === DOOR_OPEN ? "open" : "close"}`).root(
-        "theatron:item.furniture-state",
-        { into },
-        false,
-      );
-      builder.action("theatron:player.sound", { soundKey: soundKey(door[sound]) });
-      bindings.push(builder.build());
-      report.mapped(`${key}.door.${sound}`, `theatron:player.sound on entering ${into}.`);
-    }
-    report.approximated(
-      `${key}.door`,
-      "door-states",
-      "Door as two states (closed/open) switched by click; the model does not move.",
+/** Storage: the one container an instance owns. */
+function addStorage(
+  key: string,
+  storage: Record<string, unknown>,
+  profile: Record<string, unknown>,
+  report: FurnitureReport,
+): void {
+  const type = typeof storage.type === "string" ? storage.type.toUpperCase() : "STORAGE";
+  if (type !== "STORAGE") {
+    report.refused(
+      `${key}.storage`,
+      "unsupported-storage",
+      `Container ${type} not supported: only STORAGE, shared by everyone.`,
     );
-    for (const sub of Object.keys(door)) {
-      if (!["open_sound", "close_sound"].includes(sub))
-        report.dropped(`${key}.door.${sub}`, "no-runtime-meaning", "Door movement, hitbox and timing not converted.");
-    }
+    return;
   }
+  const rows = Math.min(FURNITURE_PROFILE_LIMITS.storageRows, Math.max(1, Math.round(num(storage.rows, 6))));
+  profile.storage = { rows };
+  if (rows !== storage.rows && storage.rows !== undefined)
+    report.approximated(`${key}.storage`, "clamped", `Container with ${rows} rows (1–6).`);
+  else report.mapped(`${key}.storage`, `Container with ${rows} rows.`);
+  for (const sub of Object.keys(storage)) {
+    if (!["type", "rows"].includes(sub))
+      report.dropped(
+        `${key}.storage.${sub}`,
+        "no-runtime-meaning",
+        "Container title, sounds and animations not converted.",
+      );
+  }
+}
 
+/** Nexo's door: two states a click toggles, with its sounds on the state change. */
+function addDoor(
+  key: string,
+  door: Record<string, unknown>,
+  itemKey: string,
+  profile: Record<string, unknown>,
+  report: FurnitureReport,
+): ItemInteractionBinding[] {
+  const bindings: ItemInteractionBinding[] = [];
+  profile.states = [{ key: DOOR_CLOSED }, { key: DOOR_OPEN }];
+  profile.initialState = DOOR_CLOSED;
+  profile.transitions = [
+    { from: DOOR_CLOSED, to: DOOR_OPEN },
+    { from: DOOR_OPEN, to: DOOR_CLOSED },
+  ];
+  for (const [sound, into] of [
+    ["open_sound", DOOR_OPEN],
+    ["close_sound", DOOR_CLOSED],
+  ] as const) {
+    const name = door[sound];
+    if (typeof name !== "string" || !name) continue;
+    const builder = new ItemGraphBuilder(itemKey, `import:door-${into === DOOR_OPEN ? "open" : "close"}`).root(
+      "theatron:item.furniture-state",
+      { into },
+      false,
+    );
+    builder.action("theatron:player.sound", { soundKey: soundKey(name) });
+    bindings.push(builder.build());
+    report.mapped(`${key}.door.${sound}`, `theatron:player.sound on entering ${into}.`);
+  }
+  report.approximated(
+    `${key}.door`,
+    "door-states",
+    "Door as two states (closed/open) switched by click; the model does not move.",
+  );
+  for (const sub of Object.keys(door)) {
+    if (!["open_sound", "close_sound"].includes(sub))
+      report.dropped(`${key}.door.${sub}`, "no-runtime-meaning", "Door movement, hitbox and timing not converted.");
+  }
+  return bindings;
+}
+
+function readClickActions(
+  key: string,
+  config: Record<string, unknown>,
+  report: FurnitureReport,
+): ConvertedFurniture["clickActions"] {
   const clickActions: ConvertedFurniture["clickActions"] = [];
   const clicks = config.clickActions ?? config.click_actions;
   if (Array.isArray(clicks))
@@ -346,36 +474,28 @@ export function convertFurniture(
       if (isRecord(entry)) clickActions.push({ key: at, entry });
       else report.refused(at, "invalid-value", "Unreadable click action.");
     });
+  return clickActions;
+}
 
+function reportUnhandledKeys(key: string, config: Record<string, unknown>, report: FurnitureReport): void {
   for (const sub of Object.keys(config)) {
     if (HANDLED.has(sub)) continue;
     const why = DROPPED[sub];
     if (why) report.dropped(`${key}.${sub}`, "no-runtime-meaning", why);
     else report.dropped(`${key}.${sub}`, "unknown-key", "Unknown key, ignored.");
   }
+}
 
-  const issues = validateFurnitureProfileConfig(profile, "furniture", "authored");
-  if (issues.length) {
-    report.retract(key);
-    report.refused(
-      key,
-      "furniture-profile",
-      `Furniture cannot be converted: ${issues
-        .slice(0, 3)
-        .map((issue) => `${issue.path} — ${issue.message}`)
-        .join("; ")}`,
-    );
-    return null;
-  }
-  report.mapped(
-    key,
-    `theatron:furniture v2: ${footprint.length} celle, ${hitboxes.length} hitbox, rotazione ${rotation}.`,
-  );
-  return {
-    capability: { id: FURNITURE_CAPABILITY, version: FURNITURE_PROFILE_VERSION, config: profile },
-    bindings,
-    clickActions,
-  };
+/** Collapses the whitespace around every comma, so "1, 2 , 3" reads as "1,2,3". */
+function tightenCommas(raw: string): string {
+  const segments = raw.split(",");
+  const last = segments.length - 1;
+  return segments
+    .map((segment, index) => {
+      const head = index === 0 ? segment : segment.trimStart();
+      return index === last ? head : head.trimEnd();
+    })
+    .join(",");
 }
 
 /** "x,y,z" with optional integer ranges ("1,0..2,0"), "origin", or `{ x, y, z }`; null when unreadable. */
@@ -404,10 +524,7 @@ function parseCells(raw: unknown): Cell[] | null {
 /** "x,y,z width,height" (Nexo `hitbox.interactions`, Oraxen `hitboxes`). */
 function parseHitbox(raw: unknown): Hitbox | null {
   if (typeof raw !== "string") return null;
-  const parts = raw
-    .trim()
-    .replace(/\s*,\s*/g, ",")
-    .split(/\s+/);
+  const parts = tightenCommas(raw.trim()).split(/\s+/);
   if (parts.length !== 2) return null;
   const offset = parts[0].split(",").map(Number),
     size = parts[1].split(",").map(Number);
@@ -428,10 +545,7 @@ function parseSeat(raw: unknown): Seat | null {
     return { x: 0, y: raw.height - 1, z: 0, facing: facing(raw.yaw) };
   }
   if (typeof raw !== "string") return null;
-  const parts = raw
-    .trim()
-    .replace(/\s*,\s*/g, ",")
-    .split(/\s+/);
+  const parts = tightenCommas(raw.trim()).split(/\s+/);
   if (parts.length < 1 || parts.length > 2) return null;
   const offset = parts[0].split(",").map(Number);
   if (offset.length !== 3 || offset.some((v) => !Number.isFinite(v))) return null;
@@ -454,10 +568,7 @@ function parseBed(
   raw: unknown,
 ): { cell: Cell; approximatedCell: boolean; skipNight: boolean; resetPhantoms: boolean } | null {
   if (typeof raw !== "string") return null;
-  const parts = raw
-    .trim()
-    .replace(/\s*,\s*/g, ",")
-    .split(/\s+/);
+  const parts = tightenCommas(raw.trim()).split(/\s+/);
   if (parts.length < 1 || parts.length > 3) return null;
   const offset = parts[0].split(",").map(Number);
   if (offset.length !== 3 || offset.some((v) => !Number.isFinite(v))) return null;

@@ -27,7 +27,7 @@ const npcPropertyValueSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("flag") }).strict(),
   z.object({ type: z.literal("boolean"), value: z.boolean() }).strict(),
   z.object({ type: z.literal("integer"), value: z.number().int() }).strict(),
-  z.object({ type: z.literal("decimal"), value: z.number().finite() }).strict(),
+  z.object({ type: z.literal("decimal"), value: z.number() }).strict(),
   z.object({ type: z.literal("text"), value: z.string() }).strict(),
   z.object({ type: z.literal("rich-text"), value: z.union([z.string(), z.array(z.string())]) }).strict(),
   z.object({ type: z.literal("namespaced-key"), value: namespacedKey }).strict(),
@@ -121,8 +121,7 @@ const npcSkinSourceSchema = z.discriminatedUnion("type", [
  * docs/superpowers/specs/2026-08-11-npc-kit-shared-contract-design.md.
  */
 type GoalConforms = z.infer<typeof goalSchema> extends Goal ? true : never;
-const goalConforms: GoalConforms = true;
-void goalConforms;
+const _goalConforms: GoalConforms = true;
 
 /**
  * ONE STACK IN A CHARACTER'S BAG — what it is carrying, as opposed to what it is wearing.
@@ -149,10 +148,9 @@ const inventoryEntrySchema = z.object({
   amount: z.number().int().min(1).max(64).default(1),
 });
 
-/** Conformance guard — see the note on {@link goalConforms}. */
+/** Conformance guard — see the note on {@link _goalConforms}. */
 type InventoryEntryConforms = z.infer<typeof inventoryEntrySchema> extends InventoryEntry ? true : never;
-const inventoryEntryConforms: InventoryEntryConforms = true;
-void inventoryEntryConforms;
+const _inventoryEntryConforms: InventoryEntryConforms = true;
 
 /**
  * WHAT AN INHABITANT WEARS — the six visible equipment slots, each an item **key** (`null` = empty).
@@ -177,10 +175,9 @@ const equipmentSchema = z
     feet: null,
   });
 
-/** Conformance guard — see the note on {@link goalConforms}. */
+/** Conformance guard — see the note on {@link _goalConforms}. */
 type EquipmentConforms = z.infer<typeof equipmentSchema> extends Equipment ? true : never;
-const equipmentConforms: EquipmentConforms = true;
-void equipmentConforms;
+const _equipmentConforms: EquipmentConforms = true;
 
 /**
  * THE NAME PLATE — whether the character's own name shows, plus up to three extra lines above it,
@@ -203,10 +200,9 @@ const nameplateSchema = z
   .nullable()
   .default(null);
 
-/** Conformance guard — see the note on {@link goalConforms}. */
+/** Conformance guard — see the note on {@link _goalConforms}. */
 type NameplateConforms = NonNullable<z.infer<typeof nameplateSchema>> extends Nameplate ? true : never;
-const nameplateConforms: NameplateConforms = true;
-void nameplateConforms;
+const _nameplateConforms: NameplateConforms = true;
 
 const inhabitantSchema = z
   .object({
@@ -229,9 +225,9 @@ const inhabitantSchema = z
         points: z
           .array(
             z.object({
-              x: z.number().finite(),
-              y: z.number().finite().nullable().default(null),
-              z: z.number().finite(),
+              x: z.number(),
+              y: z.number().nullable().default(null),
+              z: z.number(),
             }),
           )
           .max(24)
@@ -256,8 +252,7 @@ const inhabitantSchema = z
   });
 
 type PatrolConforms = NonNullable<z.infer<typeof inhabitantSchema>["patrol"]> extends PatrolRoute ? true : never;
-const patrolConforms: PatrolConforms = true;
-void patrolConforms;
+const _patrolConforms: PatrolConforms = true;
 
 /**
  * Conformance guard: a profile's fields are exactly the page grammar's (`POPULATION_PROFILE_FIELDS`),
@@ -270,8 +265,7 @@ type ProfileFieldsConform = [keyof z.infer<typeof inhabitantSchema>] extends [Po
     ? true
     : never
   : never;
-const profileFieldsConform: ProfileFieldsConform = true;
-void profileFieldsConform;
+const _profileFieldsConform: ProfileFieldsConform = true;
 
 /**
  * A population's crowd — who its inhabitants are, not how many or when — which its page holds

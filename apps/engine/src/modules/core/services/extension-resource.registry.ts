@@ -7,6 +7,7 @@ import {
 } from "@apeyron-engineering/shared-types/extensions";
 import { Injectable } from "@nestjs/common";
 import { TenantContextService } from "engine/modules/tenancy";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 export interface ExtensionResourceCatalogRequest {
   search?: string;
@@ -57,7 +58,7 @@ export class ExtensionResourceRegistry {
 
   async names(serverId: string, kind: string, keys: string[]): Promise<ExtensionResourceNames | null> {
     this.context.requireTenantId();
-    const unique = [...new Set(keys)].sort();
+    const unique = [...new Set(keys)].sort(compareCodeUnits);
     if (!unique.length || unique.length > 128 || unique.some((key) => !resourceKey.test(key)))
       throw new Error("Invalid extension resource name request");
     const rows = await this.catalogRows(serverId, kind, { keys: unique, limit: unique.length });
@@ -108,7 +109,7 @@ export class ExtensionResourceRegistry {
     if (keys.length > 128) throw new Error("Extension reference freeze exceeds bound");
     const provider = this.providers.get(kind);
     if (!provider?.freeze) return null;
-    const found = await provider.freeze(serverId, [...new Set(keys)].sort(), manager);
+    const found = await provider.freeze(serverId, [...new Set(keys)].sort(compareCodeUnits), manager);
     return new Map(
       keys.filter((key) => /^[a-f0-9]{64}$/.test(found.get(key) ?? "")).map((key) => [key, found.get(key)!]),
     );

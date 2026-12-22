@@ -176,6 +176,41 @@ export class NodeCommandError extends Error {
   }
 }
 
+type Fail = (index: number, code: string, message: string) => never;
+type NodeTargetCommand = Extract<
+  PageNodeCommand,
+  { type: "node.configure" | "node.metadata" | "node.position" | "node.remove" }
+>;
+
+function connectEdge(
+  result: BookPageBody,
+  command: Extract<PageNodeCommand, { type: "edge.connect" }>,
+  index: number,
+  fail: Fail,
+) {
+  if (result.edges.some((edge) => edge.id === command.edge.id))
+    fail(index, "edge-exists", "A connection with this id already exists.");
+  if (![command.edge.source, command.edge.target].every((id) => result.nodes.some((node) => node.id === id)))
+    fail(index, "node-missing", "Both nodes of the connection must exist on the page.");
+  result.edges.push(structuredClone(command.edge));
+}
+
+function applyNodeTargetCommand(result: BookPageBody, command: NodeTargetCommand, index: number, fail: Fail) {
+  const at = result.nodes.findIndex((node) => node.id === command.nodeId);
+  if (at < 0) fail(index, "node-missing", "The node does not exist on the page.");
+  const node = result.nodes[at];
+  if (command.type === "node.configure") result.nodes[at] = { ...node, config: structuredClone(command.config) };
+  else if (command.type === "node.metadata") {
+    if (command.authoringMetadata) node.authoringMetadata = structuredClone(command.authoringMetadata);
+    else delete node.authoringMetadata;
+  } else if (command.type === "node.position") result.nodes[at] = { ...node, x: command.x, y: command.y };
+  else {
+    if (result.edges.some((edge) => edge.source === node.id || edge.target === node.id))
+      fail(index, "node-connected", "Remove the connections explicitly before deleting the node.");
+    result.nodes.splice(at, 1);
+  }
+}
+
 /**
  * Pure command application; the caller validates the complete result before committing it.
  * Removing a connected node requires explicit edge removals earlier in the batch. No dangling
@@ -183,7 +218,7 @@ export class NodeCommandError extends Error {
  */
 export function applyPageNodeCommands(page: BookPageBody, commands: readonly PageNodeCommand[]): BookPageBody {
   const result = structuredClone(page);
-  const fail = (index: number, code: string, message: string): never => {
+  const fail: Fail = (index, code, message) => {
     throw new NodeCommandError(index, code, message);
   };
   for (const [index, command] of commands.entries()) {
@@ -196,30 +231,13 @@ export function applyPageNodeCommands(page: BookPageBody, commands: readonly Pag
         fail(index, "node-exists", "A node with this id already exists.");
       result.nodes.push(structuredClone(command.node));
     } else if (command.type === "edge.connect") {
-      if (result.edges.some((edge) => edge.id === command.edge.id))
-        fail(index, "edge-exists", "A connection with this id already exists.");
-      if (![command.edge.source, command.edge.target].every((id) => result.nodes.some((node) => node.id === id)))
-        fail(index, "node-missing", "Both nodes of the connection must exist on the page.");
-      result.edges.push(structuredClone(command.edge));
+      connectEdge(result, command, index, fail);
     } else if (command.type === "edge.remove") {
       const at = result.edges.findIndex((edge) => edge.id === command.edgeId);
       if (at < 0) fail(index, "edge-missing", "The connection does not exist on the page.");
       result.edges.splice(at, 1);
     } else {
-      const at = result.nodes.findIndex((node) => node.id === command.nodeId);
-      if (at < 0) fail(index, "node-missing", "The node does not exist on the page.");
-      const node = result.nodes[at];
-      if (command.type === "node.configure") result.nodes[at] = { ...node, config: structuredClone(command.config) };
-      else if (command.type === "node.metadata") {
-        if (command.authoringMetadata === null || command.authoringMetadata === undefined)
-          delete node.authoringMetadata;
-        else node.authoringMetadata = structuredClone(command.authoringMetadata);
-      } else if (command.type === "node.position") result.nodes[at] = { ...node, x: command.x, y: command.y };
-      else {
-        if (result.edges.some((edge) => edge.source === node.id || edge.target === node.id))
-          fail(index, "node-connected", "Remove the connections explicitly before deleting the node.");
-        result.nodes.splice(at, 1);
-      }
+      applyNodeTargetCommand(result, command, index, fail);
     }
   }
   return result;

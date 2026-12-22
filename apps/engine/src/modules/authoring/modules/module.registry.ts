@@ -1,6 +1,6 @@
 import { BadRequestException, Injectable, UnprocessableEntityException } from "@nestjs/common";
 import { z } from "zod";
-import type { ModuleDescriptor, ModuleInstance, ModuleType } from "@apeyron-engineering/shared-types";
+import type { ModuleDescriptor, ModuleInstance } from "@apeyron-engineering/shared-types";
 import type { ModuleSpec } from "./module.ts";
 import { populationModule } from "./kinds/population.module.ts";
 import { creatureModules } from "./catalog/creatures.ts";
@@ -30,7 +30,7 @@ type InstanceCheck =
   | { ok: false; refusal: "unknown" | "config"; type: string; issues: ModuleIssue[] };
 
 /** What every instance holds on the way in, whatever its module: an id, a type, and a config. */
-const MODULE_SHELL = z.object({ id: z.string().min(1), type: z.string().min(1), config: z.unknown() }).passthrough();
+const MODULE_SHELL = z.object({ id: z.string().min(1), type: z.string().min(1), config: z.unknown() }).loose();
 
 const UNAVAILABLE: Record<string, string> = {
   "boss-encounter": "The Region runtime does not support Boss encounters yet.",
@@ -56,7 +56,7 @@ const AVAILABLE = new Set([
   "ambient-sound",
 ]);
 
-function regionBehaviorPolicy(type: ModuleType): RegionBehaviorPolicy {
+function regionBehaviorPolicy(type: string): RegionBehaviorPolicy {
   const unavailableReason = UNAVAILABLE[type];
   if (unavailableReason)
     return {
@@ -122,7 +122,7 @@ const REGISTERED: ModuleSpec[] = [
  */
 @Injectable()
 export class ModuleRegistry {
-  private readonly specs = new Map<ModuleType, ModuleSpec>();
+  private readonly specs = new Map<string, ModuleSpec>();
   private readonly descriptors: ModuleDescriptor[];
 
   constructor() {
@@ -156,22 +156,22 @@ export class ModuleRegistry {
     return this.descriptors;
   }
 
-  has(type: ModuleType): boolean {
+  has(type: string): boolean {
     return this.specs.has(type);
   }
 
-  descriptor(type: ModuleType): ModuleDescriptor {
+  descriptor(type: string): ModuleDescriptor {
     this.get(type);
     return this.descriptors.find((descriptor) => descriptor.type === type)!;
   }
 
-  private get(type: ModuleType): ModuleSpec {
+  private get(type: string): ModuleSpec {
     const spec = this.specs.get(type);
     if (!spec) throw this.unknownModule(type);
     return spec;
   }
 
-  private unknownModule(type: ModuleType): BadRequestException {
+  private unknownModule(type: string): BadRequestException {
     return new BadRequestException(`Unknown module "${type}". Known modules: ${[...this.specs.keys()].join(", ")}.`);
   }
 

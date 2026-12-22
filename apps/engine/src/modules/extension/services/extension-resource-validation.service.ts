@@ -7,6 +7,7 @@ import {
 } from "@apeyron-engineering/shared-types/extensions";
 import { ExtensionResourceRegistry } from "engine/modules/core";
 import { entryResourceReferences } from "engine/modules/extension/domain/entry-resource-references.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 type Input = { entry: ExtensionEntry; configuration: unknown; path?: string }[];
 
@@ -38,7 +39,7 @@ export class ExtensionResourceValidationService {
     const identities: FrozenExtensionResource[] = [];
     if (diagnostics.length) return { diagnostics, identities };
     // One transaction/connection and deterministic module order; never parallel row locks.
-    for (const kind of [...kinds.keys()].sort()) {
+    for (const kind of [...kinds.keys()].sort(compareCodeUnits)) {
       const frozen = await this.resources.freeze(serverId, kind, [...kinds.get(kind)!], manager);
       for (const ref of references.filter((ref) => ref.kind === kind)) {
         if ((!frozen || !frozen.has(ref.key)) && diagnostics.length < 64)

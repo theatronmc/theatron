@@ -31,7 +31,10 @@ export function areasOf(root: string): Area[] {
 }
 
 export function engineModuleOf(pathInsideEngineSrc: string): string | null {
-  const [first, second, third] = pathInsideEngineSrc.split("/");
+  const segments = pathInsideEngineSrc.split("/");
+  const first = segments.at(0);
+  const second = segments.at(1);
+  const third = segments.at(2);
   if (first === "modules")
     return second !== undefined && (third !== undefined || !second.includes(".")) ? second : null;
   if (first === "shared" || first === "community") return first;
@@ -40,13 +43,13 @@ export function engineModuleOf(pathInsideEngineSrc: string): string | null {
 
 export function owningFolderOf(area: AreaName, pathInsideArea: string): string {
   const segments = pathInsideArea.split("/");
-  const [first, second] = segments;
-  if (first === undefined || first === ".." || segments.length < 2) {
+  const first = segments.at(0) ?? "";
+  if (first === ".." || segments.length < 2) {
     return first === ".." ? "(outside)" : "(root)";
   }
   if (area === "engine") return engineModuleOf(pathInsideArea) ?? "(root)";
-  if (area === "studio" && first === "features" && second !== undefined && segments.length > 2) {
-    return `features/${second}`;
+  if (area === "studio" && first === "features" && segments.length > 2) {
+    return `features/${segments.at(1)}`;
   }
   return first;
 }

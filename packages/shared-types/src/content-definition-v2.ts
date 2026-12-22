@@ -350,18 +350,28 @@ export interface ContentV2ValidationIssue {
   message: string;
 }
 
-export function validateContentDefinitionV2(value: unknown): { valid: boolean; issues: ContentV2ValidationIssue[] } {
-  const issues: ContentV2ValidationIssue[] = [];
-  const issue = (path: string, code: string, message: string) => issues.push({ path, code, message });
-  if (!record(value))
-    return { valid: false, issues: [{ path: "", code: "type", message: "Definition must be an object" }] };
+type IssueSink = (path: string, code: string, message: string) => void;
+
+const CONTENT_PRESETS = ["item", "block", "tool", "weapon", "armor", "consumable", "furniture", "special", "blank"];
+const PERSISTENT_ENTRY_TYPES = [
+  "byte",
+  "short",
+  "integer",
+  "long",
+  "float",
+  "double",
+  "string",
+  "byte-array",
+  "integer-array",
+  "long-array",
+  "uuid",
+];
+
+function validateDefinitionHeader(value: Record<string, unknown>, issue: IssueSink): void {
   if (value.schemaVersion !== CONTENT_SCHEMA_VERSION_V2)
     issue("schemaVersion", "unsupported", "Content schema version 2 is required");
   if (!namespaced(value.id)) issue("id", "format", "A namespaced id is required");
-  if (
-    typeof value.preset !== "string" ||
-    !["item", "block", "tool", "weapon", "armor", "consumable", "furniture", "special", "blank"].includes(value.preset)
-  )
+  if (typeof value.preset !== "string" || !CONTENT_PRESETS.includes(value.preset))
     issue("preset", "enum", "Unsupported Content preset");
   if (
     !record(value.presentation) ||
@@ -390,105 +400,186 @@ export function validateContentDefinitionV2(value: unknown): { valid: boolean; i
       if (!namespaced(key)) issue(`dataComponents.${key}`, "key", "Component keys must be namespaced");
       if (!validPropertyValue(component)) issue(`dataComponents.${key}`, "value", "Invalid typed property value");
     }
-  if (!Array.isArray(value.capabilities)) issue("capabilities", "type", "Capabilities must be an array");
-  else {
-    if (value.capabilities.length > 16) issue("capabilities", "limit", "At most 16 capabilities are allowed");
-    const ids = new Set<string>();
-    value.capabilities.forEach((capability, index) => {
-      const path = `capabilities.${index}`;
-      if (!record(capability)) {
-        issue(path, "type", "Capability must be an object");
-        return;
-      }
-      if (!namespaced(capability.id)) issue(`${path}.id`, "format", "Capability id must be namespaced");
-      else if (ids.has(capability.id)) issue(`${path}.id`, "duplicate", "Capability id is duplicated");
-      else ids.add(capability.id);
-      // A retired capability is refused with its own code, the same one projection and the contract use.
-      const retired = retiredCapabilityIssue(capability.id, `${path}.id`);
-      if (retired) issue(retired.path, retired.code, retired.message);
-      // Furniture's version (2, the profile; 1, retired display furniture) is reported by its own validator below.
-      if (
-        capability.id !== FURNITURE_CAPABILITY &&
-        (!Number.isInteger(capability.version) || capability.version !== 1)
-      ) {
-        issue(`${path}.version`, "version", "Capability version 1 is required");
-      }
-      if (!record(capability.config)) issue(`${path}.config`, "type", "Capability config must be an object");
-      else if (capability.id === FURNITURE_CAPABILITY) {
-        issues.push(
-          ...validateFurnitureCapability(
-            capability.version,
-            capability.config,
-            `${path}.config`,
-            `${path}.version`,
-            "authored",
-          ),
-        );
-      }
-      // Validated at every layer, with the same validator projection uses.
-      else if (capability.id === "theatron:vanilla-policy")
-        issues.push(...validateVanillaPolicyConfig(capability.config, `${path}.config`, "authored"));
-      // The same shared validator projection and the runtime contract use.
-      else if (capability.id === TOOL_CLASS_CAPABILITY)
-        issues.push(...validateToolClassConfig(capability.config, `${path}.config`, "authored"));
-      else if (capability.id === BLOCK_PROFILE_CAPABILITY)
-        issues.push(...validateBlockProfileConfig(capability.config, `${path}.config`, "authored"));
-    });
+}
+
+function validateCapabilityConfig(
+  capability: Record<string, unknown>,
+  path: string,
+  issues: ContentV2ValidationIssue[],
+  issue: IssueSink,
+): void {
+  if (!record(capability.config)) issue(`${path}.config`, "type", "Capability config must be an object");
+  else if (capability.id === FURNITURE_CAPABILITY) {
     issues.push(
-      ...validateBlockProfileCoexistence(
-        value.capabilities.map((capability) => (record(capability) ? capability.id : undefined)),
-        "capabilities",
+      ...validateFurnitureCapability(
+        capability.version,
+        capability.config,
+        `${path}.config`,
+        `${path}.version`,
+        "authored",
       ),
     );
+  }
+  // Validated at every layer, with the same validator projection uses.
+  else if (capability.id === "theatron:vanilla-policy")
+    issues.push(...validateVanillaPolicyConfig(capability.config, `${path}.config`, "authored"));
+  // The same shared validator projection and the runtime contract use.
+  else if (capability.id === TOOL_CLASS_CAPABILITY)
+    issues.push(...validateToolClassConfig(capability.config, `${path}.config`, "authored"));
+  else if (capability.id === BLOCK_PROFILE_CAPABILITY)
+    issues.push(...validateBlockProfileConfig(capability.config, `${path}.config`, "authored"));
+}
+
+function validateCapabilityEntry(
+  capability: unknown,
+  index: number,
+  ids: Set<string>,
+  issues: ContentV2ValidationIssue[],
+  issue: IssueSink,
+): void {
+  const path = `capabilities.${index}`;
+  if (!record(capability)) {
+    issue(path, "type", "Capability must be an object");
+    return;
+  }
+  if (!namespaced(capability.id)) issue(`${path}.id`, "format", "Capability id must be namespaced");
+  else if (ids.has(capability.id)) issue(`${path}.id`, "duplicate", "Capability id is duplicated");
+  else ids.add(capability.id);
+  // A retired capability is refused with its own code, the same one projection and the contract use.
+  const retired = retiredCapabilityIssue(capability.id, `${path}.id`);
+  if (retired) issue(retired.path, retired.code, retired.message);
+  // Furniture's version (2, the profile; 1, retired display furniture) is reported by its own validator below.
+  if (capability.id !== FURNITURE_CAPABILITY && (!Number.isInteger(capability.version) || capability.version !== 1)) {
+    issue(`${path}.version`, "version", "Capability version 1 is required");
+  }
+  validateCapabilityConfig(capability, path, issues, issue);
+}
+
+function validateDefinitionCapabilities(
+  value: Record<string, unknown>,
+  issues: ContentV2ValidationIssue[],
+  issue: IssueSink,
+): void {
+  if (!Array.isArray(value.capabilities)) {
+    issue("capabilities", "type", "Capabilities must be an array");
+    return;
+  }
+  if (value.capabilities.length > 16) issue("capabilities", "limit", "At most 16 capabilities are allowed");
+  const ids = new Set<string>();
+  value.capabilities.forEach((capability, index) => {
+    validateCapabilityEntry(capability, index, ids, issues, issue);
+  });
+  issues.push(
+    ...validateBlockProfileCoexistence(
+      value.capabilities.map((capability) => (record(capability) ? capability.id : undefined)),
+      "capabilities",
+    ),
+  );
+  issues.push(
+    ...validateFurnitureCoexistence(value.capabilities, value.dataComponents, value.persistentData, "capabilities"),
+  );
+}
+
+function validateAssetEntry(asset: unknown, index: number, ids: Set<string>, issue: IssueSink): void {
+  const path = `assets.${index}`;
+  if (!record(asset)) {
+    issue(path, "type", "Asset must be an object");
+    return;
+  }
+  if (typeof asset.id !== "string" || !/^[a-z0-9][a-z0-9_.-]{0,63}$/.test(asset.id))
+    issue(`${path}.id`, "format", "Asset id is invalid");
+  else if (ids.has(asset.id)) issue(`${path}.id`, "duplicate", "Asset id is duplicated");
+  else ids.add(asset.id);
+  if (!["texture", "model", "equipment", "animation"].includes(String(asset.kind)))
+    issue(`${path}.kind`, "enum", "Asset kind is unsupported");
+  if (typeof asset.assetId !== "string" || asset.assetId.length < 1 || asset.assetId.length > 512)
+    issue(`${path}.assetId`, "length", "Asset location is invalid");
+  if (asset.sha256 !== undefined && (typeof asset.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(asset.sha256)))
+    issue(`${path}.sha256`, "hash", "Asset SHA-256 is invalid");
+  if (
+    asset.sourceRef !== undefined &&
+    (typeof asset.sourceRef !== "string" || asset.sourceRef.length < 1 || asset.sourceRef.length > 512)
+  )
+    issue(`${path}.sourceRef`, "length", "Source texture reference is invalid");
+  if (
+    asset.forModel !== undefined &&
+    (typeof asset.forModel !== "string" || !/^[a-z0-9][a-z0-9_.-]{0,63}$/.test(asset.forModel))
+  )
+    issue(`${path}.forModel`, "format", "Variant model reference is invalid");
+}
+
+function validateDefinitionAssets(
+  value: Record<string, unknown>,
+  issues: ContentV2ValidationIssue[],
+  issue: IssueSink,
+): void {
+  if (!Array.isArray(value.assets)) {
+    issue("assets", "type", "Assets must be an array");
+    return;
+  }
+  if (value.assets.length > ITEM_ASSET_BINDING_LIMIT)
+    issue("assets", "limit", `At most ${ITEM_ASSET_BINDING_LIMIT} assets are allowed`);
+  const ids = new Set<string>();
+  value.assets.forEach((asset, index) => {
+    validateAssetEntry(asset, index, ids, issue);
+  });
+  // Presentation Variants (ADR-0138): states gated by carrier, one family per Item, ordered indices, bound models.
+  if (record(value.presentation) && record(value.carrier) && typeof value.carrier.material === "string") {
     issues.push(
-      ...validateFurnitureCoexistence(value.capabilities, value.dataComponents, value.persistentData, "capabilities"),
+      ...validateItemPresentationVariants({
+        variants: value.presentation.variants,
+        carrier: value.carrier.material,
+        dataComponents: record(value.dataComponents) ? value.dataComponents : undefined,
+        assets: value.assets,
+        capabilities: Array.isArray(value.capabilities) ? value.capabilities : undefined,
+      }),
     );
   }
-  if (!Array.isArray(value.assets)) issue("assets", "type", "Assets must be an array");
-  else {
-    if (value.assets.length > ITEM_ASSET_BINDING_LIMIT)
-      issue("assets", "limit", `At most ${ITEM_ASSET_BINDING_LIMIT} assets are allowed`);
-    const ids = new Set<string>();
-    value.assets.forEach((asset, index) => {
-      const path = `assets.${index}`;
-      if (!record(asset)) {
-        issue(path, "type", "Asset must be an object");
-        return;
-      }
-      if (typeof asset.id !== "string" || !/^[a-z0-9][a-z0-9_.-]{0,63}$/.test(asset.id))
-        issue(`${path}.id`, "format", "Asset id is invalid");
-      else if (ids.has(asset.id)) issue(`${path}.id`, "duplicate", "Asset id is duplicated");
-      else ids.add(asset.id);
-      if (!["texture", "model", "equipment", "animation"].includes(String(asset.kind)))
-        issue(`${path}.kind`, "enum", "Asset kind is unsupported");
-      if (typeof asset.assetId !== "string" || asset.assetId.length < 1 || asset.assetId.length > 512)
-        issue(`${path}.assetId`, "length", "Asset location is invalid");
-      if (asset.sha256 !== undefined && (typeof asset.sha256 !== "string" || !/^[a-f0-9]{64}$/.test(asset.sha256)))
-        issue(`${path}.sha256`, "hash", "Asset SHA-256 is invalid");
-      if (
-        asset.sourceRef !== undefined &&
-        (typeof asset.sourceRef !== "string" || asset.sourceRef.length < 1 || asset.sourceRef.length > 512)
-      )
-        issue(`${path}.sourceRef`, "length", "Source texture reference is invalid");
-      if (
-        asset.forModel !== undefined &&
-        (typeof asset.forModel !== "string" || !/^[a-z0-9][a-z0-9_.-]{0,63}$/.test(asset.forModel))
-      )
-        issue(`${path}.forModel`, "format", "Variant model reference is invalid");
-    });
-    // Presentation Variants (ADR-0138): states gated by carrier, one family per Item, ordered indices, bound models.
-    if (record(value.presentation) && record(value.carrier) && typeof value.carrier.material === "string") {
-      issues.push(
-        ...validateItemPresentationVariants({
-          variants: value.presentation.variants,
-          carrier: value.carrier.material,
-          dataComponents: record(value.dataComponents) ? value.dataComponents : undefined,
-          assets: value.assets,
-          capabilities: Array.isArray(value.capabilities) ? value.capabilities : undefined,
-        }),
-      );
-    }
+}
+
+function validatePersistentEntry(entry: unknown, index: number, keys: Set<string>, issue: IssueSink): void {
+  const path = `persistentData.${index}`;
+  if (!record(entry)) {
+    issue(path, "type", "Persistent value must be an object");
+    return;
   }
+  if (!namespaced(entry.key)) issue(`${path}.key`, "format", "Persistent key must be namespaced");
+  else if (keys.has(entry.key)) issue(`${path}.key`, "duplicate", "Persistent key is duplicated");
+  else keys.add(entry.key);
+  if (!PERSISTENT_ENTRY_TYPES.includes(String(entry.type)))
+    issue(`${path}.type`, "enum", "Persistent type is unsupported by runtime v1");
+  else if (entry.key === "theatron:item_instance" && entry.type !== "uuid")
+    issue(`${path}.type`, "reserved", "theatron:item_instance is plugin-reserved identity and must use type uuid");
+  else if (entry.key === "theatron:item_charges")
+    issue(
+      `${path}.key`,
+      "reserved",
+      "theatron:item_charges is plugin-managed and must not be declared in persistentData; use the theatron:charges capability instead",
+    );
+  if (!("value" in entry)) issue(`${path}.value`, "required", "Persistent value is required");
+}
+
+function validateDefinitionPersistentData(value: Record<string, unknown>, issue: IssueSink): void {
+  if (value.persistentData === undefined) return;
+  if (!Array.isArray(value.persistentData)) {
+    issue("persistentData", "type", "Persistent data must be an array");
+    return;
+  }
+  if (value.persistentData.length > 32) issue("persistentData", "limit", "At most 32 persistent values are allowed");
+  const keys = new Set<string>();
+  value.persistentData.forEach((entry, index) => {
+    validatePersistentEntry(entry, index, keys, issue);
+  });
+}
+
+export function validateContentDefinitionV2(value: unknown): { valid: boolean; issues: ContentV2ValidationIssue[] } {
+  const issues: ContentV2ValidationIssue[] = [];
+  const issue: IssueSink = (path, code, message) => issues.push({ path, code, message });
+  if (!record(value))
+    return { valid: false, issues: [{ path: "", code: "type", message: "Definition must be an object" }] };
+  validateDefinitionHeader(value, issue);
+  validateDefinitionCapabilities(value, issues, issue);
+  validateDefinitionAssets(value, issues, issue);
   if (!Array.isArray(value.recipes)) issue("recipes", "type", "Recipes must be an array");
   if (!Array.isArray(value.mechanics)) issue("mechanics", "type", "Mechanics must be an array");
   if (Array.isArray(value.recipes) && Array.isArray(value.mechanics)) {
@@ -502,53 +593,7 @@ export function validateContentDefinitionV2(value: unknown): { valid: boolean; i
       ),
     );
   }
-  if (value.persistentData !== undefined) {
-    if (!Array.isArray(value.persistentData)) issue("persistentData", "type", "Persistent data must be an array");
-    else {
-      if (value.persistentData.length > 32)
-        issue("persistentData", "limit", "At most 32 persistent values are allowed");
-      const keys = new Set<string>();
-      value.persistentData.forEach((entry, index) => {
-        const path = `persistentData.${index}`;
-        if (!record(entry)) {
-          issue(path, "type", "Persistent value must be an object");
-          return;
-        }
-        if (!namespaced(entry.key)) issue(`${path}.key`, "format", "Persistent key must be namespaced");
-        else if (keys.has(entry.key)) issue(`${path}.key`, "duplicate", "Persistent key is duplicated");
-        else keys.add(entry.key);
-        if (
-          ![
-            "byte",
-            "short",
-            "integer",
-            "long",
-            "float",
-            "double",
-            "string",
-            "byte-array",
-            "integer-array",
-            "long-array",
-            "uuid",
-          ].includes(String(entry.type))
-        )
-          issue(`${path}.type`, "enum", "Persistent type is unsupported by runtime v1");
-        else if (entry.key === "theatron:item_instance" && entry.type !== "uuid")
-          issue(
-            `${path}.type`,
-            "reserved",
-            "theatron:item_instance is plugin-reserved identity and must use type uuid",
-          );
-        else if (entry.key === "theatron:item_charges")
-          issue(
-            `${path}.key`,
-            "reserved",
-            "theatron:item_charges is plugin-managed and must not be declared in persistentData; use the theatron:charges capability instead",
-          );
-        if (!("value" in entry)) issue(`${path}.value`, "required", "Persistent value is required");
-      });
-    }
-  }
+  validateDefinitionPersistentData(value, issue);
   return { valid: issues.length === 0, issues };
 }
 

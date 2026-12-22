@@ -115,44 +115,65 @@ export function unavailableRegionBehaviorDiagnostics(
     const seenTypes = new Set<string>();
     for (const raw of resource.body.modules) {
       if (!raw || typeof raw !== "object" || Array.isArray(raw)) continue;
-      const behavior = raw as Record<string, unknown>;
-      const behaviorType = typeof behavior.type === "string" ? behavior.type : "";
-      const descriptor = registry.has(behaviorType) ? registry.descriptor(behaviorType) : null;
-      const behaviorId = typeof behavior.id === "string" ? behavior.id : behaviorType;
-      const path = resource.key.startsWith("direct:placement/")
-        ? `placements.region.${ownerKey}.modules.${behaviorId}`
-        : `resources.${resource.key}.modules.${behaviorId}`;
-      if (seenTypes.has(behaviorType) && descriptor?.repeatable === false) {
-        diagnostics.push({
-          code: "compile.region-behavior-not-repeatable",
-          path,
-          message: `The Region “${ownerLabel}” contains more than one instance of “${descriptor.label}”, but the runtime supports only one.`,
-          details: { ownerKey, ownerLabel, behaviorId, behaviorType },
-        });
-      }
-      seenTypes.add(behaviorType);
-      if (descriptor?.runtimeSupport === "supported") continue;
-      const behaviorLabel = descriptor?.label ?? behaviorType;
-      const availability = descriptor?.authoringAvailability ?? "unavailable";
-      diagnostics.push({
-        code:
-          availability === "compatibility-only"
-            ? "compile.region-behavior-compatibility-only"
-            : "compile.region-behavior-unavailable",
-        path,
-        message: `The Region “${ownerLabel}” uses “${behaviorLabel}”, which is not available on the supported runtime. ${descriptor?.authoringReason ?? "Remove the behavior before publishing."}`,
-        details: {
+      diagnostics.push(
+        ...regionBehaviorDiagnostics(
+          resource,
           ownerKey,
           ownerLabel,
-          behaviorId,
-          behaviorType,
-          availability,
-          behaviorLabel,
-          remediation: "remove-before-publication",
-        },
-      });
+          raw as Record<string, unknown>,
+          seenTypes,
+          registry,
+        ),
+      );
     }
   }
+  return diagnostics;
+}
+
+function regionBehaviorDiagnostics(
+  resource: RuntimeResource,
+  ownerKey: string,
+  ownerLabel: string,
+  behavior: Record<string, unknown>,
+  seenTypes: Set<string>,
+  registry: ModuleRegistry,
+): AuthoringResourceDiagnostic[] {
+  const diagnostics: AuthoringResourceDiagnostic[] = [];
+  const behaviorType = typeof behavior.type === "string" ? behavior.type : "";
+  const descriptor = registry.has(behaviorType) ? registry.descriptor(behaviorType) : null;
+  const behaviorId = typeof behavior.id === "string" ? behavior.id : behaviorType;
+  const path = resource.key.startsWith("direct:placement/")
+    ? `placements.region.${ownerKey}.modules.${behaviorId}`
+    : `resources.${resource.key}.modules.${behaviorId}`;
+  if (seenTypes.has(behaviorType) && descriptor?.repeatable === false) {
+    diagnostics.push({
+      code: "compile.region-behavior-not-repeatable",
+      path,
+      message: `The Region “${ownerLabel}” contains more than one instance of “${descriptor.label}”, but the runtime supports only one.`,
+      details: { ownerKey, ownerLabel, behaviorId, behaviorType },
+    });
+  }
+  seenTypes.add(behaviorType);
+  if (descriptor?.runtimeSupport === "supported") return diagnostics;
+  const behaviorLabel = descriptor?.label ?? behaviorType;
+  const availability = descriptor?.authoringAvailability ?? "unavailable";
+  diagnostics.push({
+    code:
+      availability === "compatibility-only"
+        ? "compile.region-behavior-compatibility-only"
+        : "compile.region-behavior-unavailable",
+    path,
+    message: `The Region “${ownerLabel}” uses “${behaviorLabel}”, which is not available on the supported runtime. ${descriptor?.authoringReason ?? "Remove the behavior before publishing."}`,
+    details: {
+      ownerKey,
+      ownerLabel,
+      behaviorId,
+      behaviorType,
+      availability,
+      behaviorLabel,
+      remediation: "remove-before-publication",
+    },
+  });
   return diagnostics;
 }
 

@@ -113,7 +113,8 @@ export class S3Service {
   // "Region is missing" at construction). It only errors when S3 is actually used.
   private _client?: S3Client;
   private get client(): S3Client {
-    return (this._client ??= this.createClient());
+    this._client ??= this.createClient();
+    return this._client;
   }
 
   /**
@@ -123,7 +124,8 @@ export class S3Service {
    */
   private _presignClient?: S3Client;
   private get presignClient(): S3Client {
-    return (this._presignClient ??= this.createClient({ requestChecksumCalculation: "WHEN_REQUIRED" }));
+    this._presignClient ??= this.createClient({ requestChecksumCalculation: "WHEN_REQUIRED" });
+    return this._presignClient;
   }
 
   private createClient(overrides: Pick<S3ClientConfig, "requestChecksumCalculation"> = {}): S3Client {

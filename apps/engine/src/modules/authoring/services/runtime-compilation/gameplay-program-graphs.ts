@@ -131,6 +131,95 @@ export function compileGameplayProgram(
     graph.edges.push({ from: { node: id, port: "out" }, to: target });
     return { node: id, port: "in" };
   };
+  const conditionSupplier = (original: string, node: { nodeType: string }): ScopedFlowEdge | undefined =>
+    node.nodeType === "condition.gate"
+      ? semanticEdges.find(
+          (edge) =>
+            edge.target === original &&
+            ["in", "condition"].includes(edge.targetPort ?? "in") &&
+            snapshots
+              .get(edge.source)
+              ?.ports.some(
+                (port) => port.id === edge.sourcePort && port.direction === "output" && port.channel === "condition",
+              ),
+        )
+      : undefined;
+  const compileExtensionTarget = (original: string, id: string, snapshot: ExtensionEntryNodeConfig): string => {
+    addExtensionNode(original, id, snapshot);
+    for (const port of snapshot.ports)
+      if (port.direction === "output" && port.channel === "execution")
+        for (const edge of executionEdges(original, port.id))
+          graph.edges.push({
+            from: { node: id, port: port.id },
+            to: delayed(edge),
+          });
+    return id;
+  };
+  const recordReward = (id: string, original: string, config: Record<string, unknown>) => {
+    const policy = canonicalRewardPolicy(config.rewardPolicy);
+    if (!policy) throw new Error("Missing gameplay reward policy");
+    if (policy.mode !== "always")
+      rewards[id] = {
+        actionKey: original,
+        cooldownSeconds: policy.mode === "once-per-publication" ? 0 : policy.durationSeconds,
+      };
+  };
+  const routeActionEdges = (original: string, id: string, nodeType: string) => {
+    for (const port of ["out", "error"]) {
+      const edges = executionEdges(original, port);
+      if (port === "error" && edges.length) {
+        if (nodeType !== "action.command") throw new Error("Unsupported gameplay error route");
+        const action = graph.nodes.find((node) => node.id === id)!;
+        action.configuration = {
+          ...(action.configuration as Record<string, unknown>),
+          failure: "error",
+        };
+      }
+      for (const edge of edges) graph.edges.push({ from: { node: id, port }, to: delayed(edge) });
+    }
+  };
+  const compileActionTarget = (
+    original: string,
+    id: string,
+    node: { nodeType: string; config: Record<string, unknown> },
+  ): string => {
+    compileGameplayAction(graph, inputs, variables, id, node.nodeType, node.config, ownerKey, location);
+    if (["action.command", "action.variable-set", "action.player-teleport"].includes(node.nodeType))
+      durableNodes.push(id);
+    if (node.nodeType === "action.variable-set") writes[id] = String(node.config.variableKey);
+    if (["action.player-give-item", "action.player-give-experience"].includes(node.nodeType))
+      recordReward(id, original, node.config);
+    routeActionEdges(original, id, node.nodeType);
+    return id;
+  };
+  const compileGateTarget = (original: string, id: string, node: { config: Record<string, unknown> }): string => {
+    const condition = node.config.condition as StoryCondition;
+    if (!condition) throw new Error("Missing gameplay condition");
+    return compileStoryBranch(
+      graph,
+      condition,
+      `${id}predicate`,
+      variables,
+      externals,
+      executionEdges(original, "out").map(delayed),
+      executionEdges(original, "else").map(delayed),
+    );
+  };
+  const compileTarget = (original: string, id: string, node: { nodeType: string; config: Record<string, unknown> }) => {
+    const snapshot = snapshots.get(original);
+    const supplier = conditionSupplier(original, node);
+    if (supplier)
+      return compileBranch(
+        graph,
+        `${id}branch`,
+        evaluatorFor(supplier.source, supplier.sourcePort ?? ""),
+        executionEdges(original, "out").map(delayed),
+        executionEdges(original, "else").map(delayed),
+      );
+    if (node.nodeType === "condition.gate") return compileGateTarget(original, id, node);
+    if (snapshot) return compileExtensionTarget(original, id, snapshot);
+    return compileActionTarget(original, id, node);
+  };
   const targetFor = (original: string): string => {
     if (visiting.has(original)) throw new Error("Cyclic gameplay execution");
     const existing = targets.get(original);
@@ -139,79 +228,7 @@ export function compileGameplayProgram(
     if (!node) throw new Error("Missing gameplay target");
     const id = ids.get(original)!;
     visiting.add(original);
-    let target: string;
-    const snapshot = snapshots.get(original);
-    const supplier =
-      node.nodeType === "condition.gate"
-        ? semanticEdges.find(
-            (edge) =>
-              edge.target === original &&
-              ["in", "condition"].includes(edge.targetPort ?? "in") &&
-              snapshots
-                .get(edge.source)
-                ?.ports.some(
-                  (port) => port.id === edge.sourcePort && port.direction === "output" && port.channel === "condition",
-                ),
-          )
-        : undefined;
-    if (supplier)
-      target = compileBranch(
-        graph,
-        `${id}branch`,
-        evaluatorFor(supplier.source, supplier.sourcePort ?? ""),
-        executionEdges(original, "out").map(delayed),
-        executionEdges(original, "else").map(delayed),
-      );
-    else if (node.nodeType === "condition.gate") {
-      const condition = node.config.condition as StoryCondition;
-      if (!condition) throw new Error("Missing gameplay condition");
-      target = compileStoryBranch(
-        graph,
-        condition,
-        `${id}predicate`,
-        variables,
-        externals,
-        executionEdges(original, "out").map(delayed),
-        executionEdges(original, "else").map(delayed),
-      );
-    } else if (snapshot) {
-      target = id;
-      addExtensionNode(original, id, snapshot);
-      for (const port of snapshot.ports)
-        if (port.direction === "output" && port.channel === "execution")
-          for (const edge of executionEdges(original, port.id))
-            graph.edges.push({
-              from: { node: id, port: port.id },
-              to: delayed(edge),
-            });
-    } else {
-      compileGameplayAction(graph, inputs, variables, id, node.nodeType, node.config, ownerKey, location);
-      target = id;
-      if (["action.command", "action.variable-set", "action.player-teleport"].includes(node.nodeType))
-        durableNodes.push(id);
-      if (node.nodeType === "action.variable-set") writes[id] = String(node.config.variableKey);
-      if (["action.player-give-item", "action.player-give-experience"].includes(node.nodeType)) {
-        const policy = canonicalRewardPolicy(node.config.rewardPolicy);
-        if (!policy) throw new Error("Missing gameplay reward policy");
-        if (policy.mode !== "always")
-          rewards[id] = {
-            actionKey: original,
-            cooldownSeconds: policy.mode === "once-per-publication" ? 0 : policy.durationSeconds,
-          };
-      }
-      for (const port of ["out", "error"]) {
-        const edges = executionEdges(original, port);
-        if (port === "error" && edges.length) {
-          if (node.nodeType !== "action.command") throw new Error("Unsupported gameplay error route");
-          const action = graph.nodes.find((node) => node.id === id)!;
-          action.configuration = {
-            ...(action.configuration as Record<string, unknown>),
-            failure: "error",
-          };
-        }
-        for (const edge of edges) graph.edges.push({ from: { node: id, port }, to: delayed(edge) });
-      }
-    }
+    const target = compileTarget(original, id, node);
     visiting.delete(original);
     targets.set(original, target);
     return target;

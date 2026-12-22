@@ -47,8 +47,6 @@ export const RESOURCE_PACK_LIMITS = Object.freeze({
 
 export type ResourcePackExactTarget = (typeof RESOURCE_PACK_EXACT_TARGETS)[number];
 export type NamespacedResourceKey = `${string}:${string}`;
-export type Sha256Hex = string;
-export type MinecraftSha1Hex = string;
 
 export interface RuntimeResourcePackNone {
   type: "none";
@@ -58,8 +56,8 @@ export interface RuntimeResourcePackManifest {
   type: "manifest";
   uuid: string;
   uri: string;
-  minecraftSha1: MinecraftSha1Hex;
-  artifactSha256: Sha256Hex;
+  minecraftSha1: string;
+  artifactSha256: string;
   sizeBytes: number;
   required: boolean;
   prompt: string;
@@ -74,12 +72,12 @@ export type BedrockPackVersion = [number, number, number];
 
 export interface RuntimeBedrockPackManifest {
   uri: string;
-  sha256: Sha256Hex;
+  sha256: string;
   sizeBytes: number;
   uuid: string;
   version: BedrockPackVersion;
   mappingsUri: string;
-  mappingsSha256: Sha256Hex;
+  mappingsSha256: string;
   mappingsSizeBytes: number;
 }
 
@@ -130,10 +128,10 @@ export type RuntimeContentRecipe =
 
 export interface RuntimeContentItemBody {
   /** Canonical authoring identity sealed by Engine; absent on older non-referenceable snapshots. */
-  definitionSha256?: Sha256Hex;
+  definitionSha256?: string;
   /** Graphs are separately compiled Extension resources; Content owns only admission policy. */
   interactions?: Omit<ItemInteractionBinding, "program" | "presetType" | "presetVersion">[];
-  presentationInputHash: Sha256Hex;
+  presentationInputHash: string;
   presentation: {
     key: NamespacedResourceKey;
     name: string;
@@ -176,7 +174,7 @@ export type RuntimeContentItemResource = Omit<RuntimeResource, "kind" | "schemaV
 };
 
 export interface RuntimeHudDefinitionBody {
-  presentationInputHash: Sha256Hex;
+  presentationInputHash: string;
   presentationKey: NamespacedResourceKey;
   fontKey: NamespacedResourceKey;
   glyphs: Array<{ key: NamespacedResourceKey; codepoint: number }>;
@@ -205,7 +203,7 @@ export interface ResourcePackDiagnostic {
 
 export interface ResourcePackNormalizedEntry {
   path: string;
-  sha256: Sha256Hex;
+  sha256: string;
   sizeBytes: number;
 }
 
@@ -220,11 +218,11 @@ export interface ResourcePackBedrockItem {
 }
 
 export interface ResourcePackBedrockPack {
-  sha256: Sha256Hex;
+  sha256: string;
   sizeBytes: number;
   uuid: string;
   version: BedrockPackVersion;
-  mappingsSha256: Sha256Hex;
+  mappingsSha256: string;
   mappingsSizeBytes: number;
 }
 
@@ -273,9 +271,9 @@ export interface ResourcePackArtifact {
   contractVersion: typeof RESOURCE_PACK_CONTRACT_VERSION;
   exactTarget: ResourcePackExactTarget;
   compilerVersion: string;
-  presentationInputHash: Sha256Hex;
-  artifactSha256: Sha256Hex;
-  minecraftSha1: MinecraftSha1Hex;
+  presentationInputHash: string;
+  artifactSha256: string;
+  minecraftSha1: string;
   uuid: string;
   sizeBytes: number;
   packFormat: number;
@@ -292,7 +290,7 @@ export interface ResourcePackSourceAsset {
   ownerKey: NamespacedResourceKey;
   bindingId: string;
   kind: "texture" | "model" | "equipment" | "animation" | "hud" | "base-pack";
-  sha256: Sha256Hex;
+  sha256: string;
   sizeBytes: number;
   mediaType: string;
   sourceKey: string;
@@ -305,7 +303,7 @@ export interface ResourcePackSourceAsset {
 export interface ResourcePackModuleContribution {
   owner: string;
   contractVersion: typeof RESOURCE_PACK_CONTRACT_VERSION;
-  sha256: Sha256Hex;
+  sha256: string;
   sizeBytes: number;
   sourceKey: string;
 }
@@ -314,8 +312,8 @@ export interface ResourcePackBuildInput {
   contractVersion: typeof RESOURCE_PACK_CONTRACT_VERSION;
   exactTarget: ResourcePackExactTarget;
   compilerVersion: string;
-  presentationInputHash: Sha256Hex;
-  modulePlanHash: Sha256Hex;
+  presentationInputHash: string;
+  modulePlanHash: string;
   requirement: "none" | "optional" | "required";
   contentResources: RuntimeContentItemResource[];
   hudResources: RuntimeHudDefinitionResource[];
@@ -326,7 +324,7 @@ export interface ResourcePackBuildInput {
   gesture?: {
     compilerVersion: typeof GESTURE_SET_COMPILER_VERSION;
     /** One source bundle per Bundled Gesture Catalog clip, ordered by digest. */
-    sources: Array<{ sha256: Sha256Hex; sizeBytes: number; sourceKey: string }>;
+    sources: Array<{ sha256: string; sizeBytes: number; sourceKey: string }>;
   };
 }
 
@@ -352,7 +350,7 @@ export function formatPackMegabytes(bytes: number): string {
 export async function resourcePackBuildIdentity(
   input: ResourcePackBuildInput,
   options: { maxArtifactBytes?: number | null } = {},
-): Promise<Sha256Hex> {
+): Promise<string> {
   const canonical = canonicalBuildIdentity(input);
   const subject =
     options.maxArtifactBytes === null || options.maxArtifactBytes === undefined

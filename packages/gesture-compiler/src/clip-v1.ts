@@ -280,6 +280,140 @@ function compileMask(value: unknown, clip: string, path: string, diagnostics: Ge
   return [word >>> 0];
 }
 
+interface SegmentContext {
+  clip: string;
+  duration: number;
+  path: string;
+  diagnostics: GestureBundleDiagnostic[];
+}
+
+function channelCode(channel: unknown): number {
+  return channel === "position" ? 0 : channel === "rotation" ? 1 : channel === "scale" ? 2 : -1;
+}
+
+function translationAndScaleDiagnostics(
+  context: SegmentContext,
+  channel: number,
+  raw: Vec,
+  bone: number,
+  index: number,
+): void {
+  const { clip, path, diagnostics } = context;
+  if (channel === 0 && raw.some((component) => Math.abs(component) > 64))
+    diagnostics.push(
+      diag(
+        "translation_limit",
+        "Translation is limited to 64 Blockbench units",
+        `${path}#/animations`,
+        clip,
+        BONE_IDS[bone],
+        index,
+        "clip-v1.translation",
+      ),
+    );
+  if (channel === 2 && raw.some((component) => component < 0.01 || component > 8))
+    diagnostics.push(
+      diag(
+        "scale_limit",
+        "Scale components must be between 0.01 and 8",
+        `${path}#/animations`,
+        clip,
+        BONE_IDS[bone],
+        index,
+        "clip-v1.scale",
+      ),
+    );
+}
+
+function collectChannelKey(
+  context: SegmentContext,
+  byChannel: Map<number, Key[]>,
+  bone: number,
+  key: unknown,
+  index: number,
+): void {
+  const { clip, duration, path, diagnostics } = context;
+  if (!record(key)) return;
+  const channel = channelCode(key.channel);
+  if (channel < 0) {
+    diagnostics.push(
+      diag(
+        "channel_unsupported",
+        `Unsupported channel ${String(key.channel)}`,
+        `${path}#/animations`,
+        clip,
+        BONE_IDS[bone],
+        index,
+        "clip-v1.channels",
+      ),
+    );
+    return;
+  }
+  if (key.interpolation !== "linear")
+    diagnostics.push(
+      diag(
+        "interpolation_unsupported",
+        "Only linear interpolation is accepted",
+        `${path}#/animations`,
+        clip,
+        BONE_IDS[bone],
+        index,
+        "clip-v1.interpolation",
+      ),
+    );
+  const time = milliseconds(key.time);
+  const point = Array.isArray(key.data_points) ? key.data_points[0] : null;
+  const raw = record(point) ? vector(point) : null;
+  if (time === null || time < 0 || time > duration || raw === null) {
+    diagnostics.push(
+      diag(
+        "keyframe_invalid",
+        "Keyframe time and values must be finite and bounded",
+        `${path}#/animations`,
+        clip,
+        BONE_IDS[bone],
+        index,
+        "clip-v1.keyframe",
+      ),
+    );
+    return;
+  }
+  translationAndScaleDiagnostics(context, channel, raw, bone, index);
+  const normalized = channel === 1 ? eulerQuaternion(raw) : channel === 0 ? raw.map((item) => item / 16) : raw;
+  const channelKeys = byChannel.get(channel) ?? [];
+  if (channel === 1 && channelKeys.length > 0 && dot(channelKeys.at(-1)!.value, normalized) < 0)
+    normalized.forEach((item, component) => {
+      normalized[component] = -item;
+    });
+  channelKeys.push({ timeMs: time, value: normalized, sourceIndex: index });
+  byChannel.set(channel, channelKeys);
+}
+
+function boneSegments(context: SegmentContext, bone: number, keys: unknown[]): Segment[] {
+  const { clip, path, diagnostics } = context;
+  const byChannel = new Map<number, Key[]>();
+  for (let index = 0; index < keys.length; index += 1) collectChannelKey(context, byChannel, bone, keys[index], index);
+  const segments: Segment[] = [];
+  for (const [channel, channelKeys] of byChannel) {
+    channelKeys.sort((a, b) => a.timeMs - b.timeMs || a.sourceIndex - b.sourceIndex);
+    for (let index = 1; index < channelKeys.length; index += 1)
+      if (channelKeys[index].timeMs <= channelKeys[index - 1].timeMs)
+        diagnostics.push(
+          diag(
+            "keyframe_order_invalid",
+            "Channel times must be unique and increasing",
+            `${path}#/animations`,
+            clip,
+            BONE_IDS[bone],
+            channelKeys[index].sourceIndex,
+            "clip-v1.keyframe-order",
+          ),
+        );
+    segments.push(...segmentKeys(channelKeys, bone, channel));
+  }
+  return segments;
+}
+
 function compileSegments(
   value: unknown,
   clip: string,
@@ -301,6 +435,7 @@ function compileSegments(
     );
     return [];
   }
+  const context: SegmentContext = { clip, duration, path, diagnostics };
   const segments: Segment[] = [];
   let totalKeys = 0;
   for (const [uuid, animator] of Object.entries(value)) {
@@ -321,105 +456,7 @@ function compileSegments(
     }
     const keys = Array.isArray(animator.keyframes) ? animator.keyframes : [];
     totalKeys += keys.length;
-    const byChannel = new Map<number, Key[]>();
-    for (let index = 0; index < keys.length; index += 1) {
-      const key = keys[index];
-      if (!record(key)) continue;
-      const channel =
-        key.channel === "position" ? 0 : key.channel === "rotation" ? 1 : key.channel === "scale" ? 2 : -1;
-      if (channel < 0) {
-        diagnostics.push(
-          diag(
-            "channel_unsupported",
-            `Unsupported channel ${String(key.channel)}`,
-            `${path}#/animations`,
-            clip,
-            BONE_IDS[bone],
-            index,
-            "clip-v1.channels",
-          ),
-        );
-        continue;
-      }
-      if (key.interpolation !== "linear")
-        diagnostics.push(
-          diag(
-            "interpolation_unsupported",
-            "Only linear interpolation is accepted",
-            `${path}#/animations`,
-            clip,
-            BONE_IDS[bone],
-            index,
-            "clip-v1.interpolation",
-          ),
-        );
-      const time = milliseconds(key.time);
-      const point = Array.isArray(key.data_points) ? key.data_points[0] : null;
-      const raw = record(point) ? vector(point) : null;
-      if (time === null || time < 0 || time > duration || raw === null) {
-        diagnostics.push(
-          diag(
-            "keyframe_invalid",
-            "Keyframe time and values must be finite and bounded",
-            `${path}#/animations`,
-            clip,
-            BONE_IDS[bone],
-            index,
-            "clip-v1.keyframe",
-          ),
-        );
-        continue;
-      }
-      if (channel === 0 && raw.some((component) => Math.abs(component) > 64))
-        diagnostics.push(
-          diag(
-            "translation_limit",
-            "Translation is limited to 64 Blockbench units",
-            `${path}#/animations`,
-            clip,
-            BONE_IDS[bone],
-            index,
-            "clip-v1.translation",
-          ),
-        );
-      if (channel === 2 && raw.some((component) => component < 0.01 || component > 8))
-        diagnostics.push(
-          diag(
-            "scale_limit",
-            "Scale components must be between 0.01 and 8",
-            `${path}#/animations`,
-            clip,
-            BONE_IDS[bone],
-            index,
-            "clip-v1.scale",
-          ),
-        );
-      const normalized = channel === 1 ? eulerQuaternion(raw) : channel === 0 ? raw.map((item) => item / 16) : raw;
-      const channelKeys = byChannel.get(channel) ?? [];
-      if (channel === 1 && channelKeys.length > 0 && dot(channelKeys.at(-1)!.value, normalized) < 0)
-        normalized.forEach((item, component) => {
-          normalized[component] = -item;
-        });
-      channelKeys.push({ timeMs: time, value: normalized, sourceIndex: index });
-      byChannel.set(channel, channelKeys);
-    }
-    for (const [channel, channelKeys] of byChannel) {
-      channelKeys.sort((a, b) => a.timeMs - b.timeMs || a.sourceIndex - b.sourceIndex);
-      for (let index = 1; index < channelKeys.length; index += 1)
-        if (channelKeys[index].timeMs <= channelKeys[index - 1].timeMs)
-          diagnostics.push(
-            diag(
-              "keyframe_order_invalid",
-              "Channel times must be unique and increasing",
-              `${path}#/animations`,
-              clip,
-              BONE_IDS[bone],
-              channelKeys[index].sourceIndex,
-              "clip-v1.keyframe-order",
-            ),
-          );
-      segments.push(...segmentKeys(channelKeys, bone, channel));
-    }
+    segments.push(...boneSegments(context, bone, keys));
   }
   if (totalKeys > MAX_KEYFRAMES)
     diagnostics.push(

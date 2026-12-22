@@ -956,14 +956,37 @@ describe("areas", () => {
   });
 });
 
-describe("planned quality rules", () => {
-  test("are exported but not applied by the config", async () => {
+describe("quality rules", () => {
+  test("hold the limits and leave out the rules that move to a later step", async () => {
     const module = (await import("../eslint.config.mjs")) as { plannedQuality: { rules: Record<string, unknown> }[] };
     const rules = Object.assign({}, ...module.plannedQuality.map((block) => block.rules));
     expect(rules["sonarjs/cognitive-complexity"]).toEqual(["error", 30]);
     expect(rules["max-lines-per-function"]).toEqual(["error", { max: 300 }]);
     expect(rules["sonarjs/no-commented-code"]).toBe("error");
-    expect(rules).not.toHaveProperty("sonarjs/todo-tag");
-    expect(await ruleIds("// const a = 1;\n// const b = 2;\nexport const c = 1;\n", AREAS.engine)).toEqual([]);
+    for (const name of ["todo-tag", "fixme-tag", "null-dereference", "argument-type"]) {
+      expect(rules).not.toHaveProperty(`sonarjs/${name}`);
+    }
+    expect(rules).not.toHaveProperty("sonarjs/prefer-read-only-props");
+    expect(rules).not.toHaveProperty("sonarjs/no-nested-conditional");
+  });
+
+  test("are applied to the engine, the packages and the scripts, and not to the Studio yet", async () => {
+    const commented = "// const a = 1;\n// const b = 2;\nexport const c = 1;\n";
+    for (const file of [AREAS.engine, AREAS.engineTest, AREAS.packages, AREAS.scripts]) {
+      expect(await ruleIds(commented, file)).toContain("sonarjs/no-commented-code");
+    }
+    expect(await ruleIds(commented, AREAS.studio)).toEqual([]);
+  });
+
+  test("refuse a default sort of strings and accept a comparator", async () => {
+    expect(await ruleIds("export const a = (list: string[]) => list.sort();\n", AREAS.scripts)).toContain(
+      "sonarjs/no-alphabetical-sort",
+    );
+    expect(
+      await ruleIds(
+        "export const a = (list: string[]) => [...list].sort((x, y) => x.localeCompare(y));\n",
+        AREAS.scripts,
+      ),
+    ).toEqual([]);
   });
 });

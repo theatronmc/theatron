@@ -188,9 +188,54 @@ export function validateCharacterPage<C extends string>(
   const vocabulary = new Map(kind.interaction.map((spec) => [spec.type, spec]));
   const entities = new Set(kind.entities);
   const triggers = triggerTypes(kind);
-  const byId = new Map<string, FlowPageNode>();
+  issues.push(...entityNodeIssues(page, kind, entities, triggers, issue));
+  const characters = page.nodes.filter((node) => kind.subject.families.includes(node.nodeType));
+  if (characters.length !== 1) issues.push(issue("character-count", "nodes", kind.characterCount));
+  const character = characters[0];
+  const characterType = character?.nodeType ?? kind.subject.families[0];
+  for (const entry of pageTriggerIssues(page, kind.triggers, characterType))
+    issues.push(issue(TRIGGER_RULES[entry.rule], entry.path, entry.message));
+  if (
+    !page.nodes.some((node) => triggers.has(node.nodeType)) &&
+    page.nodes.some((node) => !entities.has(node.nodeType))
+  )
+    issues.push(issue("trigger-missing", "nodes", `Interaction nodes start from a trigger of ${kind.names.of}.`));
+
+  for (const invalid of structuralGraphIssues(page, kind, vocabulary, entities))
+    issues.push(issue(structuralRule(invalid.code), invalid.path, invalid.message));
+  issues.push(...duplicateKeyIssues(page, kind, issue));
+
+  if (kind.standing) issues.push(...standingIssues(page, kind, kind.standing, character, characterType, issue));
+
+  const flow = characterPageInteraction(page, kind);
+  if (flow) {
+    // The trigger table holds the kind's own starts, and capture fills those a page lacks; another
+    // scope's start id on the page still asks for its siblings, as before pages had kinds.
+    const ownStartMissing = (draft: { code: string; nodeId: string }) =>
+      draft.code === "start-node-missing" && draft.nodeId.startsWith(kind.programIdPrefix);
+    for (const entry of scopedFlowDraftIssues(flow).filter((draft) => !ownStartMissing(draft)))
+      issues.push(
+        issue("flow-invalid", `nodes.${page.nodes.findIndex((node) => node.id === entry.nodeId)}`, entry.message),
+      );
+  }
+  return issues;
+}
+
+type CharacterIssueFactory<C extends string> = (
+  rule: CharacterPageRule,
+  path: string,
+  message: string,
+) => CharacterPageIssue<C>;
+
+function entityNodeIssues<C extends string>(
+  page: CharacterPageBody,
+  kind: CharacterPageKind<C>,
+  entities: ReadonlySet<string>,
+  triggers: ReadonlySet<string>,
+  issue: CharacterIssueFactory<C>,
+): CharacterPageIssue<C>[] {
+  const issues: CharacterPageIssue<C>[] = [];
   for (const [index, node] of page.nodes.entries()) {
-    byId.set(node.id, node);
     if (!triggers.has(node.nodeType) && node.id.startsWith(kind.programIdPrefix))
       issues.push(
         issue(
@@ -205,19 +250,18 @@ export function validateCharacterPage<C extends string>(
         issues.push(issue("node-config-invalid", `nodes.${index}.config.${entry.path}`, entry.message));
     }
   }
-  const characters = page.nodes.filter((node) => kind.subject.families.includes(node.nodeType));
-  if (characters.length !== 1) issues.push(issue("character-count", "nodes", kind.characterCount));
-  const character = characters[0];
-  const characterType = character?.nodeType ?? kind.subject.families[0];
-  for (const entry of pageTriggerIssues(page, kind.triggers, characterType))
-    issues.push(issue(TRIGGER_RULES[entry.rule], entry.path, entry.message));
-  if (
-    !page.nodes.some((node) => triggers.has(node.nodeType)) &&
-    page.nodes.some((node) => !entities.has(node.nodeType))
-  )
-    issues.push(issue("trigger-missing", "nodes", `Interaction nodes start from a trigger of ${kind.names.of}.`));
+  return issues;
+}
 
-  const structural = validateTypedPageGraph(
+function structuralGraphIssues(
+  page: CharacterPageBody,
+  kind: CharacterPageKind,
+  vocabulary: ReadonlyMap<string, FlowNodeSpec>,
+  entities: ReadonlySet<string>,
+) {
+  const byId = new Map<string, FlowPageNode>();
+  for (const node of page.nodes) byId.set(node.id, node);
+  return validateTypedPageGraph(
     {
       ...page,
       edges: page.edges.map((edge) => {
@@ -237,18 +281,21 @@ export function validateCharacterPage<C extends string>(
         portsOf(type, kind, vocabulary).find((port) => port.id === id && port.direction === direction),
     },
   );
-  for (const invalid of structural) {
-    const rule: CharacterPageRule =
-      invalid.code === "node-id-duplicate" || invalid.code === "node-type-unknown"
-        ? invalid.code
-        : invalid.code.startsWith("edge-") || invalid.code === "port-multiplicity-exceeded"
-          ? "edge-invalid"
-          : invalid.code === "graph-limit-exceeded" || invalid.code === "graph-depth-exceeded"
-            ? "limit"
-            : "flow-invalid";
-    issues.push(issue(rule, invalid.path, invalid.message));
-  }
+}
 
+function structuralRule(code: string): CharacterPageRule {
+  if (code === "node-id-duplicate" || code === "node-type-unknown") return code;
+  if (code.startsWith("edge-") || code === "port-multiplicity-exceeded") return "edge-invalid";
+  if (code === "graph-limit-exceeded" || code === "graph-depth-exceeded") return "limit";
+  return "flow-invalid";
+}
+
+function duplicateKeyIssues<C extends string>(
+  page: CharacterPageBody,
+  kind: CharacterPageKind<C>,
+  issue: CharacterIssueFactory<C>,
+): CharacterPageIssue<C>[] {
+  const issues: CharacterPageIssue<C>[] = [];
   const claimed = new Set<string>();
   for (const [index, node] of page.nodes.entries()) {
     const repeated = new Set<string>();
@@ -258,20 +305,6 @@ export function validateCharacterPage<C extends string>(
     }
     for (const key of repeated)
       issues.push(issue("key-duplicate", `nodes.${index}.config`, `The key ${key} appears twice on the page.`));
-  }
-
-  if (kind.standing) issues.push(...standingIssues(page, kind, kind.standing, character, characterType, issue));
-
-  const flow = characterPageInteraction(page, kind);
-  if (flow) {
-    // The trigger table holds the kind's own starts, and capture fills those a page lacks; another
-    // scope's start id on the page still asks for its siblings, as before pages had kinds.
-    const ownStartMissing = (draft: { code: string; nodeId: string }) =>
-      draft.code === "start-node-missing" && draft.nodeId.startsWith(kind.programIdPrefix);
-    for (const entry of scopedFlowDraftIssues(flow).filter((draft) => !ownStartMissing(draft)))
-      issues.push(
-        issue("flow-invalid", `nodes.${page.nodes.findIndex((node) => node.id === entry.nodeId)}`, entry.message),
-      );
   }
   return issues;
 }
@@ -283,7 +316,7 @@ function standingIssues<C extends string>(
   standing: CharacterStanding,
   character: FlowPageNode | undefined,
   characterType: string,
-  issue: (rule: CharacterPageRule, path: string, message: string) => CharacterPageIssue<C>,
+  issue: CharacterIssueFactory<C>,
 ): CharacterPageIssue<C>[] {
   const issues: CharacterPageIssue<C>[] = [];
   const standingTypes = new Set(Object.values(standing.in));
@@ -598,7 +631,9 @@ function withoutFields(value: Record<string, unknown>, fields: readonly string[]
   return fields.reduce((rest, field) => withoutPath(rest, field.split(".")), value);
 }
 
-function withoutPath(value: Record<string, unknown>, [field, ...path]: readonly string[]): Record<string, unknown> {
+function withoutPath(value: Record<string, unknown>, fieldPath: readonly string[]): Record<string, unknown> {
+  const field = fieldPath.at(0);
+  const path = fieldPath.slice(1);
   if (field === undefined || !(field in value)) return value;
   const { [field]: inner, ...rest } = value;
   if (!path.length) return rest;

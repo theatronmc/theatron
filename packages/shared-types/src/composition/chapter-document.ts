@@ -14,6 +14,7 @@ import { canonicalJson } from "../runtime-snapshot";
 import { nodeFamily as registeredFamily, type NodeFamily } from "./families";
 import { characterPageKindOf, type BookPageBody } from "./book-pages";
 import { renameStoryTextKeys } from "../story-text";
+import { compareCodeUnits } from "../code-unit-order";
 
 /**
  * A chapter as it travels (ADR-0118 §6, Sprint 153): its pages without their ids or server, the
@@ -90,6 +91,134 @@ const CHARACTER_PAGE_EXPORT: Readonly<Record<"npc" | "place", (label: string) =>
   place: (label) => `The page «${label}» is a Region, a Point or a Spawn: these pages are exported from Sprint 156.`,
 };
 
+interface ExportState {
+  issues: ChapterIssue[];
+  features: Map<string, ProductRequirement>;
+  bindings: ProductRequirement[];
+  variableKeys: Set<string>;
+  pages: PortableChapterPage[];
+}
+
+function exportNode(
+  state: ExportState,
+  node: FlowPageNode,
+  path: string,
+  kept: FlowPageNode[],
+  familyOf: (type: string) => NodeFamily | undefined,
+) {
+  const { issues, features, bindings, variableKeys } = state;
+  if (node.nodeType === EXTENSION_ENTRY_NODE_TYPE) {
+    issues.push({
+      code: "export.extension-node",
+      path,
+      message: `The node «${nodeName(node)}» uses an extension and is not exported: extensions are not portable between servers.`,
+    });
+    return;
+  }
+  const family = familyOf(node.nodeType);
+  if (!family)
+    issues.push({
+      code: "export.unknown-family",
+      path,
+      message: `The node «${nodeName(node)}» does not belong to a known family.`,
+    });
+  else if (family.portability === "server-local")
+    issues.push({
+      code: "export.server-local",
+      path,
+      message: `The node «${nodeName(node)}» belongs to this server and is not exported.`,
+    });
+  else if (family.portability === "binding") bindings.push(bindingRequirement(node));
+  else {
+    kept.push(node);
+    for (const feature of family.requirements.features)
+      features.set(canonicalJson(feature), { kind: "feature", key: feature.key, value: feature.value });
+    for (const usage of extractFlowNodeVariableUsages(node)) variableKeys.add(usage.variableKey);
+  }
+}
+
+function exportEntry(
+  state: ExportState,
+  source: ChapterSource,
+  entry: FlowBookBody["pages"][number],
+  index: number,
+  familyOf: (type: string) => NodeFamily | undefined,
+) {
+  const { issues, pages } = state;
+  const stored = source.pages.find((page) => page.pageId === entry.id);
+  const kind = stored && characterPageKindOf(stored);
+  if (kind) {
+    issues.push({
+      code: `export.${kind.stem}-page`,
+      path: `pages.${index}`,
+      message: CHARACTER_PAGE_EXPORT[kind.stem](entry.label),
+    });
+    return;
+  }
+  const body = stored as FlowPageBody | undefined;
+  if (!body) {
+    issues.push({
+      code: "export.page-missing",
+      path: `pages.${index}`,
+      message: `The page «${entry.label}» was not found.`,
+    });
+    return;
+  }
+  const kept: FlowPageNode[] = [];
+  for (const node of body.nodes) exportNode(state, node, `pages.${index}.nodes.${node.id}`, kept, familyOf);
+  const keptIds = new Set(kept.map((node) => node.id));
+  const namedAfter = source.questPages?.get(entry.id);
+  pages.push({
+    label: entry.label,
+    nodes: kept,
+    edges: body.edges.filter((edge) => keptIds.has(edge.source) && keptIds.has(edge.target)),
+    ...(namedAfter && keptIds.has(namedAfter) ? { namedAfterQuest: namedAfter } : {}),
+  });
+}
+
+function reportReferencesOutside(pages: readonly PortableChapterPage[], issues: ChapterIssue[]) {
+  const inChapter = new Set(pages.flatMap((page) => page.nodes.map((node) => node.id)));
+  for (const [index, page] of pages.entries()) {
+    for (const node of page.nodes) {
+      for (const target of referencedNodeIds(node)) {
+        if (!inChapter.has(target))
+          issues.push({
+            code: "export.reference-outside",
+            path: `pages.${index}.nodes.${node.id}`,
+            message: `The node «${nodeName(node)}» refers to a node outside the chapter.`,
+          });
+      }
+    }
+  }
+}
+
+function exportVariables(
+  variableKeys: ReadonlySet<string>,
+  storyResources: ChapterSource["storyResources"],
+  issues: ChapterIssue[],
+): PortableChapterVariable[] {
+  return [...variableKeys].sort(compareCodeUnits).flatMap((key): PortableChapterVariable[] => {
+    const resource = storyResources.find((row) => row.key === key);
+    if (!resource) {
+      issues.push({
+        code: "export.variable-missing",
+        path: `variables.${key}`,
+        message: `The variable ${key} does not exist.`,
+      });
+      return [];
+    }
+    if (resource.kind !== "variable") {
+      issues.push({
+        code: "export.variable-server-local",
+        path: `variables.${key}`,
+        message: `${key} is an external value of this server and is not exported.`,
+      });
+      return [];
+    }
+    return [{ key: resource.key, label: resource.label, body: resource.body }];
+  });
+}
+
 /**
  * A server's chapter as a portable document. Each node is kept, stripped or refused by its
  * family's portability (ADR-0118 §5): a `binding` node — where something stands on this server's
@@ -114,109 +243,19 @@ export function exportChapter(
       ok: false,
       issues: [{ code: "export.chapter-empty", path: "chapterId", message: "The chapter has no pages." }],
     };
-  const issues: ChapterIssue[] = [];
-  const features = new Map<string, ProductRequirement>();
-  const bindings: ProductRequirement[] = [];
-  const variableKeys = new Set<string>();
-  const pages: PortableChapterPage[] = [];
+  const state: ExportState = {
+    issues: [],
+    features: new Map(),
+    bindings: [],
+    variableKeys: new Set(),
+    pages: [],
+  };
+  const { issues, features, bindings, variableKeys, pages } = state;
 
-  for (const [index, entry] of entries.entries()) {
-    const stored = source.pages.find((page) => page.pageId === entry.id);
-    const kind = stored && characterPageKindOf(stored);
-    if (kind) {
-      issues.push({
-        code: `export.${kind.stem}-page`,
-        path: `pages.${index}`,
-        message: CHARACTER_PAGE_EXPORT[kind.stem](entry.label),
-      });
-      continue;
-    }
-    const body = stored as FlowPageBody | undefined;
-    if (!body) {
-      issues.push({
-        code: "export.page-missing",
-        path: `pages.${index}`,
-        message: `The page «${entry.label}» was not found.`,
-      });
-      continue;
-    }
-    const kept: FlowPageNode[] = [];
-    for (const node of body.nodes) {
-      const path = `pages.${index}.nodes.${node.id}`;
-      if (node.nodeType === EXTENSION_ENTRY_NODE_TYPE) {
-        issues.push({
-          code: "export.extension-node",
-          path,
-          message: `The node «${nodeName(node)}» uses an extension and is not exported: extensions are not portable between servers.`,
-        });
-        continue;
-      }
-      const family = familyOf(node.nodeType);
-      if (!family)
-        issues.push({
-          code: "export.unknown-family",
-          path,
-          message: `The node «${nodeName(node)}» does not belong to a known family.`,
-        });
-      else if (family.portability === "server-local")
-        issues.push({
-          code: "export.server-local",
-          path,
-          message: `The node «${nodeName(node)}» belongs to this server and is not exported.`,
-        });
-      else if (family.portability === "binding") bindings.push(bindingRequirement(node));
-      else {
-        kept.push(node);
-        for (const feature of family.requirements.features)
-          features.set(canonicalJson(feature), { kind: "feature", key: feature.key, value: feature.value });
-        for (const usage of extractFlowNodeVariableUsages(node)) variableKeys.add(usage.variableKey);
-      }
-    }
-    const keptIds = new Set(kept.map((node) => node.id));
-    const namedAfter = source.questPages?.get(entry.id);
-    pages.push({
-      label: entry.label,
-      nodes: kept,
-      edges: body.edges.filter((edge) => keptIds.has(edge.source) && keptIds.has(edge.target)),
-      ...(namedAfter && keptIds.has(namedAfter) ? { namedAfterQuest: namedAfter } : {}),
-    });
-  }
+  for (const [index, entry] of entries.entries()) exportEntry(state, source, entry, index, familyOf);
 
-  const inChapter = new Set(pages.flatMap((page) => page.nodes.map((node) => node.id)));
-  for (const [index, page] of pages.entries()) {
-    for (const node of page.nodes) {
-      for (const target of referencedNodeIds(node)) {
-        if (!inChapter.has(target))
-          issues.push({
-            code: "export.reference-outside",
-            path: `pages.${index}.nodes.${node.id}`,
-            message: `The node «${nodeName(node)}» refers to a node outside the chapter.`,
-          });
-      }
-    }
-  }
-
-  const variables = [...variableKeys].sort().flatMap((key): PortableChapterVariable[] => {
-    const resource = source.storyResources.find((row) => row.key === key);
-    if (!resource) {
-      issues.push({
-        code: "export.variable-missing",
-        path: `variables.${key}`,
-        message: `The variable ${key} does not exist.`,
-      });
-      return [];
-    }
-    if (resource.kind !== "variable") {
-      issues.push({
-        code: "export.variable-server-local",
-        path: `variables.${key}`,
-        message: `${key} is an external value of this server and is not exported.`,
-      });
-      return [];
-    }
-    return [{ key: resource.key, label: resource.label, body: resource.body }];
-  });
-
+  reportReferencesOutside(pages, issues);
+  const variables = exportVariables(variableKeys, source.storyResources, issues);
   if (issues.length) return { ok: false, issues };
   const latched = new Set(source.advancedQuestKeys ?? []);
   const advancedQuests = pages.flatMap((page) =>
@@ -349,7 +388,7 @@ export function installChapter(document: PortableChapterDocument, target: Chapte
     variables,
     renamedVariables: renamed,
     unpublishedAliases,
-    advancedQuestKeys: [...new Set([...latched, ...advanced])].sort(),
+    advancedQuestKeys: [...new Set([...latched, ...advanced])].sort(compareCodeUnits),
   };
 }
 

@@ -1,4 +1,5 @@
 import type { ItemInteractionBinding } from "./item-interactions";
+import { compareCodeUnits } from "./code-unit-order";
 
 export const ITEM_MECHANIC_PRESET_TYPES = [
   "lifeleech",
@@ -188,291 +189,344 @@ export function itemMechanicMaximumAdditionalBlocks(radius: number, depth: numbe
 export function itemMechanicCooldownTicks(seconds: number): number {
   return Math.round(seconds * 20);
 }
-export function validateItemMechanicPresets(value: unknown): ItemMechanicPresetIssue[] {
-  const issues: ItemMechanicPresetIssue[] = [];
-  const fail = (path: string, code: string, message: string) =>
-    issues.push({ path, code: `item.preset.${code}`, message });
-  if (!Array.isArray(value) || value.length > ITEM_MECHANIC_PRESET_TYPES.length) {
-    fail("presets", "list", `Add at most ${ITEM_MECHANIC_PRESET_TYPES.length} mechanics.`);
-    return issues;
+const PRESET_FIELDS: Record<ItemMechanicPresetType, readonly string[]> = {
+  cone: ["range", "angle", "maxTargets", "damageHearts"],
+  lightning: ["range", "strikes", "spread", "mode"],
+  "hit-effect": ["effect", "durationSeconds", "amplifier"],
+  "hit-knockback": ["strength"],
+  "explosive-projectile": ["explosive", "kind", "speed", "power", "terrain"],
+  "charged-thrust": [
+    "dashSpeed",
+    "chargeSeconds",
+    "minimumChargePercent",
+    "maxHoldSeconds",
+    "range",
+    "radius",
+    "maxTargets",
+    "minimumDamageHearts",
+    "damageHearts",
+    "minimumKnockback",
+    "knockback",
+  ],
+  bleeding: ["chancePercent", "damageHearts", "intervalSeconds", "durationSeconds"],
+  combo: ["hits", "windowSeconds", "horizontal", "vertical"],
+  lifeleech: ["hearts"],
+  "area-mining": ["radius", "depth", "family"],
+  "harvest-replant": ["radius", "height", "crops", "replant"],
+};
+type PresetCheck = {
+  preset: Record<string, unknown>;
+  path: string;
+  fail: (path: string, code: string, message: string) => void;
+};
+function bounded(check: PresetCheck, field: string, min: number, max: number, step = 1): void {
+  const number = check.preset[field];
+  if (
+    typeof number !== "number" ||
+    !Number.isFinite(number) ||
+    number < min ||
+    number > max ||
+    number !== Math.round(number / step) / (1 / step)
+  )
+    check.fail(`${check.path}.${field}`, "range", `Enter a value from ${min} to ${max}, in steps of ${step}.`);
+}
+function atMost(check: PresetCheck, lower: string, upper: string, message: string): void {
+  const low = check.preset[lower];
+  const high = check.preset[upper];
+  if (typeof low === "number" && typeof high === "number" && low > high)
+    check.fail(`${check.path}.${lower}`, "order", message);
+}
+function checkReachAndDamage(check: PresetCheck): void {
+  bounded(check, "range", 1, 16, 0.5);
+  bounded(check, "maxTargets", 1, 8);
+  bounded(check, "damageHearts", 0.5, 20, 0.5);
+}
+function checkChargedThrust(check: PresetCheck): void {
+  checkReachAndDamage(check);
+  if (check.preset.dashSpeed !== undefined) bounded(check, "dashSpeed", 0, 2, 0.1);
+  bounded(check, "chargeSeconds", 0.05, 10, 0.05);
+  bounded(check, "minimumChargePercent", 0, 100);
+  bounded(check, "maxHoldSeconds", 0.05, 60, 0.05);
+  bounded(check, "radius", 0.1, 4, 0.1);
+  bounded(check, "minimumDamageHearts", 0.5, 20, 0.5);
+  bounded(check, "minimumKnockback", 0, 4, 0.1);
+  bounded(check, "knockback", 0, 4, 0.1);
+  atMost(check, "chargeSeconds", "maxHoldSeconds", "The charge must complete within the maximum hold time.");
+  atMost(check, "minimumDamageHearts", "damageHearts", "The minimum damage cannot exceed the full-charge damage.");
+  atMost(check, "minimumKnockback", "knockback", "The minimum knockback cannot exceed the full-charge knockback.");
+}
+function checkExplosiveProjectile(check: PresetCheck): void {
+  const { preset, path, fail } = check;
+  bounded(check, "speed", 0.05, 4, 0.05);
+  bounded(check, "power", 0, 4, 0.1);
+  if (typeof preset.explosive !== "boolean")
+    fail(`${path}.explosive`, "explosive", "Choose a plain or explosive projectile.");
+  const supported = preset.explosive ? ITEM_MECHANIC_EXPLOSIVE_PROJECTILES : ITEM_MECHANIC_PROJECTILES;
+  if (!(supported as readonly string[]).includes(String(preset.kind)))
+    fail(`${path}.kind`, "kind", "Choose a projectile supported in this mode.");
+  if (preset.terrain !== "none" && preset.terrain !== "protected")
+    fail(`${path}.terrain`, "terrain", "Choose a supported terrain mode.");
+}
+function checkBleeding(check: PresetCheck): void {
+  const { preset, path, fail } = check;
+  bounded(check, "chancePercent", 1, 100);
+  bounded(check, "damageHearts", 0.5, 20, 0.5);
+  bounded(check, "intervalSeconds", 1, 60, 0.05);
+  bounded(check, "durationSeconds", 1, 60, 0.05);
+  if (
+    typeof preset.intervalSeconds === "number" &&
+    typeof preset.durationSeconds === "number" &&
+    preset.intervalSeconds > preset.durationSeconds
+  )
+    fail(`${path}.intervalSeconds`, "interval", "The interval cannot exceed the duration.");
+}
+function checkCombo(check: PresetCheck): void {
+  const { preset, path, fail } = check;
+  bounded(check, "hits", 2, 16);
+  bounded(check, "windowSeconds", 0.05, 60, 0.05);
+  bounded(check, "horizontal", 0, 4, 0.1);
+  bounded(check, "vertical", 0, 2, 0.1);
+  if (
+    typeof preset.cooldownSeconds === "number" &&
+    typeof preset.windowSeconds === "number" &&
+    preset.cooldownSeconds > preset.windowSeconds
+  )
+    fail(`${path}.cooldownSeconds`, "combo-cooldown", "The cooldown between hits cannot exceed the combo window.");
+}
+function checkHarvestReplant(check: PresetCheck): void {
+  const { preset, path, fail } = check;
+  bounded(check, "radius", 0, 4);
+  bounded(check, "height", 0, 4);
+  if (
+    !Array.isArray(preset.crops) ||
+    !preset.crops.length ||
+    preset.crops.some((crop) => !ITEM_MECHANIC_CROPS.includes(crop)) ||
+    new Set(preset.crops).size !== preset.crops.length
+  )
+    fail(`${path}.crops`, "crops", "Select at least one supported crop, without duplicates.");
+  if (preset.replant !== "inventory" && preset.replant !== "none")
+    fail(`${path}.replant`, "replant", "Choose a supported replanting mode.");
+}
+const PRESET_CHECKS: Record<ItemMechanicPresetType, (check: PresetCheck) => void> = {
+  cone: (check) => {
+    checkReachAndDamage(check);
+    bounded(check, "angle", 1, 180);
+  },
+  "hit-effect": (check) => {
+    bounded(check, "durationSeconds", 0.05, 60, 0.05);
+    bounded(check, "amplifier", 0, 4);
+    if (!ITEM_MECHANIC_HIT_EFFECTS.includes(check.preset.effect as (typeof ITEM_MECHANIC_HIT_EFFECTS)[number]))
+      check.fail(`${check.path}.effect`, "effect", "Choose a supported effect.");
+  },
+  "hit-knockback": (check) => bounded(check, "strength", 0.1, 4, 0.1),
+  lightning: (check) => {
+    bounded(check, "range", 1, 32);
+    bounded(check, "strikes", 1, 8);
+    bounded(check, "spread", 0, 4, 0.1);
+    if (check.preset.mode !== "damaging" && check.preset.mode !== "visual")
+      check.fail(`${check.path}.mode`, "mode", "Choose visual or damaging lightning.");
+  },
+  "explosive-projectile": checkExplosiveProjectile,
+  "charged-thrust": checkChargedThrust,
+  bleeding: checkBleeding,
+  combo: checkCombo,
+  lifeleech: (check) => bounded(check, "hearts", 0.5, 20, 0.5),
+  "area-mining": (check) => {
+    bounded(check, "radius", 1, 4);
+    bounded(check, "depth", 1, 3);
+    if (!ITEM_MECHANIC_FAMILIES.includes(check.preset.family as (typeof ITEM_MECHANIC_FAMILIES)[number]))
+      check.fail(`${check.path}.family`, "family", "Choose a supported block family.");
+  },
+  "harvest-replant": checkHarvestReplant,
+};
+function validatePreset(preset: unknown, path: string, seen: Set<string>, issues: ItemMechanicPresetIssue[]): void {
+  const fail = (at: string, code: string, message: string) => {
+    issues.push({ path: at, code: `item.preset.${code}`, message });
+  };
+  if (!record(preset)) {
+    fail(path, "object", "Invalid mechanic configuration.");
+    return;
   }
+  const type = preset.type;
+  if (!ITEM_MECHANIC_PRESET_TYPES.includes(type as ItemMechanicPresetType)) {
+    fail(`${path}.type`, "type", "Mechanic not supported.");
+    return;
+  }
+  if (seen.has(String(type))) fail(`${path}.type`, "duplicate", "You can add only one mechanic per type.");
+  seen.add(String(type));
+  const fields = ["type", "version", "cooldownSeconds", ...PRESET_FIELDS[type as ItemMechanicPresetType]];
+  for (const key of Object.keys(preset))
+    if (!fields.includes(key)) fail(`${path}.${key}`, "field", "Field not supported.");
+  if (preset.version !== 1) fail(`${path}.version`, "version", "Mechanic version not supported.");
+  const check: PresetCheck = { preset, path, fail };
+  bounded(check, "cooldownSeconds", 0, 3600, 0.05);
+  PRESET_CHECKS[type as ItemMechanicPresetType](check);
+}
+export function validateItemMechanicPresets(value: unknown): ItemMechanicPresetIssue[] {
+  if (!Array.isArray(value) || value.length > ITEM_MECHANIC_PRESET_TYPES.length)
+    return [
+      {
+        path: "presets",
+        code: "item.preset.list",
+        message: `Add at most ${ITEM_MECHANIC_PRESET_TYPES.length} mechanics.`,
+      },
+    ];
+  const issues: ItemMechanicPresetIssue[] = [];
   const seen = new Set<string>();
-  value.forEach((preset: unknown, index) => {
-    const path = `presets.${index}`;
-    if (!record(preset)) {
-      fail(path, "object", "Invalid mechanic configuration.");
-      return;
-    }
-    const type = preset.type;
-    if (!ITEM_MECHANIC_PRESET_TYPES.includes(type as ItemMechanicPresetType)) {
-      fail(`${path}.type`, "type", "Mechanic not supported.");
-      return;
-    }
-    if (seen.has(String(type))) fail(`${path}.type`, "duplicate", "You can add only one mechanic per type.");
-    seen.add(String(type));
-    const fieldsByType = {
-      cone: ["range", "angle", "maxTargets", "damageHearts"],
-      lightning: ["range", "strikes", "spread", "mode"],
-      "hit-effect": ["effect", "durationSeconds", "amplifier"],
-      "hit-knockback": ["strength"],
-      "explosive-projectile": ["explosive", "kind", "speed", "power", "terrain"],
-      "charged-thrust": [
-        "dashSpeed",
-        "chargeSeconds",
-        "minimumChargePercent",
-        "maxHoldSeconds",
-        "range",
-        "radius",
-        "maxTargets",
-        "minimumDamageHearts",
-        "damageHearts",
-        "minimumKnockback",
-        "knockback",
-      ],
-      bleeding: ["chancePercent", "damageHearts", "intervalSeconds", "durationSeconds"],
-      combo: ["hits", "windowSeconds", "horizontal", "vertical"],
-      lifeleech: ["hearts"],
-      "area-mining": ["radius", "depth", "family"],
-      "harvest-replant": ["radius", "height", "crops", "replant"],
-    };
-    const fields = ["type", "version", "cooldownSeconds", ...fieldsByType[type as ItemMechanicPresetType]];
-    for (const key of Object.keys(preset))
-      if (!fields.includes(key)) fail(`${path}.${key}`, "field", "Field not supported.");
-    if (preset.version !== 1) fail(`${path}.version`, "version", "Mechanic version not supported.");
-    const bounded = (field: string, min: number, max: number, step = 1) => {
-      const number = preset[field];
-      if (
-        typeof number !== "number" ||
-        !Number.isFinite(number) ||
-        number < min ||
-        number > max ||
-        number !== Math.round(number / step) / (1 / step)
-      )
-        fail(`${path}.${field}`, "range", `Enter a value from ${min} to ${max}, in steps of ${step}.`);
-    };
-    bounded("cooldownSeconds", 0, 3600, 0.05);
-    const atMost = (lower: string, upper: string, message: string) => {
-      if (typeof preset[lower] === "number" && typeof preset[upper] === "number" && preset[lower] > preset[upper])
-        fail(`${path}.${lower}`, "order", message);
-    };
-    if (type === "cone" || type === "charged-thrust") {
-      bounded("range", 1, 16, 0.5);
-      bounded("maxTargets", 1, 8);
-      bounded("damageHearts", 0.5, 20, 0.5);
-    }
-    if (type === "cone") bounded("angle", 1, 180);
-    if (type === "hit-effect") {
-      bounded("durationSeconds", 0.05, 60, 0.05);
-      bounded("amplifier", 0, 4);
-      if (!ITEM_MECHANIC_HIT_EFFECTS.includes(preset.effect as (typeof ITEM_MECHANIC_HIT_EFFECTS)[number]))
-        fail(`${path}.effect`, "effect", "Choose a supported effect.");
-    }
-    if (type === "hit-knockback") bounded("strength", 0.1, 4, 0.1);
-    if (type === "lightning") {
-      bounded("range", 1, 32);
-      bounded("strikes", 1, 8);
-      bounded("spread", 0, 4, 0.1);
-      if (preset.mode !== "damaging" && preset.mode !== "visual")
-        fail(`${path}.mode`, "mode", "Choose visual or damaging lightning.");
-    }
-    if (type === "explosive-projectile") {
-      bounded("speed", 0.05, 4, 0.05);
-      bounded("power", 0, 4, 0.1);
-      if (typeof preset.explosive !== "boolean")
-        fail(`${path}.explosive`, "explosive", "Choose a plain or explosive projectile.");
-      const supported = preset.explosive ? ITEM_MECHANIC_EXPLOSIVE_PROJECTILES : ITEM_MECHANIC_PROJECTILES;
-      if (!(supported as readonly string[]).includes(String(preset.kind)))
-        fail(`${path}.kind`, "kind", "Choose a projectile supported in this mode.");
-      if (preset.terrain !== "none" && preset.terrain !== "protected")
-        fail(`${path}.terrain`, "terrain", "Choose a supported terrain mode.");
-    }
-    if (type === "charged-thrust") {
-      if (preset.dashSpeed !== undefined) bounded("dashSpeed", 0, 2, 0.1);
-      bounded("chargeSeconds", 0.05, 10, 0.05);
-      bounded("minimumChargePercent", 0, 100);
-      bounded("maxHoldSeconds", 0.05, 60, 0.05);
-      bounded("radius", 0.1, 4, 0.1);
-      bounded("minimumDamageHearts", 0.5, 20, 0.5);
-      bounded("minimumKnockback", 0, 4, 0.1);
-      bounded("knockback", 0, 4, 0.1);
-      atMost("chargeSeconds", "maxHoldSeconds", "The charge must complete within the maximum hold time.");
-      atMost("minimumDamageHearts", "damageHearts", "The minimum damage cannot exceed the full-charge damage.");
-      atMost("minimumKnockback", "knockback", "The minimum knockback cannot exceed the full-charge knockback.");
-    }
-    if (type === "bleeding") {
-      bounded("chancePercent", 1, 100);
-      bounded("damageHearts", 0.5, 20, 0.5);
-      bounded("intervalSeconds", 1, 60, 0.05);
-      bounded("durationSeconds", 1, 60, 0.05);
-      if (
-        typeof preset.intervalSeconds === "number" &&
-        typeof preset.durationSeconds === "number" &&
-        preset.intervalSeconds > preset.durationSeconds
-      )
-        fail(`${path}.intervalSeconds`, "interval", "The interval cannot exceed the duration.");
-    }
-    if (type === "combo") {
-      bounded("hits", 2, 16);
-      bounded("windowSeconds", 0.05, 60, 0.05);
-      bounded("horizontal", 0, 4, 0.1);
-      bounded("vertical", 0, 2, 0.1);
-      if (
-        typeof preset.cooldownSeconds === "number" &&
-        typeof preset.windowSeconds === "number" &&
-        preset.cooldownSeconds > preset.windowSeconds
-      )
-        fail(`${path}.cooldownSeconds`, "combo-cooldown", "The cooldown between hits cannot exceed the combo window.");
-    }
-    if (type === "lifeleech") bounded("hearts", 0.5, 20, 0.5);
-    if (type === "area-mining") {
-      bounded("radius", 1, 4);
-      bounded("depth", 1, 3);
-      if (!ITEM_MECHANIC_FAMILIES.includes(preset.family as (typeof ITEM_MECHANIC_FAMILIES)[number]))
-        fail(`${path}.family`, "family", "Choose a supported block family.");
-    }
-    if (type === "harvest-replant") {
-      bounded("radius", 0, 4);
-      bounded("height", 0, 4);
-      if (
-        !Array.isArray(preset.crops) ||
-        !preset.crops.length ||
-        preset.crops.some((crop) => !ITEM_MECHANIC_CROPS.includes(crop)) ||
-        new Set(preset.crops).size !== preset.crops.length
-      )
-        fail(`${path}.crops`, "crops", "Select at least one supported crop, without duplicates.");
-      if (preset.replant !== "inventory" && preset.replant !== "none")
-        fail(`${path}.replant`, "replant", "Choose a supported replanting mode.");
-    }
-  });
+  value.forEach((preset: unknown, index) => validatePreset(preset, `presets.${index}`, seen, issues));
   return issues;
 }
-export function materializeItemMechanicPresets(
-  itemKey: string,
-  presets: readonly ItemMechanicPreset[],
-): ItemInteractionBinding[] {
-  const issues = validateItemMechanicPresets(presets);
-  if (issues.length) throw new Error(issues.map((issue) => `${issue.path}: ${issue.message}`).join("; "));
-  return presets.flatMap((preset) => {
-    if (preset.type === "charged-thrust") return materializeThrust(itemKey, preset);
-    const id = `preset:${preset.type}`;
-    const item = { kind: "theatron:item", key: itemKey };
-    const edge = (from: string, port: string, to: string, input: string) => ({
-      from: { node: from, port },
-      to: { node: to, port: input },
-    });
-    const observed = {
-      id: "observed",
-      entryId: templates[preset.type][0],
-      revision: 1,
-      configuration: {
+type PresetItemRef = { kind: string; key: string };
+type PresetNode = { id: string; entryId: string; revision: number; configuration: Record<string, unknown> };
+type PlainPreset = Exclude<ItemMechanicPreset, { type: "charged-thrust" }>;
+function graphEdge(from: string, port: string, to: string, input: string) {
+  return { from: { node: from, port }, to: { node: to, port: input } };
+}
+function observedConfiguration(type: PlainPreset["type"]): Record<string, unknown> {
+  if (type === "harvest-replant") return { hand: "main", button: "right", target: "block" };
+  if (type === "cone") return { hand: "main", button: "left", target: "any" };
+  if (type === "lightning" || type === "explosive-projectile") return { hand: "main", button: "right", target: "any" };
+  return {};
+}
+function effectConfiguration(preset: PlainPreset, item: PresetItemRef): Record<string, unknown> {
+  switch (preset.type) {
+    case "cone":
+      return {
+        range: String(preset.range),
+        angle: String(preset.angle),
+        maxTargets: preset.maxTargets,
+        damage: String(preset.damageHearts * 2),
+      };
+    case "hit-effect":
+      return {
+        effect: `minecraft:${preset.effect}`,
+        durationTicks: itemMechanicCooldownTicks(preset.durationSeconds),
+        amplifier: preset.amplifier,
+      };
+    case "hit-knockback":
+      return { strength: String(preset.strength) };
+    case "lightning":
+      return { range: preset.range, strikes: preset.strikes, spread: String(preset.spread), mode: preset.mode };
+    case "explosive-projectile":
+      return {
         item,
-        ...(preset.type === "harvest-replant"
-          ? { hand: "main", button: "right", target: "block" }
-          : preset.type === "cone"
-            ? { hand: "main", button: "left", target: "any" }
-            : ["lightning", "explosive-projectile"].includes(preset.type)
-              ? { hand: "main", button: "right", target: "any" }
-              : {}),
-      },
-    };
-    const admission = {
-      id: "admission",
-      entryId: "theatron:item.use",
-      revision: 1,
-      configuration: { item, bindingId: id },
-    };
-    if (preset.type === "explosive-projectile" && !preset.explosive)
+        kind: preset.kind,
+        speed: String(preset.speed),
+        power: String(preset.power),
+        terrain: preset.terrain,
+        charges: 0,
+      };
+    case "bleeding":
+      return {
+        item,
+        chance: String(preset.chancePercent / 100),
+        damage: String(preset.damageHearts * 2),
+        interval: itemMechanicCooldownTicks(preset.intervalSeconds),
+        duration: itemMechanicCooldownTicks(preset.durationSeconds),
+      };
+    case "combo":
+      return {
+        item,
+        hits: preset.hits,
+        window: itemMechanicCooldownTicks(preset.windowSeconds),
+        horizontal: String(preset.horizontal),
+        vertical: String(preset.vertical),
+      };
+    case "lifeleech":
+      return { amount: String(preset.hearts * 2) };
+    case "area-mining":
+      return { radius: preset.radius, depth: preset.depth, mineable: preset.family };
+    case "harvest-replant":
+      return {
+        radius: preset.radius,
+        height: preset.height,
+        ...Object.fromEntries(ITEM_MECHANIC_CROPS.map((crop) => [crop, preset.crops.includes(crop)])),
+        replant: preset.replant,
+      };
+  }
+}
+function effectEdges(preset: PlainPreset): ReturnType<typeof graphEdge>[] {
+  switch (preset.type) {
+    case "cone":
+      return [graphEdge("observed", "actionTarget", "effect", "excludedTarget")];
+    case "lightning":
+      return [];
+    case "hit-effect":
+    case "hit-knockback":
+    case "bleeding":
+      return [graphEdge("observed", "actionTarget", "effect", "victim")];
+    case "combo":
       return [
-        {
-          id,
-          presetType: preset.type,
-          presetVersion: 1,
-          consumeOne: false,
-          cooldownTicks: itemMechanicCooldownTicks(preset.cooldownSeconds),
-          program: {
-            protocol: 1 as const,
-            scope: "player" as const,
-            nodes: [
-              observed,
-              admission,
-              {
-                id: "speed",
-                entryId: "theatron:logic.binary64",
-                revision: 1,
-                configuration: { value: String(preset.speed) },
-              },
-              {
-                id: "effect",
-                entryId: "theatron:item.launch-projectile",
-                revision: 1,
-                configuration: { item, projectile: `minecraft:${preset.kind.replaceAll("-", "_")}` },
-              },
-            ],
-            edges: [
-              edge("observed", "out", "admission", "in"),
-              edge("observed", "details", "admission", "details"),
-              edge("admission", "out", "effect", "in"),
-              edge("speed", "result", "effect", "velocity"),
-            ],
-          },
-        },
+        graphEdge("observed", "actionTarget", "effect", "victim"),
+        graphEdge("observed", "damage", "effect", "damage"),
       ];
-    const configuration =
-      preset.type === "cone"
-        ? {
-            range: String(preset.range),
-            angle: String(preset.angle),
-            maxTargets: preset.maxTargets,
-            damage: String(preset.damageHearts * 2),
-          }
-        : preset.type === "hit-effect"
-          ? {
-              effect: `minecraft:${preset.effect}`,
-              durationTicks: itemMechanicCooldownTicks(preset.durationSeconds),
-              amplifier: preset.amplifier,
-            }
-          : preset.type === "hit-knockback"
-            ? { strength: String(preset.strength) }
-            : preset.type === "lightning"
-              ? { range: preset.range, strikes: preset.strikes, spread: String(preset.spread), mode: preset.mode }
-              : preset.type === "explosive-projectile"
-                ? {
-                    item,
-                    kind: preset.kind,
-                    speed: String(preset.speed),
-                    power: String(preset.power),
-                    terrain: preset.terrain,
-                    charges: 0,
-                  }
-                : preset.type === "bleeding"
-                  ? {
-                      item,
-                      chance: String(preset.chancePercent / 100),
-                      damage: String(preset.damageHearts * 2),
-                      interval: itemMechanicCooldownTicks(preset.intervalSeconds),
-                      duration: itemMechanicCooldownTicks(preset.durationSeconds),
-                    }
-                  : preset.type === "combo"
-                    ? {
-                        item,
-                        hits: preset.hits,
-                        window: itemMechanicCooldownTicks(preset.windowSeconds),
-                        horizontal: String(preset.horizontal),
-                        vertical: String(preset.vertical),
-                      }
-                    : preset.type === "lifeleech"
-                      ? { amount: String(preset.hearts * 2) }
-                      : preset.type === "area-mining"
-                        ? { radius: preset.radius, depth: preset.depth, mineable: preset.family }
-                        : {
-                            radius: preset.radius,
-                            height: preset.height,
-                            ...Object.fromEntries(
-                              ITEM_MECHANIC_CROPS.map((crop) => [crop, preset.crops.includes(crop)]),
-                            ),
-                            replant: preset.replant,
-                          };
-    return {
+    default: {
+      const port = preset.type === "lifeleech" ? "damage" : "details";
+      return [graphEdge("observed", port, "effect", port)];
+    }
+  }
+}
+function materializePlainProjectile(
+  id: string,
+  preset: Extract<ItemMechanicPreset, { type: "explosive-projectile" }>,
+  item: PresetItemRef,
+  observed: PresetNode,
+  admission: PresetNode,
+): ItemInteractionBinding {
+  return {
+    id,
+    presetType: preset.type,
+    presetVersion: 1,
+    consumeOne: false,
+    cooldownTicks: itemMechanicCooldownTicks(preset.cooldownSeconds),
+    program: {
+      protocol: 1 as const,
+      scope: "player" as const,
+      nodes: [
+        observed,
+        admission,
+        {
+          id: "speed",
+          entryId: "theatron:logic.binary64",
+          revision: 1,
+          configuration: { value: String(preset.speed) },
+        },
+        {
+          id: "effect",
+          entryId: "theatron:item.launch-projectile",
+          revision: 1,
+          configuration: { item, projectile: `minecraft:${preset.kind.replaceAll("-", "_")}` },
+        },
+      ],
+      edges: [
+        graphEdge("observed", "out", "admission", "in"),
+        graphEdge("observed", "details", "admission", "details"),
+        graphEdge("admission", "out", "effect", "in"),
+        graphEdge("speed", "result", "effect", "velocity"),
+      ],
+    },
+  };
+}
+function materializePreset(itemKey: string, preset: ItemMechanicPreset): ItemInteractionBinding[] {
+  if (preset.type === "charged-thrust") return materializeThrust(itemKey, preset);
+  const id = `preset:${preset.type}`;
+  const item = { kind: "theatron:item", key: itemKey };
+  const observed = {
+    id: "observed",
+    entryId: templates[preset.type][0],
+    revision: 1,
+    configuration: { item, ...observedConfiguration(preset.type) },
+  };
+  const admission = {
+    id: "admission",
+    entryId: "theatron:item.use",
+    revision: 1,
+    configuration: { item, bindingId: id },
+  };
+  if (preset.type === "explosive-projectile" && !preset.explosive)
+    return [materializePlainProjectile(id, preset, item, observed, admission)];
+  return [
+    {
       id,
       presetType: preset.type,
       presetVersion: preset.type === "cone" ? 2 : 1,
@@ -481,36 +535,129 @@ export function materializeItemMechanicPresets(
       program: {
         protocol: 1,
         scope: "player",
-        nodes: [observed, admission, { id: "effect", entryId: templates[preset.type][1], revision: 1, configuration }],
+        nodes: [
+          observed,
+          admission,
+          {
+            id: "effect",
+            entryId: templates[preset.type][1],
+            revision: 1,
+            configuration: effectConfiguration(preset, item),
+          },
+        ],
         edges: [
-          edge("observed", "out", "admission", "in"),
-          edge("observed", "details", "admission", "details"),
-          edge("admission", "out", "effect", "in"),
-          ...(preset.type === "cone"
-            ? [edge("observed", "actionTarget", "effect", "excludedTarget")]
-            : preset.type === "lightning"
-              ? []
-              : preset.type === "hit-effect" || preset.type === "hit-knockback"
-                ? [edge("observed", "actionTarget", "effect", "victim")]
-                : preset.type === "bleeding"
-                  ? [edge("observed", "actionTarget", "effect", "victim")]
-                  : preset.type === "combo"
-                    ? [
-                        edge("observed", "actionTarget", "effect", "victim"),
-                        edge("observed", "damage", "effect", "damage"),
-                      ]
-                    : [
-                        edge(
-                          "observed",
-                          preset.type === "lifeleech" ? "damage" : "details",
-                          "effect",
-                          preset.type === "lifeleech" ? "damage" : "details",
-                        ),
-                      ]),
+          graphEdge("observed", "out", "admission", "in"),
+          graphEdge("observed", "details", "admission", "details"),
+          graphEdge("admission", "out", "effect", "in"),
+          ...effectEdges(preset),
         ],
       },
+    },
+  ];
+}
+export function materializeItemMechanicPresets(
+  itemKey: string,
+  presets: readonly ItemMechanicPreset[],
+): ItemInteractionBinding[] {
+  const issues = validateItemMechanicPresets(presets);
+  if (issues.length) throw new Error(issues.map((issue) => `${issue.path}: ${issue.message}`).join("; "));
+  return presets.flatMap((preset) => materializePreset(itemKey, preset));
+}
+function nodeConfiguration(nodes: unknown[], id: string): Record<string, unknown> {
+  const node = nodes.find((candidate: unknown) => record(candidate) && candidate.id === id);
+  return record(node) && record(node.configuration) ? node.configuration : {};
+}
+function projectileCandidate(
+  base: Record<string, unknown>,
+  effect: Record<string, unknown>,
+  config: Record<string, unknown>,
+  nodes: unknown[],
+): Record<string, unknown> {
+  if (effect.entryId === "theatron:item.launch-projectile")
+    return {
+      ...base,
+      explosive: false,
+      kind:
+        typeof config.projectile === "string"
+          ? config.projectile.replace(/^minecraft:/, "").replaceAll("_", "-")
+          : config.projectile,
+      speed: decimal(nodeConfiguration(nodes, "speed").value),
+      power: 1,
+      terrain: "none",
     };
-  });
+  return {
+    ...base,
+    explosive: true,
+    kind: config.kind,
+    speed: decimal(config.speed),
+    power: decimal(config.power),
+    terrain: config.terrain,
+  };
+}
+function presetCandidate(
+  type: ItemMechanicPresetType,
+  base: Record<string, unknown>,
+  effect: Record<string, unknown>,
+  config: Record<string, unknown>,
+  nodes: unknown[],
+): Record<string, unknown> {
+  switch (type) {
+    case "cone":
+      return {
+        ...base,
+        range: decimal(config.range),
+        angle: decimal(config.angle),
+        maxTargets: config.maxTargets,
+        damageHearts: decimal(config.damage) / 2,
+      };
+    case "hit-effect":
+      return {
+        ...base,
+        effect: typeof config.effect === "string" ? config.effect.replace(/^minecraft:/, "") : config.effect,
+        durationSeconds: typeof config.durationTicks === "number" ? config.durationTicks / 20 : NaN,
+        amplifier: config.amplifier,
+      };
+    case "hit-knockback":
+      return { ...base, strength: decimal(config.strength) };
+    case "lightning":
+      return {
+        ...base,
+        range: config.range,
+        strikes: config.strikes,
+        spread: decimal(config.spread),
+        mode: config.mode,
+      };
+    case "explosive-projectile":
+      return projectileCandidate(base, effect, config, nodes);
+    case "bleeding":
+      return {
+        ...base,
+        chancePercent: typeof config.chance === "string" ? Math.round(Number(config.chance) * 100) : NaN,
+        damageHearts: typeof config.damage === "string" ? Number(config.damage) / 2 : NaN,
+        intervalSeconds: typeof config.interval === "number" ? config.interval / 20 : NaN,
+        durationSeconds: typeof config.duration === "number" ? config.duration / 20 : NaN,
+      };
+    case "combo":
+      return {
+        ...base,
+        hits: config.hits,
+        windowSeconds: typeof config.window === "number" ? config.window / 20 : NaN,
+        horizontal: typeof config.horizontal === "string" ? Number(config.horizontal) : NaN,
+        vertical: typeof config.vertical === "string" ? Number(config.vertical) : NaN,
+      };
+    case "lifeleech":
+      return { ...base, hearts: typeof config.amount === "string" ? Number(config.amount) / 2 : NaN };
+    case "area-mining":
+      return { ...base, radius: config.radius, depth: config.depth, family: config.mineable };
+    default:
+      return {
+        ...base,
+        radius: config.radius,
+        height: config.height,
+        crops: ITEM_MECHANIC_CROPS.filter((crop) => config[crop] === true),
+        replant: config.replant,
+      };
+  }
 }
 /** Metadata is only an editor hint. Exact canonical shape is required before treating any binding as owned. */
 export function decodeItemMechanicPreset(binding: unknown, itemKey: string): ItemMechanicPreset | undefined {
@@ -521,87 +668,14 @@ export function decodeItemMechanicPreset(binding: unknown, itemKey: string): Ite
   if (binding.presetVersion !== (type === "cone" ? 2 : 1)) return;
   const effect = binding.program.nodes.find((node) => record(node) && node.id === "effect");
   if (!record(effect) || !record(effect.configuration) || typeof binding.cooldownTicks !== "number") return;
-  const config = effect.configuration;
-  const nodes = binding.program.nodes;
-  const nodeConfiguration = (id: string) => {
-    const node = nodes.find((node: unknown) => record(node) && node.id === id);
-    return record(node) && record(node.configuration) ? node.configuration : {};
-  };
   const base = { type, version: 1, cooldownSeconds: binding.cooldownTicks / 20 };
-  const candidate =
-    type === "cone"
-      ? {
-          ...base,
-          range: decimal(config.range),
-          angle: decimal(config.angle),
-          maxTargets: config.maxTargets,
-          damageHearts: decimal(config.damage) / 2,
-        }
-      : type === "hit-effect"
-        ? {
-            ...base,
-            effect: typeof config.effect === "string" ? config.effect.replace(/^minecraft:/, "") : config.effect,
-            durationSeconds: typeof config.durationTicks === "number" ? config.durationTicks / 20 : NaN,
-            amplifier: config.amplifier,
-          }
-        : type === "hit-knockback"
-          ? { ...base, strength: decimal(config.strength) }
-          : type === "lightning"
-            ? {
-                ...base,
-                range: config.range,
-                strikes: config.strikes,
-                spread: decimal(config.spread),
-                mode: config.mode,
-              }
-            : type === "explosive-projectile"
-              ? effect.entryId === "theatron:item.launch-projectile"
-                ? {
-                    ...base,
-                    explosive: false,
-                    kind:
-                      typeof config.projectile === "string"
-                        ? config.projectile.replace(/^minecraft:/, "").replaceAll("_", "-")
-                        : config.projectile,
-                    speed: decimal(nodeConfiguration("speed").value),
-                    power: 1,
-                    terrain: "none",
-                  }
-                : {
-                    ...base,
-                    explosive: true,
-                    kind: config.kind,
-                    speed: decimal(config.speed),
-                    power: decimal(config.power),
-                    terrain: config.terrain,
-                  }
-              : type === "bleeding"
-                ? {
-                    ...base,
-                    chancePercent: typeof config.chance === "string" ? Math.round(Number(config.chance) * 100) : NaN,
-                    damageHearts: typeof config.damage === "string" ? Number(config.damage) / 2 : NaN,
-                    intervalSeconds: typeof config.interval === "number" ? config.interval / 20 : NaN,
-                    durationSeconds: typeof config.duration === "number" ? config.duration / 20 : NaN,
-                  }
-                : type === "combo"
-                  ? {
-                      ...base,
-                      hits: config.hits,
-                      windowSeconds: typeof config.window === "number" ? config.window / 20 : NaN,
-                      horizontal: typeof config.horizontal === "string" ? Number(config.horizontal) : NaN,
-                      vertical: typeof config.vertical === "string" ? Number(config.vertical) : NaN,
-                    }
-                  : type === "lifeleech"
-                    ? { ...base, hearts: typeof config.amount === "string" ? Number(config.amount) / 2 : NaN }
-                    : type === "area-mining"
-                      ? { ...base, radius: config.radius, depth: config.depth, family: config.mineable }
-                      : {
-                          ...base,
-                          radius: config.radius,
-                          height: config.height,
-                          crops: ITEM_MECHANIC_CROPS.filter((crop) => config[crop] === true),
-                          replant: config.replant,
-                        };
+  const candidate = presetCandidate(
+    type as ItemMechanicPresetType,
+    base,
+    effect,
+    effect.configuration,
+    binding.program.nodes,
+  );
   if (validateItemMechanicPresets([candidate]).length) return;
   const preset = candidate as ItemMechanicPreset;
   if (canonical(binding) !== canonical(materializeItemMechanicPresets(itemKey, [preset])[0])) return;
@@ -644,7 +718,7 @@ function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
   if (record(value))
     return `{${Object.keys(value)
-      .sort()
+      .sort(compareCodeUnits)
       .map((key) => `${JSON.stringify(key)}:${canonical(value[key])}`)
       .join(",")}}`;
   return JSON.stringify(value) ?? "undefined";

@@ -83,6 +83,18 @@ s("x");
     expect(result.status).toBe(0);
   });
 
+  test("strips a trailing `as` cast from a key and stays fast on a long run of spaces", () => {
+    const started = performance.now();
+    const result = check({
+      "en.json": json({ K: { yes: "Y", no: "N" } }),
+      "it.json": json({ K: { yes: "S", no: "N" } }),
+      "src/home.tsx": `const t = useTranslations("K");\nt(on ? "yes" as const : "no"    as never);\nt(${" ".repeat(200_000)}mystery(as ${" ".repeat(200_000)}x);\n`,
+    });
+    expect(result.output).toContain("ok");
+    expect(result.status).toBe(0);
+    expect(performance.now() - started).toBeLessThan(3000);
+  });
+
   test("follows a translator passed as a typed parameter", () => {
     const result = check({
       "src/home.tsx": `type HomeT = ReturnType<typeof useTranslations<"Home">>;

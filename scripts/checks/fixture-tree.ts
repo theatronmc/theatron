@@ -28,8 +28,12 @@ export interface CheckResult {
 
 /** Runs the check script next to this file with `--root` set to the fixture. */
 export function runCheck(script: string, root: string, args: string[]): CheckResult {
-  const result = spawnSync("bun", ["--no-env-file", resolve(import.meta.dirname, script), "--root", root, ...args], {
-    encoding: "utf8",
-  });
+  const result = spawnSync(
+    process.execPath,
+    ["--no-env-file", resolve(import.meta.dirname, script), "--root", root, ...args],
+    {
+      encoding: "utf8",
+    },
+  );
   return { status: result.status ?? 1, output: `${result.stdout}${result.stderr}` };
 }

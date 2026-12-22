@@ -1,3 +1,5 @@
+import { compareCodeUnits } from "./code-unit-order";
+
 export type RegionPolicyState = "inherit" | "allow" | "deny";
 
 export type RegionPermissionRule =
@@ -271,7 +273,9 @@ function normalizePermissionRule(value: unknown): RegionPermissionRule {
   }
   if (source.mode !== "roles") return { mode: "inherit" };
   const roleIds = Array.isArray(source.roleIds)
-    ? [...new Set(source.roleIds.filter((id): id is string => typeof id === "string" && id.length > 0))].sort()
+    ? [...new Set(source.roleIds.filter((id): id is string => typeof id === "string" && id.length > 0))].sort(
+        compareCodeUnits,
+      )
     : [];
   const rank = source.minimumRank;
   const minimumRank =

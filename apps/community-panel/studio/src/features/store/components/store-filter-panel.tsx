@@ -24,8 +24,8 @@ import {
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/components/ui/utils";
-import { useStoreLabels } from "@/features/store/hooks/use-store-labels";
-import { KIND_ICONS } from "./kind-glyph";
+import { useStoreLabels } from "@/hooks/use-store-labels";
+import { KIND_ICONS } from "@/components/store/kind-glyph";
 
 /** The criteria the panel shows and writes. Prices are euros as typed; the shelf asks in cents. */
 export interface ShelfFilters {

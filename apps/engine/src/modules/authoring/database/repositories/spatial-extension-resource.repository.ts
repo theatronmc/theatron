@@ -163,10 +163,7 @@ export class SpatialExtensionResourceRepository extends TenantScopedRepository<P
     );
     if (rows.some((row) => Number(row.identityCount) > 1))
       throw new UnprocessableEntityException("Spatial resource identities must be unique within this server.");
-    return rows.map(({ identityCount, ...row }) => {
-      void identityCount;
-      return row;
-    });
+    return rows.map(({ identityCount: _identityCount, ...row }) => row);
   }
 
   /**

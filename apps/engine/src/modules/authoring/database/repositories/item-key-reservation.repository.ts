@@ -105,23 +105,7 @@ export class ItemKeyReservationRepository {
         if (reserved.length === 0) continue;
 
         const input = await build(key);
-        const body = input.body as { recipes?: unknown; dataComponents?: Record<string, unknown> };
-        const recipes = Array.isArray(body.recipes) ? (body.recipes as ContentRecipe[]) : [];
-        const guided = recipes.find(isGuidedItemRecipe);
-        if (guided) {
-          if (!serverId) throw new BadRequestException("Select a server to check the recipe.");
-          const candidates = await this.itemRefs.lockAndListGuidedRecipeCandidatesForServer(serverId, manager);
-          const result = evaluateGuidedItemRecipe(
-            candidates,
-            {
-              recipe: guided,
-              maxStackSize: guidedItemRecipeMaxStackSize(body.dataComponents),
-            },
-            key,
-          );
-          if (!result.valid)
-            throw new BadRequestException({ message: "Check the recipe.", diagnostics: result.diagnostics });
-        }
+        await this.assertGuidedRecipeValid(manager, serverId, input, key);
         const inserted = await manager
           .createQueryBuilder()
           .insert()
@@ -154,5 +138,28 @@ export class ItemKeyReservationRepository {
       }
     };
     return options.manager ? allocate(options.manager) : this.dataSource.transaction(allocate);
+  }
+
+  private async assertGuidedRecipeValid(
+    manager: EntityManager,
+    serverId: string | undefined,
+    input: DefinitionInput,
+    key: string,
+  ): Promise<void> {
+    const body = input.body as { recipes?: unknown; dataComponents?: Record<string, unknown> };
+    const recipes = Array.isArray(body.recipes) ? (body.recipes as ContentRecipe[]) : [];
+    const guided = recipes.find(isGuidedItemRecipe);
+    if (!guided) return;
+    if (!serverId) throw new BadRequestException("Select a server to check the recipe.");
+    const candidates = await this.itemRefs.lockAndListGuidedRecipeCandidatesForServer(serverId, manager);
+    const result = evaluateGuidedItemRecipe(
+      candidates,
+      {
+        recipe: guided,
+        maxStackSize: guidedItemRecipeMaxStackSize(body.dataComponents),
+      },
+      key,
+    );
+    if (!result.valid) throw new BadRequestException({ message: "Check the recipe.", diagnostics: result.diagnostics });
   }
 }

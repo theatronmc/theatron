@@ -1,6 +1,6 @@
 import { isRecord } from "../is-record";
 import { unzipSync } from "fflate";
-import { sha256 } from "@noble/hashes/sha256";
+import { sha256 } from "@noble/hashes/sha2";
 import { bytesToHex } from "@noble/hashes/utils";
 import type { ExternalItemDialect } from "./external-item-source";
 

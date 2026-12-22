@@ -1,3 +1,5 @@
+import { compareCodeUnits } from "./code-unit-order";
+
 export const AUTHORED_RESOURCE = {
   DEFINITION: "definition",
   PLACEMENT: "placement",
@@ -31,7 +33,7 @@ export function isAuthoredReference(value: unknown): value is AuthoredReference 
 
 export function parseAuthoredReference(value: unknown, path = ""): AuthoredReferenceParseResult {
   if (!isRecord(value)) return invalid(value, path);
-  const keys = Object.keys(value).sort();
+  const keys = Object.keys(value).sort(compareCodeUnits);
   if (keys.join(",") !== "key,kind,resource") return invalid(value, path);
   if (!RESOURCES.has(value.resource as string)) return invalid(value, path);
   if (typeof value.kind !== "string" || value.kind.trim().length === 0) return invalid(value, path);

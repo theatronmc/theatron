@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import yaml from "js-yaml";
+import { executable } from "./executable.ts";
 
 export const target = "paper-1.21.4";
 export const root = resolve(import.meta.dir, "../.local/paper");
@@ -56,7 +57,7 @@ function download(input: Input) {
     const file = join(temp, "download");
     console.log("Fetching", input.url);
     execFileSync(
-      "curl",
+      executable("curl"),
       [
         "-q",
         "--proto",

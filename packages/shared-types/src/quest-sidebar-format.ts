@@ -1,4 +1,5 @@
 import type { StyledTextDecorations } from "./permission-styled-text";
+import { compareCodeUnits } from "./code-unit-order";
 
 export interface QuestSidebarTextStyle {
   color: string;
@@ -38,7 +39,7 @@ export function isQuestSidebarFormat(value: unknown): value is QuestSidebarForma
       !bar ||
       typeof bar !== "object" ||
       Array.isArray(bar) ||
-      Object.keys(bar).sort().join(",") !== "color,mode" ||
+      Object.keys(bar).sort(compareCodeUnits).join(",") !== "color,mode" ||
       typeof bar.mode !== "string" ||
       !["objective", "quest"].includes(bar.mode) ||
       typeof bar.color !== "string" ||

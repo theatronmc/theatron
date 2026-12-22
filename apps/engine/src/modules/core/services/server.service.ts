@@ -26,6 +26,7 @@ import {
   type ServerContentCapabilityResponse,
   type ServerNpcCapabilityResponse,
 } from "@apeyron-engineering/shared-types";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 /**
  * Servers are the aggregate root of a tenant's world. Every method here reads and writes
@@ -284,7 +285,7 @@ function pinnedPaper1214Catalog(): ContentCapabilityCatalog {
     capabilities: [
       ...new Set(["theatron:content", "content:item-runtime-v1", "theatron:furniture", ...RUNTIME_ITEM_CAPABILITIES]),
     ]
-      .sort()
+      .sort(compareCodeUnits)
       .map((id) => ({
         id: id as NamespacedKey,
         version: runtimeItemCapabilityVersion(id),
@@ -326,12 +327,14 @@ function pinnedNpcCatalog(): NpcCapabilityCatalog {
     },
     runtime: { ...descriptor.runtime },
   }));
-  const capabilities = [...new Set(properties.map((property) => property.sourceCapability))].sort().map((id) => ({
-    id,
-    version: 1,
-    available: false,
-    reason: "Availability not reported by the server yet.",
-  }));
+  const capabilities = [...new Set(properties.map((property) => property.sourceCapability))]
+    .sort(compareCodeUnits)
+    .map((id) => ({
+      id,
+      version: 1,
+      available: false,
+      reason: "Availability not reported by the server yet.",
+    }));
   const hash = createHash("sha256")
     .update(
       JSON.stringify({

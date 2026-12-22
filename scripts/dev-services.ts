@@ -2,12 +2,13 @@ import { execFileSync } from "node:child_process";
 import { createHash, createHmac } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { executable } from "./executable.ts";
 
 function localSocket() {
   const { DOCKER_CONTEXT, DOCKER_HOST } = process.env;
   const endpoint =
     (!DOCKER_CONTEXT && DOCKER_HOST) ||
-    execFileSync("docker", ["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], {
+    execFileSync(executable("docker"), ["context", "inspect", "--format", "{{.Endpoints.docker.Host}}"], {
       encoding: "utf8",
     }).trim();
   if (!endpoint.startsWith("unix:///")) throw new Error("Select a local Docker socket before running the workspace.");
@@ -28,7 +29,8 @@ export function localServices(state: string) {
     DEV_QUEUE_KEY: secret("queue"),
   };
   const compose = ["--host", socket, "compose", "--env-file", "/dev/null", "-p", project, "-f", "compose.yaml"];
-  const run = (...args: string[]) => execFileSync("docker", [...compose, ...args], { stdio: "inherit", env });
+  const run = (...args: string[]) =>
+    execFileSync(executable("docker"), [...compose, ...args], { stdio: "inherit", env });
 
   return {
     state,

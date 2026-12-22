@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { readFile, readdir } from "node:fs/promises";
 import { join, relative, resolve, sep } from "node:path";
 import { strToU8, zipSync } from "fflate";
+import { compareCodeUnits } from "../../packages/shared-types/src/code-unit-order.ts";
 import { RESOURCE_PACK_EXACT_TARGETS } from "../../packages/shared-types/src/resource-pack-contract.ts";
 
 export interface BuiltModuleContribution {
@@ -26,7 +27,7 @@ export async function buildModuleContribution(
     throw new Error("Contribution exact target is unsupported");
   }
   const root = resolve(sourceDirectory);
-  const paths = (await walk(root)).sort();
+  const paths = (await walk(root)).sort(compareCodeUnits);
   const files: Record<string, Uint8Array> = {};
   const manifestFiles: BuiltModuleContribution["manifest"]["files"] = [];
   for (const absolutePath of paths) {

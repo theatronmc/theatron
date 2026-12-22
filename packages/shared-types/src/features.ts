@@ -78,7 +78,10 @@ export function isFeatureKey(value: string): value is FeatureKey {
   return Object.prototype.hasOwnProperty.call(FEATURES, value);
 }
 
-/** The least permissive value for a missing feature. */
+/**
+ * The least permissive value for a missing feature.
+ * @returns the floor of a quantity or limit, the first value of an enum, `false` for a flag.
+ */
 export function featureDefault(key: FeatureKey): FeatureValue {
   const definition = FEATURES[key] as FeatureDefinition;
   switch (definition.type) {
@@ -110,7 +113,8 @@ export class FeatureValueError extends Error {
 
 /**
  * Checks a stored value against the feature's type and bounds — the admin matrix, a grant's
- * override and a product payload all go through here. Returns the value as the feature's type.
+ * override and a product payload all go through here.
+ * @returns the value as the feature's type: a number, a string for an enum, or a boolean for a flag.
  */
 export function validateFeatureValue(key: FeatureKey, value: unknown): FeatureValue {
   const definition = FEATURES[key] as FeatureDefinition;
@@ -154,7 +158,10 @@ export function compareFeatureValues(key: FeatureKey, a: FeatureValue, b: Featur
 
 /** The most permissive of several values — the combine rule for `limit`, `enum` and `flag`. */
 export function highestFeatureValue(key: FeatureKey, values: FeatureValue[]): FeatureValue {
-  return values.reduce((best, value) => (compareFeatureValues(key, value, best) > 0 ? value : best));
+  if (values.length === 0) throw new TypeError("Reduce of empty array with no initial value");
+  return values
+    .slice(1)
+    .reduce((best, value) => (compareFeatureValues(key, value, best) > 0 ? value : best), values[0]);
 }
 
 /** Whether `actual` is at least as permissive as `required`. */

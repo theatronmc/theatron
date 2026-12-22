@@ -98,7 +98,7 @@ export class AccountService {
       verified: user.verified,
       createdAt: user.createdAt,
       avatarUrl: user.avatarUrl ?? null,
-      hasPassword: user.passwordHash !== null && user.passwordHash !== undefined,
+      hasPassword: typeof user.passwordHash === "string",
       providers,
       locale: user.locale,
       productEventsOptOut: user.productEventsOptOut,

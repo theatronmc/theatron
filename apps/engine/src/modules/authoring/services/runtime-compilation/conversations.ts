@@ -91,100 +91,120 @@ export function compileConversationResources(candidate: PublishCaptureCandidate)
   );
   const conversationIds = [...new Set(referenced.map((ref) => ref.conversationId))].sort((a, b) => a.localeCompare(b));
   for (const conversationId of conversationIds) {
-    const conversation = conversations.get(conversationId)!;
-    const validation = validateConversationForPublish(conversation);
-    if (!validation.ok) {
-      throw new RuntimeCompilationError(
-        validation.issues.map((issue) => ({
-          code: `compile.conversation.${issue.code}`,
-          path: `components.server:conversations.${conversation.id}.${issue.nodeId ?? "conversation"}`,
-          message: `The dialogue "${conversation.title}" cannot be published: ${issue.message}.`,
-          details: { conversationId: conversation.id, issue },
-        })),
-      );
-    }
-    const referenceDiagnostics = conversationActionReferenceDiagnostics(candidate, conversation);
-    referenceDiagnostics.push(...conversationStoryReferenceDiagnostics(candidate, compileConversation(conversation)));
-    if (referenceDiagnostics.length > 0) throw new RuntimeCompilationError(referenceDiagnostics);
-    const compiled = compileConversation(conversation);
-    const printed = conversationStoryTextKeys(compiled.nodes);
-    const printsStory = printed.variableKeys.length + printed.externalKeys.length > 0;
-    const firstProgram = programs.length;
-    let current: ConversationActionProgram | undefined;
-    let chunk = 0;
-    const runtimeNodes = compiled.nodes.map((node) => {
-      if (node.kind === "message") return { ...node, text: compileConversationText(node.text) };
-      if (node.kind === "reply") return { ...node, text: compileConversationReplyText(node.text) };
-      if (node.kind !== "action") return node;
-      const action = compileConversationActionGraph(node, variables);
-      if (!current || current.graph.nodes.length + action.graph.nodes.length > 256) {
-        current = {
-          key: `module:conversation/${createHash("sha256").update(conversation.id).digest("hex")}/${chunk++}`,
-          label: conversation.title,
-          graph: { protocol: 1, scope: "player", nodes: [], edges: [] },
-        };
-        programs.push(current);
-      }
-      const suffix = createHash("sha256").update(node.id).digest("hex").slice(0, 24);
-      const id = (local: string) => `${local}${suffix}`;
-      current.graph.nodes.push(...action.graph.nodes.map((entry) => ({ ...entry, id: id(entry.id) })));
-      current.graph.edges.push(
-        ...action.graph.edges.map((edge) => ({
-          from: { ...edge.from, node: id(edge.from.node) },
-          to: { ...edge.to, node: id(edge.to.node) },
-        })),
-      );
-      return {
-        id: node.id,
-        kind: "action",
-        program: { key: current.key, root: id("called") },
-        ...(action.rewardPolicy
-          ? {
-              rewardPolicy: {
-                mode: action.rewardPolicy.mode,
-                ...(action.rewardPolicy.mode === "cooldown-per-player"
-                  ? { cooldownSeconds: action.rewardPolicy.durationSeconds }
-                  : {}),
-              },
-            }
-          : {}),
-      };
-    });
-    // Content-addressed program keys prevent a newly published tree from calling an older
-    // action configuration while independent module participants finalize or compensate.
-    const programKeys = new Map<string, string>();
-    for (const program of programs.slice(firstProgram)) {
-      const key = `module:conversation/${createHash("sha256").update(conversation.id).digest("hex")}/${extensionDigest(program.graph)}`;
-      programKeys.set(program.key, key);
-      program.key = key;
-    }
-    for (const node of runtimeNodes) if (node.kind === "action") node.program.key = programKeys.get(node.program.key)!;
-    out.push({
-      key: conversation.id,
-      kind: "conversation",
-      // v4: Message and Reply text carry typed Conversation Placeholder segments (ADR-0110).
-      schemaVersion: 4,
-      body: { ...compiled, schemaVersion: 4, nodes: runtimeNodes },
-      ...(conversation.nodes.some((node) => node.kind === "action") ||
-      conversation.nodes.some((node) => node.kind === "condition") ||
-      printsStory
-        ? {
-            requiredCapabilities: [
-              ...(printsStory ? [CONVERSATION_STORY_TEXT_RUNTIME_CAPABILITY, "story-state"] : []),
-              ...(conversation.nodes.some((node) => node.kind === "condition") ? ["conversation:branching-v1"] : []),
-              ...(conversation.nodes.some((node) => node.kind === "action") ? ["flow"] : []),
-              ...(conversation.nodes.some((node) => node.kind === "condition") && !printsStory ? ["story-state"] : []),
-              // A Conversation Gesture plays on the speaker NPC through the Gesture module (ADR-0111).
-              ...(conversation.nodes.some((node) => node.kind === "action" && node.actionType === "action.npc-gesture")
-                ? ["npc", "gesture"]
-                : []),
-            ],
-          }
-        : {}),
-      labels: { it: conversation.title },
-    });
+    out.push(compileConversationResource(candidate, conversations.get(conversationId)!, variables, programs));
   }
   return { resources: out, programs };
+}
+
+function compileConversationResource(
+  candidate: PublishCaptureCandidate,
+  conversation: ConversationDefinition,
+  variables: Map<string, StoryVariableBody>,
+  programs: ConversationActionProgram[],
+): RuntimeResource {
+  const validation = validateConversationForPublish(conversation);
+  if (!validation.ok) {
+    throw new RuntimeCompilationError(
+      validation.issues.map((issue) => ({
+        code: `compile.conversation.${issue.code}`,
+        path: `components.server:conversations.${conversation.id}.${issue.nodeId ?? "conversation"}`,
+        message: `The dialogue "${conversation.title}" cannot be published: ${issue.message}.`,
+        details: { conversationId: conversation.id, issue },
+      })),
+    );
+  }
+  const referenceDiagnostics = conversationActionReferenceDiagnostics(candidate, conversation);
+  referenceDiagnostics.push(...conversationStoryReferenceDiagnostics(candidate, compileConversation(conversation)));
+  if (referenceDiagnostics.length > 0) throw new RuntimeCompilationError(referenceDiagnostics);
+  const compiled = compileConversation(conversation);
+  const printed = conversationStoryTextKeys(compiled.nodes);
+  const printsStory = printed.variableKeys.length + printed.externalKeys.length > 0;
+  const firstProgram = programs.length;
+  const runtimeNodes = compileRuntimeNodes(compiled.nodes, conversation, variables, programs);
+  // Content-addressed program keys prevent a newly published tree from calling an older
+  // action configuration while independent module participants finalize or compensate.
+  const programKeys = new Map<string, string>();
+  for (const program of programs.slice(firstProgram)) {
+    const key = `module:conversation/${createHash("sha256").update(conversation.id).digest("hex")}/${extensionDigest(program.graph)}`;
+    programKeys.set(program.key, key);
+    program.key = key;
+  }
+  for (const node of runtimeNodes) if (node.kind === "action") node.program.key = programKeys.get(node.program.key)!;
+  return {
+    key: conversation.id,
+    kind: "conversation",
+    // v4: Message and Reply text carry typed Conversation Placeholder segments (ADR-0110).
+    schemaVersion: 4,
+    body: { ...compiled, schemaVersion: 4, nodes: runtimeNodes },
+    ...(conversation.nodes.some((node) => node.kind === "action") ||
+    conversation.nodes.some((node) => node.kind === "condition") ||
+    printsStory
+      ? { requiredCapabilities: conversationRequiredCapabilities(conversation, printsStory) }
+      : {}),
+    labels: { it: conversation.title },
+  };
+}
+
+function conversationRequiredCapabilities(conversation: ConversationDefinition, printsStory: boolean): string[] {
+  const hasCondition = conversation.nodes.some((node) => node.kind === "condition");
+  return [
+    ...(printsStory ? [CONVERSATION_STORY_TEXT_RUNTIME_CAPABILITY, "story-state"] : []),
+    ...(hasCondition ? ["conversation:branching-v1"] : []),
+    ...(conversation.nodes.some((node) => node.kind === "action") ? ["flow"] : []),
+    ...(hasCondition && !printsStory ? ["story-state"] : []),
+    // A Conversation Gesture plays on the speaker NPC through the Gesture module (ADR-0111).
+    ...(conversation.nodes.some((node) => node.kind === "action" && node.actionType === "action.npc-gesture")
+      ? ["npc", "gesture"]
+      : []),
+  ];
+}
+
+function compileRuntimeNodes(
+  nodes: ReturnType<typeof compileConversation>["nodes"],
+  conversation: ConversationDefinition,
+  variables: Map<string, StoryVariableBody>,
+  programs: ConversationActionProgram[],
+) {
+  let current: ConversationActionProgram | undefined;
+  let chunk = 0;
+  return nodes.map((node) => {
+    if (node.kind === "message") return { ...node, text: compileConversationText(node.text) };
+    if (node.kind === "reply") return { ...node, text: compileConversationReplyText(node.text) };
+    if (node.kind !== "action") return node;
+    const action = compileConversationActionGraph(node, variables);
+    if (!current || current.graph.nodes.length + action.graph.nodes.length > 256) {
+      current = {
+        key: `module:conversation/${createHash("sha256").update(conversation.id).digest("hex")}/${chunk++}`,
+        label: conversation.title,
+        graph: { protocol: 1, scope: "player", nodes: [], edges: [] },
+      };
+      programs.push(current);
+    }
+    const suffix = createHash("sha256").update(node.id).digest("hex").slice(0, 24);
+    const id = (local: string) => `${local}${suffix}`;
+    current.graph.nodes.push(...action.graph.nodes.map((entry) => ({ ...entry, id: id(entry.id) })));
+    current.graph.edges.push(
+      ...action.graph.edges.map((edge) => ({
+        from: { ...edge.from, node: id(edge.from.node) },
+        to: { ...edge.to, node: id(edge.to.node) },
+      })),
+    );
+    return {
+      id: node.id,
+      kind: "action",
+      program: { key: current.key, root: id("called") },
+      ...(action.rewardPolicy
+        ? {
+            rewardPolicy: {
+              mode: action.rewardPolicy.mode,
+              ...(action.rewardPolicy.mode === "cooldown-per-player"
+                ? { cooldownSeconds: action.rewardPolicy.durationSeconds }
+                : {}),
+            },
+          }
+        : {}),
+    };
+  });
 }
 
 function conversationStoryReferenceDiagnostics(
@@ -352,7 +372,7 @@ export function referencedConversationRefs(candidate: PublishCaptureCandidate): 
       );
     }
   }
-  // What NPC pages open, once per page (Sprint 154e-3c).
+  // What NPC pages open, once per page.
   for (const page of candidate.npcPrograms.programs) {
     const site = npcPageFlowSite(page);
     for (const node of compileReachableScopedFlow(normalizeScopedFlow("npc-page", page.flow)).nodes)

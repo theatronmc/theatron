@@ -152,7 +152,7 @@ function avatarUrls(key: string, name?: string): string[] {
     urls.push(`https://crafatar.com/avatars/${key}?size=${HEAD_SIZE}&overlay&default=MHF_Steve`);
     urls.push(`https://mc-heads.net/avatar/${key}/${HEAD_SIZE}`);
   }
-  const who = name && /^[A-Za-z0-9_]{1,16}$/.test(name) ? name : null;
+  const who = name && /^\w{1,16}$/.test(name) ? name : null;
   if (who) urls.push(`https://mc-heads.net/avatar/${encodeURIComponent(who)}/${HEAD_SIZE}`);
   urls.push(`https://mc-heads.net/avatar/MHF_Steve/${HEAD_SIZE}`);
   return urls;

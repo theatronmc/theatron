@@ -61,72 +61,78 @@ export function itemBindingPlacedRoot(binding: unknown): string | undefined {
   return root ? String((root as Record<string, unknown>).entryId) : undefined;
 }
 
+type FailBinding = (path: string, message: string) => void;
+type PlacedFail = (at: string, message: string, code?: string) => void;
+type GraphNode = ExtensionGraph["nodes"][number];
+
+const BINDING_FIELDS = ["id", "permission", "cooldownTicks", "consumeOne", "program", "presetType", "presetVersion"];
+
+function validateBindingFields(binding: Record<string, unknown>, path: string, fail: FailBinding): void {
+  for (const key of Object.keys(binding))
+    if (!BINDING_FIELDS.includes(key)) fail(`${path}.${key}`, "Unknown binding field");
+  if (
+    binding.presetType !== undefined &&
+    (typeof binding.presetType !== "string" || !binding.presetType.length || binding.presetType.length > 64)
+  )
+    fail(`${path}.presetType`, "Preset type must be a nonempty string of at most 64 characters");
+  if (
+    binding.presetVersion !== undefined &&
+    (!Number.isSafeInteger(binding.presetVersion) || (binding.presetVersion as number) < 1)
+  )
+    fail(`${path}.presetVersion`, "Preset version must be a positive integer");
+}
+
+function recognizedPresetOf(binding: Record<string, unknown>, bindings: unknown[]) {
+  const program = binding.program as ExtensionGraph;
+  const root = program.nodes.find((node: { id: string }) => node.id === "observed");
+  const key = record(root?.configuration) && record(root.configuration.item) ? root.configuration.item.key : undefined;
+  // A paired preset counts once; its secondary binding is not another mechanic.
+  return typeof key === "string"
+    ? recognizeItemMechanicPresets(bindings, key).find((group) => group.bindingIds[0] === binding.id)?.preset
+    : undefined;
+}
+
 /**
  * `capabilities`, when given, are the owning Item's own: a placed root must name what its profile declares (a block interaction
  * binding, a furniture profile, one of its states).
  */
 export function validateItemInteractions(value: unknown, capabilities?: readonly unknown[]): Issue[] {
   const issues: Issue[] = [];
-  const fail = (path: string, message: string) => issues.push({ path, code: "item.interaction", message });
+  const fail: FailBinding = (path, message) => issues.push({ path, code: "item.interaction", message });
   if (!Array.isArray(value) || value.length > 32) {
     fail("interactions", "Interactions must be an array of at most 32 bindings");
     return issues;
   }
   const ids = new Set<string>();
   const presetTypes = new Set<string>();
-  for (const [index, binding] of value.entries()) {
+  for (const [index, binding] of (value as unknown[]).entries()) {
     const path = `interactions.${index}`;
     if (!binding || typeof binding !== "object" || Array.isArray(binding)) {
       fail(path, "Binding must be an object");
       continue;
     }
-    for (const key of Object.keys(binding))
-      if (!["id", "permission", "cooldownTicks", "consumeOne", "program", "presetType", "presetVersion"].includes(key))
-        fail(`${path}.${key}`, "Unknown binding field");
-    if (
-      binding.presetType !== undefined &&
-      (typeof binding.presetType !== "string" || !binding.presetType.length || binding.presetType.length > 64)
-    )
-      fail(`${path}.presetType`, "Preset type must be a nonempty string of at most 64 characters");
-    if (
-      binding.presetVersion !== undefined &&
-      (!Number.isSafeInteger(binding.presetVersion) || binding.presetVersion < 1)
-    )
-      fail(`${path}.presetVersion`, "Preset version must be a positive integer");
-    for (const issue of validateItemInteractionBindingPolicy(binding, ids))
-      fail(`${path}.${issue.path}`, issue.message);
-    const grammar = validateExtensionGrammar(binding.program, "graph");
+    const fields = binding as Record<string, unknown>;
+    validateBindingFields(fields, path, fail);
+    for (const issue of validateItemInteractionBindingPolicy(fields, ids)) fail(`${path}.${issue.path}`, issue.message);
+    const grammar = validateExtensionGrammar(fields.program, "graph");
     for (const issue of grammar) fail(`${path}.program.${issue.path}`, issue.message);
-    if (!grammar.length && binding.program.scope !== "player")
+    if (grammar.length) continue;
+    if ((fields.program as ExtensionGraph).scope !== "player")
       fail(`${path}.program.scope`, "Item interactions require player scope");
-    if (!grammar.length) {
-      issues.push(...placedBindingIssues(binding, path, capabilities));
-      const root = binding.program.nodes.find((node: { id: string }) => node.id === "observed");
-      const key =
-        record(root?.configuration) && record(root.configuration.item) ? root.configuration.item.key : undefined;
-      // A paired preset counts once; its secondary binding is not another mechanic.
-      const preset =
-        typeof key === "string"
-          ? recognizeItemMechanicPresets(value, key).find((group) => group.bindingIds[0] === binding.id)?.preset
-          : undefined;
-      if (preset && presetTypes.has(preset.type)) fail(path, "Only one recognized preset of each type is allowed");
-      if (preset) presetTypes.add(preset.type);
-    }
+    issues.push(...placedBindingIssues(fields, path, capabilities));
+    const preset = recognizedPresetOf(fields, value);
+    if (preset && presetTypes.has(preset.type)) fail(path, "Only one recognized preset of each type is allowed");
+    if (preset) presetTypes.add(preset.type);
   }
   return issues;
 }
 
-function placedBindingIssues(
+function checkPlacedBindingPolicy(
   binding: Record<string, unknown>,
-  path: string,
-  capabilities?: readonly unknown[],
-): Issue[] {
-  const nodes = (binding.program as ExtensionGraph).nodes;
-  const roots = nodes.map((node, index) => ({ node, index })).filter(({ node }) => isPlacedRoot(node.entryId));
-  if (!roots.length) return [];
-  const issues: Issue[] = [];
-  const fail = (at: string, message: string, code = "item.interaction") =>
-    issues.push({ path: `${path}.${at}`, code, message });
+  nodes: GraphNode[],
+  rootCount: number,
+  fail: PlacedFail,
+): void {
   if (binding.consumeOne === true)
     fail("consumeOne", "A binding on a placed block or furniture consumes nothing: no held Item is used.");
   if (binding.permission !== undefined)
@@ -143,7 +149,107 @@ function placedBindingIssues(
         "A binding on a placed block or furniture runs without theatron:item.use: no held Item exists to admit.",
       );
   });
-  if (roots.length > 1) fail("program.nodes", "An Item binding has exactly one root event.");
+  if (rootCount > 1) fail("program.nodes", "An Item binding has exactly one root event.");
+}
+
+function checkBlockInteractRoot(
+  block: Record<string, unknown> | undefined,
+  at: string,
+  configuration: Record<string, unknown>,
+  fail: PlacedFail,
+): void {
+  const answered =
+    record(block?.config) &&
+    Array.isArray(block.config.interactions) &&
+    block.config.interactions.some((entry) => record(entry) && entry.id === configuration.bindingId);
+  if (!answered)
+    fail(
+      `${at}.configuration.bindingId`,
+      "The block interaction is one of this Item's block profile bindings.",
+      REFERENCE,
+    );
+}
+
+function checkFurnitureOccupancyRoot(
+  furniture: Record<string, unknown>,
+  at: string,
+  configuration: Record<string, unknown>,
+  fail: PlacedFail,
+): void {
+  const seats = record(furniture.config) && Array.isArray(furniture.config.seats) ? furniture.config.seats : [];
+  const beds = record(furniture.config) && Array.isArray(furniture.config.beds) ? furniture.config.beds : [];
+  // Furniture with neither seats nor beds never reports occupancy, as a state root is refused without states.
+  if (!seats.length && !beds.length) {
+    fail(at, "Only furniture with seats or beds reports occupancy.", REFERENCE);
+    return;
+  }
+  const spot = configuration.spot;
+  if (spot !== undefined && !FURNITURE_OCCUPANCY_SPOTS.has(spot as string)) {
+    fail(`${at}.configuration.spot`, "The spot filter is seat or bed.", REFERENCE);
+  } else if (spot === "seat" && !seats.length) {
+    fail(`${at}.configuration.spot`, "Only furniture with seats reports seat occupancy.", REFERENCE);
+  } else if (spot === "bed" && !beds.length) {
+    fail(`${at}.configuration.spot`, "Only furniture with beds reports bed occupancy.", REFERENCE);
+  }
+  const moment = configuration.moment;
+  if (moment !== undefined && !FURNITURE_OCCUPANCY_MOMENTS.has(moment as string)) {
+    fail(`${at}.configuration.moment`, "The moment filter is entered or left.", REFERENCE);
+  }
+}
+
+function checkFurnitureStateRoot(
+  furniture: Record<string, unknown>,
+  at: string,
+  configuration: Record<string, unknown>,
+  fail: PlacedFail,
+): void {
+  const states =
+    record(furniture.config) && Array.isArray(furniture.config.states)
+      ? furniture.config.states.filter(record).map((state) => state.key)
+      : [];
+  // Furniture without states never changes state, and a filter naming no state of the profile never matches.
+  if (!states.length) fail(at, "Only furniture with states reports state changes.", REFERENCE);
+  else if (configuration.into !== undefined && !states.includes(configuration.into))
+    fail(`${at}.configuration.into`, "The state is one of this Item's furniture states.", REFERENCE);
+}
+
+function checkPlacedRootAgainstProfile(
+  node: GraphNode,
+  index: number,
+  profile: (id: string) => Record<string, unknown> | undefined,
+  fail: PlacedFail,
+): void {
+  const at = `program.nodes.${index}`;
+  const configuration = record(node.configuration) ? node.configuration : {};
+  if (node.entryId === "theatron:item.block-interact") {
+    checkBlockInteractRoot(profile(BLOCK_PROFILE_CAPABILITY), at, configuration, fail);
+    return;
+  }
+  const furniture = profile(FURNITURE_CAPABILITY);
+  if (!furniture) {
+    fail(at, "Only an Item with a furniture profile reports furniture events.", REFERENCE);
+    return;
+  }
+  if (node.entryId === "theatron:item.furniture-occupancy") {
+    checkFurnitureOccupancyRoot(furniture, at, configuration, fail);
+    return;
+  }
+  if (node.entryId !== "theatron:item.furniture-state") return;
+  checkFurnitureStateRoot(furniture, at, configuration, fail);
+}
+
+function placedBindingIssues(
+  binding: Record<string, unknown>,
+  path: string,
+  capabilities?: readonly unknown[],
+): Issue[] {
+  const nodes = (binding.program as ExtensionGraph).nodes;
+  const roots = nodes.map((node, index) => ({ node, index })).filter(({ node }) => isPlacedRoot(node.entryId));
+  if (!roots.length) return [];
+  const issues: Issue[] = [];
+  const fail: PlacedFail = (at, message, code = "item.interaction") =>
+    issues.push({ path: `${path}.${at}`, code, message });
+  checkPlacedBindingPolicy(binding, nodes, roots.length, fail);
   if (!capabilities) return issues;
 
   const profile = (id: string) =>
@@ -153,60 +259,7 @@ function placedBindingIssues(
         entry.id === id &&
         (id !== FURNITURE_CAPABILITY || entry.version === FURNITURE_PROFILE_VERSION),
     ) as Record<string, unknown> | undefined;
-  for (const { node, index } of roots) {
-    const at = `program.nodes.${index}`;
-    const configuration = record(node.configuration) ? node.configuration : {};
-    if (node.entryId === "theatron:item.block-interact") {
-      const block = profile(BLOCK_PROFILE_CAPABILITY);
-      const answered =
-        record(block?.config) &&
-        Array.isArray(block.config.interactions) &&
-        block.config.interactions.some((entry) => record(entry) && entry.id === configuration.bindingId);
-      if (!answered)
-        fail(
-          `${at}.configuration.bindingId`,
-          "The block interaction is one of this Item's block profile bindings.",
-          REFERENCE,
-        );
-      continue;
-    }
-    const furniture = profile(FURNITURE_CAPABILITY);
-    if (!furniture) {
-      fail(at, "Only an Item with a furniture profile reports furniture events.", REFERENCE);
-      continue;
-    }
-    if (node.entryId === "theatron:item.furniture-occupancy") {
-      const seats = record(furniture.config) && Array.isArray(furniture.config.seats) ? furniture.config.seats : [];
-      const beds = record(furniture.config) && Array.isArray(furniture.config.beds) ? furniture.config.beds : [];
-      // Furniture with neither seats nor beds never reports occupancy, as a state root is refused without states.
-      if (!seats.length && !beds.length) {
-        fail(at, "Only furniture with seats or beds reports occupancy.", REFERENCE);
-        continue;
-      }
-      const spot = configuration.spot;
-      if (spot !== undefined && !FURNITURE_OCCUPANCY_SPOTS.has(spot as string)) {
-        fail(`${at}.configuration.spot`, "The spot filter is seat or bed.", REFERENCE);
-      } else if (spot === "seat" && !seats.length) {
-        fail(`${at}.configuration.spot`, "Only furniture with seats reports seat occupancy.", REFERENCE);
-      } else if (spot === "bed" && !beds.length) {
-        fail(`${at}.configuration.spot`, "Only furniture with beds reports bed occupancy.", REFERENCE);
-      }
-      const moment = configuration.moment;
-      if (moment !== undefined && !FURNITURE_OCCUPANCY_MOMENTS.has(moment as string)) {
-        fail(`${at}.configuration.moment`, "The moment filter is entered or left.", REFERENCE);
-      }
-      continue;
-    }
-    if (node.entryId !== "theatron:item.furniture-state") continue;
-    const states =
-      record(furniture.config) && Array.isArray(furniture.config.states)
-        ? furniture.config.states.filter(record).map((state) => state.key)
-        : [];
-    // Furniture without states never changes state, and a filter naming no state of the profile never matches.
-    if (!states.length) fail(at, "Only furniture with states reports state changes.", REFERENCE);
-    else if (configuration.into !== undefined && !states.includes(configuration.into))
-      fail(`${at}.configuration.into`, "The state is one of this Item's furniture states.", REFERENCE);
-  }
+  for (const { node, index } of roots) checkPlacedRootAgainstProfile(node, index, profile, fail);
   return issues;
 }
 

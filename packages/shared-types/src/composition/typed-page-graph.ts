@@ -15,18 +15,10 @@ export interface TypedPageVocabulary {
   ): void;
 }
 
-export function validateTypedPageGraph(
-  page: FlowPageBody,
-  vocabulary: TypedPageVocabulary,
-  limits: { nodes: number; edges: number } = FLOW_BOOK_CANVAS_LIMITS,
-): FlowPageGraphIssue[] {
+type Outgoing = Map<string, Array<{ target: string; index: number }>>;
+
+function indexNodes(page: FlowPageBody, vocabulary: TypedPageVocabulary, nodes: Map<string, FlowPageNode>) {
   const issues: FlowPageGraphIssue[] = [];
-  if (page.nodes.length > limits.nodes || page.edges.length > limits.edges) {
-    return [
-      { code: "graph-limit-exceeded", path: "nodes", message: "The Flow Page exceeds the shared canvas limits." },
-    ];
-  }
-  const nodes = new Map<string, FlowPageNode>();
   const nodeIds = new Set<string>();
   for (const [index, node] of page.nodes.entries()) {
     if (nodeIds.has(node.id)) {
@@ -54,18 +46,32 @@ export function validateTypedPageGraph(
       });
     } else {
       for (const invalid of spec.configIssues(node.config)) {
+        const configPathSuffix = invalid.path ? `.${invalid.path}` : "";
         issues.push({
           code: "node-config-invalid",
-          path: `nodes.${index}.config${invalid.path ? `.${invalid.path}` : ""}`,
+          path: `nodes.${index}.config${configPathSuffix}`,
           message: invalid.message,
         });
       }
     }
   }
+  return issues;
+}
+
+interface EdgeIndex {
+  portUse: Map<string, number>;
+  outgoing: Outgoing;
+  incoming: Map<string, number>;
+}
+
+function indexEdges(
+  page: FlowPageBody,
+  vocabulary: TypedPageVocabulary,
+  nodes: ReadonlyMap<string, FlowPageNode>,
+  { portUse, outgoing, incoming }: EdgeIndex,
+) {
+  const issues: FlowPageGraphIssue[] = [];
   const edgeIds = new Set<string>();
-  const portUse = new Map<string, number>();
-  const outgoing = new Map<string, Array<{ target: string; index: number }>>();
-  const incoming = new Map(page.nodes.map((node) => [node.id, 0]));
   for (const [index, edge] of page.edges.entries()) {
     if (edgeIds.has(edge.id)) {
       issues.push({
@@ -113,7 +119,10 @@ export function validateTypedPageGraph(
     outgoing.set(source.id, [...(outgoing.get(source.id) ?? []), { target: target.id, index }]);
     incoming.set(target.id, incoming.get(target.id)! + 1);
   }
-  vocabulary.validateReferences?.(page, nodes, outgoing, issues);
+  return issues;
+}
+
+function depthOrder(outgoing: Outgoing, incoming: Map<string, number>, issues: FlowPageGraphIssue[]): string[] {
   // Authoring structure only: typed edges are directed; references are not edges.
   const queue = [...incoming.keys()].filter((id) => incoming.get(id) === 0);
   const depths = new Map(queue.map((id) => [id, 1]));
@@ -133,40 +142,70 @@ export function validateTypedPageGraph(
       if (incoming.get(edge.target) === 0) queue.push(edge.target);
     }
   }
+  return queue;
+}
+
+function cycleIssues(nodeIds: Iterable<string>, outgoing: Outgoing, issues: FlowPageGraphIssue[]) {
   // Edges must form a DAG, including self-loops and disconnected components.
-  // Recursion is bounded by the node-count check above, never by runtime data.
-  if (queue.length !== nodes.size) {
-    const visiting = new Set<string>();
-    const visited = new Set<string>();
-    const visit = (id: string) => {
-      if (visited.has(id)) return;
-      visiting.add(id);
-      for (const edge of outgoing.get(id) ?? []) {
-        if (visiting.has(edge.target)) {
-          issues.push({
-            code: "graph-cycle-detected",
-            path: `edges.${edge.index}`,
-            message: "Flow Page connections cannot form cycles.",
-          });
-        } else visit(edge.target);
-      }
-      visiting.delete(id);
-      visited.add(id);
-    };
-    for (const id of nodes.keys()) visit(id);
-  }
-  for (const [key, count] of portUse) {
-    if (count > 1) {
-      issues.push({ code: "port-multiplicity-exceeded", path: key, message: "This port accepts a single connection." });
+  // Recursion is bounded by the node-count check in the caller, never by runtime data.
+  const visiting = new Set<string>();
+  const visited = new Set<string>();
+  const visit = (id: string) => {
+    if (visited.has(id)) return;
+    visiting.add(id);
+    for (const edge of outgoing.get(id) ?? []) {
+      if (visiting.has(edge.target)) {
+        issues.push({
+          code: "graph-cycle-detected",
+          path: `edges.${edge.index}`,
+          message: "Flow Page connections cannot form cycles.",
+        });
+      } else visit(edge.target);
     }
-  }
-  if (
+    visiting.delete(id);
+    visited.add(id);
+  };
+  for (const id of nodeIds) visit(id);
+}
+
+function viewportOutOfBounds(page: FlowPageBody): boolean {
+  return (
     !boundedCanvasCoordinate(page.viewport.x) ||
     !boundedCanvasCoordinate(page.viewport.y) ||
     !Number.isFinite(page.viewport.zoom) ||
     page.viewport.zoom < FLOW_BOOK_CANVAS_LIMITS.minZoom ||
     page.viewport.zoom > FLOW_BOOK_CANVAS_LIMITS.maxZoom
-  ) {
+  );
+}
+
+export function validateTypedPageGraph(
+  page: FlowPageBody,
+  vocabulary: TypedPageVocabulary,
+  limits: { nodes: number; edges: number } = FLOW_BOOK_CANVAS_LIMITS,
+): FlowPageGraphIssue[] {
+  if (page.nodes.length > limits.nodes || page.edges.length > limits.edges) {
+    return [
+      { code: "graph-limit-exceeded", path: "nodes", message: "The Flow Page exceeds the shared canvas limits." },
+    ];
+  }
+  const nodes = new Map<string, FlowPageNode>();
+  const issues = indexNodes(page, vocabulary, nodes);
+  const edgeIndex: EdgeIndex = {
+    portUse: new Map(),
+    outgoing: new Map(),
+    incoming: new Map(page.nodes.map((node) => [node.id, 0])),
+  };
+  issues.push(...indexEdges(page, vocabulary, nodes, edgeIndex));
+  const { portUse, outgoing, incoming } = edgeIndex;
+  vocabulary.validateReferences?.(page, nodes, outgoing, issues);
+  const queue = depthOrder(outgoing, incoming, issues);
+  if (queue.length !== nodes.size) cycleIssues(nodes.keys(), outgoing, issues);
+  for (const [key, count] of portUse) {
+    if (count > 1) {
+      issues.push({ code: "port-multiplicity-exceeded", path: key, message: "This port accepts a single connection." });
+    }
+  }
+  if (viewportOutOfBounds(page)) {
     issues.push({
       code: "viewport-out-of-bounds",
       path: "viewport",

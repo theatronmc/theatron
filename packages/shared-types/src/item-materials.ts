@@ -4,6 +4,7 @@
  * No runtime network dependency.
  */
 import type { PluginExactTargetName } from "./plugin-targets";
+import { compareCodeUnits } from "./code-unit-order";
 
 export const DEFAULT_ITEM_MATERIAL = "minecraft:paper";
 
@@ -1556,7 +1557,7 @@ for (const change of LANE_CHANGES) {
 const known = new Set([...byLane.values()].flatMap((lane) => [...lane]));
 
 /** Every inventory item of at least one supported lane, sorted: what a picker offers and a save accepts. */
-export const ITEM_MATERIAL_KEYS: readonly string[] = [...known].sort();
+export const ITEM_MATERIAL_KEYS: readonly string[] = [...known].sort(compareCodeUnits);
 
 /** An inventory item on at least one supported lane; each lane is then checked on its own ({@link isItemMaterialOn}). */
 export function isItemMaterial(value: unknown): value is `minecraft:${string}` {

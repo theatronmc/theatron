@@ -10,6 +10,7 @@ import type {
   StoredBedrockPack,
   StoredResourcePackArtifact,
 } from "engine/modules/resource-pack/ports/resource-pack-artifact-storage.port.ts";
+import { trimTrailingSlashes } from "engine/shared/string-edges.ts";
 
 export const RESOURCE_PACK_CACHE_CONTROL = "public, max-age=31536000, immutable";
 
@@ -144,7 +145,7 @@ export class ImmutableResourcePackPublisher implements ResourcePackArtifactStora
 }
 
 function publicUrl(base: string, key: string): string {
-  return `${base.replace(/\/+$/, "")}/${key}`;
+  return `${trimTrailingSlashes(base)}/${key}`;
 }
 
 function verifyDigest(

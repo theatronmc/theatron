@@ -4,6 +4,7 @@ import {
   type ExtensionGraph,
   type ExtensionDiagnostic,
 } from "@apeyron-engineering/shared-types/extensions";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 export type GraphNode = ExtensionGraph["nodes"][number];
 export type GraphEdge = ExtensionGraph["edges"][number];
@@ -20,7 +21,7 @@ export const evaluates = (entry: ExtensionEntry) => entry.family === "condition"
 export function topological(ids: string[], edges: GraphEdge[]): string[] {
   const remaining = new Map(ids.map((id) => [id, 0]));
   for (const edge of edges) remaining.set(edge.to.node, remaining.get(edge.to.node)! + 1);
-  const ready = ids.filter((id) => remaining.get(id) === 0).sort(),
+  const ready = ids.filter((id) => remaining.get(id) === 0).sort(compareCodeUnits),
     order: string[] = [];
   while (ready.length) {
     const id = ready.shift()!;
@@ -30,7 +31,7 @@ export function topological(ids: string[], edges: GraphEdge[]): string[] {
       remaining.set(edge.to.node, count);
       if (count === 0) {
         ready.push(edge.to.node);
-        ready.sort();
+        ready.sort(compareCodeUnits);
       }
     }
   }

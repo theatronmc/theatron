@@ -85,21 +85,11 @@ export function flowValueRefIssues(
 ): string[] {
   if (!isFlowValueRef(value)) return ["value must be a FlowValueRef"];
   const ref = value;
-  if (ref.kind === "context" && !availableContext.includes(ref.key)) return [`unknown context key: ${ref.key}`];
-  if (
-    ref.kind === "event" &&
-    (!contextKey.test(ref.key) || (availableEventKeys !== undefined && !availableEventKeys.includes(ref.key)))
-  )
-    return [`unknown event key: ${ref.key}`];
-  if (ref.kind === "event" && availableEventTypes !== undefined) {
-    const actual = availableEventTypes[ref.key];
-    if (!actual) return [`unknown event key: ${ref.key}`];
-    if (expected !== "any" && !flowValueTypesCompatible(actual, expected))
-      return [`event ${ref.key} is not compatible with ${expected}`];
-  }
+  const keyIssues = unknownKeyIssues(ref, expected, availableContext, availableEventKeys, availableEventTypes);
+  if (keyIssues.length > 0) return keyIssues;
   if (ref.kind === "story-variable" && expected === "variable-key")
     return ["story variable reference cannot be used as a variable key"];
-  // An NPC, Region or Point comes from the node that is it, along a port (Sprint 153).
+  // An NPC, Region or Point comes from the node that is it, along a port.
   if (["npc", "region", "point"].includes(expected) && (ref.kind === "literal" || ref.kind === "story-variable"))
     return [`${expected} comes only from a node's port`];
   if (expected === "any" || expected === "story-value" || expected === "flow" || expected === "interaction-context")
@@ -110,7 +100,29 @@ export function flowValueRefIssues(
       return [`context ${ref.key} is not compatible with ${expected}`];
   }
   if (ref.kind !== "literal") return [];
-  const literal = ref.value;
+  return literalIssues(ref.value, expected);
+}
+
+function unknownKeyIssues(
+  ref: FlowValueRef,
+  expected: FlowValueType,
+  availableContext: readonly string[],
+  availableEventKeys: readonly string[] | undefined,
+  availableEventTypes: Readonly<Record<string, FlowValueType>> | undefined,
+): string[] {
+  if (ref.kind === "context" && !availableContext.includes(ref.key)) return [`unknown context key: ${ref.key}`];
+  if (ref.kind !== "event") return [];
+  if (!contextKey.test(ref.key) || (availableEventKeys !== undefined && !availableEventKeys.includes(ref.key)))
+    return [`unknown event key: ${ref.key}`];
+  if (availableEventTypes === undefined) return [];
+  const actual = availableEventTypes[ref.key];
+  if (!actual) return [`unknown event key: ${ref.key}`];
+  if (expected !== "any" && !flowValueTypesCompatible(actual, expected))
+    return [`event ${ref.key} is not compatible with ${expected}`];
+  return [];
+}
+
+function literalIssues(literal: unknown, expected: FlowValueType): string[] {
   if (expected === "boolean" && typeof literal !== "boolean") return ["literal must be boolean"];
   if (expected === "number" && (typeof literal !== "number" || !Number.isFinite(literal)))
     return ["literal must be finite number"];

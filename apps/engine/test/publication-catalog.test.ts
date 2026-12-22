@@ -103,7 +103,7 @@ test("the accepted catalog records each preset and gesture once", () => {
 test("pin-only updates and previously untracked catalogs need a fresh acceptance", () => {
   const draft = capture();
   const first = publicationCatalog(draft);
-  expect(catalogChanged(undefined, undefined)).toBe(false);
+  expect(catalogChanged()).toBe(false);
   expect(catalogChanged(undefined, first)).toBe(true);
   expect(catalogChanged(first, publicationCatalog(draft))).toBe(false);
   draft.composition.items![1].platformItemVersionId = "second";

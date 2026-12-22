@@ -21,6 +21,7 @@ import { DeploymentDelivery } from "engine/modules/authoring";
 import { PermissionOperationRepository } from "./permission-operation.repository.ts";
 import { ServerPermissionPlayerRepository } from "./server-permission-player.repository.ts";
 import type { EntityManager } from "typeorm";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 export class PermissionStructuralBusyError extends Error {}
 
@@ -89,7 +90,10 @@ export class PermissionReconciliationRepository {
       const roles = new Set(current);
       if (removeProviderKey) roles.delete(removeProviderKey);
       if (addProviderKey) roles.add(addProviderKey);
-      const snapshot = { ...(player?.snapshot ?? { uuid: minecraftUuid }), directRoles: [...roles].sort() };
+      const snapshot = {
+        ...(player?.snapshot ?? { uuid: minecraftUuid }),
+        directRoles: [...roles].sort(compareCodeUnits),
+      };
       if (player) await manager.update(ServerPermissionPlayer, { id: player.id }, { snapshot });
       else
         await manager.upsert(
@@ -419,7 +423,7 @@ function reconcile(baseline: PermissionDraft, local: PermissionDraft, remote: Pe
     const d = new Map(draft.map((v) => [v.id, v]));
     const p = new Map(provider.map((v) => [v.id, v]));
     const out: T[] = [];
-    for (const id of [...new Set([...b.keys(), ...d.keys(), ...p.keys()])].sort()) {
+    for (const id of [...new Set([...b.keys(), ...d.keys(), ...p.keys()])].sort(compareCodeUnits)) {
       const bv = b.get(id);
       const dv = d.get(id);
       const pv = p.get(id);

@@ -43,14 +43,20 @@ async function checkRotation(app: NestExpressApplication) {
     if (gate.isTransactionActive) await gate.rollbackTransaction();
     await gate.release();
   }
-  expect(tabs.map((r) => r.status).sort()).toEqual([200, 401]);
+  expect(tabs.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 401]);
   const successor = refreshCookie(tabs.find((r) => r.ok)!);
   expect((await post("refresh", successor)).status).toBe(401);
   expect((await post("refresh", other)).status).toBe(200);
   const [counts] = await db.query(
     "SELECT count(*)::int AS total, count(*) FILTER (WHERE revoked_at IS NULL)::int AS live FROM refresh_tokens",
   );
-  expect(counts).toEqual({ total: 4, live: 1 });
+  return counts;
 }
 
-test("two tabs rotating one grant cannot fork its session", () => withCommunity(checkRotation));
+test("two tabs rotating one grant cannot fork its session", async () => {
+  let counts: unknown;
+  await withCommunity(async (app) => {
+    counts = await checkRotation(app);
+  });
+  expect(counts).toEqual({ total: 4, live: 1 });
+});

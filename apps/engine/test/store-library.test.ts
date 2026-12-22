@@ -7,6 +7,7 @@ import {
   refundsOf,
   toInstall,
 } from "engine/community/store/store-library.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 const at = new Date("2026-01-01T00:00:00.000Z");
 const entitlement = (id: string, productId: string, extra: Partial<Entitlement> = {}): Entitlement => ({
@@ -214,7 +215,7 @@ test("a pending withdrawal is not a refund: it stands, installs nothing, offers 
   expect(isWithdrawalPending([entitlement("e5", "axe", { state: "refunded" })], "axe")).toBe(false);
   expect(toInstall(owned).map((wanted) => [wanted.productRef.id, wanted.id])).toEqual([["bow", "e4"]]);
   const { refunded, standing } = refundsOf(owned);
-  expect([[...refunded.keys()], [...standing].sort()]).toEqual([[], ["bow", "shield", "sword"]]);
+  expect([[...refunded.keys()], [...standing].sort(compareCodeUnits)]).toEqual([[], ["bow", "shield", "sword"]]);
 
   const products = libraryOf(
     owned,

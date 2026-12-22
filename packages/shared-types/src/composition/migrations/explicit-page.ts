@@ -118,6 +118,10 @@ export function convertExplicitPage(source: BookPageBody): PageConversion {
 
 function availableId(stem: string, occupied: ReadonlySet<string>): string {
   let id = stem;
-  for (let suffix = 1; occupied.has(id); suffix++) id = `${stem}:${suffix}`;
+  let suffix = 1;
+  while (occupied.has(id)) {
+    id = `${stem}:${suffix}`;
+    suffix++;
+  }
   return id;
 }

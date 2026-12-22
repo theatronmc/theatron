@@ -19,11 +19,12 @@ function parseArgs(args: string[]): CliOptions {
   let skipTypecheck = false;
   let skipLint = false;
   for (let index = 0; index < args.length; index += 1) {
-    const arg = args[index];
+    const arg = args.at(index);
     if (arg === "--skip-tsc") skipTypecheck = true;
     else if (arg === "--skip-lint") skipLint = true;
     else if (arg === "--root" || arg === "--out") {
-      const value = args[(index += 1)];
+      index += 1;
+      const value = args.at(index);
       if (value === undefined) throw new Error(`${arg} needs a value. ${USAGE}`);
       if (arg === "--root") root = resolve(value);
       else out = resolve(value);

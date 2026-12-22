@@ -25,6 +25,7 @@ import {
 import { HUD_STORY_TEXT_RUNTIME_CAPABILITY } from "./flow-capabilities";
 import { canonicalJson } from "./runtime-snapshot";
 import { validateRuntimeHudDefinitionResource, type ResourcePackContractIssue } from "./resource-pack-validation";
+import { compareCodeUnits } from "./code-unit-order";
 
 const SHA256 = /^[a-f0-9]{64}$/;
 
@@ -140,7 +141,7 @@ export async function normalizePresentationPublication(input: {
     )
       ? ["hud", HUD_STORY_TEXT_RUNTIME_CAPABILITY]
       : ["hud"],
-    assetHashes: [...new Set(definition.assetHashes)].sort(),
+    assetHashes: [...new Set(definition.assetHashes)].sort(compareCodeUnits),
   }));
   for (const [index, resource] of hudResources.entries()) {
     const validation = validateRuntimeHudDefinitionResource(resource);
@@ -164,7 +165,7 @@ export async function normalizePresentationPublication(input: {
       ]),
       ...basePacks.map((pack) => pack.key),
     ]),
-  ].sort();
+  ].sort(compareCodeUnits);
   return {
     valid: true,
     issues: [],

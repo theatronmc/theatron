@@ -1,5 +1,5 @@
 import type { z } from "zod";
-import type { ModuleType, ModuleTarget, ModuleCategory } from "@apeyron-engineering/shared-types";
+import type { ModuleTarget, ModuleCategory } from "@apeyron-engineering/shared-types";
 
 /**
  * The definition of ONE module — a name, palette copy, where it attaches, and a zod schema for
@@ -12,7 +12,7 @@ import type { ModuleType, ModuleTarget, ModuleCategory } from "@apeyron-engineer
  * they extend identically, so learning one is learning both.
  */
 export interface ModuleSpec {
-  type: ModuleType;
+  type: string;
   /** Shown to the author, Italian. */
   label: string;
   /** One line under the label in the module palette. */

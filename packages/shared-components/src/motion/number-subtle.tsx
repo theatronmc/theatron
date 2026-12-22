@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type CSSProperties } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import { cn } from "../utils";
 
 export interface NumberSubtleProps {
@@ -52,9 +52,13 @@ export function NumberSubtle({ value, format = defaultFormat, fallback = "—", 
   const { change } = state;
   const prev = change?.prev ?? null;
   const sameLength = prev !== null && prev.length === text.length;
-  const parts = [...text].map((ch, i) => {
-    if (!change || (sameLength && prev[i] === ch)) return ch;
-    return (
+  const parts: ReactNode[] = [];
+  for (const [i, ch] of [...text].entries()) {
+    if (!change || (sameLength && prev[i] === ch)) {
+      parts.push(ch);
+      continue;
+    }
+    parts.push(
       <span key={`${change.id}:${i}`} className="t-subtle-slot">
         {sameLength && (
           <span className="t-subtle-old" aria-hidden="true">
@@ -62,9 +66,9 @@ export function NumberSubtle({ value, format = defaultFormat, fallback = "—", 
           </span>
         )}
         <span className="t-subtle-new">{ch}</span>
-      </span>
+      </span>,
     );
-  });
+  }
 
   return (
     <span

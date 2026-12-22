@@ -12,7 +12,9 @@ interface FeatureLocation {
 }
 
 function featureOf(pathInsideSrc: string): FeatureLocation | null {
-  const [folder, feature, ...rest] = pathInsideSrc.split("/");
+  const [folder, ...afterFolder] = pathInsideSrc.split("/");
+  const feature = afterFolder.at(0);
+  const rest = afterFolder.slice(1);
   if (folder !== "features" || feature === undefined) return null;
   return { feature, inside: rest.join("/").replace(SOURCE_EXTENSION, "") };
 }

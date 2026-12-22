@@ -44,11 +44,11 @@ export function exactPoint(point: RegionPolygonVertex): ExactPoint | null {
   };
 }
 
-const subtract = (a: Point, b: Point): Point => ({
-  x: a.x - b.x,
-  z: a.z - b.z,
+const subtract = (minuend: Point, subtrahend: Point): Point => ({
+  x: minuend.x - subtrahend.x,
+  z: minuend.z - subtrahend.z,
 });
-const cross = (a: Point, b: Point): bigint => a.x * b.z - a.z * b.x;
+const cross = (left: Point, right: Point): bigint => left.x * right.z - left.z * right.x;
 const between = (value: bigint, a: bigint, b: bigint): boolean => value >= (a < b ? a : b) && value <= (a > b ? a : b);
 
 export function containsExactPoint(point: ExactPoint, polygon: Point[]): boolean {

@@ -3,7 +3,7 @@
 import { RawImage } from "@/components/ui/raw-image";
 import { useState, type ReactNode } from "react";
 import { cn } from "@/components/ui/utils";
-import { storeAssetUrl } from "@/features/store/utils/asset-url";
+import { storeAssetUrl } from "@/lib/store-asset-url";
 
 /** A store image, whole and never cropped; `fallback` stands in when it does not load. */
 export function StoreImage({

@@ -23,42 +23,42 @@ const minimumRankPolicy = z
     trackId: z.string().trim().min(1).max(129),
     minimumRoleId: z.string().trim().min(1).max(129),
   })
-  .passthrough();
+  .loose();
 const permissionPolicy = z.union([
   statePolicy,
-  z.object({ mode: z.literal("inherit") }).passthrough(),
-  z.object({ mode: z.literal("everyone") }).passthrough(),
-  z.object({ mode: z.literal("nobody") }).passthrough(),
+  z.object({ mode: z.literal("inherit") }).loose(),
+  z.object({ mode: z.literal("everyone") }).loose(),
+  z.object({ mode: z.literal("nobody") }).loose(),
   z
     .object({
       mode: z.literal("roles"),
       roleIds: z.array(z.string().trim().min(1).max(129)).max(64),
       minimumRank: minimumRankPolicy.optional(),
     })
-    .passthrough()
+    .loose()
     .refine((rule) => rule.roleIds.length > 0 || rule.minimumRank !== undefined, {
       message: "Select at least one role or a minimum rank",
     }),
 ]);
 for (const field of REGION_PERMISSION_FIELDS) statePolicyShape[field] = permissionPolicy as never;
 const messagePolicy = z.union([
-  z.object({ mode: z.literal("inherit") }).passthrough(),
-  z.object({ mode: z.literal("silent") }).passthrough(),
-  z.object({ mode: z.literal("custom"), text: z.string().min(1).max(240) }).passthrough(),
+  z.object({ mode: z.literal("inherit") }).loose(),
+  z.object({ mode: z.literal("silent") }).loose(),
+  z.object({ mode: z.literal("custom"), text: z.string().min(1).max(240) }).loose(),
   z.string().max(240),
   z.null(),
 ]);
 const entitySetPolicy = z.discriminatedUnion("mode", [
-  z.object({ mode: z.literal("inherit") }).passthrough(),
+  z.object({ mode: z.literal("inherit") }).loose(),
   z
     .object({
       mode: z.literal("custom"),
       entities: z.array(z.string().regex(/^minecraft:[a-z0-9_./-]+$/)).max(128),
     })
-    .passthrough(),
+    .loose(),
 ]);
 const periodicHealthPolicy = z.discriminatedUnion("mode", [
-  z.object({ mode: z.enum(["inherit", "disabled"]) }).passthrough(),
+  z.object({ mode: z.enum(["inherit", "disabled"]) }).loose(),
   z
     .object({
       mode: z.enum(["heal", "damage"]),
@@ -66,10 +66,10 @@ const periodicHealthPolicy = z.discriminatedUnion("mode", [
       intervalSeconds: z.number().int().positive(),
       threshold: z.number().min(0).max(10).multipleOf(0.5),
     })
-    .passthrough(),
+    .loose(),
 ]);
 const periodicHungerPolicy = z.discriminatedUnion("mode", [
-  z.object({ mode: z.enum(["inherit", "disabled"]) }).passthrough(),
+  z.object({ mode: z.enum(["inherit", "disabled"]) }).loose(),
   z
     .object({
       mode: z.enum(["feed", "drain"]),
@@ -77,7 +77,7 @@ const periodicHungerPolicy = z.discriminatedUnion("mode", [
       intervalSeconds: z.number().int().positive(),
       threshold: z.number().int().min(0).max(20),
     })
-    .passthrough(),
+    .loose(),
 ]);
 
 /**
@@ -138,7 +138,7 @@ export const regionKind: ContentKindSpec = {
           exitTitle: messagePolicy.default({ mode: "inherit" }),
           exitSubtitle: messagePolicy.default({ mode: "inherit" }),
         })
-        .passthrough()
+        .loose()
         .default(DEFAULT_REGION_POLICY as never),
       /**
        * Attached behaviours. Only the shape is checked here; the ModuleRegistry validates each
@@ -154,12 +154,12 @@ export const regionKind: ContentKindSpec = {
               schemaVersion: z.number().int().optional(),
               config: z.record(z.string(), z.unknown()).default({}),
             })
-            .passthrough(),
+            .loose(),
         )
         .default([]),
       flow: scopedFlowSchema.optional(),
     })
-    .passthrough(),
+    .loose(),
   normalize: (body) => {
     const flags = normalizeRegionPolicy(body.flags);
     delete flags.greeting;

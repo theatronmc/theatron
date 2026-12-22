@@ -5,6 +5,7 @@ import {
   PLUGIN_EXACT_TARGET_NAMES,
   type PluginExactTargetName,
 } from "@apeyron-engineering/shared-types/plugin-targets.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 /** Every exact plugin lane seals Gestures; the list is the one shared-types keeps with targets.json. */
 export type GestureExactTarget = PluginExactTargetName;
@@ -72,7 +73,7 @@ export function sealGestureArtifacts(
     schemaVersion: 2,
     owner: "gesture",
     compilerVersion: GESTURE_SET_COMPILER_VERSION,
-    sources: expected.sources.map((source) => source.sha256).sort(),
+    sources: expected.sources.map((source) => source.sha256).sort(compareCodeUnits),
     exactTarget: expected.exactTarget,
     artifacts,
   };

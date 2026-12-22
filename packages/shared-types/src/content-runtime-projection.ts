@@ -42,10 +42,11 @@ import {
 /** Content advertises this only where PacketEvents is present; a resource with at least one bed requires it, so the publish
  * preflight refuses a bed item on a server that cannot show it. Furniture without beds is untouched. */
 export const FURNITURE_BEDS_RUNTIME_CAPABILITY = "content:furniture-beds-v1";
-import { itemBindingPlacedRoot } from "./item-interactions";
+import { itemBindingPlacedRoot, type ItemInteractionBinding } from "./item-interactions";
 import { validateRuntimeContentItemResource, type ResourcePackContractIssue } from "./resource-pack-validation";
 import { validateRecipeTargetReferences } from "./item-recipe-target";
 import { canonicalShapedRecipeSignature } from "./guided-item-recipe";
+import { compareCodeUnits } from "./code-unit-order";
 
 const SHA256 = /^[a-f0-9]{64}$/;
 const NAMESPACED_KEY = /^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/;
@@ -86,7 +87,9 @@ const RUNTIME_CAPABILITIES = new Set([
   BLOCK_PROFILE_CAPABILITY,
 ]);
 /** Every Item capability the runtime contract accepts, sorted: what a target's catalog advertises for Items. */
-export const RUNTIME_ITEM_CAPABILITIES: readonly string[] = Object.freeze([...RUNTIME_CAPABILITIES].sort());
+export const RUNTIME_ITEM_CAPABILITIES: readonly string[] = Object.freeze(
+  [...RUNTIME_CAPABILITIES].sort(compareCodeUnits),
+);
 /**
  * The configuration version the runtime contract accepts for an Item capability, which a catalog advertises beside its id:
  * furniture is its profile, version 2; every other capability is at version 1.
@@ -197,7 +200,7 @@ export async function normalizeContentPublication(
     .sort(
       (left, right) => left.ownerKey.localeCompare(right.ownerKey) || left.bindingId.localeCompare(right.bindingId),
     );
-  const presentationKeys = prepared.map((item) => item.body.presentation.key).sort();
+  const presentationKeys = prepared.map((item) => item.body.presentation.key).sort(compareCodeUnits);
   const presentationInputHash = await sha256(
     canonicalJson({
       contractVersion: 1,
@@ -228,7 +231,7 @@ export async function normalizeContentPublication(
       "content:item-runtime-v1",
       ...(itemHasBeds(item.body.capabilities) ? [FURNITURE_BEDS_RUNTIME_CAPABILITY] : []),
     ],
-    assetHashes: [...new Set(item.assets.map((asset) => asset.assetHash))].sort(),
+    assetHashes: [...new Set(item.assets.map((asset) => asset.assetHash))].sort(compareCodeUnits),
   }));
   for (const [index, resource] of resources.entries()) {
     validateTargetRegistryReferences(resource.body.dataComponents, `items.${index}`, targetRegistries, issues);
@@ -258,41 +261,108 @@ export async function normalizeContentPublication(
   };
 }
 
-function prepareItem(
+function validatedDefinition(
   resource: CapturedAuthoringResource,
   path: string,
   issues: ResourcePackContractIssue[],
-  targetRegistries?: ContentTargetRegistries,
-): PreparedItem | null {
-  const issueCount = issues.length;
+): ContentDefinitionV2 | null {
   const document = resource.body as unknown as ContentDefinitionDocument;
-  let normalized: ContentDefinitionV2;
-  if (document.schemaVersion === 2) {
-    if (Array.isArray(document.mechanics) && document.mechanics.length > 0) {
-      issues.push(
-        issue(
-          `${path}.mechanics`,
-          "legacy-mechanics-unsupported",
-          "Legacy mechanics cannot be published. Convert the mutable Item definition to canonical Item Extension programs and create a fresh publication; do not rewrite signed snapshots.",
-        ),
-      );
-      return null;
-    }
-    const validation = validateContentDefinitionV2(document);
-    if (!validation.valid) {
-      issues.push(...validation.issues.map((entry) => issue(`${path}.${entry.path}`, entry.code, entry.message)));
-      return null;
-    }
-    normalized = document;
-  } else {
+  if (document.schemaVersion !== 2) {
     issues.push(issue(`${path}.schemaVersion`, "unsupported", "Content schema version is unsupported."));
     return null;
   }
+  if (Array.isArray(document.mechanics) && document.mechanics.length > 0) {
+    issues.push(
+      issue(
+        `${path}.mechanics`,
+        "legacy-mechanics-unsupported",
+        "Legacy mechanics cannot be published. Convert the mutable Item definition to canonical Item Extension programs and create a fresh publication; do not rewrite signed snapshots.",
+      ),
+    );
+    return null;
+  }
+  const validation = validateContentDefinitionV2(document);
+  if (!validation.valid) {
+    issues.push(...validation.issues.map((entry) => issue(`${path}.${entry.path}`, entry.code, entry.message)));
+    return null;
+  }
+  const normalized: ContentDefinitionV2 = document;
   if (!NAMESPACED_KEY.test(normalized.id) || normalized.id !== resource.key) {
     issues.push(issue(`${path}.id`, "identity", "Captured key and Content definition id must match."));
     return null;
   }
+  return normalized;
+}
 
+type AssetScan = {
+  path: string;
+  textureCount: number;
+  textureSlots: Set<string>;
+  variantModels: Set<string>;
+  modelSeen: boolean;
+  issues: ResourcePackContractIssue[];
+};
+type SlotResolution = { slot: string | undefined } | null;
+
+function resolveTextureSlot(
+  asset: ContentDefinitionV2["assets"][number],
+  index: number,
+  scan: AssetScan,
+): SlotResolution {
+  const slot = asset.slot ?? (scan.textureCount === 1 ? "layer0" : undefined);
+  if (!slot || !/^layer(?:\d|[12]\d|3[0-1])$/.test(slot)) {
+    scan.issues.push(
+      issue(
+        `${scan.path}.assets.${index}.slot`,
+        "target-capability-unsupported",
+        "Texture slots must be unique layer0 through layer31; a lone texture defaults to layer0.",
+      ),
+    );
+    return null;
+  }
+  const slotOwner = `${asset.forModel ?? ""}/${slot}`;
+  if (scan.textureSlots.has(slotOwner)) {
+    scan.issues.push(issue(`${scan.path}.assets.${index}.slot`, "duplicate", `Texture slot "${slot}" is duplicated.`));
+    return null;
+  }
+  scan.textureSlots.add(slotOwner);
+  return { slot };
+}
+
+function resolveModelSlot(
+  asset: ContentDefinitionV2["assets"][number],
+  index: number,
+  scan: AssetScan,
+): SlotResolution {
+  const slot = asset.slot;
+  if (slot) {
+    scan.issues.push(
+      issue(
+        `${scan.path}.assets.${index}.slot`,
+        "target-capability-unsupported",
+        "Model assets do not accept a texture layer slot.",
+      ),
+    );
+    return null;
+  }
+  // A variant model is one more model beside the base; the shared validator already bounds their number.
+  if (!scan.variantModels.has(asset.id)) {
+    if (scan.modelSeen) {
+      scan.issues.push(
+        issue(`${scan.path}.assets.${index}.kind`, "duplicate", "Only one model asset can be bound to an item."),
+      );
+      return null;
+    }
+    scan.modelSeen = true;
+  }
+  return { slot };
+}
+
+function presentationAssets(
+  normalized: ContentDefinitionV2,
+  path: string,
+  issues: ResourcePackContractIssue[],
+): ContentPresentationAsset[] {
   const assets: ContentPresentationAsset[] = [];
   const textureCount = normalized.assets.filter((asset) => asset.kind === "texture").length;
   // 32 textures is a per-model ceiling (ADR-0138 §4): the base model's and each variant model's own set.
@@ -306,9 +376,14 @@ function prepareItem(
     issues.push(issue(`${path}.assets`, "limit", "At most 32 item textures can be active on one model."));
   }
   // Slots are unique per model: the base model's textures and each variant model's own (ADR-0138).
-  const textureSlots = new Set<string>();
-  const variantModels = itemVariantModelIds(normalized.presentation.variants);
-  let modelSeen = false;
+  const scan: AssetScan = {
+    path,
+    textureCount,
+    textureSlots: new Set<string>(),
+    variantModels: itemVariantModelIds(normalized.presentation.variants),
+    modelSeen: false,
+    issues,
+  };
   for (const [index, asset] of normalized.assets.entries()) {
     if (asset.kind !== "texture" && asset.kind !== "model") {
       issues.push(
@@ -320,46 +395,10 @@ function prepareItem(
       );
       continue;
     }
-    let slot = asset.slot;
-    if (asset.kind === "texture") {
-      slot ??= textureCount === 1 ? "layer0" : undefined;
-      if (!slot || !/^layer(?:[0-9]|[12][0-9]|3[0-1])$/.test(slot)) {
-        issues.push(
-          issue(
-            `${path}.assets.${index}.slot`,
-            "target-capability-unsupported",
-            "Texture slots must be unique layer0 through layer31; a lone texture defaults to layer0.",
-          ),
-        );
-        continue;
-      }
-      const slotOwner = `${asset.forModel ?? ""}/${slot}`;
-      if (textureSlots.has(slotOwner)) {
-        issues.push(issue(`${path}.assets.${index}.slot`, "duplicate", `Texture slot "${slot}" is duplicated.`));
-        continue;
-      }
-      textureSlots.add(slotOwner);
-    } else {
-      if (slot) {
-        issues.push(
-          issue(
-            `${path}.assets.${index}.slot`,
-            "target-capability-unsupported",
-            "Model assets do not accept a texture layer slot.",
-          ),
-        );
-        continue;
-      }
-      // A variant model is one more model beside the base; the shared validator already bounds their number.
-      if (variantModels.has(asset.id)) {
-        /* variant model */
-      } else if (modelSeen) {
-        issues.push(
-          issue(`${path}.assets.${index}.kind`, "duplicate", "Only one model asset can be bound to an item."),
-        );
-        continue;
-      } else modelSeen = true;
-    }
+    const resolved =
+      asset.kind === "texture" ? resolveTextureSlot(asset, index, scan) : resolveModelSlot(asset, index, scan);
+    if (!resolved) continue;
+    const { slot } = resolved;
     if (!asset.sha256 || !SHA256.test(asset.sha256)) {
       issues.push(
         issue(
@@ -379,19 +418,218 @@ function prepareItem(
       ...(asset.forModel ? { forModel: asset.forModel } : {}),
     });
   }
+  return assets;
+}
+
+function validateDataComponentKeys(
+  normalized: ContentDefinitionV2,
+  resourceKey: string,
+  path: string,
+  issues: ResourcePackContractIssue[],
+): void {
   for (const componentKey of Object.keys(normalized.dataComponents)) {
     if (!RUNTIME_COMPONENTS.has(componentKey) && !COMPILER_OWNED_COMPONENTS.has(componentKey)) {
       issues.push(
         issue(
           `${path}.dataComponents.${componentKey}`,
           "target-capability-unsupported",
-          `Data component "${componentKey}" is not supported by ${resource.key}'s runtime contract.`,
+          `Data component "${componentKey}" is not supported by ${resourceKey}'s runtime contract.`,
         ),
       );
     }
   }
-  validateToolCarrier(normalized, path, targetRegistries, issues);
-  validateRepairableCarrier(normalized, path, targetRegistries, issues);
+}
+
+type CapabilityCheckContext = {
+  capability: ContentDefinitionV2["capabilities"][number];
+  index: number;
+  path: string;
+  normalized: ContentDefinitionV2;
+  targetRegistries: ContentTargetRegistries | undefined;
+  issues: ResourcePackContractIssue[];
+};
+
+function checkRepairAction({ capability, index, path, normalized, targetRegistries, issues }: CapabilityCheckContext) {
+  const bindingId = capability.config?.bindingId;
+  // Only a held-Item binding is admitted, which is where a repair action is charged.
+  const bound =
+    typeof bindingId === "string" &&
+    admissionBindings(normalized.interactions).some((binding) => binding.id === bindingId);
+  if (!bound) {
+    issues.push(
+      issue(
+        `${path}.capabilities.${index}.config.bindingId`,
+        "reference",
+        "Repair action must reference one of this item's own interaction bindings.",
+      ),
+    );
+  }
+  const materialKey = capability.config?.materialKey;
+  if (typeof materialKey === "string") {
+    const items = targetRegistry("minecraft:item", path, targetRegistries, issues);
+    if (items && !items.has(materialKey)) {
+      issues.push(
+        issue(
+          `${path}.capabilities.${index}.config.materialKey`,
+          "target-registry-reference",
+          `Repair material "${materialKey}" is absent from the selected target registry.`,
+        ),
+      );
+    }
+  }
+}
+
+function checkCharges({ capability, index, path, issues }: CapabilityCheckContext) {
+  // Bounded here as well as in the plugin contract, for the same reason as backpack rows.
+  const maximum = capability.config?.maximum;
+  if (typeof maximum !== "number" || !Number.isInteger(maximum) || maximum < 1 || maximum > 1_000_000) {
+    issues.push(
+      issue(
+        `${path}.capabilities.${index}.config.maximum`,
+        "range",
+        "Item charge maximum must be an integer between 1 and 1,000,000.",
+      ),
+    );
+  }
+  const exhaustion = capability.config?.exhaustion;
+  if (exhaustion !== undefined && exhaustion !== "inert" && exhaustion !== "consume") {
+    issues.push(
+      issue(
+        `${path}.capabilities.${index}.config.exhaustion`,
+        "enum",
+        "Item charge exhaustion must be inert or consume.",
+      ),
+    );
+  }
+}
+
+function checkSoulbound({ capability, index, path, issues }: CapabilityCheckContext) {
+  // Bounded where Oraxen is not: its factory advertises 0-100 while its runtime compares a
+  // fraction, so an author writing 50 loses the item on every death.
+  const loseChance = capability.config?.loseChance;
+  if (
+    loseChance !== undefined &&
+    (typeof loseChance !== "number" || !Number.isFinite(loseChance) || loseChance < 0 || loseChance > 1)
+  ) {
+    issues.push(
+      issue(
+        `${path}.capabilities.${index}.config.loseChance`,
+        "range",
+        "Soulbound loss chance must be a probability between 0 and 1.",
+      ),
+    );
+  }
+}
+
+function checkSmelting({ capability, index, path, issues }: CapabilityCheckContext) {
+  // v1 has no configuration; the reference's play_sound is presentation, which is not required.
+  for (const field of Object.keys(capability.config ?? {})) {
+    issues.push(
+      issue(
+        `${path}.capabilities.${index}.config.${field}`,
+        "unsupported",
+        `Automatic smelting has no "${field}" field.`,
+      ),
+    );
+  }
+}
+
+function checkEquippedEffects({ capability, index, path, targetRegistries, issues }: CapabilityCheckContext) {
+  validateEquippedEffects(
+    capability.config ?? {},
+    `${path}.capabilities.${index}.config`,
+    path,
+    targetRegistries,
+    issues,
+  );
+}
+
+function checkBedrockBreaking({ capability, index, path, issues }: CapabilityCheckContext) {
+  validateBedrockBreaking(capability.config ?? {}, `${path}.capabilities.${index}.config`, issues);
+}
+
+function checkBackpack({ capability, index, path, issues }: CapabilityCheckContext) {
+  // Bounded here as well as in the plugin contract: validated in only one layer, an
+  // out-of-range row count passes publication and fails every real activation.
+  const rows = capability.config?.rows;
+  if (typeof rows !== "number" || !Number.isInteger(rows) || rows < 1 || rows > 6) {
+    issues.push(
+      issue(
+        `${path}.capabilities.${index}.config.rows`,
+        "range",
+        "Backpack capacity must be between 1 and 6 rows of nine slots.",
+      ),
+    );
+  }
+}
+
+function checkVanillaPolicy({ capability, index, path, issues }: CapabilityCheckContext) {
+  // The one validator authoring and the runtime contract also use, in its authored form.
+  issues.push(
+    ...validateVanillaPolicyConfig(capability.config ?? {}, `${path}.capabilities.${index}.config`, "authored"),
+  );
+}
+
+function checkToolClass({ capability, index, path, issues }: CapabilityCheckContext) {
+  // The one validator authoring and the runtime contract also use, in its authored form.
+  issues.push(...validateToolClassConfig(capability.config ?? {}, `${path}.capabilities.${index}.config`, "authored"));
+}
+
+function checkBlockProfile({ capability, index, path, targetRegistries, issues }: CapabilityCheckContext) {
+  // The shared validator, here with the exact target's block and item registries.
+  const blocks = targetRegistries?.registries["minecraft:block"];
+  const blockTags = targetRegistries?.registries["minecraft:block_tag"];
+  const items = targetRegistries?.registries["minecraft:item"];
+  const itemTags = targetRegistries?.registries["minecraft:item_tag"];
+  issues.push(
+    ...validateBlockProfileConfig(capability.config ?? {}, `${path}.capabilities.${index}.config`, "authored", {
+      ...(blocks ? { blocks: new Set(blocks) } : {}),
+      ...(blockTags ? { blockTags: new Set(blockTags) } : {}),
+      ...(items ? { items: new Set(items) } : {}),
+      ...(itemTags ? { itemTags: new Set(itemTags) } : {}),
+    }),
+  );
+}
+
+function checkFurniture({ capability, index, path, targetRegistries, issues }: CapabilityCheckContext) {
+  // The shared validator, here with the exact target's block registries for the support filters.
+  const blocks = targetRegistries?.registries["minecraft:block"];
+  const blockTags = targetRegistries?.registries["minecraft:block_tag"];
+  issues.push(
+    ...validateFurnitureCapability(
+      capability.version,
+      capability.config ?? {},
+      `${path}.capabilities.${index}.config`,
+      `${path}.capabilities.${index}.version`,
+      "authored",
+      {
+        ...(blocks ? { blocks: new Set(blocks) } : {}),
+        ...(blockTags ? { blockTags: new Set(blockTags) } : {}),
+      },
+    ),
+  );
+}
+
+const CAPABILITY_CHECKS = new Map<string, (context: CapabilityCheckContext) => void>([
+  ["theatron:repair-action", checkRepairAction],
+  ["theatron:charges", checkCharges],
+  ["theatron:soulbound", checkSoulbound],
+  ["theatron:smelting", checkSmelting],
+  ["theatron:equipped-effects", checkEquippedEffects],
+  ["theatron:bedrock-breaking", checkBedrockBreaking],
+  ["theatron:backpack", checkBackpack],
+  ["theatron:vanilla-policy", checkVanillaPolicy],
+  [TOOL_CLASS_CAPABILITY, checkToolClass],
+  [BLOCK_PROFILE_CAPABILITY, checkBlockProfile],
+  [FURNITURE_CAPABILITY, checkFurniture],
+]);
+
+function validateCapabilities(
+  normalized: ContentDefinitionV2,
+  path: string,
+  targetRegistries: ContentTargetRegistries | undefined,
+  issues: ResourcePackContractIssue[],
+): void {
   for (const [index, capability] of normalized.capabilities.entries()) {
     const retired = retiredCapabilityIssue(capability.id, `${path}.capabilities.${index}.id`);
     if (retired) {
@@ -408,159 +646,81 @@ function prepareItem(
       );
       continue;
     }
-    if (capability.id === "theatron:repair-action") {
-      const bindingId = capability.config?.bindingId;
-      // Only a held-Item binding is admitted, which is where a repair action is charged.
-      const bound =
-        typeof bindingId === "string" &&
-        admissionBindings(normalized.interactions).some((binding) => binding.id === bindingId);
-      if (!bound) {
-        issues.push(
-          issue(
-            `${path}.capabilities.${index}.config.bindingId`,
-            "reference",
-            "Repair action must reference one of this item's own interaction bindings.",
-          ),
-        );
-      }
-      const materialKey = capability.config?.materialKey;
-      if (typeof materialKey === "string") {
-        const items = targetRegistry("minecraft:item", path, targetRegistries, issues);
-        if (items && !items.has(materialKey)) {
-          issues.push(
-            issue(
-              `${path}.capabilities.${index}.config.materialKey`,
-              "target-registry-reference",
-              `Repair material "${materialKey}" is absent from the selected target registry.`,
-            ),
-          );
-        }
-      }
-    }
-    if (capability.id === "theatron:charges") {
-      // Bounded here as well as in the plugin contract, for the same reason as backpack rows.
-      const maximum = capability.config?.maximum;
-      if (typeof maximum !== "number" || !Number.isInteger(maximum) || maximum < 1 || maximum > 1_000_000) {
-        issues.push(
-          issue(
-            `${path}.capabilities.${index}.config.maximum`,
-            "range",
-            "Item charge maximum must be an integer between 1 and 1,000,000.",
-          ),
-        );
-      }
-      const exhaustion = capability.config?.exhaustion;
-      if (exhaustion !== undefined && exhaustion !== "inert" && exhaustion !== "consume") {
-        issues.push(
-          issue(
-            `${path}.capabilities.${index}.config.exhaustion`,
-            "enum",
-            "Item charge exhaustion must be inert or consume.",
-          ),
-        );
-      }
-    }
-    if (capability.id === "theatron:soulbound") {
-      // Bounded where Oraxen is not: its factory advertises 0-100 while its runtime compares a
-      // fraction, so an author writing 50 loses the item on every death.
-      const loseChance = capability.config?.loseChance;
-      if (
-        loseChance !== undefined &&
-        (typeof loseChance !== "number" || !Number.isFinite(loseChance) || loseChance < 0 || loseChance > 1)
-      ) {
-        issues.push(
-          issue(
-            `${path}.capabilities.${index}.config.loseChance`,
-            "range",
-            "Soulbound loss chance must be a probability between 0 and 1.",
-          ),
-        );
-      }
-    }
-    if (capability.id === "theatron:smelting") {
-      // v1 has no configuration; the reference's play_sound is presentation, which is not required.
-      for (const field of Object.keys(capability.config ?? {})) {
-        issues.push(
-          issue(
-            `${path}.capabilities.${index}.config.${field}`,
-            "unsupported",
-            `Automatic smelting has no "${field}" field.`,
-          ),
-        );
-      }
-    }
-    if (capability.id === "theatron:equipped-effects") {
-      validateEquippedEffects(
-        capability.config ?? {},
-        `${path}.capabilities.${index}.config`,
-        path,
-        targetRegistries,
-        issues,
-      );
-    }
-    if (capability.id === "theatron:bedrock-breaking") {
-      validateBedrockBreaking(capability.config ?? {}, `${path}.capabilities.${index}.config`, issues);
-    }
-    if (capability.id === "theatron:backpack") {
-      // Bounded here as well as in the plugin contract: validated in only one layer, an
-      // out-of-range row count passes publication and fails every real activation.
-      const rows = capability.config?.rows;
-      if (typeof rows !== "number" || !Number.isInteger(rows) || rows < 1 || rows > 6) {
-        issues.push(
-          issue(
-            `${path}.capabilities.${index}.config.rows`,
-            "range",
-            "Backpack capacity must be between 1 and 6 rows of nine slots.",
-          ),
-        );
-      }
-    }
-    if (capability.id === "theatron:vanilla-policy") {
-      // The one validator authoring and the runtime contract also use, in its authored form.
-      issues.push(
-        ...validateVanillaPolicyConfig(capability.config ?? {}, `${path}.capabilities.${index}.config`, "authored"),
-      );
-    }
-    if (capability.id === TOOL_CLASS_CAPABILITY) {
-      // The one validator authoring and the runtime contract also use, in its authored form.
-      issues.push(
-        ...validateToolClassConfig(capability.config ?? {}, `${path}.capabilities.${index}.config`, "authored"),
-      );
-    }
-    if (capability.id === BLOCK_PROFILE_CAPABILITY) {
-      // The shared validator, here with the exact target's block and item registries.
-      const blocks = targetRegistries?.registries["minecraft:block"];
-      const blockTags = targetRegistries?.registries["minecraft:block_tag"];
-      const items = targetRegistries?.registries["minecraft:item"];
-      const itemTags = targetRegistries?.registries["minecraft:item_tag"];
-      issues.push(
-        ...validateBlockProfileConfig(capability.config ?? {}, `${path}.capabilities.${index}.config`, "authored", {
-          ...(blocks ? { blocks: new Set(blocks) } : {}),
-          ...(blockTags ? { blockTags: new Set(blockTags) } : {}),
-          ...(items ? { items: new Set(items) } : {}),
-          ...(itemTags ? { itemTags: new Set(itemTags) } : {}),
-        }),
-      );
-    }
-    if (capability.id === FURNITURE_CAPABILITY) {
-      // The shared validator, here with the exact target's block registries for the support filters.
-      const blocks = targetRegistries?.registries["minecraft:block"];
-      const blockTags = targetRegistries?.registries["minecraft:block_tag"];
-      issues.push(
-        ...validateFurnitureCapability(
-          capability.version,
-          capability.config ?? {},
-          `${path}.capabilities.${index}.config`,
-          `${path}.capabilities.${index}.version`,
-          "authored",
-          {
-            ...(blocks ? { blocks: new Set(blocks) } : {}),
-            ...(blockTags ? { blockTags: new Set(blockTags) } : {}),
-          },
-        ),
-      );
-    }
+    CAPABILITY_CHECKS.get(capability.id)?.({ capability, index, path, normalized, targetRegistries, issues });
   }
+}
+
+function runtimeInteractions(admitted: ItemInteractionBinding[]) {
+  return admitted.length
+    ? {
+        interactions: admitted.map((binding) => ({
+          id: binding.id,
+          ...(binding.permission !== undefined ? { permission: binding.permission } : {}),
+          cooldownTicks: binding.cooldownTicks,
+          consumeOne: binding.consumeOne,
+        })),
+      }
+    : {};
+}
+
+function runtimePresentation(normalized: ContentDefinitionV2): RuntimeContentItemBody["presentation"] {
+  return {
+    key: presentationKey(normalized.id),
+    name: itemNameMiniMessage(normalized.presentation.name, normalized.presentation.nameStyle),
+    ...(normalized.presentation.lore ? { lore: normalized.presentation.lore } : {}),
+    ...(normalized.presentation.variants?.length
+      ? {
+          variants: normalized.presentation.variants.map((variant) => ({
+            state: variant.state,
+            ...(variant.index !== undefined ? { index: variant.index } : {}),
+            model: variant.model,
+          })),
+        }
+      : {}),
+  };
+}
+
+function runtimeItemBody(normalized: ContentDefinitionV2): Omit<RuntimeContentItemBody, "presentationInputHash"> {
+  const namespace = normalized.id.split(":", 1)[0];
+  const dataComponents = normalizeComponents(normalized.dataComponents, normalized.id);
+  // Content admits held-Item bindings only; a binding on a placed block or furniture is a subscribed graph with no admission.
+  const admitted = admissionBindings(normalized.interactions);
+  return {
+    definitionSha256: itemDefinitionDigest(normalized.id, normalized),
+    ...runtimeInteractions(admitted),
+    presentation: runtimePresentation(normalized),
+    carrier: { material: normalizeMinecraftKey(normalized.carrier.material) },
+    dataComponents,
+    capabilities: normalized.capabilities.map((capability) => ({
+      id: capability.id,
+      version: capability.version,
+      config: normalizeCapabilityConfig(capability.id, capability.config, capability.version),
+    })),
+    recipes: normalized.recipes.map((recipe) => normalizeRecipe(recipe, namespace)),
+    mechanics: [],
+    persistentData: (normalized.persistentData ?? []).map((entry) => ({
+      key: entry.key,
+      type: entry.type === "container" ? "string" : entry.type,
+      value: entry.value,
+    })),
+  };
+}
+
+function prepareItem(
+  resource: CapturedAuthoringResource,
+  path: string,
+  issues: ResourcePackContractIssue[],
+  targetRegistries?: ContentTargetRegistries,
+): PreparedItem | null {
+  const issueCount = issues.length;
+  const normalized = validatedDefinition(resource, path, issues);
+  if (!normalized) return null;
+
+  const assets = presentationAssets(normalized, path, issues);
+  validateDataComponentKeys(normalized, resource.key, path, issues);
+  validateToolCarrier(normalized, path, targetRegistries, issues);
+  validateRepairableCarrier(normalized, path, targetRegistries, issues);
+  validateCapabilities(normalized, path, targetRegistries, issues);
   issues.push(
     ...validateBlockProfileCoexistence(
       normalized.capabilities.map((capability) => capability.id),
@@ -577,231 +737,225 @@ function prepareItem(
   );
   if (issues.length > issueCount) return null;
 
-  const namespace = normalized.id.split(":", 1)[0];
-  const dataComponents = normalizeComponents(normalized.dataComponents, normalized.id);
-  // Content admits held-Item bindings only; a binding on a placed block or furniture is a subscribed graph with no admission.
-  const admitted = admissionBindings(normalized.interactions);
-  const body: Omit<RuntimeContentItemBody, "presentationInputHash"> = {
-    definitionSha256: itemDefinitionDigest(normalized.id, normalized),
-    ...(admitted.length
-      ? {
-          interactions: admitted.map((binding) => ({
-            id: binding.id,
-            ...(binding.permission !== undefined ? { permission: binding.permission } : {}),
-            cooldownTicks: binding.cooldownTicks,
-            consumeOne: binding.consumeOne,
-          })),
-        }
-      : {}),
-    presentation: {
-      key: presentationKey(normalized.id),
-      name: itemNameMiniMessage(normalized.presentation.name, normalized.presentation.nameStyle),
-      ...(normalized.presentation.lore ? { lore: normalized.presentation.lore } : {}),
-      ...(normalized.presentation.variants?.length
-        ? {
-            variants: normalized.presentation.variants.map((variant) => ({
-              state: variant.state,
-              ...(variant.index !== undefined ? { index: variant.index } : {}),
-              model: variant.model,
-            })),
-          }
-        : {}),
-    },
-    carrier: { material: normalizeMinecraftKey(normalized.carrier.material) },
-    dataComponents,
-    capabilities: normalized.capabilities.map((capability) => ({
-      id: capability.id,
-      version: capability.version,
-      config: normalizeCapabilityConfig(capability.id, capability.config, capability.version),
-    })),
-    recipes: normalized.recipes.map((recipe) => normalizeRecipe(recipe, namespace)),
-    mechanics: [],
-    persistentData: (normalized.persistentData ?? []).map((entry) => ({
-      key: entry.key,
-      type: entry.type === "container" ? "string" : entry.type,
-      value: entry.value,
-    })),
-  };
-  return { key: normalized.id, body, assets };
+  return { key: normalized.id, body: runtimeItemBody(normalized), assets };
 }
 
-function validateTargetRegistryReferences(
-  components: RuntimeContentItemBody["dataComponents"],
-  path: string,
-  registries: ContentTargetRegistries | undefined,
-  issues: ResourcePackContractIssue[],
-): void {
+type RegistryScan = {
+  path: string;
+  registries: ContentTargetRegistries | undefined;
+  issues: ResourcePackContractIssue[];
+};
+type RuntimeDataComponents = RuntimeContentItemBody["dataComponents"];
+
+function registryReferenceIssue(path: string, message: string): ResourcePackContractIssue {
+  return issue(path, "target-registry-reference", message);
+}
+
+function validateAttributeModifierReferences(components: RuntimeDataComponents, scan: RegistryScan): void {
+  const { path, registries, issues } = scan;
   const attributes = components["minecraft:attribute_modifiers"];
-  if (attributes?.type === "list") {
-    const available = targetRegistry("minecraft:attribute", path, registries, issues);
-    if (available) {
-      attributes.value.forEach((raw, index) => {
-        const attribute = asRecord(raw)?.attribute;
-        if (typeof attribute === "string" && !available.has(attribute)) {
-          issues.push(
-            issue(
-              `${path}.dataComponents.minecraft:attribute_modifiers.value.${index}.attribute`,
-              "target-registry-reference",
-              `Attribute "${attribute}" is absent from the selected target registry.`,
-            ),
-          );
-        }
-      });
-    }
-  }
-  const enchantments = components["minecraft:enchantments"];
-  if (enchantments?.type === "object") {
-    const available = targetRegistry("minecraft:enchantment", path, registries, issues);
-    if (available) {
-      for (const [enchantment, level] of Object.entries(enchantments.value)) {
-        if (!available.has(enchantment)) {
-          issues.push(
-            issue(
-              `${path}.dataComponents.minecraft:enchantments.value.${enchantment}`,
-              "target-registry-reference",
-              `Enchantment "${enchantment}" is absent from the selected target registry.`,
-            ),
-          );
-          continue;
-        }
-        const maximum =
-          registries?.registryConstraints?.["minecraft:enchantment"]?.[enchantment as NamespacedKey]?.maxLevel;
-        if (maximum === undefined) {
-          issues.push(
-            issue(
-              `${path}.dataComponents.minecraft:enchantments.value.${enchantment}`,
-              "target-registry-constraint-unavailable",
-              `Selected target did not report the maximum level for "${enchantment}".`,
-            ),
-          );
-        } else if (typeof level === "number" && level > maximum) {
-          issues.push(
-            issue(
-              `${path}.dataComponents.minecraft:enchantments.value.${enchantment}`,
-              "target-registry-level",
-              `Enchantment level exceeds the selected target maximum of ${maximum}.`,
-            ),
-          );
-        }
-      }
-    }
-  }
-  const consumable = components["minecraft:consumable"];
-  if (consumable?.type === "object") {
-    const value = consumable.value;
-    const effects = Array.isArray(value.effects) ? value.effects : [];
-    const mobEffects = effects.some((raw) => {
-      const type = asRecord(raw)?.type;
-      return type === "apply-status-effects" || type === "remove-status-effects";
-    })
-      ? targetRegistry("minecraft:mob_effect", path, registries, issues)
-      : null;
-    const sounds =
-      typeof value.sound === "string" || effects.some((raw) => asRecord(raw)?.type === "play-sound")
-        ? targetRegistry("minecraft:sound_event", path, registries, issues)
-        : null;
-    if (sounds && typeof value.sound === "string" && !sounds.has(value.sound)) {
+  if (attributes?.type !== "list") return;
+  const available = targetRegistry("minecraft:attribute", path, registries, issues);
+  if (!available) return;
+  attributes.value.forEach((raw, index) => {
+    const attribute = asRecord(raw)?.attribute;
+    if (typeof attribute === "string" && !available.has(attribute)) {
       issues.push(
         issue(
-          `${path}.dataComponents.minecraft:consumable.value.sound`,
+          `${path}.dataComponents.minecraft:attribute_modifiers.value.${index}.attribute`,
           "target-registry-reference",
-          `Sound "${value.sound}" is absent from the selected target registry.`,
+          `Attribute "${attribute}" is absent from the selected target registry.`,
         ),
       );
     }
-    effects.forEach((raw, effectIndex) => {
-      const effect = asRecord(raw);
-      if (!effect) return;
-      if (effect.type === "apply-status-effects" && Array.isArray(effect.effects) && mobEffects) {
-        effect.effects.forEach((entry, index) => {
-          const key = asRecord(entry)?.effect;
-          if (typeof key === "string" && !mobEffects.has(key))
-            issues.push(
-              issue(
-                `${path}.dataComponents.minecraft:consumable.value.effects.${effectIndex}.effects.${index}.effect`,
-                "target-registry-reference",
-                `Mob effect "${key}" is absent from the selected target registry.`,
-              ),
-            );
-        });
-      }
-      if (effect.type === "remove-status-effects" && Array.isArray(effect.effects) && mobEffects) {
-        effect.effects.forEach((key, index) => {
-          if (typeof key === "string" && !mobEffects.has(key))
-            issues.push(
-              issue(
-                `${path}.dataComponents.minecraft:consumable.value.effects.${effectIndex}.effects.${index}`,
-                "target-registry-reference",
-                `Mob effect "${key}" is absent from the selected target registry.`,
-              ),
-            );
-        });
-      }
-      if (effect.type === "play-sound" && sounds && typeof effect.sound === "string" && !sounds.has(effect.sound)) {
-        issues.push(
-          issue(
-            `${path}.dataComponents.minecraft:consumable.value.effects.${effectIndex}.sound`,
-            "target-registry-reference",
-            `Sound "${effect.sound}" is absent from the selected target registry.`,
-          ),
-        );
-      }
-    });
-  }
-  const tool = components["minecraft:tool"];
-  if (tool?.type === "object" && Array.isArray(tool.value.rules)) {
-    const hasEntries = (raw: unknown, key: string): boolean => {
-      const rule = asRecord(raw);
-      const entries = rule?.[key];
-      return Array.isArray(entries) && entries.length > 0;
-    };
-    const hasBlocks = tool.value.rules.some((raw) => hasEntries(raw, "blocks"));
-    const hasTags = tool.value.rules.some((raw) => hasEntries(raw, "tags"));
-    const blocks = hasBlocks ? targetRegistry("minecraft:block", path, registries, issues) : null;
-    const tags = hasTags ? targetRegistry("minecraft:block_tag", path, registries, issues) : null;
-    tool.value.rules.forEach((raw, ruleIndex) => {
-      const rule = asRecord(raw);
-      if (!rule) return;
-      if (Array.isArray(rule.blocks) && blocks)
-        rule.blocks.forEach((block, blockIndex) => {
-          if (typeof block === "string" && !blocks.has(block))
-            issues.push(
-              issue(
-                `${path}.dataComponents.minecraft:tool.value.rules.${ruleIndex}.blocks.${blockIndex}`,
-                "target-registry-reference",
-                `Block "${block}" is absent from the selected target registry.`,
-              ),
-            );
-        });
-      if (Array.isArray(rule.tags) && tags)
-        rule.tags.forEach((tag, tagIndex) => {
-          if (typeof tag === "string" && !tags.has(tag))
-            issues.push(
-              issue(
-                `${path}.dataComponents.minecraft:tool.value.rules.${ruleIndex}.tags.${tagIndex}`,
-                "target-registry-reference",
-                `Block tag "${tag}" is absent from the selected target registry.`,
-              ),
-            );
-        });
-    });
-  }
-  const repairable = components["minecraft:repairable"];
-  if (repairable?.type === "object" && Array.isArray(repairable.value.materials)) {
-    const items = targetRegistry("minecraft:item", path, registries, issues);
-    if (items) {
-      repairable.value.materials.forEach((material, index) => {
-        if (typeof material === "string" && !items.has(material))
-          issues.push(
-            issue(
-              `${path}.dataComponents.minecraft:repairable.value.materials.${index}`,
-              "target-registry-reference",
-              `Repair material "${material}" is absent from the selected target registry.`,
-            ),
-          );
-      });
+  });
+}
+
+function validateEnchantmentReferences(components: RuntimeDataComponents, scan: RegistryScan): void {
+  const { path, registries, issues } = scan;
+  const enchantments = components["minecraft:enchantments"];
+  if (enchantments?.type !== "object") return;
+  const available = targetRegistry("minecraft:enchantment", path, registries, issues);
+  if (!available) return;
+  for (const [enchantment, level] of Object.entries(enchantments.value)) {
+    if (!available.has(enchantment)) {
+      issues.push(
+        issue(
+          `${path}.dataComponents.minecraft:enchantments.value.${enchantment}`,
+          "target-registry-reference",
+          `Enchantment "${enchantment}" is absent from the selected target registry.`,
+        ),
+      );
+      continue;
+    }
+    const maximum =
+      registries?.registryConstraints?.["minecraft:enchantment"]?.[enchantment as NamespacedKey]?.maxLevel;
+    if (maximum === undefined) {
+      issues.push(
+        issue(
+          `${path}.dataComponents.minecraft:enchantments.value.${enchantment}`,
+          "target-registry-constraint-unavailable",
+          `Selected target did not report the maximum level for "${enchantment}".`,
+        ),
+      );
+    } else if (typeof level === "number" && level > maximum) {
+      issues.push(
+        issue(
+          `${path}.dataComponents.minecraft:enchantments.value.${enchantment}`,
+          "target-registry-level",
+          `Enchantment level exceeds the selected target maximum of ${maximum}.`,
+        ),
+      );
     }
   }
+}
+
+function validateConsumableEffectReferences(
+  effect: Record<string, unknown>,
+  effectIndex: number,
+  registries: { mobEffects: Set<string> | null; sounds: Set<string> | null },
+  scan: RegistryScan,
+): void {
+  const { path, issues } = scan;
+  const { mobEffects, sounds } = registries;
+  if (effect.type === "apply-status-effects" && Array.isArray(effect.effects) && mobEffects) {
+    effect.effects.forEach((entry, index) => {
+      const key = asRecord(entry)?.effect;
+      if (typeof key === "string" && !mobEffects.has(key))
+        issues.push(
+          registryReferenceIssue(
+            `${path}.dataComponents.minecraft:consumable.value.effects.${effectIndex}.effects.${index}.effect`,
+            `Mob effect "${key}" is absent from the selected target registry.`,
+          ),
+        );
+    });
+  }
+  if (effect.type === "remove-status-effects" && Array.isArray(effect.effects) && mobEffects) {
+    effect.effects.forEach((key, index) => {
+      if (typeof key === "string" && !mobEffects.has(key))
+        issues.push(
+          registryReferenceIssue(
+            `${path}.dataComponents.minecraft:consumable.value.effects.${effectIndex}.effects.${index}`,
+            `Mob effect "${key}" is absent from the selected target registry.`,
+          ),
+        );
+    });
+  }
+  if (effect.type === "play-sound" && sounds && typeof effect.sound === "string" && !sounds.has(effect.sound)) {
+    issues.push(
+      registryReferenceIssue(
+        `${path}.dataComponents.minecraft:consumable.value.effects.${effectIndex}.sound`,
+        `Sound "${effect.sound}" is absent from the selected target registry.`,
+      ),
+    );
+  }
+}
+
+function validateConsumableReferences(components: RuntimeDataComponents, scan: RegistryScan): void {
+  const { path, registries, issues } = scan;
+  const consumable = components["minecraft:consumable"];
+  if (consumable?.type !== "object") return;
+  const value = consumable.value;
+  const effects = Array.isArray(value.effects) ? value.effects : [];
+  const mobEffects = effects.some((raw) => {
+    const type = asRecord(raw)?.type;
+    return type === "apply-status-effects" || type === "remove-status-effects";
+  })
+    ? targetRegistry("minecraft:mob_effect", path, registries, issues)
+    : null;
+  const sounds =
+    typeof value.sound === "string" || effects.some((raw) => asRecord(raw)?.type === "play-sound")
+      ? targetRegistry("minecraft:sound_event", path, registries, issues)
+      : null;
+  if (sounds && typeof value.sound === "string" && !sounds.has(value.sound)) {
+    issues.push(
+      issue(
+        `${path}.dataComponents.minecraft:consumable.value.sound`,
+        "target-registry-reference",
+        `Sound "${value.sound}" is absent from the selected target registry.`,
+      ),
+    );
+  }
+  effects.forEach((raw, effectIndex) => {
+    const effect = asRecord(raw);
+    if (!effect) return;
+    validateConsumableEffectReferences(effect, effectIndex, { mobEffects, sounds }, scan);
+  });
+}
+
+function toolRuleHasEntries(raw: unknown, key: string): boolean {
+  const rule = asRecord(raw);
+  const entries = rule?.[key];
+  return Array.isArray(entries) && entries.length > 0;
+}
+
+function validateToolRuleReferences(
+  rule: Record<string, unknown>,
+  ruleIndex: number,
+  registries: { blocks: Set<string> | null; tags: Set<string> | null },
+  issues: ResourcePackContractIssue[],
+  path: string,
+): void {
+  const { blocks, tags } = registries;
+  if (Array.isArray(rule.blocks) && blocks)
+    rule.blocks.forEach((block, blockIndex) => {
+      if (typeof block === "string" && !blocks.has(block))
+        issues.push(
+          issue(
+            `${path}.dataComponents.minecraft:tool.value.rules.${ruleIndex}.blocks.${blockIndex}`,
+            "target-registry-reference",
+            `Block "${block}" is absent from the selected target registry.`,
+          ),
+        );
+    });
+  if (Array.isArray(rule.tags) && tags)
+    rule.tags.forEach((tag, tagIndex) => {
+      if (typeof tag === "string" && !tags.has(tag))
+        issues.push(
+          issue(
+            `${path}.dataComponents.minecraft:tool.value.rules.${ruleIndex}.tags.${tagIndex}`,
+            "target-registry-reference",
+            `Block tag "${tag}" is absent from the selected target registry.`,
+          ),
+        );
+    });
+}
+
+function validateToolReferences(components: RuntimeDataComponents, scan: RegistryScan): void {
+  const { path, registries, issues } = scan;
+  const tool = components["minecraft:tool"];
+  if (tool?.type !== "object" || !Array.isArray(tool.value.rules)) return;
+  const hasBlocks = tool.value.rules.some((raw) => toolRuleHasEntries(raw, "blocks"));
+  const hasTags = tool.value.rules.some((raw) => toolRuleHasEntries(raw, "tags"));
+  const blocks = hasBlocks ? targetRegistry("minecraft:block", path, registries, issues) : null;
+  const tags = hasTags ? targetRegistry("minecraft:block_tag", path, registries, issues) : null;
+  tool.value.rules.forEach((raw, ruleIndex) => {
+    const rule = asRecord(raw);
+    if (!rule) return;
+    validateToolRuleReferences(rule, ruleIndex, { blocks, tags }, issues, path);
+  });
+}
+
+function validateRepairableReferences(components: RuntimeDataComponents, scan: RegistryScan): void {
+  const { path, registries, issues } = scan;
+  const repairable = components["minecraft:repairable"];
+  if (repairable?.type !== "object" || !Array.isArray(repairable.value.materials)) return;
+  const items = targetRegistry("minecraft:item", path, registries, issues);
+  if (!items) return;
+  repairable.value.materials.forEach((material, index) => {
+    if (typeof material === "string" && !items.has(material))
+      issues.push(
+        issue(
+          `${path}.dataComponents.minecraft:repairable.value.materials.${index}`,
+          "target-registry-reference",
+          `Repair material "${material}" is absent from the selected target registry.`,
+        ),
+      );
+  });
+}
+
+function validateNamespacedKeyReferences(components: RuntimeDataComponents, scan: RegistryScan): void {
+  const { path, registries, issues } = scan;
   const jukebox = components["minecraft:jukebox_playable"];
   if (jukebox?.type === "namespaced-key" && typeof jukebox.value === "string") {
     const songs = targetRegistry("minecraft:jukebox_song", path, registries, issues);
@@ -826,6 +980,21 @@ function validateTargetRegistryReferences(
         ),
       );
   }
+}
+
+function validateTargetRegistryReferences(
+  components: RuntimeContentItemBody["dataComponents"],
+  path: string,
+  registries: ContentTargetRegistries | undefined,
+  issues: ResourcePackContractIssue[],
+): void {
+  const scan: RegistryScan = { path, registries, issues };
+  validateAttributeModifierReferences(components, scan);
+  validateEnchantmentReferences(components, scan);
+  validateConsumableReferences(components, scan);
+  validateToolReferences(components, scan);
+  validateRepairableReferences(components, scan);
+  validateNamespacedKeyReferences(components, scan);
 }
 
 function validateToolCarrier(
@@ -1274,7 +1443,9 @@ function normalizeCapabilityConfig(
       .sort((left, right) => (left.effect < right.effect ? -1 : left.effect > right.effect ? 1 : 0));
     return {
       effects,
-      slots: Array.isArray(config.slots) ? [...new Set(config.slots as string[])].sort() : [...ARMOR_SLOTS],
+      slots: Array.isArray(config.slots)
+        ? [...new Set(config.slots as string[])].sort(compareCodeUnits)
+        : [...ARMOR_SLOTS],
       ...(config.fullSet !== undefined ? { fullSet: config.fullSet } : {}),
     };
   }
@@ -1283,7 +1454,8 @@ function normalizeCapabilityConfig(
     // the tool cost have no default: nothing breaks bedrock unless its Item says so. No regions means anywhere
     // in those worlds; the world's lowest layer stays protected and the nether roof breakable, as the
     // reference does with its first-layer protection on; nothing drops. The lists are sets, so sorted.
-    const set = (value: unknown) => (Array.isArray(value) ? [...new Set(value as string[])].sort() : []);
+    const set = (value: unknown) =>
+      Array.isArray(value) ? [...new Set(value as string[])].sort(compareCodeUnits) : [];
     return {
       materials: set(config.materials),
       breakTicks: config.breakTicks,
@@ -1309,7 +1481,7 @@ function normalizeCapabilityConfig(
       compostable: config.compostable ?? false,
       piglinsIgnoreWhenEquipped: config.piglinsIgnoreWhenEquipped ?? false,
       deniedTransformations: Array.isArray(config.deniedTransformations)
-        ? [...new Set(config.deniedTransformations as string[])].sort()
+        ? [...new Set(config.deniedTransformations as string[])].sort(compareCodeUnits)
         : [],
     };
   }
@@ -1577,7 +1749,7 @@ function recipePattern(recipe: RuntimeContentRecipe, carriers: Map<string, strin
   if (recipe.type === "shapeless") {
     const entries = recipe.ingredients
       .map((ingredient) => `${effectiveSignature(ingredient, carriers)}x${ingredient.amount ?? 1}`)
-      .sort();
+      .sort(compareCodeUnits);
     return `shapeless|${entries.join(",")}`;
   }
   if (recipe.type === "stonecutting") {

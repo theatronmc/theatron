@@ -7,6 +7,7 @@ import {
 } from "@apeyron-engineering/shared-types";
 import { ServerService } from "engine/modules/core";
 import { RuntimeHostCapabilitiesRegistry } from "./runtime-host-capabilities.registry.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 export type RuntimeCapabilityPreflightStatus = "compatible" | "missing_capabilities" | "unknown";
 
@@ -34,7 +35,7 @@ export class RuntimeCapabilityPreflightService {
   ) {}
 
   async check(serverId: string, requiredCapabilities: string[]): Promise<RuntimeCapabilityPreflightResult> {
-    const required = [...new Set(requiredCapabilities)].sort();
+    const required = [...new Set(requiredCapabilities)].sort(compareCodeUnits);
     if (required.length === 0) {
       return compatible(required, "absent_or_stale");
     }

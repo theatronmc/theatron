@@ -61,7 +61,7 @@ export function useSlidingIndicator<I extends HTMLElement = HTMLElement>(
         const resting = indicator.style.transition;
         indicator.style.transition = "none";
         write();
-        void indicator.offsetWidth;
+        indicator.getBoundingClientRect();
         indicator.style.transition = resting;
       }
       placed.current = true;

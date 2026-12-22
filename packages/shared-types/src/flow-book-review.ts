@@ -2,6 +2,7 @@ import type { CapturedFlowBook } from "./authoring";
 import { flowPageNodeSpec } from "./flow";
 import type { PublicationChange, PublicationFieldChange } from "./publication-review";
 import { canonicalJson } from "./runtime-snapshot";
+import { compareCodeUnits } from "./code-unit-order";
 
 type Row = { id: string; label?: string } & Record<string, unknown>;
 
@@ -220,7 +221,7 @@ function changes<T extends { id: string }>(
 ): PublicationChange[] {
   const previous = new Map(before.map((row) => [row.id, row]));
   const next = new Map(after.map((row) => [row.id, row]));
-  return [...new Set([...previous.keys(), ...next.keys()])].sort().flatMap((key) => {
+  return [...new Set([...previous.keys(), ...next.keys()])].sort(compareCodeUnits).flatMap((key) => {
     const a = previous.get(key);
     const b = next.get(key);
     const details = fields(a, b);

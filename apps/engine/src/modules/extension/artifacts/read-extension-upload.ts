@@ -3,6 +3,7 @@ import type { Request } from "express";
 import { z } from "zod";
 import { ENGLISH_UPLOAD_MESSAGES, readMultipartForm, type UploadMessages } from "engine/shared/multipart.ts";
 import { MAX_EXTENSION_ARTIFACT_BYTES } from "./inspect-extension-artifact.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 const metadataSchema = z.strictObject({
   title: z.string().trim().min(1).max(120),
@@ -27,7 +28,8 @@ export async function readExtensionUpload(req: Request) {
   try {
     const fields: string[] = [];
     form.forEach((_value, key) => fields.push(key));
-    if (fields.sort().join() !== "file,metadata") throw new Error("Expected exactly file and metadata");
+    fields.sort(compareCodeUnits);
+    if (fields.join() !== "file,metadata") throw new Error("Expected exactly file and metadata");
     const file = form.get("file"),
       metadata = form.get("metadata");
     if (

@@ -5,10 +5,7 @@ import { initializeCommunity, recoverCommunityOwner } from "./initialize.ts";
 
 const settings = z.object({
   THEATRON_PROFILE: z.literal("community").optional(),
-  COMMUNITY_DATABASE_URI: z
-    .string()
-    .url()
-    .regex(/^postgres(ql)?:\/\//),
+  COMMUNITY_DATABASE_URI: z.url().regex(/^postgres(ql)?:\/\//),
   COMMUNITY_OWNER_EMAIL: z.string(),
   COMMUNITY_OWNER_PASSWORD_FILE: z.string().min(1),
 });

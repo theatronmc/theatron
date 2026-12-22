@@ -42,6 +42,10 @@ const at = "2026-01-02T03:04:05.000Z";
 const challenge = "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM";
 const signature = "A".repeat(86);
 
+function without(value: object, key: string): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(value).filter(([name]) => name !== key));
+}
+
 const manifest = {
   contract: 1 as const,
   product: { productId: "sword", version: 2 },
@@ -207,7 +211,7 @@ test("an order carries its total and waiver, null until paid", () => {
   expect(
     orderSchema.safeParse({ ...order, state: "failed", waiverVersion: null, waiverAcceptedAt: null }).success,
   ).toBe(true);
-  const { waiverVersion: _w, ...noWaiver } = order;
+  const noWaiver = without(order, "waiverVersion");
   expect(orderSchema.safeParse(noWaiver).success).toBe(false);
   expect(orderSchema.safeParse({ ...order, total: { currency: "EUR", amount: 499 } }).success).toBe(false);
 });
@@ -224,7 +228,7 @@ test("an entitlement points to its product and bundle; a list holds many", () =>
     refundedAt: null,
   };
   expect(entitlementSchema.safeParse(entitlement).success).toBe(true);
-  const { bundleRef: _b, ...alone } = entitlement;
+  const alone = without(entitlement, "bundleRef");
   expect(entitlementSchema.safeParse(alone).success).toBe(true);
   expect(entitlementSchema.safeParse({ ...entitlement, state: "revoked" }).success).toBe(false);
   expect(entitlementSchema.safeParse({ ...entitlement, withdrawalPending: true }).success).toBe(true);
@@ -238,7 +242,7 @@ test("a signed manifest parses; files need sha256 and a store-relative url", () 
   expect(signedManifestSchema.parse(manifest)).toEqual(manifest);
   const file = manifest.files[0];
   const withFile = (extra: object) => ({ ...manifest, files: [{ ...file, ...extra }] });
-  const { sha256: _s, ...noSha } = file;
+  const noSha = without(file, "sha256");
   expect(signedManifestSchema.safeParse({ ...manifest, files: [noSha] }).success).toBe(false);
   expect(signedManifestSchema.safeParse(withFile({ sha256: "ABC" })).success).toBe(false);
   for (const url of ["https://evil.example.test/a", "//evil.example.test/a", "a/b", ""]) {
@@ -292,9 +296,9 @@ test("a manifest signature is 64 bytes of unpadded base64url", () => {
   ]) {
     expect([bad, signedManifestSchema.safeParse({ ...manifest, signature: bad }).success]).toEqual([bad, false]);
   }
-  const { signature: _x, ...unsigned } = manifest;
+  const unsigned = without(manifest, "signature");
   expect(signedManifestSchema.safeParse(unsigned).success).toBe(false);
-  const { keyId: _k, ...noKey } = manifest;
+  const noKey = without(manifest, "keyId");
   expect(signedManifestSchema.safeParse(noKey).success).toBe(false);
 });
 

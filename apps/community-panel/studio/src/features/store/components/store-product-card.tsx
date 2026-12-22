@@ -5,10 +5,10 @@ import { useTranslations } from "next-intl";
 import type { StoreProduct } from "@apeyron-engineering/store-contract";
 import { BedrockCoverageBadge } from "@/components/item-display/bedrock-coverage";
 import { rarityCardStyle } from "@/components/item-display/item-rarity";
-import { productBedrockCoverage } from "@/features/store/utils/product-artwork";
-import { useStoreLabels } from "@/features/store/hooks/use-store-labels";
-import { HoldingBadge, StorePriceTag, useOfferLabel } from "./price-amount";
-import { StoreProductMedia } from "./store-product-media";
+import { productBedrockCoverage } from "@/lib/store-product-artwork";
+import { useStoreLabels } from "@/hooks/use-store-labels";
+import { HoldingBadge, StorePriceTag, useOfferLabel } from "@/components/store/price-amount";
+import { StoreProductMedia } from "@/components/store/store-product-media";
 
 /**
  * One product on the shelf: its stage, what it is, its offer and whether the workspace holds it

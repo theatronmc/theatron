@@ -107,6 +107,12 @@ function asRecord(value: unknown): Record<string, unknown> {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, unknown>) : {};
 }
 
+function trimTrailingZeros(digits: string): string {
+  let end = digits.length;
+  while (end > 0 && digits.charCodeAt(end - 1) === 48) end--;
+  return digits.slice(0, end);
+}
+
 /** Draft compatibility for Flow Book; does not change legacy/scoped compiler semantics. */
 export function storyValueConstraintIssue(
   body: Record<string, unknown>,
@@ -127,12 +133,12 @@ export function storyValueConstraintIssue(
   const decimal = String(value);
   if (!/^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(decimal) || decimal.length > 1000)
     return "The value needs a canonical decimal.";
-  const fraction = decimal.split(".")[1]?.replace(/0+$/, "") ?? "";
+  const fraction = trimTrailingZeros(decimal.split(".")[1] ?? "");
   const scale = Number(constraints.scale);
   if (fraction.length > scale) return "The value exceeds the Variable scale.";
   const coefficient = (raw: string) => {
     const [integer, fractional = ""] = raw.split(".");
-    return BigInt(`${integer}${fractional.replace(/0+$/, "").padEnd(scale, "0")}`);
+    return BigInt(`${integer}${trimTrailingZeros(fractional).padEnd(scale, "0")}`);
   };
   if (operation === "set") {
     const number = coefficient(decimal);

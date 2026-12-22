@@ -1,6 +1,7 @@
 // One flat config for every TypeScript file in Core: the base rules, the import graph, one block
-// per area, and the Studio rules from `eslint/studio.mjs`. `plannedQuality` is exported for the
-// baseline report and is not applied yet.
+// per area, the Studio rules from `eslint/studio.mjs` and the quality rules from
+// `eslint/quality.mjs`. The quality rules are not applied to the Studio yet; the baseline report
+// counts what they would flag there.
 import tseslint from "typescript-eslint";
 import globals from "globals";
 import { importX } from "eslint-plugin-import-x";
@@ -8,6 +9,7 @@ import { createTypeScriptImportResolver } from "eslint-import-resolver-typescrip
 import { PROCESS_ENV_SELECTORS } from "./eslint/engine-environment.mjs";
 import { engineLayers } from "./eslint/engine-layers.mjs";
 import { theatron } from "./eslint/plugin.mjs";
+import { plannedQuality } from "./eslint/quality.mjs";
 import { studioGraph } from "./eslint/studio.mjs";
 
 const ENGINE = ["apps/engine/**/*.ts", "migrations/**/*.ts"];
@@ -42,6 +44,8 @@ const PACKAGES = ["packages/*/src/**/*.{ts,tsx}"];
 const SCRIPTS = ["scripts/**/*.ts"];
 // Areas whose import graph must be acyclic. The Studio block enables the rule for itself.
 const ACYCLIC = [...ENGINE, ...PACKAGES, ...SCRIPTS];
+// Where the quality rules apply. The Studio is not in the list yet.
+const QUALITY = [...ENGINE, ...PACKAGES, ...SCRIPTS];
 const LINTED = [...ENGINE, ...STUDIO, ...PACKAGES, ...SCRIPTS, "eslint/**/*.ts"];
 
 const ENGINE_PARENT_IMPORT_PATTERN = { group: ["..", "../*", "../**"] };
@@ -203,6 +207,9 @@ export default tseslint.config(
     rules: { "no-console": "off" },
   },
 
+  // Quality rules.
+  ...plannedQuality.map((block) => ({ ...block, files: QUALITY })),
+
   // CLI entry points may print.
   {
     files: CLI_ENTRIES,
@@ -210,5 +217,6 @@ export default tseslint.config(
   },
 );
 
-// Rules planned but not applied. The baseline report counts what they would flag.
-export { plannedQuality } from "./eslint/quality.mjs";
+// Exported for the baseline report, which counts what the quality rules would flag where they are
+// not applied.
+export { plannedQuality };

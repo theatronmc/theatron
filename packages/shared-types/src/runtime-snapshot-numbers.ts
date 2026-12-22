@@ -8,20 +8,26 @@ export function plainRuntimeSnapshotNumbers(json: string): string {
     const code = json.charCodeAt(index);
     return code >= 48 && code <= 57;
   };
-  for (let i = 0; i < json.length; i++) {
+  let i = 0;
+  while (i < json.length) {
     const char = json[i];
     if (quoted) {
       if (escaped) escaped = false;
       else if (char === "\\") escaped = true;
       else if (char === '"') quoted = false;
+      i++;
       continue;
     }
     if (char === '"') {
       quoted = true;
+      i++;
       continue;
     }
     // JSON.stringify uses lowercase e. The e in true/false is not preceded by a digit.
-    if (char !== "e" || !digit(i - 1)) continue;
+    if (char !== "e" || !digit(i - 1)) {
+      i++;
+      continue;
+    }
     let start = i - 1,
       end = i + 1;
     while (start > 0 && (digit(start - 1) || json[start - 1] === "." || json[start - 1] === "-")) start--;
@@ -29,7 +35,7 @@ export function plainRuntimeSnapshotNumbers(json: string): string {
     while (digit(end)) end++;
     chunks.push(json.slice(copied, start), expandNumber(json.slice(start, i), Number(json.slice(i + 1, end))));
     copied = end;
-    i = end - 1;
+    i = end;
   }
   return chunks.length ? chunks.concat(json.slice(copied)).join("") : json;
 }

@@ -15,6 +15,8 @@ export interface TenantScoped extends ObjectLiteral {
   tenantId: string;
 }
 
+type TenantWhere<T extends ObjectLiteral> = FindOptionsWhere<T> | FindOptionsWhere<T>[];
+
 /** `Repository<T>["update"]`'s patch type, without the deep `typeorm/...` import path. */
 type PatchOf<T extends ObjectLiteral> = Parameters<Repository<T>["update"]>[1];
 
@@ -71,11 +73,11 @@ export abstract class TenantScopedRepository<T extends TenantScoped> {
     return this.repo.findOne({ ...options, where: this.scopeWhere(options.where) });
   }
 
-  findBy(where: FindOptionsWhere<T> | FindOptionsWhere<T>[]): Promise<T[]> {
+  findBy(where: TenantWhere<T>): Promise<T[]> {
     return this.repo.find({ where: this.scopeWhere(where) });
   }
 
-  findOneBy(where: FindOptionsWhere<T> | FindOptionsWhere<T>[]): Promise<T | null> {
+  findOneBy(where: TenantWhere<T>): Promise<T | null> {
     return this.repo.findOne({ where: this.scopeWhere(where) });
   }
 
@@ -170,15 +172,19 @@ export abstract class TenantScopedRepository<T extends TenantScoped> {
     return this.tenantCtx.assertOwnershipOrPlatform(resourceTenantId);
   }
 
-  private scopeWhere(
-    where?: FindOptionsWhere<T> | FindOptionsWhere<T>[],
-  ): FindOptionsWhere<T> | FindOptionsWhere<T>[] | undefined {
+  private scopeWhere(where?: TenantWhere<T>): TenantWhere<T> | undefined {
     const scope = this.tenantCtx.getTenantIdOrPlatform();
-    if (scope === null) return where;
-    const tenant = { tenantId: scope } as FindOptionsWhere<T>;
-    if (!where) return tenant;
-    // An array of WHEREs is an OR: the tenant predicate must be merged into EVERY branch,
-    // or one branch silently spans tenants.
-    return Array.isArray(where) ? where.map((w) => ({ ...w, ...tenant })) : { ...where, ...tenant };
+    let scoped: TenantWhere<T> | undefined = where;
+    if (scope !== null) {
+      const tenant = { tenantId: scope } as FindOptionsWhere<T>;
+      if (!where) {
+        scoped = tenant;
+      } else {
+        // An array of WHEREs is an OR: the tenant predicate must be merged into EVERY branch,
+        // or one branch silently spans tenants.
+        scoped = Array.isArray(where) ? where.map((w) => ({ ...w, ...tenant })) : { ...where, ...tenant };
+      }
+    }
+    return scoped;
   }
 }

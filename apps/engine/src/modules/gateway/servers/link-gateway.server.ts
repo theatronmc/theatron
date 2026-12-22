@@ -33,6 +33,7 @@ import { LinkSessionService } from "engine/modules/gateway/services/link-session
 import {
   parseContentCapabilityCatalog,
   parseNpcCapabilityCatalog,
+  type CatalogParseResult,
 } from "engine/modules/gateway/parsers/capability-catalog.parser.ts";
 import {
   describePayloadParseError,
@@ -114,6 +115,7 @@ import {
 } from "engine/modules/gateway/gateway.constants.ts";
 import { authorizeLocalDevelopmentSession } from "engine/modules/gateway/policies/local-development-session.ts";
 import { nodeEnvironment } from "engine/shared/environment/runtime.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 /** Per-socket state. Lives only as long as the socket does. */
 interface LinkConnection {
@@ -135,6 +137,26 @@ interface LinkConnection {
   heartbeatTimer?: ReturnType<typeof setInterval>;
   runtimeCapabilities: Set<string>;
   localDevelopment: boolean;
+}
+
+type LiveFrameHandler = (conn: LinkConnection, frame: InboundGatewayFrame) => Promise<void>;
+
+const DEPLOYMENT_ACK_STATUS: Record<string, "deferred" | "staged" | "applied" | "failed"> = {
+  "deployment.deferred": "deferred",
+  "deployment.staged": "staged",
+  "deployment.applied": "applied",
+  "deployment.failed": "failed",
+};
+
+function relayFrame<P>(
+  parse: (payload: unknown) => P | null,
+  apply: (conn: LinkConnection, parsed: P) => Promise<unknown> | void,
+): LiveFrameHandler {
+  return async (conn, frame) => {
+    const parsed = parse(frame.payload);
+    if (!parsed) return;
+    await apply(conn, parsed);
+  };
 }
 
 /**
@@ -189,6 +211,7 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
   /** Keyed by `connectionId`, NOT by `serverId` — a reconnect must not evict its successor. */
   private readonly connections = new Map<string, LinkConnection>();
   private shuttingDown = false;
+  private readonly liveFrameHandlers: ReadonlyMap<string, LiveFrameHandler>;
 
   constructor(
     private readonly adapterHost: HttpAdapterHost,
@@ -204,7 +227,9 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     private readonly events: EventEmitter2,
     @Inject(SESSION_REGISTRY) private readonly registry: SessionRegistry,
     @Inject(DISPATCH_BUS) private readonly bus: DispatchBus,
-  ) {}
+  ) {
+    this.liveFrameHandlers = this.buildLiveFrameHandlers();
+  }
 
   // ---- lifecycle ---------------------------------------------------------
 
@@ -480,394 +505,374 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
       return;
     }
 
-    switch (frame.type) {
-      case "link.hello": {
-        const hello = parseLinkHello(frame.payload);
-        if (!hello) {
-          this.closeSocket(conn, GatewayCloseCode.PROTOCOL_ERROR, "malformed link.hello");
-          return;
-        }
-        this.warnInvalidBedrockStatus(conn, frame.payload);
-        await this.onHello(conn, serverName, hello);
-        return;
-      }
-      case "link.heartbeat": {
-        const heartbeat = parseLinkHeartbeat(frame.payload);
-        if (!heartbeat) {
-          this.closeSocket(conn, GatewayCloseCode.PROTOCOL_ERROR, "malformed link.heartbeat");
-          return;
-        }
-        this.warnInvalidBedrockStatus(conn, frame.payload);
-        await this.onHeartbeat(conn, heartbeat);
-        return;
-      }
-      case "player.positions": {
-        // Presence, not liveness: it updates where the dots are, not `lastHeartbeatAt`. A
-        // socket that has not said hello has no session to attach positions to. Relayed as-is
-        // into the volatile registry — the same seam as the map frames (ADR-0028/0030); the
-        // widened face/health fields ride through additively, and the web guards each one.
-        if (!conn.helloReceived) return;
-        const payload = parsePlayerPositions(frame.payload);
-        if (!payload) return;
-        await this.registry.setPositions(conn.serverId, conn.connectionId, payload.players);
-        return;
-      }
-      case "npc.positions": {
-        // Live Citizens NPC positions — the sibling of player.positions (ADR-0030), same seam,
-        // same relayed-as-is contract into the volatile registry.
-        if (!conn.helloReceived) return;
-        const payload = parseNpcPositions(frame.payload);
-        if (!payload) return;
-        await this.registry.setNpcPositions(conn.serverId, conn.connectionId, payload.npcs);
-        return;
-      }
-      case "deployment.deferred":
-      case "deployment.staged":
-      case "deployment.applied":
-      case "deployment.failed": {
-        if (!conn.helloReceived) return;
-        const ack = parseDeploymentAck(frame.payload);
-        if (!ack) return;
-        const changed = await this.deploymentAcks.acknowledge(
-          {
-            id: conn.installationId,
-            tenantId: conn.tenantId,
-            serverId: conn.serverId,
-          },
-          frame.type === "deployment.deferred"
-            ? "deferred"
-            : frame.type === "deployment.staged"
-              ? "staged"
-              : frame.type === "deployment.applied"
-                ? "applied"
-                : "failed",
-          ack,
-        );
-        if (changed && frame.type === "deployment.applied") {
-          this.events.emit(GATEWAY_DEPLOYMENT_APPLIED, {
-            tenantId: conn.tenantId,
-            serverId: conn.serverId,
-            deliveryId: ack.deliveryId,
-          } satisfies GatewayDeploymentAppliedEvent);
-        }
-        if (changed && frame.type === "deployment.failed") {
-          this.events.emit(GATEWAY_DEPLOYMENT_FAILED, {
-            tenantId: conn.tenantId,
-            serverId: conn.serverId,
-            deliveryId: ack.deliveryId,
-            reasonCode: ack.reasonCode,
-          } satisfies GatewayDeploymentFailedEvent);
-        }
-        return;
-      }
-      case "map.viewport.start": {
-        if (!conn.helloReceived) return;
-        const start = parseMapViewportStart(frame.payload);
-        if (!start) return;
-        await this.registry.startMapViewport(conn.serverId, conn.connectionId, start);
-        return;
-      }
-      case "map.viewport.tile": {
-        if (!conn.helloReceived) return;
-        const chunk = parseMapViewportTile(frame.payload);
-        if (!chunk) return;
-        await this.registry.putMapViewportTile(conn.serverId, conn.connectionId, chunk);
-        return;
-      }
-      case "map.viewport.complete": {
-        if (!conn.helloReceived) return;
-        const complete = parseMapViewportComplete(frame.payload);
-        if (!complete) return;
-        await this.registry.completeMapViewport(conn.serverId, conn.connectionId, complete);
-        return;
-      }
-      case "map.viewport.rejected": {
-        if (!conn.helloReceived) return;
-        const rejected = parseMapViewportRejected(frame.payload);
-        if (!rejected) return;
-        await this.registry.rejectMapViewport(conn.serverId, conn.connectionId, rejected);
-        return;
-      }
-      case "world.catalog": {
-        if (!conn.helloReceived) return;
-        const catalog = parseWorldCatalog(frame.payload);
-        if (!catalog) return;
-        await this.registry.setWorldCatalog(conn.serverId, conn.connectionId, catalog);
-        return;
-      }
-      case "region.catalog": {
-        if (!conn.helloReceived) return;
-        const catalog = parseRegionCatalog(frame.payload);
-        if (!catalog) return;
-        await this.registry.setRegionCatalog(conn.serverId, conn.connectionId, catalog);
-        return;
-      }
-      case "region.catalog.unavailable": {
-        if (!conn.helloReceived) return;
-        const unavailable = parseRegionCatalogUnavailable(frame.payload);
-        if (!unavailable) return;
-        await this.registry.setRegionCatalogUnavailable(conn.serverId, conn.connectionId, unavailable);
-        return;
-      }
-      case "region.catalog.not-modified": {
-        if (!conn.helloReceived) return;
-        const unchanged = parseRegionCatalogNotModified(frame.payload);
-        if (!unchanged) return;
-        await this.registry.settleRegionCatalogNotModified(conn.serverId, conn.connectionId, unchanged);
-        return;
-      }
-      case "player.inventory": {
-        // The reply to an on-demand `player.inventory.request` (ADR-0033/sprint 13). PRESENCE,
-        // relayed into the volatile registry keyed by player uuid — never stored, exactly like
-        // player.positions and map tiles (ADR-0030). The readout dispatched the request and polls
-        // the registry for this snapshot; `requestId` correlates the panel, `uuid` keys the store.
-        // Structurally checked, not trusted: a snapshot without its identity or its shape is dropped
-        // rather than stored broken, matching the other live-payload gates above.
-        if (!conn.helloReceived) return;
-        const inv = parsePlayerInventory(frame.payload);
-        if (!inv) {
-          this.logger.warn(
-            `Dropped malformed player.inventory from server ${conn.serverId}: ` +
-              `${describePayloadParseError("player.inventory", frame.payload) ?? "invalid payload"}.`,
-          );
-          return;
-        }
-        await this.registry.setInventory(conn.serverId, conn.connectionId, inv.uuid, inv);
-        return;
-      }
-      case "placeholder.suggestions.page": {
-        if (!conn.helloReceived) return;
-        const page = parsePlaceholderSuggestionsPage(frame.payload);
-        if (!page) return;
-        await this.registry.setPlaceholderSuggestionsPage(conn.serverId, conn.connectionId, page);
-        return;
-      }
-      case "placeholder.suggestions.unavailable": {
-        if (!conn.helloReceived) return;
-        const unavailable = parsePlaceholderSuggestionsUnavailable(frame.payload);
-        if (!unavailable) return;
-        await this.registry.setPlaceholderSuggestionsUnavailable(conn.serverId, conn.connectionId, unavailable);
-        return;
-      }
-      // Diagnostics Module replies (ADR-0129): held in the volatile registry for the request on THIS
-      // connection only, never persisted. A malformed or out-of-bounds reply is ignored, and the
-      // request it would have answered reads `timeout` when its deadline passes.
-      case "diagnostics.log.snapshot": {
-        if (!conn.helloReceived) return;
-        const snapshot = parseDiagnosticsLogSnapshot(frame.payload);
-        if (!snapshot) return;
-        await this.registry.setDiagnosticsLogSnapshot(conn.serverId, conn.connectionId, snapshot);
-        return;
-      }
-      case "diagnostics.files.page": {
-        if (!conn.helloReceived) return;
-        const page = parseDiagnosticsFilesPage(frame.payload);
-        if (!page) return;
-        await this.registry.setDiagnosticsFilesPage(conn.serverId, conn.connectionId, page);
-        return;
-      }
-      case "diagnostics.unavailable": {
-        if (!conn.helloReceived) return;
-        const unavailable = parseDiagnosticsUnavailable(frame.payload);
-        if (!unavailable) return;
-        await this.registry.setDiagnosticsUnavailable(conn.serverId, conn.connectionId, unavailable);
-        return;
-      }
-      case "diagnostics.file.content": {
-        if (!conn.helloReceived) return;
-        const content = parseDiagnosticsFileContent(frame.payload);
-        if (!content) return;
-        await this.registry.setDiagnosticsFileContent(conn.serverId, conn.connectionId, content);
-        return;
-      }
-      case "diagnostics.backups.list": {
-        if (!conn.helloReceived) return;
-        const list = parseDiagnosticsBackupsList(frame.payload);
-        if (!list) return;
-        await this.registry.setDiagnosticsBackupsList(conn.serverId, conn.connectionId, list);
-        return;
-      }
-      case "diagnostics.change.preview": {
-        if (!conn.helloReceived) return;
-        const preview = parseDiagnosticsChangePreview(frame.payload);
-        if (!preview) return;
-        await this.registry.setDiagnosticsChangePreview(conn.serverId, conn.connectionId, preview);
-        return;
-      }
-      case "diagnostics.change.result": {
-        // Settles a Server File Change Intent (ADR-0130) the same way `player.moderate.result`
-        // settles a moderation one: GATEWAY emits, INTENT flips the row inside this socket's tenant.
-        if (!conn.helloReceived) return;
-        const result = parseDiagnosticsChangeResult(frame.payload);
-        if (!result) return;
-        this.events.emit(GATEWAY_DIAGNOSTICS_CHANGE_RESULT, {
-          tenantId: conn.tenantId,
-          serverId: conn.serverId,
-          result,
-        } satisfies GatewayDiagnosticsChangeResultEvent);
-        return;
-      }
-      case "player.moderate.result": {
-        // The ONE inbound frame this feature acts on (ADR-0033): the outcome of a moderation
-        // intent. This SETTLES the ledger
-        // row — but GATEWAY may not import INTENT (a link exists whether or not a control plane
-        // listens), so it EMITS the fact and `IntentSettleListener` flips the row. `conn.tenantId`
-        // is the socket's authenticated tenant; it rides the event so the listener can open a
-        // frame and scope the settle — a plugin cannot settle another tenant's intent.
-        if (!conn.helloReceived) return;
-        const result = parsePlayerModerateResult(frame.payload);
-        if (!result) return;
-        this.events.emit(GATEWAY_MODERATE_RESULT, {
-          tenantId: conn.tenantId,
-          serverId: conn.serverId,
-          intentId: result.intentId,
-          ok: result.ok,
-          error: result.error,
-          outcome: result.outcome,
-          from: result.from,
-          to: result.to,
-        } satisfies GatewayModerateResultEvent);
-        return;
-      }
-      case "map.render.result": {
-        if (!conn.helloReceived) return;
-        const result = parseMapRenderResult(frame.payload);
-        if (!result) return;
-        this.events.emit(GATEWAY_MODERATE_RESULT, {
-          tenantId: conn.tenantId,
-          serverId: conn.serverId,
-          intentId: result.intentId,
-          ok: result.ok,
-          error: result.error,
-        } satisfies GatewayModerateResultEvent);
-        return;
-      }
-      case "story.variables.reset.result": {
-        // Settles a Story State reset Intent (ADR-0132) through the same event as the map result;
-        // the structured outcome is kept on the ledger row.
-        if (!conn.helloReceived) return;
-        const result = parseStoryVariablesResetResult(frame.payload);
-        if (!result) return;
-        this.events.emit(GATEWAY_MODERATE_RESULT, {
-          tenantId: conn.tenantId,
-          serverId: conn.serverId,
-          intentId: result.intentId,
-          ok: result.ok,
-          error: result.error,
-          outcome: result.outcome,
-        } satisfies GatewayModerateResultEvent);
-        return;
-      }
-      case "content.capabilities": {
-        if (!conn.helloReceived) return;
-        const parsed = parseContentCapabilityCatalog(frame.payload);
-        if (!parsed.success) {
-          this.logger.warn(
-            `Server ${conn.serverId} sent an invalid content capability catalog; ignored: ${parsed.reason}`,
-          );
-          return;
-        }
-        await this.ctx.runAs(conn.tenantId, undefined, () =>
-          this.reports.recordContentCapabilities(conn.serverId, parsed.data),
-        );
-        return;
-      }
-      case "npc.capabilities": {
-        if (!conn.helloReceived) return;
-        const parsed = parseNpcCapabilityCatalog(frame.payload);
-        if (!parsed.success) {
-          this.logger.warn(`Server ${conn.serverId} sent an invalid NPC capability catalog; ignored: ${parsed.reason}`);
-          return;
-        }
-        await this.ctx.runAs(conn.tenantId, undefined, () =>
-          this.reports.recordNpcCapabilities(conn.serverId, parsed.data),
-        );
-        return;
-      }
-      case "permission.provider.status": {
-        if (!conn.helloReceived) return;
-        const status = parsePermissionProviderStatus(frame.payload);
-        if (!status) return;
-        this.events.emit(GATEWAY_PERMISSION_PROVIDER_STATUS, {
-          tenantId: conn.tenantId,
-          serverId: conn.serverId,
-          status,
-        } satisfies GatewayPermissionProviderStatusEvent);
-        return;
-      }
-      case "permission.snapshot.structural": {
-        if (!conn.helloReceived) return;
-        const value = parsePermissionSnapshotStructural(frame.payload);
-        if (!value) return;
-        this.events.emit(GATEWAY_PERMISSION_SNAPSHOT_STRUCTURAL, {
-          tenantId: conn.tenantId,
-          serverId: conn.serverId,
-          ...value,
-        } satisfies GatewayPermissionSnapshotStructuralEvent);
-        return;
-      }
-      case "permission.snapshot.users": {
-        if (!conn.helloReceived) return;
-        const value = parsePermissionSnapshotUsers(frame.payload);
-        if (!value) return;
-        this.events.emit(GATEWAY_PERMISSION_SNAPSHOT_USERS, {
-          tenantId: conn.tenantId,
-          serverId: conn.serverId,
-          ...value,
-        } satisfies GatewayPermissionSnapshotUsersEvent);
-        return;
-      }
-      case "permission.snapshot.failed": {
-        if (!conn.helloReceived) return;
-        const value = parsePermissionSnapshotFailed(frame.payload);
-        if (!value) return;
-        this.events.emit(GATEWAY_PERMISSION_SNAPSHOT_FAILED, {
-          tenantId: conn.tenantId,
-          serverId: conn.serverId,
-          ...value,
-        } satisfies GatewayPermissionSnapshotFailedEvent);
-        return;
-      }
-      case "permission.catalog": {
-        if (!conn.helloReceived) return;
-        const value = parsePermissionCatalog(frame.payload);
-        if (!value) return;
-        this.events.emit(GATEWAY_PERMISSION_CATALOG, {
-          tenantId: conn.tenantId,
-          serverId: conn.serverId,
-          ...value,
-        } satisfies GatewayPermissionCatalogEvent);
-        return;
-      }
-      case "permission.catalog.manifest": {
-        if (!conn.helloReceived) return;
-        const value = parsePermissionCatalogManifest(frame.payload);
-        if (!value) return;
-        this.events.emit(GATEWAY_PERMISSION_CATALOG_MANIFEST, {
-          tenantId: conn.tenantId,
-          serverId: conn.serverId,
-          ...value,
-        } satisfies GatewayPermissionCatalogManifestEvent);
-        return;
-      }
-      case "permission.catalog.page": {
-        if (!conn.helloReceived) return;
-        const value = parsePermissionCatalogPage(frame.payload);
-        if (!value) return;
-        this.events.emit(GATEWAY_PERMISSION_CATALOG_PAGE, {
-          tenantId: conn.tenantId,
-          serverId: conn.serverId,
-          ...value,
-        } satisfies GatewayPermissionCatalogPageEvent);
-        return;
-      }
-      default:
-        // Engine→plugin types arriving FROM a plugin, or a type this build does not know.
-        // Logged and ignored rather than fatal: a forward-compatible plugin may send
-        // something new, and dropping the link over it would make every future rollout a
-        // flag day.
-        this.logger.debug(`Ignoring unexpected frame type "${frame.type}" from server ${conn.serverId}.`);
+    if (frame.type === "link.hello") {
+      await this.onHelloFrame(conn, serverName, frame);
+      return;
     }
+    if (frame.type === "link.heartbeat") {
+      await this.onHeartbeatFrame(conn, frame);
+      return;
+    }
+    const handler = this.liveFrameHandlers.get(frame.type);
+    if (!handler) {
+      // Engine→plugin types arriving FROM a plugin, or a type this build does not know.
+      // Logged and ignored rather than fatal: a forward-compatible plugin may send
+      // something new, and dropping the link over it would make every future rollout a
+      // flag day.
+      this.logger.debug(`Ignoring unexpected frame type "${frame.type}" from server ${conn.serverId}.`);
+      return;
+    }
+    if (!conn.helloReceived) return;
+    await handler(conn, frame);
+  }
+
+  private async onHelloFrame(conn: LinkConnection, serverName: string, frame: InboundGatewayFrame): Promise<void> {
+    const hello = parseLinkHello(frame.payload);
+    if (!hello) {
+      this.closeSocket(conn, GatewayCloseCode.PROTOCOL_ERROR, "malformed link.hello");
+      return;
+    }
+    this.warnInvalidBedrockStatus(conn, frame.payload);
+    await this.onHello(conn, serverName, hello);
+  }
+
+  private async onHeartbeatFrame(conn: LinkConnection, frame: InboundGatewayFrame): Promise<void> {
+    const heartbeat = parseLinkHeartbeat(frame.payload);
+    if (!heartbeat) {
+      this.closeSocket(conn, GatewayCloseCode.PROTOCOL_ERROR, "malformed link.heartbeat");
+      return;
+    }
+    this.warnInvalidBedrockStatus(conn, frame.payload);
+    await this.onHeartbeat(conn, heartbeat);
+  }
+
+  /** The frames a plugin may send only after `link.hello`, keyed by frame type. */
+  private buildLiveFrameHandlers(): ReadonlyMap<string, LiveFrameHandler> {
+    const handlers = new Map<string, LiveFrameHandler>([
+      // Presence, not liveness: positions update where the dots are, not `lastHeartbeatAt`.
+      // Relayed as-is into the volatile registry; the widened face/health fields ride through
+      // additively, and the web guards each one.
+      [
+        "player.positions",
+        relayFrame(parsePlayerPositions, (conn, payload) =>
+          this.registry.setPositions(conn.serverId, conn.connectionId, payload.players),
+        ),
+      ],
+      [
+        "npc.positions",
+        relayFrame(parseNpcPositions, (conn, payload) =>
+          this.registry.setNpcPositions(conn.serverId, conn.connectionId, payload.npcs),
+        ),
+      ],
+      [
+        "map.viewport.start",
+        relayFrame(parseMapViewportStart, (conn, start) =>
+          this.registry.startMapViewport(conn.serverId, conn.connectionId, start),
+        ),
+      ],
+      [
+        "map.viewport.tile",
+        relayFrame(parseMapViewportTile, (conn, chunk) =>
+          this.registry.putMapViewportTile(conn.serverId, conn.connectionId, chunk),
+        ),
+      ],
+      [
+        "map.viewport.complete",
+        relayFrame(parseMapViewportComplete, (conn, complete) =>
+          this.registry.completeMapViewport(conn.serverId, conn.connectionId, complete),
+        ),
+      ],
+      [
+        "map.viewport.rejected",
+        relayFrame(parseMapViewportRejected, (conn, rejected) =>
+          this.registry.rejectMapViewport(conn.serverId, conn.connectionId, rejected),
+        ),
+      ],
+      [
+        "world.catalog",
+        relayFrame(parseWorldCatalog, (conn, catalog) =>
+          this.registry.setWorldCatalog(conn.serverId, conn.connectionId, catalog),
+        ),
+      ],
+      [
+        "region.catalog",
+        relayFrame(parseRegionCatalog, (conn, catalog) =>
+          this.registry.setRegionCatalog(conn.serverId, conn.connectionId, catalog),
+        ),
+      ],
+      [
+        "region.catalog.unavailable",
+        relayFrame(parseRegionCatalogUnavailable, (conn, unavailable) =>
+          this.registry.setRegionCatalogUnavailable(conn.serverId, conn.connectionId, unavailable),
+        ),
+      ],
+      [
+        "region.catalog.not-modified",
+        relayFrame(parseRegionCatalogNotModified, (conn, unchanged) =>
+          this.registry.settleRegionCatalogNotModified(conn.serverId, conn.connectionId, unchanged),
+        ),
+      ],
+      ["player.inventory", (conn, frame) => this.onPlayerInventory(conn, frame)],
+      [
+        "placeholder.suggestions.page",
+        relayFrame(parsePlaceholderSuggestionsPage, (conn, page) =>
+          this.registry.setPlaceholderSuggestionsPage(conn.serverId, conn.connectionId, page),
+        ),
+      ],
+      [
+        "placeholder.suggestions.unavailable",
+        relayFrame(parsePlaceholderSuggestionsUnavailable, (conn, unavailable) =>
+          this.registry.setPlaceholderSuggestionsUnavailable(conn.serverId, conn.connectionId, unavailable),
+        ),
+      ],
+      // Diagnostics Module replies (ADR-0129): held in the volatile registry for the request on THIS
+      // connection only, never persisted.
+      [
+        "diagnostics.log.snapshot",
+        relayFrame(parseDiagnosticsLogSnapshot, (conn, snapshot) =>
+          this.registry.setDiagnosticsLogSnapshot(conn.serverId, conn.connectionId, snapshot),
+        ),
+      ],
+      [
+        "diagnostics.files.page",
+        relayFrame(parseDiagnosticsFilesPage, (conn, page) =>
+          this.registry.setDiagnosticsFilesPage(conn.serverId, conn.connectionId, page),
+        ),
+      ],
+      [
+        "diagnostics.unavailable",
+        relayFrame(parseDiagnosticsUnavailable, (conn, unavailable) =>
+          this.registry.setDiagnosticsUnavailable(conn.serverId, conn.connectionId, unavailable),
+        ),
+      ],
+      [
+        "diagnostics.file.content",
+        relayFrame(parseDiagnosticsFileContent, (conn, content) =>
+          this.registry.setDiagnosticsFileContent(conn.serverId, conn.connectionId, content),
+        ),
+      ],
+      [
+        "diagnostics.backups.list",
+        relayFrame(parseDiagnosticsBackupsList, (conn, list) =>
+          this.registry.setDiagnosticsBackupsList(conn.serverId, conn.connectionId, list),
+        ),
+      ],
+      [
+        "diagnostics.change.preview",
+        relayFrame(parseDiagnosticsChangePreview, (conn, preview) =>
+          this.registry.setDiagnosticsChangePreview(conn.serverId, conn.connectionId, preview),
+        ),
+      ],
+      // Settles a Server File Change Intent (ADR-0130) the same way `player.moderate.result`
+      // settles a moderation one: GATEWAY emits, INTENT flips the row inside this socket's tenant.
+      [
+        "diagnostics.change.result",
+        relayFrame(parseDiagnosticsChangeResult, (conn, result) => {
+          this.events.emit(GATEWAY_DIAGNOSTICS_CHANGE_RESULT, {
+            tenantId: conn.tenantId,
+            serverId: conn.serverId,
+            result,
+          } satisfies GatewayDiagnosticsChangeResultEvent);
+        }),
+      ],
+      // The outcome of a moderation intent (ADR-0033). GATEWAY may not import INTENT (a link
+      // exists whether or not a control plane listens), so it EMITS the fact and
+      // `IntentSettleListener` flips the row. `conn.tenantId` is the socket's authenticated
+      // tenant; it rides the event so the listener can open a frame and scope the settle — a
+      // plugin cannot settle another tenant's intent.
+      [
+        "player.moderate.result",
+        relayFrame(parsePlayerModerateResult, (conn, result) => {
+          this.events.emit(GATEWAY_MODERATE_RESULT, {
+            tenantId: conn.tenantId,
+            serverId: conn.serverId,
+            intentId: result.intentId,
+            ok: result.ok,
+            error: result.error,
+            outcome: result.outcome,
+            from: result.from,
+            to: result.to,
+          } satisfies GatewayModerateResultEvent);
+        }),
+      ],
+      [
+        "map.render.result",
+        relayFrame(parseMapRenderResult, (conn, result) => {
+          this.events.emit(GATEWAY_MODERATE_RESULT, {
+            tenantId: conn.tenantId,
+            serverId: conn.serverId,
+            intentId: result.intentId,
+            ok: result.ok,
+            error: result.error,
+          } satisfies GatewayModerateResultEvent);
+        }),
+      ],
+      // Settles a Story State reset Intent (ADR-0132) through the same event as the map result;
+      // the structured outcome is kept on the ledger row.
+      [
+        "story.variables.reset.result",
+        relayFrame(parseStoryVariablesResetResult, (conn, result) => {
+          this.events.emit(GATEWAY_MODERATE_RESULT, {
+            tenantId: conn.tenantId,
+            serverId: conn.serverId,
+            intentId: result.intentId,
+            ok: result.ok,
+            error: result.error,
+            outcome: result.outcome,
+          } satisfies GatewayModerateResultEvent);
+        }),
+      ],
+      [
+        "content.capabilities",
+        (conn, frame) =>
+          this.recordCapabilityCatalog(
+            conn,
+            parseContentCapabilityCatalog(frame.payload),
+            "content capability",
+            (data) => this.reports.recordContentCapabilities(conn.serverId, data),
+          ),
+      ],
+      [
+        "npc.capabilities",
+        (conn, frame) =>
+          this.recordCapabilityCatalog(conn, parseNpcCapabilityCatalog(frame.payload), "NPC capability", (data) =>
+            this.reports.recordNpcCapabilities(conn.serverId, data),
+          ),
+      ],
+      [
+        "permission.provider.status",
+        relayFrame(parsePermissionProviderStatus, (conn, status) => {
+          this.events.emit(GATEWAY_PERMISSION_PROVIDER_STATUS, {
+            tenantId: conn.tenantId,
+            serverId: conn.serverId,
+            status,
+          } satisfies GatewayPermissionProviderStatusEvent);
+        }),
+      ],
+      [
+        "permission.snapshot.structural",
+        relayFrame(parsePermissionSnapshotStructural, (conn, value) => {
+          this.events.emit(GATEWAY_PERMISSION_SNAPSHOT_STRUCTURAL, {
+            tenantId: conn.tenantId,
+            serverId: conn.serverId,
+            ...value,
+          } satisfies GatewayPermissionSnapshotStructuralEvent);
+        }),
+      ],
+      [
+        "permission.snapshot.users",
+        relayFrame(parsePermissionSnapshotUsers, (conn, value) => {
+          this.events.emit(GATEWAY_PERMISSION_SNAPSHOT_USERS, {
+            tenantId: conn.tenantId,
+            serverId: conn.serverId,
+            ...value,
+          } satisfies GatewayPermissionSnapshotUsersEvent);
+        }),
+      ],
+      [
+        "permission.snapshot.failed",
+        relayFrame(parsePermissionSnapshotFailed, (conn, value) => {
+          this.events.emit(GATEWAY_PERMISSION_SNAPSHOT_FAILED, {
+            tenantId: conn.tenantId,
+            serverId: conn.serverId,
+            ...value,
+          } satisfies GatewayPermissionSnapshotFailedEvent);
+        }),
+      ],
+      [
+        "permission.catalog",
+        relayFrame(parsePermissionCatalog, (conn, value) => {
+          this.events.emit(GATEWAY_PERMISSION_CATALOG, {
+            tenantId: conn.tenantId,
+            serverId: conn.serverId,
+            ...value,
+          } satisfies GatewayPermissionCatalogEvent);
+        }),
+      ],
+      [
+        "permission.catalog.manifest",
+        relayFrame(parsePermissionCatalogManifest, (conn, value) => {
+          this.events.emit(GATEWAY_PERMISSION_CATALOG_MANIFEST, {
+            tenantId: conn.tenantId,
+            serverId: conn.serverId,
+            ...value,
+          } satisfies GatewayPermissionCatalogManifestEvent);
+        }),
+      ],
+      [
+        "permission.catalog.page",
+        relayFrame(parsePermissionCatalogPage, (conn, value) => {
+          this.events.emit(GATEWAY_PERMISSION_CATALOG_PAGE, {
+            tenantId: conn.tenantId,
+            serverId: conn.serverId,
+            ...value,
+          } satisfies GatewayPermissionCatalogPageEvent);
+        }),
+      ],
+    ]);
+    for (const type of Object.keys(DEPLOYMENT_ACK_STATUS)) {
+      handlers.set(type, (conn, frame) => this.onDeploymentAck(conn, frame));
+    }
+    return handlers;
+  }
+
+  private async onDeploymentAck(conn: LinkConnection, frame: InboundGatewayFrame): Promise<void> {
+    const ack = parseDeploymentAck(frame.payload);
+    if (!ack) return;
+    const changed = await this.deploymentAcks.acknowledge(
+      {
+        id: conn.installationId,
+        tenantId: conn.tenantId,
+        serverId: conn.serverId,
+      },
+      DEPLOYMENT_ACK_STATUS[frame.type],
+      ack,
+    );
+    if (changed && frame.type === "deployment.applied") {
+      this.events.emit(GATEWAY_DEPLOYMENT_APPLIED, {
+        tenantId: conn.tenantId,
+        serverId: conn.serverId,
+        deliveryId: ack.deliveryId,
+      } satisfies GatewayDeploymentAppliedEvent);
+    }
+    if (changed && frame.type === "deployment.failed") {
+      this.events.emit(GATEWAY_DEPLOYMENT_FAILED, {
+        tenantId: conn.tenantId,
+        serverId: conn.serverId,
+        deliveryId: ack.deliveryId,
+        reasonCode: ack.reasonCode,
+      } satisfies GatewayDeploymentFailedEvent);
+    }
+  }
+
+  /**
+   * The reply to an on-demand `player.inventory.request`. Presence, relayed into the volatile
+   * registry keyed by player uuid and never stored. A snapshot without its identity or its
+   * shape is dropped rather than stored broken.
+   */
+  private async onPlayerInventory(conn: LinkConnection, frame: InboundGatewayFrame): Promise<void> {
+    const inv = parsePlayerInventory(frame.payload);
+    if (!inv) {
+      this.logger.warn(
+        `Dropped malformed player.inventory from server ${conn.serverId}: ` +
+          `${describePayloadParseError("player.inventory", frame.payload) ?? "invalid payload"}.`,
+      );
+      return;
+    }
+    await this.registry.setInventory(conn.serverId, conn.connectionId, inv.uuid, inv);
+  }
+
+  private async recordCapabilityCatalog<T>(
+    conn: LinkConnection,
+    parsed: CatalogParseResult<T>,
+    label: string,
+    record: (data: T) => Promise<unknown>,
+  ): Promise<void> {
+    if (!parsed.success) {
+      this.logger.warn(`Server ${conn.serverId} sent an invalid ${label} catalog; ignored: ${parsed.reason}`);
+      return;
+    }
+    await this.ctx.runAs(conn.tenantId, undefined, () => record(parsed.data));
   }
 
   private async onHello(conn: LinkConnection, serverName: string, hello: LinkHello): Promise<void> {
@@ -902,7 +907,7 @@ export class LinkGatewayServer implements OnApplicationBootstrap, OnApplicationS
     }
     const acceptedHello = {
       ...hello,
-      runtimeCapabilities: [...conn.runtimeCapabilities].sort(),
+      runtimeCapabilities: [...conn.runtimeCapabilities].sort(compareCodeUnits),
     };
 
     // Registering DISPLACES any previous session for this server. The displaced socket is

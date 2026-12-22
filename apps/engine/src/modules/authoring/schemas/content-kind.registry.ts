@@ -1,7 +1,7 @@
 import { flowGraphKind } from "./kinds/flow-graph.kind.ts";
 import { BadRequestException, Injectable, UnprocessableEntityException } from "@nestjs/common";
 import { z } from "zod";
-import type { ContentKind, ContentKindDescriptor } from "@apeyron-engineering/shared-types";
+import type { ContentKindDescriptor } from "@apeyron-engineering/shared-types";
 import type { ContentKindSpec } from "./content-kind.ts";
 import { worldKind } from "./kinds/world.kind.ts";
 import { gamemodeKind } from "./kinds/gamemode.kind.ts";
@@ -66,7 +66,7 @@ const REGISTERED: ContentKindSpec[] = [
  */
 @Injectable()
 export class ContentKindRegistry {
-  private readonly specs = new Map<ContentKind, ContentKindSpec>();
+  private readonly specs = new Map<string, ContentKindSpec>();
   private readonly descriptors: ContentKindDescriptor[];
 
   constructor() {
@@ -98,7 +98,7 @@ export class ContentKindRegistry {
   }
 
   /** The spec for a kind, or a 400 naming the kinds that DO exist. Never a 500. */
-  get(kind: ContentKind): ContentKindSpec {
+  get(kind: string): ContentKindSpec {
     const spec = this.specs.get(kind);
     if (!spec) {
       throw new BadRequestException(
@@ -108,18 +108,18 @@ export class ContentKindRegistry {
     return spec;
   }
 
-  has(kind: ContentKind): boolean {
+  has(kind: string): boolean {
     return this.specs.has(kind);
   }
 
-  assertOwner(kind: ContentKind, owner: "definition" | "placement" | "component"): void {
+  assertOwner(kind: string, owner: "definition" | "placement" | "component"): void {
     const spec = this.get(kind);
     if (spec.allowedOwners && !spec.allowedOwners.includes(owner)) {
       throw new BadRequestException(`The content kind "${kind}" cannot be saved as a ${owner}.`);
     }
   }
 
-  names(): ContentKind[] {
+  names(): string[] {
     return [...this.specs.keys()];
   }
 
@@ -129,7 +129,7 @@ export class ContentKindRegistry {
    * web form is generated and needs to point at a field it did not hard-code — a bare 400
    * with "invalid" would leave it nothing to highlight.
    */
-  validate(kind: ContentKind, body: unknown): Record<string, unknown> {
+  validate(kind: string, body: unknown): Record<string, unknown> {
     const result = this.safeValidate(kind, body);
     if (!result.ok) {
       throw new UnprocessableEntityException({
@@ -146,7 +146,7 @@ export class ContentKindRegistry {
    * that report a refusal as diagnostics on what holds the field (Sprint 155b's place pages).
    */
   safeValidate(
-    kind: ContentKind,
+    kind: string,
     body: unknown,
   ):
     | { ok: true; body: Record<string, unknown> }
@@ -169,18 +169,18 @@ export class ContentKindRegistry {
   }
 
   /** The schema version to stamp on a freshly written definition of this kind. */
-  schemaVersionOf(kind: ContentKind): number {
+  schemaVersionOf(kind: string): number {
     return this.get(kind).schemaVersion;
   }
 
-  supportsStoredVersion(kind: ContentKind, schemaVersion: number): boolean {
+  supportsStoredVersion(kind: string, schemaVersion: number): boolean {
     const spec = this.get(kind);
     return schemaVersion === spec.schemaVersion;
   }
 
   /** Validates stored data against the one current contract; no historical upgrades. */
   projectStored(
-    kind: ContentKind,
+    kind: string,
     schemaVersion: number,
     body: Record<string, unknown>,
   ): { schemaVersion: number; body: Record<string, unknown> } {
@@ -193,7 +193,7 @@ export class ContentKindRegistry {
     return { schemaVersion: spec.schemaVersion, body: this.validate(kind, body) };
   }
 
-  extractDependencies(kind: ContentKind, body: Record<string, unknown>) {
+  extractDependencies(kind: string, body: Record<string, unknown>) {
     return this.get(kind).extractDependencies?.(body) ?? [];
   }
 }

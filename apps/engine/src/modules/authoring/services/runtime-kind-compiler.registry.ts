@@ -1,11 +1,11 @@
 import { Injectable } from "@nestjs/common";
-import type { AuthoringResourceDiagnostic, ContentKind, RuntimeResource } from "@apeyron-engineering/shared-types";
+import type { AuthoringResourceDiagnostic, RuntimeResource } from "@apeyron-engineering/shared-types";
 import { CONTENT_KIND, compileQuestStoryTexts, questBodyRequiredCapabilities } from "@apeyron-engineering/shared-types";
 import { ContentKindRegistry } from "engine/modules/authoring/schemas/content-kind.registry.ts";
 import { validateNpcPlacementBody } from "engine/modules/authoring/schemas/npc-placement.schema.ts";
 
 export interface RuntimeKindCompilerDescriptor {
-  kind: ContentKind;
+  kind: string;
   schemaVersion: number;
   runtimeResourceKinds: string[];
   requiredCapabilities: string[];
@@ -16,7 +16,7 @@ export interface RuntimeCompileInput {
   runtimeKey: string;
   resource: {
     owner: "definition" | "placement" | "component";
-    kind: ContentKind;
+    kind: string;
     key: string;
     label: string;
     schemaVersion: number;
@@ -109,11 +109,11 @@ export class RuntimeKindCompilerRegistry {
   }
 }
 
-function runtimeResourceKind(kind: ContentKind): string {
+function runtimeResourceKind(kind: string): string {
   return kind === "world-point" ? "theatron:world.point" : kind;
 }
 
-function isFlowBookFoundationKind(kind: ContentKind): boolean {
+function isFlowBookFoundationKind(kind: string): boolean {
   return kind === CONTENT_KIND.FLOW_BOOK || kind === CONTENT_KIND.FLOW_PAGE;
 }
 

@@ -46,6 +46,80 @@ export interface SelectedEntryRow {
   entry: ExtensionEntry;
 }
 
+function emptySelection(server: Server): ExtensionSelection {
+  const target =
+    server.pluginTarget ??
+    ((server.minecraftVersion ?? server.declaredMinecraftVersion)
+      ? `paper-${server.minecraftVersion ?? server.declaredMinecraftVersion}`
+      : "unconfigured");
+  const dependencyLock: ExtensionDependencyLock = { protocol: 1, target, roots: [], releases: [], modules: [] };
+  return {
+    installed: false,
+    generation: 0,
+    lockDigest: extensionDigest(dependencyLock),
+    target,
+    dependencyLock,
+  };
+}
+
+function installedSelection(desired: ServerExtensionDesired, server: Server): ExtensionSelection {
+  if (desired.dependencyLock.target !== serverExtensionTarget(server))
+    throw new ConflictException("Extension selection changed; reload the server catalog");
+  return {
+    installed: true,
+    generation: desired.generation,
+    lockDigest: desired.lockDigest,
+    target: desired.dependencyLock.target,
+    dependencyLock: desired.dependencyLock,
+  };
+}
+
+/** Adds the entries of the active local extensions to `entries`; returns the requested ones a refused extension named. */
+function collectLocalEntries(
+  local: Awaited<ReturnType<ServerLocalExtensionRepository["forServer"]>>,
+  requested: Set<string>,
+  firstParty: Set<string>,
+  entries: SelectedEntryRow[],
+) {
+  const localUnavailable = new Map<string, UnavailableExtension>();
+  for (const row of local) {
+    const problem = unavailableLocal(row);
+    if (problem) {
+      for (const entryId of entryIdsOf(row))
+        if (requested.has(entryId) && !firstParty.has(entryId) && !localUnavailable.has(entryId))
+          localUnavailable.set(entryId, problem);
+      continue;
+    }
+    for (const entry of row.manifest!.entries)
+      if (requested.has(entry.id) && !firstParty.has(entry.id))
+        entries.push({
+          releaseId: null,
+          origin: "local",
+          extensionId: row.extensionId,
+          version: row.version!,
+          manifestSha256: row.manifestSha256!,
+          artifactSha256: row.artifactSha256!,
+          entry,
+        });
+  }
+  return localUnavailable;
+}
+
+function assertEntriesResolved(
+  entries: SelectedEntryRow[],
+  unavailable: { entryId: string }[],
+  requested: Set<string>,
+  reportMissing: ReadonlySet<string> | undefined,
+) {
+  const resolved = [...entries.map((row) => row.entry.id), ...unavailable.map((row) => row.entryId)];
+  const resolvedIds = new Set(resolved);
+  if (
+    resolved.length !== resolvedIds.size ||
+    [...requested].some((id) => !resolvedIds.has(id) && !reportMissing?.has(id))
+  )
+    throw new NotFoundException("Selected extension entry not found or ambiguous");
+}
+
 @Injectable()
 export class ServerExtensionDesiredRepository extends TenantScopedRepository<ServerExtensionDesired> {
   constructor(
@@ -109,32 +183,7 @@ export class ServerExtensionDesiredRepository extends TenantScopedRepository<Ser
         .getOne();
       if (!server) throw new NotFoundException("Server not found");
       const desired = await manager.getRepository(ServerExtensionDesired).findOneBy({ tenantId, serverId });
-      let selection: ExtensionSelection;
-      if (!desired) {
-        const target =
-          server.pluginTarget ??
-          ((server.minecraftVersion ?? server.declaredMinecraftVersion)
-            ? `paper-${server.minecraftVersion ?? server.declaredMinecraftVersion}`
-            : "unconfigured");
-        const dependencyLock: ExtensionDependencyLock = { protocol: 1, target, roots: [], releases: [], modules: [] };
-        selection = {
-          installed: false,
-          generation: 0,
-          lockDigest: extensionDigest(dependencyLock),
-          target,
-          dependencyLock,
-        };
-      } else {
-        if (desired.dependencyLock.target !== serverExtensionTarget(server))
-          throw new ConflictException("Extension selection changed; reload the server catalog");
-        selection = {
-          installed: true,
-          generation: desired.generation,
-          lockDigest: desired.lockDigest,
-          target: desired.dependencyLock.target,
-          dependencyLock: desired.dependencyLock,
-        };
-      }
+      const selection = desired ? installedSelection(desired, server) : emptySelection(server);
       if (expectedLockDigest !== undefined && selection.lockDigest !== expectedLockDigest)
         throw new ConflictException("Extension selection changed; reload the server catalog");
       const releaseIds = selection.dependencyLock.releases.map((pin) => pin.releaseId);
@@ -152,38 +201,12 @@ export class ServerExtensionDesiredRepository extends TenantScopedRepository<Ser
           else entries.push({ ...identity, origin: "first-party", entry });
         }
       const firstParty = new Set([...entries.map((row) => row.entry.id), ...unavailable.map((row) => row.entryId)]);
-      const localUnavailable = new Map<string, UnavailableExtension>();
-      for (const row of local) {
-        const problem = unavailableLocal(row);
-        if (problem) {
-          for (const entryId of entryIdsOf(row))
-            if (requested.has(entryId) && !firstParty.has(entryId) && !localUnavailable.has(entryId))
-              localUnavailable.set(entryId, problem);
-          continue;
-        }
-        for (const entry of row.manifest!.entries)
-          if (requested.has(entry.id) && !firstParty.has(entry.id))
-            entries.push({
-              releaseId: null,
-              origin: "local",
-              extensionId: row.extensionId,
-              version: row.version!,
-              manifestSha256: row.manifestSha256!,
-              artifactSha256: row.artifactSha256!,
-              entry,
-            });
-      }
+      const localUnavailable = collectLocalEntries(local, requested, firstParty, entries);
       // An entry an active extension runs is not also unavailable under a refused or missing one that once named it.
       const running = new Set(entries.map((row) => row.entry.id));
       for (const [entryId, problem] of localUnavailable)
         if (!running.has(entryId)) unavailable.push({ entryId, problem });
-      const resolved = [...entries.map((row) => row.entry.id), ...unavailable.map((row) => row.entryId)];
-      const resolvedIds = new Set(resolved);
-      if (
-        resolved.length !== resolvedIds.size ||
-        [...requested].some((id) => !resolvedIds.has(id) && !reportMissing?.has(id))
-      )
-        throw new NotFoundException("Selected extension entry not found or ambiguous");
+      assertEntriesResolved(entries, unavailable, requested, reportMissing);
       return { ...selection, runtimeAbi: serverExtensionRuntimeAbi(server), entries, unavailable };
     };
     return manager ? read(manager) : this.unscoped().manager.transaction(read);

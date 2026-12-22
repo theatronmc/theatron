@@ -12,15 +12,15 @@ import type { ContentKindSpec } from "engine/modules/authoring/schemas/content-k
 
 const page = z
   .object({
-    id: z.string().uuid(),
+    id: z.uuid(),
     label: z.string().min(1).max(160),
-    chapterId: z.string().uuid().nullable(),
+    chapterId: z.uuid().nullable(),
   })
   .strict();
 
 const chapter = z
   .object({
-    id: z.string().uuid(),
+    id: z.uuid(),
     label: z.string().min(1).max(160),
     reserved: z.enum(RESERVED_CHAPTERS).optional(),
     color: z.enum(CHAPTER_COLORS).optional(),

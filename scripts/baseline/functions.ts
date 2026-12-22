@@ -60,6 +60,6 @@ export function measureFunctions(files: SourceFileEntry[], root: string): Functi
   return {
     over300: all.filter((measure) => measure.lines > LONG_FUNCTION_LINES).length,
     over150: all.filter((measure) => measure.lines > NOTICEABLE_FUNCTION_LINES).length,
-    top: all.sort((a, b) => b.lines - a.lines || a.file.localeCompare(b.file)).slice(0, TOP_COUNT),
+    top: all.toSorted((a, b) => b.lines - a.lines || a.file.localeCompare(b.file)).slice(0, TOP_COUNT),
   };
 }

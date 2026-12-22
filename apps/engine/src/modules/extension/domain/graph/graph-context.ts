@@ -4,6 +4,16 @@ import { evaluates, type GraphFailure, type GraphModel } from "./graph-topology.
 type Context = Map<string, ExtensionDataType>;
 type Frame = { values: Context; ancestors: Set<string> };
 
+function intersectFrames(inherited: Frame[]): Frame {
+  const frame: Frame = { values: new Map(inherited[0]?.values), ancestors: new Set(inherited[0]?.ancestors) };
+  for (const parent of inherited.slice(1)) {
+    for (const [key, type] of frame.values)
+      if (!parent.values.has(key) || !sameExtensionType(type, parent.values.get(key)!)) frame.values.delete(key);
+    for (const ancestor of frame.ancestors) if (!parent.ancestors.has(ancestor)) frame.ancestors.delete(ancestor);
+  }
+  return frame;
+}
+
 /** Merges are separate invocations, so only guarantees shared by every incoming path survive. */
 export function validateGraphContext(model: GraphModel, fail: GraphFailure): void {
   const { nodes, entries, execution, data, order } = model;
@@ -60,12 +70,7 @@ export function validateGraphContext(model: GraphModel, fail: GraphFailure): voi
     const entry = entries.get(nodes.get(id)!.entryId)!;
     const parents = execution.filter((edge) => edge.to.node === id).map((edge) => edge.from.node);
     const inherited = parents.map((parent) => frames.get(parent)!);
-    const frame: Frame = { values: new Map(inherited[0]?.values), ancestors: new Set(inherited[0]?.ancestors) };
-    for (const parent of inherited.slice(1)) {
-      for (const [key, type] of frame.values)
-        if (!parent.values.has(key) || !sameExtensionType(type, parent.values.get(key)!)) frame.values.delete(key);
-      for (const ancestor of frame.ancestors) if (!parent.ancestors.has(ancestor)) frame.ancestors.delete(ancestor);
-    }
+    const frame = intersectFrames(inherited);
     const count = parents.length
       ? Math.min(
           4097,

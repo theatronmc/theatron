@@ -114,26 +114,26 @@ class CustomItemGameplayDto {
   @IsArray()
   @ArrayMaxSize(64)
   @Type(() => Object)
-  capabilities?: CreateCustomItemInput["capabilities"];
+  capabilities?: Exclude<CreateCustomItemInput["capabilities"], undefined>;
 
   @ValidateIf((_object, value) => value !== undefined)
   @IsArray()
   @ArrayMaxSize(64)
   @Type(() => Object)
-  recipes?: CreateCustomItemInput["recipes"];
+  recipes?: Exclude<CreateCustomItemInput["recipes"], undefined>;
 
   @ValidateIf((_object, value) => value !== undefined)
   @IsArray()
   @ArrayMaxSize(64)
   @Type(() => Object)
-  persistentData?: CreateCustomItemInput["persistentData"];
+  persistentData?: Exclude<CreateCustomItemInput["persistentData"], undefined>;
 
   /** Accepted only so a legacy list is refused with its own code; an empty list clears a legacy Item's. */
   @ValidateIf((_object, value) => value !== undefined)
   @IsArray()
   @ArrayMaxSize(64)
   @Type(() => Object)
-  mechanics?: CreateCustomItemInput["mechanics"];
+  mechanics?: Exclude<CreateCustomItemInput["mechanics"], undefined>;
 }
 
 /** Semantic authoring input. Persistence identity remains Engine-owned. */
@@ -146,11 +146,11 @@ export class CreateCustomItemDto extends CustomItemGameplayDto implements Create
 
   @IsOptional()
   @IsObject()
-  dataComponents?: CreateCustomItemInput["dataComponents"];
+  dataComponents?: Exclude<CreateCustomItemInput["dataComponents"], undefined>;
 
   @IsOptional()
   @IsObject()
-  nameStyle?: CreateCustomItemInput["nameStyle"];
+  nameStyle?: Exclude<CreateCustomItemInput["nameStyle"], undefined>;
 
   @ValidateIf((_object, value) => value !== undefined)
   @IsUUID()
@@ -229,11 +229,11 @@ export class UpdateCustomItemDto extends CustomItemGameplayDto implements Update
 
   @IsOptional()
   @IsObject()
-  dataComponents?: UpdateCustomItemInput["dataComponents"];
+  dataComponents?: Exclude<UpdateCustomItemInput["dataComponents"], undefined>;
 
   @IsOptional()
   @IsObject()
-  nameStyle?: UpdateCustomItemInput["nameStyle"];
+  nameStyle?: Exclude<UpdateCustomItemInput["nameStyle"], undefined>;
   @IsOptional()
   @IsString()
   @MaxLength(1000)

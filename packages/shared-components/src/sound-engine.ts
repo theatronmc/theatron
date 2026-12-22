@@ -39,7 +39,7 @@ export type SoundName = "hover" | "click" | "success" | "error" | "open" | "clos
 /** §6 rule 5. Enforced below rather than trusted — see `assertWithinBudget`. */
 const MAX_DURATION_MS = 200;
 
-interface Partial_ {
+interface ClipPartial {
   /** Hz. Kept in the 180–700 band; higher reads as a chime, lower as a thud. */
   freq: number;
   /** Sine unless the clip wants a little edge to be audible over a UI at low volume. */
@@ -57,7 +57,7 @@ interface SoundSpec {
   attackMs: number;
   /** Peak gain before the master volume. Relative loudness between clips lives here. */
   gain: number;
-  partials: Partial_[];
+  partials: ClipPartial[];
 }
 
 /**

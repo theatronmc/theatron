@@ -122,8 +122,9 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
     const liveTarget = (extra: string) => `EXISTS (
       SELECT 1 FROM "plugin_release_targets" t
        WHERE t."release_id" = r."id" AND t."withdrawn_at" IS NULL${extra})`;
+    const liveTargetForMinecraftVersion = liveTarget(` AND t."minecraft_version" ILIKE $2`);
     const where = `($1::varchar IS NULL OR r."channel" = $1) AND ${liveTarget("")}
-      AND ($2::text IS NULL OR r."version" ILIKE $2 OR ${liveTarget(` AND t."minecraft_version" ILIKE $2`)})`;
+      AND ($2::text IS NULL OR r."version" ILIKE $2 OR ${liveTargetForMinecraftVersion})`;
     const [counted] = await this.query<Array<{ total: number }>>(
       `SELECT count(*)::int AS "total" FROM "plugin_releases" r WHERE ${where}`,
       params,

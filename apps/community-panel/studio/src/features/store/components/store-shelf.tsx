@@ -12,10 +12,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/components/ui/utils";
 import { useDebouncedValue } from "@/hooks/debounce";
-import { useStoreLabels } from "@/features/store/hooks/use-store-labels";
+import { useStoreLabels } from "@/hooks/use-store-labels";
 import { EMPTY_FILTERS, StoreFilterPanel, countFilters, type ShelfFilters } from "./store-filter-panel";
 import { StoreProductCard } from "./store-product-card";
-import { StoreProductDialog } from "./store-product-dialog";
+import { StoreProductDialog } from "@/components/store/store-product-dialog";
 
 const SEARCH_DEBOUNCE_MS = 300;
 

@@ -1,5 +1,6 @@
 import { VANILLA_FLOW_ITEM_KEYS_SET } from "./minecraft-flow-registries";
 import { STORY_CONDITION_LIMITS, type QuestReward } from "./story";
+import { compareCodeUnits } from "./code-unit-order";
 
 /** Namespace the engine allocates for every published custom item. */
 export const CUSTOM_ITEM_NAMESPACE = "theatron";
@@ -25,7 +26,7 @@ export function questRewardValidationIssues(value: unknown): QuestRewardValidati
   if (typeof reward.key !== "string" || !/^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/.test(reward.key))
     issues.push(issue("key", "The reward needs a valid stable key."));
   const fields = reward.type === "item" ? ["amount", "itemKey", "key", "type"] : ["amount", "key", "mode", "type"];
-  if (Object.keys(reward).sort().join(",") !== fields.join(","))
+  if (Object.keys(reward).sort(compareCodeUnits).join(",") !== fields.join(","))
     issues.push(issue("", "The reward has missing or unsupported fields."));
   if (reward.type !== "item" && reward.type !== "experience") issues.push(issue("type", "Reward type not supported."));
   if (reward.type === "item" && (typeof reward.itemKey !== "string" || !isSupportedItemKey(reward.itemKey)))

@@ -365,7 +365,7 @@ export class LibraryDefinitionService {
     const guided = dto.recipes?.find(isGuidedItemRecipe);
     if (guided && !dto.recipeServerId) throw new BadRequestException("Select the server to check the recipe.");
     const candidateBody = candidate.body as unknown as ContentDefinitionDocument;
-    // An Official Copy (Sprint 183): only name, name style and recipes are the tenant's; 409 before anything is saved.
+    // An Official Copy: only name, name style and recipes are the tenant's; 409 before anything is saved.
     await this.officialCopyLock.assertUpdateAllowed(current, candidateBody, dto);
     return this.updateDefinition(
       current,
@@ -539,10 +539,8 @@ export class LibraryDefinitionService {
 
     const patch: Partial<ContentDefinition> = {};
     if (dto.label !== undefined) patch.label = dto.label;
-    if (dto.body !== undefined) {
-      patch.body = validatedBody;
-      patch.schemaVersion = spec.schemaVersion;
-    }
+    patch.body = validatedBody;
+    patch.schemaVersion = spec.schemaVersion;
 
     if (Object.keys(patch).length === 0) return this.toDetail(current);
     const updated = await this.definitions.updateSemantic(
@@ -631,7 +629,7 @@ export class LibraryDefinitionService {
     kind: string,
     body: unknown,
     key: string,
-    /** The row's `platform_item_version_id` (Sprint 183): a command is admissible only on an Official Copy. */
+    /** The row's `platform_item_version_id`: a command is admissible only on an Official Copy. */
     platformItemVersionId: string | null = null,
   ): Promise<Record<string, unknown>> {
     // Placements use the same kind with a different body; this boundary owns reusable definitions.
@@ -746,14 +744,21 @@ export class LibraryDefinitionService {
   }
 }
 
-function customItemPath(name: string): string {
+export function customItemPath(name: string): string {
   const path = name
     .normalize("NFKD")
     .replace(/\p{Mark}+/gu, "")
     .toLowerCase()
-    .replace(/[^a-z0-9]+/g, "_")
-    .replace(/^_+|_+$/g, "");
-  return path || "item";
+    .replace(/[^a-z0-9]+/g, "_");
+  return trimUnderscores(path) || "item";
+}
+
+function trimUnderscores(value: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value[start] === "_") start += 1;
+  while (end > start && value[end - 1] === "_") end -= 1;
+  return value.slice(start, end);
 }
 
 /** An Item document before validation: `mechanics` carries what was sent, which the shared validator refuses unless empty. */

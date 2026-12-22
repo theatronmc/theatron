@@ -1,5 +1,6 @@
 import type { ExtensionContractPin } from "./extensions/contract-pins";
 import type { BedrockPlanSection } from "./bedrock";
+import { compareCodeUnits } from "./code-unit-order";
 // The plugin release catalog contract (modules/core, sprint 19, ADR-0038).
 //
 // The catalog is platform-global: a release row is published once and is identical for
@@ -151,7 +152,7 @@ function providerPin(pin: Partial<ProviderPin>, source: string): PluginDependenc
     key,
     sha256: pin.sha256,
     required: pin.required !== false,
-    providesCapabilities: [...(capabilities as ProviderCapabilityId[])].sort(),
+    providesCapabilities: [...(capabilities as ProviderCapabilityId[])].sort(compareCodeUnits),
   };
 }
 

@@ -23,7 +23,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
-import { codeLines, isTestFile, walk } from "./source-files.ts";
+import { codeLines, compareCodeUnits, isTestFile, walk } from "./source-files.ts";
 
 interface DynamicEntry {
   prefix: string;
@@ -95,7 +95,7 @@ function scanArgument(text: string, start: number, found: Set<string>): number {
   found.add(text.slice(start, start + end.index).trim());
   let i = start + end.index;
   if (text[i] === "}") return i + 1;
-  const kind = /^,\s*(\w+)\s*(,|\})/.exec(text.slice(i));
+  const kind = /^,\s*(\w+)\s*[,}]/.exec(text.slice(i));
   if (!kind) return text.length;
   i += kind[0].length - 1;
   if (!/^(plural|select|selectordinal)$/.test(kind[1] ?? "") || text[i] === "}") return skipBraces(text, i);
@@ -123,7 +123,7 @@ function placeholders(message: string): string {
   const found = new Set<string>();
   scanMessage(message, 0, found);
   for (const tag of message.matchAll(/<\/?([A-Za-z][\w-]*)\s*\/?>/g)) found.add(`<${tag[1]}>`);
-  return [...found].sort().join(" ");
+  return [...found].sort(compareCodeUnits).join(" ");
 }
 
 function checkPair(root: string, first: string, second: string, problems: string[]): Messages {
@@ -204,7 +204,10 @@ type Resolved = { key: string } | { pattern: RegExp } | undefined;
 
 /** What key an argument names: a literal, a template that fits a pattern, or nothing the check can see. */
 function resolveArgument(argument: string): Resolved[] {
-  const text = argument.trim().replace(/\s+as\s+(?:never|const|"[^"]*"|'[^']*'|[\w.]+)$/, "");
+  const text = argument
+    .trim()
+    .replace(/\sas\s+(?:never|const|"[^"]*"|'[^']*'|[\w.]+)$/, "")
+    .trimEnd();
   const branches = ternary(text);
   if (branches) {
     return [

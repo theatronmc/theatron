@@ -52,10 +52,10 @@ export interface InboundGatewayFrame {
   payload: unknown;
 }
 
-const finiteNumber = z.number().finite();
+const finiteNumber = z.number();
 const nonNegativeInteger = z.number().int().nonnegative();
 const completeDigest = /\b[a-f0-9]{64}\b/i;
-const privateProviderKey = /\bprovider\/[-A-Za-z0-9._~!$&'()*+,;=:@%/]+/i;
+const privateProviderKey = /\bprovider\/[-a-z0-9._~!$&'()*+,;=:@%/]+/i;
 
 const providerHealthSchema = z.object({
   capability: z.enum(PROVIDER_CAPABILITY_IDS),
@@ -66,7 +66,7 @@ const providerHealthSchema = z.object({
     .string()
     .regex(/^[a-f0-9]{12}$/)
     .optional(),
-  probedAt: z.string().datetime(),
+  probedAt: z.iso.datetime(),
   recommendedPlugin: z.string().min(1).max(128),
   recommendedVersion: z.string().min(1).max(64),
   affectedModules: z.array(z.string().min(1).max(128)).max(32).optional(),
@@ -95,7 +95,7 @@ const frameSchema: z.ZodType<InboundGatewayFrame> = z.object({
  */
 const bedrockRuntimeStatusSchema = z.object({
   state: z.enum(["active", "restart-pending", "degraded"]),
-  setId: z.string().uuid().optional(),
+  setId: z.uuid().optional(),
   reason: z
     .string()
     .min(1)
@@ -241,7 +241,7 @@ const playerInventorySchema: z.ZodType<PlayerInventory> = z.object({
 });
 
 const placeholderSuggestionIdentitySchema = z.object({
-  requestId: z.string().uuid(),
+  requestId: z.uuid(),
   search: z.string().max(500),
   cursor: z.string().min(1).max(128).optional(),
 });
@@ -266,13 +266,13 @@ const placeholderSuggestionsUnavailableSchema: z.ZodType<PlaceholderSuggestionsU
  * reply is dropped rather than held.
  */
 const diagnosticsLogSnapshotSchema: z.ZodType<DiagnosticsLogSnapshot> = z.object({
-  requestId: z.string().uuid(),
+  requestId: z.uuid(),
   lines: z.array(z.string().max(4096)).max(500),
   truncated: z.boolean(),
-  capturedAt: z.string().datetime({ offset: true }),
+  capturedAt: z.iso.datetime({ offset: true }),
 });
 const diagnosticsFilesPageSchema: z.ZodType<DiagnosticsFilesPage> = z.object({
-  requestId: z.string().uuid(),
+  requestId: z.uuid(),
   path: z.string().max(512),
   entries: z
     .array(
@@ -280,14 +280,14 @@ const diagnosticsFilesPageSchema: z.ZodType<DiagnosticsFilesPage> = z.object({
         name: z.string().min(1).max(512),
         kind: z.enum(["directory", "file"]),
         size: nonNegativeInteger,
-        modifiedAt: z.string().datetime({ offset: true }),
+        modifiedAt: z.iso.datetime({ offset: true }),
       }),
     )
     .max(1000),
   nextCursor: z.string().min(1).max(128).nullable(),
 });
 const diagnosticsUnavailableSchema: z.ZodType<DiagnosticsUnavailable> = z.object({
-  requestId: z.string().uuid(),
+  requestId: z.uuid(),
   reason: z.enum(["not_found", "busy", "failed"]),
 });
 
@@ -314,7 +314,7 @@ const utf8Bytes = (lines: string[]) => lines.reduce((total, line) => total + Buf
 const contentLines = z.array(z.string()).max(DIAGNOSTICS_CONTENT_MAX_LINES);
 
 const diagnosticsFileContentSchema: z.ZodType<DiagnosticsFileContent> = z.object({
-  requestId: z.string().uuid(),
+  requestId: z.uuid(),
   path: z.string().max(512),
   sha256: sha256Hex,
   size: nonNegativeInteger.max(DIAGNOSTICS_CONTENT_MAX_BYTES),
@@ -322,20 +322,20 @@ const diagnosticsFileContentSchema: z.ZodType<DiagnosticsFileContent> = z.object
   maskedLines: z.array(z.number().int().positive()).max(DIAGNOSTICS_CONTENT_MAX_LINES),
 });
 const diagnosticsBackupsListSchema: z.ZodType<DiagnosticsBackupsList> = z.object({
-  requestId: z.string().uuid(),
+  requestId: z.uuid(),
   path: z.string().max(512),
   backups: z
     .array(
       z.object({
         backupId,
-        createdAt: z.string().datetime({ offset: true }),
+        createdAt: z.iso.datetime({ offset: true }),
         size: nonNegativeInteger,
       }),
     )
     .max(100),
 });
 const diagnosticsChangePreviewSchema: z.ZodType<DiagnosticsChangePreview> = z.object({
-  requestId: z.string().uuid(),
+  requestId: z.uuid(),
   outcome: z.enum(DIAGNOSTICS_CHANGE_OUTCOMES),
   hunks: z
     .array(
@@ -357,7 +357,7 @@ const diagnosticsChangePreviewSchema: z.ZodType<DiagnosticsChangePreview> = z.ob
   backup: z.enum(["kept", "too_large", "none"]),
 });
 const diagnosticsChangeResultSchema: z.ZodType<DiagnosticsChangeResult> = z.object({
-  intentId: z.string().uuid(),
+  intentId: z.uuid(),
   outcome: z.enum(DIAGNOSTICS_CHANGE_OUTCOMES),
   sha256: sha256Hex.optional(),
   backupId: backupId.optional(),
@@ -390,8 +390,8 @@ const mapTileSchema: z.ZodType<MapTile> = z.object({
 });
 
 const mapViewportStartSchema: z.ZodType<MapViewportStart> = z.object({
-  clientId: z.string().uuid(),
-  requestId: z.string().uuid(),
+  clientId: z.uuid(),
+  requestId: z.uuid(),
   generation: nonNegativeInteger,
   worldKey: z.string().min(1).max(128),
   expectedTiles: nonNegativeInteger.max(256),
@@ -399,24 +399,24 @@ const mapViewportStartSchema: z.ZodType<MapViewportStart> = z.object({
 });
 
 const mapViewportTileSchema: z.ZodType<MapViewportTileChunk> = z.object({
-  clientId: z.string().uuid(),
-  requestId: z.string().uuid(),
+  clientId: z.uuid(),
+  requestId: z.uuid(),
   generation: nonNegativeInteger,
   index: nonNegativeInteger.max(255),
   tile: mapTileSchema,
 });
 
 const mapViewportCompleteSchema: z.ZodType<MapViewportComplete> = z.object({
-  clientId: z.string().uuid(),
-  requestId: z.string().uuid(),
+  clientId: z.uuid(),
+  requestId: z.uuid(),
   generation: nonNegativeInteger,
   worldKey: z.string().min(1).max(128),
   expectedTiles: nonNegativeInteger.max(256),
 });
 
 const mapViewportRejectedSchema: z.ZodType<MapViewportRejected> = z.object({
-  clientId: z.string().uuid(),
-  requestId: z.string().uuid(),
+  clientId: z.uuid(),
+  requestId: z.uuid(),
   generation: nonNegativeInteger,
   worldKey: z.string().min(1).max(128),
   reason: z.string().min(1).max(500).optional(),
@@ -445,10 +445,10 @@ const worldCatalogSchema: z.ZodType<WorldCatalog> = z.object({
 });
 
 const regionCatalogSchema: z.ZodType<RegionCatalogSnapshot> = z.object({
-  requestId: z.string().uuid(),
+  requestId: z.uuid(),
   world: z.string().min(1).max(128),
   revision: z.string().max(128),
-  observedAt: z.string().datetime(),
+  observedAt: z.iso.datetime(),
   warnings: z.array(z.string().max(500)).max(32),
   regions: z
     .array(
@@ -483,7 +483,7 @@ const regionCatalogSchema: z.ZodType<RegionCatalogSnapshot> = z.object({
 });
 
 const regionCatalogUnavailableSchema: z.ZodType<RegionCatalogUnavailable> = z.object({
-  requestId: z.string().uuid(),
+  requestId: z.uuid(),
   world: z.string().min(1).max(128),
   reason: z.string().min(1).max(500),
 });
@@ -510,21 +510,21 @@ const mapRenderResultSchema: z.ZodType<MapRenderResult> = playerModerateResultSc
 const storyVariablesResetResultSchema: z.ZodType<StoryVariablesResetResult> = z.discriminatedUnion("ok", [
   z
     .object({
-      intentId: z.string().uuid(),
+      intentId: z.uuid(),
       ok: z.literal(true),
       outcome: z
         .object({
           storyNamespace: z.string().min(1).max(128),
           variableKey: z.string().min(1).max(128).nullable(),
-          clearedValues: z.number().int().nonnegative().safe(),
-          clearedCompletions: z.number().int().nonnegative().safe(),
+          clearedValues: z.number().int().nonnegative(),
+          clearedCompletions: z.number().int().nonnegative(),
         })
         .strict(),
     })
     .strict(),
   z
     .object({
-      intentId: z.string().uuid(),
+      intentId: z.uuid(),
       ok: z.literal(false),
       error: z.enum(STORY_VARIABLES_RESET_ERRORS),
     })
@@ -532,7 +532,7 @@ const storyVariablesResetResultSchema: z.ZodType<StoryVariablesResetResult> = z.
 ]);
 
 const deploymentAckSchema: z.ZodType<DeploymentAck> = z.object({
-  deliveryId: z.string().uuid(),
+  deliveryId: z.uuid(),
   runtimeSnapshotContentHash: z.string().regex(/^[a-f0-9]{64}$/),
   reasonCode: z.string().min(1).max(80).optional(),
   message: z.string().min(1).max(500).optional(),
@@ -552,7 +552,7 @@ const permissionProviderStatusSchema: z.ZodType<PermissionProviderStatusReport> 
 });
 
 const permissionSnapshotStructuralSchema = z.object({
-  jobId: z.string().uuid(),
+  jobId: z.uuid(),
   fingerprint: z.string().regex(/^[a-f0-9]{64}$/),
   totalUsers: z.number().int().nonnegative(),
   state: z
@@ -561,10 +561,10 @@ const permissionSnapshotStructuralSchema = z.object({
       tracks: z.array(z.record(z.string(), z.unknown())).max(256),
       defaultRoleId: z.string().max(128).nullable(),
     })
-    .passthrough(),
+    .loose(),
 });
 const permissionSnapshotUsersSchema = z.object({
-  jobId: z.string().uuid(),
+  jobId: z.uuid(),
   cursor: z.string().max(128).nullable(),
   nextCursor: z.string().max(128).nullable(),
   totalUsers: z.number().int().nonnegative(),
@@ -572,7 +572,7 @@ const permissionSnapshotUsersSchema = z.object({
   users: z.array(z.record(z.string(), z.unknown())).max(200),
 });
 const permissionSnapshotFailedSchema = z.object({
-  jobId: z.string().uuid(),
+  jobId: z.uuid(),
   reason: z.string().min(1).max(500),
 });
 const permissionCatalogSourceSchema = z.enum(["bukkit-registered", "provider-known"]);
@@ -584,7 +584,7 @@ const permissionCatalogItemSchema = z
     description: z.string().max(500).optional(),
     default: z.string().max(32).optional(),
   })
-  .passthrough();
+  .loose();
 const permissionCatalogSchema = z.object({
   nonExhaustive: z.literal(true),
   items: z
@@ -597,14 +597,14 @@ const permissionCatalogSchema = z.object({
     .max(5000),
 });
 const permissionCatalogManifestSchema = z.object({
-  requestId: z.string().uuid(),
-  syncId: z.string().uuid(),
+  requestId: z.uuid(),
+  syncId: z.uuid(),
   revision: z.string().regex(/^[a-f0-9]{64}$/),
   totalItems: z.number().int().nonnegative().max(50_000),
   nonExhaustive: z.literal(true),
 });
 const permissionCatalogPageSchema = z.object({
-  syncId: z.string().uuid(),
+  syncId: z.uuid(),
   revision: z.string().regex(/^[a-f0-9]{64}$/),
   pageIndex: z.number().int().nonnegative().max(100_000),
   items: z.array(permissionCatalogItemSchema).max(100),

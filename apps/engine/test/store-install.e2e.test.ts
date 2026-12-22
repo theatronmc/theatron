@@ -65,9 +65,9 @@ test("a bought item installs once, verified, as an official copy with a receipt;
     const downloaded = store.delivery.downloads.length;
     const again = await admin("POST", "/installs");
     expect(again.body!.outcomes).toEqual([]);
-    expect(store.delivery.downloads.length).toBe(downloaded);
+    expect(store.delivery.downloads).toHaveLength(downloaded);
     expect(store.delivery.served).toHaveLength(1);
-    expect((await copies(app)).length).toBe(1);
+    expect(await copies(app)).toHaveLength(1);
     expect(again.body!.library).toEqual({
       reachable: true,
       link: "linked",
@@ -133,13 +133,15 @@ test("a delivery that fails any check installs nothing and records why; a good d
     store.delivery.tamper = {};
     store.delivery.entitlements.length = 0;
     const broken = stubItem("broken", {
-      edit: (document) => void ((document.document as Record<string, unknown>).preset = "rocket"),
+      edit: (document) => {
+        (document.document as Record<string, unknown>).preset = "rocket";
+      },
     });
     store.delivery.sell(broken);
     expect((await admin("POST", "/installs")).body!.outcomes).toEqual([
       { productId: broken.productId, version: 1, state: "failed", failure: "content-invalid" },
     ]);
-    expect((await receipts(app)).filter((row: { state: string }) => row.state === "failed").length).toBe(
+    expect((await receipts(app)).filter((row: { state: string }) => row.state === "failed")).toHaveLength(
       cases.length + 1,
     );
 

@@ -41,6 +41,8 @@ import {
 /** A Region's, Point's or Spawn's page as stored: a character page. */
 export type PlacePageBody = CharacterPageBody;
 
+type NewPlacePage = Pick<PlacePageBody, "nodes" | "edges" | "viewport">;
+
 const PLACE_PAGE_CODES = characterPageCodes("place", { "standing-invalid": "place-page.area-invalid" });
 
 export type PlacePageIssueCode = (typeof PLACE_PAGE_CODES)[CharacterPageRule];
@@ -247,6 +249,100 @@ export function projectPlacePages(pages: readonly PlacePageBody[]): PlacePagePro
   return projectPlaceNodes(pages);
 }
 
+function entityConfigIssues(page: BookPageBody, entityTypes: ReadonlySet<string>): PlacePageIssue[] {
+  const issues: PlacePageIssue[] = [];
+  for (const [index, node] of page.nodes.entries()) {
+    if (!entityTypes.has(node.nodeType)) continue;
+    for (const invalid of nodeFamily(node.nodeType)!.schema(node.config))
+      issues.push({
+        code: "place-page.node-config-invalid",
+        path: `pages.${page.pageId}.nodes.${index}.config.${invalid.path}`,
+        message: invalid.message,
+      });
+  }
+  return issues;
+}
+
+function triggerRuleIssues(page: BookPageBody, triggers: readonly PageTrigger[]): PlacePageIssue[] {
+  return validateSubjectTriggers(page, triggers).map((invalid) => {
+    const code =
+      invalid.rule === "config"
+        ? "place-page.node-config-invalid"
+        : invalid.rule === "count"
+          ? "place-page.trigger-count"
+          : "place-page.unbound";
+    return { code, path: `pages.${page.pageId}.${invalid.path}`, message: invalid.message };
+  });
+}
+
+function areasByRegion(page: BookPageBody, issues: PlacePageIssue[]): Map<string, FlowPageNode> {
+  const regions = new Set(page.nodes.filter((node) => node.nodeType === "region").map((node) => node.id));
+  const areas = new Map<string, FlowPageNode>();
+  for (const [index, area] of page.nodes.entries()) {
+    if (area.nodeType !== "area") continue;
+    const bindings = page.edges.filter((edge) => edge.target === area.id && edge.targetPort === "subject");
+    const binding = bindings.length === 1 ? bindings[0] : undefined;
+    if (!binding || binding.sourcePort !== "region" || !regions.has(binding.source)) {
+      issues.push({
+        code: "place-page.unbound",
+        path: `pages.${page.pageId}.nodes.${index}`,
+        message: "The Area must receive a single Region.",
+      });
+      continue;
+    }
+    if (areas.has(binding.source)) {
+      issues.push({
+        code: "place-page.area-invalid",
+        path: `pages.${page.pageId}.nodes.${index}`,
+        message: "The Region can have a single Area.",
+      });
+      continue;
+    }
+    areas.set(binding.source, area);
+  }
+  return areas;
+}
+
+function projectPlaceNode(
+  page: BookPageBody,
+  node: FlowPageNode,
+  kind: PlacePageKind,
+  areas: ReadonlyMap<string, FlowPageNode>,
+  rows: PlacePageRow[],
+  claims: PlacePageClaim[],
+) {
+  const character = node.config;
+  const vocabulary = new Map(kind.nodeSpecs.map((spec) => [spec.type, spec.ports]));
+  const programPage = subjectProgramPage(page, node.id, kind.triggers, (type) => vocabulary.get(type) ?? []);
+  const program = programPage && characterPageProgram(programPage, kind);
+  const flow = program ? { flow: program.flow } : {};
+  const row = {
+    subjectNodeId: node.id,
+    pageId: page.pageId,
+    label: character.label as string,
+    nodeIds: program?.nodeIds ?? {},
+  };
+  const key = character.key as string;
+  const rowKey = (character.resourceKey ?? key) as string;
+  const claim = (namespace: PlaceKeyNamespace, claimed: string) =>
+    claims.push({ pageId: page.pageId, subjectNodeId: node.id, namespace, key: claimed });
+  if (kind.scope === "region") {
+    claim("region", key);
+    const area = areas.get(node.id)?.config;
+    if (!area) return;
+    claim("placement", rowKey);
+    const { label, priority, parentKey, flags, modules } = character;
+    const body = { key, label, world: area.world, shape: area.shape, priority, parentKey, flags, modules, ...flow };
+    rows.push({ ...row, kind: CONTENT_KIND.REGION, key: rowKey, body });
+  } else {
+    claim("point", key);
+    claim("placement", rowKey);
+    const { label, world, x, z, y, config } = character;
+    const body = { key, kind: WORLD_POINT_KINDS[kind.scope], label, world, x, z, y, config, ...flow };
+    rows.push({ ...row, kind: CONTENT_KIND.WORLD_POINT, key: rowKey, body });
+  }
+}
+
 /** Place module contribution after graph validation, resolving each Area and program by subject. */
 export function projectPlaceNodes(pages: readonly BookPageBody[]): PlacePageProjection {
   const issues: PlacePageIssue[] = [];
@@ -256,83 +352,13 @@ export function projectPlaceNodes(pages: readonly BookPageBody[]): PlacePageProj
   const entityTypes = new Set(["region", "area", "point", "spawn"]);
   const triggers = Object.values(PLACE_PAGE_KINDS).flatMap((kind) => kind.triggers);
   for (const page of pages) {
-    const previousIssueCount = issues.length;
-    for (const [index, node] of page.nodes.entries()) {
-      if (!entityTypes.has(node.nodeType)) continue;
-      for (const invalid of nodeFamily(node.nodeType)!.schema(node.config))
-        issues.push({
-          code: "place-page.node-config-invalid",
-          path: `pages.${page.pageId}.nodes.${index}.config.${invalid.path}`,
-          message: invalid.message,
-        });
-    }
-    for (const invalid of validateSubjectTriggers(page, triggers)) {
-      const code =
-        invalid.rule === "config"
-          ? "place-page.node-config-invalid"
-          : invalid.rule === "count"
-            ? "place-page.trigger-count"
-            : "place-page.unbound";
-      issues.push({ code, path: `pages.${page.pageId}.${invalid.path}`, message: invalid.message });
-    }
-    if (issues.length > previousIssueCount) continue;
-    const regions = new Set(page.nodes.filter((node) => node.nodeType === "region").map((node) => node.id));
-    const areas = new Map<string, FlowPageNode>();
-    for (const [index, area] of page.nodes.entries()) {
-      if (area.nodeType !== "area") continue;
-      const bindings = page.edges.filter((edge) => edge.target === area.id && edge.targetPort === "subject");
-      const binding = bindings.length === 1 ? bindings[0] : undefined;
-      if (!binding || binding.sourcePort !== "region" || !regions.has(binding.source)) {
-        issues.push({
-          code: "place-page.unbound",
-          path: `pages.${page.pageId}.nodes.${index}`,
-          message: "The Area must receive a single Region.",
-        });
-        continue;
-      }
-      if (areas.has(binding.source)) {
-        issues.push({
-          code: "place-page.area-invalid",
-          path: `pages.${page.pageId}.nodes.${index}`,
-          message: "The Region can have a single Area.",
-        });
-        continue;
-      }
-      areas.set(binding.source, area);
-    }
+    const pageIssues = [...entityConfigIssues(page, entityTypes), ...triggerRuleIssues(page, triggers)];
+    issues.push(...pageIssues);
+    if (pageIssues.length) continue;
+    const areas = areasByRegion(page, issues);
     for (const node of page.nodes) {
       const kind = kinds.get(node.nodeType);
-      if (!kind) continue;
-      const character = node.config;
-      const vocabulary = new Map(kind.nodeSpecs.map((spec) => [spec.type, spec.ports]));
-      const programPage = subjectProgramPage(page, node.id, kind.triggers, (type) => vocabulary.get(type) ?? []);
-      const program = programPage && characterPageProgram(programPage, kind);
-      const flow = program ? { flow: program.flow } : {};
-      const row = {
-        subjectNodeId: node.id,
-        pageId: page.pageId,
-        label: character.label as string,
-        nodeIds: program?.nodeIds ?? {},
-      };
-      const key = character.key as string;
-      const rowKey = (character.resourceKey ?? key) as string;
-      const claim = (namespace: PlaceKeyNamespace, claimed: string) =>
-        claims.push({ pageId: page.pageId, subjectNodeId: node.id, namespace, key: claimed });
-      if (kind.scope === "region") {
-        claim("region", key);
-        const area = areas.get(node.id)?.config;
-        if (!area) continue;
-        claim("placement", rowKey);
-        const { label, priority, parentKey, flags, modules } = character;
-        const body = { key, label, world: area.world, shape: area.shape, priority, parentKey, flags, modules, ...flow };
-        rows.push({ ...row, kind: CONTENT_KIND.REGION, key: rowKey, body });
-      } else {
-        claim("point", key);
-        claim("placement", rowKey);
-        const { label, world, x, z, y, config } = character;
-        const body = { key, kind: WORLD_POINT_KINDS[kind.scope], label, world, x, z, y, config, ...flow };
-        rows.push({ ...row, kind: CONTENT_KIND.WORLD_POINT, key: rowKey, body });
-      }
+      if (kind) projectPlaceNode(page, node, kind, areas, rows, claims);
     }
   }
   if (issues.length) return { ok: false, issues };
@@ -361,7 +387,7 @@ export function newRegionPage(input: {
   key: string;
   newId: () => string;
   area?: { world: string; vertices: Array<{ x: number; z: number }> };
-}): Pick<PlacePageBody, "nodes" | "edges" | "viewport"> {
+}): NewPlacePage {
   const { label, key, newId, area } = input;
   const region = {
     nodeType: "region",
@@ -386,19 +412,16 @@ export interface NewWorldPoint {
 }
 
 /** A new Point's page contents: the Point, and its trigger wired to it where today's start stands. */
-export function newPointPage(input: NewWorldPoint): Pick<PlacePageBody, "nodes" | "edges" | "viewport"> {
+export function newPointPage(input: NewWorldPoint): NewPlacePage {
   return newWorldPointPage(PLACE_PAGE_KINDS.point, input);
 }
 
 /** A new Spawn's page contents: the Spawn, and its two triggers wired to it where today's starts stand. */
-export function newSpawnPage(input: NewWorldPoint): Pick<PlacePageBody, "nodes" | "edges" | "viewport"> {
+export function newSpawnPage(input: NewWorldPoint): NewPlacePage {
   return newWorldPointPage(PLACE_PAGE_KINDS.spawn, input);
 }
 
-function newWorldPointPage(
-  kind: PlacePageKind,
-  input: NewWorldPoint,
-): Pick<PlacePageBody, "nodes" | "edges" | "viewport"> {
+function newWorldPointPage(kind: PlacePageKind, input: NewWorldPoint): NewPlacePage {
   const { label, key, world, x, z, y = null, config = {}, newId } = input;
   return newCharacterPage(
     kind,

@@ -189,6 +189,195 @@ export interface BlockProfileRegistries {
   itemTags?: ReadonlySet<string>;
 }
 
+function validateShapeField(shape: unknown, path: string, add: Add): void {
+  if (typeof shape !== "string" || !(BLOCK_SHAPES as readonly string[]).includes(shape)) {
+    add(`${path}.shape`, "enum", `Unsupported block shape "${String(shape)}".`);
+  } else if (!AVAILABLE_BLOCK_SHAPES.has(shape)) {
+    add(`${path}.shape`, "shape-unavailable", `Block shape "${shape}" is not available yet.`);
+  } else if (blockShapeFootprint(shape) > BLOCK_PROFILE_LIMITS.footprint) {
+    add(`${path}.shape`, "limit", `A block instance owns at most ${BLOCK_PROFILE_LIMITS.footprint} cells.`);
+  }
+}
+
+function validateOrientationField(
+  orientation: unknown,
+  shape: unknown,
+  rule: BlockShapeRule | undefined,
+  form: "authored" | "published",
+  path: string,
+  add: Add,
+): void {
+  if (orientation === undefined) {
+    if (form === "published") add(`${path}.orientation`, "type", "The orientation must be stated.");
+  } else if (typeof orientation !== "string" || !(BLOCK_ORIENTATIONS as readonly string[]).includes(orientation)) {
+    add(`${path}.orientation`, "enum", `Unsupported orientation "${String(orientation)}".`);
+  } else if (rule && !rule.orientations.includes(orientation)) {
+    add(
+      `${path}.orientation`,
+      "shape-orientation",
+      `A ${String(shape)} block is placed ${rule.orientations.join(" or ")}, not ${orientation}.`,
+    );
+  }
+}
+
+function validateShapedBacking(backing: string, shape: unknown, rule: BlockShapeRule, path: string, add: Add): void {
+  // A shaped backing's name says which shape it is (every stair is *_stairs); the plugin checks its native data.
+  const owner = Object.entries(BLOCK_SHAPE_RULES).find(
+    ([, other]) => other.suffix !== undefined && backing.endsWith(other.suffix),
+  )?.[0];
+  if ((rule.suffix !== undefined && !backing.endsWith(rule.suffix)) || (owner !== undefined && owner !== shape)) {
+    add(
+      `${path}.backing`,
+      "shape-backing",
+      rule.suffix !== undefined
+        ? `A ${String(shape)} block's backing is a *${rule.suffix} block.`
+        : `"${backing}" is a ${String(owner)} block, not a ${String(shape)} block.`,
+    );
+  }
+}
+
+function validateBackingField(
+  backing: unknown,
+  shape: unknown,
+  rule: BlockShapeRule | undefined,
+  registries: BlockProfileRegistries | undefined,
+  path: string,
+  add: Add,
+): void {
+  if (typeof backing !== "string" || !NATIVE_KEY.test(backing) || AIR.has(backing)) {
+    add(`${path}.backing`, "type", "The backing must be a native minecraft: block other than air.");
+    return;
+  }
+  if (TILLABLE_BLOCK_BACKINGS.has(backing)) {
+    add(
+      `${path}.backing`,
+      "backing-tillable",
+      `A hoe tills "${backing}" without any event the plugin could guard; choose another backing.`,
+    );
+  }
+  if (GOLEM_HEAD_BLOCK_BACKINGS.has(backing)) {
+    add(
+      `${path}.backing`,
+      "backing-golem-head",
+      `A golem pattern takes "${backing}" out of the world without any event the plugin could guard.`,
+    );
+  }
+  if (rule) validateShapedBacking(backing, shape, rule, path, add);
+  if (registries) {
+    if (!registries.blocks)
+      add(
+        `${path}.backing`,
+        "target-registry-unavailable",
+        "Selected target did not report minecraft:block registry values.",
+      );
+    else if (!registries.blocks.has(backing))
+      add(
+        `${path}.backing`,
+        "target-registry-reference",
+        `Block "${backing}" is absent from the selected target registry.`,
+      );
+  }
+}
+
+function optionalFullBlockState(shape: unknown, placedOrientation: unknown): string[] {
+  if (shape === "full" && placedOrientation === "facing") return ["powered"];
+  if (shape === "full" && placedOrientation === "fixed") return ["lit"];
+  return [];
+}
+
+function validateDeclaredShapeState(
+  shape: unknown,
+  state: Record<string, unknown>,
+  rule: BlockShapeRule,
+  placedOrientation: unknown,
+  path: string,
+  add: Add,
+): void {
+  // A six-way block's redstone flag; a fixed full block's lit, which only a redstone lamp has (the plugin checks).
+  const optional = optionalFullBlockState(shape, placedOrientation);
+  for (const [property, value] of Object.entries(state)) {
+    if (!rule.state.includes(property) && !optional.includes(property)) {
+      add(
+        `${path}.state.${property}`,
+        "shape-state",
+        `A ${String(shape)} block does not declare "${property}": its backing, its orientation or its neighbours set it.`,
+      );
+    } else if (!DECLARED_STATE_VALUES[property].includes(value as string)) {
+      add(
+        `${path}.state.${property}`,
+        "shape-state",
+        `A ${String(shape)} block is not placed with ${property}=${String(value)}.`,
+      );
+    }
+  }
+  for (const property of rule.state) {
+    if (!(property in state))
+      add(`${path}.state`, "shape-state", `A ${String(shape)} block declares its native "${property}".`);
+  }
+}
+
+function validateStateField(
+  state: unknown,
+  shape: unknown,
+  rule: BlockShapeRule | undefined,
+  placedOrientation: unknown,
+  path: string,
+  sink: { issues: BlockProfileIssue[]; add: Add },
+): void {
+  const { issues, add } = sink;
+  if (!isRecord(state)) {
+    add(
+      `${path}.state`,
+      "type",
+      "The native state must be an explicit object of property names to values ({} for none).",
+    );
+    return;
+  }
+  const before = issues.length;
+  if (Object.keys(state).length > BLOCK_PROFILE_LIMITS.stateProperties) {
+    add(
+      `${path}.state`,
+      "limit",
+      `At most ${BLOCK_PROFILE_LIMITS.stateProperties} native state properties are allowed.`,
+    );
+  }
+  for (const [property, value] of Object.entries(state)) {
+    if (!PROPERTY.test(property))
+      add(`${path}.state.${property}`, "format", `Invalid native state property "${property}".`);
+    else if (typeof value !== "string" || !PROPERTY.test(value))
+      add(`${path}.state.${property}`, "type", `Native state "${property}" needs a value such as "true" or "north".`);
+  }
+  // Each shape declares exactly its own properties; what the placement orients or connects is never declared, so a full
+  // block's state is {} (a six-way one may add a redstone flag) and a string declares only `disarmed`.
+  if (rule && issues.length === before && isSupportBlockShape(shape)) {
+    validateSupportShapeState(shape, state, path, add);
+  } else if (rule && issues.length === before && isDoorSlabShape(shape)) {
+    // A door or slab declares nothing; block-door-slab-shapes.ts says what sets each property.
+    validateDoorSlabState(shape, state, path, add);
+  } else if (rule && issues.length === before) {
+    validateDeclaredShapeState(shape, state, rule, placedOrientation, path, add);
+  }
+}
+
+function validateFacesField(faces: unknown, form: "authored" | "published", path: string, add: Add): void {
+  if (faces === undefined) {
+    if (form === "published") add(`${path}.faces`, "type", "Faces must state floor, wall and ceiling.");
+  } else if (!isRecord(faces)) {
+    add(`${path}.faces`, "type", "Faces must state floor, wall and ceiling.");
+  } else {
+    for (const field of Object.keys(faces)) {
+      if (!(BLOCK_FACES as readonly string[]).includes(field))
+        add(`${path}.faces.${field}`, "unsupported", `There is no "${field}" face.`);
+    }
+    for (const face of BLOCK_FACES) {
+      if (typeof faces[face] !== "boolean")
+        add(`${path}.faces.${face}`, "type", `Face "${face}" must be an explicit boolean.`);
+    }
+    if (BLOCK_FACES.every((face) => faces[face] === false))
+      add(`${path}.faces`, "range", "At least one face must allow placement.");
+  }
+}
+
 /**
  * `authored` is what a Creator writes and projection reads: `faces`, `supportFilters`, break rules and the fallback may be
  * omitted, `shape`, `backing` and `state` never (the native state is chosen, not inferred). `published` is what projection emits
@@ -208,154 +397,16 @@ export function validateBlockProfileConfig(
   }
 
   const shape = config.shape;
-  if (typeof shape !== "string" || !(BLOCK_SHAPES as readonly string[]).includes(shape)) {
-    add(`${path}.shape`, "enum", `Unsupported block shape "${String(shape)}".`);
-  } else if (!AVAILABLE_BLOCK_SHAPES.has(shape)) {
-    add(`${path}.shape`, "shape-unavailable", `Block shape "${shape}" is not available yet.`);
-  } else if (blockShapeFootprint(shape) > BLOCK_PROFILE_LIMITS.footprint) {
-    add(`${path}.shape`, "limit", `A block instance owns at most ${BLOCK_PROFILE_LIMITS.footprint} cells.`);
-  }
+  validateShapeField(shape, path, add);
   const rule = typeof shape === "string" ? BLOCK_SHAPE_RULES[shape] : undefined;
 
   const orientation = config.orientation;
-  if (orientation === undefined) {
-    if (form === "published") add(`${path}.orientation`, "type", "The orientation must be stated.");
-  } else if (typeof orientation !== "string" || !(BLOCK_ORIENTATIONS as readonly string[]).includes(orientation)) {
-    add(`${path}.orientation`, "enum", `Unsupported orientation "${String(orientation)}".`);
-  } else if (rule && !rule.orientations.includes(orientation)) {
-    add(
-      `${path}.orientation`,
-      "shape-orientation",
-      `A ${String(shape)} block is placed ${rule.orientations.join(" or ")}, not ${orientation}.`,
-    );
-  }
+  validateOrientationField(orientation, shape, rule, form, path, add);
   const placedOrientation = typeof orientation === "string" ? orientation : rule?.orientations[0];
 
-  const backing = config.backing;
-  if (typeof backing !== "string" || !NATIVE_KEY.test(backing) || AIR.has(backing)) {
-    add(`${path}.backing`, "type", "The backing must be a native minecraft: block other than air.");
-  } else {
-    if (TILLABLE_BLOCK_BACKINGS.has(backing)) {
-      add(
-        `${path}.backing`,
-        "backing-tillable",
-        `A hoe tills "${backing}" without any event the plugin could guard; choose another backing.`,
-      );
-    }
-    if (GOLEM_HEAD_BLOCK_BACKINGS.has(backing)) {
-      add(
-        `${path}.backing`,
-        "backing-golem-head",
-        `A golem pattern takes "${backing}" out of the world without any event the plugin could guard.`,
-      );
-    }
-    if (rule) {
-      // A shaped backing's name says which shape it is (every stair is *_stairs); the plugin checks its native data.
-      const owner = Object.entries(BLOCK_SHAPE_RULES).find(
-        ([, other]) => other.suffix !== undefined && backing.endsWith(other.suffix),
-      )?.[0];
-      if ((rule.suffix !== undefined && !backing.endsWith(rule.suffix)) || (owner !== undefined && owner !== shape)) {
-        add(
-          `${path}.backing`,
-          "shape-backing",
-          rule.suffix !== undefined
-            ? `A ${String(shape)} block's backing is a *${rule.suffix} block.`
-            : `"${backing}" is a ${String(owner)} block, not a ${String(shape)} block.`,
-        );
-      }
-    }
-    if (registries) {
-      if (!registries.blocks)
-        add(
-          `${path}.backing`,
-          "target-registry-unavailable",
-          "Selected target did not report minecraft:block registry values.",
-        );
-      else if (!registries.blocks.has(backing))
-        add(
-          `${path}.backing`,
-          "target-registry-reference",
-          `Block "${backing}" is absent from the selected target registry.`,
-        );
-    }
-  }
-
-  const state = config.state;
-  if (!isRecord(state)) {
-    add(
-      `${path}.state`,
-      "type",
-      "The native state must be an explicit object of property names to values ({} for none).",
-    );
-  } else {
-    const before = issues.length;
-    if (Object.keys(state).length > BLOCK_PROFILE_LIMITS.stateProperties) {
-      add(
-        `${path}.state`,
-        "limit",
-        `At most ${BLOCK_PROFILE_LIMITS.stateProperties} native state properties are allowed.`,
-      );
-    }
-    for (const [property, value] of Object.entries(state)) {
-      if (!PROPERTY.test(property))
-        add(`${path}.state.${property}`, "format", `Invalid native state property "${property}".`);
-      else if (typeof value !== "string" || !PROPERTY.test(value))
-        add(`${path}.state.${property}`, "type", `Native state "${property}" needs a value such as "true" or "north".`);
-    }
-    // Each shape declares exactly its own properties; what the placement orients or connects is never declared, so a full
-    // block's state is {} (a six-way one may add a redstone flag) and a string declares only `disarmed`.
-    if (rule && issues.length === before && isSupportBlockShape(shape)) {
-      validateSupportShapeState(shape, state, path, add);
-    } else if (rule && issues.length === before && isDoorSlabShape(shape)) {
-      // A door or slab declares nothing; block-door-slab-shapes.ts says what sets each property.
-      validateDoorSlabState(shape, state, path, add);
-    } else if (rule && issues.length === before) {
-      // A six-way block's redstone flag; a fixed full block's lit, which only a redstone lamp has (the plugin checks).
-      const optional =
-        shape === "full" && placedOrientation === "facing"
-          ? ["powered"]
-          : shape === "full" && placedOrientation === "fixed"
-            ? ["lit"]
-            : [];
-      for (const [property, value] of Object.entries(state)) {
-        if (!rule.state.includes(property) && !optional.includes(property)) {
-          add(
-            `${path}.state.${property}`,
-            "shape-state",
-            `A ${String(shape)} block does not declare "${property}": its backing, its orientation or its neighbours set it.`,
-          );
-        } else if (!DECLARED_STATE_VALUES[property].includes(value as string)) {
-          add(
-            `${path}.state.${property}`,
-            "shape-state",
-            `A ${String(shape)} block is not placed with ${property}=${String(value)}.`,
-          );
-        }
-      }
-      for (const property of rule.state) {
-        if (!(property in state))
-          add(`${path}.state`, "shape-state", `A ${String(shape)} block declares its native "${property}".`);
-      }
-    }
-  }
-
-  const faces = config.faces;
-  if (faces === undefined) {
-    if (form === "published") add(`${path}.faces`, "type", "Faces must state floor, wall and ceiling.");
-  } else if (!isRecord(faces)) {
-    add(`${path}.faces`, "type", "Faces must state floor, wall and ceiling.");
-  } else {
-    for (const field of Object.keys(faces)) {
-      if (!(BLOCK_FACES as readonly string[]).includes(field))
-        add(`${path}.faces.${field}`, "unsupported", `There is no "${field}" face.`);
-    }
-    for (const face of BLOCK_FACES) {
-      if (typeof faces[face] !== "boolean")
-        add(`${path}.faces.${face}`, "type", `Face "${face}" must be an explicit boolean.`);
-    }
-    if (BLOCK_FACES.every((face) => faces[face] === false))
-      add(`${path}.faces`, "range", "At least one face must allow placement.");
-  }
+  validateBackingField(config.backing, shape, rule, registries, path, add);
+  validateStateField(config.state, shape, rule, placedOrientation, path, { issues, add });
+  validateFacesField(config.faces, form, path, add);
 
   validateSupportFilters(config.supportFilters, `${path}.supportFilters`, form, registries, add);
   validateBreaking(config, path, form, registries, add);
@@ -646,6 +697,114 @@ function validateTool(
   return `${kind}|${key}`;
 }
 
+function validateDropTarget(
+  drop: Record<string, unknown>,
+  at: string,
+  registries: BlockProfileRegistries | undefined,
+  add: Add,
+): void {
+  const hasItem = drop.item !== undefined;
+  if (hasItem === (drop.material !== undefined)) {
+    add(at, "combination", "A drop names exactly one Custom Item or one native material.");
+  } else if (hasItem) {
+    if (typeof drop.item !== "string" || !TOOL_CLASS_KEY.test(drop.item) || drop.item.startsWith("minecraft:")) {
+      add(`${at}.item`, "type", "A dropped Item is a Custom Item key; a native item is a material.");
+    }
+  } else if (typeof drop.material !== "string" || !NATIVE_KEY.test(drop.material) || AIR.has(drop.material)) {
+    add(`${at}.material`, "type", "A dropped material must be a native minecraft: item other than air.");
+  } else if (registries) {
+    if (!registries.items)
+      add(
+        `${at}.material`,
+        "target-registry-unavailable",
+        "Selected target did not report minecraft:item registry values.",
+      );
+    else if (!registries.items.has(drop.material))
+      add(
+        `${at}.material`,
+        "target-registry-reference",
+        `Material "${drop.material}" is absent from the selected target registry.`,
+      );
+  }
+}
+
+/** Returns the worst-case amount the drop adds (0 when its amounts are invalid). */
+function validateDropAmounts(drop: Record<string, unknown>, at: string, add: Add): number {
+  const amountMin = drop.amountMin;
+  const amountMax = drop.amountMax;
+  const validMin =
+    typeof amountMin === "number" &&
+    Number.isInteger(amountMin) &&
+    amountMin >= 1 &&
+    amountMin <= BLOCK_PROFILE_LIMITS.dropAmount;
+  const validMax =
+    typeof amountMax === "number" &&
+    Number.isInteger(amountMax) &&
+    amountMax >= 1 &&
+    amountMax <= BLOCK_PROFILE_LIMITS.dropAmount;
+  if (!validMin)
+    add(
+      `${at}.amountMin`,
+      "range",
+      `A drop's minimum amount must be an integer between 1 and ${BLOCK_PROFILE_LIMITS.dropAmount}.`,
+    );
+  if (!validMax)
+    add(
+      `${at}.amountMax`,
+      "range",
+      `A drop's maximum amount must be an integer between 1 and ${BLOCK_PROFILE_LIMITS.dropAmount}.`,
+    );
+  if (!validMin || !validMax) return 0;
+  if (amountMax < amountMin) {
+    add(`${at}.amountMax`, "range", "A drop's maximum amount cannot be less than its minimum.");
+    return 0;
+  }
+  // The worst case before Fortune: the runtime clamp (never the validator) bounds a Fortune-scaled total.
+  return amountMax;
+}
+
+function validateDropFlags(drop: Record<string, unknown>, at: string, form: "authored" | "published", add: Add): void {
+  const chance = drop.chance;
+  if (chance === undefined) {
+    if (form === "published") add(`${at}.chance`, "type", "Chance must be stated.");
+  } else if (typeof chance !== "number" || !Number.isFinite(chance) || chance < 0 || chance > 1) {
+    add(`${at}.chance`, "range", "Chance must be a number between 0 and 1.");
+  }
+  const dropSilkTouch = drop.silkTouch;
+  if (dropSilkTouch === undefined) {
+    if (form === "published") add(`${at}.silkTouch`, "type", "The Silk Touch requirement must be stated.");
+  } else if (!(BLOCK_DROP_SILK_TOUCH as readonly unknown[]).includes(dropSilkTouch)) {
+    add(`${at}.silkTouch`, "enum", "The Silk Touch requirement must be required, forbidden or either.");
+  }
+  const fortune = drop.fortune;
+  if (fortune === undefined) {
+    if (form === "published") add(`${at}.fortune`, "type", "Whether Fortune scales this drop must be stated.");
+  } else if (typeof fortune !== "boolean") {
+    add(`${at}.fortune`, "type", "Whether Fortune scales this drop must be an explicit boolean.");
+  }
+}
+
+/** Returns the worst-case amount one drop adds to the break's unit total. */
+function validateDrop(
+  drop: unknown,
+  at: string,
+  form: "authored" | "published",
+  registries: BlockProfileRegistries | undefined,
+  add: Add,
+): number {
+  if (!isRecord(drop)) {
+    add(at, "type", "A drop must be an object.");
+    return 0;
+  }
+  for (const field of Object.keys(drop)) {
+    if (!DROP_FIELDS.has(field)) add(`${at}.${field}`, "unsupported", `A drop has no "${field}" field.`);
+  }
+  validateDropTarget(drop, at, registries, add);
+  const units = validateDropAmounts(drop, at, add);
+  validateDropFlags(drop, at, form, add);
+  return units;
+}
+
 /** A rule's or the fallback's hardness, tool damage, own `silkTouch` flag and drops; returns how many drop entries it holds. */
 function validateOutcome(
   outcome: Record<string, unknown>,
@@ -693,87 +852,7 @@ function validateOutcome(
   }
   let units = 0;
   drops.forEach((drop, index) => {
-    const at = `${path}.drops.${index}`;
-    if (!isRecord(drop)) {
-      add(at, "type", "A drop must be an object.");
-      return;
-    }
-    for (const field of Object.keys(drop)) {
-      if (!DROP_FIELDS.has(field)) add(`${at}.${field}`, "unsupported", `A drop has no "${field}" field.`);
-    }
-    const hasItem = drop.item !== undefined;
-    if (hasItem === (drop.material !== undefined)) {
-      add(at, "combination", "A drop names exactly one Custom Item or one native material.");
-    } else if (hasItem) {
-      if (typeof drop.item !== "string" || !TOOL_CLASS_KEY.test(drop.item) || drop.item.startsWith("minecraft:")) {
-        add(`${at}.item`, "type", "A dropped Item is a Custom Item key; a native item is a material.");
-      }
-    } else if (typeof drop.material !== "string" || !NATIVE_KEY.test(drop.material) || AIR.has(drop.material)) {
-      add(`${at}.material`, "type", "A dropped material must be a native minecraft: item other than air.");
-    } else if (registries) {
-      if (!registries.items)
-        add(
-          `${at}.material`,
-          "target-registry-unavailable",
-          "Selected target did not report minecraft:item registry values.",
-        );
-      else if (!registries.items.has(drop.material))
-        add(
-          `${at}.material`,
-          "target-registry-reference",
-          `Material "${drop.material}" is absent from the selected target registry.`,
-        );
-    }
-    const amountMin = drop.amountMin;
-    const amountMax = drop.amountMax;
-    const validMin =
-      typeof amountMin === "number" &&
-      Number.isInteger(amountMin) &&
-      amountMin >= 1 &&
-      amountMin <= BLOCK_PROFILE_LIMITS.dropAmount;
-    const validMax =
-      typeof amountMax === "number" &&
-      Number.isInteger(amountMax) &&
-      amountMax >= 1 &&
-      amountMax <= BLOCK_PROFILE_LIMITS.dropAmount;
-    if (!validMin)
-      add(
-        `${at}.amountMin`,
-        "range",
-        `A drop's minimum amount must be an integer between 1 and ${BLOCK_PROFILE_LIMITS.dropAmount}.`,
-      );
-    if (!validMax)
-      add(
-        `${at}.amountMax`,
-        "range",
-        `A drop's maximum amount must be an integer between 1 and ${BLOCK_PROFILE_LIMITS.dropAmount}.`,
-      );
-    if (validMin && validMax) {
-      if (amountMax < amountMin) {
-        add(`${at}.amountMax`, "range", "A drop's maximum amount cannot be less than its minimum.");
-      } else {
-        // The worst case before Fortune: the runtime clamp (never the validator) bounds a Fortune-scaled total.
-        units += amountMax;
-      }
-    }
-    const chance = drop.chance;
-    if (chance === undefined) {
-      if (form === "published") add(`${at}.chance`, "type", "Chance must be stated.");
-    } else if (typeof chance !== "number" || !Number.isFinite(chance) || chance < 0 || chance > 1) {
-      add(`${at}.chance`, "range", "Chance must be a number between 0 and 1.");
-    }
-    const dropSilkTouch = drop.silkTouch;
-    if (dropSilkTouch === undefined) {
-      if (form === "published") add(`${at}.silkTouch`, "type", "The Silk Touch requirement must be stated.");
-    } else if (!(BLOCK_DROP_SILK_TOUCH as readonly unknown[]).includes(dropSilkTouch)) {
-      add(`${at}.silkTouch`, "enum", "The Silk Touch requirement must be required, forbidden or either.");
-    }
-    const fortune = drop.fortune;
-    if (fortune === undefined) {
-      if (form === "published") add(`${at}.fortune`, "type", "Whether Fortune scales this drop must be stated.");
-    } else if (typeof fortune !== "boolean") {
-      add(`${at}.fortune`, "type", "Whether Fortune scales this drop must be an explicit boolean.");
-    }
+    units += validateDrop(drop, `${path}.drops.${index}`, form, registries, add);
   });
   if (units > BLOCK_PROFILE_LIMITS.dropUnits) {
     add(`${path}.drops`, "limit", `One break drops at most ${BLOCK_PROFILE_LIMITS.dropUnits} units before Fortune.`);
@@ -813,9 +892,36 @@ export function validateBlockProfileCoexistence(capabilityIds: readonly unknown[
       ];
 }
 
+function normalizeBlockFaces(config: Record<string, unknown>): Record<string, unknown> {
+  const faces = isRecord(config.faces) ? config.faces : {};
+  // A shape that depends on its support: the floor face only; a door's: the floor and a wall's side.
+  return Object.fromEntries(
+    BLOCK_FACES.map((face) => [
+      face,
+      faces[face] ??
+        (isSupportBlockShape(config.shape)
+          ? SUPPORT_SHAPE_FACES[face]
+          : config.shape === "door"
+            ? DOOR_FACES[face]
+            : true),
+    ]),
+  );
+}
+
+function normalizeBlockInteractions(config: Record<string, unknown>) {
+  return (Array.isArray(config.interactions) ? config.interactions.filter(isRecord) : [])
+    .map((binding) => ({
+      id: binding.id,
+      click: binding.click,
+      sneaking: binding.sneaking ?? DEFAULT_BLOCK_INTERACTION_SNEAKING,
+      ...normalizeBindingTransition(binding),
+    }))
+    .sort((left, right) => (String(left.id) < String(right.id) ? -1 : String(left.id) > String(right.id) ? 1 : 0));
+}
+
 /** The published form of a valid authored profile: every default spelled out, sets in one canonical order. */
 export function normalizeBlockProfileConfig(config: Record<string, unknown>): Record<string, unknown> {
-  const faces = isRecord(config.faces) ? config.faces : {};
+  const faces = normalizeBlockFaces(config);
   return {
     shape: config.shape,
     orientation: config.orientation ?? BLOCK_SHAPE_RULES[String(config.shape)]?.orientations[0] ?? "fixed",
@@ -825,29 +931,11 @@ export function normalizeBlockProfileConfig(config: Record<string, unknown>): Re
         left < right ? -1 : left > right ? 1 : 0,
       ),
     ),
-    // A shape that depends on its support: the floor face only; a door's: the floor and a wall's side.
-    faces: Object.fromEntries(
-      BLOCK_FACES.map((face) => [
-        face,
-        faces[face] ??
-          (isSupportBlockShape(config.shape)
-            ? SUPPORT_SHAPE_FACES[face]
-            : config.shape === "door"
-              ? DOOR_FACES[face]
-              : true),
-      ]),
-    ),
+    faces,
     supportFilters: normalizeSupportFilters(config.supportFilters),
     ...normalizeBreaking(config),
     // Bindings spelled out and in id order; native use denied unless allowed.
-    interactions: (Array.isArray(config.interactions) ? config.interactions.filter(isRecord) : [])
-      .map((binding) => ({
-        id: binding.id,
-        click: binding.click,
-        sneaking: binding.sneaking ?? DEFAULT_BLOCK_INTERACTION_SNEAKING,
-        ...normalizeBindingTransition(binding),
-      }))
-      .sort((left, right) => (String(left.id) < String(right.id) ? -1 : String(left.id) > String(right.id) ? 1 : 0)),
+    interactions: normalizeBlockInteractions(config),
     nativeUse: config.nativeUse ?? DEFAULT_BLOCK_NATIVE_USE,
     ...normalizeBlockShapeOptions(config),
     // Every physics policy spelled out, each defaulting to the instance staying as placed.

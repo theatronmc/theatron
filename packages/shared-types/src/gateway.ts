@@ -567,7 +567,7 @@ export interface LinkHeartbeat {
   /** JVM maximum heap, in MiB. Additive; older plugins omit it. */
   heapMaxMb?: number;
   /** Fresh module lifecycle state; updates the hello snapshot after quarantine/reconciliation. */
-  moduleHealth?: LinkHello["moduleHealth"];
+  moduleHealth?: Exclude<LinkHello["moduleHealth"], undefined>;
 }
 
 export interface LinkHeartbeatAck {

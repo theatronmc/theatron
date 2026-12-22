@@ -243,7 +243,9 @@ export function validateItemPresentationVariants(input: {
     } else if (variant.index !== undefined) {
       issue(`${path}.index`, "index-forbidden", `State "${state}" has one model: an index is not allowed.`);
     }
-    const identity = `${state}${ITEM_ORDERED_STATES.includes(state) && Number.isInteger(variant.index) ? `:${variant.index}` : ""}`;
+    const indexSuffix =
+      ITEM_ORDERED_STATES.includes(state) && Number.isInteger(variant.index) ? `:${variant.index}` : "";
+    const identity = `${state}${indexSuffix}`;
     if (seen.has(identity)) issue(path, "duplicate", `Variant ${identity} is declared twice.`);
     seen.add(identity);
     if (typeof variant.model !== "string" || !modelIds.has(variant.model)) {

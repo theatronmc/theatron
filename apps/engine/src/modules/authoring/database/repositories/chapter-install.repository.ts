@@ -7,7 +7,6 @@ import {
   FLOW_BOOK_MAX_ALL_PAGES,
   installChapter,
   type ChapterInstall,
-  type ContentKind,
   type FlowBookBody,
   type PortableChapterDocument,
 } from "@apeyron-engineering/shared-types";
@@ -17,6 +16,7 @@ import { ModuleRegistry } from "engine/modules/authoring/modules/module.registry
 import { CompositionComponent } from "engine/modules/authoring/database/entities/composition-component.entity.ts";
 import { lockAuthoringComposition } from "./authoring-composition-lock.ts";
 import { FLOW_BOOK_KEY, advancedKeys, assertFlowBookIntegrity, requireFlowBookBody } from "./flow-book-state.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 /**
  * Lands a portable chapter in a server's Flow Book (Sprint 153, ADR-0118 §6) as one transaction
@@ -103,7 +103,7 @@ export class ChapterInstallRepository {
     const metadata = install.advancedQuestKeys.length
       ? {
           ...book?.authoringMetadata,
-          advancedQuestKeys: [...new Set([...advancedKeys(book), ...install.advancedQuestKeys])].sort(),
+          advancedQuestKeys: [...new Set([...advancedKeys(book), ...install.advancedQuestKeys])].sort(compareCodeUnits),
         }
       : (book?.authoringMetadata ?? {});
     if (book) {
@@ -166,7 +166,7 @@ export class ChapterInstallRepository {
     manager: EntityManager,
     tenantId: string,
     compositionId: string,
-    kind: ContentKind,
+    kind: string,
     key: string,
     label: string,
     body: object,

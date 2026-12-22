@@ -51,6 +51,24 @@ describe("design-tokens check", () => {
     expect(result.output).toContain("Tailwind palette color text-emerald-500");
   });
 
+  test("tells a black or white scrim from a color, whatever separates the channels", () => {
+    const scrims = check({
+      "src/a.ts":
+        'export const a = ["rgb(0 0 0 / 0.5)", "rgb(255 255 255 / 0.2)", "rgba(255,255,255,0.1)", "rgba(0 , 0 , 0 , 1)"];\n',
+    });
+    expect(scrims.status).toBe(0);
+    const color = check({ "src/a.ts": 'export const a = "rgb(0 0 1 / 0.5)";\n' });
+    expect(color.status).toBe(1);
+    expect(color.output).toContain("rgb(0 0 1 / 0.5)");
+  });
+
+  test("reads a long run of spaces in a color function in linear time", () => {
+    const started = performance.now();
+    const result = check({ "src/a.ts": `export const a = "rgb(0${" ".repeat(200_000)}x)";\n` });
+    expect(result.status).toBe(1);
+    expect(performance.now() - started).toBeLessThan(3000);
+  });
+
   test("lets a scrim and a color built from a token through", () => {
     const result = check({
       "src/a.ts":

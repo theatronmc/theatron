@@ -6,7 +6,7 @@ import {
   storyTextTokens,
   type StoryTextTemplate,
 } from "./story-text";
-import { sha256 } from "@noble/hashes/sha256";
+import { sha256 } from "@noble/hashes/sha2";
 import type { FlowPageNodeSpec } from "./flow";
 import type { CreateCompositionComponentInput } from "./authoring";
 import type { StoryCondition, StoryOperand } from "./story";
@@ -16,6 +16,7 @@ import {
   QUEST_OBJECTIVE_SEQUENCE_RUNTIME_CAPABILITY,
   QUEST_STORY_TEXT_RUNTIME_CAPABILITY,
 } from "./flow-capabilities";
+import { compareCodeUnits } from "./code-unit-order";
 
 export const SMART_OBJECTIVE_TYPES = ["condition", "kill-entity", "interact-npc", "reach-location"] as const;
 export type SmartObjectiveType = (typeof SMART_OBJECTIVE_TYPES)[number];
@@ -272,7 +273,7 @@ export function validObjectiveConfig(nodeType: string, config: Record<string, un
     if (
       !target ||
       typeof target !== "object" ||
-      Object.keys(target).sort().join(",") !== "key,kind" ||
+      Object.keys(target).sort(compareCodeUnits).join(",") !== "key,kind" ||
       !["region", "poi"].includes(String(target.kind)) ||
       typeof target.key !== "string" ||
       !keyPattern.test(target.key)

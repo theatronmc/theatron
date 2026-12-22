@@ -40,7 +40,7 @@ function SwapVariant({ value, swapKey, className }: { value: ReactNode; swapKey:
 
   useLayoutEffect(() => {
     if (!entering) return;
-    void ref.current?.offsetHeight;
+    ref.current?.getBoundingClientRect();
     setEntering(false);
   }, [entering]);
 
@@ -87,7 +87,7 @@ function SoftVariant({ value, swapKey, className }: { value: ReactNode; swapKey:
     if (wrapsOntoSeveralLines(out, inn)) {
       el.classList.add("is-multiline");
       el.classList.remove("is-swapping");
-      void el.offsetWidth;
+      el.getBoundingClientRect();
       el.classList.add("is-swapping");
       const id = setTimeout(settle, motionMs("--text-soft-dur", 200) + 40);
       return () => clearTimeout(id);
@@ -97,7 +97,7 @@ function SoftVariant({ value, swapKey, className }: { value: ReactNode; swapKey:
     const to = inn.getBoundingClientRect().width;
     el.classList.remove("is-swapping");
     el.style.width = `${from}px`;
-    void el.offsetWidth;
+    el.getBoundingClientRect();
     el.classList.add("is-swapping");
     el.style.width = `${to}px`;
 

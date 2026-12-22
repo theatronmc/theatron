@@ -58,7 +58,7 @@ test("desktop grants require the approving browser, exact callback and single-us
     expect((await exchange({ ...input, codeVerifier: secret() })).status).toBe(401);
     expect((await exchange({ ...input, redirectUri: redirectUri.replace("53421", "53422") })).status).toBe(401);
     const responses = await Promise.all([exchange(input), exchange(input)]);
-    expect(responses.map((r) => r.status).sort()).toEqual([201, 401]);
+    expect(responses.map((r) => r.status).sort((a, b) => a - b)).toEqual([201, 401]);
     const success = responses.find((r) => r.ok)!;
     expect(success.headers.getSetCookie()).toEqual([]);
     expect(success.headers.get("cache-control")).toBe("no-store");

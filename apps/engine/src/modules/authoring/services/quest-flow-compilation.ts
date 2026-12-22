@@ -86,8 +86,7 @@ export function compiledQuestComponents(
   if (diagnostics.length) throw new RuntimeCompilationError(diagnostics);
   return quests.map((quest) => {
     const plan = plans.get(quest.questKey)!;
-    const { rewards, ...body } = quest.body;
-    void rewards;
+    const body = Object.fromEntries(Object.entries(quest.body).filter(([field]) => field !== "rewards"));
     return {
       kind: CONTENT_KIND.QUEST,
       key: quest.questKey,
@@ -190,9 +189,10 @@ export function attributeQuestFlowDiagnostics(
         // A generic Objective's completion is its Requirements port.
         const nodeField =
           target === "completedWhen" && !smartObjectiveType(objective.node.nodeType) ? "requirements" : target;
+        const configField = nodeField ? `.${nodeField}` : "";
         const suffix = ["visibleWhen", "completedWhen", "requirements"].includes(nodeField)
           ? nodeField
-          : `config${nodeField ? `.${nodeField}` : ""}`;
+          : `config${configField}`;
         return {
           ...diagnostic,
           path: `pages.${objective.pageId}.nodes.${objective.node.id}.${suffix}`,

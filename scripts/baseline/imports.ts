@@ -62,7 +62,7 @@ function readAliasRules(tsconfigPath: string): AliasRule[] {
   const { options } = ts.parseJsonConfigFileContent(config.config, host, dirname(tsconfigPath));
   const base = options.baseUrl ?? (options["pathsBasePath"] as string | undefined) ?? dirname(tsconfigPath);
   return Object.entries(options.paths ?? {}).flatMap(([pattern, targets]) => {
-    const target = targets[0];
+    const target = targets.at(0);
     if (target === undefined) return [];
     const star = pattern.indexOf("*");
     return [

@@ -27,17 +27,6 @@
 // Content kinds
 // ---------------------------------------------------------------------------
 
-/**
- * A content kind, e.g. `"world"`.
- *
- * Deliberately `string` and NOT a union of the known values. A union would make the registry
- * a lie: every new kind would be a change to this shared package, a rebuild of both apps and
- * a Java mirror — precisely the per-kind cost the registry exists to remove. The
- * authoritative list is whatever the running engine has registered, served by
- * `GET /api/tenants/authoring/kinds`.
- */
-export type ContentKind = string;
-
 export interface CompositionItemRefSummary {
   id: string;
   compositionId: string;
@@ -192,10 +181,10 @@ export interface UpdateCustomItemInput {
   /** Server whose Working Draft authoritatively validates an explicit guided recipe change. */
   recipeServerId?: string;
   /** Omission preserves each gameplay list; an empty array clears it. */
-  capabilities?: CreateCustomItemInput["capabilities"];
-  recipes?: CreateCustomItemInput["recipes"];
-  persistentData?: CreateCustomItemInput["persistentData"];
-  mechanics?: CreateCustomItemInput["mechanics"];
+  capabilities?: Exclude<CreateCustomItemInput["capabilities"], undefined>;
+  recipes?: Exclude<CreateCustomItemInput["recipes"], undefined>;
+  persistentData?: Exclude<CreateCustomItemInput["persistentData"], undefined>;
+  mechanics?: Exclude<CreateCustomItemInput["mechanics"], undefined>;
   /** Omission preserves bindings; an empty array clears them atomically with the Item. */
   interactions?: ItemInteractionBinding[];
   nameStyle?: ItemNameStyle | null;
@@ -214,7 +203,7 @@ export interface UpdateCustomItemInput {
   /** Omitted preserves the stored variants; an empty list clears them. */
   variants?: CustomItemVariantInput[];
   lore?: string[] | null;
-  rarity?: CreateCustomItemInput["rarity"] | null;
+  rarity?: Exclude<CreateCustomItemInput["rarity"], undefined> | null;
   glint?: boolean | null;
   /** Omission preserves the current map; an empty map explicitly clears it. */
   dataComponents?: Record<string, ContentPropertyValue>;
@@ -284,19 +273,6 @@ export const REGION_SCHEMA_VERSION = 2 as const;
 // Modules — the "n8n" axis: unlimited behaviours you attach to a region
 // ---------------------------------------------------------------------------
 
-/**
- * A MODULE is a reusable behaviour you plug onto a region (or later a point/scenario): a NODE
- * in the n8n sense. `population` fills a zone with roaming NPCs; a future `mob-spawner`,
- * `loot-table`, `boss-fight` are each just another registered module. This is a SECOND
- * registry, orthogonal to content kinds: kinds are things you CREATE, modules are behaviours
- * you ATTACH — and both are extended the same way, by registering a schema, never by a
- * `switch`.
- *
- * Like a content kind it is portable: a module's config names intent (roles, counts,
- * behaviour), never a plugin or a server id. A deploy target's capability executes it.
- */
-export type ModuleType = string;
-
 export type ModuleBehaviorKind = "persistent";
 export type ModuleAuthoringAvailability = "available" | "compatibility-only" | "unavailable";
 
@@ -315,7 +291,7 @@ export type ModuleCategory =
 
 /** What the engine publishes about one registered module — the palette the web renders. */
 export interface ModuleDescriptor {
-  type: ModuleType;
+  type: string;
   /** Shown to the author. */
   label: string;
   /** One line under the label in the module palette. */
@@ -360,7 +336,7 @@ export type ModuleTarget = "region" | "point" | "scenario";
 export interface ModuleInstance {
   /** Stable, author-chosen — lets a rule or another module refer to this instance. */
   id: string;
-  type: ModuleType;
+  type: string;
   /** The schema version its `config` was validated against, stamped at write time. */
   schemaVersion: number;
   config: Record<string, unknown>;
@@ -376,7 +352,7 @@ export interface ModuleInstance {
  * folder with files in it.
  */
 export interface ContentKindDescriptor {
-  kind: ContentKind;
+  kind: string;
   /** Shown to the author. */
   label: string;
   /** One line under the label — these sections are not self-evident from a single word. */
@@ -414,7 +390,7 @@ export interface ContentDependencyDescriptor {
   path: string;
   target: {
     resource: "definition" | "placement" | "component";
-    kind: ContentKind;
+    kind: string;
   };
   scope: ContentReferenceScope;
   cycles: ContentReferenceCyclePolicy;
@@ -428,7 +404,7 @@ export interface ContentDependencyDescriptor {
 /** One authored piece of content inside a draft scenario. */
 export interface DefinitionSummary {
   id: string;
-  kind: ContentKind;
+  kind: string;
   /**
    * Stable, author-chosen, unique within (scenario, kind). This is the name OTHER
    * definitions refer to — a quest naming the NPC it targets writes `key`, never a UUID,
@@ -450,7 +426,7 @@ export interface DefinitionDetail extends DefinitionSummary {
 
 /** Request body for creating a definition. `body` is validated against the kind's schema. */
 export interface CreateDefinitionInput {
-  kind: ContentKind;
+  kind: string;
   key: string;
   label: string;
   body: Record<string, unknown>;
@@ -468,7 +444,7 @@ export interface UpdateDefinitionInput {
 /** One reusable tenant-library Definition, independent from scenarios and servers. */
 export interface LibraryDefinitionSummary {
   id: string;
-  kind: ContentKind;
+  kind: string;
   key: string;
   label: string;
   schemaVersion: number;
@@ -506,7 +482,7 @@ export interface AuthoringResourceDiagnostic {
 
 /** Request body for creating a reusable tenant-library Definition. */
 export interface CreateLibraryDefinitionInput {
-  kind: ContentKind;
+  kind: string;
   key: string;
   label: string;
   body: Record<string, unknown>;
@@ -539,7 +515,7 @@ export interface ServerCompositionSummary {
 export interface CompositionComponentSummary {
   id: string;
   compositionId: string;
-  kind: ContentKind;
+  kind: string;
   key: string;
   label: string;
   schemaVersion: number;
@@ -566,7 +542,7 @@ export interface CompositionComponentPage {
 export interface CreatedCompositionComponentIdentity {
   id: string;
   key: string;
-  kind: ContentKind;
+  kind: string;
 }
 
 /** Result of a successful, transactional Composition Save Unit. */
@@ -580,7 +556,7 @@ export interface CompositionSaveUnitResult {
 
 /** Request body for creating a server-owned Composition Component. */
 export interface CreateCompositionComponentInput {
-  kind: ContentKind;
+  kind: string;
   key: string;
   label: string;
   body: Record<string, unknown>;
@@ -607,7 +583,7 @@ export interface PlacementSummary {
   compositionId: string | null;
   scenarioDraftId: string | null;
   definitionId: string | null;
-  kind: ContentKind;
+  kind: string;
   key: string;
   label: string;
   schemaVersion: number;
@@ -755,14 +731,22 @@ export interface ScopedFlowAuthoringProjection extends FocusedAuthoringProjectio
 /** Stable fallback used by legacy World rows written before explicit marker/zone ids. */
 export function canonicalWorldMapLocalId(value: string): string {
   return (
-    value
-      .toLowerCase()
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .replace(/[^a-z0-9_./-]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 95) || "item"
+    trimDashes(
+      value
+        .toLowerCase()
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .replace(/[^a-z0-9_./-]+/g, "-"),
+    ).slice(0, 95) || "item"
   );
+}
+
+function trimDashes(value: string): string {
+  let start = 0;
+  let end = value.length;
+  while (start < end && value[start] === "-") start += 1;
+  while (end > start && value[end - 1] === "-") end -= 1;
+  return value.slice(start, end);
 }
 
 /** Bounded navigation fan-out shared by Studio and Engine. */
@@ -1116,7 +1100,7 @@ export interface PlacementPickerPage {
 
 /** Request body for creating a Placement under a Server Composition. */
 export interface CreatePlacementInput {
-  kind: ContentKind;
+  kind: string;
   key: string;
   label: string;
   definitionId?: string | null;
@@ -1135,7 +1119,7 @@ export interface UpdatePlacementInput {
 }
 
 export interface CapturedAuthoringResource {
-  kind: ContentKind;
+  kind: string;
   key: string;
   label: string;
   schemaVersion: number;
@@ -1217,7 +1201,7 @@ export interface PublishCaptureCandidate {
   };
   disabledExecutionUnits: Array<{
     owner: "component" | "placement" | "definition" | "scenario-version";
-    kind: ContentKind;
+    kind: string;
     key: string;
     label: string;
     reason: string;
@@ -1355,7 +1339,7 @@ export const PACKAGE_MANIFEST_VERSION = 1;
 
 /** One definition, as it appears inside a package. */
 export interface PackagedDefinition {
-  kind: ContentKind;
+  kind: string;
   key: string;
   label: string;
   schemaVersion: number;

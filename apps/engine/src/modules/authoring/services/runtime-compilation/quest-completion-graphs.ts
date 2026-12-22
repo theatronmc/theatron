@@ -49,6 +49,108 @@ export function questCompletionInvocation(plan: QuestCompletionPlan) {
   };
 }
 
+interface QuestActionContext {
+  plan: QuestCompletionPlan;
+  node: QuestCompletionPlan["nodes"][number];
+  id: string;
+  configuration: Record<string, unknown>;
+  variables: Types;
+  text(id: string, field: string, value: unknown, configuration: Record<string, unknown>): void;
+  input(id: string, field: string, value: unknown, type: string, configuration: Record<string, unknown>): void;
+  connect(from: Source, to: Source): void;
+}
+
+function questActionEntry({
+  plan,
+  node,
+  id,
+  configuration,
+  variables,
+  text,
+  input,
+  connect,
+}: QuestActionContext): string {
+  const config = node.config;
+  let entry: string;
+  switch (node.nodeType) {
+    case "action.message":
+      entry = "theatron:player.message";
+      text(id, "message", config.message, configuration);
+      break;
+    case "action.command":
+      entry = "theatron:player.command";
+      text(id, "command", config.command, configuration);
+      configuration.sender = config.executeAs !== "player" ? "console" : "player";
+      break;
+    case "action.variable-set": {
+      const key = String(config.variableKey);
+      if (!variables.has(key)) throw new Error(`Missing Quest variable: ${key}`);
+      entry = "theatron:quest.write";
+      configuration.quest = { kind: "theatron:quest", key: plan.questKey };
+      configuration.actionKey = typeof config.key === "string" ? config.key : node.id;
+      configuration.variable = { kind: "theatron:variable", key };
+      const value = config.value as Record<string, unknown> | undefined;
+      if (value && typeof value === "object" && value.kind === "story-variable") {
+        if (!variables.has(String(value.variableKey)))
+          throw new Error(`Missing Quest source variable: ${value.variableKey}`);
+        configuration.source = { kind: "theatron:variable", key: value.variableKey };
+      }
+      break;
+    }
+    case "action.quest-reward-item":
+    case "action.quest-reward-experience":
+      entry = "theatron:quest.reward";
+      configuration.quest = { kind: "theatron:quest", key: plan.questKey };
+      configuration.reward = {
+        kind: "theatron:quest-reward",
+        key: `reward:${createHash("sha256")
+          .update(canonicalJson([plan.questKey, typeof config.key === "string" ? config.key : node.id]))
+          .digest("hex")}`,
+      };
+      break;
+    case "action.player-give-item":
+      entry = "theatron:player.give-item";
+      input(id, "itemKey", config.itemKey, "string", configuration);
+      input(id, "amount", config.amount, "integer", configuration);
+      break;
+    case "action.player-give-experience":
+      entry = "theatron:player.give-experience";
+      configuration.mode = config.mode;
+      input(id, "amount", config.amount, "integer", configuration);
+      break;
+    case "action.player-effect":
+      entry = "theatron:player.potion";
+      input(id, "effectKey", config.effectKey, "string", configuration);
+      configuration.particles = config.particles;
+      input(id, "durationSeconds", config.durationSeconds, "integer", configuration);
+      input(id, "amplifier", config.amplifier, "integer", configuration);
+      break;
+    case "action.player-sound":
+      entry = "theatron:player.sound";
+      input(id, "soundKey", config.soundKey, "string", configuration);
+      input(id, "volume", config.volume, "decimal", configuration);
+      input(id, "pitch", config.pitch, "decimal", configuration);
+      break;
+    case "action.player-teleport": {
+      const destination = config.destination as Record<string, unknown>;
+      if (destination.kind === "event-player") {
+        entry = "theatron:player.teleport-location";
+        connect({ node: "called", port: "origin" }, { node: id, port: "location" });
+      } else {
+        entry = "theatron:player.teleport-point";
+        configuration.point = {
+          kind: "theatron:world-point",
+          key: destination.kind === "spawn" ? destination.spawnKey : destination.pointKey,
+        };
+      }
+      break;
+    }
+    default:
+      throw new Error(`Unsupported Quest action: ${node.nodeType}`);
+  }
+  return entry;
+}
+
 /** Compile the semantic Quest editor into the same typed entry graph used by installed extensions. */
 export function compileQuestCompletionGraph(
   plan: QuestCompletionPlan,
@@ -109,89 +211,12 @@ export function compileQuestCompletionGraph(
   const input = (id: string, field: string, value: unknown, type: string, configuration: Record<string, unknown>) =>
     inputs.value(id, field, value, type, configuration);
   for (const node of plan.nodes) {
-    const id = ids.get(node.id)!,
-      config = node.config;
+    const id = ids.get(node.id)!;
     if (plan.entryPoints.some((root) => root.nodeId === node.id)) continue;
     if (node.nodeType === "condition.gate") continue;
     if (!node.nodeType.startsWith("action.")) continue;
     const configuration: Record<string, unknown> = {};
-    let entry: string;
-    switch (node.nodeType) {
-      case "action.message":
-        entry = "theatron:player.message";
-        text(id, "message", config.message, configuration);
-        break;
-      case "action.command":
-        entry = "theatron:player.command";
-        text(id, "command", config.command, configuration);
-        configuration.sender = config.executeAs !== "player" ? "console" : "player";
-        break;
-      case "action.variable-set": {
-        const key = String(config.variableKey);
-        if (!variables.has(key)) throw new Error(`Missing Quest variable: ${key}`);
-        entry = "theatron:quest.write";
-        configuration.quest = { kind: "theatron:quest", key: plan.questKey };
-        configuration.actionKey = typeof config.key === "string" ? config.key : node.id;
-        configuration.variable = { kind: "theatron:variable", key };
-        const value = config.value as Record<string, unknown> | undefined;
-        if (value && typeof value === "object" && value.kind === "story-variable") {
-          if (!variables.has(String(value.variableKey)))
-            throw new Error(`Missing Quest source variable: ${value.variableKey}`);
-          configuration.source = { kind: "theatron:variable", key: value.variableKey };
-        }
-        break;
-      }
-      case "action.quest-reward-item":
-      case "action.quest-reward-experience":
-        entry = "theatron:quest.reward";
-        configuration.quest = { kind: "theatron:quest", key: plan.questKey };
-        configuration.reward = {
-          kind: "theatron:quest-reward",
-          key: `reward:${createHash("sha256")
-            .update(canonicalJson([plan.questKey, typeof config.key === "string" ? config.key : node.id]))
-            .digest("hex")}`,
-        };
-        break;
-      case "action.player-give-item":
-        entry = "theatron:player.give-item";
-        input(id, "itemKey", config.itemKey, "string", configuration);
-        input(id, "amount", config.amount, "integer", configuration);
-        break;
-      case "action.player-give-experience":
-        entry = "theatron:player.give-experience";
-        configuration.mode = config.mode;
-        input(id, "amount", config.amount, "integer", configuration);
-        break;
-      case "action.player-effect":
-        entry = "theatron:player.potion";
-        input(id, "effectKey", config.effectKey, "string", configuration);
-        configuration.particles = config.particles;
-        input(id, "durationSeconds", config.durationSeconds, "integer", configuration);
-        input(id, "amplifier", config.amplifier, "integer", configuration);
-        break;
-      case "action.player-sound":
-        entry = "theatron:player.sound";
-        input(id, "soundKey", config.soundKey, "string", configuration);
-        input(id, "volume", config.volume, "decimal", configuration);
-        input(id, "pitch", config.pitch, "decimal", configuration);
-        break;
-      case "action.player-teleport": {
-        const destination = config.destination as Record<string, unknown>;
-        if (destination.kind === "event-player") {
-          entry = "theatron:player.teleport-location";
-          connect({ node: "called", port: "origin" }, { node: id, port: "location" });
-        } else {
-          entry = "theatron:player.teleport-point";
-          configuration.point = {
-            kind: "theatron:world-point",
-            key: destination.kind === "spawn" ? destination.spawnKey : destination.pointKey,
-          };
-        }
-        break;
-      }
-      default:
-        throw new Error(`Unsupported Quest action: ${node.nodeType}`);
-    }
+    const entry = questActionEntry({ plan, node, id, configuration, variables, text, input, connect });
     add(id, entry, configuration);
     actions[id] = node.id;
     const guards = plan.edges

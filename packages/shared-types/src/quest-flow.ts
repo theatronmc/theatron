@@ -32,7 +32,7 @@ import {
 } from "./quest-flow-rewards";
 import { classifyFlowQuests, type QuestCompatibility } from "./quest-flow-compatibility";
 import { FLOW_QUEST_COMPLETION_RUNTIME_CAPABILITY } from "./flow-capabilities";
-import type { FlowPageBody, FlowPageNode, FlowPageNodeSpec } from "./flow";
+import type { FlowPageBody, FlowPageEdge, FlowPageNode, FlowPageNodeSpec } from "./flow";
 import type {
   AuthoringResourceDiagnostic,
   CharacterPageComponentDetail,
@@ -43,6 +43,7 @@ import type {
   FlowPageComponentDetail,
   StoryAuthoringResourceSummary,
 } from "./authoring";
+import { compareCodeUnits } from "./code-unit-order";
 
 export interface FlowQuestDraft extends Record<string, unknown> {
   objectiveMode?: "any-order" | "sequential";
@@ -197,7 +198,7 @@ export function validQuestFlowConfig(nodeType: string, config: Record<string, un
     return (
       Object.keys(config)
         .filter((key) => key !== "sidebarFormat" && key !== "objectiveMode")
-        .sort()
+        .sort(compareCodeUnits)
         .join(",") === "completionDisplay,label,publicAlias,questKey,title" &&
       (config.objectiveMode === undefined ||
         config.objectiveMode === "any-order" ||
@@ -214,7 +215,7 @@ export function validQuestFlowConfig(nodeType: string, config: Record<string, un
     );
   if (nodeType === "event.quest-completed")
     return (
-      Object.keys(config).sort().join(",") === "label,questRef" &&
+      Object.keys(config).sort(compareCodeUnits).join(",") === "label,questRef" &&
       typeof config.label === "string" &&
       config.label.trim().length > 0 &&
       config.label.length <= 160 &&
@@ -223,7 +224,7 @@ export function validQuestFlowConfig(nodeType: string, config: Record<string, un
     );
   if (nodeType === "condition.comparison")
     return (
-      Object.keys(config).sort().join(",") === "condition,label" &&
+      Object.keys(config).sort(compareCodeUnits).join(",") === "condition,label" &&
       (config.condition === null ||
         (isStrictStoryCondition(config.condition) && "left" in (config.condition as StoryCondition)))
     );
@@ -299,10 +300,11 @@ export function projectFlowQuests(
               rewards: rewardNodes.map(questRewardFromNode),
               diagnostics: questRewardBundleIssues(rewardNodes.map(questRewardFromNode)).map((error) => {
                 const node = typeof error.path[0] === "number" ? rewardNodes[error.path[0]] : undefined;
+                const configSuffix = error.path.length > 1 ? `.${error.path.slice(1).join(".")}` : "";
                 return {
                   code: "compile.quest.reward-bundle-invalid",
                   path: node
-                    ? `pages.${node.pageId}.nodes.${node.id}.config${error.path.length > 1 ? `.${error.path.slice(1).join(".")}` : ""}`
+                    ? `pages.${node.pageId}.nodes.${node.id}.config${configSuffix}`
                     : `pages.${page.pageId}.nodes.${quest.id}.completed`,
                   message: error.message,
                 };
@@ -393,7 +395,7 @@ export function resolveObjectiveProgress(
     return {
       ok: false,
       reason: "target-out-of-range",
-      message: `The Progress numeric target must be an integer between ${QUEST_OBJECTIVE_TARGET_LIMITS.min} and ${String(QUEST_OBJECTIVE_TARGET_LIMITS.max).replace(/\B(?=(\d{3})+(?!\d))/g, ",")}.`,
+      message: `The Progress numeric target must be an integer between ${QUEST_OBJECTIVE_TARGET_LIMITS.min} and ${QUEST_OBJECTIVE_TARGET_LIMITS.max.toLocaleString("en-US")}.`,
     };
   }
   return { ok: true, progress: { current: structuredClone(condition.left), target: structuredClone(condition.right) } };
@@ -635,6 +637,18 @@ function expansionEvent(
   return undefined;
 }
 
+type QuestObjectiveLocation = { page: FlowPageBody; node: FlowPageNode };
+
+interface QuestEditState {
+  nodeId: string;
+  quest: FlowPageNode;
+  rootPage: FlowPageBody;
+  before: ProjectedFlowQuest;
+  previousObjectives: QuestObjectiveLocation[];
+  nextIds: Set<string>;
+  generatedVariables: CreateCompositionComponentInput[];
+}
+
 /** Edits the same saved nodes on their current Pages, preserving every unrelated node. */
 export function updateQuestFlowPages(
   source: readonly FlowPageBody[],
@@ -654,51 +668,11 @@ export function updateQuestFlowPages(
   const completionEdges = rootPage.edges.filter(
     (edge) => edge.target === nodeId && edge.targetPort === "completedWhen",
   );
-  let managed =
-    completionEdges.length === 1
-      ? rootPage.nodes.find(
-          (node) =>
-            node.id === completionEdges[0].source &&
-            node.nodeType === "condition.all" &&
-            (previousObjectives.length > 0 || node.config.managedQuestRef === nodeId),
-        )
-      : undefined;
-  if (managed && previousObjectives.length === 0 && body.objectives.length === 0 && body.completion) {
-    if (rootPage.edges.some((edge) => edge.target === managed!.id))
-      throw new Error("The conjunction was customized: continue in the Flow.");
-    const groupId = managed.id;
-    rootPage.nodes = rootPage.nodes.filter((node) => node.id !== groupId);
-    rootPage.edges = rootPage.edges.filter((edge) => edge.source !== groupId && edge.target !== groupId);
-    managed = undefined;
-  }
+  const managed = resolveManagedConjunction(rootPage, nodeId, body, previousObjectives, completionEdges);
   const editingObjectives = body.objectives.length > 0 || previousObjectives.length > 0 || !!managed;
   if (editingObjectives && !managed && completionEdges.length)
     throw new Error("The custom completion needs editing in the Flow. It cannot be replaced automatically.");
-  if (managed) {
-    const inputs = rootPage.edges.filter((edge) => edge.target === managed.id);
-    const represented = inputs.map((edge) => {
-      const source = pages.flatMap((page) => page.nodes).find((node) => node.id === edge.source);
-      if (source?.nodeType === "condition.objective-completed" && edge.sourcePort === "condition")
-        return source.config.objectiveRef;
-      if (source && isQuestObjectiveNode(source.nodeType) && edge.sourcePort === "completed") return source.id;
-      return undefined;
-    });
-    if (
-      inputs.some((edge) => edge.targetPort !== "conditions") ||
-      represented.some((id) => typeof id !== "string") ||
-      new Set(represented).size !== represented.length ||
-      represented.some((id) => !previousObjectives.some(({ node }) => node.id === id))
-    )
-      throw new Error("The conjunction was customized: continue in the Flow.");
-    for (const edge of inputs) {
-      const source = pages.flatMap((page) => page.nodes).find((node) => node.id === edge.source);
-      if (
-        source?.nodeType === "condition.objective-completed" &&
-        rootPage.edges.some((candidate) => candidate.source === source.id && candidate.target !== managed.id)
-      )
-        throw new Error("The Objective reference is shared: edit it in the Flow.");
-    }
-  }
+  if (managed) assertManagedConjunctionIsGuided(pages, rootPage, managed, previousObjectives);
   if (quest.config.publicAlias !== body.publicAlias) throw new Error("The saved Quest's alias is stable.");
   quest.config = {
     ...quest.config,
@@ -710,103 +684,184 @@ export function updateQuestFlowPages(
   else delete quest.config.objectiveMode;
   replaceCondition(rootPage, nodeId, "activeWhen", body.activation, before.body.activation);
   if (!editingObjectives) replaceCondition(rootPage, nodeId, "completedWhen", body.completion, before.body.completion);
-  const generatedVariables: CreateCompositionComponentInput[] = [];
-  const nextIds = new Set<string>();
-  for (const [order, original] of body.objectives.entries()) {
-    const previous = previousObjectives.find(({ node }) => node.config.key === original.key);
-    const objectiveId = previous?.node.id ?? questObjectiveNodeId(nodeId, original.key);
-    if (nextIds.has(objectiveId)) throw new Error("Duplicate Objective.");
-    nextIds.add(objectiveId);
-    const objective: FlowQuestObjective = {
-      ...original,
-      publicAlias: original.publicAlias || `objective_${objectiveId.replace("objective-", "")}`,
-    };
-    if (previous && previous.node.config.publicAlias !== objective.publicAlias)
-      throw new Error("The saved Objective's alias is stable.");
-    const variable = generatedObjectiveVariable(nodeId, objectiveId, objective);
-    const variableField = objective.type === "kill-entity" ? "progressVariableKey" : "completionVariableKey";
-    if (variable && !objective[variableField]) objective[variableField] = variable.key;
-    if (variable && objective[variableField] === variable.key) generatedVariables.push(variable);
-    const objectivePage = previous?.page ?? rootPage;
-    const config = objectiveNodeConfig(nodeId, objective, order);
-    if (previous && previous.node.nodeType !== `objective.${objective.type}`)
-      throw new Error("To change family, create a new Objective.");
-    const node: FlowPageNode = previous?.node ?? {
-      id: objectiveId,
-      nodeType: `objective.${objective.type}`,
-      config,
-      x: quest.x - 760,
-      y: quest.y + 320 + order * 320,
-    };
-    node.config = config;
-    if (!previous) objectivePage.nodes.push(node);
-    const old = before.body.objectives.find((entry) => entry.key === objective.key);
-    replaceCondition(objectivePage, objectiveId, "visibleWhen", objective.visibleWhen, old?.visibleWhen);
-    if (objective.type === "condition")
-      replaceCondition(objectivePage, objectiveId, "completedWhen", objective.completedWhen, old?.completedWhen);
+  const state: QuestEditState = {
+    nodeId,
+    quest,
+    rootPage,
+    before,
+    previousObjectives,
+    nextIds: new Set<string>(),
+    generatedVariables: [],
+  };
+  for (const [order, original] of body.objectives.entries()) applyQuestObjective(state, original, order);
+  if (editingObjectives) connectObjectivesToCompletion(state, pages, managed);
+  removeDroppedObjectives(state, pages);
+  updateQuestRewardChain(pages, rootPage.pageId, nodeId, body.rewards);
+  placeGeneratedNodes(pages, source);
+  return { pages, generatedVariables: state.generatedVariables };
+}
+
+function resolveManagedConjunction(
+  rootPage: FlowPageBody,
+  nodeId: string,
+  body: FlowQuestDraft,
+  previousObjectives: QuestObjectiveLocation[],
+  completionEdges: FlowPageEdge[],
+): FlowPageNode | undefined {
+  const managed =
+    completionEdges.length === 1
+      ? rootPage.nodes.find(
+          (node) =>
+            node.id === completionEdges[0].source &&
+            node.nodeType === "condition.all" &&
+            (previousObjectives.length > 0 || node.config.managedQuestRef === nodeId),
+        )
+      : undefined;
+  if (!managed || previousObjectives.length > 0 || body.objectives.length > 0 || !body.completion) return managed;
+  if (rootPage.edges.some((edge) => edge.target === managed.id))
+    throw new Error("The conjunction was customized: continue in the Flow.");
+  const groupId = managed.id;
+  rootPage.nodes = rootPage.nodes.filter((node) => node.id !== groupId);
+  rootPage.edges = rootPage.edges.filter((edge) => edge.source !== groupId && edge.target !== groupId);
+  return undefined;
+}
+
+function assertManagedConjunctionIsGuided(
+  pages: FlowPageBody[],
+  rootPage: FlowPageBody,
+  managed: FlowPageNode,
+  previousObjectives: QuestObjectiveLocation[],
+): void {
+  const inputs = rootPage.edges.filter((edge) => edge.target === managed.id);
+  const represented = inputs.map((edge) => {
+    const source = pages.flatMap((page) => page.nodes).find((node) => node.id === edge.source);
+    if (source?.nodeType === "condition.objective-completed" && edge.sourcePort === "condition")
+      return source.config.objectiveRef;
+    if (source && isQuestObjectiveNode(source.nodeType) && edge.sourcePort === "completed") return source.id;
+    return undefined;
+  });
+  if (
+    inputs.some((edge) => edge.targetPort !== "conditions") ||
+    represented.some((id) => typeof id !== "string") ||
+    new Set(represented).size !== represented.length ||
+    represented.some((id) => !previousObjectives.some(({ node }) => node.id === id))
+  )
+    throw new Error("The conjunction was customized: continue in the Flow.");
+  for (const edge of inputs) {
+    const source = pages.flatMap((page) => page.nodes).find((node) => node.id === edge.source);
+    if (
+      source?.nodeType === "condition.objective-completed" &&
+      rootPage.edges.some((candidate) => candidate.source === source.id && candidate.target !== managed.id)
+    )
+      throw new Error("The Objective reference is shared: edit it in the Flow.");
   }
-  if (editingObjectives) {
-    const group = managed ?? {
+}
+
+function applyQuestObjective(state: QuestEditState, original: FlowQuestObjective, order: number): void {
+  const { nodeId, quest, rootPage, before, previousObjectives, nextIds, generatedVariables } = state;
+  const previous = previousObjectives.find(({ node }) => node.config.key === original.key);
+  const objectiveId = previous?.node.id ?? questObjectiveNodeId(nodeId, original.key);
+  if (nextIds.has(objectiveId)) throw new Error("Duplicate Objective.");
+  nextIds.add(objectiveId);
+  const objective: FlowQuestObjective = {
+    ...original,
+    publicAlias: original.publicAlias || `objective_${objectiveId.replace("objective-", "")}`,
+  };
+  if (previous && previous.node.config.publicAlias !== objective.publicAlias)
+    throw new Error("The saved Objective's alias is stable.");
+  const variable = generatedObjectiveVariable(nodeId, objectiveId, objective);
+  const variableField = objective.type === "kill-entity" ? "progressVariableKey" : "completionVariableKey";
+  if (variable && !objective[variableField]) objective[variableField] = variable.key;
+  if (variable && objective[variableField] === variable.key) generatedVariables.push(variable);
+  const objectivePage = previous?.page ?? rootPage;
+  const config = objectiveNodeConfig(nodeId, objective, order);
+  if (previous && previous.node.nodeType !== `objective.${objective.type}`)
+    throw new Error("To change family, create a new Objective.");
+  const node: FlowPageNode = previous?.node ?? {
+    id: objectiveId,
+    nodeType: `objective.${objective.type}`,
+    config,
+    x: quest.x - 760,
+    y: quest.y + 320 + order * 320,
+  };
+  node.config = config;
+  if (!previous) objectivePage.nodes.push(node);
+  const old = before.body.objectives.find((entry) => entry.key === objective.key);
+  replaceCondition(objectivePage, objectiveId, "visibleWhen", objective.visibleWhen, old?.visibleWhen);
+  if (objective.type === "condition")
+    replaceCondition(objectivePage, objectiveId, "completedWhen", objective.completedWhen, old?.completedWhen);
+}
+
+function connectObjectivesToCompletion(
+  state: QuestEditState,
+  pages: FlowPageBody[],
+  managed: FlowPageNode | undefined,
+): void {
+  const { nodeId, quest, rootPage, nextIds } = state;
+  const group = managed ?? {
+    id: crypto.randomUUID(),
+    nodeType: "condition.all",
+    config: { label: "All Objectives", managedQuestRef: nodeId },
+    x: quest.x - 380,
+    y: quest.y + 320,
+  };
+  if (!managed) {
+    rootPage.nodes.push(group);
+    rootPage.edges.push({
       id: crypto.randomUUID(),
-      nodeType: "condition.all",
-      config: { label: "All Objectives", managedQuestRef: nodeId },
-      x: quest.x - 380,
-      y: quest.y + 320,
-    };
-    if (!managed) {
-      rootPage.nodes.push(group);
+      source: group.id,
+      sourcePort: "condition",
+      target: nodeId,
+      targetPort: "completedWhen",
+    });
+  }
+  const oldInputs = rootPage.edges.filter((edge) => edge.target === group.id);
+  const oldAdapters = oldInputs
+    .map((edge) =>
+      rootPage.nodes.find((node) => node.id === edge.source && node.nodeType === "condition.objective-completed"),
+    )
+    .filter((node): node is FlowPageNode => !!node);
+  rootPage.edges = rootPage.edges.filter(
+    (edge) =>
+      edge.target !== group.id &&
+      !oldAdapters.some((adapter) => edge.source === adapter.id || edge.target === adapter.id),
+  );
+  rootPage.nodes = rootPage.nodes.filter((node) => !oldAdapters.some((adapter) => adapter.id === node.id));
+  for (const id of nextIds) {
+    const objectiveLocation = pages
+      .flatMap((page) => page.nodes.map((node) => ({ page, node })))
+      .find(({ node }) => node.id === id);
+    if (!objectiveLocation) throw new Error("Objective not found in the Book.");
+    if (objectiveLocation.page.pageId === rootPage.pageId) {
       rootPage.edges.push({
         id: crypto.randomUUID(),
-        source: group.id,
-        sourcePort: "condition",
-        target: nodeId,
-        targetPort: "completedWhen",
-      });
-    }
-    const oldInputs = rootPage.edges.filter((edge) => edge.target === group.id);
-    const oldAdapters = oldInputs
-      .map((edge) =>
-        rootPage.nodes.find((node) => node.id === edge.source && node.nodeType === "condition.objective-completed"),
-      )
-      .filter((node): node is FlowPageNode => !!node);
-    rootPage.edges = rootPage.edges.filter(
-      (edge) =>
-        edge.target !== group.id &&
-        !oldAdapters.some((adapter) => edge.source === adapter.id || edge.target === adapter.id),
-    );
-    rootPage.nodes = rootPage.nodes.filter((node) => !oldAdapters.some((adapter) => adapter.id === node.id));
-    for (const id of nextIds) {
-      const objectiveLocation = pages
-        .flatMap((page) => page.nodes.map((node) => ({ page, node })))
-        .find(({ node }) => node.id === id);
-      if (!objectiveLocation) throw new Error("Objective not found in the Book.");
-      if (objectiveLocation.page.pageId === rootPage.pageId) {
-        rootPage.edges.push({
-          id: crypto.randomUUID(),
-          source: id,
-          sourcePort: "completed",
-          target: group.id,
-          targetPort: "conditions",
-        });
-        continue;
-      }
-      const refId = crypto.randomUUID();
-      rootPage.nodes.push({
-        id: refId,
-        nodeType: "condition.objective-completed",
-        config: { label: "Objective reference", objectiveRef: id },
-        x: group.x - 380,
-        y: group.y,
-      });
-      rootPage.edges.push({
-        id: crypto.randomUUID(),
-        source: refId,
-        sourcePort: "condition",
+        source: id,
+        sourcePort: "completed",
         target: group.id,
         targetPort: "conditions",
       });
+      continue;
     }
+    const refId = crypto.randomUUID();
+    rootPage.nodes.push({
+      id: refId,
+      nodeType: "condition.objective-completed",
+      config: { label: "Objective reference", objectiveRef: id },
+      x: group.x - 380,
+      y: group.y,
+    });
+    rootPage.edges.push({
+      id: crypto.randomUUID(),
+      source: refId,
+      sourcePort: "condition",
+      target: group.id,
+      targetPort: "conditions",
+    });
   }
+}
+
+function removeDroppedObjectives(state: QuestEditState, pages: FlowPageBody[]): void {
+  const { before, previousObjectives, nextIds } = state;
   for (const previous of previousObjectives.filter(({ node }) => !nextIds.has(node.id))) {
     if (
       pages.some(
@@ -823,8 +878,10 @@ export function updateQuestFlowPages(
     replaceCondition(previous.page, previous.node.id, "completedWhen", undefined, old?.completedWhen);
     previous.page.nodes = previous.page.nodes.filter((node) => node.id !== previous.node.id);
   }
-  updateQuestRewardChain(pages, rootPage.pageId, nodeId, body.rewards);
-  // Generated cards must fit the canvas's 18rem cards. Never reposition authored nodes.
+}
+
+/** Generated cards must fit the canvas's 18rem cards. Never reposition authored nodes. */
+function placeGeneratedNodes(pages: FlowPageBody[], source: readonly FlowPageBody[]): void {
   for (const page of pages) {
     const existingIds = new Set(source.find((entry) => entry.pageId === page.pageId)?.nodes.map((node) => node.id));
     const placed = page.nodes.filter((node) => existingIds.has(node.id));
@@ -834,7 +891,6 @@ export function updateQuestFlowPages(
       placed.push(node);
     }
   }
-  return { pages, generatedVariables };
 }
 
 function replaceCondition(
