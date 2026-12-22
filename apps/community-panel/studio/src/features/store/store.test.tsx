@@ -521,7 +521,7 @@ test("a link the store approved whose code was lost says so and starts again in 
   const host = await mount(<StoreConnection storeName="Theatron" />);
   await until(() =>
     expect(host.querySelector("[role=status]")?.textContent).toBe(
-      "Theatron approved this connection, but the code it sent back didn't reach this page (signing in on the way loses it). Start again to finish connecting.",
+      "Theatron approved this connection, but the code it sent back didn't reach this page (it is kept only in the tab it came back to, so a different tab or a closed tab loses it). Start again to finish connecting.",
     ),
   );
   expect(requested.filter((call) => call.startsWith("POST"))).toEqual([`POST ${LINK}/check`]);
@@ -928,6 +928,18 @@ test("the store's header says how installed items stand: kept without a link, ke
   await until(() => expect(refused.querySelector("[role=status]")?.textContent).toBe(
     "Theatron no longer accepts this connection. Disconnect and connect again to update or reinstall.",
   ));
+});
+
+test("a connection the store refuses is not shown as connected: the header says it is refused and keeps Disconnect", async () => {
+  linkState = linkedState;
+  library = { reachable: false, link: "refused", products: [installed()] };
+  const host = await mount(<StoreConnection storeName="Theatron" />);
+  await until(() => expect(host.querySelector("[role=status]")?.textContent).toBe(
+    "Theatron no longer accepts this connection. Disconnect and connect again to update or reinstall.",
+  ));
+  expect(host.textContent).not.toContain("Connected to");
+  expect(host.textContent).toContain("Connection refused");
+  expect(buttons(host)).toEqual(["Disconnect"]);
 });
 
 test("every install failure has a sentence, in English and Italian", async () => {

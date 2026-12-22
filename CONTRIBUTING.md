@@ -223,13 +223,13 @@ without an account: the engine asks only when someone opens the store, gives
 each call eight seconds and does not retry. If the store cannot be reached,
 Studio's Store page says so and the rest of Studio keeps working.
 
-The Theatron store, `https://engine.theatronmc.com`, is the default a
-Community release should ship, listed in
-[`apps/engine/community.env.example`](apps/engine/community.env.example). This
-repository builds no Community release image, so set it in the environment you
-deploy with. An empty value (`COMMUNITY_STORE_URL=`) turns the store off. The
-development script leaves it unset. What the store and an installation
-exchange is defined by [the store contract](packages/store-contract).
+The Theatron store, `https://engine.theatronmc.com`, is the default,
+listed in [`apps/engine/community.env.example`](apps/engine/community.env.example).
+`bun run dev` applies it unless `COMMUNITY_STORE_URL` is defined in your shell:
+a different address replaces it, and an empty value (`COMMUNITY_STORE_URL=`)
+turns the store off. This repository builds no Community release image, so for
+any other deployment set it in the engine's environment. What the store and an
+installation exchange is defined by [the store contract](packages/store-contract).
 
 To buy, a workspace administrator links the workspace from the Store page.
 The engine starts the link with Studio's origin, the browser approves it on
@@ -241,7 +241,9 @@ Studio never receives it. Replacing that key makes a saved link unreadable:
 disconnect and link again. Disconnect revokes the credential at the store and
 forgets it here, even when the store cannot be reached. The store never calls
 the installation. A signed-out administrator returning from the approval
-signs in first; the code waits in the tab's session storage meanwhile.
+signs in first; the code waits in the tab's session storage meanwhile, so
+the approval is lost only if the return is finished in another tab or the tab
+is closed.
 
 Once linked, an administrator buys from a product's details. The engine opens
 a checkout session at the store with the credential, sending only product

@@ -77,7 +77,13 @@ export function StoreConnection({ storeName }: { storeName: string }) {
   return (
     <div className="flex flex-col items-end gap-1.5">
       <div className="flex flex-wrap items-center justify-end gap-2">
-        <LinkState state={link.data} storeName={storeName} admin={isWorkspaceAdmin} actions={actions} />
+        <LinkState
+          state={link.data}
+          refused={library.data?.link === "refused"}
+          storeName={storeName}
+          admin={isWorkspaceAdmin}
+          actions={actions}
+        />
       </div>
       {notice ? (
         <p role={notice.role} className={notice.role === "alert" ? "text-destructive-text text-caption" : "text-muted-foreground text-caption"}>
@@ -124,7 +130,20 @@ function libraryNotice(
   return updates ? { role: "status", text: t("updatesAvailable", { count: updates }) } : null;
 }
 
-function LinkState({ state, storeName, admin, actions }: { state: Shown; storeName: string; admin: boolean; actions: Actions }) {
+function LinkState({
+  state,
+  refused,
+  storeName,
+  admin,
+  actions,
+}: {
+  state: Shown;
+  /** The store no longer accepts the link the engine holds: it is not shown as connected. */
+  refused: boolean;
+  storeName: string;
+  admin: boolean;
+  actions: Actions;
+}) {
   const t = useTranslations("Store.link");
   const { start, complete, check, disconnect } = actions;
   const busy = start.isPending || complete.isPending || check.isPending || disconnect.isPending;
@@ -132,10 +151,14 @@ function LinkState({ state, storeName, admin, actions }: { state: Shown; storeNa
     case "linked":
       return (
         <>
-          <Badge tone="success">
-            <Link2 aria-hidden />
-            {t("connected", { workspace: state.workspace.name })}
-          </Badge>
+          {refused ? (
+            <Badge tone="warning">{t("refusedBadge")}</Badge>
+          ) : (
+            <Badge tone="success">
+              <Link2 aria-hidden />
+              {t("connected", { workspace: state.workspace.name })}
+            </Badge>
+          )}
           {admin ? (
             <DestructiveConfirmButton
               label={t("disconnect")}

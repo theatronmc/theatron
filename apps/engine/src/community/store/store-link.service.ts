@@ -153,7 +153,8 @@ export class StoreLinkService {
 
   /**
    * Revokes the credential at the store, then forgets it. When the store cannot be told, the
-   * credential is forgotten anyway and the answer says so: the store's owner can revoke it there.
+   * credential is forgotten anyway and the answer says so: linking the same workspace again from
+   * the same Studio address replaces it at the store.
    */
   async disconnect(tenantId: string): Promise<StoreUnlinkResult> {
     const row = await this.links.find(tenantId);
