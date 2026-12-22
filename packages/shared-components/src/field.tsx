@@ -5,7 +5,7 @@ import { AlertCircle } from "lucide-react";
 
 import { cn } from "./utils";
 import { Presence } from "./motion/presence";
-import { useShakeOnChange, useShakeOnSubmit } from "./motion/use-error-shake";
+import { useShakeOnRefusal } from "./motion/use-error-shake";
 
 const labelClass = "flex items-center gap-1 text-sm leading-none font-medium select-none";
 const helpClass = "text-muted-foreground text-xs";
@@ -55,24 +55,13 @@ function messageKey(message: React.ReactNode) {
   return message ? "error" : "";
 }
 
-/**
- * Shakes the control with id `controlId` (its pill wrapper when it has icon slots) on a refusal.
- *
- * Without `submitCount` (the plain `Field`) a new, different `message` is the refusal: use it for
- * errors that arrive on submit, because a message that changes while the person types would shake
- * mid-typing. With `submitCount` (react-hook-form's `formState.submitCount`) only a submit that
- * leaves the field invalid shakes, however often the message changes in between. Nothing happens
- * for a message already there on mount or when it clears. A message that is not text counts as one.
- */
+/** Shakes the control with id `controlId` (its pill wrapper when it has icon slots) on a refusal; see `useShakeOnRefusal`. */
 function useShakeControlOnError(controlId: string, message: React.ReactNode, submitCount?: number) {
-  const target = React.useRef<HTMLElement | null>(null);
-  const key = messageKey(message);
-  React.useEffect(() => {
+  const resolveControl = React.useCallback(() => {
     const control = document.getElementById(controlId);
-    target.current = control?.closest<HTMLElement>('[data-slot="input-wrapper"]') ?? control;
-  });
-  useShakeOnChange(target, submitCount === undefined ? key : "");
-  useShakeOnSubmit(target, submitCount ?? 0, Boolean(key));
+    return control?.closest<HTMLElement>('[data-slot="input-wrapper"]') ?? control;
+  }, [controlId]);
+  useShakeOnRefusal(resolveControl, messageKey(message), submitCount);
 }
 
 type ControlProps = {

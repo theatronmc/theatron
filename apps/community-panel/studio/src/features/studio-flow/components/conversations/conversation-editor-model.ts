@@ -1,5 +1,6 @@
 import {
   CONVERSATION_MAX_REPLIES_PER_MESSAGE,
+  RETIRED_REPLY_CONDITION_FIELD,
   analyzeStoryCondition,
   type StoryCondition,
   normalizeConversationText,
@@ -266,7 +267,7 @@ export function inlineConversationConditions(conversation: ConversationDefinitio
   const folded = new Set<string>();
   let retiredVisibility = false;
   const nodes = conversation.nodes.map((node) => {
-    if (node.kind === "reply" && "visibleWhen" in node) {
+    if (node.kind === "reply" && RETIRED_REPLY_CONDITION_FIELD in node) {
       retiredVisibility = true;
       return { id: node.id, kind: node.kind, text: node.text, ...(node.pos ? { pos: node.pos } : {}) };
     }

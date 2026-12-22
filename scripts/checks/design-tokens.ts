@@ -1,8 +1,3 @@
-// Options (every path is relative to --root; --src, --allowlist and --contrast may repeat):
-//   --src <dir>         a source folder to scan for .ts, .tsx and .css files
-//   --allowlist <file>  a JSON array of { "path": "<file or glob>", "reason": "<why>" }
-//   --contrast <file>   a JSON file of { "tokens": "<css file>", "pairs": [{ "fg", "bg", "floor", "why" }] };
-//                       every pair of color tokens must reach its WCAG contrast floor
 import { existsSync, readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -222,15 +217,28 @@ function checkContrast(root: string, configFile: string, problems: string[]): nu
   return config.pairs.length;
 }
 
+const USAGE = `Usage: design-tokens.ts [--root <dir>] [--src <dir>]... [--allowlist <file>]... [--contrast <file>]...
+Every path is relative to --root.
+  --src <dir>         a source folder to scan for .ts, .tsx and .css files
+  --allowlist <file>  a JSON array of { "path": "<file or glob>", "reason": "<why>" }
+  --contrast <file>   a JSON file of { "tokens": "<css file>", "pairs": [{ "fg", "bg", "floor", "why" }] };
+                      every pair of color tokens must reach its WCAG contrast floor
+`;
+
 function main(): number {
   const { values } = parseArgs({
     options: {
+      help: { type: "boolean", default: false },
       root: { type: "string", default: "." },
       src: { type: "string", multiple: true, default: [] },
       allowlist: { type: "string", multiple: true, default: [] },
       contrast: { type: "string", multiple: true, default: [] },
     },
   });
+  if (values.help) {
+    process.stdout.write(USAGE);
+    return 0;
+  }
   const root = resolve(values.root);
   const problems: string[] = [];
   const scanned = checkColors(root, values.src, values.allowlist, problems);

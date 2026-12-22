@@ -219,16 +219,21 @@ Judgment rules (no tool enforces these):
   type assertions (`as` that changes nothing), `eqeqeq`, and `no-console` (CLIs and scripts are
   exempt).
 - **[lint]** `sonarjs` recommended, with cognitive complexity limited to 30, in the engine, the Studio,
-  `packages` and `scripts`. The rules in `eslint/quality.mjs` that are left out (a few noisy ones)
-  stay out until that file says otherwise.
+  `packages` and `scripts`. Four rules are left out. `todo-tag` and `fixme-tag` duplicate
+  `theatron/todo-reference`, which also checks the issue reference. `null-dereference` and
+  `argument-type` duplicate what `tsc` already refuses under `strict` and `noUncheckedIndexedAccess`
+  (a possibly-null access, an argument of the wrong type), and each needs a second type-aware
+  analysis pass over the whole program. Measured on this repository, both report 0 problems.
 - **[lint]** No non-null assertion (`value!`). Handle the missing case: return or skip early, fall
   back with `??`, or throw an error that names what is missing. Never replace it with `as`.
 - **[lint]** React props are read-only (`sonarjs/prefer-read-only-props`). Type props as
   `Readonly<Props>`, or mark each field `readonly`.
 - **[lint]** No nested conditional expression (`sonarjs/no-nested-conditional`). Extract the inner
   one into a named variable, a small function, an `if`/`else` chain, or a lookup object.
-- **[lint]** No empty block (`no-empty`). A block that swallows an error on purpose says so in code:
-  a named helper that returns a fallback, or an explicit `return`. A comment does not count.
+- **[lint]** No empty block (`no-empty`), and no block that holds only a comment
+  (`quality/no-comment-only-block`, because `no-empty` accepts a comment). A block that swallows an
+  error on purpose says so in code: a named helper that returns a fallback, or an explicit `return`.
+  A comment does not count.
 - **[lint]** `max-lines-per-function` of 300, in the same areas.
 - **[lint]** Unused disable comments are reported.
 - **[check]** Prettier formats every file. `format:check` runs over the repository in CI.

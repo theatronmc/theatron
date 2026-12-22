@@ -85,8 +85,8 @@ if [ -n "$lintable" ]; then
     fail "lint failed. Fix what each message reports (CODING_STANDARDS.md explains the rules) and stage the files again. Do not silence a rule."
 fi
 
-# 5. Fast repository checks: raw colors, test wiring and message parity (`bun run check`). Each
-# check must finish in a couple of seconds, print what to fix, and exit non-zero on failure.
+# 5. Fast repository checks (`bun run check`). Each check must finish in a couple of seconds,
+# print what to fix, and exit non-zero on failure.
 say "repository checks"
 bun run --silent check ||
   fail "a repository check failed. Each message names the fix."

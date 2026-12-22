@@ -57,7 +57,7 @@ export class TenantMembershipService {
         id: m.tenantId,
         name: m.tenant.name,
         slug: m.tenant.slug,
-        role: m.role,
+        callerRole: m.role,
         active: m.tenant.active,
         createdAt: m.tenant.createdAt,
       })),

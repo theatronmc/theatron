@@ -1,6 +1,7 @@
+import { ENROLLMENT_TOKEN_TTL_MS } from "@apeyron-engineering/shared-types";
 import type { ServerLinkDetail } from "@/api/server-runtime";
+import { ignoreBrowserRefusal } from "@/lib/ignore-browser-refusal";
 
-export const ENROLLMENT_TTL_MS = 15 * 60_000;
 const NOTHING_AFTER_MS = 3 * 60_000;
 
 export interface LinkCommand {
@@ -21,11 +22,8 @@ export function readLinkCommand(serverId: string, now: number): LinkCommand | nu
 }
 
 export function writeLinkCommand(serverId: string, command: LinkCommand): void {
-  try {
-    localStorage.setItem(storageKey(serverId), JSON.stringify(command));
-  } catch {
-    // Storage can be unavailable (private window, blocked storage).
-  }
+  const serialized = JSON.stringify(command);
+  ignoreBrowserRefusal(() => localStorage.setItem(storageKey(serverId), serialized));
 }
 
 export function secondsLeft(command: LinkCommand, now: number): number {
@@ -46,7 +44,7 @@ export function liveCheck(link: ServerLinkDetail | undefined, command: LinkComma
   if (first?.token === "consumed") return { state: "answered" };
   if (!command) return { state: "listening" };
   const expiresAt = Date.parse(command.expiresAt);
-  const issuedAt = expiresAt - ENROLLMENT_TTL_MS;
+  const issuedAt = expiresAt - ENROLLMENT_TOKEN_TTL_MS;
   if (first?.lastFailure && Date.parse(first.lastFailure.at) > issuedAt) {
     return { state: "expired", reason: first.lastFailure.reason };
   }

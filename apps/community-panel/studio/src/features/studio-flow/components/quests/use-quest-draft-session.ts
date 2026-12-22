@@ -39,6 +39,17 @@ function useQuestDeepLink({
   }, [idle, projection, searchParams]);
 }
 
+function useReloadWhenStoredQuestChanges(
+  projection: QuestFlowAuthoringProjection | undefined,
+  selected: ProjectedFlowQuest | null,
+  reload: () => void,
+) {
+  const reloadFromStored = useEffectEvent(reload);
+  useEffect(() => {
+    reloadFromStored();
+  }, [projection, selected?.nodeId, selected?.body]);
+}
+
 export function useQuestDraftSession(projection: QuestFlowAuthoringProjection | undefined) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<QuestDraft | null>(null);
@@ -58,7 +69,7 @@ export function useQuestDraftSession(projection: QuestFlowAuthoringProjection | 
     dirtyRef.current = value;
   };
 
-  const loadSelected = useEffectEvent(() => {
+  useReloadWhenStoredQuestChanges(projection, selected, () => {
     if (!selected) return;
     if (dirtyRef.current) return;
     setDraft(normalizeQuestDraft(selected.body));
@@ -68,9 +79,6 @@ export function useQuestDraftSession(projection: QuestFlowAuthoringProjection | 
     setPendingResources([]);
     setReloadRequired(false);
   });
-  useEffect(() => {
-    loadSelected();
-  }, [projection, selected?.nodeId, selected?.body]);
 
   useQuestDeepLink({
     projection,

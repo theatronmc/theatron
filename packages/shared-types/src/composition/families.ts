@@ -74,6 +74,14 @@ export interface NodeFamily {
   defaultConfig: Readonly<Record<string, unknown>> | null;
 }
 
+export function identityFieldPaths(identity: NodeIdentity): string[] {
+  return [...identity.fields, ...(identity.optionalFields ?? [])];
+}
+
+function keyWithSnapshotAlias(prefix: string, resourceKind: string): NodeIdentity {
+  return { fields: ["key"], optionalFields: ["resourceKey"], prefix, resourceKind };
+}
+
 const FAMILY_FIELDS = [
   "schema",
   "ports",
@@ -93,7 +101,7 @@ export function defineFamilies<const T extends Record<string, NodeFamily>>(famil
     for (const identity of family.identities) {
       if (!identity.fields.length || typeof identity.prefix !== "string")
         throw new Error(`Node family "${name}" has an invalid identity`);
-      for (const path of [...identity.fields, ...(identity.optionalFields ?? [])]) {
+      for (const path of identityFieldPaths(identity)) {
         if (
           !/^[a-zA-Z_]\w*(\.[a-zA-Z_]\w*)*$/.test(path) ||
           path.split(".").some((field) => ["__proto__", "prototype", "constructor"].includes(field)) ||
@@ -139,9 +147,7 @@ const capabilities = (list: readonly string[]): FamilyRequirements => ({
 
 const placement: NodeFamily = {
   ...placementClass,
-  identities: [
-    { fields: ["key"], optionalFields: ["resourceKey"], prefix: "placement:", resourceKind: "npc-placement" },
-  ],
+  identities: [keyWithSnapshotAlias("placement:", "npc-placement")],
   schema: (config) => [
     ...onlyFields(config, ["label", "key", "resourceKey", "world", "position", "orientation", "overrides"]),
     ...label(config.label, "label"),
@@ -185,9 +191,7 @@ const area: NodeFamily = {
 function worldPoint(output: FlowPortSpec): NodeFamily {
   return {
     ...placementClass,
-    identities: [
-      { fields: ["key"], optionalFields: ["resourceKey"], prefix: `${output.id}:`, resourceKind: output.id },
-    ],
+    identities: [keyWithSnapshotAlias(`${output.id}:`, output.id)],
     schema: (config) => [
       ...onlyFields(config, ["label", "key", "resourceKey", "world", "x", "z", "y", "config"]),
       ...label(config.label, "label"),
@@ -371,7 +375,7 @@ const region: NodeFamily = {
   presentation: "form",
   portability: "portable",
   requirements: capabilities(REGION_CAPABILITIES),
-  identities: [{ fields: ["key"], optionalFields: ["resourceKey"], prefix: "region:", resourceKind: "region" }],
+  identities: [keyWithSnapshotAlias("region:", "region")],
   references: [{ path: "parentKey", kind: "resource", resourceKind: "region" }],
   defaultConfig: null,
 };

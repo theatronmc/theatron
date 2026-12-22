@@ -1,7 +1,7 @@
 import { type FlowPageNode } from "../flow";
 import type { BookPageBody } from "./book-pages";
 import { configPathValue } from "./node-identity";
-import { nodeFamily } from "./families";
+import { identityFieldPaths, nodeFamily } from "./families";
 import { validateCompositionPage } from "./page-graph";
 
 export function summarizeCompositionNode(node: FlowPageNode) {
@@ -12,9 +12,7 @@ export function summarizeCompositionNode(node: FlowPageNode) {
     label: typeof node.config.label === "string" ? node.config.label : node.nodeType,
     x: node.x,
     y: node.y,
-    stableKeys: (
-      family?.identities.flatMap((identity) => [...identity.fields, ...(identity.optionalFields ?? [])]) ?? []
-    ).flatMap((field) => {
+    stableKeys: (family?.identities.flatMap(identityFieldPaths) ?? []).flatMap((field) => {
       const value = configPathValue(node.config, field);
       return typeof value === "string" ? [{ field, key: value }] : [];
     }),
@@ -39,10 +37,7 @@ export function inspectCompositionNode(page: BookPageBody, nodeId: string) {
           presentation: family.presentation,
           portability: family.portability,
           requirements: family.requirements,
-          stableKeyFields: family.identities.flatMap((identity) => [
-            ...identity.fields,
-            ...(identity.optionalFields ?? []),
-          ]),
+          stableKeyFields: family.identities.flatMap(identityFieldPaths),
           identities: family.identities,
           references: family.references,
           defaults: family.defaultConfig,

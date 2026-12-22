@@ -1,9 +1,3 @@
-// Options (every path is relative to --root; --pair, --src, --dynamic and --external may repeat):
-//   --pair <a>:<b>      two message files, the first one is the reference
-//   --src <dir>         a source folder to read for message calls (test files are skipped)
-//   --dynamic <file>    a JSON array of { "prefix": "<Namespace.path>", "reason": "<why>" }: the keys
-//                       that start with the prefix are read in a way the check cannot follow
-//   --external <name>   a namespace whose messages live in code, not in a message file
 import { existsSync, readFileSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -392,9 +386,19 @@ function reportMissing(usage: Usage, external: string[], all: Map<string, Messag
   }
 }
 
+const USAGE = `Usage: message-parity.ts [--root <dir>] [--pair <a>:<b>]... [--src <dir>]... [--dynamic <file>]... [--external <name>]...
+Every path is relative to --root.
+  --pair <a>:<b>      two message files, the first one is the reference
+  --src <dir>         a source folder to read for message calls (test files are skipped)
+  --dynamic <file>    a JSON array of { "prefix": "<Namespace.path>", "reason": "<why>" }: the keys
+                      that start with the prefix are read in a way the check cannot follow
+  --external <name>   a namespace whose messages live in code, not in a message file
+`;
+
 function main(): number {
   const { values } = parseArgs({
     options: {
+      help: { type: "boolean", default: false },
       root: { type: "string", default: "." },
       pair: { type: "string", multiple: true, default: [] },
       src: { type: "string", multiple: true, default: [] },
@@ -402,6 +406,10 @@ function main(): number {
       external: { type: "string", multiple: true, default: [] },
     },
   });
+  if (values.help) {
+    process.stdout.write(USAGE);
+    return 0;
+  }
   const root = resolve(values.root);
   const problems: string[] = [];
   const references = new Map<string, Messages>();

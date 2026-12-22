@@ -21,6 +21,7 @@
     "packages/*/src/**/*.tsx",
     "scripts/**/*.ts",
     "eslint/**/*.ts",
+    "eslint/**/*.d.mts",
     "migrations/**/*.ts"
   ],
   "exclude": ["**/node_modules", "**/dist", "**/.next", "scripts/fixtures", "**/specs/fixtures"]

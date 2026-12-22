@@ -1,5 +1,6 @@
 import {
   CONVERSATION_SCHEMA_VERSION,
+  RETIRED_REPLY_CONDITION_FIELD,
   analyzeStoryCondition,
   type StoryCondition,
   CONVERSATION_ACTION_TYPES,
@@ -168,7 +169,7 @@ type ImportElement = Pick<ConversationImportIssue, "elementId" | "elementKind">;
 function allowedNodeFields(kind: unknown): readonly string[] {
   if (kind === "action") return ["id", "kind", "actionType", "config"];
   if (kind === "condition" || kind === "predicate") return ["id", "kind", "condition"];
-  if (kind === "reply") return ["id", "kind", "text", "visibleWhen"];
+  if (kind === "reply") return ["id", "kind", "text", RETIRED_REPLY_CONDITION_FIELD];
   return ["id", "kind", "text"];
 }
 

@@ -138,4 +138,12 @@ describe("design-tokens check", () => {
     expect(failing.status).toBe(1);
     expect(failing.output).toContain("--alias on --background");
   });
+
+  test("describes every option with --help", () => {
+    const result = runCheck("design-tokens.ts", fixtureTree({}), ["--help"]);
+    expect(result.status).toBe(0);
+    expect(result.output).toContain("--src <dir>");
+    expect(result.output).toContain("--allowlist <file>");
+    expect(result.output).toContain("--contrast <file>");
+  });
 });

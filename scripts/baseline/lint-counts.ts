@@ -18,11 +18,11 @@ export interface LintCounts {
 
 export const FATAL_KEY = "(fatal)";
 
-const PLANNED_EXPORT = "plannedQuality";
+const QUALITY_EXPORT = "quality";
 
-async function loadPlannedBlocks(root: string): Promise<Linter.Config[]> {
+async function loadQualityBlocks(root: string): Promise<Linter.Config[]> {
   const module = (await import(pathToFileURL(join(root, "eslint.config.mjs")).href)) as Record<string, unknown>;
-  const blocks = module[PLANNED_EXPORT];
+  const blocks = module[QUALITY_EXPORT];
   return Array.isArray(blocks) ? (blocks as Linter.Config[]) : [];
 }
 
@@ -49,7 +49,7 @@ async function lintGroups(
 }
 
 export async function countLintViolations(root: string, groups: LintGroup[]): Promise<Map<string, LintCounts>> {
-  const blocks = await loadPlannedBlocks(root);
+  const blocks = await loadQualityBlocks(root);
   const planned = new Set(blocks.flatMap((block) => Object.keys(block.rules ?? {})));
   const current = await lintGroups(root, groups, undefined, null);
   const upcoming = await lintGroups(root, groups, blocks, (ruleId) => planned.has(ruleId));

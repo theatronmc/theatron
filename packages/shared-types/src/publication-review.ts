@@ -472,25 +472,31 @@ function indexed(resources: RuntimeResource[]): Map<string, RuntimeResource> {
 
 function semanticBytes(resource: RuntimeResource): string {
   if (resource.kind === "theatron:content.item") {
-    const body = { ...resource.body };
-    delete body.presentationInputHash;
     return canonicalJson({
       kind: resource.kind,
       schemaVersion: resource.schemaVersion,
-      body,
+      body: withoutSharedPackMarker(resource.body),
       assetHashes: [...(resource.assetHashes ?? [])].sort(compareCodeUnits),
     });
   }
   if (resource.kind === "theatron:gesture.bundle") {
-    const body = { ...resource.body };
-    delete body.presentationInputHash;
-    return canonicalJson({ kind: resource.kind, schemaVersion: resource.schemaVersion, body });
+    return canonicalJson({
+      kind: resource.kind,
+      schemaVersion: resource.schemaVersion,
+      body: withoutSharedPackMarker(resource.body),
+    });
   }
   return canonicalJson({
     kind: resource.kind,
     schemaVersion: resource.schemaVersion,
     body: resource.body,
   });
+}
+
+function withoutSharedPackMarker(body: Record<string, unknown>): Record<string, unknown> {
+  const own = { ...body };
+  delete own.presentationInputHash;
+  return own;
 }
 
 interface ResolvedPublicationPresentation {

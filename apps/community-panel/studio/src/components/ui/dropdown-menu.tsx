@@ -6,6 +6,16 @@ import { CheckIcon, ChevronRightIcon, CircleIcon } from "lucide-react";
 
 import { cn } from "@/components/ui/utils";
 
+const ITEM_PRIMARY_HIGHLIGHT_CLASS = "focus:bg-primary focus:text-primary-foreground hover:text-primary-foreground";
+const ITEM_DESTRUCTIVE_CLASS =
+  "data-[variant=destructive]:text-destructive-text data-[variant=destructive]:focus:bg-destructive/15 data-[variant=destructive]:focus:text-destructive-text";
+const ITEM_ICON_TONE_CLASS =
+  "data-[variant=destructive]:[&_svg]:text-destructive-text! [&_svg:not([class*='text-'])]:text-muted-foreground focus:[&_svg:not([class*='text-'])]:text-primary-foreground";
+const ITEM_PILL_CLASS =
+  "relative flex cursor-default items-center gap-2 rounded-sm px-3 py-2.5 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+const NEUTRAL_HIGHLIGHT_ROW_CLASS =
+  "focus:bg-surface-raised relative flex cursor-default items-center gap-2 rounded-sm py-2.5 pr-3 pl-9 text-sm outline-hidden select-none transition-colors duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)] data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4";
+
 function DropdownMenu({ ...props }: Readonly<React.ComponentProps<typeof DropdownMenuPrimitive.Root>>) {
   return <DropdownMenuPrimitive.Root data-slot="dropdown-menu" {...props} />;
 }
@@ -59,7 +69,10 @@ function DropdownMenuItem({
       data-inset={inset}
       data-variant={variant}
       className={cn(
-        "focus:bg-primary focus:text-primary-foreground hover:text-primary-foreground data-[variant=destructive]:text-destructive-text data-[variant=destructive]:focus:bg-destructive/15 data-[variant=destructive]:focus:text-destructive-text data-[variant=destructive]:[&_svg]:text-destructive-text! [&_svg:not([class*='text-'])]:text-muted-foreground focus:[&_svg:not([class*='text-'])]:text-primary-foreground relative flex cursor-default items-center gap-2 rounded-sm px-3 py-2.5 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
+        ITEM_PRIMARY_HIGHLIGHT_CLASS,
+        ITEM_DESTRUCTIVE_CLASS,
+        ITEM_ICON_TONE_CLASS,
+        ITEM_PILL_CLASS,
         className,
       )}
       {...props}
@@ -76,10 +89,7 @@ function DropdownMenuCheckboxItem({
   return (
     <DropdownMenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
-      className={cn(
-        "focus:bg-surface-raised relative flex cursor-default items-center gap-2 rounded-sm py-2.5 pr-3 pl-9 text-sm outline-hidden select-none transition-colors duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)] data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
+      className={cn(NEUTRAL_HIGHLIGHT_ROW_CLASS, className)}
       checked={checked}
       {...props}
     >
@@ -105,10 +115,7 @@ function DropdownMenuRadioItem({
   return (
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
-      className={cn(
-        "focus:bg-surface-raised relative flex cursor-default items-center gap-2 rounded-sm py-2.5 pr-3 pl-9 text-sm outline-hidden select-none transition-colors duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)] data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
-        className,
-      )}
+      className={cn(NEUTRAL_HIGHLIGHT_ROW_CLASS, className)}
       {...props}
     >
       <span className="pointer-events-none absolute left-3 flex size-4 items-center justify-center">

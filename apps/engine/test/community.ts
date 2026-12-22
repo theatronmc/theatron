@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { ConfigService } from "@nestjs/config";
 import { NestFactory } from "@nestjs/core";
 import type { NestExpressApplication } from "@nestjs/platform-express";
+import { DataSource } from "typeorm";
 import { configureApp } from "engine/bootstrap.ts";
 import { CommunityApplication } from "engine/community/application.ts";
 import { initializeCommunity } from "engine/community/initialize.ts";
@@ -16,6 +17,23 @@ import type { StoreClient, StoreSource } from "engine/modules/store";
 
 const defaults = { panel: "https://panel.example.test", api: "https://api.example.test", port: 0 };
 export const owner = { email: "owner@example.test", password: crypto.randomUUID() };
+
+export async function ownerSession(app: NestExpressApplication, origin = defaults.panel) {
+  const url = await app.getUrl();
+  const [workspace] = await app.get(DataSource).query<Array<{ id: string }>>("SELECT id FROM tenants");
+  if (!workspace) throw new Error("The community has no workspace");
+  const login = await fetch(url + "/auth/login", {
+    method: "POST",
+    headers: { "content-type": "application/json", origin },
+    body: JSON.stringify(owner),
+  });
+  if (!login.ok) throw new Error(`Owner login answered ${login.status}`);
+  const cookie = login.headers
+    .getSetCookie()
+    .map((value) => value.split(";")[0])
+    .join("; ");
+  return { url, tenantId: workspace.id, headers: { origin, cookie, "x-tenant-id": workspace.id } };
+}
 
 async function start(
   url: string,

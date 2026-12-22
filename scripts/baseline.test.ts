@@ -116,7 +116,7 @@ const FIXTURE: Record<string, string> = {
     "export default [",
     '  { files: ["**/*.ts"], languageOptions: { parser: espree }, rules: { eqeqeq: "error", "no-var": "error" } },',
     "];",
-    `export { plannedQuality } from ${JSON.stringify(pathToFileURL(join(import.meta.dirname, "../eslint/quality.mjs")).href)};`,
+    `export { quality } from ${JSON.stringify(pathToFileURL(join(import.meta.dirname, "../eslint/quality.mjs")).href)};`,
     "",
   ].join("\n"),
   "scripts/ugly.ts": "export const   ugly=1\n",

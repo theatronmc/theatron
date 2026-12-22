@@ -1,6 +1,3 @@
-// Options (--root defaults to the current folder; every other path is relative to it):
-//   --steps <module>   a module that exports STEPS: { name, commands: string[][], cwd? }[]
-//   --ignore <path>    a folder name (`fixtures`) or a path from --root (`apps/plugin`) to leave out; may repeat
 import { existsSync, readFileSync } from "node:fs";
 import { join, relative, resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -112,14 +109,25 @@ function isIgnored(path: string, ignore: string[]): boolean {
   );
 }
 
+const USAGE = `Usage: test-wiring.ts [--root <dir>] --steps <module> [--ignore <path>]...
+Every path is relative to --root, which is the current folder by default.
+  --steps <module>   a module that exports STEPS: { name, commands: string[][], cwd? }[]
+  --ignore <path>    a folder name (\`fixtures\`) or a path from --root (\`apps/plugin\`) to leave out; may repeat
+`;
+
 async function main(): Promise<number> {
   const { values } = parseArgs({
     options: {
+      help: { type: "boolean", default: false },
       root: { type: "string", default: "." },
       steps: { type: "string" },
       ignore: { type: "string", multiple: true, default: [] },
     },
   });
+  if (values.help) {
+    process.stdout.write(USAGE);
+    return 0;
+  }
   const root = resolve(values.root);
   if (!values.steps) {
     process.stderr.write("test wiring: pass --steps <module that exports STEPS>\n");

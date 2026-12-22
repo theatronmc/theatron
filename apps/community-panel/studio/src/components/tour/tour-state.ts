@@ -1,4 +1,5 @@
 import type { ServerLinkStatus } from "@apeyron-engineering/shared-types";
+import { ignoreBrowserRefusal } from "@/lib/ignore-browser-refusal";
 
 export interface TourState {
   status: "offered" | "started" | "completed" | "dismissed";
@@ -20,11 +21,8 @@ export function readTourState(key: string): TourState | null {
 
 export function writeTourState(key: string, state: Omit<TourState, "at">): TourState {
   const next = { ...state, at: Date.now() };
-  try {
-    window.localStorage.setItem(key, JSON.stringify(next));
-  } catch {
-    // Private window or blocked storage: the tour still works, it just may be offered again.
-  }
+  const serialized = JSON.stringify(next);
+  ignoreBrowserRefusal(() => window.localStorage.setItem(key, serialized));
   return next;
 }
 

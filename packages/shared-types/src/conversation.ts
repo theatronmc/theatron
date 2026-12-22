@@ -56,6 +56,12 @@ export interface ConversationMessageNode extends ConversationNodeBase {
   text: ConversationText;
 }
 
+/**
+ * Conversations saved before a reply's condition moved to its own node still carry this field.
+ * They stay valid, and the Studio drops the field on load.
+ */
+export const RETIRED_REPLY_CONDITION_FIELD = "visibleWhen";
+
 export interface ConversationReplyNode extends ConversationNodeBase {
   kind: "reply";
   text: string;
@@ -480,7 +486,7 @@ function conditionPortEdgeIsInvalid(
 function allowedNodeFields(node: ConversationNode): Set<string> {
   if (node.kind === "condition" || node.kind === "predicate") return new Set(["id", "kind", "condition", "pos"]);
   if (node.kind === "message") return new Set(["id", "kind", "text", "pos"]);
-  if (node.kind === "reply") return new Set(["id", "kind", "text", "visibleWhen", "pos"]);
+  if (node.kind === "reply") return new Set(["id", "kind", "text", "pos", RETIRED_REPLY_CONDITION_FIELD]);
   return new Set(["id", "kind", "actionType", "config", "pos"]);
 }
 

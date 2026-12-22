@@ -1,7 +1,7 @@
 "use client";
 
 import { missingSuggestions } from "@apeyron-engineering/shared-types/extensions";
-import { useId, useState, type ReactNode } from "react";
+import { useId, useState, type ReactElement, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import type { ExtensionEntry, ExtensionSchemaNode } from "@apeyron-engineering/shared-types/extensions";
 import { X } from "lucide-react";
@@ -150,7 +150,6 @@ export function NodeSettings({
     );
   }
 
-  /** @returns The editor for the value, or nothing once the render budget is spent. */
   function renderValue(
     schema: ExtensionSchemaNode,
     current: unknown,
@@ -160,7 +159,7 @@ export function NodeSettings({
     help?: string,
     inlineObject = false,
     clearInput: ReactNode = null,
-  ): ReactNode {
+  ): ReactElement | null {
     if (remaining-- <= 0) return null;
     const id = `${prefix}-${path}`;
     const helpId = help ? `${id}-help` : undefined;

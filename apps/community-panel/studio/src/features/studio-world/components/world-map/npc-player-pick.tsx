@@ -35,6 +35,16 @@ import {
 
 const EMPTY: PlayerPosition[] = [];
 
+function useOnPlayersPolled(
+  poll: { active: boolean; openedAt: number; data: unknown; polledAt: number },
+  sync: () => void,
+) {
+  const syncPlayers = useEffectEvent(sync);
+  useEffect(() => {
+    syncPlayers();
+  }, [poll.active, poll.openedAt, poll.data, poll.polledAt]);
+}
+
 export function NpcPlayerPick({
   serverId,
   world,
@@ -65,7 +75,7 @@ export function NpcPlayerPick({
 
   const target = useMemo(() => ({ world, x: marker.x, z: marker.z }), [world, marker.x, marker.z]);
 
-  const syncPlayers = useEffectEvent(() => {
+  useOnPlayersPolled({ active, openedAt, data: positions.data, polledAt }, () => {
     if (!active) {
       setOrder(null);
       setKnown(new Map());
@@ -84,9 +94,6 @@ export function NpcPlayerPick({
     setKnown((prev) => new Map([...prev, ...players.map((p) => [playerKey(p), p] as const)]));
     setStillness((prev) => trackStillness(prev, players, polledAt));
   });
-  useEffect(() => {
-    syncPlayers();
-  }, [active, openedAt, positions.data, polledAt]);
 
   const { rows, more } = useMemo(
     () => pickRows({ order: order ?? [], online, known, target, query }),

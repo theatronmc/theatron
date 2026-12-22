@@ -1,3 +1,4 @@
+import { RETIRED_REPLY_CONDITION_FIELD } from "./conversation";
 import { storyTextKeys } from "./story-text";
 
 export interface StoryVariableAccess {
@@ -17,7 +18,7 @@ export function scanStoryVariableUsages(body: unknown): StoryVariableAccess[] {
     }
     const record = value as Record<string, unknown>;
     for (const [field, child] of Object.entries(record)) {
-      if (record.kind === "reply" && field === "visibleWhen") continue;
+      if (record.kind === "reply" && field === RETIRED_REPLY_CONDITION_FIELD) continue;
       if (field === "externalKey" && record.kind === "external" && typeof child === "string") add(child, "read");
       if (typeof child === "string" && child.includes("{")) {
         const { variableKeys, externalKeys } = storyTextKeys(child);

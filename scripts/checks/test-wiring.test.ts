@@ -91,4 +91,11 @@ describe("test-wiring check", () => {
     expect(result.status).toBe(1);
     expect(result.output).toContain("does not export STEPS");
   });
+
+  test("describes every option with --help", () => {
+    const result = runCheck("test-wiring.ts", fixtureTree({}), ["--help"]);
+    expect(result.status).toBe(0);
+    expect(result.output).toContain("--steps <module>");
+    expect(result.output).toContain("--ignore <path>");
+  });
 });

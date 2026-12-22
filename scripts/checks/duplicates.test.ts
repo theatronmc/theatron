@@ -58,4 +58,10 @@ describe("duplicates check", () => {
     expect(result.status).toBe(1);
     expect(result.output).toContain(".jscpd.json is missing");
   });
+
+  test("describes its option with --help", () => {
+    const result = runCheck("duplicates.ts", fixtureTree({}), ["--help"]);
+    expect(result.status).toBe(0);
+    expect(result.output).toContain("--root <dir>");
+  });
 });

@@ -9,6 +9,7 @@ import {
   zoomMapViewportAtPoint,
   type MapViewport,
 } from "@/features/authoring-kernel/public";
+import { ignoreBrowserRefusal } from "@/lib/ignore-browser-refusal";
 
 export type ViewportScreenPoint = { x: number; y: number };
 
@@ -213,21 +214,12 @@ function createViewportActions(store: StoreApi<WorldMapViewportState>): WorldMap
       drag = next;
     },
     capturePointer: (target, pointerId) => {
-      try {
-        target.setPointerCapture?.(pointerId);
-        capturedPointers.set(pointerId, target);
-      } catch {
-        // Detached elements cannot capture pointers.
-      }
+      if (ignoreBrowserRefusal(() => target.setPointerCapture?.(pointerId))) capturedPointers.set(pointerId, target);
     },
     releasePointer: (pointerId) => {
       const target = capturedPointers.get(pointerId);
       capturedPointers.delete(pointerId);
-      try {
-        target?.releasePointerCapture?.(pointerId);
-      } catch {
-        // Pointer cancellation may have already released capture.
-      }
+      ignoreBrowserRefusal(() => target?.releasePointerCapture?.(pointerId));
       touchPointers.delete(pointerId);
       if (pinch) pinch = null;
     },
@@ -260,11 +252,7 @@ function createViewportActions(store: StoreApi<WorldMapViewportState>): WorldMap
     },
     resetGestures: () => {
       for (const [pointerId, target] of capturedPointers) {
-        try {
-          target.releasePointerCapture?.(pointerId);
-        } catch {
-          // Teardown may have already released capture.
-        }
+        ignoreBrowserRefusal(() => target.releasePointerCapture?.(pointerId));
       }
       capturedPointers.clear();
       touchPointers.clear();

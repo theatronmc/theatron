@@ -156,4 +156,13 @@ t("title"); t(KEYS[kind]);
     expect(result.status).toBe(1);
     expect(result.output).toContain("unused key Home.onlyTested");
   });
+
+  test("describes every option with --help", () => {
+    const result = runCheck("message-parity.ts", fixtureTree({}), ["--help"]);
+    expect(result.status).toBe(0);
+    expect(result.output).toContain("--pair <a>:<b>");
+    expect(result.output).toContain("--src <dir>");
+    expect(result.output).toContain("--dynamic <file>");
+    expect(result.output).toContain("--external <name>");
+  });
 });

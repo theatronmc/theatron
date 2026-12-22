@@ -21,6 +21,31 @@ function Fact({ icon: Icon, label, value }: Readonly<{ icon: typeof Heart; label
   );
 }
 
+function EntranceSlot({ index, children }: Readonly<{ index?: number; children: ReactNode }>) {
+  return (
+    <div style={{ "--stagger-index": index } as CSSProperties} className="h-full">
+      {children}
+    </div>
+  );
+}
+
+function HoverLiftButton({
+  onClick,
+  label,
+  children,
+}: Readonly<{ onClick: () => void; label: string; children: ReactNode }>) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="glass group flex h-full min-h-[240px] w-full flex-col gap-5 rounded-[28px] border-0 p-5 text-left transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+      aria-label={label}
+    >
+      {children}
+    </button>
+  );
+}
+
 export function LivePlayerCard({
   serverId,
   player,
@@ -39,13 +64,8 @@ export function LivePlayerCard({
   const fade = "transition-opacity duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]";
 
   return (
-    <div style={{ "--stagger-index": index } as CSSProperties} className="h-full">
-      <button
-        type="button"
-        onClick={onOpen}
-        className="glass group flex h-full min-h-[240px] w-full flex-col gap-5 rounded-[28px] border-0 p-5 text-left transition-transform hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
-        aria-label={t("open", { name: player.name })}
-      >
+    <EntranceSlot index={index}>
+      <HoverLiftButton onClick={onOpen} label={t("open", { name: player.name })}>
         <div className="flex items-center gap-4">
           <div className="bg-surface-raised relative flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl">
             <span className={cn("text-primary text-xl font-semibold", fade, src && headLoaded && "opacity-0")}>
@@ -98,7 +118,7 @@ export function LivePlayerCard({
           <Globe2 className="size-4 shrink-0" aria-hidden />
           <span className="truncate">{player.world}</span>
         </div>
-      </button>
-    </div>
+      </HoverLiftButton>
+    </EntranceSlot>
   );
 }

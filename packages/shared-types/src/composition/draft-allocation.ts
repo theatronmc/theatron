@@ -1,22 +1,16 @@
 import type { BookPageBody } from "./book-pages";
-import { nodeFamily, requireNodeFamily } from "./families";
+import { identityFieldPaths, nodeFamily, requireNodeFamily } from "./families";
 import { required } from "../required";
 import { configPathValue, remapNodeConfigReferences } from "./node-identity";
 import { pageNodeCommandsBetween, type PageNodeCommand } from "./node-commands";
 
 type DraftNode = BookPageBody["nodes"][number];
-type NodeIdentity = NonNullable<ReturnType<typeof nodeFamily>>["identities"][number];
-
-function identityFields(identity: NodeIdentity): string[] {
-  return [...identity.fields, ...(identity.optionalFields ?? [])];
-}
-
 function assertResourceIdentitiesUnique(nodes: readonly DraftNode[]) {
   const owners = new Map<string, string>();
   for (const node of nodes)
     for (const identity of nodeFamily(node.nodeType)?.identities ?? []) {
       if (!identity.resourceKind) continue;
-      for (const field of identityFields(identity)) {
+      for (const field of identityFieldPaths(identity)) {
         const key = configPathValue(node.config, field);
         if (typeof key !== "string") continue;
         const claim = `${identity.resourceKind}\0${key}`;
@@ -32,7 +26,7 @@ function candidateResourceAliases(candidates: readonly DraftNode[], aliases: Rea
   for (const node of candidates)
     for (const identity of requireNodeFamily(node.nodeType).identities) {
       if (!identity.resourceKind) continue;
-      for (const field of identityFields(identity)) {
+      for (const field of identityFieldPaths(identity)) {
         const key = configPathValue(node.config, field);
         if (typeof key === "string")
           resourceAliases.set(

@@ -40,8 +40,8 @@
 /* Multi-segment keyframe with per-stop easing so each leg follows its own cubic-bezier. The
    %-stops are cumulative durations as a fraction of the total (80, 60, 80, 60 = 280ms): 28.57%,
    57.14%, 78.57%, 100%. Recompute if any segment duration changes. */
-/* Any element can shake: `.is-shaking` is what `useErrorShake` / `useShakeOnChange` add, so the
-   control a form hands over does not need `.t-input`. */
+/* Any element can shake: `.is-shaking` is what `useErrorShake` adds, so the control a form hands
+   over does not need `.t-input`. */
 .is-shaking {
   will-change: transform;
   animation: t-input-shake calc(var(--shake-dur-a) * 2 + var(--shake-dur-b) * 2) linear;

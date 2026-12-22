@@ -8,7 +8,7 @@ import { createTypeScriptImportResolver } from "eslint-import-resolver-typescrip
 import { PROCESS_ENV_SELECTORS } from "./eslint/engine-environment.mjs";
 import { engineLayers } from "./eslint/engine-layers.mjs";
 import { theatron } from "./eslint/plugin.mjs";
-import { plannedQuality } from "./eslint/quality.mjs";
+import { quality } from "./eslint/quality.mjs";
 import { studioGraph } from "./eslint/studio.mjs";
 
 const ENGINE = ["apps/engine/**/*.ts", "migrations/**/*.ts"];
@@ -207,7 +207,7 @@ export default tseslint.config(
   },
 
   // Quality rules.
-  ...plannedQuality.map((block) => ({ ...block, files: QUALITY })),
+  ...quality.map((block) => ({ ...block, files: QUALITY })),
 
   // CLI entry points may print.
   {
@@ -216,5 +216,4 @@ export default tseslint.config(
   },
 );
 
-// Exported for the baseline report, which counts what the quality rules flag.
-export { plannedQuality };
+export { quality };

@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { Lock, ShieldCheck, X } from "lucide-react";
 import type { OfficialCopyInfo } from "@apeyron-engineering/shared-types";
 import { Button } from "@/components/ui/button";
+import { ignoreBrowserRefusal } from "@/lib/ignore-browser-refusal";
 
 export function OfficialCopyBadge({ copy }: Readonly<{ copy: OfficialCopyInfo }>) {
   const t = useTranslations("OfficialCopy");
@@ -60,11 +61,7 @@ export function DroppedRecipeNotice({
         size="sm"
         aria-label={t("closeNotice")}
         onClick={() => {
-          try {
-            window.localStorage.setItem(noticeKey(itemId), "1");
-          } catch {
-            /* Storage can be unavailable. */
-          }
+          ignoreBrowserRefusal(() => window.localStorage.setItem(noticeKey(itemId), "1"));
           setDismissed(true);
         }}
       >

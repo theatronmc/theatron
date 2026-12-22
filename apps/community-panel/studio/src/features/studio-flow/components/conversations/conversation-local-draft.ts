@@ -1,4 +1,5 @@
 import { CONVERSATION_SCHEMA_VERSION, type ConversationDefinition } from "@apeyron-engineering/shared-types";
+import { ignoreBrowserRefusal } from "@/lib/ignore-browser-refusal";
 
 function key(serverId: string, conversationId: string): string {
   return `theatron:conversation-draft:${serverId}:${conversationId}`;
@@ -26,18 +27,11 @@ export function readConversationDraft(serverId: string, conversationId: string):
 }
 
 export function forgetConversationDraft(serverId: string, conversationId: string): void {
-  try {
-    sessionStorage.removeItem(key(serverId, conversationId));
-  } catch {
-    // A failed cleanup does not invalidate the saved dialogue.
-  }
+  ignoreBrowserRefusal(() => sessionStorage.removeItem(key(serverId, conversationId)));
 }
 
 /** @public */
 export function rememberConversationDraft(serverId: string, conversation: ConversationDefinition): void {
-  try {
-    sessionStorage.setItem(key(serverId, conversation.id), JSON.stringify(conversation));
-  } catch {
-    // The editor keeps its draft in memory if cross-route storage fails.
-  }
+  const serialized = JSON.stringify(conversation);
+  ignoreBrowserRefusal(() => sessionStorage.setItem(key(serverId, conversation.id), serialized));
 }

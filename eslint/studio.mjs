@@ -29,8 +29,7 @@ const FEATURE_FOLDERS = new Set([
   "ports",
 ]);
 
-// Files Next reads as a route, or as route metadata, when they sit in `app/`.
-const ROUTE_FILES = new Set([
+const NEXT_ROUTE_AND_METADATA_FILES = new Set([
   "page",
   "layout",
   "loading",
@@ -143,7 +142,7 @@ function structureRules(root) {
           const folders = inside.slice(0, -1);
           if (folders.some((folder) => folder.startsWith("_"))) return;
           const [name = ""] = (inside.at(-1) ?? "").split(".");
-          if (ROUTE_FILES.has(name)) return;
+          if (NEXT_ROUTE_AND_METADATA_FILES.has(name)) return;
           reportFile(context, APP_MESSAGE(segments.join("/")));
         },
       };

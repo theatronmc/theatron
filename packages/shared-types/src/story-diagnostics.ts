@@ -1,18 +1,22 @@
 import type { AuthoringResourceDiagnostic } from "./authoring";
 
+type StoryComparisonSelection =
+  | { comparisons: "all" }
+  | { comparisons: "without-variables" }
+  | { comparisons: "reading-variable"; variableKey: string };
+
 export function storyConditionTypeIssue(
   value: unknown,
   variables: Map<string, Record<string, unknown>>,
   externalValues: Map<string, Record<string, unknown>>,
-  variableKey?: string | null,
+  selection: StoryComparisonSelection = { comparisons: "all" },
 ): string | null {
   if (!value || typeof value !== "object") return "The Story condition is malformed.";
   const condition = value as Record<string, unknown>;
-  if (condition.op === "not")
-    return storyConditionTypeIssue(condition.condition, variables, externalValues, variableKey);
+  if (condition.op === "not") return storyConditionTypeIssue(condition.condition, variables, externalValues, selection);
   if ((condition.op === "and" || condition.op === "or") && Array.isArray(condition.conditions)) {
     for (const child of condition.conditions) {
-      const issue = storyConditionTypeIssue(child, variables, externalValues, variableKey);
+      const issue = storyConditionTypeIssue(child, variables, externalValues, selection);
       if (issue) return issue;
     }
     return null;
@@ -22,12 +26,7 @@ export function storyConditionTypeIssue(
   const referencedKeys = [left, right]
     .filter((operand) => operand.kind === "variable")
     .map((operand) => operand.variableKey);
-  if (
-    variableKey === null
-      ? referencedKeys.length > 0
-      : variableKey !== undefined && !referencedKeys.includes(variableKey)
-  )
-    return null;
+  if (!comparisonIsSelected(selection, referencedKeys)) return null;
   const referenceType = (operand: Record<string, unknown>): string | null => {
     if (operand.kind === "variable" && typeof operand.variableKey === "string")
       return String(variables.get(operand.variableKey)?.type ?? "");
@@ -50,6 +49,12 @@ export function storyConditionTypeIssue(
     return `Ordering is not allowed for the ${expected} type.`;
   }
   return null;
+}
+
+function comparisonIsSelected(selection: StoryComparisonSelection, referencedKeys: readonly unknown[]): boolean {
+  if (selection.comparisons === "without-variables") return referencedKeys.length === 0;
+  if (selection.comparisons === "reading-variable") return referencedKeys.includes(selection.variableKey);
+  return true;
 }
 
 function valueFitsVariableType(type: unknown, value: unknown, constraints: unknown): boolean {

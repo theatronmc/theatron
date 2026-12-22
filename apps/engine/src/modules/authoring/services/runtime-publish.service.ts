@@ -226,16 +226,28 @@ export class RuntimePublishService {
     });
     await this.emitPublicationEvents(recorded);
 
-    return this.acceptedResult(recorded, candidate.sourceHash, actor.name, { status: "accepted" }, capabilityPreflight);
+    return this.acceptedResult({
+      recorded,
+      sourceHash: candidate.sourceHash,
+      actorName: actor.name,
+      publication: { status: "accepted" },
+      capabilityPreflight,
+    });
   }
 
-  private acceptedResult<Publication, Preflight>(
-    recorded: Awaited<ReturnType<RuntimePublicationRepository["record"]>>,
-    sourceHash: string,
-    actorName: string,
-    publication: Publication,
-    capabilityPreflight: Preflight,
-  ) {
+  private acceptedResult<Publication, Preflight>({
+    recorded,
+    sourceHash,
+    actorName,
+    publication,
+    capabilityPreflight,
+  }: {
+    recorded: Awaited<ReturnType<RuntimePublicationRepository["record"]>>;
+    sourceHash: string;
+    actorName: string;
+    publication: Publication;
+    capabilityPreflight: Preflight;
+  }) {
     return {
       idempotent: recorded.idempotent,
       sourceHash,
@@ -447,13 +459,13 @@ export class RuntimePublishService {
       },
     });
     await this.emitPublicationEvents(recorded);
-    return this.acceptedResult(
+    return this.acceptedResult({
       recorded,
-      captured.sourceHash,
-      actor.name,
-      { status: "accepted", scope: PUBLICATION_SCOPE.RESOURCE_PACK },
-      { status: "unknown" },
-    );
+      sourceHash: captured.sourceHash,
+      actorName: actor.name,
+      publication: { status: "accepted", scope: PUBLICATION_SCOPE.RESOURCE_PACK },
+      capabilityPreflight: { status: "unknown" },
+    });
   }
 
   async retry(serverId: string, publicationId: string) {

@@ -1,4 +1,5 @@
 import { ConfigService } from "@nestjs/config";
+import { ENROLLMENT_TOKEN_TTL_MS } from "@apeyron-engineering/shared-types";
 import type { LauncherInstance } from "engine/shared/launcher-instance.ts";
 import { enrollmentCredentials } from "engine/modules/gateway/policies/enrollment-code.ts";
 import { BadRequestException, Injectable, NotFoundException } from "@nestjs/common";
@@ -7,8 +8,6 @@ import { createHash } from "node:crypto";
 import { ServerService } from "engine/modules/core";
 import { InstallationEnrollmentTokenRepository } from "engine/modules/gateway/database/repositories/installation-enrollment-token.repository.ts";
 import type { InstallationEnrollmentToken } from "engine/modules/gateway/database/entities/installation-enrollment-token.entity.ts";
-
-const ENROLLMENT_TOKEN_TTL_MS = 15 * 60 * 1000;
 
 export interface InstallationEnrollmentTokenIssue {
   id: string;

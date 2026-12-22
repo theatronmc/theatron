@@ -66,21 +66,22 @@ export function QuestFlowAdvancedSummary({
     return port?.label ? portText(port) : portId;
   };
   const configLabel = (key: string) => (t.has(`fields.${key}` as never) ? t(`fields.${key}` as never) : key);
-  /** @returns A link, a label or the JSON text of the value. */
-  const fieldValue = (nodeType: string, field: string, value: unknown) => {
-    if (flowPageNodeSpec(nodeType)?.referenceInputs?.some((input) => input.configKey === field)) {
-      const target = typeof value === "string" ? locations.find((entry) => entry.node.id === value) : undefined;
-      return target ? (
-        <span>
-          <Link className="underline" href={href(target.pageId, target.node.id)}>
-            {label(target.node.id)}
-          </Link>{" "}
-          · {pageLabel(target.pageId)}
-        </span>
-      ) : (
-        <span>{value === null ? t("notSelected") : t("referenceUnavailable", { value: String(value) })}</span>
-      );
-    }
+  const isReferenceField = (nodeType: string, field: string) =>
+    !!flowPageNodeSpec(nodeType)?.referenceInputs?.some((input) => input.configKey === field);
+  const referenceValue = (value: unknown) => {
+    const target = typeof value === "string" ? locations.find((entry) => entry.node.id === value) : undefined;
+    return target ? (
+      <span>
+        <Link className="underline" href={href(target.pageId, target.node.id)}>
+          {label(target.node.id)}
+        </Link>{" "}
+        · {pageLabel(target.pageId)}
+      </span>
+    ) : (
+      <span>{value === null ? t("notSelected") : t("referenceUnavailable", { value: String(value) })}</span>
+    );
+  };
+  const textValue = (field: string, value: unknown): string => {
     if (field === "condition" && isStrictStoryCondition(value))
       return summarizeQuestCondition(value as StoryCondition, resourceLabels, tConditions);
     if (field === "itemKey" && typeof value === "string" && value.startsWith("minecraft:"))
@@ -164,7 +165,9 @@ export function QuestFlowAdvancedSummary({
                         return input ? fieldLabel(input.label) : configLabel(key);
                       })()}
                     </dt>
-                    <dd className="whitespace-pre-wrap break-words">{fieldValue(node.nodeType, key, value)}</dd>
+                    <dd className="whitespace-pre-wrap break-words">
+                      {isReferenceField(node.nodeType, key) ? referenceValue(value) : textValue(key, value)}
+                    </dd>
                   </div>
                 ))}
             </dl>

@@ -35,11 +35,16 @@ for (const target of PLUGIN_EXACT_TARGET_NAMES) {
   lists.set(target, keys);
 }
 
+const laneItems = (target: string): string[] => {
+  const keys = lists.get(target);
+  if (!keys?.length) throw new Error("Missing inventory items for " + target);
+  return keys;
+};
+
 const [first, ...rest] = PLUGIN_EXACT_TARGET_NAMES;
 const deltas = rest.map((target, index) => {
-  const previousTarget = index === 0 ? first : rest[index - 1];
-  const previous = new Set(lists.get(previousTarget ?? ""));
-  const current = new Set(lists.get(target));
+  const previous = new Set(laneItems(PLUGIN_EXACT_TARGET_NAMES[index] ?? first));
+  const current = new Set(laneItems(target));
   return {
     target,
     added: [...current].filter((key) => !previous.has(key)),
@@ -47,7 +52,7 @@ const deltas = rest.map((target, index) => {
   };
 });
 const lastTarget = PLUGIN_EXACT_TARGET_NAMES[PLUGIN_EXACT_TARGET_NAMES.length - 1] ?? first;
-const lastLane = lists.get(lastTarget) ?? [];
+const lastLane = laneItems(lastTarget);
 if (lastLane.join() !== [...VANILLA_FLOW_ITEM_KEYS].sort(compareCodeUnits).join()) {
   throw new Error(
     "The items of " + lastTarget + " differ from VANILLA_FLOW_ITEM_KEYS. Regenerate the flow registries first.",

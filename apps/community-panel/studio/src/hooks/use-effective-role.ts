@@ -34,5 +34,5 @@ export function useEffectiveRole(enabled = true): {
   const currentId = activeTenant ?? memberships[0]?.id ?? null;
   const current = memberships.find((t) => t.id === currentId);
   if (!current) return { role: null, isLoading: false };
-  return { role: effectiveTenantRole(current.role), isLoading: false };
+  return { role: effectiveTenantRole(current.callerRole), isLoading: false };
 }

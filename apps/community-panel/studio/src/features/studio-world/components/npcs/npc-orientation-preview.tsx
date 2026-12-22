@@ -36,6 +36,13 @@ export function orientationFromDrag(start: NpcOrientation, deltaX: number, delta
   };
 }
 
+function useOnOrientationChange(orientation: NpcOrientation, accept: () => void) {
+  const acceptOrientation = useEffectEvent(accept);
+  useEffect(() => {
+    acceptOrientation();
+  }, [orientation.yaw, orientation.pitch]);
+}
+
 export function NpcOrientationPreview({
   npc,
   orientation,
@@ -64,7 +71,7 @@ export function NpcOrientationPreview({
   });
   const advancedOrientation = NPC_ADVANCED_ORIENTATION_KEYS.filter((key) => key in npc.properties);
 
-  const acceptOrientation = useEffectEvent(() => {
+  useOnOrientationChange(orientation, () => {
     if (dragRef.current.selfUpdate) {
       dragRef.current.selfUpdate = false;
     } else if (dragRef.current.active) {
@@ -75,9 +82,6 @@ export function NpcOrientationPreview({
       dragRef.current.start = orientation;
     }
   });
-  useEffect(() => {
-    acceptOrientation();
-  }, [orientation.yaw, orientation.pitch]);
 
   if (!entityType || !npcEntityAuthoringProfile(entityType)?.families.includes("humanoid")) return null;
 

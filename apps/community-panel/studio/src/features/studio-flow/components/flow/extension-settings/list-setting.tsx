@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactElement, ReactNode } from "react";
 import type { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 
@@ -31,7 +31,7 @@ export function renderSettingList({
   emptyItem: () => unknown;
   change: (value: unknown) => void;
   renderItem: (item: unknown, index: number, change: (value: unknown) => void) => ReactNode;
-}): ReactNode {
+}): ReactElement {
   const items = Array.isArray(current) ? current : [];
   const malformed = current !== undefined && !Array.isArray(current);
   const page = Math.min(pageIndex, Math.max(0, Math.ceil(items.length / SETTING_LIST_PAGE_SIZE) - 1));

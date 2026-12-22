@@ -15,7 +15,7 @@ export class LinkSessionService {
     private readonly sessions: ServerSessionRepository,
   ) {}
 
-  async open(params: {
+  open(params: {
     serverId: string;
     tenantId: string;
     installationId: string;
@@ -23,14 +23,9 @@ export class LinkSessionService {
     remoteIp: string | null;
   }): Promise<string | null> {
     const { serverId, tenantId, installationId, hello, remoteIp } = params;
-    try {
-      return await this.ctx.runAs(tenantId, undefined, async () => {
-        return this.sessions.openCurrent({ serverId, installationId, hello, remoteIp, nodeId: NODE_ID });
-      });
-    } catch (err) {
-      this.logger.error(`Failed to record link open for server ${serverId}: ${(err as Error).message}`);
-      return null;
-    }
+    return this.withLifecycleFrame(tenantId, `Failed to record link open for server ${serverId}`, "error", () =>
+      this.sessions.openCurrent({ serverId, installationId, hello, remoteIp, nodeId: NODE_ID }),
+    );
   }
 
   async close(params: {
@@ -42,23 +37,31 @@ export class LinkSessionService {
     closeReason: string | null;
   }): Promise<void> {
     const { sessionId, serverId, tenantId, at, closeCode, closeReason } = params;
-    try {
-      await this.ctx.runAs(tenantId, undefined, async () => {
-        if (sessionId) {
-          await this.sessions.closeOpen(sessionId, { at, closeCode, closeReason });
-        }
-        await this.servers.recordLastSeen(serverId, at);
-      });
-    } catch (err) {
-      this.logger.error(`Failed to record link close for server ${serverId}: ${(err as Error).message}`);
-    }
+    await this.withLifecycleFrame(tenantId, `Failed to record link close for server ${serverId}`, "error", async () => {
+      if (sessionId) {
+        await this.sessions.closeOpen(sessionId, { at, closeCode, closeReason });
+      }
+      await this.servers.recordLastSeen(serverId, at);
+    });
   }
 
   async heartbeat(sessionId: string, tenantId: string): Promise<void> {
+    await this.withLifecycleFrame(tenantId, `Failed to persist heartbeat for session ${sessionId}`, "warn", () =>
+      this.sessions.touchCurrent(sessionId),
+    );
+  }
+
+  private async withLifecycleFrame<T>(
+    tenantId: string,
+    failure: string,
+    level: "error" | "warn",
+    work: () => Promise<T>,
+  ): Promise<T | null> {
     try {
-      await this.ctx.runAs(tenantId, undefined, () => this.sessions.touchCurrent(sessionId));
+      return await this.ctx.runAs(tenantId, undefined, work);
     } catch (err) {
-      this.logger.warn(`Failed to persist heartbeat for session ${sessionId}: ${(err as Error).message}`);
+      this.logger[level](`${failure}: ${(err as Error).message}`);
+      return null;
     }
   }
 }

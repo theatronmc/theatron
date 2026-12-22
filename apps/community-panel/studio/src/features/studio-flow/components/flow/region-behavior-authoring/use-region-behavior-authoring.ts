@@ -319,6 +319,41 @@ export function createRegionBehaviorHookCoordinator(
   };
 }
 
+function useCoordinatorForScope(
+  scope: RegionBehaviorHookCoordinatorInput["scope"],
+  descriptors: ModuleDescriptor[],
+): RegionBehaviorHookCoordinator {
+  const ensureComposition = useEnsureServerComposition();
+  const saveCompositionUnit = useSaveCompositionUnit();
+  const queryClient = useQueryClient();
+  const translator = useTranslations("FlowRegionBehaviors");
+  const translatorRef = useLatest(translator);
+  const t = useMemo(
+    () => ((...args: Parameters<RegionBehaviorT>) => translatorRef.current(...args)) as RegionBehaviorT,
+    [translatorRef],
+  );
+  const operations = useLatest({
+    ensureComposition: ensureComposition.mutateAsync,
+    saveUnit: saveCompositionUnit.mutateAsync,
+    queryClient,
+  });
+  const latestDescriptors = useLatest(descriptors);
+  const { serverId, worldKey, regionHandle } = scope;
+  return useMemo(
+    () =>
+      createRegionBehaviorHookCoordinator({
+        scope: { serverId, worldKey, regionHandle },
+        descriptors: latestDescriptors.current,
+        t,
+        ensureComposition: (id) => operations.current.ensureComposition(id),
+        saveUnit: (saveInput) => operations.current.saveUnit(saveInput),
+        fetchPlacements: (capturedCompositionId) =>
+          refetchRegionBehaviorPlacements(operations.current.queryClient, capturedCompositionId, t),
+      }),
+    [regionHandle, serverId, worldKey, t, operations, latestDescriptors],
+  );
+}
+
 export function useRegionBehaviorAuthoring(input: {
   enabled: boolean;
   serverId: string;
@@ -328,42 +363,11 @@ export function useRegionBehaviorAuthoring(input: {
   descriptors: ModuleDescriptor[];
 }): RegionBehaviorAuthoring {
   const compositionQuery = useServerComposition(input.enabled ? input.serverId : undefined);
-  const ensureComposition = useEnsureServerComposition();
   const compositionId = input.enabled ? compositionQuery.data?.id : undefined;
   const placementsQuery = useCompositionPlacements(compositionId);
-  const saveCompositionUnit = useSaveCompositionUnit();
-  const queryClient = useQueryClient();
-  const translator = useTranslations("FlowRegionBehaviors");
-  const translatorRef = useLatest(translator);
-  const t = useMemo(
-    () => ((...args: Parameters<RegionBehaviorT>) => translatorRef.current(...args)) as RegionBehaviorT,
-    [translatorRef],
-  );
-
-  const operations = useLatest({
-    ensureComposition: ensureComposition.mutateAsync,
-    saveUnit: saveCompositionUnit.mutateAsync,
-    queryClient,
-  });
-
-  const latestDescriptors = useLatest(input.descriptors);
-
-  const coordinator = useMemo(
-    () =>
-      createRegionBehaviorHookCoordinator({
-        scope: {
-          serverId: input.serverId,
-          worldKey: input.worldKey,
-          regionHandle: input.regionHandle,
-        },
-        descriptors: latestDescriptors.current,
-        t,
-        ensureComposition: (serverId) => operations.current.ensureComposition(serverId),
-        saveUnit: (saveInput) => operations.current.saveUnit(saveInput),
-        fetchPlacements: (capturedCompositionId) =>
-          refetchRegionBehaviorPlacements(operations.current.queryClient, capturedCompositionId, t),
-      }),
-    [input.regionHandle, input.serverId, input.worldKey, t, operations, latestDescriptors],
+  const coordinator = useCoordinatorForScope(
+    { serverId: input.serverId, worldKey: input.worldKey, regionHandle: input.regionHandle },
+    input.descriptors,
   );
   const session = coordinator.session;
 

@@ -187,8 +187,18 @@ export class ServerRepository extends TenantScopedRepository<Server> implements 
     return this.update({ id }, { active });
   }
 
-  async softDeleteById(id: string): Promise<void> {
-    await this.softDelete({ id });
+  async softDeleteIfLive(id: string): Promise<Pick<Server, "id" | "tenantId"> | null> {
+    const write = this.unscoped()
+      .createQueryBuilder()
+      .update()
+      .set({ deletedAt: () => "now()" })
+      .where("id = :id", { id })
+      .andWhere("deleted_at IS NULL");
+    const scope = this.tenantCtx.getTenantIdOrPlatform();
+    if (scope !== null) write.andWhere("tenant_id = :tenantId", { tenantId: scope });
+    const result = await write.returning(["id", "tenantId"]).execute();
+    const [row] = result.raw as Array<{ id: string; tenant_id: string }>;
+    return row ? { id: row.id, tenantId: row.tenant_id } : null;
   }
 
   deactivateByIds(ids: string[]): Promise<number> {

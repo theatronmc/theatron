@@ -17,6 +17,16 @@ import {
 import { variableToStoryResource } from "@/features/studio-flow/components/flow/variables/variable-model";
 import { errorMessage } from "@/lib/error-message";
 
+function useReloadDraftWhenStoredVariableChanges(
+  { selectedVariableId, detail }: { selectedVariableId: string | null; detail: CompositionComponentDetail | null },
+  reload: () => void,
+) {
+  const reloadFromStored = useEffectEvent(reload);
+  useEffect(() => {
+    reloadFromStored();
+  }, [detail?.id, detail?.lockVersion, selectedVariableId]);
+}
+
 export function useFlowVariablesState({
   projection,
   search,
@@ -62,7 +72,7 @@ export function useFlowVariablesState({
   });
   const { requestTransition } = useServerNavigationGuard();
 
-  const loadDraft = useEffectEvent(() => {
+  useReloadDraftWhenStoredVariableChanges({ selectedVariableId, detail }, () => {
     setError(null);
     setConflict(false);
     setCreating(false);
@@ -74,9 +84,6 @@ export function useFlowVariablesState({
     setEditing(detail);
     setDraft(variableDraft(detail));
   });
-  useEffect(() => {
-    loadDraft();
-  }, [detail?.id, detail?.lockVersion, selectedVariableId]);
 
   async function saveDraft() {
     if (!editing || !draft || !draft.label.trim()) return;

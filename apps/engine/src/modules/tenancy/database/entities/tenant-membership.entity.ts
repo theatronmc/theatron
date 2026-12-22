@@ -10,6 +10,7 @@ import {
   Unique,
   UpdateDateColumn,
 } from "typeorm";
+import { User } from "engine/modules/identity";
 import { Tenant } from "./tenant.entity.ts";
 import { TenantRole } from "engine/modules/tenancy/database/enums/tenant-role.enum.ts";
 
@@ -21,6 +22,10 @@ export class TenantMembership {
 
   @Column({ name: "user_id", type: "uuid" })
   userId: string;
+
+  @ManyToOne(() => User, { onDelete: "CASCADE" })
+  @JoinColumn({ name: "user_id", foreignKeyConstraintName: "FK_tenant_memberships_user" })
+  user: Relation<User>;
 
   // Explicit names match the migration; TypeORM's hashed defaults make `migration:generate` emit phantom drops.
   @Index("IDX_tenant_memberships_tenant")

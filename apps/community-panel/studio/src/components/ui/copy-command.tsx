@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 import { IconSwap, TextMorph } from "@apeyron-engineering/shared-components/motion";
 import { useCopied } from "@/hooks/use-copied";
 import { cn } from "@/components/ui/utils";
+import { ignoreBrowserRefusalAsync } from "@/lib/ignore-browser-refusal";
 
 interface CopyCommandProps {
   command: string;
@@ -16,12 +17,7 @@ export function CopyCommand({ command, label }: Readonly<CopyCommandProps>) {
   const [copied, flashCopied] = useCopied();
 
   async function handleCopy() {
-    try {
-      await navigator.clipboard.writeText(command);
-      flashCopied();
-    } catch {
-      // The Clipboard API rejects without permission or focus.
-    }
+    if (await ignoreBrowserRefusalAsync(() => navigator.clipboard.writeText(command))) flashCopied();
   }
 
   return (

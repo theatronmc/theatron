@@ -4,7 +4,7 @@ export interface TenantSummary {
   id: string;
   name: string;
   slug: string;
-  role: TenantRole | null;
+  callerRole: TenantRole | null;
   active: boolean;
   createdAt: Date;
 }

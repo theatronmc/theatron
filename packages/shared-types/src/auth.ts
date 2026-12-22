@@ -30,12 +30,8 @@ export interface TenantSummary {
   id: string;
   name: string;
   slug: string;
-  /**
-   * The USER's role inside this tenant (OWNER | ADMIN | MEMBER), or `null` when they hold
-   * no membership — a platform operator listing the directory administers every tenant
-   * and belongs to none.
-   */
-  role: string | null;
+  /** `null` when the caller holds no membership in this tenant, as a platform operator listing every tenant. */
+  callerRole: string | null;
   active: boolean;
   /** ISO-8601 on the wire; the engine serializes a `Date`. */
   createdAt: string;

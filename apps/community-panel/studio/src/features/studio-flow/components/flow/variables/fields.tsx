@@ -6,6 +6,7 @@ import { useCopied } from "@/hooks/use-copied";
 import { Braces, Check, Copy, Hash, List, LockKeyhole } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/components/ui/utils";
+import { ignoreBrowserRefusalAsync } from "@/lib/ignore-browser-refusal";
 
 export function ReadonlyField({
   label,
@@ -77,12 +78,7 @@ export function StoryTokenCopyButton({ variable }: Readonly<{ variable: FlowVari
   const printable = variable.body.type !== "boolean";
   const label = printable ? t("token.copy", { token }) : t("token.booleanReason");
   async function copy() {
-    try {
-      await navigator.clipboard.writeText(token);
-      flashCopied();
-    } catch {
-      // The Clipboard API rejects without permission or focus.
-    }
+    if (await ignoreBrowserRefusalAsync(() => navigator.clipboard.writeText(token))) flashCopied();
   }
   // A wrapper keeps the tooltip reachable when the copy button is disabled.
   return (

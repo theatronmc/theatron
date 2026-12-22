@@ -932,6 +932,8 @@ export interface ServerLinkRow extends ServerLinkState {
   serverName: string;
 }
 
+export const ENROLLMENT_TOKEN_TTL_MS = 15 * 60_000;
+
 export type EnrollmentFailureReason = "expired" | "revoked" | "used";
 
 export interface ServerFirstLink {

@@ -188,13 +188,9 @@ export class ServerService {
   }
 
   async delete(id: string): Promise<void> {
-    // Resolve through the seam FIRST: reads exclude soft-deleted rows, so this 404s on an
-    // unknown id, a cross-tenant id, AND an already-removed one. `softDelete` on its own has
-    // no `deleted_at IS NULL` guard — a second call would re-stamp the tombstone and report
-    // affected=1, making DELETE answer 200 for a server that no longer exists.
-    const server = await this.getOrThrow(id);
-    await this.servers.softDeleteById(id);
-    this.announceUnreachable(server);
+    const removed = await this.servers.softDeleteIfLive(id);
+    if (!removed) throw new NotFoundException("Server not found");
+    this.announceUnreachable(removed);
     this.logger.warn(`Server ${id} soft-deleted (hidden, row retained)`);
   }
 }

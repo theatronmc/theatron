@@ -20,7 +20,7 @@ export function usePageCanvasTourZoom({
 }) {
   const { canvasRef, authoredViewportGesture, viewport, nodes, getNodesBounds, setViewport } = state;
   const viewportBeforeTour = useRef<Viewport | null>(null);
-  const zoomForTour = useEffectEvent(() => {
+  const startTourZoom = useEffectEvent(() => {
     const canvas = canvasRef.current;
     if (!canvas || viewportBeforeTour.current) return;
     authoredViewportGesture.current = false;
@@ -34,12 +34,12 @@ export function usePageCanvasTourZoom({
       y: clampCoordinate(canvas.clientHeight / 2 - (bounds.y + bounds.height / 2) * zoom),
     });
   });
-  useEffect(() => {
-    if (tourZoom) {
-      zoomForTour();
-      return;
-    }
+  const endTourZoom = useEffectEvent(() => {
     if (viewportBeforeTour.current) setViewport(viewportBeforeTour.current);
     viewportBeforeTour.current = null;
-  }, [tourZoom, setViewport]);
+  });
+  useEffect(() => {
+    if (tourZoom) startTourZoom();
+    else endTourZoom();
+  }, [tourZoom]);
 }

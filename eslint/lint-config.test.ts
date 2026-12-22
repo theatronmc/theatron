@@ -5,6 +5,7 @@ import path from "node:path";
 import { ESLint } from "eslint";
 import tseslint from "typescript-eslint";
 import { engineLayers } from "./engine-layers.mjs";
+import { quality } from "./quality.mjs";
 import { studioGraph } from "./studio.mjs";
 
 const ROOT = path.resolve(import.meta.dir, "..");
@@ -156,6 +157,29 @@ describe("todo-reference", () => {
   });
   test("allows a TODO that names its issue", async () => {
     expect(await ruleIds("// TODO(theatronmc/theatron#12): later\nexport const a = 1;\n")).toEqual([]);
+  });
+});
+
+describe("no-comment-only-block", () => {
+  test("refuses a catch that holds only a comment and names the fix", async () => {
+    const code =
+      "export function a() {\n  try {\n    run();\n  } catch {\n    // ignored\n  }\n}\nfunction run() {\n  return 1;\n}\n";
+    const [message] = await lint(code, AREAS.engine);
+    expect(message?.ruleId).toBe("quality/no-comment-only-block");
+    expect(message?.message).toContain("named helper");
+    expect(message?.message).toContain("explicit `return`");
+  });
+  test("refuses an if block that holds only a comment", async () => {
+    const ids = await ruleIds("export function a(b: boolean) {\n  if (b) {\n    /* later */\n  }\n}\n");
+    expect(ids).toContain("quality/no-comment-only-block");
+  });
+  test("refuses an empty block with no comment through no-empty", async () => {
+    expect(await ruleIds("export function a(b: boolean) {\n  if (b) {\n  }\n}\n")).toContain("no-empty");
+  });
+  test("allows a catch with an explicit return and a function body with a comment", async () => {
+    const code =
+      "export function a(run: () => void) {\n  try {\n    run();\n  } catch {\n    return;\n  }\n}\nexport const b = () => {\n  // nothing to do\n};\n";
+    expect(await ruleIds(code)).toEqual([]);
   });
 });
 
@@ -940,9 +964,8 @@ describe("areas", () => {
 });
 
 describe("quality rules", () => {
-  test("hold the limits and leave out the rules that move to a later step", async () => {
-    const module = (await import("../eslint.config.mjs")) as { plannedQuality: { rules: Record<string, unknown> }[] };
-    const rules = Object.assign({}, ...module.plannedQuality.map((block) => block.rules));
+  test("hold the limits and leave out the four rules that duplicate other checks", async () => {
+    const rules: Record<string, unknown> = Object.assign({}, ...quality.map((block) => block.rules));
     expect(rules["sonarjs/cognitive-complexity"]).toEqual(["error", 30]);
     expect(rules["max-lines-per-function"]).toEqual(["error", { max: 300 }]);
     expect(rules["sonarjs/no-commented-code"]).toBe("error");

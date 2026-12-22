@@ -686,7 +686,7 @@ function validateDropTarget(
   }
 }
 
-function validateDropAmounts(drop: Record<string, unknown>, at: string, add: Add): number {
+function validateDropUnitsBeforeFortune(drop: Record<string, unknown>, at: string, add: Add): number {
   const amountMin = drop.amountMin;
   const amountMax = drop.amountMax;
   const validMin =
@@ -755,9 +755,9 @@ function validateDrop(
     if (!DROP_FIELDS.has(field)) add(`${at}.${field}`, "unsupported", `A drop has no "${field}" field.`);
   }
   validateDropTarget(drop, at, registries, add);
-  const units = validateDropAmounts(drop, at, add);
+  const unitsBeforeFortune = validateDropUnitsBeforeFortune(drop, at, add);
   validateDropFlags(drop, at, form, add);
-  return units;
+  return unitsBeforeFortune;
 }
 
 function validateOutcome(
@@ -804,11 +804,11 @@ function validateOutcome(
     add(`${path}.drops`, "type", "Drops must be an array.");
     return 0;
   }
-  let units = 0;
+  let unitsBeforeFortune = 0;
   drops.forEach((drop, index) => {
-    units += validateDrop(drop, `${path}.drops.${index}`, form, registries, add);
+    unitsBeforeFortune += validateDrop(drop, `${path}.drops.${index}`, form, registries, add);
   });
-  if (units > BLOCK_PROFILE_LIMITS.dropUnits) {
+  if (unitsBeforeFortune > BLOCK_PROFILE_LIMITS.dropUnits) {
     add(`${path}.drops`, "limit", `One break drops at most ${BLOCK_PROFILE_LIMITS.dropUnits} units before Fortune.`);
   }
   return drops.length;

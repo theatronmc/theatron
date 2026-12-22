@@ -1,5 +1,3 @@
-// Options (--root defaults to the current folder):
-//   --root <dir>   the folder to scan; its `.jscpd.json` holds the threshold and the ignore globs
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -44,8 +42,18 @@ function scan(root: string, output: string): Clone[] {
   return (JSON.parse(readFileSync(report, "utf8")) as { duplicates: Clone[] }).duplicates;
 }
 
+const USAGE = `Usage: duplicates.ts [--root <dir>]
+  --root <dir>   the folder to scan, the current folder by default; its \`.jscpd.json\` holds the threshold and the ignore globs
+`;
+
 function main(): number {
-  const { values } = parseArgs({ options: { root: { type: "string", default: "." } } });
+  const { values } = parseArgs({
+    options: { help: { type: "boolean", default: false }, root: { type: "string", default: "." } },
+  });
+  if (values.help) {
+    process.stdout.write(USAGE);
+    return 0;
+  }
   const root = resolve(values.root);
   if (!existsSync(join(root, ".jscpd.json"))) {
     process.stderr.write(

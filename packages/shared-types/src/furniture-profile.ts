@@ -487,7 +487,7 @@ function validateAccess(access: unknown, path: string, add: Add): void {
 export function normalizeFurnitureProfileConfig(config: Record<string, unknown>): Record<string, unknown> {
   const faces = isRecord(config.faces) ? config.faces : {};
   const cells = (value: unknown, fallback: readonly Cell[]) =>
-    (Array.isArray(value) ? value.filter(isRecord) : fallback)
+    (isList(value) ? value.filter(isRecord) : fallback)
       .map((cell) => ({ x: cell.x, y: cell.y, z: cell.z }))
       .sort((left, right) => compareCells(left as Cell, right as Cell));
   return {
@@ -496,62 +496,69 @@ export function normalizeFurnitureProfileConfig(config: Record<string, unknown>)
     rotation: config.rotation ?? DEFAULT_FURNITURE_ROTATION,
     footprint: cells(config.footprint, DEFAULT_FURNITURE_FOOTPRINT),
     blocking: cells(config.blocking, []),
-    hitboxes: (Array.isArray(config.hitboxes) ? config.hitboxes.filter(isRecord) : [DEFAULT_FURNITURE_HITBOX]).map(
-      (box) => ({ x: box.x, y: box.y, z: box.z, width: box.width, height: box.height }),
+    hitboxes: inSpawnOrder(isList(config.hitboxes) ? config.hitboxes : [DEFAULT_FURNITURE_HITBOX], (box) => ({
+      x: box.x,
+      y: box.y,
+      z: box.z,
+      width: box.width,
+      height: box.height,
+    })),
+    ...absentStaysAbsent("seats", config.seats, isList, (seats) =>
+      inSpawnOrder(seats, (seat) => ({ x: seat.x, y: seat.y, z: seat.z, facing: seat.facing })),
     ),
-    ...(Array.isArray(config.seats)
-      ? {
-          seats: config.seats
-            .filter(isRecord)
-            .map((seat) => ({ x: seat.x, y: seat.y, z: seat.z, facing: seat.facing })),
-        }
-      : {}),
-    ...(Array.isArray(config.beds)
-      ? {
-          beds: config.beds.filter(isRecord).map((bed) => ({
-            x: bed.x,
-            y: bed.y,
-            z: bed.z,
-            facing: bed.facing,
-            skipNight: bed.skipNight,
-            resetPhantoms: bed.resetPhantoms,
-          })),
-        }
-      : {}),
-    ...(isRecord(config.access)
-      ? {
-          access: {
-            ...(config.access.permission !== undefined ? { permission: config.access.permission } : {}),
-            ...(config.access.region !== undefined ? { region: config.access.region } : {}),
-          },
-        }
-      : {}),
-    ...(isRecord(config.storage) ? { storage: { rows: config.storage.rows } } : {}),
-    ...(Array.isArray(config.states)
-      ? {
-          states: config.states
-            .filter(isRecord)
-            .map((state) => ({
-              key: state.key,
-              ...Object.fromEntries(FURNITURE_STATE_GATES.map((gate) => [gate, state[gate] ?? true])),
-            }))
-            .sort((left, right) => compareText(left.key, right.key)),
-        }
-      : {}),
+    ...absentStaysAbsent("beds", config.beds, isList, (beds) =>
+      inSpawnOrder(beds, (bed) => ({
+        x: bed.x,
+        y: bed.y,
+        z: bed.z,
+        facing: bed.facing,
+        skipNight: bed.skipNight,
+        resetPhantoms: bed.resetPhantoms,
+      })),
+    ),
+    ...absentStaysAbsent("access", config.access, isRecord, (access) => ({
+      ...(access.permission !== undefined ? { permission: access.permission } : {}),
+      ...(access.region !== undefined ? { region: access.region } : {}),
+    })),
+    ...absentStaysAbsent("storage", config.storage, isRecord, (storage) => ({ rows: storage.rows })),
+    ...absentStaysAbsent("states", config.states, isList, (states) =>
+      states
+        .filter(isRecord)
+        .map((state) => ({
+          key: state.key,
+          ...Object.fromEntries(FURNITURE_STATE_GATES.map((gate) => [gate, state[gate] ?? true])),
+        }))
+        .sort((left, right) => compareText(left.key, right.key)),
+    ),
     ...(config.initialState !== undefined ? { initialState: config.initialState } : {}),
-    ...(Array.isArray(config.transitions)
-      ? {
-          transitions: config.transitions
-            .filter(isRecord)
-            .map((transition) => ({
-              from: transition.from,
-              to: transition.to,
-              ...(transition.permission !== undefined ? { permission: transition.permission } : {}),
-            }))
-            .sort((left, right) => compareText(left.from, right.from)),
-        }
-      : {}),
+    ...absentStaysAbsent("transitions", config.transitions, isList, (transitions) =>
+      transitions
+        .filter(isRecord)
+        .map((transition) => ({
+          from: transition.from,
+          to: transition.to,
+          ...(transition.permission !== undefined ? { permission: transition.permission } : {}),
+        }))
+        .sort((left, right) => compareText(left.from, right.from)),
+    ),
   };
+}
+
+function isList(value: unknown): value is unknown[] {
+  return Array.isArray(value);
+}
+
+function inSpawnOrder<T>(entries: readonly unknown[], shape: (entry: Record<string, unknown>) => T): T[] {
+  return entries.filter(isRecord).map(shape);
+}
+
+function absentStaysAbsent<V, T>(
+  field: string,
+  value: unknown,
+  isPresent: (value: unknown) => value is V,
+  normalize: (value: V) => T,
+): Record<string, T> {
+  return isPresent(value) ? { [field]: normalize(value) } : {};
 }
 
 function compareText(left: unknown, right: unknown): number {

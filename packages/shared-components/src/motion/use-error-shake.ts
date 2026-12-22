@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, type RefObject } from "react";
+import { useCallback, useEffect, useRef } from "react";
 import { motionMs } from "./motion-ms";
 
 function useShakeReplay() {
@@ -34,30 +34,22 @@ export function useErrorShake<T extends HTMLElement>() {
 }
 
 /**
- * Shakes `ref` whenever `trigger` changes to a new truthy value, typically an `error` message that
- * arrives from a failed submit. A trigger already truthy on mount does not shake.
+ * Shakes the element `resolveTarget` returns when a field is refused. Without `submitCount`, a new non-empty
+ * `message` is the refusal. With `submitCount` (react-hook-form's `formState.submitCount`), only a
+ * submit that leaves the field invalid is, however often the message changes in between. A message
+ * already there on mount, or a count already past zero, never shakes.
  */
-export function useShakeOnChange(ref: RefObject<HTMLElement | null>, trigger: unknown) {
+export function useShakeOnRefusal(resolveTarget: () => HTMLElement | null, message: string, submitCount?: number) {
   const replay = useShakeReplay();
-  const seen = useRef(trigger);
+  const seen = useRef({ message, submitCount: submitCount ?? 0 });
 
   useEffect(() => {
-    if (trigger && !Object.is(seen.current, trigger)) replay(ref.current);
-    seen.current = trigger;
-  }, [ref, replay, trigger]);
-}
-
-/**
- * Shakes `ref` when a submit is refused: `submitCount` went up and the field is `invalid` in that
- * same commit. A field that turns invalid while typing (re-validation on change) never shakes, and
- * neither does a count already past zero on mount. Feed it react-hook-form's `formState.submitCount`.
- */
-export function useShakeOnSubmit(ref: RefObject<HTMLElement | null>, submitCount: number, invalid: boolean) {
-  const replay = useShakeReplay();
-  const seen = useRef(submitCount);
-
-  useEffect(() => {
-    if (submitCount > seen.current && invalid) replay(ref.current);
-    seen.current = submitCount;
-  }, [ref, replay, submitCount, invalid]);
+    const previous = seen.current;
+    seen.current = { message, submitCount: submitCount ?? 0 };
+    const refused =
+      submitCount === undefined
+        ? message !== "" && message !== previous.message
+        : submitCount > previous.submitCount && message !== "";
+    if (refused) replay(resolveTarget());
+  }, [message, submitCount, replay, resolveTarget]);
 }

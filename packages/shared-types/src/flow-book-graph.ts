@@ -306,7 +306,9 @@ function reportConditionReferences(
           ...details,
           externalKey: key,
         });
-    const message = storyConditionTypeIssue(node.config.condition, variables, externals, null);
+    const message = storyConditionTypeIssue(node.config.condition, variables, externals, {
+      comparisons: "without-variables",
+    });
     if (message) issue("variable-incompatible", path, message, details);
   } catch {
     return;
@@ -335,8 +337,10 @@ function variableUsageMessage(
   if (!node.config.condition) return null;
   const { externals, variables } = state;
   return (
-    storyConditionTypeIssue(node.config.condition, variables, externals, usage.variableKey) ??
-    storyConditionConstraintIssue(node.config.condition, variables, usage.variableKey)
+    storyConditionTypeIssue(node.config.condition, variables, externals, {
+      comparisons: "reading-variable",
+      variableKey: usage.variableKey,
+    }) ?? storyConditionConstraintIssue(node.config.condition, variables, usage.variableKey)
   );
 }
 

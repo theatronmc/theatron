@@ -250,7 +250,7 @@ export async function compileSandboxedGesture(workspace: string): Promise<void> 
   throw new Error("gesture.sandbox-unavailable");
 }
 
-export class TransientCompilerError extends Error {
+class RetryableCompilerFailure extends Error {
   constructor(
     readonly stage: "gesture" | "central" | "cleanup" | "compiler",
     message: string,
@@ -259,8 +259,29 @@ export class TransientCompilerError extends Error {
   }
 }
 
-const activeChildren = new Set<ChildProcess>();
-let interruptedBy: NodeJS.Signals | undefined;
+const runningChildren = new Set<ChildProcess>();
+let stoppedBy: NodeJS.Signals | undefined;
+
+function stoppedFailure(signal: NodeJS.Signals): RetryableCompilerFailure {
+  return new RetryableCompilerFailure("compiler", `compiler.interrupted: ${signal}`);
+}
+
+function killChildrenWhenStopped(): void {
+  for (const signal of ["SIGTERM", "SIGINT"] as const) {
+    process.once(signal, () => {
+      stoppedBy = signal;
+      if (runningChildren.size === 0) {
+        writeFailure(stoppedFailure(signal));
+        process.exit(1);
+      }
+      for (const child of runningChildren) child.kill("SIGKILL");
+    });
+  }
+}
+
+function inputRejection(envelope: ResourcePackCompilerFailureEnvelope): Error {
+  return new Error(JSON.stringify(envelope));
+}
 
 async function run(
   command: string[],
@@ -268,19 +289,18 @@ async function run(
   stage: "gesture" | "central" | "cleanup",
   env: Record<string, string> = {},
 ): Promise<void> {
-  if (interruptedBy && stage !== "cleanup")
-    throw new TransientCompilerError("compiler", `compiler.interrupted: ${interruptedBy}`);
+  if (stoppedBy && stage !== "cleanup") throw stoppedFailure(stoppedBy);
   await new Promise<void>((resolve, reject) => {
     const [program, ...args] = command;
     if (!program) {
-      reject(new TransientCompilerError(stage, `${stage}.compiler-spawn: empty command`));
+      reject(new RetryableCompilerFailure(stage, `${stage}.compiler-spawn: empty command`));
       return;
     }
     const child = spawn(program, args, {
       env: { PATH: process.env.PATH, NODE_ENV: "production", ...env },
       stdio: ["ignore", "ignore", "pipe"],
     });
-    activeChildren.add(child);
+    runningChildren.add(child);
     let stderr = "";
     let timedOut = false;
     const timer = setTimeout(() => {
@@ -292,20 +312,20 @@ async function run(
     });
     child.once("error", (error) => {
       clearTimeout(timer);
-      activeChildren.delete(child);
-      reject(new TransientCompilerError(stage, `${stage}.compiler-spawn: ${error.message}`));
+      runningChildren.delete(child);
+      reject(new RetryableCompilerFailure(stage, `${stage}.compiler-spawn: ${error.message}`));
     });
     child.once("close", (code, signal) => {
       clearTimeout(timer);
-      activeChildren.delete(child);
+      runningChildren.delete(child);
       const envelope = decodeResourcePackCompilerFailure(stderr);
-      if (interruptedBy) reject(new TransientCompilerError("compiler", `compiler.interrupted: ${interruptedBy}`));
-      else if (timedOut) reject(new TransientCompilerError(stage, `${stage}.compiler-timeout`));
+      if (stoppedBy) reject(stoppedFailure(stoppedBy));
+      else if (timedOut) reject(new RetryableCompilerFailure(stage, `${stage}.compiler-timeout`));
       else if (code === 0) resolve();
-      else if (envelope) reject(new Error(JSON.stringify(envelope)));
+      else if (envelope) reject(inputRejection(envelope));
       else
         reject(
-          new TransientCompilerError(
+          new RetryableCompilerFailure(
             stage,
             `${stage}.compiler-crashed: exited ${signal ?? code}: ${stderr}`.slice(0, 512),
           ),
@@ -314,22 +334,13 @@ async function run(
   });
 }
 
-function isSystemError(error: unknown): boolean {
+function isOsResourceError(error: unknown): boolean {
   const candidate = error as { code?: unknown; syscall?: unknown };
   return typeof candidate?.code === "string" && typeof candidate.syscall === "string";
 }
 
 if (import.meta.main) {
-  for (const signal of ["SIGTERM", "SIGINT"] as const) {
-    process.once(signal, () => {
-      interruptedBy = signal;
-      if (activeChildren.size === 0) {
-        writeFailure(new TransientCompilerError("compiler", `compiler.interrupted: ${signal}`));
-        process.exit(1);
-      }
-      for (const child of activeChildren) child.kill("SIGKILL");
-    });
-  }
+  killChildrenWhenStopped();
   try {
     const [input, sources, output] = process.argv.slice(2);
     if (!input || !sources || !output) throw new Error("compiler.arguments");
@@ -342,8 +353,8 @@ if (import.meta.main) {
 
 function writeFailure(error: unknown): void {
   const message = error instanceof Error ? error.message : "compiler.failed";
-  const transient = error instanceof TransientCompilerError || isSystemError(error);
-  if (!transient && message.startsWith("{")) {
+  const retryable = error instanceof RetryableCompilerFailure || isOsResourceError(error);
+  if (!retryable && message.startsWith("{")) {
     process.stderr.write(message);
     return;
   }
@@ -351,9 +362,9 @@ function writeFailure(error: unknown): void {
     JSON.stringify({
       schemaVersion: 1,
       code: (message.split(":")[0] ?? message).slice(0, 96),
-      path: error instanceof TransientCompilerError ? error.stage : "gesture",
+      path: error instanceof RetryableCompilerFailure ? error.stage : "gesture",
       message: message.slice(0, 512),
-      ...(transient ? { transient: true } : {}),
+      ...(retryable ? { transient: true } : {}),
     } satisfies ResourcePackCompilerFailureEnvelope),
   );
 }

@@ -14,6 +14,8 @@ import { ServerOfflineGate } from "@/features/servers/components/server-offline-
 
 export type ServerRoutePolicy = "connected" | "authoring";
 
+type GateView = "loading" | "success" | "route" | "offline" | "connect";
+
 export function ServerRouteGate({
   policy,
   serverId,
@@ -60,15 +62,15 @@ function ServerRouteGateView({
   const allowed = policy === "authoring" || online;
   const loading = linkPending;
   const waiting = !loading && !allowed && link?.status !== "offline";
-  const [sawGate, setSawGate] = useState(false);
+  const [sawConnectGate, setSawConnectGate] = useState(false);
   const [continued, setContinued] = useState(false);
   useEffect(() => {
-    if (waiting) setSawGate(true);
+    if (waiting) setSawConnectGate(true);
   }, [waiting]);
 
-  let view: "loading" | "success" | "route" | "offline" | "connect" = "connect";
+  let view: GateView = "connect";
   if (loading) view = "loading";
-  else if (sawGate && online && !continued && server && link) view = "success";
+  else if (sawConnectGate && online && !continued && server && link) view = "success";
   else if (allowed) view = "route";
   else if (link?.status === "offline") view = "offline";
 
