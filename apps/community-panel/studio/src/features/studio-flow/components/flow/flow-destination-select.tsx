@@ -1,24 +1,44 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { useCompositionPlacementPage } from "@/features/authoring-kernel/public";
 import { Combobox } from "@/components/ui/combobox";
 import { FlowSelect } from "./flow-select";
 import { InspectorField } from "./flow-inspector-controls";
 
+function emptyDestinationKey(kind: string): Record<string, string> {
+  if (kind === "spawn") return { spawnKey: "" };
+  return kind === "world-point" ? { pointKey: "" } : {};
+}
+
 export function FlowDestinationSelect({
   value,
   compositionId,
   onChange,
-}: {
+}: Readonly<{
   value: unknown;
   compositionId?: string;
   onChange: (value: unknown) => void;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorDestination");
   const destination = value && typeof value === "object" ? (value as Record<string, unknown>) : {};
   const kind = String(destination.kind ?? "event-player");
+  let picker: ReactNode = null;
+  if (kind !== "event-player") {
+    picker = compositionId ? (
+      <DestinationPicker
+        compositionId={compositionId}
+        kind={kind === "spawn" ? "spawn" : "world-point"}
+        value={String(destination.spawnKey ?? destination.pointKey ?? "")}
+        onChange={(key) => onChange({ kind, [kind === "spawn" ? "spawnKey" : "pointKey"]: key })}
+      />
+    ) : (
+      <p role="alert" className="text-destructive-text text-xs">
+        {t("openFromServer")}
+      </p>
+    );
+  }
   return (
     <InspectorField label={t("destination")}>
       <FlowSelect
@@ -32,22 +52,11 @@ export function FlowDestinationSelect({
         onValueChange={(next) =>
           onChange({
             kind: next,
-            ...(next === "spawn" ? { spawnKey: "" } : next === "world-point" ? { pointKey: "" } : {}),
+            ...emptyDestinationKey(next),
           })
         }
       />
-      {kind === "event-player" ? null : compositionId ? (
-        <DestinationPicker
-          compositionId={compositionId}
-          kind={kind === "spawn" ? "spawn" : "world-point"}
-          value={String(destination.spawnKey ?? destination.pointKey ?? "")}
-          onChange={(key) => onChange({ kind, [kind === "spawn" ? "spawnKey" : "pointKey"]: key })}
-        />
-      ) : (
-        <p role="alert" className="text-destructive-text text-xs">
-          {t("openFromServer")}
-        </p>
-      )}
+      {picker}
     </InspectorField>
   );
 }
@@ -57,12 +66,12 @@ function DestinationPicker({
   kind,
   value,
   onChange,
-}: {
+}: Readonly<{
   compositionId: string;
   kind: "world-point" | "spawn";
   value: string;
   onChange: (key: string) => void;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorDestination");
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");

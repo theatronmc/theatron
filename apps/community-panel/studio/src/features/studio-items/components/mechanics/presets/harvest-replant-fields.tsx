@@ -8,11 +8,11 @@ export function HarvestReplantFields({
   active,
   disabled,
   selection,
-}: {
+}: Readonly<{
   active: Extract<ItemMechanicPreset, { type: "harvest-replant" }>;
   disabled: boolean;
   selection: Pick<MechanicSelection, "t" | "update">;
-}) {
+}>) {
   const { t, update } = selection;
 
   return (

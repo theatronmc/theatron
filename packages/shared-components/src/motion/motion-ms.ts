@@ -28,5 +28,6 @@ export function motionMs(token: string, fallback: number): number {
   if (!raw) return fallback;
   const value = Number.parseFloat(raw);
   if (Number.isNaN(value)) return fallback;
-  return raw.endsWith("ms") ? value : raw.endsWith("s") ? value * 1000 : value;
+  if (raw.endsWith("ms")) return value;
+  return raw.endsWith("s") ? value * 1000 : value;
 }

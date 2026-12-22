@@ -16,7 +16,7 @@ export function TeleportConfirmModal({
   sending,
   onConfirm,
   onCancel,
-}: {
+}: Readonly<{
   serverId: string;
   player: PlayerPosition;
   x: number;
@@ -24,7 +24,7 @@ export function TeleportConfirmModal({
   sending: boolean;
   onConfirm: () => void;
   onCancel: () => void;
-}) {
+}>) {
   const t = useTranslations("MapTeleport");
   const head = useServerPlayerHead(serverId, player.uuid ?? player.name, player.name);
   const headUrl = head.data ? `data:${head.data.contentType};base64,${head.data.bytes}` : null;

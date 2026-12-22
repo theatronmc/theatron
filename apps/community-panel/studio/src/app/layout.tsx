@@ -7,7 +7,7 @@ import "./globals.css";
 
 export const metadata = { title: "Theatron Community", robots: { index: false, follow: false } };
 
-export default async function Layout({ children }: { children: ReactNode }) {
+export default async function Layout({ children }: Readonly<{ children: ReactNode }>) {
   const locale = await getLocale();
   return (
     <html lang={locale} className="dark">

@@ -23,7 +23,7 @@ export function PageHeader({
   backHref,
   backLabel,
   className,
-}: {
+}: Readonly<{
   title: string;
   description?: string;
   actions?: React.ReactNode;
@@ -32,7 +32,7 @@ export function PageHeader({
   /** The destination's name ("Catalog"): the pill reads "Back to Catalog". */
   backLabel?: string;
   className?: string;
-}) {
+}>) {
   return (
     <header data-slot="page-header" className={cn("flex flex-col gap-3 pb-2", className)}>
       {backHref ? (

@@ -88,18 +88,22 @@ export function usePageCanvasState({
   const [editorNodeId, setEditorNodeId] = useState<string | null>(null);
   const router = useRouter();
   const { requestTransition } = useServerNavigationGuard();
-  const npcSheetHref = (npc: FlowPageNode) =>
-    npcSheetPath(
-      serverId!,
-      String(
-        page.nodes.find((node) => node.nodeType === "placement" && npcPlacementSubject(page, node.id)?.id === npc.id)
-          ?.config.world ?? "world",
-      ),
-      `node:${npc.id}`,
-    );
+  const npcSheetHref = (npc: FlowPageNode): string | undefined =>
+    serverId
+      ? npcSheetPath(
+          serverId,
+          String(
+            page.nodes.find(
+              (node) => node.nodeType === "placement" && npcPlacementSubject(page, node.id)?.id === npc.id,
+            )?.config.world ?? "world",
+          ),
+          `node:${npc.id}`,
+        )
+      : undefined;
   const openDedicatedEditor = (node: FlowPageNode): boolean => {
-    if (serverId && node.nodeType === "npc") {
-      requestTransition(() => router.push(npcSheetHref(node)));
+    const sheetHref = node.nodeType === "npc" ? npcSheetHref(node) : undefined;
+    if (sheetHref) {
+      requestTransition(() => router.push(sheetHref));
       return true;
     }
     if (serverId && node.nodeType === "placement") {

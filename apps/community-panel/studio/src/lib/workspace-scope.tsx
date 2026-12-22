@@ -18,7 +18,7 @@ export const WorkspaceScopeContext = createContext<WorkspaceScopeValue | null>(n
 
 const noSupport = () => {};
 
-export function LocalWorkspaceScope({ children }: { children: ReactNode }) {
+export function LocalWorkspaceScope({ children }: Readonly<{ children: ReactNode }>) {
   const { activeTenant, tenants } = useAuth();
   const tenant = tenants.find(({ id }) => id === activeTenant) ?? (tenants.length === 1 ? tenants[0] : null);
   return (

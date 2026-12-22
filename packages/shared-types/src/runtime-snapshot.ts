@@ -5,7 +5,10 @@ export const RUNTIME_SNAPSHOT_FORMAT_VERSION = 1;
 export const RUNTIME_SNAPSHOT_MAX_BYTES = 16 * 1024 * 1024;
 
 // Java String.compareTo and JavaScript relational comparison both order UTF-16 code units.
-const compareSnapshotText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+function compareSnapshotText(a: string, b: string): number {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
 
 export interface RuntimeResource {
   key: string;

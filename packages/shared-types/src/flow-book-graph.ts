@@ -1408,14 +1408,13 @@ function mutationDiagnostic(
   );
 }
 
+function storyTextFieldNames(nodeType: string): readonly string[] {
+  if (nodeType === "quest") return ["title", "completionDisplay"];
+  return isQuestObjectiveNode(nodeType) ? ["display"] : flowActionTextFields(nodeType);
+}
+
 function storyTextFieldsOf(node: FlowPageNode): Array<[string, string]> {
-  const fields =
-    node.nodeType === "quest"
-      ? ["title", "completionDisplay"]
-      : isQuestObjectiveNode(node.nodeType)
-        ? ["display"]
-        : flowActionTextFields(node.nodeType);
-  return fields.flatMap((field) =>
+  return storyTextFieldNames(node.nodeType).flatMap((field) =>
     typeof node.config[field] === "string" ? [[field, node.config[field]] as [string, string]] : [],
   );
 }

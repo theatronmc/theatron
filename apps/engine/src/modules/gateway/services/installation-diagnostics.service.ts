@@ -19,6 +19,16 @@ export interface ServerInstallationDiagnostics {
   }>;
 }
 
+function diagnosticStatus(
+  serverActive: boolean,
+  activeStatus: ServerInstallationStatus | undefined,
+  hasInstallations: boolean,
+): ServerInstallationDiagnostics["status"] {
+  if (!serverActive) return "server_inactive";
+  if (activeStatus) return activeStatus;
+  return hasInstallations ? "superseded" : "not_linked";
+}
+
 @Injectable()
 export class InstallationDiagnosticsService {
   constructor(
@@ -33,9 +43,7 @@ export class InstallationDiagnosticsService {
     const rows = await this.installations.listForServer(serverId);
     const sessions = await this.sessions.recentForServer(serverId, 100);
     const active = rows.find((row) => row.status === "active");
-    const status = !server.active
-      ? "server_inactive"
-      : (active?.status ?? (rows.length > 0 ? "superseded" : "not_linked"));
+    const status = diagnosticStatus(server.active, active?.status, rows.length > 0);
     return {
       serverId: server.id,
       serverName: server.name,

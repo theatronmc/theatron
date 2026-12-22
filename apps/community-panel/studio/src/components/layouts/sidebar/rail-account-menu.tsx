@@ -28,12 +28,12 @@ export function RailAccountMenu({
   accountHref = "/workspace/account",
   badgeTitle,
   badge,
-}: {
+}: Readonly<{
   badge?: NonNullable<SidebarSlots["badge"]>;
   user: AuthUser | null;
   accountHref?: string;
   badgeTitle?: string;
-}) {
+}>) {
   const t = useTranslations("DashboardSidebar");
   const navigation = useAuthoringNavigation();
   const { logout } = useAuth();

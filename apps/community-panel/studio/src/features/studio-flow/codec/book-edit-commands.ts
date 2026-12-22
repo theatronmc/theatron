@@ -84,7 +84,7 @@ function planPageEdits(planner: BookCommandPlanner, target: FlowBookBody, knownP
   )
     return false;
   for (const page of target.pages)
-    if (planner.current().pages.find((entry) => entry.id === page.id)!.label !== page.label) {
+    if (planner.current().pages.find((entry) => entry.id === page.id)?.label !== page.label) {
       const row = knownPages.find((row) => row?.body.pageId === page.id);
       if (!row) return false;
       planner.append({

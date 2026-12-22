@@ -16,7 +16,7 @@ export function Panel({
   collapsible = false,
   defaultOpen = true,
   children,
-}: {
+}: Readonly<{
   icon: LucideIcon;
   title: string;
   badge?: string;
@@ -28,7 +28,7 @@ export function Panel({
   collapsible?: boolean;
   defaultOpen?: boolean;
   children: ReactNode;
-}) {
+}>) {
   const [open, setOpen] = useState(defaultOpen);
   const headerContents = (
     <>
@@ -80,12 +80,12 @@ export function Field({
   hint,
   children,
   className,
-}: {
+}: Readonly<{
   label: string;
   hint?: string;
   children: ReactNode;
   className?: string;
-}) {
+}>) {
   return (
     <div className={cn("flex flex-col gap-1.5", className)}>
       <span className="text-muted-foreground text-[10px] tracking-[0.14em] uppercase">{label}</span>
@@ -100,12 +100,12 @@ export function ToggleRow({
   hint,
   disabled,
   children,
-}: {
+}: Readonly<{
   label: string;
   hint?: string;
   disabled?: boolean;
   children: ReactNode;
-}) {
+}>) {
   return (
     <div className={cn("flex items-center justify-between gap-3 py-1.5", disabled && "opacity-50")}>
       <div className="min-w-0">
@@ -122,13 +122,13 @@ export function Segmented<T extends string>({
   options,
   onChange,
   columns,
-}: {
+}: Readonly<{
   value: T;
   options: { value: T; label: string; title?: string }[];
   onChange: (v: T) => void;
   /** Use multiple rows when options need more room. */
   columns?: number;
-}) {
+}>) {
   return (
     <div
       className={cn("bg-surface-raised gap-0.5 rounded-full p-1", columns ? "grid" : "flex")}

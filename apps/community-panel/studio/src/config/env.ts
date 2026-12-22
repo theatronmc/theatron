@@ -1,4 +1,4 @@
-const readApiUrlWhenUsed = () => process.env.NEXT_PUBLIC_API_URL!;
+const readApiUrlWhenUsed = () => process.env.NEXT_PUBLIC_API_URL ?? "";
 
 export const env = {
   get API_URL() {

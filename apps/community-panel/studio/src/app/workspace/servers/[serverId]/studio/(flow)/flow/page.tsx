@@ -2,7 +2,7 @@ import { notFound } from "next/navigation";
 import { FlowBookScreen } from "@/features/studio-flow/public";
 import { parseStudioServerId } from "@/lib/studio-route-contract";
 
-export default async function StudioFlowPage({ params }: { params: Promise<{ serverId: string }> }) {
+export default async function StudioFlowPage({ params }: Readonly<{ params: Promise<{ serverId: string }> }>) {
   const { serverId: rawServerId } = await params;
   const serverId = parseStudioServerId(rawServerId);
   if (!serverId) notFound();

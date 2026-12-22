@@ -100,7 +100,7 @@ export function EntitySheet({
  * Sticky footer: `start` holds the frequent, non-destructive actions; `end` is pushed to the far
  * edge, away from them. On a phone the two groups stack, `end` last.
  */
-function EntitySheetFooter({ start, end }: { start?: React.ReactNode; end?: React.ReactNode }) {
+function EntitySheetFooter({ start, end }: Readonly<{ start?: React.ReactNode; end?: React.ReactNode }>) {
   return (
     <SheetFooter
       data-slot="entity-sheet-footer"
@@ -123,13 +123,13 @@ function EntitySheetSection({
   defaultOpen = !collapsible,
   className,
   children,
-}: {
+}: Readonly<{
   title: React.ReactNode;
   collapsible?: boolean;
   defaultOpen?: boolean;
   className?: string;
   children: React.ReactNode;
-}) {
+}>) {
   const [open, setOpen] = React.useState(defaultOpen);
   const id = React.useId();
   return (

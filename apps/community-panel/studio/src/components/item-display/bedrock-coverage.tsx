@@ -56,11 +56,11 @@ export function heldVariantModelHashes(body: Pick<ItemDraftBody, "presentation" 
 export function BedrockCoverageBadge({
   coverage,
   className: sizing,
-}: {
+}: Readonly<{
   coverage: BedrockCoverage;
   /** Its size beside other pills, e.g. a catalogue card's rarity. */
   className?: string;
-}) {
+}>) {
   const t = useTranslations("BedrockCoverage");
   const copy = BEDROCK_COVERAGE_COPY[coverage.level];
   const meaning = t(coverage.level);
@@ -75,7 +75,7 @@ export function BedrockCoverageBadge({
   return <BedrockDifferences coverage={coverage} className={className} />;
 }
 
-function BedrockDifferences({ coverage, className }: { coverage: BedrockCoverage; className: string }) {
+function BedrockDifferences({ coverage, className }: Readonly<{ coverage: BedrockCoverage; className: string }>) {
   const t = useTranslations("BedrockCoverage");
   const [open, setOpen] = useState(false);
   const copy = BEDROCK_COVERAGE_COPY[coverage.level];

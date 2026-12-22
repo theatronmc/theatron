@@ -89,6 +89,7 @@ const PROJECTILE_LABELS: Record<string, string> = {
 };
 
 const EFFECT_LEVELS = ["I", "II", "III", "IV", "V"];
+const EXAMPLE_BY_VALUE_TYPE: Partial<Record<string, string>> = { number: "1", boolean: "true" };
 
 function amountLabel(config: SummaryConfig, t: FlowNodesT): string {
   return isFlowValueRef(config.amount) ? t("summary.dynamicValue") : String(config.amount ?? "?");
@@ -294,8 +295,7 @@ export function flowEventValues(page: FlowPageBody, nodeId: string, t: FlowNodes
       key: port.key,
       label: labelOf(port.key, port.label),
       valueType: port.valueType,
-      example:
-        examples[port.key] ?? (port.valueType === "number" ? "1" : port.valueType === "boolean" ? "true" : "text"),
+      example: examples[port.key] ?? EXAMPLE_BY_VALUE_TYPE[port.valueType] ?? "text",
     }));
 }
 
@@ -320,8 +320,8 @@ export function upstreamNodeIds(page: FlowPageBody, nodeId: string): Set<string>
   const visited = new Set<string>();
   const pending = [nodeId];
   while (pending.length) {
-    const id = pending.pop()!;
-    if (visited.has(id)) continue;
+    const id = pending.pop();
+    if (id === undefined || visited.has(id)) continue;
     visited.add(id);
     for (const edge of page.edges) {
       if (edge.target === id && isFlowPageExecutionEdge(edge, nodes.get(edge.source), nodes.get(id)))

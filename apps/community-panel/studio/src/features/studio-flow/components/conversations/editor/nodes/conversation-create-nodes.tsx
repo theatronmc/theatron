@@ -150,11 +150,11 @@ function PlayerActionMenuItem({
   sourceId,
   branch,
   onOpenActionPicker,
-}: {
+}: Readonly<{
   sourceId: string;
   branch?: ConversationBranch;
   onOpenActionPicker: (sourceId: string, branch?: ConversationBranch) => void;
-}) {
+}>) {
   const t = useTranslations("ConversationEditor");
   return (
     <DropdownMenuItem

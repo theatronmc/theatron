@@ -198,11 +198,7 @@ function readInteractionHitboxes(
   report: FurnitureReport,
 ): Hitbox[] {
   const hitboxes: Hitbox[] = [];
-  const hitboxKey = nexoHitbox
-    ? `${key}.hitbox.interactions`
-    : Array.isArray(config.hitboxes)
-      ? `${key}.hitboxes`
-      : `${key}.hitbox`;
+  const hitboxKey = nexoHitbox ? `${key}.hitbox.interactions` : plainHitboxKey(key, config);
   const hitboxList = nexoHitbox ? hitboxSection.interactions : config.hitboxes;
   if (Array.isArray(hitboxList)) {
     hitboxList.forEach((entry, index) => {
@@ -219,10 +215,24 @@ function readInteractionHitboxes(
   return hitboxes;
 }
 
+function plainHitboxKey(key: string, config: Record<string, unknown>): string {
+  return Array.isArray(config.hitboxes) ? `${key}.hitboxes` : `${key}.hitbox`;
+}
+
+function seatEntriesOf(config: Record<string, unknown>): unknown[] {
+  if (Array.isArray(config.seats)) return config.seats;
+  return config.seat !== undefined ? [config.seat] : [];
+}
+
+function bedListEntries(key: string, config: Record<string, unknown>): Array<{ entry: unknown; at: string }> {
+  if (Array.isArray(config.beds)) return config.beds.map((entry, index) => ({ entry, at: `${key}.beds.${index}` }));
+  return config.beds !== undefined ? [{ entry: config.beds, at: `${key}.beds` }] : [];
+}
+
 function readSeats(key: string, config: Record<string, unknown>, report: FurnitureReport): Seat[] {
   const seats: Seat[] = [];
   const seatKey = config.seats !== undefined ? `${key}.seats` : `${key}.seat`;
-  const seatEntries = Array.isArray(config.seats) ? config.seats : config.seat !== undefined ? [config.seat] : [];
+  const seatEntries = seatEntriesOf(config);
   let lifted = false;
   seatEntries.forEach((entry, index) => {
     const seat = parseSeat(entry);
@@ -248,11 +258,7 @@ function readSeats(key: string, config: Record<string, unknown>, report: Furnitu
 function bedEntriesOf(key: string, config: Record<string, unknown>): Array<{ entry: unknown; at: string }> {
   return [
     ...(config.bed !== undefined ? [{ entry: config.bed, at: `${key}.bed` }] : []),
-    ...(Array.isArray(config.beds)
-      ? config.beds.map((entry, index) => ({ entry, at: `${key}.beds.${index}` }))
-      : config.beds !== undefined
-        ? [{ entry: config.beds, at: `${key}.beds` }]
-        : []),
+    ...bedListEntries(key, config),
   ];
 }
 

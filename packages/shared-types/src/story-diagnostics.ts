@@ -52,6 +52,23 @@ export function storyConditionTypeIssue(
   return null;
 }
 
+function valueFitsVariableType(type: unknown, value: unknown, constraints: unknown): boolean {
+  if (type === "boolean") return typeof value === "boolean";
+  if (type === "integer") return typeof value === "number" && Number.isSafeInteger(value);
+  if (type === "decimal")
+    return (
+      (typeof value === "number" && Number.isFinite(value)) ||
+      (typeof value === "string" && /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value))
+    );
+  if (type === "enum")
+    return (
+      typeof value === "string" &&
+      Array.isArray((constraints as Record<string, unknown>)?.values) &&
+      ((constraints as Record<string, unknown>).values as unknown[]).includes(value)
+    );
+  return false;
+}
+
 export function storyMutationValueDiagnostic(
   body: Record<string, unknown>,
   config: Record<string, unknown>,
@@ -68,19 +85,7 @@ export function storyMutationValueDiagnostic(
       path: `${path}.operation`,
       message: "Add needs a numeric Variable.",
     };
-  const compatible =
-    type === "boolean"
-      ? typeof value === "boolean"
-      : type === "integer"
-        ? typeof value === "number" && Number.isSafeInteger(value)
-        : type === "decimal"
-          ? (typeof value === "number" && Number.isFinite(value)) ||
-            (typeof value === "string" && /^-?(?:0|[1-9]\d*)(?:\.\d+)?$/.test(value))
-          : type === "enum"
-            ? typeof value === "string" &&
-              Array.isArray((body.constraints as Record<string, unknown>)?.values) &&
-              ((body.constraints as Record<string, unknown>).values as unknown[]).includes(value)
-            : false;
+  const compatible = valueFitsVariableType(type, value, body.constraints);
   if (!compatible)
     return {
       code,

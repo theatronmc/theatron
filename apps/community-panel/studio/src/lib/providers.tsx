@@ -8,7 +8,7 @@ import { createQueryClient } from "@/lib/react-query";
 import { SoundProvider } from "@/components/ui/sound";
 import { Toaster } from "@/components/ui/sonner";
 
-export function Providers({ children }: { children: ReactNode }) {
+export function Providers({ children }: Readonly<{ children: ReactNode }>) {
   const [client] = useState(() => createQueryClient());
   return (
     <QueryClientProvider client={client}>

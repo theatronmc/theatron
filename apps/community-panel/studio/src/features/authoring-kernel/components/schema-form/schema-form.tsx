@@ -58,7 +58,7 @@ export function SchemaForm({
   presentation,
   itemCatalogue = [],
   roleOptions = [],
-}: SchemaFormProps) {
+}: Readonly<SchemaFormProps>) {
   const t = useTranslations("SchemaForm");
   const fields = useMemo(() => {
     const all = modelSchema(schema, presentation);
@@ -104,7 +104,16 @@ interface FieldRowProps {
   roleOptions: ComboboxItem[];
 }
 
-function FieldRow({ field, path, value, onChange, issueByPath, disabled, itemCatalogue, roleOptions }: FieldRowProps) {
+function FieldRow({
+  field,
+  path,
+  value,
+  onChange,
+  issueByPath,
+  disabled,
+  itemCatalogue,
+  roleOptions,
+}: Readonly<FieldRowProps>) {
   const t = useTranslations("SchemaForm");
   const title = useFieldTitle(field);
   const issue = issueByPath.get(path);
@@ -173,7 +182,7 @@ interface ControlProps {
   roleOptions: ComboboxItem[];
 }
 
-function FieldControl({ field, id, value, onChange, disabled, itemCatalogue, roleOptions }: ControlProps) {
+function FieldControl({ field, id, value, onChange, disabled, itemCatalogue, roleOptions }: Readonly<ControlProps>) {
   if (field.control === "item") {
     return <ItemField field={field} value={value} onChange={onChange} disabled={disabled} catalogue={itemCatalogue} />;
   }
@@ -221,12 +230,12 @@ function RoleMultiSelectField({
   onChange,
   disabled,
   roles,
-}: {
+}: Readonly<{
   value: unknown;
   onChange: (value: unknown) => void;
   disabled?: boolean;
   roles: ComboboxItem[];
-}) {
+}>) {
   const t = useTranslations("SchemaForm");
   const selected = Array.isArray(value)
     ? value.filter((candidate): candidate is string => typeof candidate === "string")
@@ -252,13 +261,13 @@ function ItemField({
   onChange,
   disabled,
   catalogue,
-}: {
+}: Readonly<{
   field: FieldModel;
   value: unknown;
   onChange: (value: unknown) => void;
   disabled?: boolean;
   catalogue: Pickable[];
-}) {
+}>) {
   const t = useTranslations("SchemaForm");
   const selected = typeof value === "string" ? value : null;
   const item = catalogue.find((candidate) => candidate.key === selected);
@@ -293,13 +302,13 @@ function ItemListField({
   onChange,
   disabled,
   catalogue,
-}: {
+}: Readonly<{
   field: FieldModel;
   value: unknown;
   onChange: (value: unknown) => void;
   disabled?: boolean;
   catalogue: Pickable[];
-}) {
+}>) {
   const t = useTranslations("SchemaForm");
   const selected = itemListValue(value);
   return (
@@ -355,14 +364,15 @@ function MinecraftTimeField({
   onChange,
   disabled,
   nullable,
-}: {
+}: Readonly<{
   id: string;
   value: unknown;
   onChange: (value: unknown) => void;
   disabled?: boolean;
   nullable: boolean;
-}) {
-  const ticks = typeof value === "number" ? value : nullable ? 1000 : 0;
+}>) {
+  const defaultTicks = nullable ? 1000 : 0;
+  const ticks = typeof value === "number" ? value : defaultTicks;
   const totalMinutes = Math.round(((((ticks % 24000) + 24000) % 24000) * 1440) / 24000 + 360) % 1440;
   const display = `${String(Math.floor(totalMinutes / 60)).padStart(2, "0")}:${String(totalMinutes % 60).padStart(2, "0")}`;
   return (

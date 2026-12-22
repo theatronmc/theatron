@@ -14,13 +14,13 @@ export function PermissionRoleList({
   selectedRoleId,
   onSelect,
   onCreate,
-}: {
+}: Readonly<{
   roles: PermissionRole[];
   defaultRoleId: string | null;
   selectedRoleId: string | null;
   onSelect: (roleId: string) => void;
   onCreate: () => void;
-}) {
+}>) {
   const t = useTranslations("PermissionRoleList");
   const [search, setSearch] = useState("");
   const visibleRoles = roles.filter((role) =>
@@ -62,14 +62,16 @@ export function PermissionRoleList({
           <Shield className="size-7 opacity-60" />
           <p>{t("empty")}</p>
         </div>
-      ) : visibleRoles.length === 0 ? (
+      ) : null}
+      {roles.length > 0 && visibleRoles.length === 0 ? (
         <div
           data-slot="permission-list-content"
           className="text-muted-foreground mt-4 flex min-h-0 flex-1 items-center justify-center px-4 text-center text-sm"
         >
           {t("noMatch")}
         </div>
-      ) : (
+      ) : null}
+      {roles.length > 0 && visibleRoles.length > 0 ? (
         <div
           data-slot="permission-list-content"
           className="scroll-fade-y mt-1 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pt-3 pr-1 pb-4 [--scroll-fade-bottom:1rem] [--scroll-fade-top:0.75rem]"
@@ -110,7 +112,7 @@ export function PermissionRoleList({
             );
           })}
         </div>
-      )}
+      ) : null}
     </aside>
   );
 }

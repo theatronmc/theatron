@@ -20,11 +20,11 @@ export function ComingSoonNavEntry({
   icon: Icon,
   label,
   variant,
-}: {
+}: Readonly<{
   icon: LucideIcon;
   label: string;
   variant: "rail" | "bar";
-}) {
+}>) {
   const t = useTranslations("ComingSoon");
   const rail = variant === "rail";
   return (
@@ -62,12 +62,12 @@ export function CountBubble({
   max = 9,
   className,
   dotClassName,
-}: {
+}: Readonly<{
   count: number;
   max?: number;
   className?: string;
   dotClassName?: string;
-}) {
+}>) {
   return (
     <NotificationBadge show={count > 0} className={className}>
       {count > 0 ? (
@@ -85,8 +85,13 @@ export function CountBubble({
   );
 }
 
+function inactiveTextClass(tone: RailStatus["tone"]): string {
+  if (tone === "warning") return "text-status-warning";
+  return tone === "destructive" ? "text-destructive-text" : "text-muted-foreground hover:text-foreground";
+}
+
 /** The status dot (`indicator`) as a `NotificationBadge`, so it slides in and closes instead of popping. */
-function StatusDot({ indicator }: { indicator: RailStatus["indicator"] }) {
+function StatusDot({ indicator }: Readonly<{ indicator: RailStatus["indicator"] }>) {
   return (
     <NotificationBadge show={!!indicator} className="-top-1 -right-1">
       {indicator ? (
@@ -107,7 +112,7 @@ export function RailLink({
   comingSoon = false,
   status = {},
   tourTarget,
-}: {
+}: Readonly<{
   href: string;
   label: string;
   icon: LucideIcon;
@@ -117,7 +122,7 @@ export function RailLink({
   status?: RailStatus;
   /** The `data-tour` value a Guided Tour points at. */
   tourTarget?: string;
-}) {
+}>) {
   const { play } = useSound();
 
   if (comingSoon) return <ComingSoonNavEntry icon={icon} label={label} variant="rail" />;
@@ -154,13 +159,13 @@ export function BottomBarLink({
   icon: Icon,
   active,
   status,
-}: {
+}: Readonly<{
   href: string;
   label: string;
   icon: LucideIcon;
   active: boolean;
   status: RailStatus;
-}) {
+}>) {
   const { play } = useSound();
   const indicatorId = useId();
   const { badge, indicator } = status;
@@ -175,13 +180,7 @@ export function BottomBarLink({
       className={cn(
         "flex flex-1 flex-col items-center justify-center gap-1 py-3",
         "transition-colors duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]",
-        active
-          ? "text-primary"
-          : status.tone === "warning"
-            ? "text-status-warning"
-            : status.tone === "destructive"
-              ? "text-destructive-text"
-              : "text-muted-foreground hover:text-foreground",
+        active ? "text-primary" : inactiveTextClass(status.tone),
       )}
     >
       <span className="relative">

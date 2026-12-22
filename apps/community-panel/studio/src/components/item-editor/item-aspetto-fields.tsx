@@ -24,13 +24,13 @@ export function TextureAssignmentWorkspace({
   disabled,
   onSelect,
   usePreviewUrl = useStoredTexturePreviewUrl,
-}: {
+}: Readonly<{
   assignments: EditableTextureAssignment[];
   disabled: boolean;
   onSelect: (index: number, file: File) => void;
   /** Platform items supply public texture URLs. Workspace items resolve tenant assets. */
   usePreviewUrl?: (assignment: EditableTextureAssignment) => string | undefined;
-}) {
+}>) {
   const t = useTranslations("ItemTextures");
   const [selectedIndex, setSelectedIndex] = useState(0);
   const safeIndex = Math.min(selectedIndex, assignments.length - 1);
@@ -80,7 +80,7 @@ export function TextureAssignmentWorkspace({
                     {textureReferenceName(assignment.reference)}
                   </span>
                   <span className={cn("block truncate text-xs", ready ? "text-status-success" : "text-status-warning")}>
-                    {assignment.file ? assignment.file.name : ready ? t("ready") : t("missing")}
+                    {assignment.file?.name ?? (ready ? t("ready") : t("missing"))}
                   </span>
                 </span>
                 {ready && <CheckCircle2 className="size-4 shrink-0 text-status-success" aria-hidden />}
@@ -103,22 +103,27 @@ export function TextureAssignmentWorkspace({
   );
 }
 
+function textureStateKey(assignment: EditableTextureAssignment): "modified" | "saved" | "required" {
+  if (assignment.file) return "modified";
+  return assignment.hash ? "saved" : "required";
+}
+
 function SelectedTexturePane({
   selected,
   index,
   disabled,
   onSelect,
   usePreviewUrl,
-}: {
+}: Readonly<{
   selected: EditableTextureAssignment;
   index: number;
   disabled: boolean;
   onSelect: (index: number, file: File) => void;
   usePreviewUrl: (assignment: EditableTextureAssignment) => string | undefined;
-}) {
+}>) {
   const t = useTranslations("ItemTextures");
   const previewUrl = usePreviewUrl(selected);
-  const selectedState = selected.file ? t("modified") : selected.hash ? t("saved") : t("required");
+  const selectedState = t(textureStateKey(selected));
   return (
     <div className="flex min-w-0 flex-col gap-4 p-4 sm:p-5">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -191,10 +196,10 @@ function textureReferenceName(reference: string) {
 export function MissingTextureDropzone({
   assignments,
   onSelect,
-}: {
+}: Readonly<{
   assignments: Array<{ assignment: EditableTextureAssignment; index: number }>;
   onSelect: (index: number, file: File) => void;
-}) {
+}>) {
   const t = useTranslations("ItemTextures");
   return (
     <div className="flex h-full min-w-0 flex-col gap-2">
@@ -248,7 +253,7 @@ export function AssetDropzone({
   onSelect,
   onSelectMany,
   onRemove,
-}: {
+}: Readonly<{
   id: string;
   title: string;
   accept: string;
@@ -263,7 +268,7 @@ export function AssetDropzone({
   onSelect: (file: File) => void;
   onSelectMany?: (files: File[]) => void;
   onRemove?: () => void;
-}) {
+}>) {
   const t = useTranslations("ItemTextures");
   return (
     <div className="flex h-full min-w-0 flex-col gap-2">

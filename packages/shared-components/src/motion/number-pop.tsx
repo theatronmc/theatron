@@ -17,10 +17,11 @@ interface Settled {
 }
 
 const defaultFormat = (n: number) => n.toLocaleString("en-US");
+const DIGIT_STAGGER: Record<number, string> = { 1: "1", 0: "2" };
 const isDigit = (ch: string | undefined) => ch !== undefined && /\d/.test(ch);
 
 /** The visual digit nodes are `aria-hidden`; one `sr-only` span carries the full value. */
-export function NumberPop({ value, format = defaultFormat, fallback = "—", className }: NumberPopProps) {
+export function NumberPop({ value, format = defaultFormat, fallback = "—", className }: Readonly<NumberPopProps>) {
   const text = value === null || value === undefined ? null : format(value);
   const [settled, setSettled] = useState<Settled>({ text, change: null });
 
@@ -52,11 +53,7 @@ export function NumberPop({ value, format = defaultFormat, fallback = "—", cla
     const fromEnd = text.length - 1 - i;
     const old = change.prev[change.prev.length - (text.length - i)];
     return (
-      <span
-        key={`${change.id}:${i}`}
-        className="t-digit-slot"
-        data-stagger={fromEnd === 1 ? "1" : fromEnd === 0 ? "2" : undefined}
-      >
+      <span key={`${change.id}:${i}`} className="t-digit-slot" data-stagger={DIGIT_STAGGER[fromEnd]}>
         {isDigit(old) && (
           <span className="t-digit-old" aria-hidden="true">
             {old}

@@ -17,7 +17,7 @@ export const DEFAULT_SOUND_TOGGLE_LABELS: SoundToggleLabels = {
   offTitle: "Turn on interface sounds",
 };
 
-export function SoundToggle({ labels = DEFAULT_SOUND_TOGGLE_LABELS }: { labels?: SoundToggleLabels }) {
+export function SoundToggle({ labels = DEFAULT_SOUND_TOGGLE_LABELS }: Readonly<{ labels?: SoundToggleLabels }>) {
   const { enabled, setEnabled, supported, play } = useSound();
 
   if (!supported) return null;

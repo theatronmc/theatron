@@ -95,13 +95,13 @@ export function mergeBedrockCoverage(coverages: readonly BedrockCoverage[]): Bed
 
 const UNSUPPORTED_REASONS: ReadonlySet<string> = new Set([BEDROCK_COVERAGE_REASONS.furniture]);
 
+function coverageLevel(reasons: ReadonlySet<string>): BedrockCoverage["level"] {
+  if ([...reasons].some((reason) => UNSUPPORTED_REASONS.has(reason))) return "none";
+  return reasons.size ? "partial" : "full";
+}
+
 function coverageOf(reasons: ReadonlySet<string>): BedrockCoverage {
-  const level = [...reasons].some((reason) => UNSUPPORTED_REASONS.has(reason))
-    ? "none"
-    : reasons.size
-      ? "partial"
-      : "full";
-  return { level, reasons: [...reasons] };
+  return { level: coverageLevel(reasons), reasons: [...reasons] };
 }
 
 export function bedrockHeldModelBindings<T extends { id: string; kind: string }>(item: {

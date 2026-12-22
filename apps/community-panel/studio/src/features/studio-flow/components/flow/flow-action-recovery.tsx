@@ -37,7 +37,7 @@ export function actionRecoverySemantics(nodeType: string, t: FlowControlsT): Fix
   return semanticsOf("durable-at-most-once", t);
 }
 
-export function FixedActionRecoveryNotice({ nodeType, className }: { nodeType: string; className?: string }) {
+export function FixedActionRecoveryNotice({ nodeType, className }: Readonly<{ nodeType: string; className?: string }>) {
   const t = useTranslations("FlowControls");
   const semantics = actionRecoverySemantics(nodeType, t);
   if (!semantics) return null;

@@ -17,7 +17,7 @@ import type { ReactNode } from "react";
  * A label→value list. A row whose value is `null`/`undefined`/`""` is dropped, so a card never
  * shows "Server —" for a field that simply has no data — the row just isn't there.
  */
-export function MobileCardMeta({ items }: { items: { label: string; value: ReactNode }[] }) {
+export function MobileCardMeta({ items }: Readonly<{ items: { label: string; value: ReactNode }[] }>) {
   const shown = items.filter((item) => item.value !== null && item.value !== undefined && item.value !== "");
   if (shown.length === 0) return null;
 
@@ -40,7 +40,7 @@ export function MobileCardMeta({ items }: { items: { label: string; value: React
  * only knows at render time whether a row is actionable (a member the caller can't administer)
  * should gate on that and pass nothing, rather than passing a `RowActions` that renders empty.
  */
-export function MobileCardActions({ children }: { children: ReactNode }) {
+export function MobileCardActions({ children }: Readonly<{ children: ReactNode }>) {
   if (!children) return null;
   return <div className="mt-3 flex flex-wrap items-center justify-end gap-1">{children}</div>;
 }

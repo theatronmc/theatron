@@ -578,7 +578,9 @@ describe("engine: every source folder has a layer", () => {
   });
   test("refuses an import of a file in a folder that is not in the layer order", async () => {
     const config = engineLayers();
-    const elements = config.settings["boundaries/elements"].filter((element) => element.type !== "core");
+    const all = config.settings?.["boundaries/elements"];
+    if (!Array.isArray(all)) throw new Error("engineLayers() defines no boundaries/elements");
+    const elements = all.filter((element) => element.type !== "core");
     const without = new ESLint({
       cwd: ROOT,
       overrideConfigFile: true,
@@ -947,8 +949,9 @@ describe("quality rules", () => {
     for (const name of ["todo-tag", "fixme-tag", "null-dereference", "argument-type"]) {
       expect(rules).not.toHaveProperty(`sonarjs/${name}`);
     }
-    expect(rules).not.toHaveProperty("sonarjs/prefer-read-only-props");
-    expect(rules).not.toHaveProperty("sonarjs/no-nested-conditional");
+    expect(rules["sonarjs/prefer-read-only-props"]).toBeDefined();
+    expect(rules["sonarjs/no-nested-conditional"]).toBeDefined();
+    expect(rules["@typescript-eslint/no-non-null-assertion"]).toBe("error");
   });
 
   test("are applied to the engine, the Studio, the packages and the scripts", async () => {

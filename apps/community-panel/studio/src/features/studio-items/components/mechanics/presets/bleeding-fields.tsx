@@ -5,10 +5,10 @@ import { Numeric } from "@/features/studio-items/components/mechanics/mechanic-f
 export function BleedingFields({
   active,
   selection,
-}: {
+}: Readonly<{
   active: Extract<ItemMechanicPreset, { type: "bleeding" }>;
   selection: Pick<MechanicSelection, "t" | "update">;
-}) {
+}>) {
   const { t, update } = selection;
 
   return (

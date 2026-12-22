@@ -38,6 +38,16 @@ interface CompiledBundle {
   compiled: GestureCompilationResult;
 }
 
+interface ReadyBundle extends CompiledBundle {
+  rigArtifact: RigV1Artifact;
+  clip: ClipV1;
+}
+
+function ready(bundle: CompiledBundle): ReadyBundle | null {
+  const { rigArtifact, clip } = bundle.compiled;
+  return rigArtifact && clip ? { ...bundle, rigArtifact, clip } : null;
+}
+
 /**
  * Compiles every source bundle on its own, then merges their clips into one clip set. All bundles
  * must compile to the same rig; clip ids are unique across the set, at most 16 in total.
@@ -50,8 +60,6 @@ export function compileGestureBundles(archives: readonly Uint8Array[]): GestureS
     sha256: sha256(archive),
     compiled: compileGestureBundle(archive),
   }));
-  const [first] = bundles;
-  if (!first) return refused([setError("bundle_set_empty", "At least one Gesture source bundle is required")]);
   const diagnostics: GestureSetDiagnostic[] = bundles.flatMap((bundle) =>
     bundle.compiled.diagnostics.map((item) => ({
       ...item,
@@ -61,14 +69,20 @@ export function compileGestureBundles(archives: readonly Uint8Array[]): GestureS
   );
   if (bundles.some((bundle) => !bundle.compiled.ok)) return refused(diagnostics);
 
-  const rigSha256 = first.compiled.rigArtifact!.sha256;
+  const readyBundles = bundles.map(ready).filter((bundle) => bundle !== null);
+  const [first] = readyBundles;
+  if (!first) return refused([setError("bundle_set_empty", "At least one Gesture source bundle is required")]);
+  if (readyBundles.length !== bundles.length)
+    return refused([setError("bundle_incomplete", "Every compiled source bundle must carry a rig and a clip")]);
+
+  const rigSha256 = first.rigArtifact.sha256;
   const owners = new Map<string, number>();
   let total = 0;
-  for (const bundle of bundles) {
-    const clips = bundle.compiled.clip!.clips;
+  for (const bundle of readyBundles) {
+    const clips = bundle.clip.clips;
     if (clips.length === 0)
       diagnostics.push(bundleError(bundle, "clip_missing", "A source bundle must contribute at least one clip"));
-    if (bundle.compiled.rigArtifact!.sha256 !== rigSha256)
+    if (bundle.rigArtifact.sha256 !== rigSha256)
       diagnostics.push(bundleError(bundle, "rig_mismatch", "Every source bundle must compile to the rig of bundle 0"));
     for (const clip of clips) {
       const owner = owners.get(clip.id);
@@ -85,14 +99,14 @@ export function compileGestureBundles(archives: readonly Uint8Array[]): GestureS
     diagnostics.push(setError("clip_limit", `At most ${CLIP_V1_MAX_CLIPS} clips are allowed in a clip set`));
   if (diagnostics.some((item) => item.severity === "error")) return refused(diagnostics);
 
-  const clip = assembleClipV1(bundles.flatMap((bundle) => bundle.compiled.clip!.clips));
+  const clip = assembleClipV1(readyBundles.flatMap((bundle) => bundle.clip.clips));
   const provenance = {
     schemaVersion: 2,
     compilerVersion: GESTURE_SET_COMPILER_VERSION,
-    bundles: bundles
+    bundles: readyBundles
       .map((bundle) => ({
         sourceSha256: bundle.sha256,
-        clipIds: bundle.compiled.clip!.clips.map((item) => item.id),
+        clipIds: bundle.clip.clips.map((item) => item.id),
         provenance: JSON.parse(
           new TextDecoder().decode(bundle.compiled.preflight.artifacts.provenance.bytes),
         ) as unknown,
@@ -143,5 +157,6 @@ function sha256(bytes: Uint8Array): string {
 }
 
 function compare(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
 }

@@ -42,7 +42,7 @@ interface Props {
   server?: ServerSummary | null;
 }
 
-export function ServerActionDialog({ open, onOpenChange, server }: Props) {
+export function ServerActionDialog({ open, onOpenChange, server }: Readonly<Props>) {
   const t = useTranslations("ServerActionDialog");
   const router = useRouter();
   const isEdit = !!server;
@@ -104,6 +104,11 @@ export function ServerActionDialog({ open, onOpenChange, server }: Props) {
       form.setError("root", { message: error instanceof Error ? error.message : t("saveFailed") });
     }
   }
+
+  let submitLabel = t("createServer");
+  if (tenantId) submitLabel = t("createServerPlain");
+  if (isEdit) submitLabel = t("saveChanges");
+  if (form.formState.isSubmitting) submitLabel = t("saving");
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -176,13 +181,7 @@ export function ServerActionDialog({ open, onOpenChange, server }: Props) {
                 {t("cancel")}
               </Button>
               <Button type="submit" disabled={form.formState.isSubmitting} className="min-w-[140px]">
-                {form.formState.isSubmitting
-                  ? t("saving")
-                  : isEdit
-                    ? t("saveChanges")
-                    : tenantId
-                      ? t("createServerPlain")
-                      : t("createServer")}
+                {submitLabel}
               </Button>
             </DialogFooter>
           </form>

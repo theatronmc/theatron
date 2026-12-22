@@ -303,7 +303,7 @@ export function ItemCraftingWorkspace({
   draft,
   disabled,
   output,
-}: {
+}: Readonly<{
   draft: CraftingDraft;
   disabled: boolean;
   output: {
@@ -315,13 +315,12 @@ export function ItemCraftingWorkspace({
     material: string;
     preview?: ReactNode;
   };
-}) {
+}>) {
   const t = useTranslations("ItemCrafting");
   const [selected, setSelected] = useState<number | null>(null);
   const [dragged, setDragged] = useState<number | null>(null);
   const draggedCell = useRef<number | null>(null);
   const invalid = draft.enabled && (draft.status === "invalid" || draft.status === "error");
-  const diagnostic = draft.diagnostics[0];
 
   if (!draft.enabled) {
     return (
@@ -449,29 +448,7 @@ export function ItemCraftingWorkspace({
                       missing && "bg-destructive/15 text-destructive-text",
                     )}
                   >
-                    {key ? (
-                      missing ? (
-                        <span className="grid gap-1 place-items-center px-1 text-center">
-                          <CircleAlert className="size-5" />
-                          <span className="text-[9px] leading-tight">{t("notAvailable")}</span>
-                        </span>
-                      ) : (
-                        <span className="grid place-items-center gap-1">
-                          <MinecraftItemIcon
-                            itemKey={key}
-                            textureHash={item?.textureHash}
-                            textureHashes={item?.textureHashes}
-                            modelHash={item?.modelHash}
-                            className="size-9"
-                          />
-                          <span className="max-w-16 truncate text-[9px] text-muted-foreground">
-                            {item?.label ?? key}
-                          </span>
-                        </span>
-                      )
-                    ) : (
-                      <Plus className="size-5 text-muted-foreground/60" aria-hidden />
-                    )}
+                    <CraftingCellFace itemKey={key} item={item} missing={missing} />
                   </button>
                 </ItemPicker>
               );
@@ -542,18 +519,7 @@ export function ItemCraftingWorkspace({
           invalid ? "bg-destructive/10 text-destructive-text" : "bg-surface-raised text-muted-foreground",
         )}
       >
-        {draft.status === "checking" ? (
-          <>
-            <LoaderCircle className="size-4 animate-spin" /> {t("checking")}
-          </>
-        ) : diagnostic ? (
-          <>
-            <CircleAlert className="size-4 shrink-0" />{" "}
-            <span className="min-w-0 flex-1">{draft.diagnosticText(diagnostic)}</span>
-          </>
-        ) : (
-          <span className="flex-1">{t("ready")}</span>
-        )}
+        <RecipeStatus draft={draft} />
         {draft.status === "error" ? (
           <Button type="button" variant="secondary" size="sm" disabled={disabled} onClick={() => void draft.retry()}>
             <RefreshCw className="size-4" /> {t("retry")}
@@ -561,6 +527,56 @@ export function ItemCraftingWorkspace({
         ) : null}
       </div>
     </section>
+  );
+}
+
+function RecipeStatus({ draft }: Readonly<{ draft: CraftingDraft }>) {
+  const t = useTranslations("ItemCrafting");
+  const diagnostic = draft.diagnostics[0];
+  if (draft.status === "checking") {
+    return (
+      <>
+        <LoaderCircle className="size-4 animate-spin" /> {t("checking")}
+      </>
+    );
+  }
+  if (diagnostic) {
+    return (
+      <>
+        <CircleAlert className="size-4 shrink-0" />{" "}
+        <span className="min-w-0 flex-1">{draft.diagnosticText(diagnostic)}</span>
+      </>
+    );
+  }
+  return <span className="flex-1">{t("ready")}</span>;
+}
+
+function CraftingCellFace({
+  itemKey,
+  item,
+  missing,
+}: Readonly<{ itemKey: string | null | undefined; item: Pickable | undefined; missing: boolean }>) {
+  const t = useTranslations("ItemCrafting");
+  if (!itemKey) return <Plus className="size-5 text-muted-foreground/60" aria-hidden />;
+  if (missing) {
+    return (
+      <span className="grid gap-1 place-items-center px-1 text-center">
+        <CircleAlert className="size-5" />
+        <span className="text-[9px] leading-tight">{t("notAvailable")}</span>
+      </span>
+    );
+  }
+  return (
+    <span className="grid place-items-center gap-1">
+      <MinecraftItemIcon
+        itemKey={itemKey}
+        textureHash={item?.textureHash}
+        textureHashes={item?.textureHashes}
+        modelHash={item?.modelHash}
+        className="size-9"
+      />
+      <span className="max-w-16 truncate text-[9px] text-muted-foreground">{item?.label ?? itemKey}</span>
+    </span>
   );
 }
 
@@ -600,12 +616,10 @@ function gridToRecipe(grid: Grid, resultAmount: number, byKey: Map<string, Picka
       }
       let symbol = symbolByKey.get(key);
       if (!symbol) {
-        symbol = SYMBOLS[symbolByKey.size]!;
+        symbol = SYMBOLS.charAt(symbolByKey.size);
         symbolByKey.set(key, symbol);
-        ingredients[symbol] =
-          byKey.get(key)?.custom || !key.startsWith("minecraft:")
-            ? { type: "content", contentId: key }
-            : { type: "material", material: key };
+        const custom = byKey.get(key)?.custom || !key.startsWith("minecraft:");
+        ingredients[symbol] = custom ? { type: "content", contentId: key } : { type: "material", material: key };
       }
       pattern += symbol;
     }

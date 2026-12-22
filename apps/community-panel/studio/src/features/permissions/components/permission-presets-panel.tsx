@@ -6,7 +6,7 @@ import type { PermissionPresetCatalogueView, PermissionPresetView } from "@apeyr
 import { Button } from "@/components/ui/button";
 import { Card, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 
-export function PermissionPresetsError({ onRetry }: { onRetry: () => void }) {
+export function PermissionPresetsError({ onRetry }: Readonly<{ onRetry: () => void }>) {
   const t = useTranslations("PermissionPresets");
   return (
     <section className="bg-surface flex flex-col items-start gap-4 rounded-[28px] p-7">
@@ -27,11 +27,11 @@ export function PermissionPresetsPanel({
   catalogue,
   onApply,
   onSynchronize,
-}: {
+}: Readonly<{
   catalogue: PermissionPresetCatalogueView;
   onApply: (preset: PermissionPresetView) => void;
   onSynchronize: () => void;
-}) {
+}>) {
   const t = useTranslations("PermissionPresets");
   return (
     <section className="bg-surface rounded-[28px] p-4 sm:p-5">

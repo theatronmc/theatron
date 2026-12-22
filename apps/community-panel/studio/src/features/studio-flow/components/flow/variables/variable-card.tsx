@@ -13,12 +13,12 @@ export function VariableCard({
   index,
   selected,
   onSelect,
-}: {
+}: Readonly<{
   variable: FlowVariableSummary;
   index: number;
   selected: boolean;
   onSelect: () => void;
-}) {
+}>) {
   const t = useTranslations("FlowVariables");
   const external = variable.kind === "external-value";
   const type = String(variable.body.type);

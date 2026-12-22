@@ -13,14 +13,15 @@ const CUSTOM = "__custom__";
 export function PermissionPaintSelect({
   value,
   onChange,
-}: {
+}: Readonly<{
   value: StyledTextPaint;
   onChange: (paint: StyledTextPaint) => void;
-}) {
+}>) {
   const t = useTranslations("PermissionPaint");
   const tColors = useTranslations("AuthoringChrome");
   const preset = value.kind === "solid" && Object.values(MINECRAFT_COLOR_HEX).includes(value.color.toUpperCase());
-  const selectValue = value.kind === "rainbow" ? RAINBOW : preset ? value.color.toUpperCase() : CUSTOM;
+  const solidValue = preset ? value.color.toUpperCase() : CUSTOM;
+  const selectValue = value.kind === "rainbow" ? RAINBOW : solidValue;
   const label = value.kind === "rainbow" ? t("rainbow") : value.color.toUpperCase();
   return (
     <div className="flex shrink-0 items-center gap-2">
@@ -70,7 +71,10 @@ export function PermissionPaintSelect({
   );
 }
 
-export function PermissionStyledText({ value, fallback }: { value?: PermissionStyledText; fallback: string }) {
+export function PermissionStyledText({
+  value,
+  fallback,
+}: Readonly<{ value?: PermissionStyledText; fallback: string }>) {
   if (!value) return <span>{fallback}</span>;
   const style =
     value.paint.kind === "rainbow"
@@ -97,7 +101,7 @@ export function PermissionStyledText({ value, fallback }: { value?: PermissionSt
   );
 }
 
-function PaintDot({ paint }: { paint: StyledTextPaint }) {
+function PaintDot({ paint }: Readonly<{ paint: StyledTextPaint }>) {
   return (
     <span
       aria-hidden

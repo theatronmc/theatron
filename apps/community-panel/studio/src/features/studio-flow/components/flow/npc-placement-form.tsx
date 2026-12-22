@@ -29,14 +29,14 @@ export function NpcPlacementForm({
   placement,
   onApply,
   onCancel,
-}: {
+}: Readonly<{
   serverId?: string;
   page: BookPageBody;
   subjectNodeId: string;
   placement?: FlowPageNode;
   onApply: (commands: PageNodeCommand[]) => boolean;
   onCancel: () => void;
-}) {
+}>) {
   const t = useTranslations("FlowCanvasNpc");
   const PointPicker = usePointPicker();
   const worldDisplayName = useWorldDisplayName();
@@ -106,7 +106,7 @@ export function NpcPlacementForm({
           world: world.trim(),
           position: { x: picked.x, y: height, z: picked.z },
         };
-        const [invalid] = nodeFamily("placement")!.schema(config);
+        const [invalid] = nodeFamily("placement")?.schema(config) ?? [];
         if (invalid) {
           setError(invalid.message);
           return;

@@ -1,4 +1,4 @@
-import { nodeFamily } from "./families";
+import { requireNodeFamily } from "./families";
 import { subjectProgramPage, validateSubjectTriggers } from "./subject-program";
 import type { BookPageBody } from "./book-pages";
 import { CONTENT_KIND, POINT_CHAPTER, REGION_CHAPTER } from "../authoring";
@@ -198,7 +198,7 @@ function entityConfigIssues(page: BookPageBody, entityTypes: ReadonlySet<string>
   const issues: PlacePageIssue[] = [];
   for (const [index, node] of page.nodes.entries()) {
     if (!entityTypes.has(node.nodeType)) continue;
-    for (const invalid of nodeFamily(node.nodeType)!.schema(node.config))
+    for (const invalid of requireNodeFamily(node.nodeType).schema(node.config))
       issues.push({
         code: "place-page.node-config-invalid",
         path: `pages.${page.pageId}.nodes.${index}.config.${invalid.path}`,
@@ -208,14 +208,15 @@ function entityConfigIssues(page: BookPageBody, entityTypes: ReadonlySet<string>
   return issues;
 }
 
+const TRIGGER_RULE_CODE = {
+  config: "place-page.node-config-invalid",
+  count: "place-page.trigger-count",
+  unbound: "place-page.unbound",
+} as const;
+
 function triggerRuleIssues(page: BookPageBody, triggers: readonly PageTrigger[]): PlacePageIssue[] {
   return validateSubjectTriggers(page, triggers).map((invalid) => {
-    const code =
-      invalid.rule === "config"
-        ? "place-page.node-config-invalid"
-        : invalid.rule === "count"
-          ? "place-page.trigger-count"
-          : "place-page.unbound";
+    const code = TRIGGER_RULE_CODE[invalid.rule];
     return { code, path: `pages.${page.pageId}.${invalid.path}`, message: invalid.message };
   });
 }

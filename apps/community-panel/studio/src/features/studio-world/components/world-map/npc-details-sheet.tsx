@@ -25,7 +25,7 @@ export function NpcDetailsSheet({
   studioHref,
   modal = true,
   onClose,
-}: {
+}: Readonly<{
   serverId: string;
   /** Latest presence, or null once the NPC disappears. */
   npc: NpcPosition | null;
@@ -33,7 +33,7 @@ export function NpcDetailsSheet({
   studioHref?: string;
   modal?: boolean;
   onClose: () => void;
-}) {
+}>) {
   const t = useTranslations("MapNpcDetails");
   const present = !!npc;
 
@@ -88,7 +88,7 @@ export function NpcDetailsSheet({
   );
 }
 
-function NpcFacts({ npc }: { npc: NpcPosition }) {
+function NpcFacts({ npc }: Readonly<{ npc: NpcPosition }>) {
   const t = useTranslations("MapNpcDetails");
   return (
     <div className="flex flex-col gap-6">

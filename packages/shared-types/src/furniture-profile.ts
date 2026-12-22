@@ -1,3 +1,4 @@
+import { compareCodeUnits } from "./code-unit-order";
 import {
   BLOCK_FACES,
   normalizeSupportFilters,
@@ -209,8 +210,13 @@ function validateFootprintCells(footprint: Cell[], path: string, add: Add): void
   }
 }
 
+function helperHitboxCount(hitboxes: unknown): number {
+  if (Array.isArray(hitboxes)) return hitboxes.length;
+  return hitboxes === undefined ? 1 : 0;
+}
+
 function validateHelperEntityBudget(config: Record<string, unknown>, path: string, add: Add): void {
-  const hitboxCount = Array.isArray(config.hitboxes) ? config.hitboxes.length : config.hitboxes === undefined ? 1 : 0;
+  const hitboxCount = helperHitboxCount(config.hitboxes);
   const seatCount = Array.isArray(config.seats) ? config.seats.length : 0;
   if (
     seatCount > 0 &&
@@ -568,8 +574,7 @@ export function normalizeFurnitureProfileConfig(config: Record<string, unknown>)
 
 function compareText(left: unknown, right: unknown): number {
   const a = String(left);
-  const b = String(right);
-  return a < b ? -1 : a > b ? 1 : 0;
+  return compareCodeUnits(a, String(right));
 }
 
 /** A version 2 configuration in its published form; any other version was refused before this and is left as it is. */

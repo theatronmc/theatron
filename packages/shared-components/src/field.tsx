@@ -50,6 +50,11 @@ function FieldFooter({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
+function messageKey(message: React.ReactNode) {
+  if (typeof message === "string" || typeof message === "number") return String(message);
+  return message ? "error" : "";
+}
+
 /**
  * Shakes the control with id `controlId` (its pill wrapper when it has icon slots) on a refusal.
  *
@@ -61,7 +66,7 @@ function FieldFooter({ className, ...props }: React.ComponentProps<"div">) {
  */
 function useShakeControlOnError(controlId: string, message: React.ReactNode, submitCount?: number) {
   const target = React.useRef<HTMLElement | null>(null);
-  const key = typeof message === "string" || typeof message === "number" ? String(message) : message ? "error" : "";
+  const key = messageKey(message);
   React.useEffect(() => {
     const control = document.getElementById(controlId);
     target.current = control?.closest<HTMLElement>('[data-slot="input-wrapper"]') ?? control;
@@ -87,7 +92,7 @@ function Field({
   className,
   live = false,
   children,
-}: {
+}: Readonly<{
   label: React.ReactNode;
   help?: React.ReactNode;
   error?: React.ReactNode;
@@ -101,7 +106,7 @@ function Field({
    */
   live?: boolean;
   children: React.ReactElement<ControlProps>;
-}) {
+}>) {
   const generated = React.useId();
   const controlId = id ?? children.props.id ?? generated;
   const helpId = `${controlId}-help`;
@@ -109,7 +114,7 @@ function Field({
   const hasError = Boolean(error);
   useShakeControlOnError(controlId, live ? undefined : error);
   const describedBy =
-    [children.props["aria-describedby"], hasError ? errorId : help ? helpId : null].filter(Boolean).join(" ") ||
+    [children.props["aria-describedby"], hasError && errorId, !hasError && help && helpId].filter(Boolean).join(" ") ||
     undefined;
 
   return (

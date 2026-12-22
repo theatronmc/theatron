@@ -26,7 +26,7 @@ export interface StoreScreenProps {
  * The workspace's store, read from this engine. Without a store bound it says so calmly; without
  * `action` it shows prices and what the workspace holds, and nothing writes.
  */
-export function StoreScreen({ action, detailsAction, holding, aside }: StoreScreenProps) {
+export function StoreScreen({ action, detailsAction, holding, aside }: Readonly<StoreScreenProps>) {
   const t = useTranslations("Store");
   const { tenantId } = useWorkspaceScope();
   const status = useStoreStatus();
@@ -34,36 +34,43 @@ export function StoreScreen({ action, detailsAction, holding, aside }: StoreScre
   // A store that names itself is shown by that name; otherwise by its address (the status's name).
   const [givenName, setGivenName] = useState<string | null>(null);
   const shownName = givenName ?? (store?.enabled ? store.name : "");
+  let actions: ReactNode;
+  if (store?.enabled) actions = typeof aside === "function" ? aside({ name: givenName ?? store.name }) : aside;
+
+  let body: ReactNode;
+  if (!tenantId) {
+    body = <EmptyState icon={Store} title={t("noWorkspace")} />;
+  } else if (status.isPending) {
+    body = <Skeleton className="h-64 w-full rounded-lg" />;
+  } else if (status.isError) {
+    body = (
+      <EmptyState
+        tone="error"
+        title={t("loadFailed")}
+        onRetry={() => void status.refetch()}
+        retryLabel={t("tryAgain")}
+      />
+    );
+  } else if (status.data.enabled) {
+    body = (
+      <StoreShelf
+        action={action}
+        detailsAction={detailsAction && ((product) => detailsAction(product, { name: shownName }))}
+        holding={holding}
+        onStoreName={setGivenName}
+      />
+    );
+  } else {
+    body = <EmptyState icon={Store} title={t("off.title")} description={t("off.description")} />;
+  }
   return (
     <div className="flex flex-col gap-6">
       <PageHeader
         title={t("title")}
         description={store?.enabled ? t("description", { name: givenName ?? store.name }) : undefined}
-        actions={
-          store?.enabled ? (typeof aside === "function" ? aside({ name: givenName ?? store.name }) : aside) : undefined
-        }
+        actions={actions}
       />
-      {!tenantId ? (
-        <EmptyState icon={Store} title={t("noWorkspace")} />
-      ) : status.isPending ? (
-        <Skeleton className="h-64 w-full rounded-lg" />
-      ) : status.isError ? (
-        <EmptyState
-          tone="error"
-          title={t("loadFailed")}
-          onRetry={() => void status.refetch()}
-          retryLabel={t("tryAgain")}
-        />
-      ) : status.data.enabled ? (
-        <StoreShelf
-          action={action}
-          detailsAction={detailsAction && ((product) => detailsAction(product, { name: shownName }))}
-          holding={holding}
-          onStoreName={setGivenName}
-        />
-      ) : (
-        <EmptyState icon={Store} title={t("off.title")} description={t("off.description")} />
-      )}
+      {body}
     </div>
   );
 }

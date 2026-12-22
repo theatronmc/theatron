@@ -35,7 +35,7 @@ export function ScopedFlowContent({
   storyResources,
   onCreateStoryResource,
   onChange,
-}: {
+}: Readonly<{
   loading: boolean;
   loadError: boolean;
   notFound: boolean;
@@ -49,7 +49,7 @@ export function ScopedFlowContent({
   storyResources: ScopedFlowEditorProps["storyResources"];
   onCreateStoryResource: (resource: PendingStoryResource) => void;
   onChange: (flow: ScopedFlow) => void;
-}) {
+}>) {
   const t = useTranslations("FlowScoped");
 
   if (loading) return <p className="text-muted-foreground p-4 text-sm">{t("screen.loading")}</p>;

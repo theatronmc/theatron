@@ -4,7 +4,7 @@ import { useAuthorization } from "@/components/auth/authorization";
 import type { SidebarSlots } from "./sidebar-slots";
 import { RailAccountMenu } from "./rail-account-menu";
 
-export function RailFooter({ user, slots }: { user: AuthUser | null; slots: SidebarSlots }) {
+export function RailFooter({ user, slots }: Readonly<{ user: AuthUser | null; slots: SidebarSlots }>) {
   const { isSupportMode } = useAuthorization({ resolveRole: false });
   return (
     <SharedRailFooter>

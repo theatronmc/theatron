@@ -22,11 +22,8 @@ import {
 } from "./story-authoring-model";
 
 function referencedKey(operand: StoryOperand): string | undefined {
-  return operand.kind === "variable"
-    ? operand.variableKey
-    : operand.kind === "external"
-      ? operand.externalKey
-      : undefined;
+  if (operand.kind === "variable") return operand.variableKey;
+  return operand.kind === "external" ? operand.externalKey : undefined;
 }
 
 export function StoryConditionBuilder({
@@ -37,7 +34,7 @@ export function StoryConditionBuilder({
   onCreateResource,
   label: labelProp,
   comparisonOnly = false,
-}: {
+}: Readonly<{
   value?: StoryCondition;
   resources: StoryAuthoringResource[];
   allowExternal?: boolean;
@@ -45,7 +42,7 @@ export function StoryConditionBuilder({
   onCreateResource?: (request: StoryResourceCreationRequest) => void;
   label?: string;
   comparisonOnly?: boolean;
-}) {
+}>) {
   const t = useTranslations("StoryConditions");
   const label = labelProp ?? t("condition");
   const compatible = resources.filter((resource) => allowExternal || resource.kind === "variable");
@@ -100,7 +97,7 @@ function ConditionBranch({
   allowExternal,
   onChange,
   comparisonOnly = false,
-}: {
+}: Readonly<{
   comparisonOnly?: boolean;
   value: StoryCondition;
   resources: StoryAuthoringResource[];
@@ -108,7 +105,7 @@ function ConditionBranch({
   onCreateResource?: (request: StoryResourceCreationRequest) => void;
   allowExternal: boolean;
   onChange: (value: StoryCondition) => void;
-}) {
+}>) {
   const t = useTranslations("StoryConditions");
   if (value.op === "and" || value.op === "or")
     return (
@@ -175,7 +172,8 @@ function ConditionBranch({
   const rightSource = rightResources[0] ?? selected;
   const rightOperand = rightSource ? operandFor(rightSource) : undefined;
   const selectResource = (key: string) => {
-    const resource = resources.find((item) => item.key === key)!;
+    const resource = resources.find((item) => item.key === key);
+    if (!resource) return;
     onChange(defaultStoryCondition(resource.key, resource.type, resource.kind));
   };
   return (
@@ -243,9 +241,10 @@ function ConditionBranch({
       ) : (
         <Select
           value={rightKey}
-          onValueChange={(key) =>
-            onChange({ ...comparison, right: operandFor(rightResources.find((resource) => resource.key === key)!) })
-          }
+          onValueChange={(key) => {
+            const resource = rightResources.find((candidate) => candidate.key === key);
+            if (resource) onChange({ ...comparison, right: operandFor(resource) });
+          }}
         >
           <SelectTrigger className="w-full" aria-label={t("otherState")}>
             <SelectValue placeholder={t("chooseState")} />
@@ -318,13 +317,13 @@ export function ConditionResourcePicker({
   onCreate,
   label: labelProp,
   compact = false,
-}: {
+}: Readonly<{
   resources: StoryAuthoringResource[];
   onSelect: (resource: StoryAuthoringResource) => void;
   onCreate?: () => void;
   label?: string;
   compact?: boolean;
-}) {
+}>) {
   const t = useTranslations("StoryConditions");
   const label = labelProp ?? t("whatMustBeTrue");
   const [search, setSearch] = useState("");
@@ -387,12 +386,12 @@ function CompactConditionResourcePicker({
   onSelect,
   onCreate,
   label,
-}: {
+}: Readonly<{
   resources: StoryAuthoringResource[];
   onSelect: (resource: StoryAuthoringResource) => void;
   onCreate?: () => void;
   label: string;
-}) {
+}>) {
   const t = useTranslations("StoryConditions");
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -499,12 +498,12 @@ function LiteralInput({
   value,
   enumValues,
   onChange,
-}: {
+}: Readonly<{
   type: StoryAuthoringResource["type"];
   value: StoryScalar;
   enumValues?: string[];
   onChange: (value: StoryScalar) => void;
-}) {
+}>) {
   const t = useTranslations("StoryConditions");
   if (type === "boolean")
     return (

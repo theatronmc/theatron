@@ -43,7 +43,7 @@ function underlineTriggerClass() {
   );
 }
 
-export function SegmentCount({ children }: { children: React.ReactNode }) {
+export function SegmentCount({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <span
       data-slot="segment-count"

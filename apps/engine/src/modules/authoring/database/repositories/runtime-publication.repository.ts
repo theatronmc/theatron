@@ -575,27 +575,7 @@ export class RuntimePublicationRepository {
         { id: existing.id, tenantId },
         {
           requestedAt: () => "now()",
-          ...(existing.status === "superseded"
-            ? { status: "pending" as const, completedAt: null }
-            : existing.status === "failed" && existing.failureCode !== PLAN_SIZE_FAILURE
-              ? {
-                  status: "pending" as const,
-                  attemptCount: 0,
-                  failureCode: null,
-                  diagnostics: [],
-                  startedAt: null,
-                  completedAt: null,
-                }
-              : missingBedrockPack(existing)
-                ? {
-                    status: "pending" as const,
-                    attemptCount: 0,
-                    artifactId: null,
-                    bedrockOutcome: null,
-                    startedAt: null,
-                    completedAt: null,
-                  }
-                : {}),
+          ...reopenedBuildFields(existing),
         },
       );
       const build = await manager.findOneByOrFail(ResourcePackBuild, {
@@ -700,6 +680,31 @@ export class RuntimePublicationRepository {
 
 function isPostgresError(error: unknown, code: string): boolean {
   return error instanceof QueryFailedError && (error.driverError as { code?: string }).code === code;
+}
+
+function reopenedBuildFields(existing: ResourcePackBuild) {
+  if (existing.status === "superseded") return { status: "pending" as const, completedAt: null };
+  if (existing.status === "failed" && existing.failureCode !== PLAN_SIZE_FAILURE) {
+    return {
+      status: "pending" as const,
+      attemptCount: 0,
+      failureCode: null,
+      diagnostics: [],
+      startedAt: null,
+      completedAt: null,
+    };
+  }
+  if (missingBedrockPack(existing)) {
+    return {
+      status: "pending" as const,
+      attemptCount: 0,
+      artifactId: null,
+      bedrockOutcome: null,
+      startedAt: null,
+      completedAt: null,
+    };
+  }
+  return {};
 }
 
 export function missingBedrockPack(build: ResourcePackBuild): boolean {

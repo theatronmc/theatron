@@ -414,14 +414,10 @@ export class PluginReleaseService {
         .map((artifact) => ({ ...artifact, kind: "plugin" })),
       modules: target.artifacts
         .filter((artifact): artifact is PluginModuleRelease => artifact.kind === "module")
-        .map((module) => ({
-          ...module,
-          ...(contributionByModule.has(`${module.id}@${module.version}`)
-            ? {
-                packContribution: contributionByModule.get(`${module.id}@${module.version}`)!,
-              }
-            : {}),
-        })),
+        .map((module) => {
+          const packContribution = contributionByModule.get(`${module.id}@${module.version}`);
+          return { ...module, ...(packContribution === undefined ? {} : { packContribution }) };
+        }),
     };
   }
 

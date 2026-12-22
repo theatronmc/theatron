@@ -9,6 +9,7 @@ import {
 import { extensionDigest, type ExtensionGraph } from "@apeyron-engineering/shared-types/extensions";
 import { compileStoryBranch } from "./story-branch-graphs.ts";
 import { GameplayGraphInputs } from "./gameplay-graph-inputs.ts";
+import { present } from "engine/shared/present.ts";
 
 type Source = { node: string; port: string };
 type Types = ReadonlyMap<string, { type: StoryVariableBody["type"] }>;
@@ -209,7 +210,7 @@ export function compileQuestCompletionGraph(
   const input = (id: string, field: string, value: unknown, type: string, configuration: Record<string, unknown>) =>
     inputs.value(id, field, value, type, configuration);
   for (const node of plan.nodes) {
-    const id = ids.get(node.id)!;
+    const id = present(ids.get(node.id), `graph id of completion node ${node.id}`);
     if (plan.entryPoints.some((root) => root.nodeId === node.id)) continue;
     if (node.nodeType === "condition.gate") continue;
     if (!node.nodeType.startsWith("action.")) continue;
@@ -285,7 +286,8 @@ export function compileQuestCompletionGraph(
     )
       continue;
     const root = plan.entryPoints.some((point) => point.nodeId === edge.source);
-    connect(root ? { node: "called", port: "out" } : { node: ids.get(edge.source)!, port: "out" }, delayed(edge));
+    const source = root ? "called" : present(ids.get(edge.source), `graph id of completion node ${edge.source}`);
+    connect({ node: source, port: "out" }, delayed(edge));
   }
   return { key: questCompletionInvocation(plan).program.key, graph, root: "called", requiresOnline, actions };
 }

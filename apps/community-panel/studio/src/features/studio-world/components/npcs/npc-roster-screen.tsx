@@ -1,7 +1,7 @@
 "use client";
 
 import { CrossFade } from "@/components/motion/cross-fade";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import Link from "@/components/navigation/guarded-link";
 import { useSearchParams } from "next/navigation";
 import { Map as MapIcon, Users } from "lucide-react";
@@ -222,17 +222,62 @@ export function NpcRosterScreen() {
     );
   }
 
+  let profile: ReactNode;
+  if (selPoint?.npcPage && selPointSettings) {
+    profile = (
+      <NpcProfile
+        serverId={serverId}
+        variant="point"
+        index={0}
+        override={{
+          ...pointAsOverride(selPointSettings),
+          name: selPoint.label,
+        }}
+        defaults={{ genericName: selPoint.label }}
+        config={{}}
+        interactionsHref={canonicalStudioFlowPagePath(serverId, selPoint.npcPage.pageId)}
+        patrolAnchor={{ x: selPoint.x, z: selPoint.z, label: selPoint.label }}
+        patrolMap={map}
+        worldKey={authoringWorldKey}
+        onPatch={(patch) => patchPoint(selPoint, patch)}
+      />
+    );
+  } else if (selCrowd && Number.isFinite(selIndex)) {
+    profile = (
+      <NpcProfile
+        serverId={serverId}
+        index={selIndex}
+        override={selOverride}
+        defaults={selCrowd.defaults}
+        config={selCrowd.config}
+        interactionsHref={
+          focus?.kind === "population" &&
+          focus.page &&
+          focus.moduleId === selCrowd.moduleId &&
+          focus.region.key === selCrowd.zoneKey
+            ? canonicalStudioFlowPagePath(serverId, focus.page.body.pageId)
+            : regionPanelHref(serverId, authoringWorldKey, selCrowd.zoneId)
+        }
+        patrolAnchor={selCrowd.patrolAnchor}
+        patrolMap={map}
+        patrolPolygon={selCrowd.patrolPolygon}
+        worldKey={authoringWorldKey}
+        onPatch={(patch) => patchInhabitant(selCrowd.moduleId, selIndex, patch)}
+      />
+    );
+  } else {
+    profile = <p className="text-muted-foreground p-4 text-sm">{t("chooseFromList")}</p>;
+  }
+
+  let topBarTitle = t("title");
+  if (selPoint) topBarTitle = selPointSettings?.name ?? selPoint.label;
+  else if (selCrowd) topBarTitle = inhabitantName(selCrowd.defaults, selIndex, selOverride);
+
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <EditorTopBar
         icon={Users}
-        title={
-          selPoint
-            ? (selPointSettings?.name ?? selPoint.label)
-            : selCrowd
-              ? inhabitantName(selCrowd.defaults, selIndex, selOverride)
-              : t("title")
-        }
+        title={topBarTitle}
         actions={
           <NpcRosterActions
             serverId={serverId}
@@ -254,47 +299,7 @@ export function NpcRosterScreen() {
       />
 
       <CrossFade contentKey={displayedSelected ?? ""} className="flex min-h-0 flex-1 flex-col">
-        {selPoint?.npcPage && selPointSettings ? (
-          <NpcProfile
-            serverId={serverId}
-            variant="point"
-            index={0}
-            override={{
-              ...pointAsOverride(selPointSettings),
-              name: selPoint.label,
-            }}
-            defaults={{ genericName: selPoint.label }}
-            config={{}}
-            interactionsHref={canonicalStudioFlowPagePath(serverId, selPoint.npcPage.pageId)}
-            patrolAnchor={{ x: selPoint.x, z: selPoint.z, label: selPoint.label }}
-            patrolMap={map}
-            worldKey={authoringWorldKey}
-            onPatch={(patch) => patchPoint(selPoint, patch)}
-          />
-        ) : selCrowd && Number.isFinite(selIndex) ? (
-          <NpcProfile
-            serverId={serverId}
-            index={selIndex}
-            override={selOverride}
-            defaults={selCrowd.defaults}
-            config={selCrowd.config}
-            interactionsHref={
-              focus?.kind === "population" &&
-              focus.page &&
-              focus.moduleId === selCrowd.moduleId &&
-              focus.region.key === selCrowd.zoneKey
-                ? canonicalStudioFlowPagePath(serverId, focus.page.body.pageId)
-                : regionPanelHref(serverId, authoringWorldKey, selCrowd.zoneId)
-            }
-            patrolAnchor={selCrowd.patrolAnchor}
-            patrolMap={map}
-            patrolPolygon={selCrowd.patrolPolygon}
-            worldKey={authoringWorldKey}
-            onPatch={(patch) => patchInhabitant(selCrowd.moduleId, selIndex, patch)}
-          />
-        ) : (
-          <p className="text-muted-foreground p-4 text-sm">{t("chooseFromList")}</p>
-        )}
+        {profile}
       </CrossFade>
 
       <ConfirmDialog

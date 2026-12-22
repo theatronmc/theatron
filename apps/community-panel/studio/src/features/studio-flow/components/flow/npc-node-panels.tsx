@@ -28,12 +28,12 @@ export function NpcNodePanel({
   node,
   patrolMapHref,
   onChange,
-}: {
+}: Readonly<{
   page: FlowPageBody;
   node: FlowPageNode;
   patrolMapHref?: string;
   onChange: (page: FlowPageBody) => boolean;
-}) {
+}>) {
   const t = useTranslations("FlowCanvasNpc");
   const NpcPointMovementControls = useNpcPointMovementControls();
   const nameId = useId();
@@ -91,12 +91,12 @@ export function PlacementNodePanel({
   page,
   node,
   onChange,
-}: {
+}: Readonly<{
   serverId?: string;
   page: FlowPageBody;
   node: FlowPageNode;
   onChange: (page: FlowPageBody) => boolean;
-}) {
+}>) {
   const t = useTranslations("FlowCanvasNpc");
   const PointPicker = usePointPicker();
   const NpcOrientationPreview = useNpcOrientationPreview();

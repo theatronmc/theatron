@@ -41,12 +41,12 @@ export function NpcPlayerPick({
   world,
   marker,
   onApply,
-}: {
+}: Readonly<{
   serverId: string;
   world: string;
   marker: Pick<MapMarker, "label" | "x" | "z">;
   onApply: (patch: Pick<MapMarker, "x" | "y" | "z" | "orientation">) => void;
-}) {
+}>) {
   const t = useTranslations("MapPlayerPick");
   const [open, setOpen] = useState(false);
   const [confirm, setConfirm] = useState<{ key: string; name: string; capture: PlayerCapture } | null>(null);
@@ -96,16 +96,11 @@ export function NpcPlayerPick({
     [order, online, known, target, query],
   );
 
-  const emptyMessage =
-    link.data && link.data.status !== "online"
-      ? t("empty.notConnected")
-      : positions.isError
-        ? t("empty.readFailed")
-        : order === null
-          ? t("empty.loading")
-          : online.length === 0 && known.size === 0
-            ? t("empty.noneOnline")
-            : t("empty.noMatch");
+  let emptyMessage = t("empty.noMatch");
+  if (link.data && link.data.status !== "online") emptyMessage = t("empty.notConnected");
+  else if (positions.isError) emptyMessage = t("empty.readFailed");
+  else if (order === null) emptyMessage = t("empty.loading");
+  else if (online.length === 0 && known.size === 0) emptyMessage = t("empty.noneOnline");
 
   function choose(row: PlayerPickRow) {
     const capture = row.reason === null ? capturePlayer(row.player) : null;
@@ -209,12 +204,12 @@ function PlayerRow({
   row,
   still,
   onSelect,
-}: {
+}: Readonly<{
   serverId: string;
   row: PlayerPickRow;
   still: string | null;
   onSelect: () => void;
-}) {
+}>) {
   const t = useTranslations("MapPlayerPick");
   const detail = row.reason
     ? t(`reason.${row.reason}`)
@@ -249,7 +244,7 @@ function PlayerPickConfirm({
   onRecapture,
   onCancel,
   onConfirm,
-}: {
+}: Readonly<{
   serverId: string;
   npcLabel: string;
   name: string;
@@ -260,7 +255,7 @@ function PlayerPickConfirm({
   onRecapture: () => void;
   onCancel: () => void;
   onConfirm: () => void;
-}) {
+}>) {
   const t = useTranslations("MapPlayerPick");
   const head = useServerPlayerHead(serverId, key, name);
   const headUrl = head.data ? `data:${head.data.contentType};base64,${head.data.bytes}` : null;

@@ -15,7 +15,7 @@ const VANILLA_ITEMS: Pickable[] = MINECRAFT_ITEM_KEYS.map((key) => ({
   custom: false,
 }));
 
-export function InspectorField({ label, children }: { label: string; children: ReactNode }) {
+export function InspectorField({ label, children }: Readonly<{ label: string; children: ReactNode }>) {
   return (
     <div className="space-y-2">
       <p className="text-xs font-medium">{label}</p>
@@ -30,13 +30,13 @@ export function FlowResourceSelect({
   options,
   onChange,
   emptyLabel,
-}: {
+}: Readonly<{
   label: string;
   value: string;
   options: ComboboxItem[];
   onChange: (value: string) => void;
   emptyLabel?: string;
-}) {
+}>) {
   const t = useTranslations("FlowControls");
   const locale = useLocale();
   const missing = !!value && !options.some((option) => option.value === value);
@@ -71,7 +71,7 @@ type ItemProps = {
 export function FlowItemSelect(props: ItemProps) {
   return props.serverId ? <ServerItemSelect {...props} /> : <ItemSelect {...props} catalogue={VANILLA_ITEMS} />;
 }
-function ServerItemSelect(props: ItemProps) {
+function ServerItemSelect(props: Readonly<ItemProps>) {
   const { catalogue } = useItemCatalogue(props.serverId);
   return <ItemSelect {...props} catalogue={catalogue} />;
 }
@@ -138,7 +138,7 @@ export function FlowNumberField({
   max,
   step = 1,
   allowEmpty = false,
-}: {
+}: Readonly<{
   label: string;
   value: unknown;
   onChange: (value: number | undefined) => void;
@@ -146,7 +146,7 @@ export function FlowNumberField({
   max: number;
   step?: number;
   allowEmpty?: boolean;
-}) {
+}>) {
   const t = useTranslations("FlowControls");
   const invalid =
     !allowEmpty &&
@@ -177,7 +177,10 @@ export function FlowNumberField({
   );
 }
 
-export function FlowRepeatability({ value, onChange }: { value: unknown; onChange: (value: unknown) => void }) {
+export function FlowRepeatability({
+  value,
+  onChange,
+}: Readonly<{ value: unknown; onChange: (value: unknown) => void }>) {
   const t = useTranslations("FlowControls");
   const policy = value && typeof value === "object" ? (value as Record<string, unknown>) : { mode: "always" };
   const units = [

@@ -41,7 +41,7 @@ export function NpcOrientationPreview({
   orientation,
   hasAuthoredOrientation,
   onChange,
-}: NpcOrientationPreviewProps) {
+}: Readonly<NpcOrientationPreviewProps>) {
   const t = useTranslations("NpcOrientation");
   const entityTypeProperty = npc.properties["theatron:npc.identity.entity-type"];
   const entityType =

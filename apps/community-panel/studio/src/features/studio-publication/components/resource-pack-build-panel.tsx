@@ -41,12 +41,12 @@ export function ResourcePackBuildPanel({
   isLoading,
   isRetrying,
   onRetry,
-}: {
+}: Readonly<{
   builds: ResourcePackBuildView[];
   isLoading: boolean;
   isRetrying: boolean;
   onRetry: (buildId: string) => void;
-}) {
+}>) {
   const build = builds[0];
   return (
     <Presence show={!isLoading && Boolean(build)}>
@@ -59,11 +59,11 @@ function ResourcePackBuildSection({
   build,
   isRetrying,
   onRetry,
-}: {
+}: Readonly<{
   build: ResourcePackBuildView;
   isRetrying: boolean;
   onRetry: (buildId: string) => void;
-}) {
+}>) {
   const t = useTranslations("ResourcePackBuild");
   const locale = useFormatLocale();
   const statusTone = BUILD_STATUS[build.status];
@@ -139,12 +139,12 @@ function BuildFact({
   tone,
   label,
   value,
-}: {
+}: Readonly<{
   icon: LucideIcon;
   tone: FactTone;
   label: string;
   value: string;
-}) {
+}>) {
   return (
     <div className={cn("flex min-w-0 items-center gap-3 rounded-2xl px-4 py-3", FACT_TONES[tone].tile)}>
       <span className={cn("flex size-8 shrink-0 items-center justify-center rounded-full", FACT_TONES[tone].chip)}>

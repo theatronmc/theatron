@@ -18,7 +18,8 @@ export function useFlowPageExtensionCatalog(serverId: string | undefined, enable
     enabled: Boolean(serverId) && enabled && (installation.isSuccess || installation.isError),
     retry: false,
     queryFn: async ({ signal }) => {
-      const endpoint = `/api/tenants/authoring/servers/${encodeURIComponent(serverId!)}/flow-page-extension-catalog`;
+      if (!serverId) throw new Error("A server is required to load the extension catalog");
+      const endpoint = `/api/tenants/authoring/servers/${encodeURIComponent(serverId)}/flow-page-extension-catalog`;
       const first = await api.get<FlowPageExtensionCatalog>(endpoint, { signal });
       const entries: FlowPageExtensionCatalogItem[] = [...first.entries];
       let cursor = first.nextCursor;

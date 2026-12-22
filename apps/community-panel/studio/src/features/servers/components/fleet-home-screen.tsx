@@ -25,7 +25,7 @@ import { FleetCard } from "@/features/servers/components/fleet-card";
 import { ServerLifecycleDialogs } from "./server-dialogs";
 import { FleetSkeleton } from "@/features/servers/components/fleet-skeleton";
 
-export function WorkspaceHomeScreen({ extras }: { extras: ReactNode }) {
+export function WorkspaceHomeScreen({ extras }: Readonly<{ extras: ReactNode }>) {
   const t = useTranslations("FleetHome");
   const labels = useFleetLabels();
   const { data, isLoading, refetch, isFetching } = useFleetServers();
@@ -49,6 +49,50 @@ export function WorkspaceHomeScreen({ extras }: { extras: ReactNode }) {
   const canCreate = capacity === "available" || capacity === "unlimited";
   const statItems = fleetStatItems(stats, counts.online, total, labels.stats);
 
+  const addServer = () => {
+    if (!isAdmin) return null;
+    if (canCreate) {
+      return (
+        <NewServerCard
+          label={t("newServer")}
+          index={visible.length}
+          onClick={() => {
+            play("click");
+            setCreateOpen(true);
+          }}
+          onPointerEnter={() => play("hover")}
+        />
+      );
+    }
+    if (capacity === "exhausted" && ServerLimit) return <ServerLimit index={visible.length} />;
+    return <p role="status">{message(capacity)}</p>;
+  };
+
+  let body: ReactNode;
+  if (servers.length > 0 && visible.length === 0) {
+    body = <EmptyState title={t("emptyTitle")} description={t("emptyDescription")} />;
+  } else if (servers.length === 0 && isAdmin && canCreate) {
+    body = (
+      <FirstServerPanel
+        onConnect={() => {
+          play("click");
+          setCreateOpen(true);
+        }}
+      />
+    );
+  } else {
+    // Remount the grid on filter changes to restart its entrance stagger.
+    body = (
+      <FleetGrid key={activeFilter}>
+        {visible.map((server, i) => (
+          <FleetCard key={server.id} server={server} link={linkByServer.get(server.id)} index={i} />
+        ))}
+
+        {addServer()}
+      </FleetGrid>
+    );
+  }
+
   return (
     <SkeletonReveal loading={isLoading} skeleton={<FleetSkeleton />}>
       <ServersProvider>
@@ -71,42 +115,7 @@ export function WorkspaceHomeScreen({ extras }: { extras: ReactNode }) {
             )
           }
         >
-          {servers.length > 0 && visible.length === 0 ? (
-            <EmptyState title={t("emptyTitle")} description={t("emptyDescription")} />
-          ) : servers.length === 0 && isAdmin && canCreate ? (
-            <FirstServerPanel
-              onConnect={() => {
-                play("click");
-                setCreateOpen(true);
-              }}
-            />
-          ) : (
-            // Remount the grid on filter changes to restart its entrance stagger.
-            <FleetGrid key={activeFilter}>
-              {visible.map((server, i) => (
-                <FleetCard key={server.id} server={server} link={linkByServer.get(server.id)} index={i} />
-              ))}
-
-              {isAdmin &&
-                (!canCreate ? (
-                  capacity === "exhausted" && ServerLimit ? (
-                    <ServerLimit index={visible.length} />
-                  ) : (
-                    <p role="status">{message(capacity)}</p>
-                  )
-                ) : (
-                  <NewServerCard
-                    label={t("newServer")}
-                    index={visible.length}
-                    onClick={() => {
-                      play("click");
-                      setCreateOpen(true);
-                    }}
-                    onPointerEnter={() => play("hover")}
-                  />
-                ))}
-            </FleetGrid>
-          )}
+          {body}
         </FleetDashboard>
         <ServerActionDialog open={createOpen} onOpenChange={setCreateOpen} />
         <ServerLifecycleDialogs />

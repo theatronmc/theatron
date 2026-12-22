@@ -17,7 +17,7 @@ export function TourStep({
   primaryProps,
   skipProps,
   tooltipProps,
-}: TooltipRenderProps) {
+}: Readonly<TooltipRenderProps>) {
   const t = useTranslations("Tour");
   const id = useId();
   return (

@@ -40,7 +40,7 @@ export function buildBlockPickerItems(currentValue: string, t: FlowEventFieldsT)
   return items;
 }
 
-export function BlockPickerOption({ item, compact = false }: { item: ComboboxItem; compact?: boolean }) {
+export function BlockPickerOption({ item, compact = false }: Readonly<{ item: ComboboxItem; compact?: boolean }>) {
   return (
     <span className="flex min-w-0 flex-1 items-center gap-2">
       <MinecraftItemIcon itemKey={item.value} className={compact ? "size-4 shrink-0" : "size-6 shrink-0"} />
@@ -50,10 +50,11 @@ export function BlockPickerOption({ item, compact = false }: { item: ComboboxIte
 }
 
 /** Semantic filters for global events. An empty filter matches every value. */
-export function GlobalEventFields(props: Parameters<typeof EventFilterFields>[0]) {
+export function GlobalEventFields(props: Readonly<Parameters<typeof EventFilterFields>[0]>) {
   const t = useTranslations("FlowInspectorEvents");
   const descriptor = globalGameplayEventDescriptor(props.nodeType);
-  const filtered = descriptor?.filters.some(
+  const filters = descriptor?.filters ?? [];
+  const filtered = filters.some(
     (filter) => props.config[filter.configKey] !== null && props.config[filter.configKey] !== undefined,
   );
   return (
@@ -65,7 +66,7 @@ export function GlobalEventFields(props: Parameters<typeof EventFilterFields>[0]
           onClick={() =>
             props.onChange({
               ...props.config,
-              ...Object.fromEntries(descriptor!.filters.map((filter) => [filter.configKey, null])),
+              ...Object.fromEntries(filters.map((filter) => [filter.configKey, null])),
             })
           }
         >
@@ -85,7 +86,7 @@ function EventFilterFields({
   serverId,
   pages = [],
   onChange,
-}: {
+}: Readonly<{
   nodeType: string;
   config: Record<string, unknown>;
   resources: StoryAuthoringResource[];
@@ -93,7 +94,7 @@ function EventFilterFields({
   serverId?: string;
   pages?: FlowPageBody[];
   onChange: (config: Record<string, unknown>) => void;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorEvents");
   const { kindLabel } = useFlowNodeText();
   if (!nodeType.startsWith("event.")) return null;

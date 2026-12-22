@@ -51,7 +51,7 @@ export function PermissionGrantPanel({
   onCatalogSearchChange,
   onCatalogRetry,
   onChange,
-}: PermissionGrantPanelProps) {
+}: Readonly<PermissionGrantPanelProps>) {
   const t = useTranslations("PermissionGrants");
   const { authoritative, transient } = presentationOverlay;
   const presentationsByNode = useMemo(
@@ -126,13 +126,13 @@ function PermissionGrantRow({
   sourceRoleName,
   onToggle,
   onRemove,
-}: {
+}: Readonly<{
   grant: PermissionGrant;
   presentation?: PermissionNodePresentation;
   sourceRoleName?: string;
   onToggle?: () => void;
   onRemove?: () => void;
-}) {
+}>) {
   const t = useTranslations("PermissionGrants");
   const locale = useFormatLocale();
   const inherited = sourceRoleName !== undefined;

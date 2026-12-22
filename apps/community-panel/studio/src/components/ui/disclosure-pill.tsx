@@ -17,7 +17,7 @@ export function DisclosurePill({
   triggerClassName,
   chevronClassName,
   defaultOpen = false,
-}: {
+}: Readonly<{
   label: ReactNode;
   children: ReactNode;
   className?: string;
@@ -27,7 +27,7 @@ export function DisclosurePill({
   chevronClassName?: string;
   /** Opens with the content already showing — for a page whose whole point is that content. */
   defaultOpen?: boolean;
-}) {
+}>) {
   const [open, setOpen] = useState(defaultOpen);
   const contentId = useId();
 

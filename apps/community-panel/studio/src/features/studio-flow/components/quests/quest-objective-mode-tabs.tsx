@@ -7,11 +7,11 @@ export function QuestObjectiveModeTabs({
   value,
   onChange,
   fullWidth = false,
-}: {
+}: Readonly<{
   value?: "any-order" | "sequential";
   onChange: (value: "any-order" | "sequential") => void;
   fullWidth?: boolean;
-}) {
+}>) {
   const t = useTranslations("QuestObjectiveModeTabs");
   return (
     <Tabs

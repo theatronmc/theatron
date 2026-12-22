@@ -21,13 +21,9 @@ export function variableToStoryResource(
 }
 
 export function typeLabel(type: string, t: FlowVariablesT): string {
-  return type === "boolean"
-    ? t("types.boolean")
-    : type === "integer"
-      ? t("types.integer")
-      : type === "decimal"
-        ? t("types.decimal")
-        : t("types.enum");
+  if (type === "boolean") return t("types.boolean");
+  if (type === "integer") return t("types.integer");
+  return type === "decimal" ? t("types.decimal") : t("types.enum");
 }
 
 export function hasGeneratedOrigin(metadata: Record<string, unknown>): boolean {

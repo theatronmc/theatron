@@ -12,12 +12,12 @@ export function FlowHeader({
   onBack,
   editable = false,
   onTitleChange,
-}: {
+}: Readonly<{
   title: string;
   onBack: () => void;
   editable?: boolean;
   onTitleChange?: (title: string) => void;
-}) {
+}>) {
   const t = useTranslations("FlowScoped");
   const inputRef = useRef<HTMLInputElement>(null);
   return (

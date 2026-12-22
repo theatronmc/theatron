@@ -13,7 +13,7 @@ const TONE_DOT: Record<BedrockStatusView["tone"], string> = {
   unknown: "bg-muted-foreground",
 };
 
-export function BedrockStatusCard({ serverId }: { serverId: string }) {
+export function BedrockStatusCard({ serverId }: Readonly<{ serverId: string }>) {
   const t = useTranslations("BedrockSupport");
   const { data: link } = useServerLink(serverId);
   const view = describeBedrockStatus({

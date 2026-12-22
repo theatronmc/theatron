@@ -19,13 +19,13 @@ export function RegionPolicyExtraControl({
   fullRow,
   parentLabel,
   onChange,
-}: {
+}: Readonly<{
   field: RegionPolicyExtraField;
   policy: RegionPolicy;
   fullRow: boolean;
   parentLabel?: string;
   onChange: (policy: RegionPolicy) => void;
-}) {
+}>) {
   const t = useTranslations("MapRegionPolicy");
   const label = t(`field.${field}`);
   const help = REGION_POLICY_EXTRA_HELP[field] ? t(`help.${field}` as never) : undefined;

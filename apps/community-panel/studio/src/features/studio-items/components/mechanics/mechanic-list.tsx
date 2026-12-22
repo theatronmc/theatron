@@ -10,13 +10,26 @@ export function MechanicList({
   draft,
   add,
   selection,
-}: {
+}: Readonly<{
   active: NonNullable<MechanicSelection["active"]>;
   draft: Draft;
   add: ReactNode;
   selection: Pick<MechanicSelection, "t" | "entries" | "setSelected" | "displayName" | "number" | "attackCone">;
-}) {
+}>) {
   const { t, entries, setSelected, displayName, number, attackCone } = selection;
+
+  const baseAttackLead = () => {
+    if (draft.baseAttackConflict) return [t("badges.advancedSetup")];
+    if (!draft.baseAttack) return [t("badges.inherited")];
+    return [
+      t("badges.hearts", { n: number(draft.baseAttack.damageHearts) }),
+      t("badges.attacksPerSecond", { n: number(draft.baseAttack.attackSpeed) }),
+    ];
+  };
+  const badgesFor = (preset: (typeof entries)[number]) => {
+    if (preset.type !== "base-attack") return presetBadges(preset, t, number);
+    return [...baseAttackLead(), attackCone ? t("names.cone") : t("badges.singleStrike"), t("badges.mainHand")];
+  };
 
   return (
     <aside className="rounded-[28px] bg-surface-raised p-3">
@@ -52,21 +65,7 @@ export function MechanicList({
                   {t(`descriptions.${preset.type}`)}
                 </span>
                 <span className="mt-3 flex flex-wrap gap-1.5">
-                  {(preset.type === "base-attack"
-                    ? [
-                        ...(draft.baseAttackConflict
-                          ? [t("badges.advancedSetup")]
-                          : draft.baseAttack
-                            ? [
-                                t("badges.hearts", { n: number(draft.baseAttack.damageHearts) }),
-                                t("badges.attacksPerSecond", { n: number(draft.baseAttack.attackSpeed) }),
-                              ]
-                            : [t("badges.inherited")]),
-                        attackCone ? t("names.cone") : t("badges.singleStrike"),
-                        t("badges.mainHand"),
-                      ]
-                    : presetBadges(preset, t, number)
-                  ).map((badge) => (
+                  {badgesFor(preset).map((badge) => (
                     <span
                       key={badge}
                       className="rounded-full bg-overlay px-2 py-1 text-[11px] font-medium text-muted-foreground"

@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { createHash, randomBytes } from "node:crypto";
 import { owner, withCommunity } from "./community.ts";
+import { present } from "engine/shared/present.ts";
 
 const secret = () => randomBytes(32).toString("base64url");
 const origin = "https://panel.example.test";
@@ -59,7 +60,10 @@ test("desktop grants require the approving browser, exact callback and single-us
     expect((await exchange({ ...input, redirectUri: redirectUri.replace("53421", "53422") })).status).toBe(401);
     const responses = await Promise.all([exchange(input), exchange(input)]);
     expect(responses.map((r) => r.status).sort((a, b) => a - b)).toEqual([201, 401]);
-    const success = responses.find((r) => r.ok)!;
+    const success = present(
+      responses.find((r) => r.ok),
+      "successful response",
+    );
     expect(success.headers.getSetCookie()).toEqual([]);
     expect(success.headers.get("cache-control")).toBe("no-store");
     const { refreshToken } = await success.json();

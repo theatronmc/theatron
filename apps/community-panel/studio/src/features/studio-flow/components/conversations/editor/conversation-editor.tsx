@@ -33,11 +33,16 @@ const nodeTypes = {
 const EMPTY_DESTINATIONS: FlowDestinationOption[] = [];
 const EMPTY_STORY_RESOURCES: StoryAuthoringResource[] = [];
 
+const MINIMAP_KIND_COLORS: Partial<Record<string, string>> = {
+  message: "var(--primary)",
+  reply: "var(--status-online)",
+};
+
 function hasDraggedFiles(event: DragEvent): boolean {
   return Array.from(event.dataTransfer.types).includes("Files");
 }
 
-export function EmbeddedConversationEditor(props: ConversationEditorProps) {
+export function EmbeddedConversationEditor(props: Readonly<ConversationEditorProps>) {
   return (
     <ReactFlowProvider>
       <ConversationEditor {...props} />
@@ -55,7 +60,7 @@ export function ConversationEditor({
   onRequestStoryResource,
   onChange,
   onImportFile,
-}: ConversationEditorProps) {
+}: Readonly<ConversationEditorProps>) {
   const {
     t,
     actions,
@@ -131,6 +136,9 @@ export function ConversationEditor({
   const draftIssues = validateConversationDraft(conversation).issues;
   const editingNode = conversation.nodes.find((node) => node.id === editingId) ?? null;
   const pendingDeleteNode = conversation.nodes.find((node) => node.id === pendingDeleteId) ?? null;
+  let deleteTitle = t("deleteReplyTitle");
+  if (pendingDeleteNode?.kind === "message") deleteTitle = t("deleteMessageTitle");
+  else if (pendingDeleteNode?.kind === "action") deleteTitle = t("deleteActionTitle");
   const isDraggingFile = dragDepth > 0;
 
   return (
@@ -206,11 +214,7 @@ export function ConversationEditor({
           nodeColor={(node) => {
             if (node.type !== "conversation") return "transparent";
             const kind = (node.data as unknown as ConversationNodeData).node.kind;
-            return kind === "message"
-              ? "var(--primary)"
-              : kind === "reply"
-                ? "var(--status-online)"
-                : "var(--border-strong)";
+            return MINIMAP_KIND_COLORS[kind] ?? "var(--border-strong)";
           }}
         />
         <FlowCanvasToolDock keyboardHint={t("keyboardHint")} />
@@ -272,13 +276,7 @@ export function ConversationEditor({
         onOpenChange={(open) => {
           if (!open) setPendingDeleteId(null);
         }}
-        title={
-          pendingDeleteNode?.kind === "message"
-            ? t("deleteMessageTitle")
-            : pendingDeleteNode?.kind === "action"
-              ? t("deleteActionTitle")
-              : t("deleteReplyTitle")
-        }
+        title={deleteTitle}
         description={t("deleteDescription")}
         confirmLabel={t("delete")}
         onConfirm={confirmDeleteNode}

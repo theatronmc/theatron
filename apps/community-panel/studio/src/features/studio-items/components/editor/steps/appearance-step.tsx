@@ -14,7 +14,7 @@ export function AppearanceStep({
   initial,
   state,
   files,
-}: {
+}: Readonly<{
   initial?: ItemEditorInitial;
   state: AppearancePreviewState &
     AppearanceFieldsState &
@@ -32,7 +32,7 @@ export function AppearanceStep({
     | "selectTextures"
     | "selectModel"
   >;
-}) {
+}>) {
   const isEditing = !!initial;
   const { busy, canCreate, saved, model, reading, zipImport, t } = state;
 

@@ -14,13 +14,13 @@ export function StoreCardStage({
   corner,
   style,
   className,
-}: {
+}: Readonly<{
   children?: ReactNode;
   /** A count pinned to the top-right corner (a bundle's size). */
   corner?: ReactNode;
   style?: CSSProperties;
   className?: string;
-}) {
+}>) {
   return (
     <div style={style} className={cn("relative flex h-64 items-center justify-center", STAGE_LIGHT, className)}>
       {children}
@@ -38,11 +38,11 @@ export function StoreThumbStage({
   children,
   style,
   className,
-}: {
+}: Readonly<{
   children: ReactNode;
   style?: CSSProperties;
   className?: string;
-}) {
+}>) {
   return (
     <span
       style={style}

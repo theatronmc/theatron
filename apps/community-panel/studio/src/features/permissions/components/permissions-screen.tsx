@@ -30,7 +30,7 @@ import { usePermissionRetirement } from "@/features/permissions/hooks/use-permis
 import type { PermissionWorkspaceSection } from "@/features/permissions/types/permission-workspace";
 import { useServerPermissions } from "@/api/server-permissions";
 
-export function PermissionsScreen({ serverId }: { serverId: string }) {
+export function PermissionsScreen({ serverId }: Readonly<{ serverId: string }>) {
   const t = useTranslations("ServerPermissionsPage");
   const query = useServerPermissions(serverId);
   const enable = usePermissionAction("enable");
@@ -175,9 +175,8 @@ export function PermissionsScreen({ serverId }: { serverId: string }) {
 
               <TabsContent value="presets" className="mt-0">
                 <SkeletonReveal loading={presets.isPending} skeleton={<Skeleton className="h-64 rounded-[28px]" />}>
-                  {presets.isError ? (
-                    <PermissionPresetsError onRetry={() => void presets.refetch()} />
-                  ) : presets.data ? (
+                  {presets.isError ? <PermissionPresetsError onRetry={() => void presets.refetch()} /> : null}
+                  {!presets.isError && presets.data ? (
                     <PermissionPresetsPanel
                       catalogue={presets.data}
                       onApply={workspace.applyPreset}

@@ -17,7 +17,7 @@ const TourRunner = dynamic(() => import("./tour-runner"), { ssr: false });
  *
  * @public
  */
-export function TourLauncher({ tour, disabledReason }: { tour: GuidedTour; disabledReason?: string }) {
+export function TourLauncher({ tour, disabledReason }: Readonly<{ tour: GuidedTour; disabledReason?: string }>) {
   const t = useTranslations("Tour");
   if (!tour.visible) return null;
   return (
@@ -39,7 +39,7 @@ export function TourLauncher({ tour, disabledReason }: { tour: GuidedTour; disab
 }
 
 /** The invite and the running tour; the screen renders it once, wherever it likes. */
-export function TourLayer({ tour }: { tour: GuidedTour }) {
+export function TourLayer({ tour }: Readonly<{ tour: GuidedTour }>) {
   return (
     <>
       {/* Anchor the invite to the viewport even inside a transformed route transition. */}

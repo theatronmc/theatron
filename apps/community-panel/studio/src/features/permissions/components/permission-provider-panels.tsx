@@ -13,14 +13,14 @@ export function PermissionProviderHeader({
   draftChanges,
   onEnable,
   onDisable,
-}: {
+}: Readonly<{
   enabled: boolean;
   connected: boolean;
   busy: boolean;
   /** Pending draft edits; the chip beside the connection pill. Omit to hide it. */ draftChanges?: number;
   onEnable: () => void;
   onDisable: () => void;
-}) {
+}>) {
   const t = useTranslations("PermissionProvider");
   const active = enabled && connected;
   return (

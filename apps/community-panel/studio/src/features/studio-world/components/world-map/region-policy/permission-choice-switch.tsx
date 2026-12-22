@@ -6,12 +6,12 @@ export function PermissionChoiceSwitch({
   value,
   options,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   value: string;
   options: { value: string; label: string }[];
   onChange: (value: string) => void;
-}) {
+}>) {
   const name = useId();
   const labelId = `${name}-label`;
 

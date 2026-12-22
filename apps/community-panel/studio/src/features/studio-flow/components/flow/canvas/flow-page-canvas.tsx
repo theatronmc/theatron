@@ -41,7 +41,7 @@ import { usePageCanvasTourZoom } from "@/features/studio-flow/components/flow/ca
 const nodeTypes = { page: PageNode, npc: NpcCardNode, placement: PlacementCardNode };
 const edgeTypes = { wait: FlowWaitEdge };
 
-export function FlowPageCanvas(props: FlowPageCanvasProps) {
+export function FlowPageCanvas(props: Readonly<FlowPageCanvasProps>) {
   return (
     <ReactFlowProvider>
       <PageCanvas {...props} />
@@ -69,7 +69,7 @@ function PageCanvas({
   storyResources = [],
   onStageStoryResource,
   tourZoom = false,
-}: FlowPageCanvasProps) {
+}: Readonly<FlowPageCanvasProps>) {
   const t = useTranslations("FlowCanvas");
   const state = usePageCanvasState({ page, savedPage, isDirty, onChange, referencePages, serverId });
   const { catalog, extensionRows } = usePageCanvasExtensionRows({

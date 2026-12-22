@@ -50,7 +50,7 @@ export function MarkerInspector({
   flowOpening = false,
   flowPending = false,
   playerPick,
-}: {
+}: Readonly<{
   marker: MapMarker;
   onPatch: (patch: Partial<MapMarker>) => void;
   onDelete: () => void;
@@ -63,7 +63,7 @@ export function MarkerInspector({
   flowPending?: boolean;
   /** Enable placement at the position of an online player in this world. */
   playerPick?: { serverId: string; world: string };
-}) {
+}>) {
   const closeLabel = useTranslations("UiSheet")("close");
   const t = useTranslations("MapMarkerInspector");
 
@@ -120,7 +120,8 @@ export function MarkerInspector({
               {t("saveToOpenFlow")}
               <ArrowUpRight aria-hidden />
             </Button>
-          ) : onOpenFlow ? (
+          ) : null}
+          {!flowPending && onOpenFlow ? (
             <Button
               className="w-full"
               variant="secondary"
@@ -148,7 +149,7 @@ export function MarkerInspector({
   );
 }
 
-function SpawnFields({ value, onChange }: { value: SpawnSettings; onChange: (next: SpawnSettings) => void }) {
+function SpawnFields({ value, onChange }: Readonly<{ value: SpawnSettings; onChange: (next: SpawnSettings) => void }>) {
   const t = useTranslations("MapMarkerInspector");
   return (
     <InspectorField label={t("facing")}>
@@ -162,7 +163,7 @@ function SpawnFields({ value, onChange }: { value: SpawnSettings; onChange: (nex
   );
 }
 
-function PoiFields({ value, onChange }: { value: PoiSettings; onChange: (next: PoiSettings) => void }) {
+function PoiFields({ value, onChange }: Readonly<{ value: PoiSettings; onChange: (next: PoiSettings) => void }>) {
   const t = useTranslations("MapMarkerInspector");
   const set = <K extends keyof PoiSettings>(key: K, v: PoiSettings[K]) => onChange({ ...value, [key]: v });
 
@@ -226,14 +227,14 @@ function NpcFields({
   onChange,
   onOrientationChange,
   onOpenPatrol,
-}: {
+}: Readonly<{
   value: ReturnType<typeof readNpcPoint>;
   orientation: NpcOrientation;
   hasAuthoredOrientation: boolean;
   onChange: (next: ReturnType<typeof readNpcPoint>) => void;
   onOrientationChange: (next: NpcOrientation) => void;
   onOpenPatrol?: () => void;
-}) {
+}>) {
   return (
     <div className="space-y-3">
       <NpcOrientationPreview

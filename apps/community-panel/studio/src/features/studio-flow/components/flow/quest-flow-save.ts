@@ -50,13 +50,13 @@ export function questFlowDeleteInput(selection: QuestFlowSelection): Composition
   const { projection, quest, pageId, nodeId } = selection;
   if (!quest) throw new QuestFlowSaveError("selectSaved", "Select a saved Quest before deleting it.");
   const page = projection.pages.find((entry) => entry.body.pageId === pageId);
-  if (!page)
+  const pages = projection.pages.map((entry) => structuredClone(entry.body));
+  const rootPage = pages.find((entry) => entry.pageId === pageId);
+  if (!page || !rootPage)
     throw new QuestFlowSaveError(
       "pageUnavailableDelete",
       "The Quest’s page is not available. Reload before deleting it.",
     );
-  const pages = projection.pages.map((entry) => structuredClone(entry.body));
-  const rootPage = pages.find((entry) => entry.pageId === pageId)!;
   const owned = new Set<string>([nodeId]);
   for (const candidate of pages.flatMap((entry) => entry.nodes)) {
     if (candidate.nodeType.startsWith("objective.") && candidate.config.questRef === nodeId) owned.add(candidate.id);
@@ -153,7 +153,9 @@ export function questFlowSaveInput(selection: QuestFlowSelection, body: FlowQues
       body,
     );
     for (const changed of edited.pages) {
-      const previous = projection.pages.find((entry) => entry.body.pageId === changed.pageId)!;
+      const previous = projection.pages.find((entry) => entry.body.pageId === changed.pageId);
+      if (!previous)
+        throw new QuestFlowSaveError("pageUnavailableSave", "The Quest’s page is not available. Reload before saving.");
       if (JSON.stringify(previous.body) !== JSON.stringify(changed))
         input.updateComponents.push({
           id: previous.id,

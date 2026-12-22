@@ -11,12 +11,12 @@ export function RegionPermissionModeSwitch({
   value,
   parentLabel,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   value: RegionPermissionMode;
   parentLabel?: string;
   onChange: (value: RegionPermissionMode) => void;
-}) {
+}>) {
   const t = useTranslations("MapRegionPolicy");
   const options = [
     {

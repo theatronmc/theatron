@@ -14,7 +14,7 @@ export function NpcLiveMarker({
   worldPerPx,
   onOpen,
   highlighted,
-}: {
+}: Readonly<{
   serverId: string;
   npc: NpcPosition;
   authored?: ReturnType<typeof readNpcPoint>;
@@ -22,7 +22,7 @@ export function NpcLiveMarker({
   worldPerPx: number;
   onOpen?: (key: string) => void;
   highlighted?: boolean;
-}) {
+}>) {
   const head = useResolvedNpcHead(serverId, liveNpcHeadSource(npc, authored));
 
   const size = r * 2.2;

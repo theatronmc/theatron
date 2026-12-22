@@ -102,18 +102,19 @@ export function flowBookSaveInputs(
         [...(snapshot.questProjection?.pages ?? []), ...(snapshot.questProjection?.characterPages ?? [])].find(
           (entry) => entry.body.pageId === pageId,
         ) ?? (snapshot.page?.body.pageId === pageId ? snapshot.page : undefined);
+      const renamedLabel = book.pages.find((entry) => entry.id === pageId)?.label;
       if (
         !previous ||
+        renamedLabel === undefined ||
         (options.deletedPages ?? []).some((entry) => entry.id === previous.id) ||
-        snapshot.book?.body.pages.find((entry) => entry.id === pageId)?.label ===
-          book.pages.find((entry) => entry.id === pageId)?.label
+        snapshot.book?.body.pages.find((entry) => entry.id === pageId)?.label === renamedLabel
       )
         continue;
       bookSave.updateComponents.push({
         id: previous.id,
         input: {
           expectedLockVersion: previous.lockVersion,
-          label: book.pages.find((entry) => entry.id === pageId)!.label,
+          label: renamedLabel,
           ...(previous.authoringMetadata?.generatedName === true
             ? { authoringMetadata: { ...previous.authoringMetadata, generatedName: false } }
             : {}),

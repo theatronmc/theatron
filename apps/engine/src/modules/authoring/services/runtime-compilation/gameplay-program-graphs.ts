@@ -15,6 +15,7 @@ import { compileGameplayAction } from "./gameplay-action-graphs.ts";
 import type { GameplayGraphInputs } from "./gameplay-graph-inputs.ts";
 import { type GraphSource, type VariableTypes } from "./gameplay-graph-inputs.ts";
 import { compileBranch, compileStoryBranch } from "./story-branch-graphs.ts";
+import { present } from "engine/shared/present.ts";
 
 export interface GameplayProgramPolicies {
   rewards: Record<string, { actionKey: string; cooldownSeconds: number }>;
@@ -166,7 +167,10 @@ export function compileGameplayProgram(
       const edges = executionEdges(original, port);
       if (port === "error" && edges.length) {
         if (nodeType !== "action.command") throw new Error("Unsupported gameplay error route");
-        const action = graph.nodes.find((node) => node.id === id)!;
+        const action = present(
+          graph.nodes.find((node) => node.id === id),
+          `graph node ${id}`,
+        );
         action.configuration = {
           ...(action.configuration as Record<string, unknown>),
           failure: "error",
@@ -223,7 +227,7 @@ export function compileGameplayProgram(
     if (existing) return existing;
     const node = nodes.get(original);
     if (!node) throw new Error("Missing gameplay target");
-    const id = ids.get(original)!;
+    const id = present(ids.get(original), `graph id of gameplay node ${original}`);
     visiting.add(original);
     const target = compileTarget(original, id, node);
     visiting.delete(original);

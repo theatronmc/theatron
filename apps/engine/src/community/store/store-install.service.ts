@@ -209,17 +209,17 @@ export class StoreInstallService {
     const folder = await mkdtemp(join(tmpdir(), "theatron-store-"));
     try {
       for (const [index, file] of manifest.files.entries()) {
-        const bytes = await fetched(
-          () => store.file(token, file.url, Math.min(file.size, fileLimit(file.path)!)),
-          digest,
-        );
+        const limit = fileLimit(file.path);
+        if (limit === null) throw new Refused("content-invalid", digest);
+        const bytes = await fetched(() => store.file(token, file.url, Math.min(file.size, limit)), digest);
         const checked = verifyFile(bytes, file);
         if (!checked.ok) throw new Refused(checked.reason, digest);
         const part = join(folder, `${index}.part`);
         await writeFile(part, bytes);
         await rename(part, join(folder, file.sha256));
       }
-      const document = manifest.files.find((file) => file.path === ITEM_DOCUMENT_PATH)!;
+      const document = manifest.files.find((file) => file.path === ITEM_DOCUMENT_PATH);
+      if (!document) throw new Refused("content-invalid", digest);
       const item = deliveredItem(await readFile(join(folder, document.sha256)), manifest.files);
       if (!item) throw new Refused("content-invalid", digest);
 

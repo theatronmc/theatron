@@ -9,7 +9,7 @@ import { NumberSubtle } from "@apeyron-engineering/shared-components/motion";
 import { useServerPlayerHead } from "@/api/server-runtime";
 import { cn } from "@/components/ui/utils";
 
-function Fact({ icon: Icon, label, value }: { icon: typeof Heart; label: string; value: ReactNode }) {
+function Fact({ icon: Icon, label, value }: Readonly<{ icon: typeof Heart; label: string; value: ReactNode }>) {
   return (
     <div className="bg-surface-raised/60 flex min-w-0 items-center gap-2 rounded-2xl px-3 py-2.5">
       <Icon className="text-muted-foreground size-4 shrink-0" aria-hidden />
@@ -27,12 +27,12 @@ export function LivePlayerCard({
   player,
   index,
   onOpen,
-}: {
+}: Readonly<{
   serverId: string;
   player: LivePlayerSummary;
   index?: number;
   onOpen: () => void;
-}) {
+}>) {
   const t = useTranslations("LivePlayerCard");
   const head = useServerPlayerHead(serverId, player.uuid ?? player.name, player.name);
   const src = head.data ? `data:${head.data.contentType};base64,${head.data.bytes}` : null;

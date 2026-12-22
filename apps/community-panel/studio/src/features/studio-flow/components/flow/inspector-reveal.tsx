@@ -12,14 +12,14 @@ export function InspectorReveal({
   maxWidth = "calc(100vw - 1rem)",
   className,
   children,
-}: {
+}: Readonly<{
   open: boolean;
   contentKey?: string | number | null;
   width?: string;
   maxWidth?: string;
   className?: string;
   children: ReactNode;
-}) {
+}>) {
   const [mounted, setMounted] = useState(open);
   const [shown, setShown] = useState(open);
   const lastChildren = useRef(children);

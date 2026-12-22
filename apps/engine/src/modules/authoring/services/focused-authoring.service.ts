@@ -323,18 +323,13 @@ export class FocusedAuthoringService {
       const ordered = [...filtered].sort(compareVariableUsage);
       const after = decodeVariableUsageCursor(query.usageCursor);
       const start = after ? ordered.findIndex((usage) => compareVariableUsage(usage, after) > 0) : 0;
-      const visible = ordered.slice(
-        start < 0 ? ordered.length : start,
-        (start < 0 ? ordered.length : start) + query.usageLimit,
-      );
+      const from = start < 0 ? ordered.length : start;
+      const visible = ordered.slice(from, from + query.usageLimit);
       const tail = visible.at(-1);
       detail.usages = {
         items: visible,
         total: ordered.length,
-        nextCursor:
-          ordered.length > (start < 0 ? ordered.length : start) + visible.length && tail
-            ? encodeVariableUsageCursor(tail)
-            : null,
+        nextCursor: ordered.length > from + visible.length && tail ? encodeVariableUsageCursor(tail) : null,
       };
     }
     return detail;

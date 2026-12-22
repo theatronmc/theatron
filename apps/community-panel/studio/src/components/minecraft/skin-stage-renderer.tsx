@@ -82,6 +82,13 @@ export type StageStatus =
   /** This browser gave us no WebGL context. Nothing about the skin is wrong. */
   | "unsupported";
 
+const STATUS_MESSAGE_KEY = {
+  loading: "loading",
+  unsupported: "noWebgl",
+  fallback: "fallback",
+  failed: "unreachable",
+} as const satisfies Record<Exclude<StageStatus, "ready">, string>;
+
 export function SkinStage({
   skin,
   skinUrlOverride,
@@ -97,7 +104,7 @@ export function SkinStage({
   onPointerMove,
   onPointerUp,
   onPointerCancel,
-}: {
+}: Readonly<{
   /** A Mojang name. Empty or invalid renders Steve. */
   skin: string;
   /** Engine-owned preset source URL. When present, no username resolver is used. */
@@ -123,7 +130,7 @@ export function SkinStage({
   onPointerMove?: PointerEventHandler<HTMLDivElement>;
   onPointerUp?: PointerEventHandler<HTMLDivElement>;
   onPointerCancel?: PointerEventHandler<HTMLDivElement>;
-}) {
+}>) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const viewerRef = useRef<skinview3d.SkinViewer | null>(null);
@@ -322,15 +329,7 @@ export function SkinStage({
       <canvas ref={canvasRef} className="block size-full" />
       {status !== "ready" ? (
         <div className="pointer-events-none absolute inset-0 flex items-end justify-center px-4 pb-6">
-          <p className="text-muted-foreground text-center text-[11px]">
-            {status === "loading"
-              ? t("loading")
-              : status === "unsupported"
-                ? t("noWebgl")
-                : status === "fallback"
-                  ? t("fallback")
-                  : t("unreachable")}
-          </p>
+          <p className="text-muted-foreground text-center text-[11px]">{t(STATUS_MESSAGE_KEY[status])}</p>
         </div>
       ) : null}
     </div>

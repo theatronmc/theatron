@@ -163,8 +163,8 @@ export function removeConversationNode(conversation: ConversationDefinition, nod
   const removed = new Set<string>();
   const queue = [nodeId];
   while (queue.length > 0) {
-    const current = queue.shift()!;
-    if (removed.has(current)) continue;
+    const current = queue.shift();
+    if (current === undefined || removed.has(current)) continue;
     removed.add(current);
     for (const edge of childEdges(conversation, current)) queue.push(edge.target);
   }

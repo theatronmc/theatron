@@ -25,7 +25,7 @@ export function PermissionRolesTab({
   onDefaultChange,
   onDeleteRole,
   onRetireRole,
-}: {
+}: Readonly<{
   draft: PermissionDraft;
   selectedRole: PermissionRole | null;
   selectedRoleId: string | null;
@@ -41,7 +41,7 @@ export function PermissionRolesTab({
   onDefaultChange: (roleId: string | null) => void;
   onDeleteRole: (role: PermissionRole) => void;
   onRetireRole: (role: PermissionRole) => void;
-}) {
+}>) {
   const t = useTranslations("ServerPermissionsPage");
   return (
     <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(20rem,0.62fr)_minmax(0,1fr)]">

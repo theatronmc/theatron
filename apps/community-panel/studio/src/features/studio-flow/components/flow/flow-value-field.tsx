@@ -35,7 +35,7 @@ export function FlowValueField({
   eventValues = [],
   storyValues = [],
   playerAvailability = "required",
-}: {
+}: Readonly<{
   label: string;
   value: unknown;
   onChange: (value: unknown) => void;
@@ -44,7 +44,7 @@ export function FlowValueField({
   eventValues?: FlowEventValue[];
   storyValues?: FlowStoryValue[];
   playerAvailability?: "required" | "optional" | "unavailable";
-}) {
+}>) {
   const t = useTranslations("FlowInspectorValue");
   const ref = isFlowValueRef(value) ? value : undefined;
   const savedReference = ref && ref.kind !== "literal";
@@ -106,19 +106,19 @@ export function FlowValueField({
         ref: { kind: "story-variable" as const, variableKey: item.key },
       })),
   ];
-  const selected =
-    ref?.kind === "context" || ref?.kind === "event"
-      ? `${ref.kind}:${ref.key}`
-      : ref?.kind === "story-variable"
-        ? `story-variable:${ref.variableKey}`
-        : "";
+  let selected = "";
+  if (ref?.kind === "context" || ref?.kind === "event") selected = `${ref.kind}:${ref.key}`;
+  else if (ref?.kind === "story-variable") selected = `story-variable:${ref.variableKey}`;
+  let fixedValue = value;
+  if (savedReference) fixedValue = undefined;
+  else if (ref?.kind === "literal") fixedValue = ref.value;
   const selectedPlayerRef = ref?.kind === "context" && playerContextKeys.has(ref.key);
   const selectedPlayerStory =
     ref?.kind === "story-variable" &&
     storyValues.some((item) => item.key === ref.variableKey && item.scope === "player");
   return (
     <div className="space-y-2">
-      {children(savedReference ? undefined : ref?.kind === "literal" ? ref.value : value, onChange)}
+      {children(fixedValue, onChange)}
       {options.length > 0 ? (
         <FlowSelect
           ariaLabel={t("dynamicReference", { label })}

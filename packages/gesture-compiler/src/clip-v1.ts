@@ -282,8 +282,21 @@ interface SegmentContext {
   diagnostics: GestureBundleDiagnostic[];
 }
 
+function normalizeKeyValue(channel: number, raw: Vec): Vec {
+  if (channel === 1) return eulerQuaternion(raw);
+  return channel === 0 ? raw.map((item) => item / 16) : raw;
+}
+
+function markerTypeCode(marker: unknown): number {
+  if (!record(marker)) return -1;
+  if (marker.type === "sound") return 0;
+  return marker.type === "particle" ? 1 : -1;
+}
+
 function channelCode(channel: unknown): number {
-  return channel === "position" ? 0 : channel === "rotation" ? 1 : channel === "scale" ? 2 : -1;
+  if (channel === "position") return 0;
+  if (channel === "rotation") return 1;
+  return channel === "scale" ? 2 : -1;
 }
 
 function translationAndScaleDiagnostics(
@@ -374,9 +387,10 @@ function collectChannelKey(
     return;
   }
   translationAndScaleDiagnostics(context, channel, raw, bone, index);
-  const normalized = channel === 1 ? eulerQuaternion(raw) : channel === 0 ? raw.map((item) => item / 16) : raw;
+  const normalized = normalizeKeyValue(channel, raw);
   const channelKeys = byChannel.get(channel) ?? [];
-  if (channel === 1 && channelKeys.length > 0 && dot(channelKeys.at(-1)!.value, normalized) < 0)
+  const previousKey = channelKeys.at(-1);
+  if (channel === 1 && previousKey !== undefined && dot(previousKey.value, normalized) < 0)
     normalized.forEach((item, component) => {
       normalized[component] = -item;
     });
@@ -558,7 +572,7 @@ function compileMarkers(
   }> = [];
   for (let index = 0; index < source.length && index < MAX_MARKERS; index += 1) {
     const marker = source[index];
-    const type = record(marker) && marker.type === "sound" ? 0 : record(marker) && marker.type === "particle" ? 1 : -1;
+    const type = markerTypeCode(marker);
     if (!record(marker) || type < 0) {
       diagnostics.push(
         diag(
@@ -730,7 +744,11 @@ function dot(a: Vec, b: Vec): number {
 }
 function offsets(lengths: number[]): number[] {
   const result = [0];
-  for (const length of lengths) result.push(result.at(-1)! + length);
+  let end = 0;
+  for (const length of lengths) {
+    end += length;
+    result.push(end);
+  }
   return result;
 }
 function number(value: unknown): number {
@@ -753,7 +771,8 @@ function canonical(value: unknown): unknown {
   return value;
 }
 function compare(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
 }
 function compareDiagnostics(a: GestureBundleDiagnostic, b: GestureBundleDiagnostic): number {
   return (

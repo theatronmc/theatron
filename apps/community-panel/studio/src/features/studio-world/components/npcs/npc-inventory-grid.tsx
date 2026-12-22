@@ -15,18 +15,18 @@ export function NpcInventoryGrid({
   serverId,
   inventory,
   onChange,
-}: {
+}: Readonly<{
   serverId: string;
   inventory: Inventory;
   onChange: (next: Inventory) => void;
-}) {
+}>) {
   const t = useTranslations("NpcInventory");
   const { catalogue, byKey } = useItemCatalogue(serverId);
 
   const backpack = Array.from({ length: INVENTORY_SIZE - HOTBAR_SIZE }, (_, i) => i + HOTBAR_SIZE);
   const hotbar = Array.from({ length: HOTBAR_SIZE }, (_, i) => i);
 
-  function Slot({ slot }: { slot: number }) {
+  function Slot({ slot }: Readonly<{ slot: number }>) {
     const entry = inventoryAt(inventory, slot);
     const selected = entry ? (byKey.get(entry.key) ?? null) : null;
     return (

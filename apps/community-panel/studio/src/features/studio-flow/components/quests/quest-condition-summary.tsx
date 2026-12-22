@@ -12,13 +12,13 @@ export function QuestConditionSummary({
   index,
   resourceLabels,
   onEdit,
-}: {
+}: Readonly<{
   field: "activation" | "completion";
   condition: StoryCondition;
   index: number;
   resourceLabels: ReadonlyMap<string, string>;
   onEdit: (event: MouseEvent<HTMLButtonElement>) => void;
-}) {
+}>) {
   const t = useTranslations("QuestConditions");
   const kind = conditionKind(condition);
   const KindIcon = kind === "number" ? Hash : ToggleLeft;

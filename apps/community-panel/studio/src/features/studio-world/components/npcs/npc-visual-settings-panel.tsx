@@ -39,7 +39,7 @@ export function NpcVisualSettingsPanel({
   onOpenSkinCatalog,
   onAutoRotateChange,
   onPatch,
-}: {
+}: Readonly<{
   serverId: string;
   entityType: string;
   entityTypeItems: NpcEntityTypeOption[];
@@ -59,7 +59,7 @@ export function NpcVisualSettingsPanel({
   onOpenSkinCatalog: () => void;
   onAutoRotateChange: (rotate: boolean) => void;
   onPatch: (patch: OverridePatch) => void;
-}) {
+}>) {
   const t = useTranslations("NpcProfile");
 
   return (

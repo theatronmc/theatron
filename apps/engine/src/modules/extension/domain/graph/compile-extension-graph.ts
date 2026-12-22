@@ -6,10 +6,14 @@ import {
   type ExtensionGraph,
   type ExtensionDiagnostic,
 } from "@apeyron-engineering/shared-types/extensions";
-import { graphTopology } from "./graph-topology.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
+import { present } from "engine/shared/present.ts";
+import { entryOf, graphTopology, portOf } from "./graph-topology.ts";
 import { validateGraphContext } from "./graph-context.ts";
 
-const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+function inputContext(entry: ExtensionEntry, portId: string): string {
+  return present(portOf(entry, portId).context, `context of port ${portId} of entry ${entry.id}`);
+}
 
 export function compileExtensionGraph(graph: ExtensionGraph, entries: Map<string, ExtensionEntry>) {
   const diagnostics: ExtensionDiagnostic[] = [];
@@ -47,23 +51,26 @@ export function compileExtensionGraph(graph: ExtensionGraph, entries: Map<string
     scope: graph.scope,
     executionOrder: model.order,
     nodes: [...graph.nodes]
-      .sort((a, b) => compare(a.id, b.id))
-      .map((node) => ({
-        ...node,
-        entrySha256: extensionDigest(entries.get(node.entryId)),
-        execution: model.execution
-          .filter((edge) => edge.from.node === node.id)
-          .map((edge) => ({ output: edge.from.port, node: edge.to.node, input: edge.to.port }))
-          .sort((a, b) => compare(JSON.stringify(a), JSON.stringify(b))),
-        inputs: model.data
-          .filter((edge) => edge.to.node === node.id)
-          .map((edge) => ({
-            context: entries.get(node.entryId)!.ports.find((port) => port.id === edge.to.port)!.context!,
-            node: edge.from.node,
-            output: edge.from.port,
-          }))
-          .sort((a, b) => compare(a.context, b.context)),
-      })),
+      .sort((a, b) => compareCodeUnits(a.id, b.id))
+      .map((node) => {
+        const entry = entryOf(entries, node.entryId);
+        return {
+          ...node,
+          entrySha256: extensionDigest(entry),
+          execution: model.execution
+            .filter((edge) => edge.from.node === node.id)
+            .map((edge) => ({ output: edge.from.port, node: edge.to.node, input: edge.to.port }))
+            .sort((a, b) => compareCodeUnits(JSON.stringify(a), JSON.stringify(b))),
+          inputs: model.data
+            .filter((edge) => edge.to.node === node.id)
+            .map((edge) => ({
+              context: inputContext(entry, edge.to.port),
+              node: edge.from.node,
+              output: edge.from.port,
+            }))
+            .sort((a, b) => compareCodeUnits(a.context, b.context)),
+        };
+      }),
   };
   try {
     const wire = validateExtensionPublicationWire(compiled, "compiledGraph");

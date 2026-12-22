@@ -11,7 +11,7 @@ import { isItemMaterial } from "../item-materials";
 import { ITEM_PRESENTATION_LIMITS, inspectItemModelTextures, normalizeItemModel } from "../item-presentation";
 import { materializeItemMechanicPresets, type ItemMechanicPreset } from "../item-mechanic-presets";
 import { itemBindingPlacedRoot, type ItemInteractionBinding } from "../item-interactions";
-import { resolveBundleAsset, sha256Hex, type BundleIndex } from "./bundle";
+import { fileBaseName, resolveBundleAsset, sha256Hex, type BundleIndex } from "./bundle";
 import { detectExternalItemDialect } from "./detect";
 import { isRecord, type ExternalItemDialect, type ExternalItemSource } from "./external-item-source";
 import {
@@ -332,10 +332,7 @@ function convertItemRecipes(
           recipes.push(...convertRecipe(`Recipes.${kind}.${name}`, kind, name, recipe, report));
   for (const file of recipeFiles) {
     if (!isRecord(file.parsed)) continue;
-    const kind = file.path
-      .split("/")
-      .pop()!
-      .replace(/\.ya?ml$/i, "");
+    const kind = fileBaseName(file.path).replace(/\.ya?ml$/i, "");
     for (const [name, recipe] of Object.entries(file.parsed)) {
       if (!isRecord(recipe) || !resultNames(recipe.result, source.sourceId)) continue;
       recipes.push(...convertRecipe(`${file.path}#${name}`, kind, name, recipe, report));
@@ -396,13 +393,7 @@ export function emptyDraft(): ItemDraftBody {
 }
 
 function displayNameOf(fields: Record<string, unknown>): string | null {
-  const raw =
-    typeof fields.itemname === "string"
-      ? fields.itemname
-      : typeof fields.displayname === "string"
-        ? fields.displayname
-        : null;
-  return raw;
+  return [fields.itemname, fields.displayname].find((candidate) => typeof candidate === "string") ?? null;
 }
 
 export function materialKey(raw: string): string {
@@ -485,9 +476,7 @@ const GENERATED_MODEL_PARENTS = [
 function generatedModelJson(pack: Record<string, unknown>, report: Report): Record<string, unknown> {
   const textures = Array.isArray(pack.textures)
     ? pack.textures.filter((t): t is string => typeof t === "string")
-    : typeof pack.texture === "string"
-      ? [pack.texture]
-      : [];
+    : singleString(pack.texture);
   const parent = typeof pack.parent_model === "string" ? pack.parent_model : "item/generated";
   const supported = GENERATED_MODEL_PARENTS.includes(parent);
   const json = {
@@ -609,13 +598,20 @@ function applyPresentationAssets(ctx: PackContext): void {
   const { document, assets, variants } = ctx;
   document.assets = assets;
   const first = assets.find((asset) => asset.kind === "texture" && !asset.forModel);
-  if (first) document.presentation.textureAssetId = first.sha256!;
+  if (first?.sha256 !== undefined) document.presentation.textureAssetId = first.sha256;
   else delete document.presentation.textureAssetId;
   const model = assets.find((asset) => asset.kind === "model" && asset.id === "model");
-  if (model) document.presentation.modelAssetId = model.sha256!;
+  if (model?.sha256 !== undefined) document.presentation.modelAssetId = model.sha256;
   else delete document.presentation.modelAssetId;
   if (variants.length) document.presentation.variants = variants;
   else delete document.presentation.variants;
+}
+
+function openModelSkip(door: boolean, hasStorage: boolean): [string, string] | null {
+  if (door) return ["door", "A door changes state on click and does not change model: open model ignored."];
+  return hasStorage
+    ? null
+    : ["no-storage", "Open model without furniture storage (Mechanics.furniture.storage): ignored."];
 }
 
 function convertOpenModel(pack: Record<string, unknown>, ctx: PackContext): void {
@@ -625,11 +621,7 @@ function convertOpenModel(pack: Record<string, unknown>, ctx: PackContext): void
   const profile = furnitureProfileOf(document.capabilities);
   const door =
     Array.isArray(profile?.states) && profile.states.some((state) => isRecord(state) && state.key === DOOR_OPEN);
-  const skip: [string, string] | null = door
-    ? ["door", "A door changes state on click and does not change model: open model ignored."]
-    : !furnitureHasStorage(document.capabilities)
-      ? ["no-storage", "Open model without furniture storage (Mechanics.furniture.storage): ignored."]
-      : null;
+  const skip = openModelSkip(door, furnitureHasStorage(document.capabilities));
   if (skip) {
     for (const entry of entries) report.dropped(entry.key, skip[0], skip[1]);
     return;
@@ -763,7 +755,7 @@ function loadBundleModel(ctx: PackContext, key: string, modelRef: string): Loade
       hash: found.file.sha256,
       contentType: "application/json",
       sizeBytes: found.file.sizeBytes,
-      filename: found.path.split("/").pop()!,
+      filename: fileBaseName(found.path),
       role: "model",
       bundlePath: found.path,
       bytes: found.file.bytes,
@@ -848,7 +840,7 @@ function bindTextures(
       hash: found.file.sha256,
       contentType: "image/png",
       sizeBytes: found.file.sizeBytes,
-      filename: found.path.split("/").pop()!,
+      filename: fileBaseName(found.path),
       role: "texture",
       bundlePath: found.path,
       ...(forModel ? { forModel } : {}),
@@ -928,9 +920,13 @@ function convertConsumableComponent({ key, value, report, set }: ComponentCall):
   report.mapped(key, effects.length ? `minecraft:consumable with ${effects.length} effects.` : "minecraft:consumable.");
 }
 
+function useRemainderOf(value: unknown): unknown {
+  if (typeof value === "string") return value;
+  return isRecord(value) ? (value.item ?? value.minecraft_type ?? value.id) : undefined;
+}
+
 function convertUseRemainder({ key, value, report }: ComponentCall): void {
-  const remainder =
-    typeof value === "string" ? value : isRecord(value) ? (value.item ?? value.minecraft_type ?? value.id) : undefined;
+  const remainder = useRemainderOf(value);
   if (typeof remainder !== "string" || !remainder.trim())
     report.refused(key, "invalid-remainder", "The use remainder does not name a readable item.");
   else if (isItemMaterial(materialKey(remainder)))
@@ -1098,11 +1094,7 @@ function consumableValue(value: Record<string, unknown>, effects: Record<string,
   const rawAnimation = typeof value.animation === "string" ? value.animation.toLowerCase().replaceAll("_", "-") : "eat";
   const animation = CONSUME_ANIMATIONS.has(rawAnimation) ? rawAnimation : "eat";
   const sound =
-    typeof value.sound === "string"
-      ? namespaced(value.sound.toLowerCase())
-      : animation === "drink"
-        ? "minecraft:entity.generic.drink"
-        : "minecraft:entity.generic.eat";
+    typeof value.sound === "string" ? namespaced(value.sound.toLowerCase()) : defaultConsumeSound(animation);
   const particles =
     [value.consume_particles, value.has_consume_particles, value.particles].find((v) => typeof v === "boolean") ?? true;
   const seconds = durationSeconds(value.consume_duration ?? value.consume_seconds ?? value.consumeSeconds) ?? 1.6;
@@ -1116,13 +1108,18 @@ function consumableValue(value: Record<string, unknown>, effects: Record<string,
 }
 
 /** Nexo durations: `1.6s`, `20t`, `2m`; a bare number is seconds. */
+function defaultConsumeSound(animation: string): string {
+  return animation === "drink" ? "minecraft:entity.generic.drink" : "minecraft:entity.generic.eat";
+}
+
 function durationSeconds(raw: unknown): number | undefined {
   if (typeof raw === "number" && Number.isFinite(raw)) return raw;
   const match = typeof raw === "string" ? /^(\d+(?:\.\d+)?)\s*([tsm]?)$/i.exec(raw.trim()) : null;
   if (!match) return undefined;
   const amount = Number(match[1]);
   const unit = (match[2] ?? "").toLowerCase();
-  return unit === "t" ? amount / 20 : unit === "m" ? amount * 60 : amount;
+  if (unit === "t") return amount / 20;
+  return unit === "m" ? amount * 60 : amount;
 }
 
 /** Potion durations: `10t`, `5s`, `2m`; a bare number is ticks, as in the vanilla potion format. */
@@ -1138,12 +1135,13 @@ function durationTicks(raw: unknown): number | undefined {
  * Oraxen and the vanilla format as a list of `{type, …}`. Both become the runtime's tagged list; an apply entry
  * per distinct probability, since the game rolls once per entry.
  */
+function consumeEffectEntries(raw: unknown): [string, unknown][] {
+  if (Array.isArray(raw)) return raw.filter(isRecord).map((entry) => [String(entry.type ?? ""), entry]);
+  return isRecord(raw) ? Object.entries(raw) : [];
+}
+
 function convertConsumeEffects(raw: unknown, key: string, report: Report): Record<string, unknown>[] {
-  const entries: [string, unknown][] = Array.isArray(raw)
-    ? raw.filter(isRecord).map((entry) => [String(entry.type ?? ""), entry])
-    : isRecord(raw)
-      ? Object.entries(raw)
-      : [];
+  const entries = consumeEffectEntries(raw);
   const out: Record<string, unknown>[] = [];
   entries.forEach(([rawType, config], index) => {
     const at = `${key}.${Array.isArray(raw) ? index : rawType}`;
@@ -1174,12 +1172,16 @@ function convertConsumeEffect(rawType: string, config: unknown, at: string, repo
   return [];
 }
 
+function statusEntries(body: Record<string, unknown>): [string, Record<string, unknown>][] {
+  if (Array.isArray(body.effects))
+    return body.effects.filter(isRecord).map((e) => [String(e.effect ?? e.type ?? e.id ?? ""), e]);
+  return Object.entries(isRecord(body.effects) ? body.effects : body).filter(
+    ([name, v]) => isRecord(v) && name !== "probability",
+  ) as [string, Record<string, unknown>][];
+}
+
 function applyStatusEffects(body: Record<string, unknown>, at: string, report: Report): Record<string, unknown>[] {
-  const statuses: [string, Record<string, unknown>][] = Array.isArray(body.effects)
-    ? body.effects.filter(isRecord).map((e) => [String(e.effect ?? e.type ?? e.id ?? ""), e])
-    : (Object.entries(isRecord(body.effects) ? body.effects : body).filter(
-        ([name, v]) => isRecord(v) && name !== "probability",
-      ) as [string, Record<string, unknown>][]);
+  const statuses = statusEntries(body);
   const byProbability = new Map<number, Record<string, unknown>[]>();
   for (const [name, effect] of statuses) {
     const ticks = durationTicks(effect.duration);
@@ -1209,13 +1211,7 @@ function removeStatusEffects(
   at: string,
   report: Report,
 ): Record<string, unknown>[] {
-  const names = Array.isArray(body.effects)
-    ? body.effects
-    : Array.isArray(config)
-      ? config
-      : isRecord(body.effects)
-        ? Object.keys(body.effects)
-        : Object.keys(body);
+  const names = effectNames(body, config);
   const effects = names
     .filter((n): n is string => typeof n === "string" && n.length > 0)
     .slice(0, 16)
@@ -1225,6 +1221,12 @@ function removeStatusEffects(
   return [];
 }
 
+function effectNames(body: Record<string, unknown>, config: unknown): unknown[] {
+  if (Array.isArray(body.effects)) return body.effects;
+  if (Array.isArray(config)) return config;
+  return Object.keys(isRecord(body.effects) ? body.effects : body);
+}
+
 function num(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
@@ -1232,11 +1234,7 @@ function num(value: unknown, fallback: number): number {
 function toolComponent(value: Record<string, unknown>): Record<string, unknown> {
   const rules = Array.isArray(value.rules)
     ? value.rules.filter(isRecord).map((rule) => {
-        const entries = Array.isArray(rule.blocks)
-          ? rule.blocks.filter((b): b is string => typeof b === "string")
-          : typeof rule.blocks === "string"
-            ? [rule.blocks]
-            : [];
+        const entries = toList(rule.blocks);
         const tags = [
           ...(Array.isArray(rule.tags) ? rule.tags.filter((t): t is string => typeof t === "string") : []),
           ...entries.filter((b) => b.startsWith("#")).map((b) => b.slice(1)),
@@ -1592,10 +1590,7 @@ function convertSoulbound(call: MechanicCall): void {
     call,
     "theatron:soulbound",
     compact({
-      loseChance:
-        typeof config.lose_chance === "number"
-          ? Math.min(1, Math.max(0, config.lose_chance > 1 ? config.lose_chance / 100 : config.lose_chance))
-          : undefined,
+      loseChance: typeof config.lose_chance === "number" ? loseChanceFraction(config.lose_chance) : undefined,
     }),
   );
   report.mapped(key, "capability theatron:soulbound.");
@@ -1608,9 +1603,14 @@ function convertRepair(call: MechanicCall): void {
   report.approximated(key, "repair-action", "Repair on use; ratio and material not converted.");
 }
 
+function loseChanceFraction(percentOrFraction: number): number {
+  const fraction = percentOrFraction > 1 ? percentOrFraction / 100 : percentOrFraction;
+  return Math.min(1, Math.max(0, fraction));
+}
+
 function convertItemType(call: MechanicCall): void {
   const { key, raw, config, report } = call;
-  const type = typeof config.value === "string" ? config.value : typeof raw === "string" ? raw : "";
+  const type = [config.value, raw].find((candidate) => typeof candidate === "string") ?? "";
   if (type) {
     addCapability(call, "theatron:tool-class", {
       classKey: `theatron:${type.toLowerCase().replace(/[^a-z0-9_.-]/g, "_")}`,
@@ -1654,9 +1654,14 @@ function convertMisc(call: MechanicCall): void {
   if (Object.keys(policy).length) addCapability(call, "theatron:vanilla-policy", policy);
 }
 
+const BLOCK_SHAPE_BY_MECHANIC = new Map([
+  ["stringblock", "string"],
+  ["chorusblock", "chorus"],
+]);
+
 function convertBlockProfile(call: MechanicCall): void {
   const { key, name, report } = call;
-  const shape = name === "stringblock" ? "string" : name === "chorusblock" ? "chorus" : "full";
+  const shape = BLOCK_SHAPE_BY_MECHANIC.get(name) ?? "full";
   addCapability(call, "theatron:block", { shape });
   report.approximated(key, "block-profile", `Block ${shape}; custom sounds, hardness and drops not converted.`);
 }
@@ -1819,12 +1824,12 @@ function finishMechanics({ document, report, itemKey, bindings, capabilities, pr
   document.capabilities = capabilities;
 }
 
+function singleString(value: unknown): string[] {
+  return typeof value === "string" ? [value] : [];
+}
+
 function toList(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.filter((v): v is string => typeof v === "string")
-    : typeof value === "string"
-      ? [value]
-      : [];
+  return Array.isArray(value) ? value.filter((v): v is string => typeof v === "string") : singleString(value);
 }
 
 const ACTION = /^\[(\w+)\](.*)$/s;
@@ -1889,9 +1894,24 @@ function convertActions(
       permission: typeof entry.permission === "string" ? entry.permission : undefined,
     }),
   );
-  const root =
-    event === "DROP" ? "theatron:item.drop" : event === "PICKUP" ? "theatron:item.pickup" : "theatron:item.interact";
+  const root = HELD_ITEM_ROOT_KEY.get(event) ?? "theatron:item.interact";
   report.mapped(key, `${emitted} actions on ${root}.`);
+}
+
+const HELD_ITEM_ROOT_KEY = new Map([
+  ["DROP", "theatron:item.drop"],
+  ["PICKUP", "theatron:item.pickup"],
+]);
+
+function clickButton(type: string): "right" | "left" | "any" {
+  if (type.startsWith("RIGHT")) return "right";
+  return type.startsWith("LEFT") ? "left" : "any";
+}
+
+function clickTarget(type: string): "block" | "entity" | "air" | "any" {
+  if (type.includes("BLOCK")) return "block";
+  if (type.includes("ENTITY")) return "entity";
+  return type.includes("AIR") ? "air" : "any";
 }
 
 function addHeldItemRoot(builder: ItemGraphBuilder, event: string, entry: Record<string, unknown>): void {
@@ -1899,14 +1919,8 @@ function addHeldItemRoot(builder: ItemGraphBuilder, event: string, entry: Record
   else if (event === "PICKUP") builder.root(PICKUP_ROOT);
   else {
     const type = String(entry.type ?? entry.click ?? "").toUpperCase();
-    const button = type.startsWith("RIGHT") ? "right" : type.startsWith("LEFT") ? "left" : "any";
-    const target = type.includes("BLOCK")
-      ? "block"
-      : type.includes("ENTITY")
-        ? "entity"
-        : type.includes("AIR")
-          ? "air"
-          : "any";
+    const button = clickButton(type);
+    const target = clickTarget(type);
     builder.root("theatron:item.interact", { hand: "main", button, target });
   }
 }
@@ -1974,6 +1988,11 @@ function resultNames(result: unknown, sourceId: string): boolean {
 
 type RecipeCommon = { id: string; resultAmount?: number; permission?: string };
 
+function ingredientValues(ingredients: unknown): unknown[] {
+  if (isRecord(ingredients)) return Object.values(ingredients);
+  return Array.isArray(ingredients) ? ingredients : [];
+}
+
 function convertRecipe(key: string, kind: string, name: string, raw: unknown, report: Report): ContentRecipe[] {
   const family = RECIPE_KINDS[kind.toLowerCase()];
   if (!family || !isRecord(raw)) {
@@ -1999,6 +2018,7 @@ function convertRecipe(key: string, kind: string, name: string, raw: unknown, re
     return [{ ...common, type: "stonecutting", ingredient: input }];
   }
   report.mapped(key, `Ricetta ${family}.`);
+  const cookingTime = [raw.cookingTime, raw.cooking_time].find((candidate) => typeof candidate === "number");
   return [
     {
       ...common,
@@ -2006,11 +2026,7 @@ function convertRecipe(key: string, kind: string, name: string, raw: unknown, re
       station: family,
       ingredient: input,
       ...(typeof raw.experience === "number" ? { experience: raw.experience } : {}),
-      ...(typeof raw.cookingTime === "number"
-        ? { cookingTime: raw.cookingTime }
-        : typeof raw.cooking_time === "number"
-          ? { cookingTime: raw.cooking_time }
-          : {}),
+      ...(cookingTime !== undefined ? { cookingTime } : {}),
     },
   ];
 }
@@ -2038,11 +2054,7 @@ function convertShapelessRecipe(
   common: RecipeCommon,
   report: Report,
 ): ContentRecipe[] {
-  const list = isRecord(raw.ingredients)
-    ? Object.values(raw.ingredients)
-    : Array.isArray(raw.ingredients)
-      ? raw.ingredients
-      : [];
+  const list = ingredientValues(raw.ingredients);
   const ingredients: Array<RecipeIngredient & { amount?: number }> = [];
   for (const [index, value] of list.entries()) {
     const converted = recipeIngredient(value, `${key}.ingredients.${index}`, report);

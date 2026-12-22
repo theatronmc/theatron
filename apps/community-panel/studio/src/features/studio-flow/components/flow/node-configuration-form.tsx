@@ -10,10 +10,10 @@ import { Textarea } from "@/components/ui/textarea";
 export function NodeConfigurationForm({
   node,
   onApply,
-}: {
+}: Readonly<{
   node: FlowPageNode;
   onApply: (config: Record<string, unknown>) => boolean;
-}) {
+}>) {
   const t = useTranslations("FlowControls");
   const [draft, setDraft] = useState(JSON.stringify(node.config, null, 2));
   const [error, setError] = useState<string | null>(null);

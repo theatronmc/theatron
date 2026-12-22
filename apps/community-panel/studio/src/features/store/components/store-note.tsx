@@ -27,11 +27,11 @@ export function StoreNote({
   alert = false,
   size = "caption",
   children,
-}: {
+}: Readonly<{
   alert?: boolean;
   size?: "caption" | "body";
   children: ReactNode;
-}) {
+}>) {
   return (
     <p
       role={alert ? "alert" : "status"}

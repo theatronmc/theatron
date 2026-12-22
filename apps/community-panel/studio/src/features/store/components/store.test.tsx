@@ -15,6 +15,7 @@ import type {
 } from "@apeyron-engineering/store-contract";
 import type { WorkspaceScopeValue as WorkspaceScope } from "@/lib/workspace-scope";
 import { compareStrings } from "@/lib/compare-strings";
+import { present } from "@/lib/test-support";
 
 const { document, window } = parseHTML("<!doctype html><html><body></body></html>");
 /** This tab's session storage, which linkedom lacks. */
@@ -329,11 +330,11 @@ test("the shelf shows the store's products with their prices and marks what the 
   await until(() => expect(card(host, "Weather")).not.toBeNull());
   expect(host.textContent).toContain("Content for your servers from Theatron.");
   expect(host.textContent).toContain("2 products");
-  const weather = card(host, "Weather")!;
+  const weather = present(card(host, "Weather"));
   expect(weather.textContent).toContain("€3.99");
   expect(weather.querySelector("s")?.textContent).toBe("€4.99");
   expect(weather.textContent).not.toContain("Owned");
-  expect(card(host, "Dialogues")!.textContent).toContain("Owned");
+  expect(present(card(host, "Dialogues")).textContent).toContain("Owned");
   expect(requested).toContain("/api/tenants/store/products?sort=featured&limit=24&offset=0");
 });
 
@@ -400,7 +401,7 @@ test("a store the engine cannot reach is named, the shelf offers a retry, and no
     products: [product({ id: "one", title: "Weather" })],
     kinds: ["extension"],
   };
-  const retry = [...host.querySelectorAll("button")].find((button) => button.textContent === "Try again")!;
+  const retry = present([...host.querySelectorAll("button")].find((button) => button.textContent === "Try again"));
   await act(async () => retry.dispatchEvent(new window.Event("click", { bubbles: true })));
   await until(() => expect(card(host, "Weather")).not.toBeNull());
 });
@@ -566,7 +567,9 @@ test("back from the store without a code (declined), the link is only checked; C
   linkReplies = { [`POST ${LINK}/check`]: linkState };
   const again = await mount(<StoreConnection storeName="Theatron" />);
   await until(() => expect(buttons(again)).toContain("Check again"));
-  const button = [...again.querySelectorAll("button")].find((node) => node.textContent?.includes("Check again"))!;
+  const button = present(
+    [...again.querySelectorAll("button")].find((node) => node.textContent?.includes("Check again")),
+  );
   await act(async () => button.dispatchEvent(new window.Event("click", { bubbles: true })));
   await until(() => expect(requested).toContain(`POST ${LINK}/check`));
   expect(requested).not.toContain(`POST ${LINK}/complete`);
@@ -616,7 +619,9 @@ test("a link the store approved whose code was lost says so and starts again in 
   );
   expect(requested.filter((call) => call.startsWith("POST"))).toEqual([`POST ${LINK}/check`]);
   expect(buttons(host)).toEqual(["Cancel", "Start again"]);
-  const restart = [...host.querySelectorAll("button")].find((node) => node.textContent?.includes("Start again"))!;
+  const restart = present(
+    [...host.querySelectorAll("button")].find((node) => node.textContent?.includes("Start again")),
+  );
   await act(async () => restart.dispatchEvent(new window.Event("click", { bubbles: true })));
   await until(() => expect(assigned).toEqual([fresh]));
   expect(requested.filter((call) => !call.startsWith("/")).slice(1)).toEqual([`DELETE ${LINK}`, `POST ${LINK}`]);
@@ -638,7 +643,7 @@ test("an attempt that ended says how, and a store that cannot be reached is name
   linkState = { state: "unlinked", ended: "declined" };
   const host = await mount(<StoreConnection storeName="Theatron" />);
   await until(() => expect(host.textContent).toContain("The connection was declined in Theatron."));
-  const connect = [...host.querySelectorAll("button")].find((node) => node.textContent?.includes("Connect"))!;
+  const connect = present([...host.querySelectorAll("button")].find((node) => node.textContent?.includes("Connect")));
   await act(async () => connect.dispatchEvent(new window.Event("click", { bubbles: true })));
   await until(() =>
     expect(host.querySelector("[role=alert]")?.textContent).toBe("Couldn't reach Theatron. Try again in a moment."),
@@ -692,7 +697,7 @@ test("Buy is for a product's details only: a card offers nothing to buy", async 
   );
   await until(() => expect(card(host, "Sword")).not.toBeNull());
   // The details dialog (Radix) does not open under linkedom; the Playwright pictures show it there.
-  expect(card(host, "Sword")!.textContent).not.toContain("Buy");
+  expect(present(card(host, "Sword")).textContent).not.toContain("Buy");
 });
 
 test("an administrator of a linked workspace buys: refs, the shelf's price and a quantity go out, the store's page comes back", async () => {
@@ -771,12 +776,12 @@ test("on the shelf, an item the library lists is Owned; a refunded one says so a
   }
   const host = await mount(<Page />);
   await until(() => expect(card(host, "Shield")?.textContent).toContain("Refunded"));
-  expect(card(host, "Shield")!.textContent).toContain("€4.99");
-  expect(card(host, "Shield")!.textContent).not.toContain("Owned");
-  expect(card(host, "Sword")!.textContent).toContain("Owned");
-  expect(card(host, "Sword")!.textContent).toContain("€4.99");
-  expect(card(host, "Bow")!.textContent).not.toContain("Owned");
-  expect(card(host, "Bow")!.textContent).toContain("€4.99");
+  expect(present(card(host, "Shield")).textContent).toContain("€4.99");
+  expect(present(card(host, "Shield")).textContent).not.toContain("Owned");
+  expect(present(card(host, "Sword")).textContent).toContain("Owned");
+  expect(present(card(host, "Sword")).textContent).toContain("€4.99");
+  expect(present(card(host, "Bow")).textContent).not.toContain("Owned");
+  expect(present(card(host, "Bow")).textContent).toContain("€4.99");
 });
 
 test("an unlinked workspace is offered Connect instead of Buy; a member is told an administrator connects", async () => {

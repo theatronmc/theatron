@@ -81,7 +81,7 @@ export function prefixScenarioResources(resources: RuntimeResource[], origin: st
   const keyMap = new Map(resources.map((resource) => [resource.key, `${origin}/${resource.key}`]));
   return resources.map((resource) => ({
     ...resource,
-    key: keyMap.get(resource.key)!,
+    key: `${origin}/${resource.key}`,
     body: rewriteResourceReferences(resource.body, keyMap) as Record<string, unknown>,
   }));
 }

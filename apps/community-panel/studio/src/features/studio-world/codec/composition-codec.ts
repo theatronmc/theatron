@@ -461,16 +461,13 @@ export function mapFromComposition(rows: CompositionRows, worldKey: string, disc
     .filter((value): value is NonNullable<WorldMap["conversations"]>[number] =>
       Boolean(value && typeof value === "object"),
     );
+  const storedConversations = Array.isArray(conversations?.body.conversations)
+    ? { conversations: conversations.body.conversations as WorldMap["conversations"] }
+    : {};
   return normalizeWorldMap({
     markers,
     zones,
-    ...(normalizedConversations.length > 0
-      ? { conversations: normalizedConversations }
-      : Array.isArray(conversations?.body.conversations)
-        ? {
-            conversations: conversations.body.conversations as WorldMap["conversations"],
-          }
-        : {}),
+    ...(normalizedConversations.length > 0 ? { conversations: normalizedConversations } : storedConversations),
   });
 }
 
@@ -710,7 +707,7 @@ function ownerMatches(owner: { id: string; key: string; placementId?: string }, 
 
 export function worldMapResourceKey(row: { key: string; id: string; kind?: string }): string {
   if (/^[a-z0-9][a-z0-9_.-]{0,31}:[a-z0-9][a-z0-9_./-]{0,95}$/.test(row.key)) return row.key;
-  const namespace = row.kind === "spawn" ? "spawn" : row.kind === "poi" ? "poi" : "region";
+  const namespace = row.kind === "spawn" || row.kind === "poi" ? row.kind : "region";
   const localId = canonicalWorldMapLocalId(`${row.key || namespace}-${row.id}`);
   return `${namespace}:${localId}`;
 }

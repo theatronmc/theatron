@@ -36,12 +36,12 @@ export function StatDashboard({
   className,
   linkAs,
   children,
-}: {
+}: Readonly<{
   stats: StatItem[];
   className?: string;
   linkAs?: StatLinkComponent;
   children?: ReactNode;
-}) {
+}>) {
   return (
     <div className={cn("bg-background/40 grid grid-cols-1 gap-4 rounded-[28px] p-4 sm:grid-cols-2 sm:p-5", className)}>
       {stats.map((stat) => (

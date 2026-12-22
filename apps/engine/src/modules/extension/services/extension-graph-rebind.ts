@@ -1,5 +1,6 @@
 import type { EntityManager } from "typeorm";
 import type { RuntimeResource } from "@apeyron-engineering/shared-types";
+import { present } from "engine/shared/present.ts";
 import {
   extensionDigest,
   type ExtensionEntry,
@@ -50,7 +51,7 @@ export async function installedEntries(
   const pins = new Map(selection.dependencyLock.releases.map((pin) => [pin.releaseId, pin]));
   const entries = new Map<string, InstalledEntry | null>();
   for (const row of await releases.entriesInSelection(transaction, [...pins.keys()], ids)) {
-    const pin = pins.get(row.releaseId)!;
+    const pin = present(pins.get(row.releaseId), `pin of release ${row.releaseId}`);
     for (const entry of row.entries)
       entries.set(entry.id, entries.has(entry.id) ? null : { entry, extension: `${pin.extensionId} ${pin.version}` });
   }

@@ -5,6 +5,11 @@ type Target = { node: string; port: string } | Array<{ node: string; port: strin
 type ScalarType = StoryVariableBody["type"];
 type Source = { node: string; port: string };
 
+function targetList(target: Target): Array<{ node: string; port: string }> {
+  if (!target) return [];
+  return Array.isArray(target) ? target : [target];
+}
+
 export function compileBranch(graph: ExtensionGraph, id: string, predicate: Source, yes: Target, no: Target): string {
   graph.nodes.push({ id, entryId: "theatron:logic.branch", revision: 1, configuration: {} });
   graph.edges.push({ from: predicate, to: { node: id, port: "value" } });
@@ -12,7 +17,7 @@ export function compileBranch(graph: ExtensionGraph, id: string, predicate: Sour
     ["yes", yes],
     ["no", no],
   ] as const) {
-    for (const target of targets ? (Array.isArray(targets) ? targets : [targets]) : []) {
+    for (const target of targetList(targets)) {
       graph.edges.push({ from: { node: id, port }, to: target });
     }
   }
@@ -20,6 +25,10 @@ export function compileBranch(graph: ExtensionGraph, id: string, predicate: Sour
 }
 
 type Comparison = Extract<StoryCondition, { left: StoryOperand }>;
+
+function literalOf(operand: StoryOperand): Extract<StoryOperand, { kind: "literal" }> | undefined {
+  return operand.kind === "literal" ? operand : undefined;
+}
 type BranchExits = { accepted: Target; rejected: Target };
 type TypeTable = ReadonlyMap<string, { type: ScalarType }>;
 
@@ -40,11 +49,14 @@ class StoryBranchCompiler {
   }
 
   private connect(from: Source, to: Target) {
-    for (const target of to ? (Array.isArray(to) ? to : [to]) : []) this.graph.edges.push({ from, to: target });
+    for (const target of targetList(to)) this.graph.edges.push({ from, to: target });
   }
 
   private typeOf(operand: StoryOperand): ScalarType | undefined {
-    if (operand.kind === "literal") return undefined;
+    return operand.kind === "literal" ? undefined : this.definitionType(operand);
+  }
+
+  private definitionType(operand: Exclude<StoryOperand, { kind: "literal" }>): ScalarType {
     const key = operand.kind === "variable" ? operand.variableKey : operand.externalKey;
     const definition = (operand.kind === "variable" ? this.variables : this.externals).get(key);
     if (!definition) throw new Error(`Missing Story operand: ${key}`);
@@ -56,7 +68,7 @@ class StoryBranchCompiler {
       if (typeof operand.value !== "boolean") throw new Error("A Boolean condition needs a Boolean literal");
       return { node: this.node("theatron:logic.boolean", { value: operand.value }), port: "result" };
     }
-    const type = this.typeOf(operand)!;
+    const type = this.definitionType(operand);
     return {
       node: this.node(
         `theatron:story.${operand.kind === "external" ? "external-" : ""}${type}`,
@@ -112,8 +124,7 @@ class StoryBranchCompiler {
 
   private booleanPredicate(current: Comparison): Source {
     if (current.op !== "eq" && current.op !== "neq") throw new Error("Boolean conditions do not support ordering");
-    const literal =
-      current.left.kind === "literal" ? current.left : current.right.kind === "literal" ? current.right : undefined;
+    const literal = current.left.kind === "literal" ? current.left : literalOf(current.right);
     if (literal) {
       if (typeof literal.value !== "boolean") throw new Error("A Boolean condition needs a Boolean literal");
       const predicate = this.source(current.left === literal ? current.right : current.left);

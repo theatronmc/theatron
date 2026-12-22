@@ -136,7 +136,9 @@ export class ModuleRegistry {
 
   descriptor(type: string): ModuleDescriptor {
     this.get(type);
-    return this.descriptors.find((descriptor) => descriptor.type === type)!;
+    const descriptor = this.descriptors.find((candidate) => candidate.type === type);
+    if (!descriptor) throw this.unknownModule(type);
+    return descriptor;
   }
 
   private get(type: string): ModuleSpec {

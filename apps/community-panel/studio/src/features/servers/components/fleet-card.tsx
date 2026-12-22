@@ -24,11 +24,11 @@ export function FleetCard({
   server,
   link,
   index,
-}: {
+}: Readonly<{
   server: ServerSummary;
   link: ServerLinkState | undefined;
   index: number;
-}) {
+}>) {
   const t = useTranslations("FleetHome");
   const labels = useFleetLabels();
   const { play } = useSound();

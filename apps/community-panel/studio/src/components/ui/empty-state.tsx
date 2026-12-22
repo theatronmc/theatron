@@ -34,6 +34,12 @@ import { cn } from "@/components/ui/utils";
  * rows yet".
  */
 export type EmptyStateTone = "neutral" | "create" | "error";
+
+const ICON_TILE_CLASS: Record<EmptyStateTone, string> = {
+  error: "bg-destructive/15 text-destructive-text",
+  create: "bg-surface-raised text-foreground",
+  neutral: "bg-surface-raised text-muted-foreground",
+};
 export type EmptyStateSize = "inline" | "page";
 
 export function EmptyState({
@@ -48,7 +54,7 @@ export function EmptyState({
   size = "page",
   className,
   "data-testid": testId,
-}: {
+}: Readonly<{
   icon?: LucideIcon;
   title: string;
   description?: string;
@@ -64,7 +70,7 @@ export function EmptyState({
   size?: EmptyStateSize;
   className?: string;
   "data-testid"?: string;
-}) {
+}>) {
   const t = useTranslations("UiEmptyState");
   const resolved: EmptyStateTone = tone ?? "neutral";
   const inline = size === "inline";
@@ -74,14 +80,7 @@ export function EmptyState({
       {Icon && (
         <span
           data-slot="empty-state-icon"
-          className={cn(
-            "size-control-md grid shrink-0 place-items-center rounded-sm",
-            resolved === "error"
-              ? "bg-destructive/15 text-destructive-text"
-              : resolved === "create"
-                ? "bg-surface-raised text-foreground"
-                : "bg-surface-raised text-muted-foreground",
-          )}
+          className={cn("size-control-md grid shrink-0 place-items-center rounded-sm", ICON_TILE_CLASS[resolved])}
         >
           <Icon className="size-5" aria-hidden />
         </span>

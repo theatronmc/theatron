@@ -7,7 +7,7 @@ import {
 import { MINECRAFT_RAINBOW_GRADIENT } from "@/lib/minecraft-colors";
 import { conversationPlaceholderRuns } from "./conversation-placeholders";
 
-export function ConversationPlaceholderText({ text }: { text: string }) {
+export function ConversationPlaceholderText({ text }: Readonly<{ text: string }>) {
   return (
     <>
       {conversationPlaceholderRuns(text).map((run, index) =>
@@ -23,7 +23,7 @@ export function ConversationPlaceholderText({ text }: { text: string }) {
   );
 }
 
-export function ConversationTextPreview({ text, fallback }: { text: ConversationText; fallback: string }) {
+export function ConversationTextPreview({ text, fallback }: Readonly<{ text: ConversationText; fallback: string }>) {
   const parts = conversationTextPresentation(text);
   if (conversationTextPlainText(text).trim().length === 0) return <>{fallback}</>;
   return (

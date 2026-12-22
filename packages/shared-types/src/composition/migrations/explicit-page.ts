@@ -1,6 +1,7 @@
 import { flowPageNodeSpec, type FlowPageBody } from "../../flow";
 import type { BookPageBody } from "../book-pages";
-import { nodeFamily } from "../families";
+import { nodeFamily, requireNodeFamily } from "../families";
+import { required } from "../../required";
 import { validateTypedPageGraph } from "../typed-page-graph";
 
 export interface PageConversionIssue {
@@ -83,7 +84,10 @@ export function convertExplicitPage(source: BookPageBody): PageConversion {
     page.edges.push({
       id: edgeId,
       source: id,
-      sourcePort: nodeFamily("condition.comparison")!.ports.find((port) => port.direction === "output")!.id,
+      sourcePort: required(
+        requireNodeFamily("condition.comparison").ports.find((port) => port.direction === "output"),
+        "output port of condition.comparison",
+      ).id,
       target: node.id,
       targetPort: "in",
     });

@@ -33,7 +33,7 @@ export function PatrolRouteMapEditor({
   allowedPolygon = null,
   onChange,
   onClose,
-}: {
+}: Readonly<{
   serverId: string;
   map: WorldMap | null;
   worldKey: string;
@@ -42,7 +42,7 @@ export function PatrolRouteMapEditor({
   allowedPolygon?: Array<{ x: number; z: number }> | null;
   onChange: (next: PatrolRoute | null) => void;
   onClose: () => void;
-}) {
+}>) {
   const svgRef = useRef<SVGSVGElement | null>(null);
   const dragRef = useRef<
     | {

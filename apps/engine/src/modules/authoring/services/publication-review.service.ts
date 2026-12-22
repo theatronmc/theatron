@@ -150,11 +150,12 @@ export class PublicationReviewService {
       latest?.resourcePackBuild?.buildInput.assets.find((asset) => asset.kind === "base-pack")?.sha256 ??
       null;
     const resourcePackValue = resourcePackArchive(candidate);
-    const resourcePackChanged = latest
-      ? acceptedResourcePackSourceHash === null
-        ? resourcePackValue !== null
-        : acceptedResourcePackSourceHash !== resourcePackSourceHash
-      : resourcePackValue !== null;
+    const resourcePackChanged = hasResourcePackChanged(
+      latest !== null,
+      acceptedResourcePackSourceHash,
+      resourcePackSourceHash,
+      resourcePackValue,
+    );
 
     let manifest: RuntimeSnapshotManifest | null = null;
     let presentationInputHash: string | null = null;
@@ -419,6 +420,16 @@ function duplicatesBehavior(behavior: RegionBehaviorSource, actionType: string, 
   );
 }
 
+function hasResourcePackChanged(
+  hasLatest: boolean,
+  acceptedSourceHash: string | null,
+  sourceHash: string | null,
+  value: unknown,
+): boolean {
+  if (!hasLatest || acceptedSourceHash === null) return value !== null;
+  return acceptedSourceHash !== sourceHash;
+}
+
 function reachableRuntimeNodes(start: string, edges: JsonRecord[]): Set<string> {
   const outgoing = new Map<string, string[]>();
   for (const edge of edges) {
@@ -428,8 +439,7 @@ function reachableRuntimeNodes(start: string, edges: JsonRecord[]): Set<string> 
   }
   const reachable = new Set<string>();
   const queue = [start];
-  while (queue.length > 0) {
-    const current = queue.shift()!;
+  for (let current = queue.shift(); current !== undefined; current = queue.shift()) {
     if (reachable.has(current)) continue;
     reachable.add(current);
     queue.push(...(outgoing.get(current) ?? []));

@@ -36,7 +36,7 @@ export function NpcRosterActions({
   onSelect,
   onReset,
   onRequestPointDelete,
-}: {
+}: Readonly<{
   serverId: string;
   position: number;
   total: number;
@@ -51,7 +51,7 @@ export function NpcRosterActions({
   onSelect: (next: string) => void;
   onReset: (moduleId: string, index: number) => void;
   onRequestPointDelete: (marker: MapMarker) => void;
-}) {
+}>) {
   const t = useTranslations("NpcRoster");
   return (
     <>

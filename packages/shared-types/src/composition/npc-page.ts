@@ -1,6 +1,7 @@
 import { subjectProgramPage, validateSubjectTriggers } from "./subject-program";
-import { nodeFamily } from "./families";
+import { requireNodeFamily } from "./families";
 import type { BookPageBody } from "./book-pages";
+import { required } from "../required";
 import {
   NPC_CHAPTER,
   canonicalWorldMapLocalId,
@@ -38,7 +39,7 @@ import { NPC_PAGE_TRIGGERS, PAGE_TRIGGER_SUBJECTS, npcTrigger } from "./page-tri
 export const NPC_PAGE_ENTITY_TYPES = ["npc", "crowd", "placement", "population", "dialogue"] as const;
 export const NPC_RIGHT_CLICK = "event.npc-right-click";
 
-const RIGHT_CLICK = npcTrigger(NPC_RIGHT_CLICK)!;
+const RIGHT_CLICK = required(npcTrigger(NPC_RIGHT_CLICK), `trigger ${NPC_RIGHT_CLICK}`);
 
 export type NpcPageEdge = CharacterPageEdge;
 
@@ -124,11 +125,12 @@ export function npcDefinitionNode(
   subjectNodeId?: string,
 ): FlowPageNode | undefined {
   const characters = page.nodes.filter((node) => node.nodeType === "npc");
-  return subjectNodeId
-    ? characters.find((node) => node.id === subjectNodeId)
-    : characters.length === 1
-      ? characters[0]
-      : undefined;
+  return subjectOrOnly(characters, subjectNodeId);
+}
+
+function subjectOrOnly<T extends { id: string }>(characters: readonly T[], subjectNodeId?: string): T | undefined {
+  if (subjectNodeId) return characters.find((node) => node.id === subjectNodeId);
+  return characters.length === 1 ? characters[0] : undefined;
 }
 
 export function npcPlacementSubject(page: BookPageBody, placementNodeId: string): FlowPageNode | undefined {
@@ -256,7 +258,7 @@ export function reboundPopulations(page: NpcPageBody, moves: ReadonlyMap<string,
   const nodes = page.nodes.flatMap((node) => {
     const region = node.config.region;
     if (node.nodeType !== "population" || typeof region !== "string" || !moves.has(region)) return [node];
-    const move = moves.get(region)!;
+    const move = moves.get(region);
     if (!move || !move.modules.has(String(node.config.module))) {
       dropped.add(node.id);
       return [];
@@ -287,7 +289,7 @@ function entityConfigIssues(page: BookPageBody, entityTypes: ReadonlySet<string>
   const issues: NpcPageIssue[] = [];
   for (const [index, node] of page.nodes.entries()) {
     if (!entityTypes.has(node.nodeType)) continue;
-    for (const invalid of nodeFamily(node.nodeType)!.schema(node.config))
+    for (const invalid of requireNodeFamily(node.nodeType).schema(node.config))
       issues.push({
         code: "npc-page.node-config-invalid",
         path: `pages.${page.pageId}.nodes.${index}.config.${invalid.path}`,
@@ -297,14 +299,15 @@ function entityConfigIssues(page: BookPageBody, entityTypes: ReadonlySet<string>
   return issues;
 }
 
+const TRIGGER_RULE_CODE = {
+  config: "npc-page.node-config-invalid",
+  count: "npc-page.trigger-count",
+  unbound: "npc-page.unbound",
+} as const;
+
 function triggerRuleIssues(page: BookPageBody): NpcPageIssue[] {
   return validateSubjectTriggers(page, NPC_PAGE_TRIGGERS).map((invalid) => {
-    const code =
-      invalid.rule === "config"
-        ? "npc-page.node-config-invalid"
-        : invalid.rule === "count"
-          ? "npc-page.trigger-count"
-          : "npc-page.unbound";
+    const code = TRIGGER_RULE_CODE[invalid.rule];
     return { code, path: `pages.${page.pageId}.${invalid.path}`, message: invalid.message };
   });
 }
@@ -321,9 +324,9 @@ function projectCharacters(
     const interaction = programPage && characterPageProgram(programPage, NPC_PAGE_KIND);
     if (interaction)
       rows.programs.push({ subjectNodeId: character.id, pageId: page.pageId, ...interaction, definitionKey });
-    if (character.nodeType === "npc")
+    if (character.nodeType === "npc" && definitionKey !== null)
       rows.definitions.push({
-        key: definitionKey!,
+        key: definitionKey,
         label: character.config.label as string,
         body: character.config.definition as Record<string, unknown>,
       });
@@ -491,11 +494,7 @@ export function summarizeNpcPage(
   subjectNodeId?: string,
 ): NpcPageSummary {
   const characters = page.nodes.filter((node) => node.nodeType === "npc" || node.nodeType === "crowd");
-  const character = subjectNodeId
-    ? characters.find((node) => node.id === subjectNodeId)
-    : characters.length === 1
-      ? characters[0]
-      : undefined;
+  const character = subjectOrOnly(characters, subjectNodeId);
   if (!character) throw new Error("The summary needs an explicit subject.");
   const bound = new Set(
     page.edges

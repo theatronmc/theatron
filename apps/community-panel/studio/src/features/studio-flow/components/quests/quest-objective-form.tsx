@@ -21,7 +21,7 @@ import { QuestLocationPicker, QuestPlacementPicker } from "./quest-placement-pic
 type DraftChange = (next: QuestObjective) => void;
 type CreateResource = ((request: StoryResourceCreationRequest) => void) | undefined;
 
-function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+function Field({ label, hint, children }: Readonly<{ label: string; hint?: string; children: ReactNode }>) {
   return (
     <label className="space-y-2">
       <span className="text-sm font-medium">{label}</span>
@@ -39,7 +39,7 @@ function ObjectiveTypeFields({
   availableResources,
   onCreateResource,
   onLocationTargetValidChange,
-}: {
+}: Readonly<{
   draft: QuestObjective;
   onDraftChange: DraftChange;
   compositionId?: string;
@@ -47,7 +47,7 @@ function ObjectiveTypeFields({
   availableResources: StoryAuthoringResource[];
   onCreateResource: CreateResource;
   onLocationTargetValidChange: (valid: boolean) => void;
-}) {
+}>) {
   const t = useTranslations("QuestObjectiveInspector");
   return (
     <>
@@ -118,12 +118,12 @@ function ObjectiveProgressField({
   onDraftChange,
   progress,
   variables,
-}: {
+}: Readonly<{
   draft: QuestObjective;
   onDraftChange: DraftChange;
   progress: ObjectiveProgress;
   variables: StoryAuthoringResource[];
-}) {
+}>) {
   const t = useTranslations("QuestObjectiveInspector");
   return (
     <Field label={t("progressVariable")} hint={t("progressHint")}>
@@ -165,14 +165,14 @@ function ObjectiveUnlockSection({
   onConditionalUnlockChange,
   availableResources,
   onCreateResource,
-}: {
+}: Readonly<{
   draft: QuestObjective;
   onDraftChange: DraftChange;
   conditionalUnlock: boolean;
   onConditionalUnlockChange: (value: boolean) => void;
   availableResources: StoryAuthoringResource[];
   onCreateResource: CreateResource;
-}) {
+}>) {
   const t = useTranslations("QuestObjectiveInspector");
   return (
     <section className="space-y-4 pt-2" aria-labelledby="objective-unlock-title">
@@ -231,7 +231,7 @@ export function QuestObjectiveForm({
   onCreateResource,
   onLocationTargetValidChange,
   onRequestRemove,
-}: {
+}: Readonly<{
   draft: QuestObjective;
   onDraftChange: DraftChange;
   flowNative: boolean;
@@ -245,7 +245,7 @@ export function QuestObjectiveForm({
   onCreateResource: CreateResource;
   onLocationTargetValidChange: (valid: boolean) => void;
   onRequestRemove: (() => void) | undefined;
-}) {
+}>) {
   const t = useTranslations("QuestObjectiveInspector");
   return (
     <div data-testid="objective-config" className="space-y-6">

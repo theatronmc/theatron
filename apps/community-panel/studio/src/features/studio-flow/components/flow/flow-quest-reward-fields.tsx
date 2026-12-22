@@ -9,11 +9,11 @@ export function FlowQuestRewardFields({
   node,
   serverId,
   onChange,
-}: {
+}: Readonly<{
   node: FlowPageNode;
   serverId?: string;
   onChange: (config: Record<string, unknown>) => void;
-}) {
+}>) {
   const config = node.config;
   const update = (reward: QuestReward) =>
     onChange(

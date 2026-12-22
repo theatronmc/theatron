@@ -12,6 +12,7 @@ import type {
 } from "engine/modules/authoring/database/repositories/publish-capture.repository.ts";
 import { admitNpcPages, npcPageRowIssues, storedNpcKeys } from "engine/modules/authoring/domain/npc-page-rows.ts";
 import type { ContentKindRegistry } from "engine/modules/authoring/schemas/content-kind.registry.ts";
+import { present } from "engine/shared/present.ts";
 
 export interface CapturedNpcPages {
   components: CaptureComponent[];
@@ -59,7 +60,10 @@ export function captureNpcPages(
       definitionId: null,
       ...row,
     })),
-    programs: admitted.rows.programs.map((program) => ({ ...program, label: labels.get(program.pageId)! })),
+    programs: admitted.rows.programs.map((program) => ({
+      ...program,
+      label: present(labels.get(program.pageId), `label of page ${program.pageId}`),
+    })),
     owners: admitted.rows.owners,
     populations: admitted.rows.populations,
     diagnostics: [...checked.flatMap(({ issues }) => issues), ...admitted.diagnostics],

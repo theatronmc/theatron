@@ -44,7 +44,7 @@ function ReferenceStatus({
   onOpen,
   onChange,
   inputLabel,
-}: {
+}: Readonly<{
   t: ReferenceT;
   id: string | null;
   target: FlowBookNodeIndexEntry | undefined;
@@ -55,7 +55,10 @@ function ReferenceStatus({
   onOpen?(pageId: string, nodeId: string): void;
   onChange(value: string | null): void;
   inputLabel: string;
-}) {
+}>) {
+  let blockedText: string | null = null;
+  if (error) blockedText = id ? t("blockedWithId", { error, id }) : t("blocked", { error });
+  else if (issue && id) blockedText = t("issueBlocked", { issue });
   return (
     <div className="flex items-center gap-3 rounded-[28px] bg-primary/10 p-4 text-xs">
       <div className="min-w-0 flex-1 space-y-1">
@@ -68,13 +71,9 @@ function ReferenceStatus({
             {target.chapterLabel ?? t("noChapter")} / {target.pageLabel}
           </p>
         ) : null}
-        {error ? (
+        {blockedText ? (
           <p role="alert" className="bg-destructive/10 text-destructive-text rounded-xs px-2 py-1">
-            {id ? t("blockedWithId", { error, id }) : t("blocked", { error })}
-          </p>
-        ) : issue && id ? (
-          <p role="alert" className="bg-destructive/10 text-destructive-text rounded-xs px-2 py-1">
-            {t("issueBlocked", { issue })}
+            {blockedText}
           </p>
         ) : null}
       </div>
@@ -109,7 +108,7 @@ export function FlowNodeReferenceInputControl({
   suggestion,
   issue,
   preview,
-}: {
+}: Readonly<{
   input: FlowNodeReferenceInput;
   nodeId: string;
   value: unknown;
@@ -124,7 +123,7 @@ export function FlowNodeReferenceInputControl({
   onChange(value: string | null): void;
   /** Cross-Page navigation to the target node; omitted where the panel offers no jump (e.g. Quest/Progress on an Objective). */
   onOpen?(pageId: string, nodeId: string): void;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorReference");
   const { kindLabel, fieldLabel } = useFlowNodeText();
   const [open, setOpen] = useState(false);

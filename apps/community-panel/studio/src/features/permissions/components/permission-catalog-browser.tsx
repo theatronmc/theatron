@@ -69,7 +69,7 @@ export function PermissionCatalogBrowser({
   onSearchChange,
   onRetry,
   onAdd,
-}: PermissionCatalogBrowserProps) {
+}: Readonly<PermissionCatalogBrowserProps>) {
   const t = useTranslations("PermissionCatalog");
   const rootRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
@@ -234,13 +234,13 @@ export function PermissionCatalogBrowser({
                 />
               )}
               <CommandList className="mt-2 max-h-80">
-                {error ? (
-                  <CatalogError onRetry={onRetry} />
-                ) : pending ? (
+                {error ? <CatalogError onRetry={onRetry} /> : null}
+                {!error && pending ? (
                   <div className="text-muted-foreground flex min-h-32 items-center justify-center px-4 text-sm">
                     {t("loading")}
                   </div>
-                ) : (
+                ) : null}
+                {!error && !pending ? (
                   <CommandGroup>
                     {visibleItems.map((item) => {
                       const presentation = presentationForCatalogItem(item, presentationsByNode);
@@ -280,7 +280,7 @@ export function PermissionCatalogBrowser({
                       </p>
                     )}
                   </CommandGroup>
-                )}
+                ) : null}
               </CommandList>
             </div>,
             portalTarget,
@@ -304,13 +304,13 @@ function CategoryTabs({
   overflow,
   scrollerRef,
   onSelect,
-}: {
+}: Readonly<{
   categories: string[];
   activeCategory: string;
   overflow: { left: boolean; right: boolean };
   scrollerRef: RefObject<HTMLDivElement | null>;
   onSelect: (category: string) => void;
-}) {
+}>) {
   const t = useTranslations("PermissionCatalog");
   return (
     <div className="relative">
@@ -342,7 +342,7 @@ function CategoryTabs({
   );
 }
 
-function ScrollControl({ direction, onClick }: { direction: "left" | "right"; onClick: () => void }) {
+function ScrollControl({ direction, onClick }: Readonly<{ direction: "left" | "right"; onClick: () => void }>) {
   const t = useTranslations("PermissionCatalog");
   const left = direction === "left";
   return (
@@ -367,7 +367,7 @@ function ScrollControl({ direction, onClick }: { direction: "left" | "right"; on
   );
 }
 
-function CatalogError({ onRetry }: { onRetry?: () => void }) {
+function CatalogError({ onRetry }: Readonly<{ onRetry?: () => void }>) {
   const t = useTranslations("PermissionCatalog");
   return (
     <div className="flex min-h-32 flex-col items-center justify-center gap-3 px-4 text-center">

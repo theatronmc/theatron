@@ -2,7 +2,12 @@ import { useEffect, useState } from "react";
 
 const MC_TEXTURES = "https://cdn.jsdelivr.net/gh/InventivetalentDev/minecraft-assets@26.3/assets/minecraft/textures";
 
-export function ItemTextureImage({ itemKey, x, y, size }: { itemKey: string; x: number; y: number; size: number }) {
+export function ItemTextureImage({
+  itemKey,
+  x,
+  y,
+  size,
+}: Readonly<{ itemKey: string; x: number; y: number; size: number }>) {
   const [hidden, setHidden] = useState(false);
   useEffect(() => setHidden(false), [itemKey]);
   if (hidden) return null;

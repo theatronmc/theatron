@@ -37,7 +37,7 @@ const TEXT: Record<ServerLinkStatus, string> = {
   "never-connected": "text-status-pending",
 };
 
-export function LinkStatusDot({ status, className }: { status: ServerLinkStatus; className?: string }) {
+export function LinkStatusDot({ status, className }: Readonly<{ status: ServerLinkStatus; className?: string }>) {
   // The ring is on the wrapper: an animation with fill on the dot would replace the online dot inline glow for good.
   const previous = useRef(status);
   const [changes, setChanges] = useState(0);
@@ -70,14 +70,14 @@ export function LinkStatus({
   size = appearance === "pill" ? "sm" : "md",
   className,
   label = LINK_STATUS_LABEL[status],
-}: {
+}: Readonly<{
   status: ServerLinkStatus;
   appearance?: "text" | "pill";
   /** `sm` 12px, `md` 14px. */
   size?: "sm" | "md";
   className?: string;
   label?: string;
-}) {
+}>) {
   return (
     <span
       className={cn(

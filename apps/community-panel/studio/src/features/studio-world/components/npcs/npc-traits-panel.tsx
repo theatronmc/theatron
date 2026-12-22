@@ -37,7 +37,7 @@ export function NpcTraitsPanel({
   constraintsRef,
   onOpenPatrol,
   onPatch,
-}: {
+}: Readonly<{
   serverId: string;
   entityType: string;
   override: Override | undefined;
@@ -50,7 +50,7 @@ export function NpcTraitsPanel({
   constraintsRef: RefObject<HTMLElement | null>;
   onOpenPatrol: () => void;
   onPatch: (patch: OverridePatch) => void;
-}) {
+}>) {
   const t = useTranslations("NpcProfile");
   const terms = useNpcSheetTerms();
   const { speed, pause, patrol, movementChoice, pointMovementValue, poseStatic } = npcMovementState(override, isPoint);
@@ -96,47 +96,46 @@ export function NpcTraitsPanel({
       initialOpen
     >
       <div className="space-y-4 pt-1">
-        {canUseMovement ? (
-          isPoint ? (
-            <NpcPointMovementControls
-              value={pointMovementValue}
-              onChange={(next) => onPatch(next)}
-              patrolAnchorAvailable={patrolAnchorAvailable}
-              onOpenPatrol={onOpenPatrol}
-            />
-          ) : (
-            <>
-              <Field label={t("movement")} hint={poseStatic ? terms.t("posedNoWalk") : undefined}>
-                <Segmented value={movementChoice} onChange={setMovementMode} options={movementOptions} />
-              </Field>
-              {movementChoice === "roam" || movementChoice === "patrol" ? (
-                <>
-                  <Field label={t("speed")}>
-                    <Segmented
-                      value={speed ?? "inherit"}
-                      onChange={(v) => onPatch({ speed: v === "inherit" ? null : v })}
-                      options={[
-                        { value: "inherit", label: t("inherit") },
-                        ...SPEEDS.map((s) => ({ value: s, label: terms.speed(s) })),
-                      ]}
-                    />
-                  </Field>
-                  <Field label={t("pause")}>
-                    <Input
-                      type="number"
-                      inputMode="numeric"
-                      min={0}
-                      max={120}
-                      value={pause ?? ""}
-                      placeholder={t("pausePlaceholder")}
-                      className="h-9"
-                      onChange={(e) => setMovementPause(e.target.value)}
-                    />
-                  </Field>
-                </>
-              ) : null}
-            </>
-          )
+        {canUseMovement && isPoint ? (
+          <NpcPointMovementControls
+            value={pointMovementValue}
+            onChange={(next) => onPatch(next)}
+            patrolAnchorAvailable={patrolAnchorAvailable}
+            onOpenPatrol={onOpenPatrol}
+          />
+        ) : null}
+        {canUseMovement && !isPoint ? (
+          <>
+            <Field label={t("movement")} hint={poseStatic ? terms.t("posedNoWalk") : undefined}>
+              <Segmented value={movementChoice} onChange={setMovementMode} options={movementOptions} />
+            </Field>
+            {movementChoice === "roam" || movementChoice === "patrol" ? (
+              <>
+                <Field label={t("speed")}>
+                  <Segmented
+                    value={speed ?? "inherit"}
+                    onChange={(v) => onPatch({ speed: v === "inherit" ? null : v })}
+                    options={[
+                      { value: "inherit", label: t("inherit") },
+                      ...SPEEDS.map((s) => ({ value: s, label: terms.speed(s) })),
+                    ]}
+                  />
+                </Field>
+                <Field label={t("pause")}>
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    min={0}
+                    max={120}
+                    value={pause ?? ""}
+                    placeholder={t("pausePlaceholder")}
+                    className="h-9"
+                    onChange={(e) => setMovementPause(e.target.value)}
+                  />
+                </Field>
+              </>
+            ) : null}
+          </>
         ) : null}
       </div>
       {isPoint ? null : (

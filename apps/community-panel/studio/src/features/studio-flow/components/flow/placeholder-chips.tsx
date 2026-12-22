@@ -12,12 +12,12 @@ export function PlaceholderChips({
   placeholders,
   onInsert,
   onMouseDown,
-}: {
+}: Readonly<{
   title: string;
   placeholders: readonly PlaceholderChip[];
   onInsert: (token: string) => void;
   onMouseDown?: (event: ReactMouseEvent) => void;
-}) {
+}>) {
   return (
     <div className="space-y-2">
       <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{title}</p>

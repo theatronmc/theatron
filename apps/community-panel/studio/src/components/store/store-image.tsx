@@ -12,14 +12,14 @@ export function StoreImage({
   fallback,
   pixelated,
   className,
-}: {
+}: Readonly<{
   address: string;
   alt?: string;
   fallback: ReactNode;
   /** Minecraft art keeps its pixels hard when scaled up. */
   pixelated?: boolean;
   className?: string;
-}) {
+}>) {
   const [failed, setFailed] = useState(false);
   if (failed) return <>{fallback}</>;
   return (

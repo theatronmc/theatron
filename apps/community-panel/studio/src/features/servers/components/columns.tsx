@@ -27,16 +27,13 @@ import {
 type ColumnsT = ReturnType<typeof useTranslations<"ServersColumns">>;
 
 function linkDetail(link: ServerLinkRow, t: ColumnsT, locale: FormatLocale): string {
-  return link.status === "online"
-    ? [link.pluginVersion, link.minecraftVersion].filter(Boolean).join(" · ") || t("connected")
-    : link.status === "never-connected"
-      ? t("neverConnected")
-      : link.lastSeenAt
-        ? t("lastSeen", { date: new Date(link.lastSeenAt).toLocaleString(locale) })
-        : t("offline");
+  if (link.status === "online")
+    return [link.pluginVersion, link.minecraftVersion].filter(Boolean).join(" · ") || t("connected");
+  if (link.status === "never-connected") return t("neverConnected");
+  return link.lastSeenAt ? t("lastSeen", { date: new Date(link.lastSeenAt).toLocaleString(locale) }) : t("offline");
 }
 
-function LinkCell({ link }: { link: ServerLinkRow | undefined }) {
+function LinkCell({ link }: Readonly<{ link: ServerLinkRow | undefined }>) {
   const t = useTranslations("ServersColumns");
   const locale = useFormatLocale();
   const statusLabel = useLinkStatusLabel();
@@ -63,7 +60,7 @@ function LinkCell({ link }: { link: ServerLinkRow | undefined }) {
 }
 
 /** Connection credentials are issued only through enrollment. Fleet actions can link to that flow. */
-function ServerRowActions({ server, authoring }: { server: ServerSummary; authoring: boolean }) {
+function ServerRowActions({ server, authoring }: Readonly<{ server: ServerSummary; authoring: boolean }>) {
   const t = useTranslations("ServersColumns");
   const { actionDialog, statusDialog, removeDialog } = useServerDialogs();
   const isActive = server.active ?? true;

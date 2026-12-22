@@ -48,7 +48,8 @@ export class OfficialCopyLock {
   }
 
   private async pinnedBody(current: ContentDefinition): Promise<ContentDefinitionDocument> {
-    const found = await this.versions.pinnedVersion(current.platformItemVersionId!);
+    const versionId = current.platformItemVersionId;
+    const found = versionId ? await this.versions.pinnedVersion(versionId) : null;
     if (!found) throw officialCopyLocked("body");
     const key = current.key as ContentDefinitionDocument["id"];
     return rewriteItemKey({ ...found.body, id: key }, `${CUSTOM_ITEM_NAMESPACE}:${found.info.platformItemSlug}`, key);

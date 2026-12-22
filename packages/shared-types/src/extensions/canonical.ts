@@ -1,6 +1,7 @@
 import { sha256 } from "@noble/hashes/sha2";
 import { bytesToHex } from "@noble/hashes/utils";
 import { compareCodeUnits } from "../code-unit-order";
+import { required } from "../required";
 
 export const EXTENSION_LIMITS = Object.freeze({ bytes: 1048576, depth: 32, values: 50000, diagnostics: 64 });
 
@@ -58,7 +59,7 @@ export function canonicalExtensionJson(input: unknown): string {
       const fields = Object.keys(value)
         .sort(compareCodeUnits)
         .map((k) => {
-          const descriptor = Object.getOwnPropertyDescriptor(value, k)!;
+          const descriptor = required(Object.getOwnPropertyDescriptor(value, k), `property ${k}`);
           if (!Object.hasOwn(descriptor, "value")) throw new Error("Extension JSON cannot contain accessors");
           return scalar(k) + charge(":") + visit(descriptor.value, depth + 1);
         });

@@ -16,10 +16,10 @@ import type { ThumbnailJob } from "./item-thumbnail";
 export default function ThumbnailRendererHost({
   job,
   onComplete,
-}: {
+}: Readonly<{
   job: ThumbnailJob | null;
   onComplete: (key: string, blob: Blob | null) => void;
-}) {
+}>) {
   return (
     <ItemPreviewProvider>
       {job ? <ThumbnailRenderer key={job.key} job={job} onComplete={onComplete} /> : null}
@@ -30,10 +30,10 @@ export default function ThumbnailRendererHost({
 function ThumbnailRenderer({
   job,
   onComplete,
-}: {
+}: Readonly<{
   job: ThumbnailJob;
   onComplete: (key: string, blob: Blob | null) => void;
-}) {
+}>) {
   const textureHashes = job.textureHashes ?? [job.textureHash];
   const textureAssets = useAuthoringAssetContents(textureHashes);
   const modelAsset = useAuthoringAssetContent(job.modelHash);

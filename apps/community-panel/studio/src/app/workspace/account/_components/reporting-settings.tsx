@@ -36,6 +36,11 @@ const it = {
   error: "Impossibile verificare le impostazioni. Ricarica e riprova.",
 };
 
+function statusNote(settings: Settings, copy: typeof en): string {
+  if (settings.locked) return copy.locked;
+  return settings.delivery === "off" ? copy.off : copy.paused;
+}
+
 export function ReportingSettings() {
   const copy = useLocale() === "it" ? it : en;
   const [settings, setSettings] = useState<Settings>();
@@ -83,7 +88,7 @@ export function ReportingSettings() {
         />
         {copy.label}
       </label>
-      <p role="status">{settings.locked ? copy.locked : settings.delivery === "off" ? copy.off : copy.paused}</p>
+      <p role="status">{statusNote(settings, copy)}</p>
       <Button disabled={!settings.enabled || busy} onClick={() => void update()}>
         {copy.preview}
       </Button>

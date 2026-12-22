@@ -23,13 +23,13 @@ function DisabledReason({
   mode = "tooltip",
   className,
   children,
-}: {
+}: Readonly<{
   reason?: ReactNode;
   mode?: "tooltip" | "text";
   /** Layout classes for the wrapper (e.g. `w-full` around a full-width button). */
   className?: string;
   children: ReactElement<{ "aria-describedby"?: string }>;
-}) {
+}>) {
   const id = useId();
   if (!reason) return children;
 

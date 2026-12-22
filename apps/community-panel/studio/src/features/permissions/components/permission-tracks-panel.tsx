@@ -12,7 +12,7 @@ export function PermissionTracksPanel({
   onChange,
   onCreate,
   onDelete,
-}: {
+}: Readonly<{
   roles: PermissionRole[];
   tracks: PermissionTrack[];
   selectedTrackId: string | null;
@@ -20,7 +20,7 @@ export function PermissionTracksPanel({
   onChange: (tracks: PermissionTrack[]) => void;
   onCreate: () => void;
   onDelete?: (track: PermissionTrack) => void;
-}) {
+}>) {
   const selectedTrack = tracks.find((track) => track.id === selectedTrackId) ?? null;
   return (
     <div className="grid items-stretch gap-4 lg:grid-cols-[minmax(20rem,0.62fr)_minmax(0,1fr)]">

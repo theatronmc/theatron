@@ -41,7 +41,7 @@ function useSavedNotPublished(serverId: string | undefined, ctx: ServerSaveGuard
  * The global action bar is the narrow-screen fallback for an `inline` placement. Pass `serverId`
  * to also show the publication status after saving.
  */
-export function InlineServerSaveButton({ serverId }: { serverId?: string }) {
+export function InlineServerSaveButton({ serverId }: Readonly<{ serverId?: string }>) {
   const t = useTranslations("ServerActionBar");
   const ctx = useContext(ServerSaveGuardContext);
   const save = ctx?.save ?? null;
@@ -69,26 +69,28 @@ export function InlineServerSaveButton({ serverId }: { serverId?: string }) {
   );
 }
 
+function saveStatusOf(
+  save: { saving: boolean; dirty: boolean },
+  saveFailed: boolean,
+  unpublished: boolean,
+): SaveStatusState {
+  if (save.saving) return "saving";
+  if (save.dirty) return saveFailed ? "error" : "unsaved";
+  return unpublished ? "saved-unpublished" : "saved";
+}
+
 /**
  * The registered Save Unit as a `SaveStatus` chip, for an editor's header slot: Saved / Unsaved
  * changes / Saving… / Couldn't save + Retry, and "Saved · not on the server yet" + Review and publish
  * while the unit's scope holds Unpublished Changes. It reports the unit the open screen registered, so it
  * renders nothing outside a screen that called `useServerSave`.
  */
-export function ServerSaveStatus({ serverId, className }: { serverId: string; className?: string }) {
+export function ServerSaveStatus({ serverId, className }: Readonly<{ serverId: string; className?: string }>) {
   const ctx = useContext(ServerSaveGuardContext);
   const save = ctx?.save ?? null;
   const unpublished = useSavedNotPublished(serverId, ctx);
   if (!ctx || !save) return null;
-  const status: SaveStatusState = save.saving
-    ? "saving"
-    : save.dirty
-      ? ctx.saveFailed
-        ? "error"
-        : "unsaved"
-      : unpublished
-        ? "saved-unpublished"
-        : "saved";
+  const status = saveStatusOf(save, ctx.saveFailed, unpublished);
   return (
     <SaveStatus
       status={status}
@@ -113,6 +115,7 @@ export function ServerActionBar() {
   useEffect(() => setMounted(true), []);
 
   const visible = !!save && (save.dirty || save.saving);
+  const inlineHidden = placement === "inline" ? "lg:hidden" : "";
 
   if (!mounted) return null;
 
@@ -125,7 +128,7 @@ export function ServerActionBar() {
               "pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center px-4"
             : // `z-50` so the cluster sits ABOVE the mobile bottom nav (`z-40`) rather than being
               // painted over by it; `bottom-24` clears that nav on a phone, `lg:bottom-6` on desktop.
-              `pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4 lg:bottom-6 ${placement === "inline" ? "lg:hidden" : ""}`
+              `pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4 lg:bottom-6 ${inlineHidden}`
         }
       >
         <AnimatePresence>

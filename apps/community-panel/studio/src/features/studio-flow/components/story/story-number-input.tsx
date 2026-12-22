@@ -21,11 +21,11 @@ export function StoryNumberInput({
   type,
   value,
   onChange,
-}: {
+}: Readonly<{
   type: NumericStoryType;
   value: unknown;
   onChange: (value: number | string) => void;
-}) {
+}>) {
   const t = useTranslations("StoryNumberInput");
   const text = typeof value === "number" || typeof value === "string" ? String(value) : "";
   const valid =

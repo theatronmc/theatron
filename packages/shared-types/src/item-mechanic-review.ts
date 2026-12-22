@@ -54,8 +54,10 @@ export function itemMechanicPresetSummary(preset: ItemMechanicPreset): string {
     case "lightning":
       return `Right click, main hand: ${number(preset.strikes)} ${preset.mode === "visual" ? "visual-only lightning strikes, no damage" : "damaging lightning strikes"}, range ${number(preset.range)} blocks, spread ${number(preset.spread)} blocks. ${cooldown}`;
     case "explosive-projectile":
+      const terrain =
+        preset.terrain === "none" ? "Does not break blocks." : "Breaks blocks only where protections allow it.";
       return preset.explosive
-        ? `Right click, main hand: explosive ${preset.kind} projectile, speed ${number(preset.speed)} blocks/tick, power ${number(preset.power)}. ${preset.terrain === "none" ? "Does not break blocks." : "Breaks blocks only where protections allow it."} ${cooldown}`
+        ? `Right click, main hand: explosive ${preset.kind} projectile, speed ${number(preset.speed)} blocks/tick, power ${number(preset.power)}. ${terrain} ${cooldown}`
         : `Right click, main hand: vanilla ${preset.kind} projectile, speed ${number(preset.speed)} blocks/tick, no added explosion. ${cooldown}`;
     case "charged-thrust": {
       const dash = preset.dashSpeed

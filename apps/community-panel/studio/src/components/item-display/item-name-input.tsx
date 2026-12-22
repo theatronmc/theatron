@@ -21,7 +21,7 @@ export function ItemNameInput({
   required = true,
   minLength = 2,
   maxLength = 120,
-}: {
+}: Readonly<{
   value: string;
   style?: ItemNameStyle;
   onChange: (value: string) => void;
@@ -33,7 +33,7 @@ export function ItemNameInput({
   required?: boolean;
   minLength?: number;
   maxLength?: number;
-}) {
+}>) {
   const t = useTranslations("ItemNameInput");
   const placeholder = placeholderProp ?? t("placeholder");
   const formatLabel = formatLabelProp ?? t("formatLabel");

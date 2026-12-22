@@ -21,7 +21,7 @@ interface ScalarControlProps {
 
 const NULL_OPTION = "__null__";
 
-export function NumberSelectControl({ field, id, value, onChange, disabled }: ScalarControlProps) {
+export function NumberSelectControl({ field, id, value, onChange, disabled }: Readonly<ScalarControlProps>) {
   const t = useTranslations("SchemaForm");
   const current = typeof value === "number" ? String(value) : "";
   return (
@@ -40,7 +40,7 @@ export function NumberSelectControl({ field, id, value, onChange, disabled }: Sc
   );
 }
 
-export function RangeControl({ field, id, value, onChange, disabled }: ScalarControlProps) {
+export function RangeControl({ field, id, value, onChange, disabled }: Readonly<ScalarControlProps>) {
   const current = typeof value === "number" ? value : Number(field.default ?? field.min ?? 0);
   return (
     <div className="flex items-center gap-3">
@@ -62,16 +62,17 @@ export function RangeControl({ field, id, value, onChange, disabled }: ScalarCon
   );
 }
 
-export function BooleanControl({ field, id, value, onChange, disabled }: ScalarControlProps) {
+export function BooleanControl({ field, id, value, onChange, disabled }: Readonly<ScalarControlProps>) {
   const title = useFieldTitle(field);
   const checked = value === true || (value === undefined && field.default === true);
   return <Switch id={id} checked={checked} disabled={disabled} aria-label={title} onCheckedChange={onChange} />;
 }
 
-export function EnumControl({ field, id, value, onChange, disabled }: ScalarControlProps) {
+export function EnumControl({ field, id, value, onChange, disabled }: Readonly<ScalarControlProps>) {
   const t = useTranslations("SchemaForm");
   const valueLabel = useEnumValueLabel();
-  const current = typeof value === "string" ? value : field.nullable ? NULL_OPTION : "";
+  const emptyOption = field.nullable ? NULL_OPTION : "";
+  const current = typeof value === "string" ? value : emptyOption;
   return (
     <Select
       value={current || undefined}
@@ -93,7 +94,7 @@ export function EnumControl({ field, id, value, onChange, disabled }: ScalarCont
   );
 }
 
-export function NumberControl({ field, id, value, onChange, disabled }: ScalarControlProps) {
+export function NumberControl({ field, id, value, onChange, disabled }: Readonly<ScalarControlProps>) {
   const display = typeof value === "number" ? String(value) : "";
   return (
     <div className="bg-surface-raised flex items-center rounded-[28px]">
@@ -120,7 +121,7 @@ export function NumberControl({ field, id, value, onChange, disabled }: ScalarCo
   );
 }
 
-export function StringControl({ field, id, value, onChange, disabled }: ScalarControlProps) {
+export function StringControl({ field, id, value, onChange, disabled }: Readonly<ScalarControlProps>) {
   const t = useTranslations("SchemaForm");
   const title = useFieldTitle(field);
   const display = typeof value === "string" ? value : "";
@@ -137,7 +138,8 @@ export function StringControl({ field, id, value, onChange, disabled }: ScalarCo
     );
   }
   const isLong = /(description|text|message|body|content)$/i.test(field.key);
-  const set = (raw: string) => onChange(raw === "" ? (field.nullable ? null : undefined) : raw);
+  const emptyValue = field.nullable ? null : undefined;
+  const set = (raw: string) => onChange(raw === "" ? emptyValue : raw);
   return isLong ? (
     <Textarea
       id={id}
@@ -229,12 +231,12 @@ export function JsonField({
   value,
   onChange,
   disabled,
-}: {
+}: Readonly<{
   id: string;
   value: unknown;
   onChange: (v: unknown) => void;
   disabled?: boolean;
-}) {
+}>) {
   const t = useTranslations("SchemaForm");
   const [text, setText] = useState(() => (value === undefined ? "" : JSON.stringify(value, null, 2)));
   const [error, setError] = useState<string | null>(null);

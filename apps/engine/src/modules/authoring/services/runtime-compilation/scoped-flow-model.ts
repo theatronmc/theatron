@@ -110,8 +110,7 @@ export function compileReachableScopedFlow(flow: ScopedFlow): {
   const orderedNodeIds: string[] = [];
   const seen = new Set<string>();
   const queue = [...startNodeIds];
-  while (queue.length > 0) {
-    const nodeId = queue.shift()!;
+  for (let nodeId = queue.shift(); nodeId !== undefined; nodeId = queue.shift()) {
     if (seen.has(nodeId) || !nodesById.has(nodeId)) continue;
     seen.add(nodeId);
     orderedNodeIds.push(nodeId);
@@ -119,7 +118,10 @@ export function compileReachableScopedFlow(flow: ScopedFlow): {
   }
   return {
     startNodeIds,
-    nodes: orderedNodeIds.map((id) => resolveScopedFlowGate(flow, nodesById.get(id)!)),
+    nodes: orderedNodeIds.flatMap((id) => {
+      const node = nodesById.get(id);
+      return node ? [resolveScopedFlowGate(flow, node)] : [];
+    }),
     edges: sortedEdges,
   };
 }
@@ -135,8 +137,7 @@ export function reachableNodeIds(startNodeIds: string[], edges: ScopedFlowEdge[]
   }
   const reachable = new Set<string>();
   const queue = [...startNodeIds];
-  while (queue.length > 0) {
-    const id = queue.shift()!;
+  for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
     if (reachable.has(id)) continue;
     reachable.add(id);
     for (const target of outgoing.get(id) ?? []) queue.push(target);

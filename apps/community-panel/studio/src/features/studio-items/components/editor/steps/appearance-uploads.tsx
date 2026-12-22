@@ -25,7 +25,7 @@ type ZipUploadsState = Pick<
   "t" | "zipImport" | "zipModelId" | "setZipModelId" | "unresolvedAssignments" | "zipFile" | "dragging"
 >;
 
-function ZipUploads({ state, files }: { state: ZipUploadsState; files: UploadFiles }) {
+function ZipUploads({ state, files }: Readonly<{ state: ZipUploadsState; files: UploadFiles }>) {
   const { t, zipImport, zipModelId, setZipModelId, unresolvedAssignments, zipFile, dragging } = state;
   const { replaceTexture, handleDragOver, handleDragLeave, handleDrop, selectArchive } = files;
   return (
@@ -104,7 +104,11 @@ function textureFileName(
   return isEditing ? t("texturesUploaded", { count: existingTextureHashes.length }) : null;
 }
 
-function FileUploads({ isEditing, state, files }: { isEditing: boolean; state: FileUploadsState; files: UploadFiles }) {
+function FileUploads({
+  isEditing,
+  state,
+  files,
+}: Readonly<{ isEditing: boolean; state: FileUploadsState; files: UploadFiles }>) {
   const { t, model, hasModel, textureAssignments, unresolvedAssignments, dragging, busy, canCreate, saved } = state;
   const { setModel, setModelRemoved, setTextureAssignments } = state;
   const { replaceTexture, handleDragOver, handleDragLeave, handleDrop, selectTexture, selectTextures, selectModel } =
@@ -179,11 +183,11 @@ export function AppearanceUploads({
   isEditing,
   state,
   files,
-}: {
+}: Readonly<{
   isEditing: boolean;
   state: AppearanceUploadsState;
   files: UploadFiles;
-}) {
+}>) {
   const { t, controls, hasModel, existingTextureHashes, zipMode } = state;
   if (controls.uploads) {
     return (

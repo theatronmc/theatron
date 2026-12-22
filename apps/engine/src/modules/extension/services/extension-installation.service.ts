@@ -56,11 +56,12 @@ export class ExtensionInstallationService {
     const lookup = new Map<string, ReturnType<ExtensionReleaseRepository["findVisibleExact"]>>();
     return resolveExtensionLock(roots, target, (id, version) => {
       const key = `${id}@${version}`;
-      if (!lookup.has(key)) {
-        if (lookup.size >= 128) throw new BadRequestException("Installation exceeds 128 dependencies");
-        lookup.set(key, this.releases.findVisibleExact(id, version, target));
-      }
-      return lookup.get(key)!;
+      const cached = lookup.get(key);
+      if (cached) return cached;
+      if (lookup.size >= 128) throw new BadRequestException("Installation exceeds 128 dependencies");
+      const found = this.releases.findVisibleExact(id, version, target);
+      lookup.set(key, found);
+      return found;
     });
   }
 

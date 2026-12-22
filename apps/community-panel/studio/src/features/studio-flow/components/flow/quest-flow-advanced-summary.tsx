@@ -20,11 +20,11 @@ export function QuestFlowAdvancedSummary({
   quest,
   projection,
   path,
-}: {
+}: Readonly<{
   quest: ProjectedFlowQuest;
   projection: QuestFlowAuthoringProjection;
   path: string;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorQuest");
   const tConditions = useTranslations("QuestConditions");
   const { kindLabel, portLabel: portText, fieldLabel } = useFlowNodeText();

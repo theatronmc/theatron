@@ -28,6 +28,11 @@ export function rewriteItemKey<T>(value: T, from: string, to: string): T {
   return value;
 }
 
+function ingredientsOf(recipe: ContentRecipe) {
+  if (recipe.type === "shaped") return Object.values(recipe.ingredients);
+  return recipe.type === "shapeless" ? recipe.ingredients : [recipe.ingredient];
+}
+
 export function splitCopyRecipes(recipes: ContentRecipe[]): {
   kept: ContentRecipe[];
   dropped: Array<{ recipeId: string; missingIngredient: string }>;
@@ -35,12 +40,7 @@ export function splitCopyRecipes(recipes: ContentRecipe[]): {
   const kept: ContentRecipe[] = [];
   const dropped: Array<{ recipeId: string; missingIngredient: string }> = [];
   for (const recipe of recipes) {
-    const ingredients =
-      recipe.type === "shaped"
-        ? Object.values(recipe.ingredients)
-        : recipe.type === "shapeless"
-          ? recipe.ingredients
-          : [recipe.ingredient];
+    const ingredients = ingredientsOf(recipe);
     const foreign = ingredients.find((ingredient) => ingredient.type !== "material" && ingredient.type !== "tag");
     if (foreign)
       dropped.push({

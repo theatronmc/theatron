@@ -37,6 +37,10 @@ export function normalizeBundlePath(raw: string): string {
   return parts.join("/");
 }
 
+export function fileBaseName(path: string): string {
+  return path.split("/").pop() ?? path;
+}
+
 export function sha256Hex(bytes: Uint8Array): string {
   return bytesToHex(sha256(bytes));
 }
@@ -112,9 +116,7 @@ export function resolveBundleAsset(
   const nestedMatch = onlyAsset(bundle, nested, false);
   if (nestedMatch) return nestedMatch;
   const name = `${path.split("/").pop()}.${ext}`.toLocaleLowerCase("en-US");
-  const byName = [...bundle.keys()].filter(
-    (candidate) => candidate.split("/").pop()!.toLocaleLowerCase("en-US") === name,
-  );
+  const byName = [...bundle.keys()].filter((candidate) => fileBaseName(candidate).toLocaleLowerCase("en-US") === name);
   return onlyAsset(bundle, byName, true);
 }
 

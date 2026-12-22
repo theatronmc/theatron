@@ -21,17 +21,22 @@ import { ComboFields } from "@/features/studio-items/components/mechanics/preset
 import { AreaMiningFields } from "@/features/studio-items/components/mechanics/presets/area-mining-fields";
 import { HarvestReplantFields } from "@/features/studio-items/components/mechanics/presets/harvest-replant-fields";
 
+const COOLDOWN_NOTE_KEY: Partial<Record<string, "form.cooldownCharged" | "form.cooldownCombo">> = {
+  "charged-thrust": "form.cooldownCharged",
+  combo: "form.cooldownCombo",
+};
+
 export function ItemMechanicWorkspace({
   draft,
   material,
   disabled,
   canUndo,
-}: {
+}: Readonly<{
   draft: Draft;
   material: string;
   disabled: boolean;
   canUndo: () => boolean;
-}) {
+}>) {
   const selection = useMechanicSelection(draft, disabled, canUndo);
   const {
     t,
@@ -232,11 +237,7 @@ export function ItemMechanicWorkspace({
                       onChange={(cooldownSeconds) => update({ ...active, cooldownSeconds })}
                     />
                     <p className="pb-3 text-xs text-muted-foreground">
-                      {active.type === "charged-thrust"
-                        ? t("form.cooldownCharged")
-                        : active.type === "combo"
-                          ? t("form.cooldownCombo")
-                          : t("form.cooldownDefault")}
+                      {t(COOLDOWN_NOTE_KEY[active.type] ?? "form.cooldownDefault")}
                     </p>
                   </div>
                 </fieldset>

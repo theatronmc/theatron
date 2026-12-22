@@ -39,6 +39,7 @@ import {
   decodePlacementPageCursor,
   encodePlacementPageCursor,
 } from "./placement-page.cursor.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 function refuseRegionCrowd(before: Placement | null, after: { key: string; body: Record<string, unknown> }): void {
   const issue = regionCrowdIssue(before, after);
@@ -72,11 +73,10 @@ export class PlacementService {
 
   async page(compositionId: string, query: PlacementPageQueryDto): Promise<PlacementPickerPage> {
     await this.requireComposition(compositionId);
-    if ((query.kind && query.kinds) || (!query.kind && !query.kinds)) {
-      throw new BadRequestException("Specify kind or kinds for the picker.");
-    }
+    if (query.kind && query.kinds) throw new BadRequestException("Specify kind or kinds for the picker.");
     if (query.kind === "npc") return this.npcPlacementPage(compositionId, query);
-    const kinds: RowPickerKind[] = query.kind ? [query.kind] : query.kinds!;
+    const kinds: RowPickerKind[] | undefined = query.kind ? [query.kind] : query.kinds;
+    if (!kinds) throw new BadRequestException("Specify kind or kinds for the picker.");
     const after = decodePlacementPageCursor(query.cursor, LOCATION_PICKER_ID);
     const rows = await this.placements.findPageByComposition({
       compositionId,
@@ -398,7 +398,7 @@ function pickerOrder(a: { label: string; id: string }, b: { label: string; id: s
   const labelA = a.label.toLowerCase();
   const labelB = b.label.toLowerCase();
   if (labelA !== labelB) return labelA < labelB ? -1 : 1;
-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+  return compareCodeUnits(a.id, b.id);
 }
 
 function placementMatchesPickerKinds(placement: Placement, kinds: readonly RowPickerKind[]): boolean {

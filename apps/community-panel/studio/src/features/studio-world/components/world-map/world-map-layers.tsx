@@ -165,7 +165,7 @@ export const LiveEntitiesLayer = memo(function LiveEntitiesLayer({
   );
 });
 
-function DropTarget({ x, z, r, worldPerPx }: { x: number; z: number; r: number; worldPerPx: number }) {
+function DropTarget({ x, z, r, worldPerPx }: Readonly<{ x: number; z: number; r: number; worldPerPx: number }>) {
   const ring = r * 1.6;
   const arm = r * 1.1;
   const color = "var(--primary)";
@@ -285,7 +285,7 @@ export const AuthoredMarkersLayer = memo(function AuthoredMarkersLayer({
               key={marker.id}
               onPointerDown={(event) => onPointerDown(event, marker.id)}
               style={{
-                cursor: readOnly ? "pointer" : tool === "select" ? "grab" : "pointer",
+                cursor: readOnly || tool !== "select" ? "pointer" : "grab",
               }}
             >
               {marker.kind === "npc" ? (
@@ -317,7 +317,13 @@ export const AuthoredMarkersLayer = memo(function AuthoredMarkersLayer({
   );
 });
 
-function MarkerBadge({ x, z, r, color, sel }: { x: number; z: number; r: number; color: string; sel: boolean }) {
+function MarkerBadge({
+  x,
+  z,
+  r,
+  color,
+  sel,
+}: Readonly<{ x: number; z: number; r: number; color: string; sel: boolean }>) {
   return (
     <g>
       {sel ? (

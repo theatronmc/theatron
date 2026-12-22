@@ -13,13 +13,13 @@ export function ReadonlyField({
   mono = false,
   locked = false,
   error,
-}: {
+}: Readonly<{
   label: string;
   value: string;
   mono?: boolean;
   locked?: boolean;
   error?: string;
-}) {
+}>) {
   return (
     <div className="grid gap-2 text-xs font-medium">
       <span>{label}</span>
@@ -38,13 +38,13 @@ export function VariableNumberField({
   error,
   disabled = false,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   value: unknown;
   error?: string;
   disabled?: boolean;
   onChange: (value: string) => void;
-}) {
+}>) {
   return (
     <label className="grid gap-2 text-xs font-medium">
       <span>{label}</span>
@@ -59,17 +59,19 @@ export function VariableNumberField({
   );
 }
 
-export function FieldError({ message }: { message: string }) {
+export function FieldError({ message }: Readonly<{ message: string }>) {
   return <span className="text-destructive-text text-xs">{message}</span>;
 }
 
-export function VariableIcon({ type, className = "size-4" }: { type: string; className?: string }) {
-  const Icon = type === "boolean" ? Check : type === "integer" ? Hash : type === "decimal" ? Braces : List;
+const VARIABLE_ICONS: Partial<Record<string, typeof Check>> = { boolean: Check, integer: Hash, decimal: Braces };
+
+export function VariableIcon({ type, className = "size-4" }: Readonly<{ type: string; className?: string }>) {
+  const Icon = VARIABLE_ICONS[type] ?? List;
   return <Icon className={cn("shrink-0", className)} aria-hidden />;
 }
 
 /** Copy the variable or external value token for use in player-facing text. */
-export function StoryTokenCopyButton({ variable }: { variable: FlowVariableSummary }) {
+export function StoryTokenCopyButton({ variable }: Readonly<{ variable: FlowVariableSummary }>) {
   const t = useTranslations("FlowVariables");
   const [copied, flashCopied] = useCopied();
   const token = storyTextToken(variable.kind, variable.key);

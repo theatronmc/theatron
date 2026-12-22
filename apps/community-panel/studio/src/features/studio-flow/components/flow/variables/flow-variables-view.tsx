@@ -8,7 +8,10 @@ import { FlowVariablesDialogs } from "@/features/studio-flow/components/flow/var
 import { FlowVariablesHeader } from "@/features/studio-flow/components/flow/variables/flow-variables-header";
 import { FlowVariablesInspectorPanel } from "@/features/studio-flow/components/flow/variables/flow-variables-inspector-panel";
 
-export function FlowVariablesView({ props, state }: { props: FlowVariablesWorkspaceProps; state: FlowVariablesState }) {
+export function FlowVariablesView({
+  props,
+  state,
+}: Readonly<{ props: FlowVariablesWorkspaceProps; state: FlowVariablesState }>) {
   const { serverId, book, onOpenPage } = props;
   const { t, error, conflict, reloadSelectedVariable } = state;
 

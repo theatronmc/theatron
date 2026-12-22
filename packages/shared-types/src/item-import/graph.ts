@@ -91,7 +91,9 @@ export class ItemGraphBuilder {
         if (valueNode) inputs.push({ port: "second", from: valueNode });
         else configuration.second = literal ?? "";
       }
-      text = this.value(TEXT_COMBINE_ENTRY, configuration, inputs);
+      const combined = this.value(TEXT_COMBINE_ENTRY, configuration, inputs);
+      text = combined;
+      return combined;
     };
     for (const segment of segments) {
       if (segment.kind === "literal") {
@@ -108,8 +110,8 @@ export class ItemGraphBuilder {
         pendingLiteral = null;
       } else emit(null, valueNode);
     }
-    if (text === null) emit(pendingLiteral, null);
-    return this.action(COMMAND_ENTRY, { sender, failure: "stop" }, [{ port: "text", from: text! }]);
+    const finalText = text === null ? emit(pendingLiteral, null) : text;
+    return this.action(COMMAND_ENTRY, { sender, failure: "stop" }, [{ port: "text", from: finalText }]);
   }
 
   build(options: { cooldownTicks?: number; consumeOne?: boolean; permission?: string } = {}): ItemInteractionBinding {
@@ -145,12 +147,17 @@ const NAME_PLACEHOLDERS = new Set([
 const UUID_PLACEHOLDERS = new Set(["<player_uuid>", "<uuid>", "%player_uuid%", "%uuid%", "{player_uuid}", "{uuid}"]);
 const PLACEHOLDER = /<[a-z0-9_]+>|%[a-z0-9_]+%|\{[a-z0-9_]+\}/gi;
 
+function placeholderKind(token: string): "name" | "uuid" | null {
+  if (NAME_PLACEHOLDERS.has(token)) return "name";
+  return UUID_PLACEHOLDERS.has(token) ? "uuid" : null;
+}
+
 export function splitCommandPlaceholders(line: string): CommandSegment[] {
   const segments: CommandSegment[] = [];
   let cursor = 0;
   for (const match of line.matchAll(PLACEHOLDER)) {
     const token = match[0].toLowerCase();
-    const kind = NAME_PLACEHOLDERS.has(token) ? "name" : UUID_PLACEHOLDERS.has(token) ? "uuid" : null;
+    const kind = placeholderKind(token);
     if (!kind) continue;
     if (match.index > cursor) segments.push({ kind: "literal", text: line.slice(cursor, match.index) });
     segments.push({ kind });

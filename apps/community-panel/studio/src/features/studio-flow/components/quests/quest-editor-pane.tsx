@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { motion } from "framer-motion";
 import { Presence } from "@apeyron-engineering/shared-components/motion";
 import { CrossFade } from "@/components/motion/cross-fade";
@@ -12,7 +12,7 @@ import type { QuestDraft } from "./quest-editor-model";
 import { QuestAdvancedEditor, QuestGuidedEditor, type QuestOverviewHandlers } from "./quest-editor-content";
 import type { QuestOverview } from "./quest-overview";
 
-function EmptyQuestState({ onCreate }: { onCreate: () => void }) {
+function EmptyQuestState({ onCreate }: Readonly<{ onCreate: () => void }>) {
   const t = useTranslations("QuestStudio");
   return (
     <div className="grid h-full min-h-[420px] place-items-center p-8 text-center">
@@ -30,7 +30,7 @@ function EmptyQuestState({ onCreate }: { onCreate: () => void }) {
   );
 }
 
-function ReloadRequiredBanner({ reloading, onReload }: { reloading: boolean; onReload: () => void }) {
+function ReloadRequiredBanner({ reloading, onReload }: Readonly<{ reloading: boolean; onReload: () => void }>) {
   const t = useTranslations("QuestStudio");
   return (
     <div
@@ -63,7 +63,7 @@ export function QuestEditorPane({
   onChange,
   onDelete,
   onCreate,
-}: {
+}: Readonly<{
   loadError: boolean;
   refreshWarning: boolean;
   draft: QuestDraft | null;
@@ -80,40 +80,48 @@ export function QuestEditorPane({
   onChange: (draft: QuestDraft) => void;
   onDelete: () => void;
   onCreate: () => void;
-}) {
+}>) {
   const t = useTranslations("QuestStudio");
-  const content = loadError ? (
-    <div className="grid min-h-full place-items-center p-8 text-center">
-      <p role="alert" className="text-status-danger">
-        {t("loadError")}
-      </p>
-    </div>
-  ) : draft ? (
-    <CrossFade contentKey={contentKey} className="flex min-h-full w-full flex-col">
-      <div data-testid="quest-editor-column" className="flex min-h-full w-full flex-1 flex-col gap-5 p-4 sm:p-6 lg:p-8">
-        <Presence show={reloadRequired}>
-          <ReloadRequiredBanner reloading={reloading} onReload={onReload} />
-        </Presence>
-        {selected?.mode === "advanced" && projection ? (
-          <QuestAdvancedEditor draft={draft} selected={selected} projection={projection} serverId={serverId} />
-        ) : (
-          <QuestGuidedEditor
-            draft={draft}
-            selected={selected}
-            projection={projection}
-            serverId={serverId}
-            rewardActions={rewardActions}
-            resourceLabels={resourceLabels}
-            overviewHandlers={overviewHandlers}
-            onChange={onChange}
-            onDelete={onDelete}
-          />
-        )}
+  let content: ReactNode;
+  if (loadError) {
+    content = (
+      <div className="grid min-h-full place-items-center p-8 text-center">
+        <p role="alert" className="text-status-danger">
+          {t("loadError")}
+        </p>
       </div>
-    </CrossFade>
-  ) : (
-    <EmptyQuestState onCreate={onCreate} />
-  );
+    );
+  } else if (draft) {
+    content = (
+      <CrossFade contentKey={contentKey} className="flex min-h-full w-full flex-col">
+        <div
+          data-testid="quest-editor-column"
+          className="flex min-h-full w-full flex-1 flex-col gap-5 p-4 sm:p-6 lg:p-8"
+        >
+          <Presence show={reloadRequired}>
+            <ReloadRequiredBanner reloading={reloading} onReload={onReload} />
+          </Presence>
+          {selected?.mode === "advanced" && projection ? (
+            <QuestAdvancedEditor draft={draft} selected={selected} projection={projection} serverId={serverId} />
+          ) : (
+            <QuestGuidedEditor
+              draft={draft}
+              selected={selected}
+              projection={projection}
+              serverId={serverId}
+              rewardActions={rewardActions}
+              resourceLabels={resourceLabels}
+              overviewHandlers={overviewHandlers}
+              onChange={onChange}
+              onDelete={onDelete}
+            />
+          )}
+        </div>
+      </CrossFade>
+    );
+  } else {
+    content = <EmptyQuestState onCreate={onCreate} />;
+  }
   return (
     <motion.main
       data-testid="quest-editor-scroll"

@@ -33,7 +33,7 @@ export function FlowObjectiveFields({
   position = 0,
   objectiveCount = 0,
   onReorder,
-}: {
+}: Readonly<{
   node: FlowPageNode;
   resources: StoryAuthoringResource[];
   compositionId?: string;
@@ -45,7 +45,7 @@ export function FlowObjectiveFields({
   position?: number;
   objectiveCount?: number;
   onReorder?: (position: number) => void;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorStory");
   const [creatingProgress, setCreatingProgress] = useState(false);
   const type = smartObjectiveType(node.nodeType);

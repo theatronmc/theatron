@@ -23,12 +23,12 @@ export function QuestSidebarTextTab({
   selected,
   onSelect,
   onChange,
-}: {
+}: Readonly<{
   format: QuestSidebarFormat;
   selected: QuestSidebarStyleKey;
   onSelect: (key: QuestSidebarStyleKey) => void;
   onChange: (value: QuestSidebarFormat | undefined) => void;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorSidebar");
   const label = t(`fields.${selected}`);
   return (

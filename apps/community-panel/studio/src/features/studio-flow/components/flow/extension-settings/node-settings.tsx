@@ -22,13 +22,13 @@ export function NodeSettings({
   value,
   disabled,
   onChange,
-}: {
+}: Readonly<{
   serverId: string;
   entry: Pick<ExtensionEntry, "configuration" | "presentation">;
   value: unknown;
   disabled: boolean;
   onChange: (value: unknown) => void;
-}) {
+}>) {
   const t = useTranslations("ExtGraphSettings");
   const prefix = useId();
   const resourceName = useResourceNames(serverId, entry, value);
@@ -52,6 +52,10 @@ export function NodeSettings({
       )?.label;
     if (preview === undefined && (typeof suggested === "number" || typeof suggested === "string"))
       preview = String(suggested);
+    let suggestionText: string;
+    if (preview === undefined) suggestionText = t("applyFieldDefault", { label });
+    else if (preview === "") suggestionText = t("insertEmptyText");
+    else suggestionText = t("insertSuggestion", { value: preview });
     return (
       <div className="pt-2">
         <Button
@@ -62,11 +66,7 @@ export function NodeSettings({
           disabled={disabled}
           onClick={() => apply(structuredClone(suggested))}
         >
-          {preview === undefined
-            ? t("applyFieldDefault", { label })
-            : preview === ""
-              ? t("insertEmptyText")
-              : t("insertSuggestion", { value: preview })}
+          {suggestionText}
         </Button>
       </div>
     );
@@ -86,8 +86,9 @@ export function NodeSettings({
     for (const control of controls) {
       if (remaining <= 0) break;
       if (control.visibleWhen && settings[control.visibleWhen.field] !== control.visibleWhen.equals) continue;
-      const field = schema.fields.find((row) => row.key === control.field)!;
-      const child = nodes.get(field.schema)!;
+      const field = schema.fields.find((row) => row.key === control.field);
+      const child = field ? nodes.get(field.schema) : undefined;
+      if (!field || !child) continue;
       const fieldPath = `${path}.${field.key}`;
       const unit = control.unit ? ` (${control.unit})` : "";
       const fieldLabel = `${control.label}${unit}${field.required ? " *" : ""}`;
@@ -114,11 +115,9 @@ export function NodeSettings({
             <X className="size-4" aria-hidden="true" />
           </Button>
         ) : null;
-      const suggested = Object.hasOwn(suggestions, field.key)
-        ? suggestions[field.key]
-        : currentValue === null || currentValue === undefined
-          ? child.default
-          : undefined;
+      let suggested: unknown;
+      if (Object.hasOwn(suggestions, field.key)) suggested = suggestions[field.key];
+      else if (currentValue === null || currentValue === undefined) suggested = child.default;
       const content = (
         <div key={field.key} className="space-y-2">
           {renderValue(
@@ -192,7 +191,8 @@ export function NodeSettings({
           )}
         </fieldset>
       );
-    if (schema.kind === "list")
+    if (schema.kind === "list") {
+      const itemSchema = nodes.get(schema.items);
       return renderSettingList({
         t,
         current,
@@ -202,22 +202,18 @@ export function NodeSettings({
         maximum: schema.maxItems,
         pageIndex: pages[path] ?? 0,
         onPage: (page) => setPages((previous) => ({ ...previous, [path]: page })),
-        emptyItem: () => emptySetting(nodes.get(schema.items)),
+        emptyItem: () => emptySetting(itemSchema),
         change,
         renderItem: (item, index, next) =>
-          renderValue(
-            nodes.get(schema.items)!,
-            item,
-            `${path}[${index}]`,
-            t("item", { index: index + 1 }),
-            next,
-            undefined,
-            true,
-          ),
+          itemSchema
+            ? renderValue(itemSchema, item, `${path}[${index}]`, t("item", { index: index + 1 }), next, undefined, true)
+            : null,
       });
+    }
     if (schema.kind === "choice") {
       const choice = settingObject(current);
       const variant = schema.variants.find((row) => row.key === choice?.tag);
+      const variantSchema = variant ? nodes.get(variant.schema) : undefined;
       const binding = entry.presentation.variants?.find(
         (row) => row.schema === schema.id && row.variant === variant?.key,
       );
@@ -250,8 +246,9 @@ export function NodeSettings({
           <p className="text-muted-foreground text-sm">{t("changingOption")}</p>
           {binding?.help && <p className="text-muted-foreground text-sm">{binding.help}</p>}
           {variant &&
+            variantSchema &&
             renderValue(
-              nodes.get(variant.schema)!,
+              variantSchema,
               choice?.value,
               `${path}.value`,
               binding?.label ?? t("optionSettings"),

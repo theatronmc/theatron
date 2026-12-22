@@ -24,9 +24,10 @@ export function patchMarker(map: WorldMap, markerId: string, patch: Partial<MapM
     Object.keys(character).length > 0;
   return {
     ...map,
-    markers: map.markers.map((marker) =>
-      marker.id === markerId ? { ...marker, ...patch } : sameCharacter(marker) ? { ...marker, ...character } : marker,
-    ),
+    markers: map.markers.map((marker) => {
+      if (marker.id === markerId) return { ...marker, ...patch };
+      return sameCharacter(marker) ? { ...marker, ...character } : marker;
+    }),
   };
 }
 

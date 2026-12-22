@@ -9,11 +9,11 @@ import { cn } from "@/components/ui/utils";
 const PRESET_VALUES = ["0", "10", "20", "30", "40", "50"] as const;
 const CUSTOM_VALUE = "__custom__";
 
-export function PermissionWeightField(props: Omit<PermissionPresetNumberFieldProps, "kind">) {
+export function PermissionWeightField(props: Readonly<Omit<PermissionPresetNumberFieldProps, "kind">>) {
   return <PermissionPresetNumberField {...props} kind="weight" />;
 }
 
-export function PermissionPriorityField(props: Omit<PermissionPresetNumberFieldProps, "kind">) {
+export function PermissionPriorityField(props: Readonly<Omit<PermissionPresetNumberFieldProps, "kind">>) {
   return <PermissionPresetNumberField {...props} kind="priority" />;
 }
 
@@ -24,7 +24,7 @@ interface PermissionPresetNumberFieldProps {
   onChange: (value: string) => void;
 }
 
-function PermissionPresetNumberField({ id, kind, value, onChange }: PermissionPresetNumberFieldProps) {
+function PermissionPresetNumberField({ id, kind, value, onChange }: Readonly<PermissionPresetNumberFieldProps>) {
   const t = useTranslations("PermissionNumberField");
   const label = t(kind);
   const initialMode = getMode(value);

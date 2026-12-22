@@ -112,8 +112,9 @@ export function updateQuestRewardChain(
   const errors = questRewardBundleIssues(rewards);
   const [firstError] = errors;
   if (firstError) throw new Error(firstError.message);
-  const page = pages.find((page) => page.pageId === pageId)!;
-  const quest = page.nodes.find((node) => node.id === questId)!;
+  const page = pages.find((page) => page.pageId === pageId);
+  const quest = page?.nodes.find((node) => node.id === questId);
+  if (!page || !quest) throw new Error("Quest not found in the Book.");
   const owned = new Set(current.nodeIds);
   const previous = page.nodes.filter((node) => owned.has(node.id));
   page.edges = page.edges.filter(

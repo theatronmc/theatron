@@ -12,11 +12,11 @@ export function NpcEntityTypePicker({
   value,
   items,
   onChange,
-}: {
+}: Readonly<{
   value: string;
   items: NpcEntityTypeOption[];
   onChange: (value: string) => void;
-}) {
+}>) {
   const t = useTranslations("NpcProfile");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");

@@ -69,26 +69,24 @@ export function normalizePermissionStyledText(value: PermissionStyledText): Perm
   return { text, paint, ...(Object.keys(decorations).length ? { decorations } : {}) };
 }
 
+function metaSyntaxOf(raw: string): PermissionMetaSourceSyntax {
+  if (raw.includes("§")) return "legacy_section";
+  if (/&[0-9a-fk-or]/i.test(raw)) return "legacy_ampersand";
+  return raw.includes("<") ? "minimessage" : "plain";
+}
+
+function decodeMetaText(raw: string, syntax: PermissionMetaSourceSyntax): PermissionStyledText {
+  if (syntax === "legacy_ampersand") return decodeLegacy(raw, "&");
+  if (syntax === "legacy_section") return decodeLegacy(raw, "§");
+  if (syntax === "minimessage") return decodeMiniMessage(raw);
+  return normalizePermissionStyledText({ text: raw, paint: { kind: "solid", color: "#FFFFFF" } });
+}
+
 export function decodePermissionMetaText(raw: string): { style?: PermissionStyledText; source: PermissionMetaSource } {
-  const syntax: PermissionMetaSourceSyntax = raw.includes("§")
-    ? "legacy_section"
-    : /&[0-9a-fk-or]/i.test(raw)
-      ? "legacy_ampersand"
-      : raw.includes("<")
-        ? "minimessage"
-        : "plain";
+  const syntax = metaSyntaxOf(raw);
   const source = { syntax, value: raw } satisfies PermissionMetaSource;
   try {
-    const style =
-      syntax === "legacy_ampersand" || syntax === "legacy_section"
-        ? decodeLegacy(raw, syntax === "legacy_ampersand" ? "&" : "§")
-        : syntax === "minimessage"
-          ? decodeMiniMessage(raw)
-          : normalizePermissionStyledText({
-              text: raw,
-              paint: { kind: "solid", color: "#FFFFFF" },
-            });
-    return { style, source };
+    return { style: decodeMetaText(raw, syntax), source };
   } catch {
     return { source: { syntax: "opaque", value: raw } };
   }

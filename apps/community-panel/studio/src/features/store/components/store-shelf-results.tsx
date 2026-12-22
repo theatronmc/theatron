@@ -20,7 +20,7 @@ function shelfGrid(panelOpen: boolean): string {
 }
 
 /** The grid's placeholder, in the card's own shape. Widths vary by slot, never at random. */
-function ShelfSkeleton({ count, panelOpen }: { count: number; panelOpen: boolean }) {
+function ShelfSkeleton({ count, panelOpen }: Readonly<{ count: number; panelOpen: boolean }>) {
   const widths = ["w-3/4", "w-1/2", "w-2/3", "w-5/6", "w-3/5"];
   return (
     <div className={shelfGrid(panelOpen)} aria-hidden>
@@ -49,7 +49,7 @@ export function ShelfResults({
   action,
   onClearFilters,
   onDetails,
-}: {
+}: Readonly<{
   products: ReturnType<typeof useStoreShelf>;
   loaded: StoreProduct[];
   total: number;
@@ -60,7 +60,7 @@ export function ShelfResults({
   action?: (product: StoreProduct) => ReactNode;
   onClearFilters: () => void;
   onDetails: (product: StoreProduct) => void;
-}) {
+}>) {
   const t = useTranslations("Store");
   if (products.isError) {
     const failure = storeFailure(products.error);

@@ -34,14 +34,14 @@ export function CatalogPager({
   offset,
   disabled,
   onOffset,
-}: {
+}: Readonly<{
   label: string;
   total: number;
   pageSize: number;
   offset: number;
   disabled?: boolean;
   onOffset: (offset: number) => void;
-}) {
+}>) {
   const t = useTranslations("ItemCatalogPager");
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   const currentPage = Math.floor(offset / pageSize) + 1;

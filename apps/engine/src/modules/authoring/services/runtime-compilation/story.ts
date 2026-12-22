@@ -121,6 +121,39 @@ export function withQuestIdentity(
   });
 }
 
+function requiredObjectiveFields(type: unknown): string[] {
+  if (type === "condition") return ["completedWhen"];
+  if (type === "kill-entity") return ["entityType", "target", "progressVariableKey"];
+  if (type === "interact-npc") return ["npcKey", "completionVariableKey"];
+  return ["target", "completionVariableKey"];
+}
+
+function operandDefinition(
+  operand: Record<string, unknown>,
+  variableByKey: ReadonlyMap<string, Record<string, unknown>>,
+  externalByKey: ReadonlyMap<string, Record<string, unknown>>,
+): Record<string, unknown> | undefined {
+  if (operand.kind === "variable") return variableByKey.get(String(operand.variableKey));
+  return operand.kind === "external" ? externalByKey.get(String(operand.externalKey)) : undefined;
+}
+
+function objectiveProgressKey(objective: Record<string, unknown>): unknown {
+  if (objective.type === "kill-entity") return objective.progressVariableKey;
+  if (objective.type === "interact-npc" || objective.type === "reach-location") return objective.completionVariableKey;
+  return null;
+}
+
+function referenceMatchesKind(
+  objectiveType: unknown,
+  targetKind: unknown,
+  actualKind: string | undefined,
+  actualBodyKind: unknown,
+): boolean {
+  if (objectiveType === "interact-npc") return actualKind === CONTENT_KIND.NPC;
+  if (targetKind === "region") return actualKind === CONTENT_KIND.REGION;
+  return targetKind === "poi" && actualKind === "world-point" && actualBodyKind === "poi";
+}
+
 export function objectiveRequiredFieldIssues(
   objective: Record<string, unknown>,
 ): Array<{ code: string; field: string; message: string }> {
@@ -132,14 +165,7 @@ export function objectiveRequiredFieldIssues(
         field,
         message: `${field === "name" ? "The name" : "The Objective Display"} is required.`,
       });
-  const requiredByType =
-    objective.type === "condition"
-      ? ["completedWhen"]
-      : objective.type === "kill-entity"
-        ? ["entityType", "target", "progressVariableKey"]
-        : objective.type === "interact-npc"
-          ? ["npcKey", "completionVariableKey"]
-          : ["target", "completionVariableKey"];
+  const requiredByType = requiredObjectiveFields(objective.type);
   for (const field of requiredByType)
     if (objective[field] === undefined || objective[field] === "")
       issues.push({
@@ -324,12 +350,7 @@ function validateObjectiveProgress(
   const progress = asRecord(objective.progress);
   const nonIntegerSides = (["current", "target"] as const).filter((side) => {
     const operand = asRecord(progress[side]);
-    const definition =
-      operand.kind === "variable"
-        ? variableByKey.get(String(operand.variableKey))
-        : operand.kind === "external"
-          ? externalByKey.get(String(operand.externalKey))
-          : undefined;
+    const definition = operandDefinition(operand, variableByKey, externalByKey);
     const integer = operand.kind === "literal" ? Number.isInteger(operand.value) : definition?.type === "integer";
     return !integer && (operand.kind === "literal" || definition !== undefined);
   });
@@ -349,12 +370,7 @@ function validateObjectiveProgressVariable(
   index: number,
 ): void {
   const { diagnostics, variableByKey } = context;
-  const progressKey =
-    objective.type === "kill-entity"
-      ? objective.progressVariableKey
-      : objective.type === "interact-npc" || objective.type === "reach-location"
-        ? objective.completionVariableKey
-        : null;
+  const progressKey = objectiveProgressKey(objective);
   if (typeof progressKey !== "string") return;
   const variable = variableByKey.get(progressKey);
   const expectedType = objective.type === "kill-entity" ? "integer" : "boolean";
@@ -399,14 +415,7 @@ function validateObjectiveReference(
     objective.type === "reach-location"
       ? `quests.${quest.key}.objectives.${index}.target.key`
       : `quests.${quest.key}.objectives.${index}.npcKey`;
-  const valid =
-    objective.type === "interact-npc"
-      ? actualKind === CONTENT_KIND.NPC
-      : locationTarget?.kind === "region"
-        ? actualKind === CONTENT_KIND.REGION
-        : locationTarget?.kind === "poi"
-          ? actualKind === "world-point" && placement?.body.kind === "poi"
-          : false;
+  const valid = referenceMatchesKind(objective.type, locationTarget?.kind, actualKind, placement?.body.kind);
   if (!placement)
     context.diagnostics.push({
       code: "compile.quest.semantic-reference-missing",

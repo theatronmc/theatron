@@ -61,7 +61,9 @@ export async function withCommunity(
   store?: StoreSource,
   storeClient?: StoreClient,
 ) {
-  const server = new URL(process.env.COMMUNITY_TEST_SERVER!);
+  const address = process.env.COMMUNITY_TEST_SERVER;
+  if (!address) throw new Error("Set COMMUNITY_TEST_SERVER to a local Postgres address");
+  const server = new URL(address);
   if (server.hostname !== "127.0.0.1" || server.search || server.hash) throw new Error("Use local Postgres");
   const settings = ["JWT_PRIVATE_KEY_FILE", "JWT_PUBLIC_KEY_FILE", "COMMUNITY_REPORTING", "LOG_LEVEL"];
   const previous = new Map(settings.map((key) => [key, process.env[key]]));

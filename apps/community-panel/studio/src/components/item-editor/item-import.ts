@@ -124,12 +124,7 @@ export async function collectZipFiles(file: File): Promise<ImportFile[]> {
   const files = entries.map(({ raw, path }) => {
     const content = unpacked[raw];
     if (!content) throw new ItemImportError("zipEntryUnreadable", { path }, `Unreadable ZIP entry: ${path}`);
-    const type = path.toLowerCase().endsWith(".png")
-      ? "image/png"
-      : path.toLowerCase().endsWith(".json")
-        ? "application/json"
-        : "application/octet-stream";
-    return { path, file: new File([content], path.split("/").pop()!, { type }) };
+    return { path, file: new File([content], baseName(path), { type: mimeTypeOf(path) }) };
   });
   return files.filter(({ path }) => /\.(json|png)$/i.test(path));
 }
@@ -227,9 +222,7 @@ export async function discoverItemModelsWithFailures(files: ImportFile[]): Promi
       file: source.file,
       source: value,
       normalized,
-      name: source.path
-        .split("/")
-        .pop()!
+      name: baseName(source.path)
         .replace(/\.json$/i, "")
         .replace(/[_-]+/g, " "),
       material: "minecraft:paper",
@@ -281,30 +274,38 @@ async function validatePngHeader(file: File) {
   }
 }
 
+function baseName(path: string): string {
+  return path.slice(path.lastIndexOf("/") + 1);
+}
+
+function mimeTypeOf(path: string): string {
+  const lower = path.toLowerCase();
+  if (lower.endsWith(".png")) return "image/png";
+  return lower.endsWith(".json") ? "application/json" : "application/octet-stream";
+}
+
 export function matchTexture(reference: string, pngs: ImportFile[]): TextureMatch {
   const sourcePath = reference.includes(":") ? reference.slice(reference.indexOf(":") + 1) : reference;
   const stem = sourcePath.replace(/^\/+/, "").replace(/\.png$/i, "");
   const exact = pngs.filter(
     ({ path }) => path.replace(/\.png$/i, "") === stem || path.replace(/\.png$/i, "").endsWith(`/${stem}`),
   );
-  const basename = stem.split("/").pop()!.toLocaleLowerCase("en-US");
+  const basename = baseName(stem).toLocaleLowerCase("en-US");
   const candidates = exact.length
     ? exact
-    : pngs.filter(
-        ({ path }) =>
-          path
-            .replace(/\.png$/i, "")
-            .split("/")
-            .pop()!
-            .toLocaleLowerCase("en-US") === basename,
-      );
+    : pngs.filter(({ path }) => baseName(path.replace(/\.png$/i, "")).toLocaleLowerCase("en-US") === basename);
   const only = candidates.length === 1 ? candidates[0] : undefined;
   return {
     reference,
     candidates,
     selectedPath: only?.path ?? null,
-    status: only ? "matched" : candidates.length ? "ambiguous" : "missing",
+    status: matchStatus(only, candidates.length),
   };
+}
+
+function matchStatus(only: ImportFile | undefined, candidateCount: number): TextureMatch["status"] {
+  if (only) return "matched";
+  return candidateCount ? "ambiguous" : "missing";
 }
 
 export function selectedTextureFile(

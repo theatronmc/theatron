@@ -44,6 +44,7 @@ import type {
   StoryAuthoringResourceSummary,
 } from "./authoring";
 import { compareCodeUnits } from "./code-unit-order";
+import { required } from "./required";
 
 export interface FlowQuestDraft extends Record<string, unknown> {
   objectiveMode?: "any-order" | "sequential";
@@ -89,6 +90,11 @@ const CONDITION_NODE_PRESENTATION = {
   any: { label: "At least one true", hint: "Returns Yes when one or more connected conditions are true." },
   not: { label: "Invert result", hint: "Turns Yes into No and No into Yes for the connected condition." },
 } as const;
+function completionPortOf(nodeType: string): "requirements" | "completedWhen" | undefined {
+  if (isGenericObjectiveNode(nodeType)) return "requirements";
+  return nodeType === "objective.condition" ? "completedWhen" : undefined;
+}
+
 function conditionNodeLabel(condition: StoryCondition): string {
   if (condition.op === "and") return CONDITION_NODE_PRESENTATION.all.label;
   if (condition.op === "or") return CONDITION_NODE_PRESENTATION.any.label;
@@ -272,11 +278,10 @@ export function projectFlowQuests(
           objectiveKeys.add(body.key);
           objectiveOrders.add(Number(node.config.order));
           const visibleWhen = flowConditionForPort(pages, owner.pageId, node.id, "visibleWhen", false, diagnostics);
-          const completedWhen = isGenericObjectiveNode(node.nodeType)
-            ? flowConditionForPort(pages, owner.pageId, node.id, "requirements", true, diagnostics)
-            : node.nodeType === "objective.condition"
-              ? flowConditionForPort(pages, owner.pageId, node.id, "completedWhen", true, diagnostics)
-              : undefined;
+          const completionPort = completionPortOf(node.nodeType);
+          const completedWhen = completionPort
+            ? flowConditionForPort(pages, owner.pageId, node.id, completionPort, true, diagnostics)
+            : undefined;
           const progress = isGenericObjectiveNode(node.nodeType)
             ? objectiveProgress(owner, node, quest.config.questKey, diagnostics)
             : undefined;
@@ -307,7 +312,10 @@ export function projectFlowQuests(
             }
           : projectQuestRewardChain(pages, page.pageId, quest.id);
         diagnostics.push(...rewards.diagnostics);
-        const classification = compatibility.find((entry) => entry.nodeId === quest.id)!;
+        const classification = required(
+          compatibility.find((entry) => entry.nodeId === quest.id),
+          `compatibility of quest ${quest.id}`,
+        );
         return {
           nodeId: quest.id,
           pageId: page.pageId,
@@ -644,7 +652,8 @@ export function updateQuestFlowPages(
   const rootPage = pages.find((page) => page.nodes.some((node) => node.id === nodeId && node.nodeType === "quest"));
   const quest = rootPage?.nodes.find((node) => node.id === nodeId);
   if (!rootPage || !quest) throw new Error("Quest not found in the Book.");
-  const before = projectFlowQuests(pages).find((entry) => entry.nodeId === nodeId)!;
+  const before = projectFlowQuests(pages).find((entry) => entry.nodeId === nodeId);
+  if (!before) throw new Error("Quest not found in the Book.");
   const previousObjectives = pages.flatMap((page) =>
     page.nodes
       .filter((node) => smartObjectiveType(node.nodeType) && node.config.questRef === nodeId)
@@ -878,6 +887,12 @@ function placeGeneratedNodes(pages: FlowPageBody[], source: readonly FlowPageBod
   }
 }
 
+function conditionNodeType(op: string): string {
+  if (op === "and") return "condition.all";
+  if (op === "or") return "condition.any";
+  return op === "not" ? "condition.not" : "condition.comparison";
+}
+
 function replaceCondition(
   page: FlowPageBody,
   nodeId: string,
@@ -886,7 +901,10 @@ function replaceCondition(
   before: StoryCondition | undefined,
 ): void {
   if (JSON.stringify(before) === JSON.stringify(condition)) return;
-  const targetNode = page.nodes.find((node) => node.id === nodeId)!;
+  const targetNode = required(
+    page.nodes.find((node) => node.id === nodeId),
+    `node ${nodeId}`,
+  );
   const remove = page.edges
     .filter((edge) => edge.target === nodeId && edge.targetPort === port)
     .map((edge) => edge.source);
@@ -906,14 +924,7 @@ function replaceCondition(
   }
   const add = (value: StoryCondition, target: string, targetPort: string, depth: number): void => {
     const id = crypto.randomUUID();
-    const type =
-      value.op === "and"
-        ? "condition.all"
-        : value.op === "or"
-          ? "condition.any"
-          : value.op === "not"
-            ? "condition.not"
-            : "condition.comparison";
+    const type = conditionNodeType(value.op);
     const label = conditionNodeLabel(value);
     page.nodes.push({
       id,

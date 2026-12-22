@@ -12,13 +12,13 @@ export function EntityIdentityHeader({
   name,
   fallbackColor,
   subtitle,
-}: {
+}: Readonly<{
   headUrl: string | null;
   headImage?: NpcHeadImageValue | null;
   name: string;
   fallbackColor: string;
   subtitle: React.ReactNode;
-}) {
+}>) {
   return (
     <DialogHeader className="shrink-0 gap-0 md:px-6 md:py-4">
       <div className="flex items-center gap-3 text-left">
@@ -29,7 +29,8 @@ export function EntityIdentityHeader({
             size={44}
             className="size-11 shrink-0 overflow-hidden rounded-xs"
           />
-        ) : headUrl ? (
+        ) : null}
+        {!headImage && headUrl ? (
           <RawImage
             src={headUrl}
             alt={name}
@@ -38,9 +39,10 @@ export function EntityIdentityHeader({
             className="size-11 shrink-0 rounded-xs"
             style={{ imageRendering: "pixelated" }}
           />
-        ) : (
+        ) : null}
+        {!headImage && !headUrl ? (
           <div className="size-11 shrink-0 rounded-xs" style={{ backgroundColor: fallbackColor }} aria-hidden />
-        )}
+        ) : null}
         <div className="min-w-0 flex-1">
           <DialogTitle className="truncate text-base">{name}</DialogTitle>
           <DialogDescription asChild>
@@ -52,30 +54,28 @@ export function EntityIdentityHeader({
   );
 }
 
+function meterColor(tone: string | undefined, ratio: number): string {
+  if (tone === "armor") return "var(--muted-foreground)";
+  if (tone === "food") return "var(--status-warning)";
+  if (ratio > 0.6) return "var(--primary)";
+  return ratio > 0.3 ? "var(--status-warning)" : "var(--destructive)";
+}
+
 export function Meter({
   ratio,
   text,
   tone,
   label,
   icon: Icon,
-}: {
+}: Readonly<{
   ratio: number;
   text: string;
   tone: "health" | "armor" | "food";
   label: string;
   icon: LucideIcon;
-}) {
+}>) {
   const r = Math.max(0, Math.min(1, ratio));
-  const color =
-    tone === "armor"
-      ? "var(--muted-foreground)"
-      : tone === "food"
-        ? "var(--status-warning)"
-        : r > 0.6
-          ? "var(--primary)"
-          : r > 0.3
-            ? "var(--status-warning)"
-            : "var(--destructive)";
+  const color = meterColor(tone, r);
   return (
     <div className="space-y-1">
       <div className="flex items-center justify-between text-xs">
@@ -97,12 +97,12 @@ export function VitalsMeters({
   maxHealth,
   armor,
   foodLevel,
-}: {
+}: Readonly<{
   health?: number;
   maxHealth?: number;
   armor?: number;
   foodLevel?: number;
-}) {
+}>) {
   const t = useTranslations("MapEntityStats");
   const hasHealth = typeof health === "number" && typeof maxHealth === "number" && maxHealth > 0;
   const hasArmor = typeof armor === "number";

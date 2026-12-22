@@ -236,8 +236,7 @@ function includedAuthoredNodeIds(
     pending.push(...outgoing(node.id, "out").map(({ edge }) => edge.target));
   }
   const executionSeen = new Set<string>();
-  while (pending.length) {
-    const id = pending.pop()!;
+  for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
     if (executionSeen.has(id)) continue;
     executionSeen.add(id);
     includeInputs(id);

@@ -17,7 +17,7 @@ export function CanvasRemovalDialog({
   onDismiss,
   onRemoveWithDialogues,
   onRemoveKeepingDialogues,
-}: CanvasRemovalDialogProps) {
+}: Readonly<CanvasRemovalDialogProps>) {
   const t = useTranslations("FlowCanvas");
   const { kindLabel } = useFlowNodeText();
   const onlyDialogue = pendingRemoval?.dialogues.length === 1 ? pendingRemoval.dialogues[0] : undefined;

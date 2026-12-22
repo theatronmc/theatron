@@ -33,7 +33,7 @@ export function StoreShelf({
   detailsAction,
   holding,
   onStoreName,
-}: {
+}: Readonly<{
   action?: (product: StoreProduct) => ReactNode;
   /** What the workspace holds of a product, when the shelf's own `owned` does not say it all. */
   holding?: (product: StoreProduct) => StoreHolding | null;
@@ -41,7 +41,7 @@ export function StoreShelf({
   detailsAction?: (product: StoreProduct) => ReactNode;
   /** The name the store gave itself in the page shown, or null; the screen words its header with it. */
   onStoreName?: (name: string | null) => void;
-}) {
+}>) {
   const t = useTranslations("Store");
   const holdingOf = (product: StoreProduct): StoreHolding | null =>
     holding?.(product) ?? (product.owned ? "owned" : null);
@@ -139,7 +139,7 @@ export function StoreShelf({
           owned={holdingOf(openedProduct) === "owned"}
           refunded={holdingOf(openedProduct) === "refunded"}
           action={(detailsAction ?? action)?.(openedProduct)}
-          open={opened!.open}
+          open={opened?.open ?? false}
           onOpenChange={(open) => setOpened((current) => current && { ...current, open })}
         />
       ) : null}

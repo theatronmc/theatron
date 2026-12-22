@@ -20,11 +20,11 @@ export function RegionAuthoringActions({
   disabled = false,
   openingSection = null,
   onOpen,
-}: {
+}: Readonly<{
   disabled?: boolean;
   openingSection?: RegionAuthoringSection | null;
   onOpen: (section: RegionAuthoringSection) => void;
-}) {
+}>) {
   const t = useTranslations("MapRegionActions");
   return (
     <nav aria-label={t("nav")}>

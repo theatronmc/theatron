@@ -49,7 +49,11 @@ const emptyHistory = {
     StoreItemVersionRepository,
     {
       provide: LinkSecrets,
-      useFactory: () => LinkSecrets.fromPrivateKeyFile(applicationSettings().jwtPrivateKeyFile!),
+      useFactory: () => {
+        const path = applicationSettings().jwtPrivateKeyFile;
+        if (!path) throw new Error("JWT_PRIVATE_KEY_FILE is not set.");
+        return LinkSecrets.fromPrivateKeyFile(path);
+      },
     },
     InvitationsRepository,
     ReportRepository,

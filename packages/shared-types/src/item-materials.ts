@@ -1544,8 +1544,8 @@ const LANE_CHANGES: ReadonlyArray<{
   { target: "paper-26.3", added: [], removed: [] },
 ];
 
-const byLane = new Map<PluginExactTargetName, ReadonlySet<string>>([["paper-1.21.4", new Set(FIRST_LANE)]]);
-let previous: ReadonlySet<string> = byLane.get("paper-1.21.4")!;
+let previous: ReadonlySet<string> = new Set(FIRST_LANE);
+const byLane = new Map<PluginExactTargetName, ReadonlySet<string>>([["paper-1.21.4", previous]]);
 for (const change of LANE_CHANGES) {
   const current = new Set(previous);
   for (const key of change.removed) current.delete(key);

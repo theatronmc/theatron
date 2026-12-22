@@ -11,7 +11,7 @@ import { cn } from "@/components/ui/utils";
 import { Counts } from "./publication-review-diff";
 import { isWaitingForServerRestart, type PublicationHistoryItem } from "@/lib/server-publication-state";
 
-export function PendingPublicationNotice({ item }: { item: PublicationHistoryItem }) {
+export function PendingPublicationNotice({ item }: Readonly<{ item: PublicationHistoryItem }>) {
   const t = useTranslations("PublicationHistory");
   return (
     <section className="bg-status-warning/10 flex flex-wrap items-center justify-between gap-4 rounded-[28px] p-5 text-status-warning">
@@ -53,7 +53,7 @@ export function PublicationHistoryPanel({
   onFetchNextPage,
   onRetry,
   retrying,
-}: {
+}: Readonly<{
   items: PublicationHistoryItem[];
   isLoading: boolean;
   hasNextPage: boolean;
@@ -61,14 +61,11 @@ export function PublicationHistoryPanel({
   onFetchNextPage: () => void;
   onRetry: (publicationId: string) => void;
   retrying: boolean;
-}) {
+}>) {
   const t = useTranslations("PublicationHistory");
   const liveIndex = liveHistoryIndex(items);
-  const count = items.length
-    ? hasNextPage
-      ? t("countMore", { count: items.length })
-      : t("count", { count: items.length })
-    : null;
+  const countKey = hasNextPage ? "countMore" : "count";
+  const count = items.length ? t(countKey, { count: items.length }) : null;
   return (
     <DisclosurePill
       className="glass bg-background/40 rounded-[28px]"
@@ -138,13 +135,13 @@ function HistoryRow({
   terminal,
   onRetry,
   retrying,
-}: {
+}: Readonly<{
   item: PublicationHistoryItem;
   live: boolean;
   terminal: boolean;
   onRetry: (publicationId: string) => void;
   retrying: boolean;
-}) {
+}>) {
   const t = useTranslations("PublicationHistory");
   const locale = useFormatLocale();
   const publicationId = item.publicationId;
@@ -221,7 +218,7 @@ function deliveryTone(status: string | undefined, live: boolean) {
   return "bg-muted-foreground";
 }
 
-function StatusPill({ status, live }: { status?: string; live: boolean }) {
+function StatusPill({ status, live }: Readonly<{ status?: string; live: boolean }>) {
   const t = useTranslations("PublicationHistory");
   const isLive = status === "applied" && live;
   return (

@@ -24,7 +24,7 @@ export function NodeInspector({
   storyResources,
   onRequestStoryResource,
   onChange,
-}: {
+}: Readonly<{
   serverId: string;
   data: FlowNodeData;
   vocabulary: FlowVocabulary;
@@ -32,7 +32,7 @@ export function NodeInspector({
   storyResources: StoryAuthoringResource[];
   onRequestStoryResource?: (request: StoryResourceCreationRequest) => void;
   onChange: (config: Record<string, unknown>) => void;
-}) {
+}>) {
   const t = useTranslations("FlowScoped");
   if (data.nodeType === "event.region-inside") {
     const seconds = typeof data.config.cooldownSeconds === "number" ? data.config.cooldownSeconds : 30;

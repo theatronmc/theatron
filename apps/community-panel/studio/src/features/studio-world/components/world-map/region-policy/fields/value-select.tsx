@@ -11,7 +11,7 @@ export function ValueSelect({
   values,
   parentLabel,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   help?: string;
   fullRow?: boolean;
@@ -19,7 +19,7 @@ export function ValueSelect({
   values: Record<string, string>;
   parentLabel?: string;
   onChange: (value: string) => void;
-}) {
+}>) {
   const t = useTranslations("MapRegionPolicy");
   return (
     <div

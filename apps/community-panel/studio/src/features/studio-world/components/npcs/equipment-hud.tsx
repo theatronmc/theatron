@@ -8,7 +8,7 @@ import { ItemPicker, useItemCatalogue } from "@/components/minecraft/item-picker
 import { cn } from "@/components/ui/utils";
 import type { Equipment, EquipSlot } from "@/features/authoring-kernel/public";
 
-function LegsIcon({ className }: { className?: string }) {
+function LegsIcon({ className }: Readonly<{ className?: string }>) {
   return (
     <svg
       viewBox="0 0 24 24"
@@ -45,15 +45,15 @@ export function EquipmentHud({
   serverId,
   equipment,
   onChange,
-}: {
+}: Readonly<{
   serverId: string;
   equipment: Equipment;
   onChange: (next: Equipment) => void;
-}) {
+}>) {
   const t = useTranslations("NpcEquipment");
   const { catalogue, byKey } = useItemCatalogue(serverId);
 
-  function Cell({ slot, big, label }: { slot: EquipSlot; big?: boolean; label?: string }) {
+  function Cell({ slot, big, label }: Readonly<{ slot: EquipSlot; big?: boolean; label?: string }>) {
     const rawKey = equipment[slot];
     const selected = rawKey ? (byKey.get(rawKey) ?? null) : null;
     const Icon = SLOT_ICON[slot];

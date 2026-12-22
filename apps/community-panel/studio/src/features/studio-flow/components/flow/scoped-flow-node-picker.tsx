@@ -22,12 +22,12 @@ export function ScopedFlowNodePicker({
   specs,
   onPick,
   onClose,
-}: {
+}: Readonly<{
   open: boolean;
   specs: readonly FlowNodeSpec[];
   onPick: (spec: FlowNodeSpec) => void;
   onClose: () => void;
-}) {
+}>) {
   const lockOf = useFlowNodeLock();
   const t = useTranslations("FlowScoped");
   const nodeText = useFlowNodeText();

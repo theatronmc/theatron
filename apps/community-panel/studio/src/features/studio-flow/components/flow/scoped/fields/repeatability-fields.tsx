@@ -13,10 +13,10 @@ import { ScopedNumberField } from "@/features/studio-flow/components/flow/scoped
 export function RepeatabilityFields({
   config,
   onChange,
-}: {
+}: Readonly<{
   config: Record<string, unknown>;
   onChange: (config: Record<string, unknown>) => void;
-}) {
+}>) {
   const t = useTranslations("FlowScoped");
   const rewardPolicy =
     config.rewardPolicy && typeof config.rewardPolicy === "object"

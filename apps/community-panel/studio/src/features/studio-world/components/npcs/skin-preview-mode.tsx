@@ -1,7 +1,7 @@
 "use client";
 
 import { RawImage } from "@/components/ui/raw-image";
-import { useEffect, useMemo, useState, type RefObject } from "react";
+import { useEffect, useMemo, useState, type ReactNode, type RefObject } from "react";
 import { ChevronLeft, ChevronRight, Info, Search, Shirt } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { NpcSkinSource } from "@apeyron-engineering/shared-types";
@@ -46,13 +46,13 @@ export function SkinPreviewMode({
   onPreviewChange,
   onApply,
   onCancel,
-}: {
+}: Readonly<{
   initialSource: NpcSkinSource | null;
   constraintsRef: RefObject<HTMLElement | null>;
   onPreviewChange: (candidate: SkinPreviewCandidate) => void;
   onApply: (source: NpcSkinSource) => void;
   onCancel: () => void;
-}) {
+}>) {
   const catalogHref = useWorkspaceLinks()?.catalog;
   const t = useTranslations("NpcSkinCatalog");
   const [candidate, setCandidate] = useState<NpcSkinSource>(() =>
@@ -86,6 +86,59 @@ export function SkinPreviewMode({
   }, [candidate, onPreviewChange, selectedPreset?.sourceUrl]);
 
   const goToPage = (page: number) => setOffset((page - 1) * PAGE_SIZE);
+
+  let catalogBody: ReactNode;
+  if (catalog.isError) {
+    catalogBody = (
+      <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-xs">
+        <p>{t("unavailable")}</p>
+        <Button size="sm" variant="ghost" onClick={() => catalog.refetch()}>
+          {t("tryAgain")}
+        </Button>
+      </div>
+    );
+  } else if (catalog.data?.items.length === 0) {
+    catalogBody = (
+      <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
+        {debouncedQuery || category ? (
+          <p className="text-muted-foreground text-xs">{t("noMatch")}</p>
+        ) : (
+          <>
+            <p className="text-xs font-medium">{t("emptyTitle")}</p>
+            {catalogHref && (
+              <>
+                <p className="text-muted-foreground text-xs">{t("emptyHint")}</p>
+                <Button size="sm" variant="secondary" asChild>
+                  <Link href={catalogHref}>{t("openStore")}</Link>
+                </Button>
+              </>
+            )}
+          </>
+        )}
+      </div>
+    );
+  } else {
+    catalogBody = (
+      <div className="stagger-children grid grid-cols-3 content-start gap-2">
+        {catalog.data?.items.map((item, index) => {
+          const selected = candidate.type === "preset" && candidate.presetKey === item.key;
+          return (
+            <NpcCatalogCard
+              key={item.key}
+              index={index}
+              testId="preset-skin-card"
+              image={item.thumbnailUrl}
+              imageFit="contain"
+              eyebrow={categoryLabel(item.category)}
+              label={item.label}
+              selected={selected}
+              onClick={() => setCandidate({ type: "preset", presetKey: item.key })}
+            />
+          );
+        })}
+      </div>
+    );
+  }
 
   return (
     <div data-testid="skin-preview-mode" className="contents">
@@ -157,51 +210,7 @@ export function SkinPreviewMode({
                 </div>
               }
             >
-              {catalog.isError ? (
-                <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center text-xs">
-                  <p>{t("unavailable")}</p>
-                  <Button size="sm" variant="ghost" onClick={() => catalog.refetch()}>
-                    {t("tryAgain")}
-                  </Button>
-                </div>
-              ) : catalog.data?.items.length === 0 ? (
-                <div className="flex h-full flex-col items-center justify-center gap-2 p-6 text-center">
-                  {debouncedQuery || category ? (
-                    <p className="text-muted-foreground text-xs">{t("noMatch")}</p>
-                  ) : (
-                    <>
-                      <p className="text-xs font-medium">{t("emptyTitle")}</p>
-                      {catalogHref && (
-                        <>
-                          <p className="text-muted-foreground text-xs">{t("emptyHint")}</p>
-                          <Button size="sm" variant="secondary" asChild>
-                            <Link href={catalogHref}>{t("openStore")}</Link>
-                          </Button>
-                        </>
-                      )}
-                    </>
-                  )}
-                </div>
-              ) : (
-                <div className="stagger-children grid grid-cols-3 content-start gap-2">
-                  {catalog.data?.items.map((item, index) => {
-                    const selected = candidate.type === "preset" && candidate.presetKey === item.key;
-                    return (
-                      <NpcCatalogCard
-                        key={item.key}
-                        index={index}
-                        testId="preset-skin-card"
-                        image={item.thumbnailUrl}
-                        imageFit="contain"
-                        eyebrow={categoryLabel(item.category)}
-                        label={item.label}
-                        selected={selected}
-                        onClick={() => setCandidate({ type: "preset", presetKey: item.key })}
-                      />
-                    );
-                  })}
-                </div>
-              )}
+              {catalogBody}
             </SkeletonReveal>
           </div>
 

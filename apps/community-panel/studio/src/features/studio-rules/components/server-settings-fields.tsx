@@ -31,12 +31,12 @@ export function RuleSelect({
   name,
   label,
   options,
-}: {
+}: Readonly<{
   control: Control<ServerSettingsFormValues>;
   name: FieldPath<ServerSettingsFormValues>;
   label: string;
   options: ReadonlyArray<{ value: string; label: string }>;
-}) {
+}>) {
   return (
     <FormField
       control={control}
@@ -68,11 +68,11 @@ export function RuleToggleTile({
   control,
   name,
   label,
-}: {
+}: Readonly<{
   control: Control<ServerSettingsFormValues>;
   name: FieldPath<ServerSettingsFormValues>;
   label: string;
-}) {
+}>) {
   return (
     <FormField
       control={control}
@@ -93,13 +93,13 @@ export function RuleNumberTile({
   label,
   min,
   max,
-}: {
+}: Readonly<{
   control: Control<ServerSettingsFormValues>;
   name: FieldPath<ServerSettingsFormValues>;
   label: string;
   min?: number;
   max?: number;
-}) {
+}>) {
   return (
     <FormField
       control={control}
@@ -144,11 +144,11 @@ export function ServerSettingsSection({
   title,
   description,
   children,
-}: {
+}: Readonly<{
   title: string;
   description: string;
   children: ReactNode;
-}) {
+}>) {
   return (
     <section className="bg-background/40 rounded-[28px] p-4 sm:p-5">
       <div className="mb-4">
@@ -164,11 +164,11 @@ export function CollapsibleSettingsSection({
   title,
   description,
   children,
-}: {
+}: Readonly<{
   title: string;
   description: string;
   children: ReactNode;
-}) {
+}>) {
   const [open, setOpen] = useState(false);
   const bodyId = useId();
 
@@ -205,11 +205,11 @@ export function HeroStat({
   label,
   value,
   number,
-}: {
+}: Readonly<{
   label: string;
   value?: string;
   number?: { value: number; format: (n: number) => string };
-}) {
+}>) {
   return (
     <div className="space-y-0.5">
       <p className="text-foreground/60 text-[11px] tracking-[0.14em] uppercase">{label}</p>

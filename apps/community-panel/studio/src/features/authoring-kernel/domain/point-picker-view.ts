@@ -38,7 +38,9 @@ export function pickedBlock(point: { x: number; z: number }): { x: number; z: nu
 }
 
 export function pointPickerGridStep(span: number): number {
-  return span <= 64 ? 4 : span <= 256 ? 16 : span <= 1024 ? 64 : 256;
+  if (span <= 64) return 4;
+  if (span <= 256) return 16;
+  return span <= 1024 ? 64 : 256;
 }
 
 /** Returns the first usable center, falling back to the world origin. */

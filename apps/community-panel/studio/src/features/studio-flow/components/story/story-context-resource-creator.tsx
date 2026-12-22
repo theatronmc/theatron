@@ -26,13 +26,13 @@ export function StoryContextResourceCreator({
   allowExternal = true,
   forceOpen = false,
   request = null,
-}: {
+}: Readonly<{
   existing: StoryAuthoringResource[];
   onCreate: (resource: PendingStoryResource) => void;
   allowExternal?: boolean;
   forceOpen?: boolean;
   request?: StoryResourceCreationRequest | null;
-}) {
+}>) {
   const t = useTranslations("StoryContextResourceCreator");
   const [name, setName] = useState("");
   const [type, setType] = useState<StoryValueType>("boolean");

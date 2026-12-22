@@ -5,8 +5,6 @@ import semver from "semver";
 import { contractServes } from "engine/modules/core";
 import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
-const compare = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
-
 export async function resolveExtensionLock(
   roots: ExtensionRelease[],
   target: string,
@@ -28,7 +26,7 @@ export async function resolveExtensionLock(
     if (byId.size >= 128) throw new BadRequestException("Installation exceeds 128 extensions");
     byId.set(row.extensionId, row);
     visiting.add(row.id);
-    for (const requirement of [...row.manifest.dependencies].sort((a, b) => compare(a.id, b.id)))
+    for (const requirement of [...row.manifest.dependencies].sort((a, b) => compareCodeUnits(a.id, b.id)))
       await visit(await dependency(requirement.id, requirement.version));
     for (const module of row.manifest.modules) {
       const version = modules.get(module.id);
@@ -58,12 +56,12 @@ export async function resolveExtensionLock(
       artifactSha256: row.artifactSha256,
     });
   }
-  for (const root of [...roots].sort((a, b) => compare(a.extensionId, b.extensionId))) await visit(root);
+  for (const root of [...roots].sort((a, b) => compareCodeUnits(a.extensionId, b.extensionId))) await visit(root);
   return {
     protocol: 1,
     target,
     roots: roots.map((row) => row.id).sort(compareCodeUnits),
     releases,
-    modules: [...modules].sort(([a], [b]) => compare(a, b)).map(([id, version]) => ({ id, version })),
+    modules: [...modules].sort(([a], [b]) => compareCodeUnits(a, b)).map(([id, version]) => ({ id, version })),
   };
 }

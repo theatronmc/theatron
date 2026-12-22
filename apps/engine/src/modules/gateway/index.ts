@@ -36,6 +36,7 @@ export { gatewayFrame } from "engine/modules/gateway/gateway.constants.ts";
 export { GatewayModule } from "engine/modules/gateway/gateway.module.ts";
 export {
   InstallationProofGuard,
+  provenInstallation,
   type InstallationProofRequest,
 } from "engine/modules/gateway/guards/installation-proof.guard.ts";
 export { isLocalDevelopmentSession } from "engine/modules/gateway/policies/local-development-session.ts";

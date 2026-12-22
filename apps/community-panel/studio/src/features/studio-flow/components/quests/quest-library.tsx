@@ -16,7 +16,7 @@ export function QuestLibrary({
   onSearchChange,
   onSelect,
   onCreate,
-}: {
+}: Readonly<{
   quests: Array<Pick<CompositionComponentSummary, "id" | "label">>;
   search: string;
   selectedId: string | null;
@@ -25,7 +25,7 @@ export function QuestLibrary({
   onSearchChange: (search: string) => void;
   onSelect: (id: string, trigger: HTMLButtonElement) => void;
   onCreate: (trigger: HTMLButtonElement) => void;
-}) {
+}>) {
   const t = useTranslations("QuestLibrary");
   return (
     <aside

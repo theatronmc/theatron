@@ -28,7 +28,7 @@ export function BackPill({
   icon: Icon = ChevronLeft,
   inline = false,
   className,
-}: {
+}: Readonly<{
   /** Where a tap goes. */
   href: string;
   /** The visible text, and the accessible destination name. */
@@ -38,7 +38,7 @@ export function BackPill({
   /** Render in normal document flow instead of mobile floating navigation. */
   inline?: boolean;
   className?: string;
-}) {
+}>) {
   const { play } = useSound();
   const t = useTranslations("UiBackPill");
 

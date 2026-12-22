@@ -17,7 +17,7 @@ import { useAuthorization } from "@/components/auth/authorization";
 import { useServerCapacity } from "@/api/workspace-policy";
 import { useListParams } from "@/hooks/use-list-params";
 
-function ServersTable({ enabled, tenantId }: { enabled: boolean; tenantId?: string }) {
+function ServersTable({ enabled, tenantId }: Readonly<{ enabled: boolean; tenantId?: string }>) {
   const { search, currentPage, offset, limit, pageSize, onSearchChange, onPageChange, onPageSizeChange } =
     useListParams();
   const t = useTranslations("ServersTable");
@@ -103,7 +103,7 @@ function ServersTable({ enabled, tenantId }: { enabled: boolean; tenantId?: stri
 /**
  * @param tenantId set by `/admin/tenants/:id/servers`; omitted on `/workspace/servers`.
  */
-export function ServersScreen({ enabled = true, tenantId }: { enabled?: boolean; tenantId?: string }) {
+export function ServersScreen({ enabled = true, tenantId }: Readonly<{ enabled?: boolean; tenantId?: string }>) {
   return (
     <ServersProvider tenantId={tenantId}>
       {/* useSearchParams requires Suspense to preserve static rendering. */}

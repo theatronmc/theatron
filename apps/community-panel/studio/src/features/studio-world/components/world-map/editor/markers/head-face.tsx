@@ -7,14 +7,14 @@ export function HeadFace({
   size,
   strokeW,
   color,
-}: {
+}: Readonly<{
   image: NpcHeadImageValue;
   cx: number;
   cz: number;
   size: number;
   strokeW: number;
   color: string;
-}) {
+}>) {
   const x0 = cx - size / 2;
   const y0 = cz - size / 2;
   return (

@@ -73,12 +73,12 @@ export function StoreFilterPanel({
   kinds,
   filters,
   onChange,
-}: {
+}: Readonly<{
   /** The kinds on sale now: a criterion nothing matches is never offered. */
   kinds: readonly ProductKind[];
   filters: ShelfFilters;
   onChange: (next: Partial<ShelfFilters>) => void;
-}) {
+}>) {
   const t = useTranslations("Store.filters");
   const labels = useStoreLabels();
   return (
@@ -181,12 +181,12 @@ function OptionRow({
   icon: Icon,
   checked,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   icon: LucideIcon;
   checked: boolean;
   onChange: (checked: boolean) => void;
-}) {
+}>) {
   return (
     <label
       className={cn(
@@ -219,12 +219,12 @@ function FilterSection({
   icon: Icon,
   defaultOpen,
   children,
-}: {
+}: Readonly<{
   title: string;
   icon: LucideIcon;
   defaultOpen?: boolean;
   children: ReactNode;
-}) {
+}>) {
   return (
     <details open={defaultOpen} className="group border-border/40 border-t py-4 first-of-type:border-t-0">
       <summary className="text-label flex min-h-9 cursor-pointer list-none items-center gap-2.5 px-1 [&::-webkit-details-marker]:hidden">

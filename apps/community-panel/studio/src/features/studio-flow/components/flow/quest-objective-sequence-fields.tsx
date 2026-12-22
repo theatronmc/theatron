@@ -24,13 +24,13 @@ export function QuestObjectiveSequenceFields({
   onModeChange,
   onReorder,
   onOpen,
-}: {
+}: Readonly<{
   quest: FlowPageNode;
   pages: FlowPageBody[];
   onModeChange: (mode: "any-order" | "sequential") => void;
   onReorder?: (nodeId: string, position: number) => void;
   onOpen?: (pageId: string, nodeId: string) => void;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorQuest");
   const [dragged, setDragged] = useState<string | null>(null);
   const objectives = orderedQuestObjectives(pages, quest.id);

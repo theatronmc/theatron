@@ -15,7 +15,7 @@ interface Props {
   server: ServerSummary | null;
 }
 
-export function ServerDeleteDialog({ open, onOpenChange, server }: Props) {
+export function ServerDeleteDialog({ open, onOpenChange, server }: Readonly<Props>) {
   const t = useTranslations("ServerDeleteDialog");
   const deleteServer = useDeleteServer({ meta: { errorFallback: t("removeFailed") } });
   const updateServer = useUpdateServer({ meta: { errorFallback: t("deactivateFailed") } });

@@ -20,7 +20,7 @@ import {
 } from "@/features/authoring-kernel/public";
 import { minecraftColorCss } from "@/lib/minecraft-colors";
 
-function Swatch({ color }: { color: NameplateColor }) {
+function Swatch({ color }: Readonly<{ color: NameplateColor }>) {
   return (
     <span
       className="border-border/60 inline-block size-3 shrink-0 rounded-full border"
@@ -36,13 +36,13 @@ export function NpcAppearancePanel({
   nameplate,
   glowControl,
   onPatch,
-}: {
+}: Readonly<{
   lookClose: boolean | null;
   pose: Pose | null;
   nameplate: Nameplate | null;
   glowControl?: ReactNode;
   onPatch: (p: { lookClose?: boolean | null; pose?: Pose | null; nameplate?: Nameplate | null }) => void;
-}) {
+}>) {
   const t = useTranslations("NpcAppearance");
   const np = nameplate ?? DEFAULT_NAMEPLATE;
   const setLine = (i: number, patch: Partial<{ text: string; color: NameplateColor }>) => {

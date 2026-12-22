@@ -2,6 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { DataSource, type EntityManager } from "typeorm";
 import type { StoreInstallFailure } from "@apeyron-engineering/store-contract";
 import { TenantContextService } from "engine/modules/tenancy";
+import { present } from "engine/shared/present.ts";
 
 export type StoreInstallReceipt = {
   productId: string;
@@ -38,10 +39,10 @@ function receipt(raw: Raw): StoreInstallReceipt {
     ? {
         ...common,
         state: "installed",
-        manifestDigest: raw.manifest_digest!,
-        contentDefinitionId: raw.content_definition_id!,
+        manifestDigest: present(raw.manifest_digest, "manifest_digest"),
+        contentDefinitionId: present(raw.content_definition_id, "content_definition_id"),
       }
-    : { ...common, state: "failed", reason: raw.reason! };
+    : { ...common, state: "failed", reason: present(raw.reason, "reason") };
 }
 
 @Injectable()

@@ -63,7 +63,10 @@ export function rarityTintColor(value: string | null | undefined): string {
 }
 
 /** The tier pill: gem and label in the tier's colour, on a wash of it. Nothing when the item has no tier. */
-export function RarityBadge({ rarity, className }: { rarity: string | null | undefined; className?: string }) {
+export function RarityBadge({
+  rarity,
+  className,
+}: Readonly<{ rarity: string | null | undefined; className?: string }>) {
   const tierText = useRarityTierText();
   const tier = rarityTier(rarity);
   if (!tier) return null;
@@ -89,11 +92,11 @@ export function RaritySelect({
   value,
   onChange,
   className,
-}: {
+}: Readonly<{
   value: ItemRarity | undefined;
   onChange: (rarity: ItemRarity | undefined) => void;
   className?: string;
-}) {
+}>) {
   const t = useTranslations("ItemRarity");
   const tierText = useRarityTierText();
   return (

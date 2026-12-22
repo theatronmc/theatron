@@ -32,7 +32,7 @@ export function CanvasNodePicker({
   lockOf,
   onPick,
   onClose,
-}: CanvasNodePickerProps) {
+}: Readonly<CanvasNodePickerProps>) {
   const t = useTranslations("FlowCanvas");
   const extensionT = useTranslations("FlowExtensionNodes");
   const { t: nodesT, kindLabel, pickerHint } = useFlowNodeText();

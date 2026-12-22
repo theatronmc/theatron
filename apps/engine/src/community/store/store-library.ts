@@ -84,11 +84,12 @@ export function libraryOf(
     }
     return product;
   };
-  for (const productId of itemProducts(owned ?? [])) {
+  const entitlements = owned ?? [];
+  for (const productId of itemProducts(entitlements)) {
     const product = entry(productId);
-    const mine = itemsOf(owned!, productId);
-    product.refunded = isRefunded(owned!, productId);
-    if (isWithdrawalPending(owned!, productId)) product.withdrawalPending = true;
+    const mine = itemsOf(entitlements, productId);
+    product.refunded = isRefunded(entitlements, productId);
+    if (isWithdrawalPending(entitlements, productId)) product.withdrawalPending = true;
     const offered = product.refunded ? mine : mine.filter((entitlement) => entitlement.state === "active");
     product.latestVersion = Math.max(...offered.map((entitlement) => entitlement.latestVersion));
     const bundleIds = [
@@ -105,11 +106,13 @@ export function libraryOf(
   }
   for (const product of products.values()) {
     if (product.state !== "installed") continue;
+    const installed = product.installedVersion;
     product.updateAvailable =
       !product.refunded &&
       !product.withdrawalPending &&
       product.latestVersion !== null &&
-      product.latestVersion > product.installedVersion!;
+      installed !== null &&
+      product.latestVersion > installed;
   }
   for (const row of receipts) {
     const product = products.get(row.productId);

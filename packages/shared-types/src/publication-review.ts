@@ -168,23 +168,25 @@ export function buildPublicationReviewDiff(
   for (const key of [...new Set([...before.keys(), ...after.keys()])].sort(compareCodeUnits)) {
     const previous = before.get(key);
     const next = after.get(key);
-    const presentation = presentationFor(next ?? previous!);
+    const resource = next ?? previous;
+    if (!resource) continue;
+    const presentation = presentationFor(resource);
     if (!presentation) continue;
     if (previous && next && semanticBytes(previous) === semanticBytes(next)) continue;
-    const type: PublicationChangeType = previous ? (next ? "modified" : "removed") : "added";
-    const workflow = scopedProgramOwner(next ?? previous!, new Map([...before, ...after]));
-    const globalPage = globalProgramPage(next ?? previous!, new Map([...before, ...after]));
+    const type = resourceChangeType(previous, next);
+    const workflow = scopedProgramOwner(resource, new Map([...before, ...after]));
+    const globalPage = globalProgramPage(resource, new Map([...before, ...after]));
     changes.push({
-      group: globalPage ? "quests" : workflow ? (workflow.body.scope === "npc" ? "npcs" : "world") : presentation.group,
-      resource: next ?? previous!,
+      group: changeGroup(globalPage, workflow, presentation.group),
+      resource,
       key,
       type,
-      category: contextualCategory(next ?? previous!, presentation.category, before, after),
-      label: resourceLabel(next ?? previous!),
+      category: contextualCategory(resource, presentation.category, before, after),
+      label: resourceLabel(resource),
       summary: summary(type, presentation.noun),
       children: presentation.childChanges?.(presentationBody(previous), presentationBody(next)),
       fields:
-        (next ?? previous!).kind === "region"
+        resource.kind === "region"
           ? regionFieldChanges(
               presentationBody(previous),
               presentationBody(next),
@@ -275,6 +277,24 @@ function withBookReview(manifest: RuntimeSnapshotManifest, book?: CapturedFlowBo
   return { ...manifest, resources };
 }
 
+function resourceChangeType(
+  previous: RuntimeResource | undefined,
+  next: RuntimeResource | undefined,
+): PublicationChangeType {
+  if (!previous) return "added";
+  return next ? "modified" : "removed";
+}
+
+function changeGroup(
+  globalPage: unknown,
+  workflow: RuntimeResource | undefined,
+  fallback: PublicationGroupId,
+): PublicationGroupId {
+  if (globalPage) return "quests";
+  if (!workflow) return fallback;
+  return workflow.body.scope === "npc" ? "npcs" : "world";
+}
+
 function scopedProgramOwner(
   resource: RuntimeResource,
   resources: Map<string, RuntimeResource>,
@@ -310,6 +330,10 @@ function globalProgramPage(
   return null;
 }
 
+function findScopedOwner(resources: Map<string, RuntimeResource>, scope: unknown, ownerKey: string) {
+  return scope === "npc" ? findNpcOwner(resources, ownerKey) : findSpatialOwner(resources, ownerKey);
+}
+
 function productParent(
   resource: RuntimeResource,
   resources: Map<string, RuntimeResource>,
@@ -320,11 +344,7 @@ function productParent(
   if (workflow) return productParent(workflow, resources);
   if (resource.kind === "theatron:flow.scoped") {
     const ownerKey = typeof resource.body.ownerKey === "string" ? resource.body.ownerKey : null;
-    const owner = ownerKey
-      ? resource.body.scope === "npc"
-        ? findNpcOwner(resources, ownerKey)
-        : findSpatialOwner(resources, ownerKey)
-      : null;
+    const owner = ownerKey ? findScopedOwner(resources, resource.body.scope, ownerKey) : null;
     return owner
       ? {
           key: owner.key,
@@ -687,7 +707,7 @@ const publicationPresentations = new PublicationPresentationRegistry()
     matches: (resource) => resource.kind === "world-point" || resource.key.includes("placement/"),
     resolve: (resource) => {
       const kind = resource.body.kind;
-      const category = kind === "spawn" ? "Spawn" : kind === "poi" ? "Points" : "World";
+      const category = worldPointCategory(kind);
       return {
         group: "world",
         category,
@@ -1016,7 +1036,8 @@ function regionBehaviorChanges(
     const left = previous.get(id);
     const right = next.get(id);
     if (canonicalJson(withoutNpcScale(left)) === canonicalJson(withoutNpcScale(right))) continue;
-    const module = right ?? left!;
+    const module = right ?? left;
+    if (!module) continue;
     const type = typeof module.type === "string" ? module.type : "Behavior";
     const label =
       typeof module.label === "string" && module.label.trim()
@@ -1028,11 +1049,21 @@ function regionBehaviorChanges(
     changes.push({
       field: `modules.${id}`,
       label: `Behavior · ${label}`,
-      before: left ? (right ? "Previous configuration" : "Active") : null,
-      after: right ? (left ? "Updated configuration" : "Active") : null,
+      before: moduleState(left, right, "Previous configuration"),
+      after: moduleState(right, left, "Updated configuration"),
     });
   }
   return changes;
+}
+
+function moduleState(own: unknown, other: unknown, whenBoth: string): string | null {
+  if (!own) return null;
+  return other ? whenBoth : "Active";
+}
+
+function worldPointCategory(kind: unknown): string {
+  if (kind === "spawn") return "Spawn";
+  return kind === "poi" ? "Points" : "World";
 }
 
 function regionPolicyValue(

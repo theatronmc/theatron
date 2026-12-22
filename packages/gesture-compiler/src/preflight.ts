@@ -370,7 +370,7 @@ function validateJsonTree(
   const diagnostics: GestureBundleDiagnostic[] = [];
   const pending: PendingJsonNode[] = [{ value, depth: 0, jsonPath: "$" }];
   let nodes = 0;
-  while (pending.length > 0) {
+  for (let node = pending.pop(); node !== undefined; node = pending.pop()) {
     nodes += 1;
     if (nodes > limits.jsonNodes) {
       diagnostics.push(error("json_node_limit", "JSON node count exceeds the limit", path));
@@ -384,7 +384,7 @@ function validateJsonTree(
       diagnostics.push(error("diagnostic_count_limit", "Additional JSON diagnostics were suppressed"));
       break;
     }
-    expandJsonNode(pending.pop()!, pending, path, limits, diagnostics);
+    expandJsonNode(node, pending, path, limits, diagnostics);
   }
   return diagnostics;
 }
@@ -735,14 +735,13 @@ function scanModel(
   const diagnostics: GestureBundleDiagnostic[] = [];
   const pending: Array<{ value: unknown; jsonPath: string }> = [{ value, jsonPath: "$" }];
   let nodes = 0;
-  while (pending.length > 0) {
+  for (let current = pending.pop(); current !== undefined; current = pending.pop()) {
     nodes += 1;
     if (nodes > limits.jsonNodes || diagnostics.length >= limits.diagnostics) break;
     if (timedOut(started, limits)) {
       diagnostics.push(error("processing_timeout", "Gesture bundle preflight exceeded its time limit"));
       break;
     }
-    const current = pending.pop()!;
     if (typeof current.value === "string") {
       diagnostics.push(...modelStringDiagnostics(current.value.trim(), current.jsonPath, modelPath));
       continue;
@@ -930,7 +929,8 @@ function warning(code: string, message: string, path?: string): GestureBundleDia
 }
 
 function compareText(left: string, right: string): number {
-  return left < right ? -1 : left > right ? 1 : 0;
+  if (left < right) return -1;
+  return left > right ? 1 : 0;
 }
 
 function compareDiagnostics(left: GestureBundleDiagnostic, right: GestureBundleDiagnostic): number {

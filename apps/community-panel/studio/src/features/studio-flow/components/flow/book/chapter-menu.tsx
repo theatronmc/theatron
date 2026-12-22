@@ -34,7 +34,7 @@ export function ChapterMenu({
   onStyle,
   onExport,
   onDelete,
-}: {
+}: Readonly<{
   chapter: BookState["chapters"][number];
   color: string | undefined;
   editingDisabled: boolean;
@@ -44,7 +44,7 @@ export function ChapterMenu({
   onStyle: (style: ChapterStyle) => void;
   onExport?: () => void;
   onDelete?: () => void;
-}) {
+}>) {
   const t = useTranslations("FlowBook");
   // Keep focus on the rename input as the menu closes.
   const renaming = useRef(false);

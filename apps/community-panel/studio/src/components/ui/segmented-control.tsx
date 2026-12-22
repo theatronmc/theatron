@@ -10,7 +10,7 @@ export function SegmentedControl<T extends string>({
   onValueChange,
   onItemPointerEnter,
   ...props
-}: React.ComponentProps<typeof SharedSegmentedControl<T>>) {
+}: Readonly<React.ComponentProps<typeof SharedSegmentedControl<T>>>) {
   const { play } = useSound();
   return (
     <SharedSegmentedControl

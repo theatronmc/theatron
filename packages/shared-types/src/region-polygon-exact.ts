@@ -71,7 +71,8 @@ function fraction(numerator: bigint, denominator: bigint): Fraction {
 const within = (value: Fraction): boolean => value.numerator >= 0n && value.numerator <= value.denominator;
 const compare = (a: Fraction, b: Fraction): number => {
   const delta = a.numerator * b.denominator - b.numerator * a.denominator;
-  return delta < 0n ? -1 : delta > 0n ? 1 : 0;
+  if (delta < 0n) return -1;
+  return delta > 0n ? 1 : 0;
 };
 
 export function pointAlong(start: Point, end: Point, amount: Fraction): ExactPoint {

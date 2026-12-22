@@ -15,14 +15,14 @@ export function PermissionTrackEditor({
   onChange,
   onDelete,
   onCreate,
-}: {
+}: Readonly<{
   track: PermissionTrack | null;
   roles: PermissionRole[];
   hasTracks: boolean;
   onChange: (track: PermissionTrack) => void;
   onDelete: (track: PermissionTrack) => void;
   onCreate: () => void;
-}) {
+}>) {
   const t = useTranslations("PermissionTrackEditor");
   if (!track)
     return (

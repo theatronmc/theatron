@@ -62,7 +62,7 @@ export function PermissionRoleEditor({
   onRetire,
   disposable,
   retirementDisabled,
-}: PermissionRoleEditorProps) {
+}: Readonly<PermissionRoleEditorProps>) {
   const t = useTranslations("PermissionRoleEditor");
   const [section, setSection] = useState<RoleSection>("general");
   const alternatives = roles.filter((candidate) => candidate.id !== role.id);
@@ -211,7 +211,10 @@ export function PermissionRoleEditor({
   );
 }
 
-export function PermissionRoleAppearance({ role, onChange }: Pick<PermissionRoleEditorProps, "role" | "onChange">) {
+export function PermissionRoleAppearance({
+  role,
+  onChange,
+}: Readonly<Pick<PermissionRoleEditorProps, "role" | "onChange">>) {
   return (
     <div className="grid h-full min-h-0 items-stretch gap-5 lg:grid-cols-2">
       <PermissionMetaValuePanel
@@ -235,9 +238,11 @@ export function PermissionRoleManagement({
   onRetire,
   disposable,
   retirementDisabled,
-}: Pick<
-  PermissionRoleEditorProps,
-  "role" | "defaultRoleId" | "onDelete" | "onRetire" | "disposable" | "retirementDisabled"
+}: Readonly<
+  Pick<
+    PermissionRoleEditorProps,
+    "role" | "defaultRoleId" | "onDelete" | "onRetire" | "disposable" | "retirementDisabled"
+  >
 >) {
   const t = useTranslations("PermissionRoleEditor");
   if (disposable) {
@@ -282,7 +287,7 @@ export function PermissionRoleManagement({
   );
 }
 
-function Field({ label, htmlFor, children }: { label: string; htmlFor: string; children: ReactNode }) {
+function Field({ label, htmlFor, children }: Readonly<{ label: string; htmlFor: string; children: ReactNode }>) {
   return (
     <div className="grid gap-2">
       <Label htmlFor={htmlFor}>{label}</Label>

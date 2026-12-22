@@ -1,4 +1,4 @@
-import type { RuntimeResource } from "@apeyron-engineering/shared-types";
+import { compareCodeUnits, type RuntimeResource } from "@apeyron-engineering/shared-types";
 import {
   EXTENSION_GRAPH_RESOURCE_KIND,
   EXTENSION_LOCK_RESOURCE_KIND,
@@ -35,6 +35,6 @@ export function contributionSource(lockSha256: string, resources: RuntimeResourc
     graphs: resources
       .filter((resource) => resource.kind === EXTENSION_GRAPH_RESOURCE_KIND)
       .map((resource) => ({ key: resource.key, hash: resource.body.graphSha256 }))
-      .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)),
+      .sort((a, b) => compareCodeUnits(a.key, b.key)),
   };
 }

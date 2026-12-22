@@ -63,7 +63,7 @@ const requestFailure = (t: InstallT, name: StoreName, error: Error | null) => {
   return t(refusal ?? "requestFailed", name);
 };
 
-function WithdrawalPendingBadge({ t }: { t: InstallT }) {
+function WithdrawalPendingBadge({ t }: Readonly<{ t: InstallT }>) {
   return (
     <Badge tone="warning">
       <Hourglass aria-hidden />
@@ -92,12 +92,12 @@ function InstalledStateBadge({
   owned,
   pending,
   offered,
-}: {
+}: Readonly<{
   t: InstallT;
   owned: StoreOwnedProduct;
   pending: boolean;
   offered: boolean;
-}) {
+}>) {
   if (owned.refunded) {
     return (
       <Badge tone="warning">
@@ -154,7 +154,7 @@ function InstalledProduct({
   const reason = updateReason(view, offered, update);
   const versions = { installed: owned.installedVersion ?? 1, latest: owned.latestVersion ?? 0, ...name };
   const note = installedNote({ owned, linkNote, reachable, offered, updating, reason, isWorkspaceAdmin });
-  const noteText = note && (note === "installedWithoutLink" ? t(note, { note: linkNote! }) : t(note, versions));
+  const noteText = note && (note === "installedWithoutLink" ? t(note, { note: linkNote ?? "" }) : t(note, versions));
   return (
     <StoreActionColumn data-testid={installedTestId(owned, pending, offered)}>
       <div className="flex flex-wrap justify-end gap-1.5">
@@ -222,7 +222,7 @@ function InstallableProduct({ install, ...view }: ProductViewProps & { install: 
  * disconnected workspace keeps what it installed and is told to connect to update or reinstall.
  * While a withdrawal from its purchase is pending, nothing installs or updates: Studio says so.
  */
-export function StoreInstall({ productId, storeName }: { productId: string; storeName: string }) {
+export function StoreInstall({ productId, storeName }: Readonly<{ productId: string; storeName: string }>) {
   const t = useTranslations("Store.install");
   const { isWorkspaceAdmin } = useAuthorization();
   const library = useStoreLibrary();

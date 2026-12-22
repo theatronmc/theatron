@@ -38,7 +38,7 @@ const sellable = (kind: string): kind is SelfHostedProductKind =>
  * both: how its copy stands, and Buy, since buying it again brings back its updates. The store
  * refuses a second purchase of what is owned (`PRODUCT_ALREADY_OWNED`), and Buy says so.
  */
-export function StoreBuy({ product, storeName }: { product: StoreProduct; storeName: string }) {
+export function StoreBuy({ product, storeName }: Readonly<{ product: StoreProduct; storeName: string }>) {
   const library = useStoreLibrary(product.kind === "item");
   const kind = product.kind;
   // Whether the workspace owns the item is the library's to say: nothing until it does.
@@ -57,7 +57,7 @@ export function StoreBuy({ product, storeName }: { product: StoreProduct; storeN
 }
 
 /** Buy itself: Connect first for an unlinked workspace, a note for a member, else the button. */
-function BuyAction({ product, storeName }: { product: StoreProduct; storeName: string }) {
+function BuyAction({ product, storeName }: Readonly<{ product: StoreProduct; storeName: string }>) {
   const t = useTranslations("Store.buy");
   const { isWorkspaceAdmin } = useAuthorization();
   const link = useStoreLink();
@@ -73,10 +73,11 @@ function BuyAction({ product, storeName }: { product: StoreProduct; storeName: s
 
   if (link.data.state !== "linked") {
     const pending = link.data.state === "pending";
+    const notLinkedKey = isWorkspaceAdmin ? "connectFirst" : "askAdminToConnect";
     return (
       <StoreActionColumn data-testid="store-connect-prompt">
         {note(
-          t(pending ? "finishConnecting" : isWorkspaceAdmin ? "connectFirst" : "askAdminToConnect", {
+          t(pending ? "finishConnecting" : notLinkedKey, {
             name: storeName,
           }),
         )}

@@ -10,6 +10,7 @@ import {
 } from "../flow";
 import { isQuestObjectiveNode, questProgressVariableKey } from "../quest-objectives";
 import { classifyFlowQuests } from "../quest-flow-compatibility";
+import { required } from "../required";
 import { canonicalJson } from "../runtime-snapshot";
 import { nodeFamily as registeredFamily, type NodeFamily } from "./families";
 import { characterPageKindOf, type BookPageBody } from "./book-pages";
@@ -366,7 +367,7 @@ export function remapFlowNodes(
   return pages.map((page) => ({
     nodes: page.nodes.map((original) => {
       const node = structuredClone(original);
-      node.id = ids.get(original.id)!;
+      node.id = required(ids.get(original.id), `new id of node ${original.id}`);
       delete node.authoringMetadata;
       node.config = remapVariableReferences(node, renamedVariables);
       for (const reference of flowPageNodeSpecFor(node)?.referenceInputs ?? []) {
@@ -379,9 +380,11 @@ export function remapFlowNodes(
       rederiveKeys(node);
       return node;
     }),
-    edges: page.edges
-      .filter((edge) => ids.has(edge.source) && ids.has(edge.target))
-      .map((edge) => ({ ...edge, id: newId(), source: ids.get(edge.source)!, target: ids.get(edge.target)! })),
+    edges: page.edges.flatMap((edge) => {
+      const source = ids.get(edge.source);
+      const target = ids.get(edge.target);
+      return source !== undefined && target !== undefined ? [{ ...edge, id: newId(), source, target }] : [];
+    }),
   }));
 }
 

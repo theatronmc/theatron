@@ -6,7 +6,7 @@ import { Lock, ShieldCheck, X } from "lucide-react";
 import type { OfficialCopyInfo } from "@apeyron-engineering/shared-types";
 import { Button } from "@/components/ui/button";
 
-export function OfficialCopyBadge({ copy }: { copy: OfficialCopyInfo }) {
+export function OfficialCopyBadge({ copy }: Readonly<{ copy: OfficialCopyInfo }>) {
   const t = useTranslations("OfficialCopy");
   return (
     <span
@@ -33,10 +33,10 @@ const noticeKey = (itemId: string) => `theatron:dropped-recipe-notice:${itemId}`
 export function DroppedRecipeNotice({
   itemId,
   dropped,
-}: {
+}: Readonly<{
   itemId: string;
   dropped: Array<{ recipeId: string; missingIngredient: string }>;
-}) {
+}>) {
   const t = useTranslations("OfficialCopy");
   const [dismissed, setDismissed] = useState(true);
   useEffect(() => {

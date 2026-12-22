@@ -14,6 +14,8 @@ import { blankReward, type QuestReward } from "./quest-editor-model";
 import { QuestInspectorShell } from "./quest-inspector-shell";
 import { questRewardAmountRange, questRewardAmountValid, questRewardReady } from "./quest-reward-policy";
 
+const REWARD_ICONS = { experience: Sparkles, item: Package } as const;
+
 export function QuestRewardInspector({
   open = true,
   reward,
@@ -25,7 +27,7 @@ export function QuestRewardInspector({
   onRemove,
   onExitComplete,
   applyError,
-}: {
+}: Readonly<{
   open?: boolean;
   applyError?: string | null;
   reward: QuestReward | null;
@@ -36,14 +38,17 @@ export function QuestRewardInspector({
   onCancel: () => void;
   onRemove?: () => void;
   onExitComplete?: () => void;
-}) {
+}>) {
   const t = useTranslations("QuestRewardInspector");
   const [draft, setDraft] = useState<QuestReward | null>(() => reward && structuredClone(reward));
   const [choosingType, setChoosingType] = useState(() => !reward);
   const [removeOpen, setRemoveOpen] = useState(false);
   const dirty = draft !== null && (reward === null || JSON.stringify(reward) !== JSON.stringify(draft));
   const canApply = !!draft && questRewardReady(draft);
-  const title = choosingType ? t("addTitle") : draft?.type === "item" ? t("itemTitle") : t("experienceTitle");
+  let title = t("experienceTitle");
+  if (choosingType) title = t("addTitle");
+  else if (draft?.type === "item") title = t("itemTitle");
+  const RewardIcon = (draft ? REWARD_ICONS[draft.type] : undefined) ?? Gift;
 
   return (
     <>
@@ -51,7 +56,7 @@ export function QuestRewardInspector({
         open={open}
         title={title}
         description={choosingType ? t("chooseDescription") : t("givenDescription")}
-        icon={draft?.type === "experience" ? Sparkles : draft?.type === "item" ? Package : Gift}
+        icon={RewardIcon}
         dirty={dirty}
         applyLabel={reward ? t("save") : t("add")}
         applyDisabled={!canApply || choosingType}
@@ -105,9 +110,11 @@ export function QuestRewardInspector({
               </div>
               {hasExperienceReward ? <p className="text-status-warning text-sm">{t("alreadyExperience")}</p> : null}
             </div>
-          ) : draft?.type === "item" ? (
+          ) : null}
+          {!choosingType && draft?.type === "item" ? (
             <ItemRewardFields reward={draft} serverId={serverId} onChange={setDraft} />
-          ) : draft ? (
+          ) : null}
+          {!choosingType && draft && draft.type !== "item" ? (
             <ExperienceRewardFields reward={draft} onChange={setDraft} />
           ) : null}
           {reward && onRemove ? (
@@ -142,13 +149,13 @@ function RewardTypeButton({
   description,
   disabled = false,
   onClick,
-}: {
+}: Readonly<{
   icon: typeof Gift;
   title: string;
   description: string;
   disabled?: boolean;
   onClick: () => void;
-}) {
+}>) {
   return (
     <button
       type="button"
@@ -171,11 +178,11 @@ export function ItemRewardFields({
   reward,
   serverId,
   onChange,
-}: {
+}: Readonly<{
   reward: Extract<QuestReward, { type: "item" }>;
   serverId?: string;
   onChange: (reward: QuestReward) => void;
-}) {
+}>) {
   const t = useTranslations("QuestRewardInspector");
   const amountValid = questRewardAmountValid(reward);
   return (
@@ -218,10 +225,10 @@ export function ItemRewardFields({
 export function ExperienceRewardFields({
   reward,
   onChange,
-}: {
+}: Readonly<{
   reward: Extract<QuestReward, { type: "experience" }>;
   onChange: (reward: QuestReward) => void;
-}) {
+}>) {
   const t = useTranslations("QuestRewardInspector");
   const locale = useFormatLocale();
   const { maximum } = questRewardAmountRange(reward);

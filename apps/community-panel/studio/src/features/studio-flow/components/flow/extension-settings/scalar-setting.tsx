@@ -14,7 +14,7 @@ export function ScalarSetting({
   helpId,
   disabled,
   onChange,
-}: {
+}: Readonly<{
   schema: ExtensionSchemaNode;
   enumLabels?: ReadonlyMap<string, string>;
   value: unknown;
@@ -22,7 +22,7 @@ export function ScalarSetting({
   helpId?: string;
   disabled: boolean;
   onChange: (value: unknown) => void;
-}) {
+}>) {
   const t = useTranslations("ExtGraphSettings");
   if (schema.kind === "string")
     return (

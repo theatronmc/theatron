@@ -608,7 +608,9 @@ export const NEW_NPC_LABEL = "New NPC";
 export function nextNpcPageLabel(book: Pick<FlowBookBody, "chapters" | "pages"> | null | undefined): string {
   const chapterId = book ? npcChapterId(book.chapters) : undefined;
   const taken = new Set(
-    chapterId === undefined ? [] : book!.pages.filter((page) => page.chapterId === chapterId).map((page) => page.label),
+    book && chapterId !== undefined
+      ? book.pages.filter((page) => page.chapterId === chapterId).map((page) => page.label)
+      : [],
   );
   if (!taken.has(NEW_NPC_LABEL)) return NEW_NPC_LABEL;
   let number = 2;
@@ -676,10 +678,10 @@ export function chapterColors(chapters: readonly FlowBookChapterEntry[]): Map<st
   const used = new Map<ChapterColor, number>(CHAPTER_COLORS.map((color) => [color, 0]));
   const colors = new Map<string, ChapterColor>();
   const user = chapters.filter((chapter) => !chapter.reserved);
-  for (const { color } of user) if (color) used.set(color, used.get(color)! + 1);
+  for (const { color } of user) if (color) used.set(color, (used.get(color) ?? 0) + 1);
   for (const chapter of user) {
     if (!chapter.color) {
-      const count = (color: ChapterColor) => used.get(color)!;
+      const count = (color: ChapterColor) => used.get(color) ?? 0;
       const pick = CHAPTER_COLORS.reduce((best, color) => (count(color) < count(best) ? color : best));
       used.set(pick, count(pick) + 1);
       colors.set(chapter.id, pick);

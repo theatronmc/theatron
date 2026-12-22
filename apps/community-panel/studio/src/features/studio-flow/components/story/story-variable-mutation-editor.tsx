@@ -21,13 +21,13 @@ export function StoryVariableMutationEditor({
   eventValues = [],
   onChange,
   onCreateResource,
-}: {
+}: Readonly<{
   config: Record<string, unknown>;
   resources: StoryAuthoringResource[];
   eventValues?: FlowEventValue[];
   onChange: (config: Record<string, unknown>) => void;
   onCreateResource?: (request: StoryResourceCreationRequest) => void;
-}) {
+}>) {
   const t = useTranslations("StoryVariableMutation");
   const [choosingResource, setChoosingResource] = useState(false);
   const variables = resources.filter((resource) => resource.kind === "variable");
@@ -129,7 +129,10 @@ export function StoryVariableMutationEditor({
   );
 }
 
-function SelectedStateCard({ resource, onChange }: { resource: StoryAuthoringResource; onChange: () => void }) {
+function SelectedStateCard({
+  resource,
+  onChange,
+}: Readonly<{ resource: StoryAuthoringResource; onChange: () => void }>) {
   const t = useTranslations("StoryVariableMutation");
   const conditions = useTranslations("StoryConditions");
   return (
@@ -167,18 +170,19 @@ function ChoiceRows({
   value,
   options,
   onChange,
-}: {
+}: Readonly<{
   type: "boolean" | "enum";
   value: StoryScalar;
   options: StoryScalar[];
   onChange: (value: StoryScalar) => void;
-}) {
+}>) {
   const t = useTranslations("StoryVariableMutation");
   return (
     <div className="space-y-2">
       {options.map((option) => {
         const selected = option === value;
-        const label = typeof option === "boolean" ? (option ? t("yes") : t("no")) : String(option);
+        let label = String(option);
+        if (typeof option === "boolean") label = option ? t("yes") : t("no");
         return (
           <button
             key={String(option)}
@@ -215,14 +219,14 @@ function ResourceChoice({
   onSelect,
   onCreate,
   onCancel,
-}: {
+}: Readonly<{
   resources: StoryAuthoringResource[];
   label: string;
   changing: boolean;
   onSelect: (resource: StoryAuthoringResource) => void;
   onCreate?: () => void;
   onCancel: () => void;
-}) {
+}>) {
   const t = useTranslations("StoryVariableMutation");
   return (
     <div className="space-y-3">

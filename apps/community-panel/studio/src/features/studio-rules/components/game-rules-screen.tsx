@@ -48,7 +48,7 @@ import {
   type ServerSettingsFormValues,
 } from "./server-settings-fields";
 
-export function GameRulesScreen({ serverId }: { serverId: string }) {
+export function GameRulesScreen({ serverId }: Readonly<{ serverId: string }>) {
   const t = useTranslations("GameRules");
   const { data: server, refetch: refetchServer } = useServer(serverId);
   const update = useUpdateServer({ meta: { silentError: true } });

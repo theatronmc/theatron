@@ -16,10 +16,10 @@ const RegionBehaviorsEditor = dynamic(
 export function ScopedRegionBehaviorsPanel({
   authoring,
   roleOptions,
-}: {
+}: Readonly<{
   authoring: RegionBehaviorAuthoring;
   roleOptions: ComboboxItem[];
-}) {
+}>) {
   const t = useTranslations("FlowScoped");
   const { state } = authoring;
 

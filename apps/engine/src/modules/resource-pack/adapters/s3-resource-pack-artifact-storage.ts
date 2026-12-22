@@ -101,7 +101,7 @@ class S3ResourcePackObjectStore implements ResourcePackObjectStore {
           CacheControl: request.cacheControl,
           ACL: this.config.publicReadAcl ? "public-read" : undefined,
           IfNoneMatch: "*",
-          Metadata: { sha256: request.sha256! },
+          Metadata: { sha256: request.sha256 },
         }),
         { abortSignal: AbortSignal.timeout(PUT_TIMEOUT_MS) },
       );

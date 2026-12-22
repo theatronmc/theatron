@@ -11,10 +11,10 @@ import { VariableCard } from "@/features/studio-flow/components/flow/variables/v
 export function FlowVariablesCatalog({
   props,
   state,
-}: {
+}: Readonly<{
   props: FlowVariablesWorkspaceProps;
   state: FlowVariablesState;
-}) {
+}>) {
   const {
     search,
     onSearch,

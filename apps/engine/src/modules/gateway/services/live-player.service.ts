@@ -21,6 +21,11 @@ function comparePlayers(left: PlayerPosition, right: PlayerPosition): number {
   );
 }
 
+function snapshotStateOf(presenceLoaded: boolean, positions: unknown): LivePlayerRoster["snapshotState"] {
+  if (!presenceLoaded) return "unavailable";
+  return positions === undefined ? "pending" : "ready";
+}
+
 function compact(player: PlayerPosition): LivePlayerSummary {
   return {
     key: playerKey(player),
@@ -56,18 +61,16 @@ export class LivePlayerService {
       offset,
       total: filtered.length,
       onlineTotal: online.length,
-      snapshotState: !presenceLoaded ? "unavailable" : session?.positions === undefined ? "pending" : "ready",
+      snapshotState: snapshotStateOf(presenceLoaded, session?.positions),
     };
   }
 
   async detail(serverId: string, key: string): Promise<LivePlayerDetail> {
     const session = await this.registry.get(serverId);
-    const snapshotState =
-      session?.moduleHealth?.loaded.includes("presence") !== true
-        ? "unavailable"
-        : session.positions === undefined
-          ? "pending"
-          : "ready";
+    const snapshotState = snapshotStateOf(
+      session?.moduleHealth?.loaded.includes("presence") === true,
+      session?.positions,
+    );
     const foldedKey = key.toLocaleLowerCase("en-US");
     const player =
       snapshotState === "ready"

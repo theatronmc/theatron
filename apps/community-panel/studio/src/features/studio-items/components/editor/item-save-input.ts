@@ -19,15 +19,17 @@ export type UploadedAssets = {
 export async function uploadItemAssets(state: ItemEditorState, uploadOnce: UploadOnce): Promise<UploadedAssets> {
   const { textureAssignments, existingTextureHash, model, modelRemoved, existingModelHash, t } = state;
   const resolvedAssignments = await Promise.all(
-    textureAssignments.map(async ({ reference, hash, file }) => ({
-      reference,
-      textureHash: file ? await uploadOnce(file) : hash!,
-    })),
+    textureAssignments.map(async ({ reference, hash, file }) => {
+      const textureHash = file ? await uploadOnce(file) : hash;
+      if (!textureHash) throw new Error(t("errors.uploadPng"));
+      return { reference, textureHash };
+    }),
   );
   const textureHashes = resolvedAssignments.map(({ textureHash }) => textureHash);
   const textureHash = textureHashes[0] ?? existingTextureHash;
   if (!textureHash) throw new Error(t("errors.uploadPng"));
-  const modelHash = model ? await uploadOnce(model.file) : modelRemoved ? null : existingModelHash;
+  const keptModelHash = modelRemoved ? null : existingModelHash;
+  const modelHash = model ? await uploadOnce(model.file) : keptModelHash;
   return { resolvedAssignments, textureHash, textureHashes, modelHash };
 }
 

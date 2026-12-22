@@ -9,6 +9,7 @@ import {
 import { CompositionComponentRepository } from "engine/modules/authoring/database/repositories/composition-component.repository.ts";
 import { ServerCompositionRepository } from "engine/modules/authoring/database/repositories/server-composition.repository.ts";
 import type { NodeListQueryDto } from "engine/modules/authoring/dtos/node-inspection.dto.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 @Injectable()
 export class NodeInspectionService {
@@ -73,7 +74,7 @@ export class NodeInspectionService {
               .toLowerCase()
               .includes(filter.search)),
       )
-      .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+      .sort((a, b) => compareCodeUnits(a.id, b.id));
     const items = nodes.slice(0, query.limit),
       tail = items.at(-1);
     return {

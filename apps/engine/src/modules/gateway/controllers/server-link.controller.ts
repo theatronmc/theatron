@@ -11,6 +11,7 @@ import {
 } from "@nestjs/common";
 import { ApiOperation, ApiTags } from "@nestjs/swagger";
 import { randomUUID } from "node:crypto";
+import { present } from "engine/shared/present.ts";
 import { MAP_VIEWPORT_CAPABILITY, REGION_CATALOG_CAPABILITY } from "@apeyron-engineering/shared-types";
 import type {
   DiagnosticsFilesResult,
@@ -83,7 +84,7 @@ export class ServerLinkController {
       data: servers.map((s) => ({
         serverId: s.id,
         serverName: s.name,
-        ...states.get(s.id)!,
+        ...present(states.get(s.id), `link state of server ${s.id}`),
       })),
     };
   }

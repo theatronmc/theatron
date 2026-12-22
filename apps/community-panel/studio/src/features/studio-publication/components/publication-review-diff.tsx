@@ -33,7 +33,7 @@ export type PublicationCounts = {
   removed: number;
 };
 
-export function DiffPanel({ data }: { data: PublicationReviewResponse | null }) {
+export function DiffPanel({ data }: Readonly<{ data: PublicationReviewResponse | null }>) {
   const t = useTranslations("PublicationReview");
   return (
     <ReviewPanel
@@ -52,22 +52,28 @@ export function DiffPanel({ data }: { data: PublicationReviewResponse | null }) 
   );
 }
 
-function DiffBody({ data }: { data: PublicationReviewResponse }) {
+function DiffBody({ data }: Readonly<{ data: PublicationReviewResponse }>) {
   const t = useTranslations("PublicationReview");
-  return data.diff.groups.length ? (
-    <div className="space-y-3">
-      {data.diff.groups.map((group) => (
-        <ChangeGroup key={group.id} group={group} />
-      ))}
-    </div>
-  ) : data.presentationChanged ? (
-    <EmptyState
-      icon={PackageOpen}
-      title={t("packReadyTitle")}
-      description={t("packReadyDescription")}
-      className="rounded-lg bg-surface/80 py-14"
-    />
-  ) : (
+  if (data.diff.groups.length) {
+    return (
+      <div className="space-y-3">
+        {data.diff.groups.map((group) => (
+          <ChangeGroup key={group.id} group={group} />
+        ))}
+      </div>
+    );
+  }
+  if (data.presentationChanged) {
+    return (
+      <EmptyState
+        icon={PackageOpen}
+        title={t("packReadyTitle")}
+        description={t("packReadyDescription")}
+        className="rounded-lg bg-surface/80 py-14"
+      />
+    );
+  }
+  return (
     <EmptyState
       icon={Check}
       title={t("noChangesTitle")}
@@ -97,11 +103,11 @@ export function PublicationWarnings({
   data,
   serverId,
   installation,
-}: {
+}: Readonly<{
   data: PublicationReviewResponse | null;
   serverId: string;
   installation?: ExtensionInstallationView;
-}) {
+}>) {
   const t = useTranslations("PublicationReview");
   const blockers = data ? publicationBlockers(data, serverId, t) : [];
   const notices = !data
@@ -176,13 +182,13 @@ export function ReviewPanel({
   action,
   children,
   className,
-}: {
+}: Readonly<{
   title: string;
   icon?: LucideIcon;
   action?: ReactNode;
   children: ReactNode;
   className?: string;
-}) {
+}>) {
   return (
     <section className={cn("glass rounded-[28px] p-4 sm:p-5", className)}>
       <header className="mb-4 flex min-w-0 items-center justify-between gap-3">
@@ -201,7 +207,7 @@ export function ReviewPanel({
   );
 }
 
-export function Counts({ counts }: { counts: PublicationCounts }) {
+export function Counts({ counts }: Readonly<{ counts: PublicationCounts }>) {
   return (
     <div className="flex items-center gap-2">
       <Count kind="added" value={counts.added} tone="text-status-online" />
@@ -211,7 +217,7 @@ export function Counts({ counts }: { counts: PublicationCounts }) {
   );
 }
 
-export function ChangeGroup({ group }: { group: PublicationChangeGroup }) {
+export function ChangeGroup({ group }: Readonly<{ group: PublicationChangeGroup }>) {
   const t = useTranslations("PublicationReview");
   const groupLabel = t.has(`groups.${group.id}`) ? t(`groups.${group.id}`) : group.label;
   const [open, setOpen] = useState(true);
@@ -248,7 +254,7 @@ export function ChangeGroup({ group }: { group: PublicationChangeGroup }) {
   );
 }
 
-function BlockedNotice({ blockers }: { blockers: PublicationBlocker[] }) {
+function BlockedNotice({ blockers }: Readonly<{ blockers: PublicationBlocker[] }>) {
   const t = useTranslations("PublicationReview");
   return (
     <DisclosurePill
@@ -286,7 +292,7 @@ function BlockedNotice({ blockers }: { blockers: PublicationBlocker[] }) {
   );
 }
 
-function Notice({ title, message }: { title: string; message: string }) {
+function Notice({ title, message }: Readonly<{ title: string; message: string }>) {
   return (
     <div className="bg-surface/80 text-muted-foreground rounded-md p-4 text-sm">
       <p className="flex items-center gap-2 font-medium">
@@ -375,27 +381,18 @@ export function publicationDiagnosticLocation(
 
   if (!pageId && !nodeId && !ownerLabel && !diagnostic.path) return null;
 
+  const pageNodeId = options.pageOnly ? undefined : nodeId;
+  const flowBookLocation = diagnostic.code.startsWith("flow-book") ? t("location.flowBook") : null;
   const locationParts = [
     ownerLabel ? t("location.resource", { name: ownerLabel }) : null,
-    pageId || pageLabel
-      ? t("location.flowBookPage", { name: pageLabel ?? pageId ?? "" })
-      : diagnostic.code.startsWith("flow-book")
-        ? t("location.flowBook")
-        : null,
+    pageId || pageLabel ? t("location.flowBookPage", { name: pageLabel ?? pageId ?? "" }) : flowBookLocation,
     !options.pageOnly && (nodeId || nodeLabel) ? t("location.node", { name: nodeLabel ?? nodeId ?? "" }) : null,
     !options.pageOnly && field ? t("location.field", { name: field }) : null,
   ].filter((part): part is string => !!part);
 
   return {
     label: locationParts.join(" · ") || diagnostic.path,
-    href: pageId
-      ? flowBookNodeHref(
-          `/workspace/servers/${serverId}/studio/flow`,
-          pageId,
-          null,
-          options.pageOnly ? undefined : nodeId,
-        )
-      : undefined,
+    href: pageId ? flowBookNodeHref(`/workspace/servers/${serverId}/studio/flow`, pageId, null, pageNodeId) : undefined,
   };
 }
 
@@ -415,7 +412,7 @@ function diagnosticField(path: string[], nodeIndex: number): string | undefined 
   return field.length ? field.join(".") : undefined;
 }
 
-function ChangeSummary({ change }: { change: PublicationChange }) {
+function ChangeSummary({ change }: Readonly<{ change: PublicationChange }>) {
   const t = useTranslations("PublicationReview");
   const categoryKey = `categories.${change.category
     .toLowerCase()
@@ -424,10 +421,12 @@ function ChangeSummary({ change }: { change: PublicationChange }) {
   const categoryText = t.has(categoryKey as never) ? t(categoryKey as never) : change.category;
   const [open, setOpen] = useState(true);
   const childrenId = useId();
-  const hasChildren = change.category !== "Page" && !!change.children?.length;
+  const children = change.category === "Page" ? [] : (change.children ?? []);
+  const hasChildren = children.length > 0;
   const tone = changeTone(change.type);
   const counts = publicationChangeCounts(change);
-  const Icon = hasChildren ? (open ? FolderOpen : Folder) : FileText;
+  const FolderIcon = open ? FolderOpen : Folder;
+  const Icon = hasChildren ? FolderIcon : FileText;
   const content = (
     <>
       <span className="flex size-5 shrink-0 items-center justify-center">
@@ -474,7 +473,7 @@ function ChangeSummary({ change }: { change: PublicationChange }) {
       {hasChildren ? (
         <Collapsible open={open}>
           <ul id={childrenId} aria-label={change.label} className="ml-4">
-            {change.children!.map((child) => (
+            {children.map((child) => (
               <ChangeSummary key={`${child.type}:${child.key}`} change={child} />
             ))}
           </ul>
@@ -519,7 +518,11 @@ function slugId(value: string) {
   return value.replace(/[^a-zA-Z0-9_-]+/g, "-");
 }
 
-function Count({ value, tone, kind }: { value: number; tone: string; kind: "added" | "modified" | "removed" }) {
+function Count({
+  value,
+  tone,
+  kind,
+}: Readonly<{ value: number; tone: string; kind: "added" | "modified" | "removed" }>) {
   const t = useTranslations("PublicationReview");
   return (
     <span className={cn("bg-surface-raised rounded-full px-2.5 py-1 text-xs", tone)}>

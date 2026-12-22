@@ -193,7 +193,8 @@ function compareDecimal(left: DecimalParts, right: DecimalParts): number {
   const scale = Math.max(left.scale, right.scale);
   const leftScaled = left.coefficient * 10n ** BigInt(scale - left.scale);
   const rightScaled = right.coefficient * 10n ** BigInt(scale - right.scale);
-  return leftScaled < rightScaled ? -1 : leftScaled > rightScaled ? 1 : 0;
+  if (leftScaled < rightScaled) return -1;
+  return leftScaled > rightScaled ? 1 : 0;
 }
 
 function trimTrailingZeros(text: string): string {

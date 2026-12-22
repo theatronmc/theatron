@@ -39,16 +39,16 @@ export function plainRuntimeSnapshotNumbers(json: string): string {
   return chunks.length ? chunks.concat(json.slice(copied)).join("") : json;
 }
 
+function placePoint(digits: string, point: number): string {
+  if (point <= 0) return `0.${"0".repeat(-point)}${digits}`;
+  if (point >= digits.length) return digits + "0".repeat(point - digits.length);
+  return `${digits.slice(0, point)}.${digits.slice(point)}`;
+}
+
 function expandNumber(mantissa: string, exponent: number): string {
   const negative = mantissa.startsWith("-");
   const unsigned = negative ? mantissa.slice(1) : mantissa;
   const digits = unsigned.replace(".", "");
   const point = (unsigned.includes(".") ? unsigned.indexOf(".") : unsigned.length) + exponent;
-  const plain =
-    point <= 0
-      ? `0.${"0".repeat(-point)}${digits}`
-      : point >= digits.length
-        ? digits + "0".repeat(point - digits.length)
-        : `${digits.slice(0, point)}.${digits.slice(point)}`;
-  return (negative ? "-" : "") + plain;
+  return (negative ? "-" : "") + placePoint(digits, point);
 }

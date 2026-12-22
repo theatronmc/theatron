@@ -27,6 +27,11 @@ export interface ItemPresentationVariant {
   model: string;
 }
 
+function variantFamily(state: string): "damaged" | "furniture" | "using" {
+  if (state === "damaged") return "damaged";
+  return state === FURNITURE_STORAGE_OPEN_VARIANT ? "furniture" : "using";
+}
+
 /** The binding id of one variant model: `variant_<state>[_<index>]`. */
 export function itemVariantBindingId(variant: Pick<ItemPresentationVariant, "state" | "index">): string {
   return variant.index === undefined ? `variant_${variant.state}` : `variant_${variant.state}_${variant.index}`;
@@ -185,7 +190,7 @@ export function validateItemPresentationVariants(input: {
       return;
     }
     const state = variant.state;
-    families.add(state === "damaged" ? "damaged" : state === FURNITURE_STORAGE_OPEN_VARIANT ? "furniture" : "using");
+    families.add(variantFamily(state));
     if (state === FURNITURE_STORAGE_OPEN_VARIANT) {
       if (!furnitureHasStorage(input.capabilities))
         issue(

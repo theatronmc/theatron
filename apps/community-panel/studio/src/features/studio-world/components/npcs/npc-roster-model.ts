@@ -65,11 +65,8 @@ export function keyOf(moduleId: string, index: number): string {
 }
 
 export function pageKeyOf(marker: MapMarker): string | null {
-  return marker.npcPage
-    ? marker.npcPage.subjectNodeId
-      ? `node:${marker.npcPage.subjectNodeId}`
-      : `page:${marker.npcPage.pageId}`
-    : null;
+  if (!marker.npcPage) return null;
+  return marker.npcPage.subjectNodeId ? `node:${marker.npcPage.subjectNodeId}` : `page:${marker.npcPage.pageId}`;
 }
 
 export function regionPanelHref(serverId: string, worldKey: string, zoneId: string): string {

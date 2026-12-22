@@ -488,6 +488,11 @@ function collectFaceCorners(
   return corners;
 }
 
+function cornerSlot(s: number, t: number): number {
+  if (s === 0) return t === 0 ? 0 : 1;
+  return t === 1 ? 2 : 3;
+}
+
 function orderFaceCorners(
   entries: FaceCorner[],
   face: (typeof FACES)[Direction],
@@ -504,7 +509,7 @@ function orderFaceCorners(
     const s = along(face.u, entry.point),
       t = along(face.v, entry.point);
     if (s === null || t === null) break;
-    ordered[s === 0 ? (t === 0 ? 0 : 1) : t === 1 ? 2 : 3] = entry.uv;
+    ordered[cornerSlot(s, t)] = entry.uv;
   }
   return ordered;
 }
@@ -645,9 +650,12 @@ export function convertGltfToItemModel(input: unknown, options: GltfItemModelOpt
   let hiddenFaces = 0;
   let invertedCubes = 0;
   const isInvisible = (image: number) => {
-    if (!invisible.has(image))
-      invisible.set(image, pngIsFullyTransparent(imageBytes(gltf, image, bin, resources).bytes));
-    return invisible.get(image)!;
+    let transparent = invisible.get(image);
+    if (transparent === undefined) {
+      transparent = pngIsFullyTransparent(imageBytes(gltf, image, bin, resources).bytes);
+      invisible.set(image, transparent);
+    }
+    return transparent;
   };
 
   const imageKeyFor = (materialIndex: number | undefined, label: string) => {
@@ -656,19 +664,23 @@ export function convertGltfToItemModel(input: unknown, options: GltfItemModelOpt
       material?.pbrMetallicRoughness?.baseColorTexture ??
       material?.extensions?.KHR_materials_pbrSpecularGlossiness?.diffuseTexture;
     const image = baseColor ? gltf.textures?.[baseColor.index]?.source : undefined;
-    if (image === undefined)
+    if (!baseColor || image === undefined)
       throw new GltfItemModelError(
         `${label}: material without a base color texture (flat colors do not exist in Minecraft).`,
       );
     if (isInvisible(image)) return null;
-    if (!imageKeys.has(image)) imageKeys.set(image, String(imageKeys.size));
-    return { key: imageKeys.get(image)!, texCoord: baseColor!.texCoord ?? 0 };
+    let key = imageKeys.get(image);
+    if (key === undefined) {
+      key = String(imageKeys.size);
+      imageKeys.set(image, key);
+    }
+    return { key, texCoord: baseColor.texCoord ?? 0 };
   };
 
   function convertMesh(nodeIndex: number, node: GltfNode, world: Mat4): Element[] {
     const nodeLabel = node.name ? ` "${node.name}"` : "";
     const label = `Nodo ${nodeIndex}${nodeLabel}`;
-    const mesh = gltf.meshes?.[node.mesh!];
+    const mesh = node.mesh === undefined ? undefined : gltf.meshes?.[node.mesh];
     if (!mesh) throw new GltfItemModelError(`${label}: missing mesh.`);
     const mirrored = det3of4(world) < 0;
     const geometry = collectMeshGeometry({ gltf, bin, resources }, mesh, { world, pixelsPerUnit, label }, imageKeyFor);
@@ -699,7 +711,7 @@ export function convertGltfToItemModel(input: unknown, options: GltfItemModelOpt
       max: Vec3 = [-Infinity, -Infinity, -Infinity];
     for (const root of sceneRoots)
       walk(root, orientation, (_i, node, world) => {
-        for (const primitive of gltf.meshes?.[node.mesh!]?.primitives ?? []) {
+        for (const primitive of (node.mesh === undefined ? undefined : gltf.meshes?.[node.mesh])?.primitives ?? []) {
           const position = attributeIndex(primitive, "POSITION");
           if (position === undefined) continue;
           for (const p of readAccessor(gltf, position, bin, resources)) {
@@ -738,13 +750,11 @@ export function convertGltfToItemModel(input: unknown, options: GltfItemModelOpt
 
   const displayInput = options.display ?? "handheld";
   const native = boundsOf(elements);
-  let display: Record<string, DisplayTransform> | undefined =
-    displayInput === "none"
-      ? undefined
-      : displayInput === "handheld"
-        ? handheldDisplay(native, options.handSize ?? 16, options.tilt ?? 0)
-        : structuredClone(displayInput);
-  display = fitIntoRange(elements, display, warnings);
+  const display = fitIntoRange(
+    elements,
+    initialDisplay(displayInput, native, options.handSize ?? 16, options.tilt ?? 0),
+    warnings,
+  );
 
   const textures: GltfItemModelTexture[] = [];
   const modelTextures: Record<string, string> = {};
@@ -754,7 +764,8 @@ export function convertGltfToItemModel(input: unknown, options: GltfItemModelOpt
     modelTextures[key] = reference;
     textures.push({ reference, fileName: `${fileName}.png`, ...imageBytes(gltf, image, bin, resources) });
   }
-  modelTextures.particle = modelTextures["0"]!;
+  const particle = modelTextures["0"];
+  if (particle !== undefined) modelTextures.particle = particle;
 
   const model: Record<string, unknown> = {
     credit: options.credit ?? `Converted from glTF by Theatron (${options.name})`,
@@ -847,7 +858,8 @@ function handheldDisplay(
       };
     const { r, t } = effective(context, { rotation: preset.rotation, translation: preset.translation });
     const rotation = displayRotation(r);
-    const measured = measureRotated ? corners.map((c) => apply3(rotation, c)) : hand ? tilted : corners;
+    const unrotated = hand ? tilted : corners;
+    const measured = measureRotated ? corners.map((c) => apply3(rotation, c)) : unrotated;
     const extent = Math.max(
       ...axes.map((a) => Math.max(...measured.map((o) => o[a])) - Math.min(...measured.map((o) => o[a]))),
     );
@@ -896,6 +908,17 @@ function handheldDisplay(
   };
 }
 
+function initialDisplay(
+  displayInput: NonNullable<GltfItemModelOptions["display"]>,
+  native: ReturnType<typeof boundsOf>,
+  handSize: number,
+  tilt: number,
+): Record<string, DisplayTransform> | undefined {
+  if (displayInput === "none") return undefined;
+  if (displayInput === "handheld") return handheldDisplay(native, handSize, tilt);
+  return structuredClone(displayInput);
+}
+
 function fitIntoRange(elements: Element[], display: Record<string, DisplayTransform> | undefined, warnings: string[]) {
   const { min, max, center } = boundsOf(elements, false);
   const span = Math.max(...AXIS.map((a) => max[a] - min[a]));
@@ -903,7 +926,8 @@ function fitIntoRange(elements: Element[], display: Record<string, DisplayTransf
   const d = perAxis((a) => {
     const lo = center[a] + (min[a] - center[a]) * k;
     const hi = center[a] + (max[a] - center[a]) * k;
-    return lo < RANGE.min ? RANGE.min - lo : hi > RANGE.max ? RANGE.max - hi : 0;
+    if (lo < RANGE.min) return RANGE.min - lo;
+    return hi > RANGE.max ? RANGE.max - hi : 0;
   });
   if (k === 1 && d.every((c) => c === 0)) return display;
   if (k !== 1)
@@ -974,8 +998,8 @@ function readPngChunks(bytes: Uint8Array, view: DataView): PngInfo {
     if (type === "IHDR") {
       info.width = view.getUint32(offset + 8);
       info.height = view.getUint32(offset + 12);
-      info.depth = chunk[8]!;
-      info.color = chunk[9]!;
+      info.depth = chunk[8] ?? 0;
+      info.color = chunk[9] ?? 0;
     } else if (type === "IDAT") info.idat.push(chunk);
     else if (type === "tRNS") info.trns = chunk;
     offset += 12 + length;

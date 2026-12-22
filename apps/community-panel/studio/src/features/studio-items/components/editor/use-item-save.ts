@@ -38,16 +38,19 @@ async function importZipItem(
   );
   const importedModelId = zipModelId ?? zipImport.models[0]?.id;
   if (!importedModelId) throw new Error(t("errors.noZipModel"));
+  const { modelHash } = assets;
+  if (!modelHash) throw new Error(t("errors.zipFailed"));
   const response = await importItems({
     operationId: zipOperationId,
-    sourceFiles: zipImport.files.map(({ path, file }) => ({
-      path,
-      assetHash: uploads.current.get(file)!,
-    })),
+    sourceFiles: zipImport.files.map(({ path, file }) => {
+      const assetHash = uploads.current.get(file);
+      if (!assetHash) throw new Error(t("errors.zipFailed"));
+      return { path, assetHash };
+    }),
     models: [
       {
         modelId: importedModelId,
-        item: { ...buildCreateInput(state, serverId, preflight, assets), modelHash: assets.modelHash! },
+        item: { ...buildCreateInput(state, serverId, preflight, assets), modelHash },
       },
     ],
   });
@@ -105,7 +108,8 @@ export function useItemSave(serverId: string, initial: ItemEditorInitial | undef
       if (returnToCatalog && !isEditing) router.push(base);
     } catch (cause) {
       await Promise.all([mechanics.markConflict(cause), crafting.markConflict()]);
-      setError(cause instanceof Error ? cause.message : isEditing ? t("errors.saveFailed") : t("errors.createFailed"));
+      const fallback = isEditing ? t("errors.saveFailed") : t("errors.createFailed");
+      setError(cause instanceof Error ? cause.message : fallback);
       if (!returnToCatalog) throw cause;
     } finally {
       inFlight.current = false;

@@ -30,6 +30,11 @@ const ZIP_SIGNATURES = [
   [0x50, 0x4b, 0x07, 0x08],
 ];
 
+function previewLimit(contentType: string): number {
+  if (contentType === "image/png") return ITEM_PRESENTATION_LIMITS.textureBytes;
+  return contentType === "application/json" ? ITEM_PRESENTATION_LIMITS.modelBytes : 0;
+}
+
 @Injectable()
 export class AssetService {
   constructor(
@@ -47,12 +52,7 @@ export class AssetService {
     if (!/^[a-f0-9]{64}$/.test(hash)) throw new BadRequestException("Invalid asset hash.");
     const asset = await this.assets.findByHash(hash);
     if (!asset) throw new NotFoundException("Asset not found.");
-    const limit =
-      asset.contentType === "image/png"
-        ? ITEM_PRESENTATION_LIMITS.textureBytes
-        : asset.contentType === "application/json"
-          ? ITEM_PRESENTATION_LIMITS.modelBytes
-          : 0;
+    const limit = previewLimit(asset.contentType);
     if (!limit || Number(asset.sizeBytes) > limit) {
       throw new BadRequestException("Preview is only available for PNG and JSON within the Item limits.");
     }
@@ -97,7 +97,9 @@ export class AssetService {
         throw new BadRequestException("The file does not contain a valid PNG texture.");
       }
     }
-    const contentType = hasPngSignature ? "image/png" : hasZipSignature ? "application/zip" : declaredContentType;
+    let contentType = declaredContentType;
+    if (hasPngSignature) contentType = "image/png";
+    else if (hasZipSignature) contentType = "application/zip";
     const safeName = this.safeFilename(file.name);
     const filename = hasZipSignature && !safeName.toLowerCase().endsWith(".zip") ? `${safeName}.zip` : safeName;
     const hash = createHash("sha256").update(bytes).digest("hex");

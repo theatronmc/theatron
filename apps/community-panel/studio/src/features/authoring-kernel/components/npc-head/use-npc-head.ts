@@ -17,12 +17,9 @@ export function useResolvedNpcHead(serverId: string, source: NpcHeadSource | nul
   const presetKey = source?.type === "preset" ? source.key : null;
   const accountHead = useServerPlayerHead(serverId, username, username);
   const preset = usePresetSkin(presetKey);
-  const url =
-    source?.type === "preset"
-      ? preset.data?.sourceUrl
-      : accountHead.data && username
-        ? `data:${accountHead.data.contentType};base64,${accountHead.data.bytes}`
-        : undefined;
+  const accountUrl =
+    accountHead.data && username ? `data:${accountHead.data.contentType};base64,${accountHead.data.bytes}` : undefined;
+  const url = source?.type === "preset" ? preset.data?.sourceUrl : accountUrl;
   const skinAtlas = source?.type === "preset";
   return useMemo(() => (url ? { url, skinAtlas } : null), [skinAtlas, url]);
 }

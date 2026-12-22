@@ -67,6 +67,7 @@ import { ModuleRegistry } from "engine/modules/authoring/modules/module.registry
 import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 type ComponentUpdate = SaveCompositionUnitDto["updateComponents"][number];
+type PlacementUpdate = SaveCompositionUnitDto["updatePlacements"][number];
 type FlowPageNode = FlowPageBody["nodes"][number];
 
 interface GeneratedNameTracking {
@@ -223,7 +224,8 @@ export class CompositionSaveUnitRepository {
       const current = classifyFlowQuests(previousPages.map((page) => page.body as FlowPageBody)).find(
         (quest) => quest.questKey === dto.unit.resourceKey,
       );
-      if (advancedKeys(previousBook).includes(dto.unit.resourceKey!) || current?.status === "advanced")
+      const questKey = dto.unit.resourceKey;
+      if ((questKey !== undefined && advancedKeys(previousBook).includes(questKey)) || current?.status === "advanced")
         throw new BadRequestException("This Quest is advanced. Continue in the Flow.");
     }
 
@@ -397,9 +399,8 @@ export class CompositionSaveUnitRepository {
       (row) => row.kind === CONTENT_KIND.FLOW_PAGE && row.authoringMetadata?.generatedName === true,
     )) {
       const body = operation.body as FlowPageBody;
-      const quest = body.nodes?.find(
-        (node) => node.nodeType === "quest" && node.id === operation.authoringMetadata!.questNodeId,
-      );
+      const questNodeId = operation.authoringMetadata?.questNodeId;
+      const quest = body.nodes?.find((node) => node.nodeType === "quest" && node.id === questNodeId);
       const name =
         (Array.isArray(body.nodes) ? npcPageName(body) : null) ??
         (quest ? String(quest.config.title).trim() || "New Quest" : null);
@@ -491,9 +492,10 @@ export class CompositionSaveUnitRepository {
     const bookUpdate = dto.updateComponents.find((entry) => entry.id === book?.id);
     const expected = book && {
       ...book.body,
-      pages: (book.body as FlowBookBody).pages.map((page) =>
-        tracking.renamed.has(page.id) ? { ...page, label: tracking.renamed.get(page.id)! } : page,
-      ),
+      pages: (book.body as FlowBookBody).pages.map((page) => {
+        const label = tracking.renamed.get(page.id);
+        return label === undefined ? page : { ...page, label };
+      }),
     };
     const comparableBook = comparableBookWithoutNewPages(dto, bookUpdate);
     if (
@@ -542,8 +544,9 @@ export class CompositionSaveUnitRepository {
     auxiliary: ReadonlySet<string>,
   ): void {
     for (const id of auxiliary) {
-      const row = id === book?.id ? book : pages.find((page) => page.id === id)!;
-      const operation = dto.updateComponents.find((entry) => entry.id === id)!;
+      const row = id === book?.id ? book : pages.find((page) => page.id === id);
+      const operation = dto.updateComponents.find((entry) => entry.id === id);
+      if (!row || !operation) throw new NotFoundException("Component not found");
       if (row.lockVersion !== operation.expectedLockVersion) this.conflict(row.label, row.lockVersion, row.key);
     }
   }
@@ -884,7 +887,7 @@ export class CompositionSaveUnitRepository {
     manager: EntityManager,
     tenantId: string,
     compositionId: string,
-    operation: SaveCompositionUnitDto["updatePlacements"][number],
+    operation: PlacementUpdate,
     unitType: AuthoringSaveUnitType,
   ) {
     if (operation.definitionId !== undefined)
@@ -908,35 +911,9 @@ export class CompositionSaveUnitRepository {
     ) {
       throw new BadRequestException("Use only one body update mode.");
     }
-    const mergedBody =
-      unitType === "region-flow-repair" && operation.regionBehaviorsPatch !== undefined
-        ? omitKeys(
-            {
-              ...applyRegionBehaviorsPatch(current, operation.regionBehaviorsPatch, this.modules, true),
-              ...(operation.bodyPatch ?? {}),
-            },
-            operation.removeBodyKeys ?? [],
-          )
-        : operation.regionBehaviorsPatch !== undefined
-          ? applyRegionBehaviorsPatch(current, operation.regionBehaviorsPatch, this.modules)
-          : operation.bodyPatch !== undefined || operation.removeBodyKeys !== undefined
-            ? omitKeys({ ...current.body, ...(operation.bodyPatch ?? {}) }, operation.removeBodyKeys ?? [])
-            : undefined;
-    const nextBody =
-      operation.body !== undefined
-        ? this.validatePlacement(
-            current.kind,
-            unitType === "map" ? preserveAdjacentAuthoring(current, operation.body) : operation.body,
-          )
-        : mergedBody !== undefined
-          ? this.validatePlacement(current.kind, mergedBody)
-          : undefined;
-    const nextAuthoringMetadata =
-      operation.authoringMetadata !== undefined
-        ? operation.authoringMetadata
-        : operation.regionBehaviorsPatch !== undefined
-          ? applyRegionBehaviorMetadata(current, operation.regionBehaviorsPatch)
-          : undefined;
+    const mergedBody = this.mergedPlacementBody(current, operation, unitType);
+    const nextBody = this.nextPlacementBody(current, operation, unitType, mergedBody);
+    const nextAuthoringMetadata = nextPlacementMetadata(current, operation);
     const result = await manager.update(
       Placement,
       {
@@ -954,6 +931,39 @@ export class CompositionSaveUnitRepository {
       } as QueryDeepPartialEntity<Placement>,
     );
     if (!result.affected) this.conflict(current.label, current.lockVersion);
+  }
+
+  private mergedPlacementBody(current: Placement, operation: PlacementUpdate, unitType: AuthoringSaveUnitType) {
+    const behaviorsPatch = operation.regionBehaviorsPatch;
+    if (unitType === "region-flow-repair" && behaviorsPatch !== undefined) {
+      return omitKeys(
+        {
+          ...applyRegionBehaviorsPatch(current, behaviorsPatch, this.modules, true),
+          ...(operation.bodyPatch ?? {}),
+        },
+        operation.removeBodyKeys ?? [],
+      );
+    }
+    if (behaviorsPatch !== undefined) return applyRegionBehaviorsPatch(current, behaviorsPatch, this.modules);
+    if (operation.bodyPatch !== undefined || operation.removeBodyKeys !== undefined) {
+      return omitKeys({ ...current.body, ...(operation.bodyPatch ?? {}) }, operation.removeBodyKeys ?? []);
+    }
+    return undefined;
+  }
+
+  private nextPlacementBody(
+    current: Placement,
+    operation: PlacementUpdate,
+    unitType: AuthoringSaveUnitType,
+    mergedBody: Record<string, unknown> | undefined,
+  ) {
+    if (operation.body !== undefined) {
+      return this.validatePlacement(
+        current.kind,
+        unitType === "map" ? preserveAdjacentAuthoring(current, operation.body) : operation.body,
+      );
+    }
+    return mergedBody === undefined ? undefined : this.validatePlacement(current.kind, mergedBody);
   }
 
   private async loadSaveUnitRows(
@@ -1133,7 +1143,7 @@ export class CompositionSaveUnitRepository {
     ) {
       this.invalidUnit("node move");
     }
-    const movedRows = dto.updateComponents.map((operation) => rows.componentsById.get(operation.id)!);
+    const movedRows = dto.updateComponents.map((operation) => requireComponent(rows.componentsById, operation.id));
     this.assertNodeMoveRowsUntouched(dto, movedRows);
     const nodeId = resourceKey.slice("flow-node:".length);
     const current = movedRows.map(
@@ -1146,7 +1156,8 @@ export class CompositionSaveUnitRepository {
     const source = current[sourceIndex];
     const destination = current[destinationIndex];
     if (!source || !destination) this.invalidUnit("node move");
-    const node = source.nodes.find((entry) => entry.id === nodeId)!;
+    const node = source.nodes.find((entry) => entry.id === nodeId);
+    if (!node) this.invalidUnit("node move");
     if (source.pageId === destination.pageId || destination.nodes.some((entry) => entry.id === nodeId))
       this.invalidUnit("node move");
     const expected = [...current];
@@ -1328,7 +1339,8 @@ export class CompositionSaveUnitRepository {
     dto: SaveCompositionUnitDto,
     componentsById: Map<string, CompositionComponent>,
   ): Promise<void> {
-    const questKey = dto.unit.resourceKey!;
+    const questKey = dto.unit.resourceKey;
+    if (questKey === undefined) this.invalidUnit("Quest Flow");
     this.assertQuestFlowOperationsCurrent(dto, componentsById);
     if (dto.createPlacements.length || dto.updatePlacements.length || dto.deletePlacements.length)
       this.invalidUnit("Quest Flow");
@@ -1406,8 +1418,8 @@ export class CompositionSaveUnitRepository {
     ]);
     if (
       dto.createComponents.some((row) => !allowedKinds.has(row.kind)) ||
-      dto.updateComponents.some((row) => !allowedKinds.has(componentsById.get(row.id)!.kind)) ||
-      dto.deleteComponents.some((row) => componentsById.get(row.id)!.kind !== CONTENT_KIND.VARIABLE)
+      dto.updateComponents.some((row) => !allowedKinds.has(requireComponent(componentsById, row.id).kind)) ||
+      dto.deleteComponents.some((row) => requireComponent(componentsById, row.id).kind !== CONTENT_KIND.VARIABLE)
     )
       this.invalidUnit("Quest Flow");
   }
@@ -1419,7 +1431,8 @@ export class CompositionSaveUnitRepository {
     createdPages: SaveCompositionUnitDto["createComponents"],
   ): FlowPageBody[] {
     const nextPages = previousPages.map((page) => {
-      const row = existing.find((row) => row.key === `flow-page:${page.pageId}`)!;
+      const row = existing.find((candidate) => candidate.key === `flow-page:${page.pageId}`);
+      if (!row) this.invalidUnit("Quest Flow");
       const operation = updatedPages.find((operation) => operation.id === row.id);
       return operation ? (this.kinds.validate(CONTENT_KIND.FLOW_PAGE, operation.body ?? {}) as FlowPageBody) : page;
     });
@@ -1448,7 +1461,7 @@ export class CompositionSaveUnitRepository {
     nextStripped: FlowPageBody[],
   ): void {
     for (const operation of updatedPages) {
-      const current = componentsById.get(operation.id)!;
+      const current = requireComponent(componentsById, operation.id);
       const pageId = (current.body as FlowPageBody).pageId;
       if (
         !isDeepStrictEqual(
@@ -1468,8 +1481,10 @@ export class CompositionSaveUnitRepository {
     bookCreates: SaveCompositionUnitDto["createComponents"],
     bookUpdates: SaveCompositionUnitDto["updateComponents"],
   ): void {
-    const page = nextPages.at(-1)!;
-    if (previousQuest || nextStripped.at(-1)!.nodes.length) this.invalidUnit("Quest Flow");
+    const page = nextPages.at(-1);
+    const lastStripped = nextStripped.at(-1);
+    if (!page || !lastStripped) this.invalidUnit("Quest Flow");
+    if (previousQuest || lastStripped.nodes.length) this.invalidUnit("Quest Flow");
     const book = existing.find((row) => row.kind === CONTENT_KIND.FLOW_BOOK);
     const [bookCreate] = bookCreates;
     const [bookUpdate] = bookUpdates;
@@ -1538,7 +1553,7 @@ export class CompositionSaveUnitRepository {
     questId: string,
   ): void {
     for (const operation of [...dto.updateComponents, ...dto.deleteComponents]) {
-      const row = componentsById.get(operation.id)!;
+      const row = requireComponent(componentsById, operation.id);
       if (row.kind === CONTENT_KIND.EXTERNAL_VALUE) this.invalidUnit("Story resource");
       if (row.kind !== CONTENT_KIND.VARIABLE) continue;
       const provenance = row.authoringMetadata.generatedByObjective as { questNodeId?: string } | undefined;
@@ -1679,6 +1694,18 @@ export class CompositionSaveUnitRepository {
       ...(resourceKey ? { resourceKey } : {}),
     });
   }
+}
+
+function nextPlacementMetadata(current: Placement, operation: PlacementUpdate) {
+  if (operation.authoringMetadata !== undefined) return operation.authoringMetadata;
+  if (operation.regionBehaviorsPatch === undefined) return undefined;
+  return applyRegionBehaviorMetadata(current, operation.regionBehaviorsPatch);
+}
+
+function requireComponent(rows: ReadonlyMap<string, CompositionComponent>, id: string): CompositionComponent {
+  const row = rows.get(id);
+  if (!row) throw new NotFoundException("Component not found");
+  return row;
 }
 
 function omitKeys(body: Record<string, unknown>, keys: string[]): Record<string, unknown> {

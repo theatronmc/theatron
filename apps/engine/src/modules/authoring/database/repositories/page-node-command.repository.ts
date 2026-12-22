@@ -36,6 +36,7 @@ import {
 } from "engine/modules/authoring/dtos/page-node-command.dto.ts";
 import { CompositionComponent } from "engine/modules/authoring/database/entities/composition-component.entity.ts";
 import { NodeCommandReceipt } from "engine/modules/authoring/database/entities/node-command-receipt.entity.ts";
+import { present } from "engine/shared/present.ts";
 import { lockAuthoringComposition } from "./authoring-composition-lock.ts";
 import { CompositionSaveUnitRepository } from "./composition-save-unit.repository.ts";
 
@@ -341,9 +342,10 @@ function buildNextBook(
   return {
     ...organization.book,
     pages: [
-      ...organization.book.pages.map((entry) =>
-        names.has(entry.id) ? { ...entry, label: names.get(entry.id)! } : entry,
-      ),
+      ...organization.book.pages.map((entry) => {
+        const label = names.get(entry.id);
+        return label === undefined ? entry : { ...entry, label };
+      }),
       ...createdPages.map((entry, index) => {
         const create = creates[index];
         if (!create) throw new BadRequestException({ code: "node-command.invalid", message: "Missing page creation." });
@@ -357,6 +359,11 @@ function buildNextBook(
   };
 }
 
+async function savedRevision(find: FindComponent, key: string, kind: string): Promise<number> {
+  const row = present(await find(key, kind), `saved ${kind} ${key}`);
+  return row.lockVersion;
+}
+
 async function collectRevisions(
   find: FindComponent,
   pages: readonly LoadedPage[],
@@ -368,12 +375,12 @@ async function collectRevisions(
     if (!deletedIds.has(entry.pageId))
       revisions.push({
         pageId: entry.pageId,
-        pageRevision: (await find(page.key, CONTENT_KIND.FLOW_PAGE))!.lockVersion,
+        pageRevision: await savedRevision(find, page.key, CONTENT_KIND.FLOW_PAGE),
       });
   for (const entry of createdPages)
     revisions.push({
       pageId: entry.pageId,
-      pageRevision: (await find(`flow-page:${entry.pageId}`, CONTENT_KIND.FLOW_PAGE))!.lockVersion,
+      pageRevision: await savedRevision(find, `flow-page:${entry.pageId}`, CONTENT_KIND.FLOW_PAGE),
     });
   return revisions;
 }
@@ -531,7 +538,7 @@ export class PageNodeCommandRepository extends TenantScopedRepository<NodeComman
       pages.flatMap(({ page }) => (page.body as BookPageBody).edges),
     );
     batches.forEach((entry, index) => {
-      entry.commands = allocation.groups[index]!;
+      entry.commands = present(allocation.groups[index], `allocated commands of page ${entry.pageId}`);
     });
     const dto = new SaveCompositionUnitDto();
     dto.unit = { type: "flow-page", resourceKey: pages[0]?.page.key ?? "server:flow-book" };
@@ -563,7 +570,7 @@ export class PageNodeCommandRepository extends TenantScopedRepository<NodeComman
       nodeCommandDeletedPageIds: [...deletedIds],
     });
     const revisions = await collectRevisions(find, pages, createdPages, deletedIds);
-    const bookRevision = (await find(book.key, CONTENT_KIND.FLOW_BOOK))!.lockVersion;
+    const bookRevision = await savedRevision(find, book.key, CONTENT_KIND.FLOW_BOOK);
     const result = buildResult(request, {
       bookRevision,
       changedRows: saved.changedRows,

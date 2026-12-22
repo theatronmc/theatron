@@ -5,10 +5,10 @@ const STANDARD_CONTENT_CLASSES = "mx-auto w-full has-[.workspace-centered]:my-au
 function ScrollingWorkspacePresentation({
   children,
   maxWidth,
-}: {
+}: Readonly<{
   children: ReactNode;
   maxWidth: "max-w-[1400px]" | "max-w-[1600px]";
-}) {
+}>) {
   return (
     <div className="flex min-h-0 flex-1 flex-col overflow-y-auto">
       <div className={`${STANDARD_CONTENT_CLASSES} ${maxWidth}`}>{children}</div>
@@ -17,14 +17,14 @@ function ScrollingWorkspacePresentation({
   );
 }
 
-export function StandardWorkspacePresentation({ children }: { children: ReactNode }) {
+export function StandardWorkspacePresentation({ children }: Readonly<{ children: ReactNode }>) {
   return <ScrollingWorkspacePresentation maxWidth="max-w-[1400px]">{children}</ScrollingWorkspacePresentation>;
 }
 
-export function WideWorkspacePresentation({ children }: { children: ReactNode }) {
+export function WideWorkspacePresentation({ children }: Readonly<{ children: ReactNode }>) {
   return <ScrollingWorkspacePresentation maxWidth="max-w-[1600px]">{children}</ScrollingWorkspacePresentation>;
 }
 
-export function ImmersiveWorkspacePresentation({ children }: { children: ReactNode }) {
+export function ImmersiveWorkspacePresentation({ children }: Readonly<{ children: ReactNode }>) {
   return <div className="mx-auto flex min-h-0 w-full flex-1 flex-col overflow-hidden">{children}</div>;
 }

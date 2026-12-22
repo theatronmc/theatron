@@ -28,7 +28,7 @@ export function admitPages<T extends { page: { pageId: string }; claims: readonl
         diagnostics.push({ code, path: `pages.${pageId}`, message: message(key), details: { pageId, key } });
     };
     const held = candidate.claims.filter((entry) => entry.held);
-    const shared = candidate.claims.filter((entry) => pagesUsing.get(entry.token)! > 1);
+    const shared = candidate.claims.filter((entry) => (pagesUsing.get(entry.token) ?? 0) > 1);
     report(clashes.conflict, held);
     report(clashes.duplicate, shared);
     if (!held.length && !shared.length) admitted.push(candidate);

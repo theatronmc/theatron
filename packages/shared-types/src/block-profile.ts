@@ -16,6 +16,7 @@ import {
   validateSupportShapeState,
 } from "./block-support-shapes";
 import { TOOL_CLASS_KEY } from "./tool-class";
+import { compareCodeUnits } from "./code-unit-order";
 
 export const BLOCK_PROFILE_CAPABILITY = "theatron:block";
 
@@ -466,7 +467,7 @@ export function normalizeSupportFilters(filters: unknown): Array<Record<string, 
         ? { effect: filter.effect, block: filter.block }
         : { effect: filter.effect, tag: filter.tag },
     )
-    .sort((left, right) => (key(left) < key(right) ? -1 : key(left) > key(right) ? 1 : 0));
+    .sort((left, right) => compareCodeUnits(key(left), key(right)));
 }
 
 function validateInteractions(
@@ -843,19 +844,14 @@ export function validateBlockProfileCoexistence(capabilityIds: readonly unknown[
       ];
 }
 
+function defaultBlockFace(shape: unknown, face: (typeof BLOCK_FACES)[number]) {
+  if (isSupportBlockShape(shape)) return SUPPORT_SHAPE_FACES[face];
+  return shape === "door" ? DOOR_FACES[face] : true;
+}
+
 function normalizeBlockFaces(config: Record<string, unknown>): Record<string, unknown> {
   const faces = isRecord(config.faces) ? config.faces : {};
-  return Object.fromEntries(
-    BLOCK_FACES.map((face) => [
-      face,
-      faces[face] ??
-        (isSupportBlockShape(config.shape)
-          ? SUPPORT_SHAPE_FACES[face]
-          : config.shape === "door"
-            ? DOOR_FACES[face]
-            : true),
-    ]),
-  );
+  return Object.fromEntries(BLOCK_FACES.map((face) => [face, faces[face] ?? defaultBlockFace(config.shape, face)]));
 }
 
 function normalizeBlockInteractions(config: Record<string, unknown>) {
@@ -866,7 +862,7 @@ function normalizeBlockInteractions(config: Record<string, unknown>) {
       sneaking: binding.sneaking ?? DEFAULT_BLOCK_INTERACTION_SNEAKING,
       ...normalizeBindingTransition(binding),
     }))
-    .sort((left, right) => (String(left.id) < String(right.id) ? -1 : String(left.id) > String(right.id) ? 1 : 0));
+    .sort((left, right) => compareCodeUnits(String(left.id), String(right.id)));
 }
 
 export function normalizeBlockProfileConfig(config: Record<string, unknown>): Record<string, unknown> {
@@ -877,7 +873,7 @@ export function normalizeBlockProfileConfig(config: Record<string, unknown>): Re
     backing: config.backing,
     state: Object.fromEntries(
       Object.entries(isRecord(config.state) ? config.state : {}).sort(([left], [right]) =>
-        left < right ? -1 : left > right ? 1 : 0,
+        compareCodeUnits(left, right),
       ),
     ),
     faces,
@@ -918,9 +914,7 @@ function normalizeBreaking(config: Record<string, unknown>): Record<string, unkn
   return {
     breakRules: rules
       .map((rule) => ({ tool: matcher(rule.tool), ...outcome(rule) }))
-      .sort((left, right) =>
-        order(left.tool) < order(right.tool) ? -1 : order(left.tool) > order(right.tool) ? 1 : 0,
-      ),
+      .sort((left, right) => compareCodeUnits(order(left.tool), order(right.tool))),
     ...(isRecord(config.breakFallback) ? { breakFallback: outcome(config.breakFallback) } : {}),
   };
 }

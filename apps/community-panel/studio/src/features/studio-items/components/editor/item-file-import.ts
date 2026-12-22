@@ -119,13 +119,10 @@ export function itemFileImportActions(isEditing: boolean, state: ItemEditorState
       });
       setModelRemoved(false);
     } catch (cause) {
-      setError(
-        cause instanceof SyntaxError
-          ? t("errors.notJson")
-          : cause instanceof Error
-            ? cause.message
-            : t("errors.invalidModel"),
-      );
+      let message = t("errors.invalidModel");
+      if (cause instanceof SyntaxError) message = t("errors.notJson");
+      else if (cause instanceof Error) message = cause.message;
+      setError(message);
     } finally {
       setReading(false);
     }

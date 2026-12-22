@@ -33,9 +33,9 @@ export function resetOneDescription(
   if (initial === undefined || initial === null) {
     return t("resetDialog.descriptionOne");
   }
-  return t("resetDialog.descriptionOneWithInitial", {
-    initial: typeof initial === "boolean" ? (initial ? t("yes") : t("no")) : String(initial),
-  });
+  let printed = String(initial);
+  if (typeof initial === "boolean") printed = initial ? t("yes") : t("no");
+  return t("resetDialog.descriptionOneWithInitial", { initial: printed });
 }
 
 export function asRecord(value: unknown): Record<string, unknown> {
@@ -203,6 +203,8 @@ export function compareDecimalStrings(left: string, right: string): number {
   const scale = Math.max(a.scale, b.scale);
   const aValue = a.coefficient * 10n ** BigInt(scale - a.scale);
   const bValue = b.coefficient * 10n ** BigInt(scale - b.scale);
-  const result = aValue < bValue ? -1 : aValue > bValue ? 1 : 0;
+  let result = 0;
+  if (aValue < bValue) result = -1;
+  else if (aValue > bValue) result = 1;
   return a.negative ? -result : result;
 }

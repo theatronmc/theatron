@@ -15,6 +15,12 @@ export interface SegmentedOption<T extends string = string> {
   "aria-label"?: string;
 }
 
+function nextEnabled(enabled: number[], at: number, step: 1 | -1 | "first" | "last") {
+  if (step === "first") return enabled[0];
+  if (step === "last") return enabled[enabled.length - 1];
+  return enabled[(at + step + enabled.length) % enabled.length];
+}
+
 export function SegmentedControl<T extends string>({
   value,
   onValueChange,
@@ -26,7 +32,7 @@ export function SegmentedControl<T extends string>({
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
   onItemPointerEnter,
-}: {
+}: Readonly<{
   value: T;
   onValueChange: (value: T) => void;
   options: readonly SegmentedOption<T>[];
@@ -37,7 +43,7 @@ export function SegmentedControl<T extends string>({
   "aria-label"?: string;
   "aria-labelledby"?: string;
   onItemPointerEnter?: () => void;
-}) {
+}>) {
   const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
   const glass = variant === "glass";
   const enabled = options.flatMap((option, index) => (option.disabled ? [] : [index]));
@@ -47,13 +53,7 @@ export function SegmentedControl<T extends string>({
   const move = (from: number, step: 1 | -1 | "first" | "last") => {
     if (enabled.length === 0) return;
     const at = enabled.indexOf(from);
-    const next =
-      step === "first"
-        ? enabled[0]
-        : step === "last"
-          ? enabled[enabled.length - 1]
-          : enabled[(at + step + enabled.length) % enabled.length];
-    const target = next ?? -1;
+    const target = nextEnabled(enabled, at, step) ?? -1;
     const option = options[target];
     if (!option) return;
     refs.current[target]?.focus();

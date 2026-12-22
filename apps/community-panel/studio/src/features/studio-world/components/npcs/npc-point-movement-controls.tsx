@@ -29,7 +29,7 @@ export function NpcPointMovementControls({
   patrolAnchorAvailable,
   onOpenPatrol,
   showPatrolRoute = true,
-}: NpcPointMovementControlsProps) {
+}: Readonly<NpcPointMovementControlsProps>) {
   const t = useTranslations("NpcPointMovement");
   const terms = useNpcSheetTerms();
   const set = <K extends keyof NpcPointMovementValue>(key: K, nextValue: NpcPointMovementValue[K]) =>

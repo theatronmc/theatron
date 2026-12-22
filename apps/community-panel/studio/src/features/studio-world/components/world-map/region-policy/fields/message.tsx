@@ -10,14 +10,14 @@ export function MessageField({
   value,
   parentLabel,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   help?: string;
   fullRow?: boolean;
   value: RegionPolicyMessage;
   parentLabel?: string;
   onChange: (value: RegionPolicyMessage) => void;
-}) {
+}>) {
   const t = useTranslations("MapRegionPolicy");
   return (
     <div className="min-w-0 space-y-2">

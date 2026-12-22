@@ -21,7 +21,7 @@ export function DestructiveConfirmButton({
   className,
   testId,
   variant = "ghost",
-}: {
+}: Readonly<{
   /** The button's own label: "Delete", "Delete node". */
   label: string;
   icon?: LucideIcon;
@@ -36,7 +36,7 @@ export function DestructiveConfirmButton({
   className?: string;
   testId?: string;
   variant?: "ghost" | "destructive";
-}) {
+}>) {
   const [open, setOpen] = React.useState(false);
   return (
     <>

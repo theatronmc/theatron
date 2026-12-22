@@ -16,14 +16,14 @@ export function StateRow({
   parentLabel,
   warning,
   onChange,
-}: {
+}: Readonly<{
   spec: StateSpec;
   value: RegionPolicy[RegionPolicyStateField];
   fullRow: boolean;
   parentLabel?: string;
   warning?: "entryExitBlocked" | "invincibleDamage";
   onChange: (value: "inherit" | "allow" | "deny") => void;
-}) {
+}>) {
   const t = useTranslations("MapRegionPolicy");
   const label = t(`field.${spec.field}`);
   return (

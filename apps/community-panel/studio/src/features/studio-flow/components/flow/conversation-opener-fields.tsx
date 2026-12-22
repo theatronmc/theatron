@@ -12,12 +12,12 @@ export function ConversationOpenerFields({
   node,
   onChange,
   onEdit,
-}: {
+}: Readonly<{
   page: FlowPageBody;
   node: FlowPageNode;
   onChange: (page: FlowPageBody) => boolean;
   onEdit: (dialogueNodeId: string) => void;
-}) {
+}>) {
   const t = useTranslations("FlowCanvasNpc");
   const options = page.nodes.flatMap((entry) => {
     const id = dialogueConversationId(entry);

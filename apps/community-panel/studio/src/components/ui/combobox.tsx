@@ -106,7 +106,7 @@ export function Combobox({
   onOpenChange,
   errorMessage,
   onRetry,
-}: ComboboxProps) {
+}: Readonly<ComboboxProps>) {
   const t = useTranslations("UiCombobox");
   const placeholder = placeholderProp ?? t("select");
   const searchPlaceholder = searchPlaceholderProp ?? t("search");
@@ -202,6 +202,13 @@ export function Combobox({
         item.label.toLowerCase() === customValue.toLowerCase(),
     );
 
+  const emptyContent = (): React.ReactNode => {
+    if (errorMessage) return null;
+    if (loading) return t("loading");
+    if (showCustomItem) return null;
+    return searchQuery.length >= minSearchLength ? emptyMessage : t("typeAtLeast", { count: minSearchLength });
+  };
+
   function defaultRenderItem(item: ComboboxItem) {
     return (
       <div className="flex items-center gap-2 flex-1 min-w-0">
@@ -270,17 +277,7 @@ export function Combobox({
         <Command shouldFilter={!onSearchChange} className="rounded-sm bg-transparent">
           <CommandInput placeholder={searchPlaceholder} value={searchQuery} onValueChange={setSearchQuery} />
           <CommandList className="overscroll-contain">
-            <CommandEmpty>
-              {errorMessage
-                ? null
-                : loading
-                  ? t("loading")
-                  : showCustomItem
-                    ? null
-                    : searchQuery.length >= minSearchLength
-                      ? emptyMessage
-                      : t("typeAtLeast", { count: minSearchLength })}
-            </CommandEmpty>
+            <CommandEmpty>{emptyContent()}</CommandEmpty>
             {groupedItems.map(([group, groupItems]) => (
               <CommandGroup key={group ?? "ungrouped"} heading={group ?? undefined}>
                 {groupItems.map((item) => (
@@ -366,7 +363,7 @@ export function MultiCombobox({
   disabled = false,
   className,
   ariaLabel,
-}: MultiComboboxProps) {
+}: Readonly<MultiComboboxProps>) {
   const t = useTranslations("UiCombobox");
   const placeholder = placeholderProp ?? t("select");
   const searchPlaceholder = searchPlaceholderProp ?? t("search");
@@ -392,12 +389,12 @@ export function MultiCombobox({
     return [...groups.entries()];
   }, [filteredItems]);
   const listId = React.useId();
-  const summary =
-    selectedItems.length === 0
-      ? placeholder
-      : selectedItems.length === 1
-        ? selectedItems[0]?.label
-        : t("selectedCount", { count: selectedItems.length });
+  const selectedSummary = () => {
+    if (selectedItems.length === 0) return placeholder;
+    if (selectedItems.length === 1) return selectedItems[0]?.label;
+    return t("selectedCount", { count: selectedItems.length });
+  };
+  const summary = selectedSummary();
 
   return (
     <Popover

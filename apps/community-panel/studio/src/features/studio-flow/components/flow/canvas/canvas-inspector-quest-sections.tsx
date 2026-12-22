@@ -23,7 +23,7 @@ export function CanvasInspectorQuestSections({
   onChange,
   onOpenNode,
   onReorderObjective,
-}: CanvasInspectorQuestSectionsProps) {
+}: Readonly<CanvasInspectorQuestSectionsProps>) {
   const t = useTranslations("FlowCanvas");
   const textFields = [
     ["title", t("questTitle"), 128],

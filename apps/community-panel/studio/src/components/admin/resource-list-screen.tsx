@@ -55,7 +55,7 @@ export function ResourceListScreen<TData, TValue>({
   onPageChange,
   onPageSizeChange,
   children,
-}: {
+}: Readonly<{
   /* header */
   title: string;
   description?: string;
@@ -99,7 +99,7 @@ export function ResourceListScreen<TData, TValue>({
   onPageSizeChange?: (size: number) => void;
   /** Dialogs, rendered inside the table card where `<XDialogs/>` already lived. */
   children?: React.ReactNode;
-}) {
+}>) {
   return (
     <div className="space-y-6">
       <PageHeader

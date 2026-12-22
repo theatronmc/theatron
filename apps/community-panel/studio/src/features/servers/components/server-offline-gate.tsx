@@ -6,7 +6,10 @@ import type { ServerSummary } from "@apeyron-engineering/shared-types";
 import { LinkStatusDot, relativeTime } from "@/components/ui/link-status";
 
 /** A previously linked server can reconnect with its existing installation credentials. */
-export function ServerOfflineGate({ server, lastSeenAt }: { server: ServerSummary | null; lastSeenAt: string | null }) {
+export function ServerOfflineGate({
+  server,
+  lastSeenAt,
+}: Readonly<{ server: ServerSummary | null; lastSeenAt: string | null }>) {
   const t = useTranslations("ServerOfflineGate");
   const seen = relativeTime(lastSeenAt);
 

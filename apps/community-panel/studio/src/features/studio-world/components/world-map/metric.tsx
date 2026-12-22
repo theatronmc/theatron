@@ -11,7 +11,7 @@ export function Metric({
   tone = "default",
   size = "lg",
   className,
-}: {
+}: Readonly<{
   label: string;
   /** Missing values render as an em dash. Zero remains visible. */
   value: number | string | null | undefined;
@@ -20,7 +20,7 @@ export function Metric({
   tone?: "default" | "accent" | "online" | "muted";
   size?: "lg" | "sm";
   className?: string;
-}) {
+}>) {
   const known = value !== null && value !== undefined && value !== "";
   const TONE: Record<string, string> = {
     default: "text-foreground",

@@ -4,6 +4,7 @@ import { createHash } from "node:crypto";
 import { ExtensionResourceRegistry } from "engine/modules/core";
 import { GraphPublicationRepository } from "engine/modules/authoring/database/repositories/graph-publication.repository.ts";
 import { authoredConversations } from "./runtime-compilation/conversations.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 @Injectable()
 export class ExtensionConversationResourcesProvider implements OnModuleInit, OnModuleDestroy {
@@ -23,7 +24,7 @@ export class ExtensionConversationResourcesProvider implements OnModuleInit, OnM
                 (!query.after || row.id > query.after) &&
                 (!query.search || `${row.id} ${row.title}`.toLowerCase().includes(query.search.toLowerCase())),
             )
-            .sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+            .sort((a, b) => compareCodeUnits(a.id, b.id))
             .slice(0, query.limit)
             .map((row) => ({ key: row.id, label: row.title })),
         ),

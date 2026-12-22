@@ -8,10 +8,10 @@ import { cn } from "@/components/ui/utils";
 export function TextDecorationToolbar({
   value,
   onChange,
-}: {
+}: Readonly<{
   value: StyledTextDecorations | undefined;
   onChange: (value: StyledTextDecorations | undefined) => void;
-}) {
+}>) {
   const t = useTranslations("UiTextFormatting");
   const actions: Array<[StyledTextDecoration, string, typeof Bold]> = [
     ["bold", t("bold"), Bold],

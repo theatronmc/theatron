@@ -65,7 +65,11 @@ interface RegionPolicySettingsPanelProps {
   onDirtyChange?: (dirty: boolean) => void;
 }
 
-export function RegionPolicySettingsPanel({ value, onDirtyChange, ...props }: RegionPolicySettingsPanelProps) {
+export function RegionPolicySettingsPanel({
+  value,
+  onDirtyChange,
+  ...props
+}: Readonly<RegionPolicySettingsPanelProps>) {
   const t = useTranslations("MapRegionPolicy");
   const saved = normalizeRegionPolicy(value);
   const [policy, setPolicy] = useState<RegionPolicy>(saved);

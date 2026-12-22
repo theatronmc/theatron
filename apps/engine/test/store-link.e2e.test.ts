@@ -6,6 +6,7 @@ import { owner, withCommunity } from "./community.ts";
 import { HttpStoreClient, HttpStoreSource } from "engine/modules/store";
 import { hashPassword } from "engine/modules/identity";
 import { stubLinkStore } from "./store-stub.ts";
+import { present } from "engine/shared/present.ts";
 
 const panel = "https://panel.example.test";
 const member = { email: "member@example.test", password: crypto.randomUUID() };
@@ -98,7 +99,7 @@ test("an administrator links, the store sees only Studio's origin and a challeng
     expect(await admin.view("POST", "/check")).toEqual(pending);
 
     const returned = store.approve();
-    expect(await admin.view("POST", "/check")).toEqual({ ...pending, approved: true });
+    expect<unknown>(await admin.view("POST", "/check")).toEqual({ ...pending, approved: true });
     expect(await admin.view("GET")).toEqual(pending);
     expect(exchanges(store)).toEqual([]);
 
@@ -108,7 +109,7 @@ test("an administrator links, the store sees only Studio's origin and a challeng
       workspace: { id: "store-ws-1", name: "Synthetic Studio" },
       linkedAt: expect.any(String),
     });
-    expect(JSON.stringify(linked)).not.toContain(store.latest().token!);
+    expect(JSON.stringify(linked)).not.toContain(present(store.latest().token, "store credential"));
 
     expect(await admin.view("POST", "/complete", returned)).toEqual(linked);
     expect(exchanges(store)).toHaveLength(1);
@@ -116,7 +117,7 @@ test("an administrator links, the store sees only Studio's origin and a challeng
 
     const [row] = await app.get(DataSource).query("SELECT secret::text AS secret, state FROM store_links");
     expect(row.state).toBe("linked");
-    expect(row.secret).not.toContain(Buffer.from(store.latest().token!).toString("hex"));
+    expect(row.secret).not.toContain(Buffer.from(present(store.latest().token, "store credential")).toString("hex"));
 
     const again = await admin.call("POST");
     expect(again.status).toBe(409);
@@ -145,7 +146,7 @@ test("a code for a link this workspace did not start is refused, and its own lin
     expect(await refused.json()).toMatchObject({ error: { code: "STORE_LINK_UNKNOWN" } });
     expect(exchanges(store)).toEqual([]);
     expect(await admin.view("GET")).toMatchObject({ state: "pending" });
-    expect(store.links.get(own)!.state).toBe("pending");
+    expect(present(store.links.get(own), "link").state).toBe("pending");
   }));
 
 test("a wrong code is refused by the store and leaves the link waiting for the right one", () =>
@@ -175,14 +176,17 @@ test("disconnect revokes the credential at the store, which then refuses it, and
   withLinkedStore(async (app, store) => {
     const admin = await session(app, owner);
     await link(admin, store);
-    const token = store.latest().token!;
+    const token = present(store.latest().token, "store credential");
 
-    expect(await admin.view("DELETE")).toEqual({ revokedAtStore: true });
-    const revoke = store.seen.find((call) => call.path === "/v1/store/links/revoke")!;
+    expect<unknown>(await admin.view("DELETE")).toEqual({ revokedAtStore: true });
+    const revoke = present(
+      store.seen.find((call) => call.path === "/v1/store/links/revoke"),
+      "revoke call",
+    );
     expect(revoke).toMatchObject({ method: "POST", authorization: `Bearer ${token}`, contract: "1", cookie: null });
     expect(store.latest().state).toBe("revoked");
     expect(await admin.view("GET")).toEqual({ state: "unlinked" });
-    expect(await app.get(DataSource).query("SELECT 1 FROM store_links")).toEqual([]);
+    expect<unknown>(await app.get(DataSource).query("SELECT 1 FROM store_links")).toEqual([]);
 
     const reuse = await fetch(store.origin + "/v1/store/links/revoke", {
       method: "POST",
@@ -197,7 +201,7 @@ test("with the store unreachable, disconnect still forgets the credential and sa
     const admin = await session(app, owner);
     await link(admin, store);
     await store.stop();
-    expect(await admin.view("DELETE")).toEqual({ revokedAtStore: false });
+    expect<unknown>(await admin.view("DELETE")).toEqual({ revokedAtStore: false });
     expect(await admin.view("GET")).toEqual({ state: "unlinked" });
   }));
 
@@ -219,7 +223,7 @@ test("a verifier the store does not accept ends the link refused, with no creden
     await admin.view("POST");
     store.latest().start.verifierChallenge = "A".repeat(43);
     expect(await admin.view("POST", "/complete", store.approve())).toEqual({ state: "unlinked", ended: "refused" });
-    expect(await app.get(DataSource).query("SELECT 1 FROM store_links")).toEqual([]);
+    expect<unknown>(await app.get(DataSource).query("SELECT 1 FROM store_links")).toEqual([]);
   }));
 
 test("only an administrator links, finishes, checks or disconnects; a member reads the state", () =>

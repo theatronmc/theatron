@@ -29,7 +29,7 @@ export function WorldMapWorkspace({
   cancelWorldNavigation,
   composition,
   openingCamera = null,
-}: WorldMapWorkspaceProps) {
+}: Readonly<WorldMapWorkspaceProps>) {
   const toolState = useMapToolState({
     composition,
     serverId,

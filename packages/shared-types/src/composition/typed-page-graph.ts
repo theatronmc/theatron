@@ -94,7 +94,7 @@ function indexEdges(
     const targetSpec = vocabulary.node(target.nodeType);
     const sourcePort = vocabulary.port(source.nodeType, edge.sourcePort, "output", source);
     const targetPort = vocabulary.port(target.nodeType, edge.targetPort, "input", target);
-    if (!sourceSpec || !targetSpec || !canConnectFlowPorts(sourcePort, targetPort)) {
+    if (!sourceSpec || !targetSpec || !sourcePort || !targetPort || !canConnectFlowPorts(sourcePort, targetPort)) {
       issues.push({
         code: "edge-ports-incompatible",
         path: `edges.${index}`,
@@ -113,10 +113,10 @@ function indexEdges(
         message: waitIssue ?? "Only an execution connection can wait.",
       });
     }
-    incrementPortUse(portUse, source.id, sourcePort!);
-    incrementPortUse(portUse, target.id, targetPort!);
+    incrementPortUse(portUse, source.id, sourcePort);
+    incrementPortUse(portUse, target.id, targetPort);
     outgoing.set(source.id, [...(outgoing.get(source.id) ?? []), { target: target.id, index }]);
-    incoming.set(target.id, incoming.get(target.id)! + 1);
+    incoming.set(target.id, (incoming.get(target.id) ?? 0) + 1);
   }
   return issues;
 }
@@ -128,7 +128,7 @@ function depthOrder(outgoing: Outgoing, incoming: Map<string, number>, issues: F
     const id = queue.at(cursor);
     if (id === undefined) continue;
     for (const edge of outgoing.get(id) ?? []) {
-      const depth = depths.get(id)! + 1;
+      const depth = (depths.get(id) ?? 1) + 1;
       if (depth > FLOW_BOOK_CANVAS_LIMITS.graphDepth) {
         issues.push({
           code: "graph-depth-exceeded",
@@ -137,7 +137,7 @@ function depthOrder(outgoing: Outgoing, incoming: Map<string, number>, issues: F
         });
       }
       depths.set(edge.target, Math.max(depth, depths.get(edge.target) ?? 1));
-      incoming.set(edge.target, incoming.get(edge.target)! - 1);
+      incoming.set(edge.target, (incoming.get(edge.target) ?? 0) - 1);
       if (incoming.get(edge.target) === 0) queue.push(edge.target);
     }
   }

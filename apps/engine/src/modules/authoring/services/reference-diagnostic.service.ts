@@ -31,13 +31,13 @@ export class ReferenceDiagnosticService {
     owner: ReferenceOwner,
     body: Record<string, unknown>,
   ): Promise<AuthoringResourceDiagnostic[]> {
-    return this.collect(kinds, owner, body, (target, scope) =>
-      target.resource === AUTHORED_RESOURCE.DEFINITION
-        ? scope === "same-scenario" && owner.scenarioId
-          ? this.scenarioDefinitions.findByScenarioKey(owner.scenarioId, target.key)
-          : this.definitions.findByKey(target.key)
-        : null,
-    );
+    return this.collect(kinds, owner, body, (target, scope) => {
+      if (target.resource !== AUTHORED_RESOURCE.DEFINITION) return null;
+      if (scope === "same-scenario" && owner.scenarioId) {
+        return this.scenarioDefinitions.findByScenarioKey(owner.scenarioId, target.key);
+      }
+      return this.definitions.findByKey(target.key);
+    });
   }
 
   forBodyFromDefinitions(

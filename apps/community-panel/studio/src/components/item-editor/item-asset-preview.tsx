@@ -37,7 +37,7 @@ export function ItemAssetPreview({
   interactive = false,
   zoom,
   className,
-}: {
+}: Readonly<{
   textureHash: string | null;
   textureHashes?: string[];
   modelHash?: string | null;
@@ -46,9 +46,10 @@ export function ItemAssetPreview({
   interactive?: boolean;
   zoom?: number;
   className?: string;
-}) {
+}>) {
   const t = useTranslations("ItemAssetPreview");
-  const hashes = textureHashes?.length ? textureHashes : textureHash ? [textureHash] : [];
+  const singleHash = textureHash ? [textureHash] : [];
+  const hashes = textureHashes?.length ? textureHashes : singleHash;
   const textureAssets = useAuthoringAssetContents(hashes);
   const modelAsset = useAuthoringAssetContent(modelHash);
   const textureData = useStableArray(textureAssets.map((asset, index) => textureOverrides?.[index] ?? asset.data));

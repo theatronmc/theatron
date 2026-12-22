@@ -39,16 +39,14 @@ export function FlowPlayerActionFields({
                 { value: "points", label: t("experiencePoints") },
                 { value: "levels", label: t("experienceLevels") },
               ]}
-              onValueChange={(mode) =>
+              onValueChange={(mode) => {
+                const limit = mode === "levels" ? 100 : 10000;
                 onChange({
                   ...config,
                   mode,
-                  amount:
-                    typeof config.amount === "number"
-                      ? Math.min(config.amount, mode === "levels" ? 100 : 10000)
-                      : config.amount,
-                })
-              }
+                  amount: typeof config.amount === "number" ? Math.min(config.amount, limit) : config.amount,
+                });
+              }}
             />
           </InspectorField>
           {number("amount", t("amount"), 1, config.mode === "levels" ? 100 : 10000)}

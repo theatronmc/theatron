@@ -12,7 +12,8 @@ export interface QuestRewardValidationIssue {
 export function questRewardAmountRange<T extends { type: unknown; mode?: unknown }>(
   reward: T,
 ): { minimum: number; maximum: number } {
-  return { minimum: 1, maximum: reward.type === "item" ? 64 : reward.mode === "levels" ? 100 : 10_000 };
+  if (reward.type === "item") return { minimum: 1, maximum: 64 };
+  return { minimum: 1, maximum: reward.mode === "levels" ? 100 : 10_000 };
 }
 export function questRewardValidationIssues(value: unknown): QuestRewardValidationIssue[] {
   const issue = (field: string, message: string): QuestRewardValidationIssue => ({

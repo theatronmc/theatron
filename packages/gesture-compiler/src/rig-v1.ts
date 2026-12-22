@@ -161,7 +161,7 @@ function visitOutlinerGroup(
   if (!isRecord(candidate)) return;
   const owned = isRecord(candidate.theatron) ? candidate.theatron : null;
   const id = owned && typeof owned.boneId === "string" ? owned.boneId : null;
-  if (id === null) {
+  if (owned === null || id === null) {
     diagnostics.push(
       diagnostic(
         "bone_id_missing",
@@ -183,7 +183,7 @@ function visitOutlinerGroup(
         "theatron-humanoid-v1.acyclic-hierarchy",
       ),
     );
-  for (const key of Object.keys(owned!))
+  for (const key of Object.keys(owned))
     if (key !== "boneId")
       diagnostics.push(
         diagnostic(
@@ -353,6 +353,12 @@ function bindPoseChecks(
     );
 }
 
+function boneIndex(indexById: ReadonlyMap<string, number>, id: string): number {
+  const index = indexById.get(id);
+  if (index === undefined) throw new Error(`Unknown RigV1 bone ${id}`);
+  return index;
+}
+
 function compileBone(
   contract: (typeof BONES)[number],
   index: number,
@@ -380,11 +386,12 @@ function compileBone(
       ),
     );
   const bounds = boundsFor(contract, boneCubes, sourcePath, diagnostics);
-  const parent = contract.parent === null ? null : BONES[indexById.get(contract.parent)!];
+  const parentIndex = contract.parent === null ? -1 : boneIndex(indexById, contract.parent);
+  const parent = contract.parent === null ? null : BONES[parentIndex];
   return {
     index,
     id: contract.id,
-    parentIndex: contract.parent === null ? -1 : indexById.get(contract.parent)!,
+    parentIndex,
     subtreeEndIndex: contract.subtreeEndIndex,
     bind: {
       translation: scaleVec(subtract(contract.pivot, parent?.pivot ?? [0, 0, 0]), 1 / 16),
@@ -764,7 +771,7 @@ export function canonicalize(value: unknown): unknown {
   if (isRecord(value))
     return Object.fromEntries(
       Object.entries(value)
-        .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
+        .sort(([a], [b]) => compareText(a, b))
         .map(([key, child]) => [key, canonicalize(child)]),
     );
   return value;
@@ -777,5 +784,6 @@ function compareDiagnostics(left: GestureBundleDiagnostic, right: GestureBundleD
   );
 }
 function compareText(left: string, right: string): number {
-  return left < right ? -1 : left > right ? 1 : 0;
+  if (left < right) return -1;
+  return left > right ? 1 : 0;
 }

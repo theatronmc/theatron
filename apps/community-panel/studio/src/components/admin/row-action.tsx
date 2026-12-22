@@ -26,7 +26,7 @@ export function RowAction({
   tone = "default",
   disabled = false,
   "data-testid": testId,
-}: {
+}: Readonly<{
   icon: LucideIcon;
   /** The accessible name — always set as `aria-label`, and the tooltip text unless `tooltip` is given. */
   label: string;
@@ -38,7 +38,7 @@ export function RowAction({
   tone?: "default" | "destructive";
   disabled?: boolean;
   "data-testid"?: string;
-}) {
+}>) {
   const toneClass = cn(tone === "destructive" && "hover:text-destructive-text");
 
   if (href && !disabled) {
@@ -72,6 +72,6 @@ export function RowAction({
 }
 
 /** The cluster the `actions` column wraps its actions in — right-aligned, the table's last edge. */
-export function RowActions({ children }: { children: React.ReactNode }) {
+export function RowActions({ children }: Readonly<{ children: React.ReactNode }>) {
   return <div className="flex items-center justify-end gap-1">{children}</div>;
 }

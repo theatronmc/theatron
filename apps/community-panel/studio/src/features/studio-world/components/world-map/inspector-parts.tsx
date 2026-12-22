@@ -9,12 +9,12 @@ export function InspectorSection({
   title,
   actions,
   children,
-}: {
+}: Readonly<{
   icon: LucideIcon;
   title: string;
   actions?: ReactNode;
   children: ReactNode;
-}) {
+}>) {
   return (
     <section className="glass rounded-[28px] p-4">
       <header className="mb-3 flex items-center gap-2.5">
@@ -29,7 +29,11 @@ export function InspectorSection({
   );
 }
 
-export function InspectorField({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+export function InspectorField({
+  label,
+  hint,
+  children,
+}: Readonly<{ label: string; hint?: string; children: ReactNode }>) {
   return (
     <div className="flex flex-col gap-1.5">
       <span className="text-muted-foreground text-[10px] tracking-[0.14em] uppercase">{label}</span>
@@ -48,12 +52,12 @@ export function InspectorSegmented<T extends string>({
   options,
   onChange,
   columns,
-}: {
+}: Readonly<{
   value: T;
   options: { value: T; label: string; title?: string }[];
   onChange: (v: T) => void;
   columns?: number;
-}) {
+}>) {
   return (
     <div
       className={cn("bg-surface-raised gap-0.5 rounded-full p-1", columns ? "grid" : "flex")}

@@ -10,14 +10,11 @@ export function decimalUnits(value: string): bigint {
   const [whole = "0", fraction = ""] = (negative ? value.slice(1) : value).split(".");
   return (BigInt(whole) * 1000000000n + BigInt(fraction.padEnd(9, "0"))) * (negative ? -1n : 1n);
 }
-export const schemaChildren = (node: ExtensionSchemaNode): string[] =>
-  node.kind === "list"
-    ? [node.items]
-    : node.kind === "object"
-      ? node.fields.map((f) => f.schema)
-      : node.kind === "choice"
-        ? node.variants.map((v) => v.schema)
-        : [];
+export const schemaChildren = (node: ExtensionSchemaNode): string[] => {
+  if (node.kind === "list") return [node.items];
+  if (node.kind === "object") return node.fields.map((f) => f.schema);
+  return node.kind === "choice" ? node.variants.map((v) => v.schema) : [];
+};
 
 type SchemaNodeOf<K extends ExtensionSchemaNode["kind"]> = Extract<ExtensionSchemaNode, { kind: K }>;
 type LeafSchemaNode = Exclude<ExtensionSchemaNode, SchemaNodeOf<"list" | "object" | "choice">>;
@@ -189,7 +186,8 @@ export function validateConfigurationDefinition(schema: ExtensionConfiguration):
   const complete = new Map<string, number>();
   const active = new Set<string>();
   function walk(id: string): number {
-    if (complete.has(id)) return complete.get(id)!;
+    const known = complete.get(id);
+    if (known !== undefined) return known;
     if (active.has(id)) {
       fail(id, "Recursive schema is forbidden");
       return EXTENSION_LIMITS.depth + 1;

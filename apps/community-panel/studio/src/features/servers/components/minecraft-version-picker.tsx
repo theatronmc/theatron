@@ -11,13 +11,13 @@ export function MinecraftVersionPicker({
   onChange,
   label,
   className,
-}: {
+}: Readonly<{
   targets: PluginTargetDownload[];
   value: string;
   onChange: (targetId: string) => void;
   label?: string;
   className?: string;
-}) {
+}>) {
   const t = useTranslations("PluginVersionPicker");
   return (
     <Select value={value} onValueChange={onChange}>

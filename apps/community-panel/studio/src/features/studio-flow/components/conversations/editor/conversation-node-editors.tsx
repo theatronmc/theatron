@@ -47,13 +47,13 @@ function ConditionEditor({
   storyResources,
   onRequestStoryResource,
   onChange,
-}: {
+}: Readonly<{
   editingNode: EditingNode<"condition" | "predicate">;
   conversation: ConversationDefinition;
   storyResources: NonNullable<ConversationEditorProps["storyResources"]>;
   onRequestStoryResource: ConversationEditorProps["onRequestStoryResource"];
   onChange: ConversationChange;
-}) {
+}>) {
   return (
     <FlowConditionFields
       value={editingNode.condition}
@@ -77,7 +77,7 @@ function ActionEditor({
   storyResources,
   onRequestStoryResource,
   onChange,
-}: {
+}: Readonly<{
   editingNode: EditingNode<"action">;
   conversation: ConversationDefinition;
   serverId: string;
@@ -85,7 +85,7 @@ function ActionEditor({
   storyResources: NonNullable<ConversationEditorProps["storyResources"]>;
   onRequestStoryResource: ConversationEditorProps["onRequestStoryResource"];
   onChange: ConversationChange;
-}) {
+}>) {
   if (editingNode.actionType === "action.variable-set") {
     return (
       <StoryVariableMutationEditor
@@ -125,13 +125,13 @@ function MessageEditor({
   t,
   closeEditor,
   onChange,
-}: {
+}: Readonly<{
   editingNode: EditingNode<"message">;
   conversation: ConversationDefinition;
   t: EditorT;
   closeEditor: () => void;
   onChange: ConversationChange;
-}) {
+}>) {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <ConversationTextEditor
@@ -158,7 +158,7 @@ function ReplyEditor({
   replyFieldRef,
   placeholderChips,
   insertReplyPlaceholder,
-}: {
+}: Readonly<{
   editingNode: EditingNode<"reply">;
   conversation: ConversationDefinition;
   t: EditorT;
@@ -167,7 +167,7 @@ function ReplyEditor({
   replyFieldRef: RefObject<HTMLTextAreaElement | null>;
   placeholderChips: ReturnType<typeof useConversationControlState>["placeholderChips"];
   insertReplyPlaceholder: (token: string, at?: number | null) => void;
-}) {
+}>) {
   return (
     <div className="space-y-4">
       <div className="relative">
@@ -240,7 +240,7 @@ export function ConversationNodeEditorBody({
   replyFieldRef,
   placeholderChips,
   insertReplyPlaceholder,
-}: ConversationNodeEditorBodyProps) {
+}: Readonly<ConversationNodeEditorBodyProps>) {
   switch (editingNode.kind) {
     case "condition":
     case "predicate":

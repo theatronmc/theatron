@@ -62,12 +62,12 @@ export function FleetDashboard({
   extras,
   toolbar,
   children,
-}: {
+}: Readonly<{
   stats: StatItem[];
   extras?: ReactNode;
   toolbar: ReactNode;
   children: ReactNode;
-}) {
+}>) {
   return (
     <div className="flex flex-col gap-8">
       <div className={cn("grid gap-4", extras && "lg:grid-cols-3")}>
@@ -80,7 +80,7 @@ export function FleetDashboard({
   );
 }
 
-export function FleetGrid({ children }: { children: ReactNode }) {
+export function FleetGrid({ children }: Readonly<{ children: ReactNode }>) {
   return <div className="stagger-children grid gap-4 sm:grid-cols-2 xl:grid-cols-3">{children}</div>;
 }
 
@@ -118,7 +118,7 @@ export function FleetToolbar<T extends string>({
   refreshing,
   onSound,
   labels = DEFAULT_FLEET_TOOLBAR_LABELS,
-}: FleetToolbarProps<T>) {
+}: Readonly<FleetToolbarProps<T>>) {
   const change = (next: string) => {
     const option = filters.find((item) => item.value === next);
     if (option) onValueChange(option.value);
@@ -224,7 +224,7 @@ export function FleetServerCard({
   badge,
   navigation,
   labels = DEFAULT_FLEET_SERVER_CARD_LABELS,
-}: FleetServerCardProps) {
+}: Readonly<FleetServerCardProps>) {
   const content = (
     <>
       <div className="relative h-24 w-full shrink-0 overflow-hidden">
@@ -276,7 +276,11 @@ export function FleetServerCard({
     </div>
   );
 }
-function FleetStat({ label, value, tone = "default" }: { label: string; value: string; tone?: "default" | "online" }) {
+function FleetStat({
+  label,
+  value,
+  tone = "default",
+}: Readonly<{ label: string; value: string; tone?: "default" | "online" }>) {
   return (
     <div className="flex min-w-0 flex-col gap-0.5">
       <span className="text-muted-foreground text-[11px] tracking-wide uppercase">{label}</span>
@@ -301,7 +305,7 @@ export function NewServerCard({
   lockContent,
   title,
   index,
-}: {
+}: Readonly<{
   index?: number;
   label?: string;
   onClick?: () => void;
@@ -309,7 +313,7 @@ export function NewServerCard({
   disabled?: boolean;
   lockContent?: ReactNode;
   title?: string;
-}) {
+}>) {
   if (lockContent)
     return (
       <div

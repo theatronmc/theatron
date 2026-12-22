@@ -16,12 +16,12 @@ export function ServerRail({
   pathname,
   studioTourTarget,
   operations,
-}: {
+}: Readonly<{
   serverId: string;
   pathname: string;
   operations?: NonNullable<SidebarSlots["operations"]>;
   studioTourTarget: SidebarSlots["studioTourTarget"];
-}) {
+}>) {
   const { play } = useSound();
   const t = useTranslations("DashboardSidebar");
   const publication = useServerPublicationState(serverId);

@@ -119,7 +119,7 @@ export function RegionBehaviorsEditor({
   onMove,
   disabled = false,
   roleOptions = [],
-}: {
+}: Readonly<{
   regionLabel: string;
   regionKey?: string;
   behaviors: RegionBehaviorItem[];
@@ -131,7 +131,7 @@ export function RegionBehaviorsEditor({
   onMove: (id: string, position: { x: number; y: number }) => void;
   disabled?: boolean;
   roleOptions?: ComboboxItem[];
-}) {
+}>) {
   const t = useTranslations("FlowRegionBehaviors");
   const tModules = useTranslations("FlowRegionModules");
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -260,6 +260,12 @@ export function RegionBehaviorsEditor({
     [disabled, onMove],
   );
 
+  let removingName = t("remove.fallbackName");
+  if (removing)
+    removingName = removing.descriptor
+      ? behaviorKindText(t, removing.module.type, "label", removing.descriptor.label)
+      : removing.module.type;
+
   return (
     <div className="relative flex min-h-0 flex-1 overflow-hidden" data-testid="region-behaviors-surface">
       <main
@@ -362,13 +368,7 @@ export function RegionBehaviorsEditor({
       <ConfirmDialog
         open={removing !== null && !disabled}
         onOpenChange={(open) => !open && setRemoving(null)}
-        title={t("remove.title", {
-          name: removing
-            ? removing.descriptor
-              ? behaviorKindText(t, removing.module.type, "label", removing.descriptor.label)
-              : removing.module.type
-            : t("remove.fallbackName"),
-        })}
+        title={t("remove.title", { name: removingName })}
         description={t("remove.description")}
         confirmLabel={t("remove.confirm")}
         onConfirm={() => {
@@ -424,7 +424,11 @@ function BehaviorNode({ id, data, selected }: NodeProps<BehaviorCanvasNode>) {
   );
 }
 
-function BehaviorCanvasToolbar({ canAdd, disabled, onAdd }: { canAdd: boolean; disabled: boolean; onAdd: () => void }) {
+function BehaviorCanvasToolbar({
+  canAdd,
+  disabled,
+  onAdd,
+}: Readonly<{ canAdd: boolean; disabled: boolean; onAdd: () => void }>) {
   const t = useTranslations("FlowRegionBehaviors");
   return (
     <Panel position="top-right" className="!m-4">
@@ -440,14 +444,14 @@ export function BehaviorInspector({
   onUpdate,
   disabled,
   roleOptions,
-}: {
+}: Readonly<{
   selected: RegionBehaviorItem | null;
   region?: PopulationRegion;
   issues: RegionBehaviorIssue[];
   onUpdate: (id: string, configuration: Record<string, unknown>) => void;
   disabled: boolean;
   roleOptions: ComboboxItem[];
-}) {
+}>) {
   return (
     <InspectorReveal
       open={selected !== null}
@@ -477,14 +481,14 @@ function BehaviorInspectorBody({
   onUpdate,
   disabled,
   roleOptions,
-}: {
+}: Readonly<{
   selected: RegionBehaviorItem;
   region?: PopulationRegion;
   issues: RegionBehaviorIssue[];
   onUpdate: (id: string, configuration: Record<string, unknown>) => void;
   disabled: boolean;
   roleOptions: ComboboxItem[];
-}) {
+}>) {
   const t = useTranslations("FlowRegionBehaviors");
   const RegionModuleConfig = useRegionModuleConfig();
   const { module, descriptor, readOnly, reason } = selected;

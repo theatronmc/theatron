@@ -2,6 +2,7 @@ import { expect, test } from "bun:test";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import { DataSource } from "typeorm";
 import { withCommunity, owner } from "./community.ts";
+import { present } from "engine/shared/present.ts";
 
 function refreshCookie(response: Response) {
   const cookie = response.headers.getSetCookie().find((value) => value.startsWith("refresh_token="));
@@ -43,7 +44,12 @@ async function checkRotation(app: NestExpressApplication) {
     await gate.release();
   }
   expect(tabs.map((r) => r.status).sort((a, b) => a - b)).toEqual([200, 401]);
-  const successor = refreshCookie(tabs.find((r) => r.ok)!);
+  const successor = refreshCookie(
+    present(
+      tabs.find((r) => r.ok),
+      "successful response",
+    ),
+  );
   expect((await post("refresh", successor)).status).toBe(401);
   expect((await post("refresh", other)).status).toBe(200);
   const [counts] = await db.query(

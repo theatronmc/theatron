@@ -8,10 +8,10 @@ import { MINECRAFT_COLOR_HEX } from "@/lib/minecraft-colors";
 export function QuestSidebarBossBarTab({
   format,
   onChange,
-}: {
+}: Readonly<{
   format: QuestSidebarFormat;
   onChange: (value: QuestSidebarFormat | undefined) => void;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorSidebar");
   const bossBar = format.bossBar;
   const barColors = [

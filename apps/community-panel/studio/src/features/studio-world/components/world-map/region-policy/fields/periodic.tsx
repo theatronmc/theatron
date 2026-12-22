@@ -5,6 +5,11 @@ import { Input } from "@/components/ui/input";
 import { ValueSelect } from "@/features/studio-world/components/world-map/region-policy/fields/value-select";
 import { RegionPolicySubAccordion } from "@/features/studio-world/components/world-map/region-policy/sub-accordion";
 
+function defaultThreshold(mode: string): number {
+  if (mode === "heal") return 10;
+  return mode === "feed" ? 20 : 0;
+}
+
 export function PeriodicField({
   id,
   label,
@@ -16,7 +21,7 @@ export function PeriodicField({
   parentLabel,
   warning,
   onChange,
-}: {
+}: Readonly<{
   id: string;
   label: string;
   help?: string;
@@ -27,7 +32,7 @@ export function PeriodicField({
   parentLabel?: string;
   warning?: string;
   onChange: (value: RegionPeriodicHealth | RegionPeriodicHunger) => void;
-}) {
+}>) {
   const t = useTranslations("MapRegionPolicy");
   const active = !["inherit", "disabled"].includes(value.mode);
   const patch = (field: "amount" | "intervalSeconds" | "threshold", raw: string) =>
@@ -49,7 +54,7 @@ export function PeriodicField({
                   mode,
                   amount: 1,
                   intervalSeconds: 5,
-                  threshold: mode === "heal" ? 10 : mode === "feed" ? 20 : 0,
+                  threshold: defaultThreshold(mode),
                 } as RegionPeriodicHealth | RegionPeriodicHunger),
           )
         }
@@ -99,14 +104,14 @@ export function AdvancedNumberField({
   max,
   step,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   value: number;
   min: number;
   max?: number;
   step: number;
   onChange: (value: string) => void;
-}) {
+}>) {
   return (
     <label className="min-w-0 space-y-1.5">
       <span className="text-muted-foreground text-xs">{label}</span>

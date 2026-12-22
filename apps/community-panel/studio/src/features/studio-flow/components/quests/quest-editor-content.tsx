@@ -29,7 +29,7 @@ export type QuestOverviewHandlers = Pick<
   | "onEditReward"
 >;
 
-function QuestTitleInput({ value, onChange }: { value: string; onChange: (title: string) => void }) {
+function QuestTitleInput({ value, onChange }: Readonly<{ value: string; onChange: (title: string) => void }>) {
   const t = useTranslations("QuestStudio");
   return (
     <label className="border-border-strong group mt-1 flex min-w-0 max-w-2xl items-center gap-2 border-b transition-colors focus-within:border-primary">
@@ -55,11 +55,11 @@ function OpenInFlowButton({
   serverId,
   projection,
   quest,
-}: {
+}: Readonly<{
   serverId: string;
   projection: QuestFlowAuthoringProjection | undefined;
   quest: ProjectedFlowQuest;
-}) {
+}>) {
   const t = useTranslations("QuestStudio");
   return (
     <Button asChild variant="ghost" size="icon">
@@ -84,7 +84,7 @@ export function QuestGuidedEditor({
   overviewHandlers,
   onChange,
   onDelete,
-}: {
+}: Readonly<{
   draft: QuestDraft;
   selected: ProjectedFlowQuest | null;
   projection: QuestFlowAuthoringProjection | undefined;
@@ -94,7 +94,7 @@ export function QuestGuidedEditor({
   overviewHandlers: QuestOverviewHandlers;
   onChange: (draft: QuestDraft) => void;
   onDelete: () => void;
-}) {
+}>) {
   const t = useTranslations("QuestStudio");
   const readinessT = useTranslations("QuestReadiness");
   const readiness = questReadiness(draft, readinessT);
@@ -143,12 +143,12 @@ export function QuestAdvancedEditor({
   selected,
   projection,
   serverId,
-}: {
+}: Readonly<{
   draft: QuestDraft;
   selected: ProjectedFlowQuest;
   projection: QuestFlowAuthoringProjection;
   serverId: string;
-}) {
+}>) {
   const t = useTranslations("QuestStudio");
   return (
     <>

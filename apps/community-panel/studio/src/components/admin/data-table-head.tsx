@@ -18,11 +18,11 @@ export function DataTableHead<TData>({
   headerGroups,
   sort,
   onSortChange,
-}: {
+}: Readonly<{
   headerGroups: HeaderGroup<TData>[];
   sort: ListSort | null;
   onSortChange: ((sort: ListSort) => void) | undefined;
-}) {
+}>) {
   return (
     <TableHeader className="bg-surface-raised [&_tr]:border-0">
       {headerGroups.map((headerGroup) => (
@@ -76,7 +76,7 @@ function ariaSort(direction: SortOrder | null) {
   return "none";
 }
 
-function SortGlyph({ direction }: { direction: SortOrder | null }) {
+function SortGlyph({ direction }: Readonly<{ direction: SortOrder | null }>) {
   if (direction === "asc") return <ArrowUp className="size-3.5" aria-hidden />;
   if (direction === "desc") return <ArrowDown className="size-3.5" aria-hidden />;
   return <ArrowUpDown className="size-3.5 opacity-40" aria-hidden />;

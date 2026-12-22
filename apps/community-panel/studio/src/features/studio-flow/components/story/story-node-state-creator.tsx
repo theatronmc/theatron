@@ -30,11 +30,11 @@ export function StoryNodeStateCreator({
   existing,
   request,
   onCreate,
-}: {
+}: Readonly<{
   existing: StoryAuthoringResource[];
   request: StoryResourceCreationRequest;
   onCreate: (resource: PendingStoryResource) => void;
-}) {
+}>) {
   const t = useTranslations("StoryNodeStateCreator");
   const options = TYPE_OPTIONS.filter(
     (option) => (option.type === "boolean" || option.type === "integer") && request.allowedTypes.includes(option.type),
@@ -123,9 +123,7 @@ export function StoryNodeStateCreator({
             </fieldset>
           ) : null}
           <div className="border-primary/20 bg-primary/[0.06] rounded-2xl border p-3">
-            <p className="text-sm font-medium">
-              {t(type === "boolean" ? "initial.boolean" : type === "enum" ? "initial.enum" : "initial.number")}
-            </p>
+            <p className="text-sm font-medium">{t(INITIAL_HINT_KEYS[type] ?? "initial.number")}</p>
             <p className="text-muted-foreground mt-1 text-xs leading-5">{t("changeLater")}</p>
           </div>
           <Button type="button" className="w-full" disabled={!name.trim()} onClick={create}>
@@ -136,6 +134,11 @@ export function StoryNodeStateCreator({
     </div>
   );
 }
+
+const INITIAL_HINT_KEYS: Partial<Record<string, "initial.boolean" | "initial.enum">> = {
+  boolean: "initial.boolean",
+  enum: "initial.enum",
+};
 
 export function buildPendingStoryResource(
   name: string,

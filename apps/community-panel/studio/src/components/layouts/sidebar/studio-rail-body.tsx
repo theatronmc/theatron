@@ -10,12 +10,12 @@ export function StudioRailBody({
   pathname,
   publishStatus,
   tourTarget,
-}: {
+}: Readonly<{
   base: string;
   pathname: string;
   publishStatus: RailStatus;
   tourTarget?: (segment: string) => string | undefined;
-}) {
+}>) {
   const t = useTranslations("DashboardSidebar");
   const sections = visibleStudioSections();
   return (

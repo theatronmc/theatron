@@ -27,7 +27,7 @@ export function DataTablePager({
   onPageSizeChange,
   disabled = false,
   className,
-}: {
+}: Readonly<{
   currentPage: number;
   pageSize: number;
   total: number;
@@ -37,7 +37,7 @@ export function DataTablePager({
   disabled?: boolean;
   /** E.g. `px-0` under a grid, where the table card's inner gutter does not apply. */
   className?: string;
-}) {
+}>) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
   if (totalPages <= 1 && (!onPageSizeChange || total <= PAGE_SIZE_OPTIONS[0])) return null;
 

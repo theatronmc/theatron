@@ -14,7 +14,7 @@ export function Numeric({
   sliderStep = step,
   sliderMin = min,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   value: number;
   min: number;
@@ -24,7 +24,7 @@ export function Numeric({
   sliderStep?: number;
   sliderMin?: number;
   onChange: (value: number) => void;
-}) {
+}>) {
   const t = useTranslations("ItemMechanics");
   return (
     <label className="grid gap-2 text-xs font-medium">
@@ -62,7 +62,11 @@ export function Numeric({
   );
 }
 
-export function SectionHeading({ icon: Icon, title, subtitle }: { icon: typeof Zap; title: string; subtitle: string }) {
+export function SectionHeading({
+  icon: Icon,
+  title,
+  subtitle,
+}: Readonly<{ icon: typeof Zap; title: string; subtitle: string }>) {
   return (
     <div className="flex items-start gap-2.5">
       <Icon className="mt-0.5 size-4 shrink-0 text-primary" />

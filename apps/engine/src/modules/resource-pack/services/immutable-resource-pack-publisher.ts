@@ -26,6 +26,7 @@ export interface ResourcePackObjectWrite extends ResourcePackObjectMetadata {
   objectKey: string;
   bytes: Buffer;
   publicRead: true;
+  sha256: string;
 }
 
 export interface ResourcePackObjectStore {

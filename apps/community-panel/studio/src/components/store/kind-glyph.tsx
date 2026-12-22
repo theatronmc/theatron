@@ -30,7 +30,7 @@ export const KIND_ICONS: Record<ProductKind, LucideIcon> = {
   gift: Gift,
 };
 
-export function KindGlyph({ kind, className }: { kind: ProductKind; className?: string }) {
+export function KindGlyph({ kind, className }: Readonly<{ kind: ProductKind; className?: string }>) {
   const Icon = KIND_ICONS[kind];
   return <Icon aria-hidden className={cn("text-primary size-6", className)} />;
 }

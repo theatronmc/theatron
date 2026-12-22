@@ -47,7 +47,7 @@ export function ExternalVariableForm({
   onChange,
   onSave,
   onCancel,
-}: {
+}: Readonly<{
   label: string;
   body: ExternalValueBody;
   creating: boolean;
@@ -56,7 +56,7 @@ export function ExternalVariableForm({
   onChange: (label: string, body: ExternalValueBody) => void;
   onSave?: () => void | Promise<void>;
   onCancel?: () => void;
-}) {
+}>) {
   const t = useTranslations("FlowVariables");
   const [templatePending, setTemplatePending] = useState(false);
   const errors = externalVariableFieldErrors(label, body, t);

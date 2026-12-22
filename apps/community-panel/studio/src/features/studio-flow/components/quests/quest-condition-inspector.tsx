@@ -32,7 +32,7 @@ export function QuestConditionInspector({
   onApply,
   onCancel,
   onExitComplete,
-}: {
+}: Readonly<{
   open?: boolean;
   field: "activation" | "completion";
   value?: StoryCondition;
@@ -41,7 +41,7 @@ export function QuestConditionInspector({
   onApply: (condition: StoryCondition | undefined, pending: PendingStoryResource[]) => void;
   onCancel: () => void;
   onExitComplete?: () => void;
-}) {
+}>) {
   const t = useTranslations("QuestConditions");
   const [draft, setDraft] = useState<StoryCondition | undefined>(() => structuredClone(value));
   const [creationRequest, setCreationRequest] = useState<StoryResourceCreationRequest | null>(null);
@@ -117,11 +117,8 @@ function guidedGroup(condition: StoryCondition): { op: "and" | "or"; items: Guid
 }
 
 function comparisonKey(comparison: GuidedComparison): string {
-  return comparison.left.kind === "variable"
-    ? comparison.left.variableKey
-    : comparison.left.kind === "external"
-      ? comparison.left.externalKey
-      : "";
+  if (comparison.left.kind === "variable") return comparison.left.variableKey;
+  return comparison.left.kind === "external" ? comparison.left.externalKey : "";
 }
 
 export function GuidedQuestCondition({
@@ -132,7 +129,7 @@ export function GuidedQuestCondition({
   complexTitle: complexTitleProp,
   complexDescription: complexDescriptionProp,
   allowExternal = false,
-}: {
+}: Readonly<{
   value?: StoryCondition;
   resources: StoryAuthoringResource[];
   onCreateResource?: (request: StoryResourceCreationRequest) => void;
@@ -140,7 +137,7 @@ export function GuidedQuestCondition({
   complexTitle?: string;
   complexDescription?: string;
   allowExternal?: boolean;
-}) {
+}>) {
   const t = useTranslations("QuestConditions");
   const types = useTranslations("StoryConditions");
   const complexTitle = complexTitleProp ?? t("complexTitle");
@@ -284,14 +281,14 @@ function GuidedConditionGroup({
   pickable,
   createFor,
   onChange,
-}: {
+}: Readonly<{
   op: "and" | "or";
   items: GuidedComparison[];
   resources: StoryAuthoringResource[];
   pickable: StoryAuthoringResource[];
   createFor: CreateFor;
   onChange: (value: StoryCondition | undefined) => void;
-}) {
+}>) {
   const t = useTranslations("QuestConditions");
   const replace = (index: number, next: StoryCondition) =>
     onChange({ op, conditions: items.map((item, itemIndex) => (itemIndex === index ? next : item)) });
@@ -381,7 +378,7 @@ function GuidedConditionCard({
   createFor,
   onChange,
   onRemove,
-}: {
+}: Readonly<{
   index: number;
   comparison: GuidedComparison;
   resources: StoryAuthoringResource[];
@@ -389,7 +386,7 @@ function GuidedConditionCard({
   createFor: CreateFor;
   onChange: (condition: StoryCondition) => void;
   onRemove: () => void;
-}) {
+}>) {
   const t = useTranslations("QuestConditions");
   const types = useTranslations("StoryConditions");
   const [changing, setChanging] = useState(false);
@@ -478,11 +475,11 @@ function ConditionValueEditor({
   comparison,
   resource,
   onChange,
-}: {
+}: Readonly<{
   comparison: Extract<StoryCondition, { left: unknown }>;
   resource: StoryAuthoringResource;
   onChange: (condition: StoryCondition) => void;
-}) {
+}>) {
   const t = useTranslations("QuestConditions");
   const literal = comparison.right.kind === "literal" ? comparison.right.value : initialStoryValue(resource.type);
   if (resource.type === "boolean")

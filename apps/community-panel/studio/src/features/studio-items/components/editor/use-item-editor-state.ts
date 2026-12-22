@@ -82,9 +82,10 @@ export function useItemEditorState(serverId: string, initial?: ItemEditorInitial
   const previewTextureUrls = useMemo(() => {
     const urlsByFile = new Map(textureFiles.map((file, index) => [file, textureUrls[index]]));
     return Object.fromEntries(
-      textureAssignments.flatMap(({ file }, index) =>
-        file && urlsByFile.get(file) ? [[`layer${index}`, urlsByFile.get(file)!]] : [],
-      ),
+      textureAssignments.flatMap(({ file }, index) => {
+        const url = file ? urlsByFile.get(file) : undefined;
+        return url ? [[`layer${index}`, url]] : [];
+      }),
     );
   }, [textureAssignments, textureFiles, textureUrls]);
   const existingTextureHash = initial?.textureHash ?? null;

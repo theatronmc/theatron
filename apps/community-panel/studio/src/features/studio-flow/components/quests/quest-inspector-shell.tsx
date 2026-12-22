@@ -35,7 +35,7 @@ export function QuestInspectorShell({
   onCancel,
   onExitComplete = () => undefined,
   children,
-}: QuestInspectorShellProps) {
+}: Readonly<QuestInspectorShellProps>) {
   const t = useTranslations("QuestInspectorShell");
   const [confirmDiscard, setConfirmDiscard] = useState(false);
   const exitCallback = useRef(onExitComplete);

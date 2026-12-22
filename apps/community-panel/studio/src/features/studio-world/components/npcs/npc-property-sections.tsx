@@ -30,6 +30,11 @@ import {
   type NpcPropertyPanelSurface,
 } from "./npc-property-model";
 
+function surfaceIconFor(surface: NpcPropertyPanelSurface) {
+  if (surface === "appearance") return Eye;
+  return surface === "behavior" ? Zap : Sparkles;
+}
+
 function useCapabilityText() {
   const t = useTranslations("NpcProperties");
   return useMemo(() => {
@@ -135,14 +140,14 @@ export function NpcPropertySections({
   values,
   onChange,
   excludedKeys = [],
-}: {
+}: Readonly<{
   serverId: string;
   entityType: NamespacedKey;
   surface: NpcPropertyPanelSurface;
   values: Record<NamespacedKey, ContentPropertyValue>;
   onChange: (next: Record<NamespacedKey, ContentPropertyValue>) => void;
   excludedKeys?: NamespacedKey[];
-}) {
+}>) {
   const t = useTranslations("NpcProperties");
   const text = useCapabilityText();
   const catalog = useNpcCapabilities(serverId);
@@ -160,7 +165,7 @@ export function NpcPropertySections({
         hint: text.hint(descriptor),
         group: text.section(descriptor.section),
         value: descriptor,
-        icon: surface === "appearance" ? Eye : surface === "behavior" ? Zap : Sparkles,
+        icon: surfaceIconFor(surface),
         badge: descriptor.key in values ? t("active") : undefined,
         selected: descriptor.key in values,
       })),
@@ -247,13 +252,13 @@ function CapabilityRow({
   value,
   onUpdate,
   onRemove,
-}: {
+}: Readonly<{
   descriptor: NpcCapabilityDescriptor;
   label: string;
   value: ContentPropertyValue | undefined;
   onUpdate: (next: ContentPropertyValue) => void;
   onRemove: () => void;
-}) {
+}>) {
   const t = useTranslations("NpcProperties");
   if (npcPropertyRowKind(descriptor) === "switch") {
     const checked = npcSwitchPropertyChecked(value);
@@ -304,11 +309,11 @@ function PropertyInlineControl({
   descriptor,
   value,
   onUpdate,
-}: {
+}: Readonly<{
   descriptor: NpcCapabilityDescriptor;
   value: ContentPropertyValue | undefined;
   onUpdate: (next: ContentPropertyValue) => void;
-}) {
+}>) {
   const t = useTranslations("NpcProperties");
   const text = useCapabilityText();
   const label = text.label(descriptor);
@@ -436,10 +441,10 @@ function PropertyInlineControl({
 export function NpcGlowControl({
   value,
   onUpdate,
-}: {
+}: Readonly<{
   value: ContentPropertyValue | undefined;
   onUpdate: (next: ContentPropertyValue) => void;
-}) {
+}>) {
   const t = useTranslations("NpcProperties");
   const object = asObject(value, { enabled: false, color: "white" });
   const update = (patch: ObjectValue) => onUpdate({ type: "object", value: { ...object, ...patch } });
@@ -469,10 +474,10 @@ export function NpcGlowControl({
 function SoundsControl({
   value,
   onUpdate,
-}: {
+}: Readonly<{
   value: ContentPropertyValue | undefined;
   onUpdate: (next: ContentPropertyValue) => void;
-}) {
+}>) {
   const t = useTranslations("NpcProperties");
   const object = asObject(value, { ambient: "", hurt: "", death: "", volume: 1 });
   const update = (key: string, next: string | number) =>
@@ -511,10 +516,10 @@ function SoundsControl({
 function EffectsControl({
   value,
   onUpdate,
-}: {
+}: Readonly<{
   value: ContentPropertyValue | undefined;
   onUpdate: (next: ContentPropertyValue) => void;
-}) {
+}>) {
   const t = useTranslations("NpcProperties");
   const list = asList(value, [{ effect: "minecraft:speed", amplifier: 0, durationTicks: 200, particles: true }]);
   const updateEntry = (index: number, patch: ObjectValue) => {
@@ -596,10 +601,10 @@ function EffectsControl({
 function VulnerabilityControl({
   value,
   onUpdate,
-}: {
+}: Readonly<{
   value: ContentPropertyValue | undefined;
   onUpdate: (next: ContentPropertyValue) => void;
-}) {
+}>) {
   const t = useTranslations("NpcProperties");
   const object = asObject(value, { invulnerable: false, fire: true, fall: true, projectiles: true });
   const update = (patch: ObjectValue) => onUpdate({ type: "object", value: { ...object, ...patch } });
@@ -633,11 +638,11 @@ function SettingSwitch({
   label,
   checked,
   onCheckedChange,
-}: {
+}: Readonly<{
   label: string;
   checked: boolean;
   onCheckedChange: (next: boolean) => void;
-}) {
+}>) {
   return (
     <div className="flex min-h-9 items-center gap-3">
       <span className="min-w-0 flex-1 text-xs">{label}</span>
@@ -652,13 +657,13 @@ function NumberField({
   min,
   step,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   value: number;
   min?: number;
   step: number;
   onChange: (next: number) => void;
-}) {
+}>) {
   const t = useTranslations("NpcProperties");
   const update = (next: number) => onChange(Math.max(min ?? Number.NEGATIVE_INFINITY, next));
   return (
@@ -701,12 +706,12 @@ function TextField({
   value,
   placeholder,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   value: string;
   placeholder: string;
   onChange: (next: string) => void;
-}) {
+}>) {
   return (
     <label className="block space-y-1.5">
       <span className="text-muted-foreground text-[10px] tracking-[0.14em] uppercase">{label}</span>

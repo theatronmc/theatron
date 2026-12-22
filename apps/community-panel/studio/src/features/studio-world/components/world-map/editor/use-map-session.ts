@@ -10,6 +10,7 @@ import {
 import type { useMapToolState } from "@/features/studio-world/components/world-map/editor/use-map-tool-state";
 import type { WorldMapWorkspaceProps } from "@/features/studio-world/components/world-map/editor/editor-model";
 import type { useRenderControl } from "@/features/studio-world/components/world-map/editor/use-render-control";
+import { worldSpawn } from "@/features/studio-world/domain/world-spawn";
 
 export function useMapSession({
   viewport,
@@ -54,10 +55,8 @@ export function useMapSession({
   const [framedWorldKey, setFramedWorldKey] = useState<string | null>(null);
   useEffect(() => {
     if (!selectedWorldKey || !selectedWorld || framedWorldKey === selectedWorldKey) return;
-    const spawn =
-      Number.isFinite(selectedWorld.spawnX) && Number.isFinite(selectedWorld.spawnZ)
-        ? { cx: selectedWorld.spawnX!, cz: selectedWorld.spawnZ!, span: 512 }
-        : null;
+    const point = worldSpawn(selectedWorld);
+    const spawn = point ? { cx: point.x, cz: point.z, span: 512 } : null;
     const view = (framedWorldKey === null ? openingCamera : null) ?? spawn;
     if (!view) return;
     setFramedWorldKey(selectedWorldKey);

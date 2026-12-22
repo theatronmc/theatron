@@ -23,6 +23,7 @@ import {
   instanceLinkExchangeRequestSchema,
   instanceLinkStartRequestSchema,
 } from "@apeyron-engineering/store-contract/schemas";
+import { present } from "engine/shared/present.ts";
 
 export const sword: StoreProduct = {
   id: "8f9b4e8e-36a4-4d0e-9a51-6f0c3b8e2a11",
@@ -111,13 +112,14 @@ type StubRoute = (
   request: Request,
   pathname: string,
   state: StubStoreState,
-) => Response | Promise<Response> | undefined;
+) => Response | Promise<Response | undefined> | undefined;
 
 const bearerOf = (request: Request) => request.headers.get("authorization")?.replace(/^Bearer /, "");
 
 const credentialOf = ({ links }: StubStoreState, request: Request) => {
   const token = bearerOf(request);
-  return [...links.values()].some((link) => link.state === "exchanged" && link.token === token) ? token! : null;
+  if (token === undefined) return null;
+  return [...links.values()].some((link) => link.state === "exchanged" && link.token === token) ? token : null;
 };
 
 function servedFile(delivery: Delivery, file: StubFile): Response {
@@ -134,7 +136,7 @@ function servedFile(delivery: Delivery, file: StubFile): Response {
       { headers: { "content-type": "application/octet-stream" } },
     );
   }
-  return new Response(bytes, { headers: { "content-type": "application/octet-stream" } });
+  return new Response(new Uint8Array(bytes), { headers: { "content-type": "application/octet-stream" } });
 }
 
 function deliver(delivery: Delivery, pathname: string): Response {
@@ -333,11 +335,6 @@ export function stubLinkStore() {
   };
 }
 
-export function present<T>(value: T | undefined, what: string): T {
-  if (value === undefined) throw new Error(`Missing ${what}`);
-  return value;
-}
-
 export interface StubFile {
   path: string;
   bytes: Uint8Array;
@@ -356,6 +353,8 @@ const fileOf = (path: string, bytes: Uint8Array): StubFile => ({ path, bytes, sh
 
 export const texture = (seed: string) => new TextEncoder().encode(`\x89PNG synthetic texture ${seed}`);
 
+type ItemDocument = Record<string, unknown> & { document: unknown };
+
 export function stubItem(
   slug: string,
   {
@@ -363,10 +362,10 @@ export function stubItem(
     version = 1,
     art: seed = slug,
     edit,
-  }: { productId?: string; version?: number; art?: string; edit?: (document: Record<string, unknown>) => void } = {},
+  }: { productId?: string; version?: number; art?: string; edit?: (item: ItemDocument) => void } = {},
 ): StubItem {
   const art = texture(seed);
-  const document: Record<string, unknown> = {
+  const document: ItemDocument = {
     kind: "item",
     productVersionId: crypto.randomUUID(),
     itemVersionId: crypto.randomUUID(),
@@ -402,6 +401,12 @@ interface Sold {
   item: StubItem;
   older?: StubItem[];
 }
+
+const soldBy = (state: { entitlements: Sold[] }, entitlementId: string): Sold =>
+  present(
+    state.entitlements.find((entry) => entry.entitlement.id === entitlementId),
+    `entitlement ${entitlementId}`,
+  );
 
 function stubDelivery() {
   const { publicKey, privateKey } = generateKeyPairSync("ed25519");
@@ -447,13 +452,13 @@ function stubDelivery() {
       }
     },
     refund(entitlementId: string) {
-      const sold = state.entitlements.find((entry) => entry.entitlement.id === entitlementId)!;
+      const sold = soldBy(state, entitlementId);
       const entitlement = { ...sold.entitlement };
       delete entitlement.withdrawalPending;
       sold.entitlement = { ...entitlement, state: "refunded", refundedAt: new Date().toISOString() };
     },
     withdraw(entitlementId: string) {
-      const sold = state.entitlements.find((entry) => entry.entitlement.id === entitlementId)!;
+      const sold = soldBy(state, entitlementId);
       sold.entitlement = { ...sold.entitlement, withdrawalPending: true };
     },
     manifestOf({ entitlement, item }: Sold) {

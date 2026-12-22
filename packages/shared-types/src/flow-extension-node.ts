@@ -188,8 +188,8 @@ export function flowPortForExtensionPort(port: ExtensionEntryNodePort): FlowPort
       ...(port.direction === "input" ? { required: true } : {}),
       multiple: true,
     };
-  const valueType =
-    port.channel === "condition" ? "boolean" : port.type ? flowValueTypeForExtensionType(port.type) : "any";
+  const dataType = port.type ? flowValueTypeForExtensionType(port.type) : "any";
+  const valueType = port.channel === "condition" ? "boolean" : dataType;
   return {
     ...base,
     kind: port.channel === "condition" ? "condition" : "data",

@@ -26,7 +26,7 @@ interface NpcGestureFieldsProps {
   conversation?: boolean;
 }
 
-export function NpcGestureFields(props: NpcGestureFieldsProps) {
+export function NpcGestureFields(props: Readonly<NpcGestureFieldsProps>) {
   const clips = useGestureClips();
   return <NpcGestureFieldsView {...props} clips={clips.data} checking={clips.isPending} failed={clips.isError} />;
 }
@@ -47,6 +47,9 @@ export function NpcGestureFieldsView({
   const currentLocks = lockedBy.get(clipId) ?? [];
   const mode = config.mode === "loop" ? "loop" : "once";
   const audience = config.audience === "nearby" ? "nearby" : "private";
+  let lockNote: string | null = null;
+  if (currentLocks.length) lockNote = t("gestureKeptLocked", { packs: packNames(currentLocks, locale) });
+  else if (failed) lockNote = t("gesturePacksUnreadable");
   return (
     <div className="space-y-4">
       <InspectorSelect
@@ -64,13 +67,7 @@ export function NpcGestureFieldsView({
         })}
         onChange={(next) => onChange({ ...config, ...gestureNodeConfigForClip(next) })}
       />
-      {currentLocks.length ? (
-        <p className="text-sm text-muted-foreground">
-          {t("gestureKeptLocked", { packs: packNames(currentLocks, locale) })}
-        </p>
-      ) : failed ? (
-        <p className="text-sm text-muted-foreground">{t("gesturePacksUnreadable")}</p>
-      ) : null}
+      {lockNote ? <p className="text-sm text-muted-foreground">{lockNote}</p> : null}
       {conversation ? (
         <p className="text-sm text-muted-foreground">{t("gesturePrivateInConversation")}</p>
       ) : (

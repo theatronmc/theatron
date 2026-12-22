@@ -11,13 +11,13 @@ export function PlaceholderTextField({
   vocabulary,
   value,
   onValueChange,
-}: {
+}: Readonly<{
   kind: "input" | "textarea";
   label: string;
   vocabulary: FlowVocabulary;
   value: string;
   onValueChange: (value: string) => void;
-}) {
+}>) {
   const t = useTranslations("FlowScoped");
   const inputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);

@@ -28,8 +28,9 @@ export function reorderQuestObjectives(
   const positions = new Map(ordered.map((entry, index) => [entry.id, index]));
   return pages.map((page) => ({
     ...page,
-    nodes: page.nodes.map((entry) =>
-      positions.has(entry.id) ? { ...entry, config: { ...entry.config, order: positions.get(entry.id)! } } : entry,
-    ),
+    nodes: page.nodes.map((entry) => {
+      const order = positions.get(entry.id);
+      return order === undefined ? entry : { ...entry, config: { ...entry.config, order } };
+    }),
   }));
 }

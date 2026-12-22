@@ -34,12 +34,12 @@ export function ServerMark({
   name,
   size = 40,
   className,
-}: {
+}: Readonly<{
   id: string;
   name: string;
   size?: number;
   className?: string;
-}) {
+}>) {
   const hash = hashServerId(id);
   const spread = ((hash % 360) * 137) % 360;
   const hue = HUE_MIN + (spread / 360) * (HUE_MAX - HUE_MIN);

@@ -9,11 +9,11 @@ export function NpcTriggerFields({
   trigger,
   config,
   onChange,
-}: {
+}: Readonly<{
   trigger: PageTrigger;
   config: Record<string, unknown>;
   onChange: (config: Record<string, unknown>) => void;
-}) {
+}>) {
   const t = useTranslations("FlowCanvasNpc");
   const values = { ...trigger.defaultConfig, ...config };
   return (

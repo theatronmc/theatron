@@ -18,7 +18,11 @@ function useSettledValue(key: SwapKey, value: ReactNode) {
   return { changed, previous: lastValue.current, settle: () => setSettledKey(key) };
 }
 
-function SwapVariant({ value, swapKey, className }: { value: ReactNode; swapKey: SwapKey; className?: string }) {
+function SwapVariant({
+  value,
+  swapKey,
+  className,
+}: Readonly<{ value: ReactNode; swapKey: SwapKey; className?: string }>) {
   const ref = useRef<HTMLSpanElement>(null);
   const [entering, setEntering] = useState(false);
   const { changed, previous, settle } = useSettledValue(swapKey, value);
@@ -65,7 +69,11 @@ function wrapsOntoSeveralLines(...nodes: HTMLElement[]) {
   });
 }
 
-function SoftVariant({ value, swapKey, className }: { value: ReactNode; swapKey: SwapKey; className?: string }) {
+function SoftVariant({
+  value,
+  swapKey,
+  className,
+}: Readonly<{ value: ReactNode; swapKey: SwapKey; className?: string }>) {
   const ref = useRef<HTMLSpanElement>(null);
   const oldRef = useRef<HTMLSpanElement>(null);
   const newRef = useRef<HTMLSpanElement>(null);
@@ -131,12 +139,12 @@ export function TextSwap({
   swapKey,
   variant = "swap",
   className,
-}: {
+}: Readonly<{
   value: ReactNode;
   swapKey?: string | number;
   variant?: "swap" | "soft";
   className?: string;
-}) {
+}>) {
   const key = swapKey ?? (typeof value === "string" || typeof value === "number" ? value : undefined);
   const Variant = variant === "soft" ? SoftVariant : SwapVariant;
   return <Variant value={value} swapKey={key} className={className} />;

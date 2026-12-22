@@ -13,7 +13,7 @@ export function EditorTopBar({
   backLabel,
   actions,
   className,
-}: {
+}: Readonly<{
   icon?: LucideIcon;
   eyebrow?: string;
   title: string;
@@ -21,7 +21,7 @@ export function EditorTopBar({
   backLabel?: string;
   actions?: React.ReactNode;
   className?: string;
-}) {
+}>) {
   const t = useTranslations("AuthoringChrome");
   const backText = backLabel ?? t("back");
   return (

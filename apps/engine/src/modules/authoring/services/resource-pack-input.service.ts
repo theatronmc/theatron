@@ -24,6 +24,13 @@ import { RuntimeCompilationError } from "./runtime-kind-compiler.registry.ts";
 import type { ResourcePackPlan } from "engine/modules/core";
 import { validateResourcePackLaunchShape } from "./resource-pack-launch-policy.ts";
 
+function packRequirement(input: ResourcePackBuildInput): "required" | "optional" | "none" {
+  if (input.assets.length > 0 || input.hudResources.length > 0 || input.contributions.length > 0 || input.gesture) {
+    return "required";
+  }
+  return input.contentResources.length > 0 ? "optional" : "none";
+}
+
 @Injectable()
 export class ResourcePackInputService {
   constructor(
@@ -411,12 +418,7 @@ export class ResourcePackInputService {
     return {
       ...input,
       presentationInputHash: hash,
-      requirement:
-        input.assets.length > 0 || input.hudResources.length > 0 || input.contributions.length > 0 || input.gesture
-          ? "required"
-          : input.contentResources.length > 0
-            ? "optional"
-            : "none",
+      requirement: packRequirement(input),
       contentResources: input.contentResources.map((resource) => ({
         ...resource,
         body: { ...resource.body, presentationInputHash: hash },

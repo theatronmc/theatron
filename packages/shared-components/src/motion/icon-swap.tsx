@@ -7,11 +7,11 @@ export function IconSwap({
   swapKey,
   children,
   className,
-}: {
+}: Readonly<{
   swapKey: string;
   children: ReactNode;
   className?: string;
-}) {
+}>) {
   const [state, setState] = useState<{ key: string; active: 0 | 1; held: ReactNode }>({
     key: swapKey,
     active: 0,

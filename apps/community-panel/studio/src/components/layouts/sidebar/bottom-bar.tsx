@@ -33,7 +33,7 @@ import { BottomBarAccount } from "./bottom-bar-account";
  * actions. It is appended after the nav items regardless of fleet/server mode, so it is present on
  * every mobile screen in both the `/workspace` and `/admin` trees.
  */
-export function BottomBar({ menuKey, slots = {} }: { menuKey: string | null; slots?: SidebarSlots }) {
+export function BottomBar({ menuKey, slots = {} }: Readonly<{ menuKey: string | null; slots?: SidebarSlots }>) {
   const pathname = usePathname() ?? "";
   const { user } = useAuth();
   const t = useTranslations("DashboardSidebar");

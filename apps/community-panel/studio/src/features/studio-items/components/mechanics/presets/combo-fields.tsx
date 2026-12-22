@@ -5,10 +5,10 @@ import { Numeric } from "@/features/studio-items/components/mechanics/mechanic-f
 export function ComboFields({
   active,
   selection,
-}: {
+}: Readonly<{
   active: Extract<ItemMechanicPreset, { type: "combo" }>;
   selection: Pick<MechanicSelection, "t" | "update">;
-}) {
+}>) {
   const { t, update } = selection;
 
   return (

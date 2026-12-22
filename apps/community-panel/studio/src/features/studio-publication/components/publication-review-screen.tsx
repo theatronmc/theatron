@@ -39,7 +39,7 @@ import { useExtensionInstallation } from "@/api/extension-installation";
 import { useTranslations } from "next-intl";
 import { isPublicationReviewCurrent, publicationReviewStatusLabel } from "./publication-review-status";
 
-export function PublicationReviewScreen({ serverId }: { serverId: string }) {
+export function PublicationReviewScreen({ serverId }: Readonly<{ serverId: string }>) {
   const t = useTranslations("PublicationReview");
   const review = useServerPublicationReview(serverId);
   const history = usePublicationHistory(serverId);
@@ -191,7 +191,7 @@ function PublicationSummaryHero({
   onOpenMessageDialog,
   onPublishDirect,
   onRefresh,
-}: {
+}: Readonly<{
   data: PublicationReviewResponse | null;
   isPublishing: boolean;
   isRefreshing: boolean;
@@ -201,7 +201,7 @@ function PublicationSummaryHero({
   onOpenMessageDialog: () => void;
   onPublishDirect: () => void;
   onRefresh: () => void;
-}) {
+}>) {
   const t = useTranslations("PublicationReview");
   return (
     <section className="relative -mx-4 -mt-8 flex min-h-[360px] shrink-0 items-end overflow-hidden rounded-none p-6 sm:-mx-8 sm:-mt-10 sm:p-8 md:mx-0 md:mt-0 md:rounded-[28px]">
@@ -266,7 +266,7 @@ export function PublicationPublishActions({
   onOpenMessageDialog,
   onPublishDirect,
   onRefresh,
-}: {
+}: Readonly<{
   publishable: boolean;
   canPublish: boolean;
   roleLoading?: boolean;
@@ -276,15 +276,18 @@ export function PublicationPublishActions({
   onOpenMessageDialog: () => void;
   onPublishDirect: () => void;
   onRefresh: () => void;
-}) {
+}>) {
   const t = useTranslations("PublicationReview");
   const busy = isPublishing || isPreparing;
   const publishDisabled = !canPublish || !publishable || busy;
+  let publishLabel = t("publishWithMessage");
+  if (isPreparing) publishLabel = t("preparing");
+  if (isPublishing) publishLabel = t("publishing");
   return (
     <div className="flex flex-wrap items-center gap-2">
       <Button className="h-12 min-w-0 flex-1" size="lg" disabled={publishDisabled} onClick={onOpenMessageDialog}>
         {busy ? <Loader2 className="size-4 animate-spin" /> : <MessageSquareText className="size-4" />}
-        {isPublishing ? t("publishing") : isPreparing ? t("preparing") : t("publishWithMessage")}
+        {publishLabel}
       </Button>
       <Button
         className="size-12"
@@ -321,7 +324,7 @@ function PublishMessageDialog({
   isPublishing,
   isPreparing,
   onPublish,
-}: {
+}: Readonly<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
   message: string;
@@ -329,8 +332,11 @@ function PublishMessageDialog({
   isPublishing: boolean;
   isPreparing: boolean;
   onPublish: () => void;
-}) {
+}>) {
   const t = useTranslations("PublicationReview");
+  let publishLabel = t("publish");
+  if (isPreparing) publishLabel = t("preparingEllipsis");
+  if (isPublishing) publishLabel = t("publishingEllipsis");
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl">
@@ -357,7 +363,7 @@ function PublishMessageDialog({
           </Button>
           <Button type="button" onClick={onPublish} disabled={isPublishing || isPreparing}>
             {isPreparing ? <Loader2 className="size-4 animate-spin" /> : <Send className="size-4" />}
-            {isPublishing ? t("publishingEllipsis") : isPreparing ? t("preparingEllipsis") : t("publish")}
+            {publishLabel}
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -370,12 +376,12 @@ function HeroStat({
   loading,
   tone,
   children,
-}: {
+}: Readonly<{
   label: string;
   loading: boolean;
   tone?: string;
   children: ReactNode;
-}) {
+}>) {
   return (
     <div className="space-y-0.5">
       <p className="text-foreground/60 text-[11px] tracking-[0.14em] uppercase">{label}</p>

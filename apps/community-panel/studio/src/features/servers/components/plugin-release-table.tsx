@@ -89,9 +89,8 @@ export function PluginReleaseTable() {
         </div>
       </div>
 
-      {isPending ? null : shown.length === 0 ? (
-        <EmptyState icon={Search} title={t("empty")} />
-      ) : (
+      {!isPending && shown.length === 0 ? <EmptyState icon={Search} title={t("empty")} /> : null}
+      {!isPending && shown.length > 0 ? (
         <div
           className={cn(
             "bg-surface overflow-hidden rounded-lg transition-opacity",
@@ -130,7 +129,7 @@ export function PluginReleaseTable() {
             onPageSizeChange={onPageSizeChange}
           />
         </div>
-      )}
+      ) : null}
     </section>
   );
 }
@@ -139,11 +138,11 @@ function ReleaseRow({
   release,
   expanded,
   onToggle,
-}: {
+}: Readonly<{
   release: PluginVersionDownload;
   expanded: boolean;
   onToggle: () => void;
-}) {
+}>) {
   const t = useTranslations("PluginReleases");
   const locale = useFormatLocale();
   const [target, setSelectedId] = useSelectedTarget(release.targets);

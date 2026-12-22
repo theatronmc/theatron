@@ -14,6 +14,7 @@ import type {
   ExtensionGraph,
 } from "@apeyron-engineering/shared-types/extensions";
 import { RuntimeCompilationError } from "engine/modules/authoring/services/runtime-kind-compiler.registry.ts";
+import { present } from "engine/shared/present.ts";
 
 export interface ItemInteractionProgram {
   key: string;
@@ -113,12 +114,11 @@ export function validateItemInteractionProgram(
   const nodes = new Map(compiled.nodes.map((node) => [node.id, node]));
   const pending = [event.id],
     visited = new Set<string>();
-  while (pending.length) {
-    const id = pending.pop()!;
+  for (let id = pending.pop(); id !== undefined; id = pending.pop()) {
     if (id === use.id || visited.has(id)) continue;
     visited.add(id);
-    const node = nodes.get(id)!;
-    const entry = entries.get(node.entryId)!;
+    const node = present(nodes.get(id), `compiled node ${id}`);
+    const entry = present(entries.get(node.entryId), `entry ${node.entryId}`);
     if (["action", "behavior"].includes(entry.family) && entry.lifecycle.effect !== "none")
       issues.push(`Effect ${id} can execute without committing Item admission.`);
     pending.push(...node.execution.map((edge) => edge.node));

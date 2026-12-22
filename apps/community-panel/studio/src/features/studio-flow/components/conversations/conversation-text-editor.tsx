@@ -119,10 +119,10 @@ const EMPTY_TOOLBAR_STATE: ConversationTextToolbarState = {
 export function ConversationTextEditor({
   value,
   onChange,
-}: {
+}: Readonly<{
   value: ConversationText;
   onChange: (value: ConversationText) => void;
-}) {
+}>) {
   const t = useTranslations("ConversationTextEditor");
   const initialValue = useRef(value).current;
   const initialConfig = useMemo(
@@ -229,12 +229,24 @@ export function ConversationTextEditor({
   );
 }
 
+type ListKind = "ordered" | "unordered";
+
+function listKindOf(node: LexicalNode | null): ListKind | undefined {
+  if (!$isListNode(node)) return undefined;
+  return node.getListType() === "number" ? "ordered" : "unordered";
+}
+
+function listCommandFor(listType: ListKind, activeList: ListKind | undefined) {
+  if (activeList === listType) return REMOVE_LIST_COMMAND;
+  return listType === "ordered" ? INSERT_ORDERED_LIST_COMMAND : INSERT_UNORDERED_LIST_COMMAND;
+}
+
 function ConversationTextToolbar() {
   const t = useTranslations("ConversationTextEditor");
   const placeholderChips = useConversationPlaceholderChips();
   const [editor] = useLexicalComposerContext();
   const [toolbarState, setToolbarState] = useState<ConversationTextToolbarState>(EMPTY_TOOLBAR_STATE);
-  const [activeList, setActiveList] = useState<"ordered" | "unordered" | undefined>();
+  const [activeList, setActiveList] = useState<ListKind | undefined>();
   // Chips stay draggable, so pressing one may blur the editor; clicks reuse the last caret.
   const lastSelection = useRef<RangeSelection | null>(null);
 
@@ -252,9 +264,7 @@ function ConversationTextToolbar() {
           const textNode = selection.getNodes().find($isTextNode);
           let ancestor: LexicalNode | null = selection.anchor.getNode();
           while (ancestor && !$isListNode(ancestor)) ancestor = ancestor.getParent();
-          setActiveList(
-            $isListNode(ancestor) ? (ancestor.getListType() === "number" ? "ordered" : "unordered") : undefined,
-          );
+          setActiveList(listKindOf(ancestor));
           setToolbarState(
             conversationTextToolbarState({
               formats: (["bold", "italic", "underline", "strikethrough"] as TextFormatType[]).filter((formatType) =>
@@ -270,14 +280,7 @@ function ConversationTextToolbar() {
 
   const format = (formatType: TextFormatType) => editor.dispatchCommand(FORMAT_TEXT_COMMAND, formatType);
   const toggleList = (listType: "ordered" | "unordered") =>
-    editor.dispatchCommand(
-      activeList === listType
-        ? REMOVE_LIST_COMMAND
-        : listType === "ordered"
-          ? INSERT_ORDERED_LIST_COMMAND
-          : INSERT_UNORDERED_LIST_COMMAND,
-      undefined,
-    );
+    editor.dispatchCommand(listCommandFor(listType, activeList), undefined);
   const applyPaint = (paint?: ConversationTextPaint) => {
     editor.update(() => {
       const selection = $getSelection();
@@ -492,12 +495,12 @@ function FormatButton({
   active,
   onClick,
   children,
-}: {
+}: Readonly<{
   label: string;
   active: boolean;
   onClick: () => void;
   children: ReactNode;
-}) {
+}>) {
   return (
     <Button
       type="button"
@@ -515,7 +518,7 @@ function FormatButton({
   );
 }
 
-function CounterPill({ invalid, children }: { invalid: boolean; children: ReactNode }) {
+function CounterPill({ invalid, children }: Readonly<{ invalid: boolean; children: ReactNode }>) {
   return (
     <span
       className={cn("rounded-full bg-background/35 px-3 py-1", invalid && "bg-destructive/10 text-destructive-text")}
@@ -560,6 +563,13 @@ function ConversationClipboardPlugin() {
   return null;
 }
 
+function shortcutFormat(key: string, shift: boolean): TextFormatType | null {
+  if (key === "b") return "bold";
+  if (key === "i") return "italic";
+  if (key === "u") return "underline";
+  return shift && key === "x" ? "strikethrough" : null;
+}
+
 function ConversationKeyboardShortcutsPlugin() {
   const [editor] = useLexicalComposerContext();
   useEffect(
@@ -568,16 +578,7 @@ function ConversationKeyboardShortcutsPlugin() {
         KEY_DOWN_COMMAND,
         (event) => {
           if (!(event.metaKey || event.ctrlKey) || event.altKey) return false;
-          const format =
-            event.key.toLowerCase() === "b"
-              ? "bold"
-              : event.key.toLowerCase() === "i"
-                ? "italic"
-                : event.key.toLowerCase() === "u"
-                  ? "underline"
-                  : event.shiftKey && event.key.toLowerCase() === "x"
-                    ? "strikethrough"
-                    : null;
+          const format = shortcutFormat(event.key.toLowerCase(), event.shiftKey);
           if (!format) return false;
           event.preventDefault();
           return editor.dispatchCommand(FORMAT_TEXT_COMMAND, format);

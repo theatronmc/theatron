@@ -12,6 +12,12 @@ import { npcEntityTextureOverrides } from "./npc-entity-textures";
 
 export type EntityStageStatus = "loading" | "ready" | "failed" | "unsupported";
 
+const STATUS_MESSAGE_KEY = {
+  loading: "loading",
+  unsupported: "noWebgl",
+  failed: "noModel",
+} as const satisfies Record<Exclude<EntityStageStatus, "ready">, string>;
+
 function entityName(modelKey: NamespacedKey): string {
   return modelKey.replace(/^minecraft:/, "");
 }
@@ -135,11 +141,11 @@ export function NpcEntityStage({
   modelKey,
   rotate = true,
   onStatusChange,
-}: {
+}: Readonly<{
   modelKey: NamespacedKey;
   rotate?: boolean;
   onStatusChange?: (status: EntityStageStatus) => void;
-}) {
+}>) {
   const hostRef = useRef<HTMLDivElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const entityRef = useRef<THREE.Object3D | null>(null);
@@ -245,9 +251,7 @@ export function NpcEntityStage({
       <canvas ref={canvasRef} className="block size-full" />
       {status !== "ready" ? (
         <div className="pointer-events-none absolute inset-0 flex items-end justify-center px-4 pb-6">
-          <p className="text-muted-foreground text-center text-[11px]">
-            {status === "loading" ? t("loading") : status === "unsupported" ? t("noWebgl") : t("noModel")}
-          </p>
+          <p className="text-muted-foreground text-center text-[11px]">{t(STATUS_MESSAGE_KEY[status])}</p>
         </div>
       ) : null}
     </div>

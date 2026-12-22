@@ -63,7 +63,7 @@ export function ItemPreview({
   onRendered,
   onRenderFailed,
   className,
-}: {
+}: Readonly<{
   textureUrl?: string | null;
   textureUrls?: Record<string, string>;
   model?: unknown;
@@ -74,7 +74,7 @@ export function ItemPreview({
   /** Reports terminal texture/model/WebGL failures to queue-based callers. */
   onRenderFailed?: () => void;
   className?: string;
-}) {
+}>) {
   const t = useTranslations("ItemPreview");
   const draw = useContext(PreviewContext);
   const canvasRef = useRef<HTMLCanvasElement>(null);

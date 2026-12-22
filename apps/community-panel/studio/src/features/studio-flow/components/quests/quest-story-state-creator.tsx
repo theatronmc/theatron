@@ -28,13 +28,13 @@ export function QuestStoryStateCreator({
   title,
   description,
   onDraftChange,
-}: {
+}: Readonly<{
   existing: StoryAuthoringResource[];
   request: StoryResourceCreationRequest;
   title: string;
   description: string;
   onDraftChange: (resource: PendingStoryResource | null) => void;
-}) {
+}>) {
   const t = useTranslations("QuestStoryStateCreator");
   const options = TYPE_OPTIONS.filter((option) => request.allowedTypes.includes(option.type));
   const [type, setType] = useState<QuestStoryValueType | null>(() =>
@@ -160,7 +160,7 @@ export function QuestStoryStateCreator({
   );
 }
 
-function StateCreationIntro({ title, description }: { title: string; description: string }) {
+function StateCreationIntro({ title, description }: Readonly<{ title: string; description: string }>) {
   return (
     <div className="space-y-1">
       <p className="text-sm font-semibold">{title}</p>

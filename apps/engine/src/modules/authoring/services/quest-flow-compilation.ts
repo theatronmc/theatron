@@ -14,6 +14,7 @@ import {
 } from "@apeyron-engineering/shared-types";
 import { RuntimeCompilationError } from "./runtime-kind-compiler.registry.ts";
 import { DEFAULT_QUEST_SIDEBAR_FORMAT } from "@apeyron-engineering/shared-types";
+import { present } from "engine/shared/present.ts";
 
 export function withCompiledFlowQuests(candidate: PublishCaptureCandidate): PublishCaptureCandidate {
   return {
@@ -55,8 +56,8 @@ export function compiledQuestComponents(
       if (typeof key === "string") progressOwners.set(key, [...(progressOwners.get(key) ?? []), quest]);
     }
   for (const [key, owners] of progressOwners) {
-    if (owners.length > 1 && owners.some((quest) => quest.body.objectiveMode === "sequential")) {
-      const quest = owners.find((quest) => quest.body.objectiveMode === "sequential")!;
+    const quest = owners.length > 1 ? owners.find((owner) => owner.body.objectiveMode === "sequential") : undefined;
+    if (quest) {
       diagnostics.push({
         code: "compile.quest.sequence-shared-progress",
         path: `pages.${quest.pageId}.nodes.${quest.nodeId}.config.objectiveMode`,
@@ -83,7 +84,7 @@ export function compiledQuestComponents(
   }
   if (diagnostics.length) throw new RuntimeCompilationError(diagnostics);
   return quests.map((quest) => {
-    const plan = plans.get(quest.questKey)!;
+    const plan = present(plans.get(quest.questKey), `completion plan of quest ${quest.questKey}`);
     const body = Object.fromEntries(Object.entries(quest.body).filter(([field]) => field !== "rewards"));
     return {
       kind: CONTENT_KIND.QUEST,
@@ -141,6 +142,16 @@ function runtimeCompletionPlan(plan: QuestCompletionPlan): Record<string, unknow
   return { ...payload, contentHash: questCompletionPlanContentHash(payload) };
 }
 
+function progressTarget(nodeType: string, progressKey: unknown): string {
+  if (!progressKey) return "";
+  return nodeType === "objective.kill-entity" ? "progressVariableKey" : "completionVariableKey";
+}
+
+function questFieldTarget(field: string): string {
+  if (field === "activation") return "activeWhen";
+  return field === "completion" ? "completedWhen" : `config.${field}`;
+}
+
 export function attributeQuestFlowDiagnostics(
   book: CapturedFlowBook | undefined,
   diagnostics: AuthoringResourceDiagnostic[],
@@ -157,7 +168,7 @@ export function attributeQuestFlowDiagnostics(
     const field = diagnostic.path.slice(`quests.${quest.questKey}.`.length);
     const objectiveField = /^objectives\.(\d+)(?:\.(.*))?$/.exec(field);
     if (objectiveField) {
-      const objectives = book!.pages
+      const objectives = (book?.pages ?? [])
         .flatMap((page) =>
           page.nodes
             .filter((node) => isQuestObjectiveNode(node.nodeType) && node.config.questRef === quest.nodeId)
@@ -169,13 +180,7 @@ export function attributeQuestFlowDiagnostics(
       const objective = objectives[Number(objectiveField[1])];
       if (objective) {
         const compiledField = objectiveField[2] === "progress" ? "progressRef" : objectiveField[2];
-        const target =
-          compiledField ??
-          (diagnostic.details?.progressKey
-            ? objective.node.nodeType === "objective.kill-entity"
-              ? "progressVariableKey"
-              : "completionVariableKey"
-            : "");
+        const target = compiledField ?? progressTarget(objective.node.nodeType, diagnostic.details?.progressKey);
         const nodeField =
           target === "completedWhen" && !smartObjectiveType(objective.node.nodeType) ? "requirements" : target;
         const configField = nodeField ? `.${nodeField}` : "";
@@ -189,7 +194,7 @@ export function attributeQuestFlowDiagnostics(
         };
       }
     }
-    const target = field === "activation" ? "activeWhen" : field === "completion" ? "completedWhen" : `config.${field}`;
+    const target = questFieldTarget(field);
     return {
       ...diagnostic,
       path: `pages.${quest.pageId}.nodes.${quest.nodeId}.${target}`,

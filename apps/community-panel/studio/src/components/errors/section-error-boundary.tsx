@@ -43,7 +43,11 @@ export class SectionErrorBoundary extends Component<
   }
 }
 
-function SectionError({ name, reset, reloadPage = false }: { name: string; reset: () => void; reloadPage?: boolean }) {
+function SectionError({
+  name,
+  reset,
+  reloadPage = false,
+}: Readonly<{ name: string; reset: () => void; reloadPage?: boolean }>) {
   const t = useTranslations("SectionError");
   return (
     <div className="flex min-h-0 w-full flex-1 items-center justify-center">

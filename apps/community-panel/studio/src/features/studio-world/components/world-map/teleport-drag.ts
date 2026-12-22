@@ -17,7 +17,8 @@ export function resolveRenderedPlayers(
   if (!drag && !pending) return players;
   return players.map((p) => {
     const key = playerKey(p);
-    const o = drag && drag.key === key ? drag : pending && pending.key === key ? pending : null;
+    const dragged = drag?.key === key ? drag : null;
+    const o = dragged ?? (pending?.key === key ? pending : null);
     return o ? { ...p, x: o.x, z: o.z } : p;
   });
 }

@@ -41,7 +41,7 @@ export function FlowBookPageHeader({
   onSave,
   onReload,
   onRequestDiscardLocal,
-}: FlowBookPageHeaderProps) {
+}: Readonly<FlowBookPageHeaderProps>) {
   const t = useTranslations("FlowBook");
   const [editingPageTitle, setEditingPageTitle] = useState(false);
   const hasLocalChanges = state.dirty;

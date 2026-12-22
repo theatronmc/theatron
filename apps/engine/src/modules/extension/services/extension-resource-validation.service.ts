@@ -38,8 +38,8 @@ export class ExtensionResourceValidationService {
     const { references, kinds, diagnostics } = this.references(values);
     const identities: FrozenExtensionResource[] = [];
     if (diagnostics.length) return { diagnostics, identities };
-    for (const kind of [...kinds.keys()].sort(compareCodeUnits)) {
-      const frozen = await this.resources.freeze(serverId, kind, [...kinds.get(kind)!], manager);
+    for (const [kind, keys] of [...kinds].sort(([a], [b]) => compareCodeUnits(a, b))) {
+      const frozen = await this.resources.freeze(serverId, kind, [...keys], manager);
       for (const ref of references.filter((ref) => ref.kind === kind)) {
         if ((!frozen || !frozen.has(ref.key)) && diagnostics.length < 64)
           diagnostics.push({
@@ -49,7 +49,7 @@ export class ExtensionResourceValidationService {
           });
       }
       if (frozen)
-        for (const [key, sha256] of [...frozen].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+        for (const [key, sha256] of [...frozen].sort(([a], [b]) => compareCodeUnits(a, b)))
           identities.push({ kind, key, sha256 });
     }
     return { diagnostics, identities };
@@ -64,8 +64,9 @@ export class ExtensionResourceValidationService {
     );
     const kinds = new Map<string, Set<string>>();
     for (const ref of references) {
-      if (!kinds.has(ref.kind)) kinds.set(ref.kind, new Set());
-      kinds.get(ref.kind)!.add(ref.key);
+      const keys = kinds.get(ref.kind) ?? new Set<string>();
+      kinds.set(ref.kind, keys);
+      keys.add(ref.key);
     }
     const diagnostics: ExtensionDiagnostic[] =
       [...kinds.values()].reduce((count, keys) => count + keys.size, 0) > 128

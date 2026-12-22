@@ -7,7 +7,8 @@ export function includeGeneratedQuestPageNames(
   projection: QuestFlowAuthoringProjection,
   nextPages: readonly FlowPageBody[],
 ): void {
-  if (!projection.book) return;
+  const projectionBook = projection.book;
+  if (!projectionBook) return;
   for (const quest of projection.quests) {
     const next = nextPages
       .flatMap((page) => page.nodes)
@@ -16,16 +17,16 @@ export function includeGeneratedQuestPageNames(
     const origin = projection.pages.find(
       (page) => page.authoringMetadata?.generatedName === true && page.authoringMetadata.questNodeId === quest.nodeId,
     );
-    if (!origin || !projection.book.body.pages.some((page) => page.id === origin.body.pageId)) continue;
+    if (!origin || !projectionBook.body.pages.some((page) => page.id === origin.body.pageId)) continue;
     const label = String(next.config.title ?? "").trim() || "New quest";
     const pageUpdate = input.updateComponents.find((entry) => entry.id === origin.id);
     if (pageUpdate) pageUpdate.input.label = label;
     else input.updateComponents.push({ id: origin.id, input: { expectedLockVersion: origin.lockVersion, label } });
-    let bookUpdate = input.updateComponents.find((entry) => entry.id === projection.book!.id);
+    let bookUpdate = input.updateComponents.find((entry) => entry.id === projectionBook.id);
     if (!bookUpdate) {
       bookUpdate = {
-        id: projection.book.id,
-        input: { expectedLockVersion: projection.book.lockVersion, body: structuredClone(projection.book.body) },
+        id: projectionBook.id,
+        input: { expectedLockVersion: projectionBook.lockVersion, body: structuredClone(projectionBook.body) },
       };
       input.updateComponents.push(bookUpdate);
     }

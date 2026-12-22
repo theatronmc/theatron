@@ -24,7 +24,7 @@ export function FlowSelect({
   disabled = false,
   className,
   onValueChange,
-}: {
+}: Readonly<{
   ariaLabel: string;
   value: string;
   options: readonly FlowSelectOption[];
@@ -32,7 +32,7 @@ export function FlowSelect({
   disabled?: boolean;
   className?: string;
   onValueChange: (value: string) => void;
-}) {
+}>) {
   const t = useTranslations("FlowControls");
   const [open, setOpen] = useState(false);
   const listId = useId();
@@ -101,13 +101,13 @@ function FlowSelectItem({
   selected,
   disabled,
   onSelect,
-}: {
+}: Readonly<{
   value: string;
   label: string;
   selected: boolean;
   disabled?: boolean;
   onSelect: () => void;
-}) {
+}>) {
   return (
     <CommandItem
       value={`${label} ${value}`}

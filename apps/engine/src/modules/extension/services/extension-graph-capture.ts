@@ -41,6 +41,7 @@ import type { ServerExtensionDesiredRepository } from "engine/modules/extension/
 import { compileExtensionGraph } from "engine/modules/extension/domain/graph/compile-extension-graph.ts";
 import { availabilityDiagnostic } from "engine/modules/extension/domain/extension-availability.ts";
 import { compareCodeUnits } from "@apeyron-engineering/shared-types";
+import { entryOf } from "engine/modules/extension/domain/graph/graph-topology.ts";
 
 export type PublicationDiagnostics = NonNullable<ServerRuntimeContribution["diagnostics"]>;
 export type SelectedEntries = Awaited<ReturnType<ServerExtensionDesiredRepository["selectedEntries"]>>;
@@ -401,7 +402,7 @@ export function resourceReferences(
 ) {
   return definitions.flatMap((value) =>
     value.graph.nodes.map((node) => ({
-      entry: entries.get(node.entryId)!,
+      entry: entryOf(entries, node.entryId),
       configuration: node.configuration,
       path: flowPageGraphPath(
         value.row.key,
@@ -433,7 +434,7 @@ export function publicationLock(
         manifestSha256: row.manifestSha256,
         artifactSha256: row.artifactSha256,
       });
-  if (locals.size) lock.localExtensions = [...locals.keys()].sort(compareCodeUnits).map((id) => locals.get(id)!);
+  if (locals.size) lock.localExtensions = [...locals].sort(([a], [b]) => compareCodeUnits(a, b)).map(([, pin]) => pin);
   return lock;
 }
 

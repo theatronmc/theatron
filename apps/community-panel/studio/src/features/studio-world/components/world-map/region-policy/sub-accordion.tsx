@@ -8,12 +8,12 @@ export function RegionPolicySubAccordion({
   title,
   defaultOpen = false,
   children,
-}: {
+}: Readonly<{
   id: string;
   title: string;
   defaultOpen?: boolean;
   children: ReactNode;
-}) {
+}>) {
   const [open, setOpen] = useState(defaultOpen);
   const bodyId = `region-policy-sub-${id}`;
 

@@ -2,7 +2,7 @@ import { FlaskConical } from "lucide-react";
 import type { ReactNode } from "react";
 import { type MechanicsT } from "@/features/studio-items/components/mechanics/mechanic-types";
 
-export function MechanicEmptyState({ add, t }: { add: ReactNode; t: MechanicsT }) {
+export function MechanicEmptyState({ add, t }: Readonly<{ add: ReactNode; t: MechanicsT }>) {
   return (
     <div className="flex min-h-64 flex-1 flex-col items-center justify-center gap-4 rounded-[28px] bg-surface-raised p-6 text-center">
       <FlaskConical className="size-10 text-primary" />

@@ -19,11 +19,11 @@ import { GameplayStep } from "./steps/gameplay-step";
 import { useItemEditorState, type ItemEditorState } from "./use-item-editor-state";
 import { useItemSave } from "./use-item-save";
 
-export function ItemCreateScreen({ serverId }: { serverId: string }) {
+export function ItemCreateScreen({ serverId }: Readonly<{ serverId: string }>) {
   return <ItemEditorScreen serverId={serverId} />;
 }
 
-export function ItemEditorScreen({ serverId, initial }: { serverId: string; initial?: ItemEditorInitial }) {
+export function ItemEditorScreen({ serverId, initial }: Readonly<{ serverId: string; initial?: ItemEditorInitial }>) {
   useServerActionBarPlacement("inline");
   const state = useItemEditorState(serverId, initial);
   const save = useItemSave(serverId, initial, state);
@@ -41,13 +41,13 @@ function ItemEditorView({
   state,
   save,
   files,
-}: {
+}: Readonly<{
   serverId: string;
   initial?: ItemEditorInitial;
   state: ItemEditorState;
   save: ReturnType<typeof useItemSave>;
   files: ItemFileImportActions;
-}) {
+}>) {
   const isEditing = !!initial;
   const {
     dirty,
@@ -69,6 +69,16 @@ function ItemEditorView({
     stepDirection,
     locked,
   } = state;
+
+  let submitLabel = t("createItem");
+  if (isEditing) submitLabel = t("saveChanges");
+  else if (creationStep !== "gameplay") submitLabel = t("continue");
+  if (saving) submitLabel = isEditing ? t("saving") : t("creating");
+
+  const stepLocked = (step: string) => {
+    if (step === "crafting") return !valid;
+    return step === "gameplay" && (!valid || !crafting.ready);
+  };
 
   return (
     <section data-testid="item-create-screen" className="flex min-h-0 flex-1 flex-col overflow-hidden">
@@ -145,15 +155,7 @@ function ItemEditorView({
                     saved
               }
             >
-              {saving
-                ? isEditing
-                  ? t("saving")
-                  : t("creating")
-                : isEditing
-                  ? t("saveChanges")
-                  : creationStep !== "gameplay"
-                    ? t("continue")
-                    : t("createItem")}
+              {submitLabel}
             </Button>
           </div>
         </header>
@@ -189,7 +191,7 @@ function ItemEditorView({
               ] as const
             ).map(([step, number]) => {
               const active = creationStep === step;
-              const locked = step === "crafting" ? !valid : step === "gameplay" ? !valid || !crafting.ready : false;
+              const locked = stepLocked(step);
               return (
                 <button
                   key={step}

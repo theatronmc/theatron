@@ -12,12 +12,12 @@ function GapStepper({
   caption,
   format,
   onChange,
-}: {
+}: Readonly<{
   gapKey: GapKey;
   caption: string;
   format: QuestSidebarFormat;
   onChange: (value: QuestSidebarFormat | undefined) => void;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorSidebar");
   return (
     <div className="rounded-2xl bg-surface-raised/50 p-5">
@@ -62,10 +62,10 @@ function GapStepper({
 export function QuestSidebarSpacingTab({
   format,
   onChange,
-}: {
+}: Readonly<{
   format: QuestSidebarFormat;
   onChange: (value: QuestSidebarFormat | undefined) => void;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorSidebar");
   return (
     <div className="mt-7">

@@ -7,11 +7,11 @@ export function HitEffectFields({
   disabled,
   active,
   selection,
-}: {
+}: Readonly<{
   disabled: boolean;
   active: Extract<ItemMechanicPreset, { type: "hit-effect" }>;
   selection: Pick<MechanicSelection, "t" | "update">;
-}) {
+}>) {
   const { t, update } = selection;
 
   return (

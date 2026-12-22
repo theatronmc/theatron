@@ -227,6 +227,11 @@ function regionModulePresentations(t: RegionModulesT): Partial<Record<string, Re
   };
 }
 
+function animalMovementKey(roams: boolean, breeds: boolean) {
+  if (roams) return breeds ? "facts.roamingBreeding" : "facts.roaming";
+  return breeds ? "facts.stillBreeding" : "facts.still";
+}
+
 export function presentationForRegionModule(type: string, t: RegionModulesT): RegionModulePresentation {
   return regionModulePresentations(t)[type] ?? {};
 }
@@ -289,16 +294,12 @@ export function summarizeRegionModule(
     typeof config[key] === "string" && config[key] ? String(config[key]) : fallback;
   const enabled = (key: string, fallback = false) => (typeof config[key] === "boolean" ? config[key] : fallback);
   const listSize = (key: string) => (Array.isArray(config[key]) ? config[key].length : 0);
-  const intensity = (value: number) =>
-    value <= 5
-      ? t("intensity.veryLight")
-      : value <= 20
-        ? t("intensity.light")
-        : value <= 40
-          ? t("intensity.medium")
-          : value <= 70
-            ? t("intensity.strong")
-            : t("intensity.veryStrong");
+  const intensity = (value: number) => {
+    if (value <= 5) return t("intensity.veryLight");
+    if (value <= 20) return t("intensity.light");
+    if (value <= 40) return t("intensity.medium");
+    return value <= 70 ? t("intensity.strong") : t("intensity.veryStrong");
+  };
   const creature = (value: string, fallback: string) =>
     value === "mixed" ? t("waveSpawner.mixed") : (CREATURE_LABELS[value] ?? fallback);
   const activity = (value: string) => t(`activityFacts.${ACTIVITY_KEYS[value] ?? "always"}` as "activityFacts.always");
@@ -326,15 +327,7 @@ export function summarizeRegionModule(
         { icon: "people", text: t("facts.present", { count: number("count", 8) }) },
         {
           icon: "movement",
-          text: t(
-            enabled("roams", true)
-              ? enabled("canBreed")
-                ? "facts.roamingBreeding"
-                : "facts.roaming"
-              : enabled("canBreed")
-                ? "facts.stillBreeding"
-                : "facts.still",
-          ),
+          text: t(animalMovementKey(enabled("roams", true), enabled("canBreed"))),
         },
       ];
     case "keep-chunks-loaded":

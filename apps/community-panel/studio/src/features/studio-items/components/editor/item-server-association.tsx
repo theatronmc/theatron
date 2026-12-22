@@ -11,11 +11,11 @@ export function ItemServerAssociation({
   serverId,
   itemId,
   archived,
-}: {
+}: Readonly<{
   serverId: string;
   itemId: string;
   archived: boolean;
-}) {
+}>) {
   const t = useTranslations("ItemServerAssociation");
   const refs = useServerItemRefs(serverId);
   const mutation = useSetServerItem();
@@ -52,6 +52,15 @@ export function ItemServerAssociation({
       </Button>
     );
   }
+  const toggleLabel = included ? (
+    <>
+      <Trash2 /> {t("remove")}
+    </>
+  ) : (
+    <>
+      <Plus /> {t("add")}
+    </>
+  );
   return (
     <div className="flex items-center gap-2">
       {canChange && (!archived || included) && (
@@ -61,17 +70,7 @@ export function ItemServerAssociation({
           disabled={mutation.isPending}
           onClick={() => void toggleIncluded()}
         >
-          {mutation.isPending ? (
-            t("saving")
-          ) : included ? (
-            <>
-              <Trash2 /> {t("remove")}
-            </>
-          ) : (
-            <>
-              <Plus /> {t("add")}
-            </>
-          )}
+          {mutation.isPending ? t("saving") : toggleLabel}
         </Button>
       )}
       {associationError && (

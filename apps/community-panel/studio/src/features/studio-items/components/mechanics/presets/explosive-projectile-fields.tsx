@@ -11,11 +11,11 @@ export function ExplosiveProjectileFields({
   disabled,
   active,
   selection,
-}: {
+}: Readonly<{
   disabled: boolean;
   active: Extract<ItemMechanicPreset, { type: "explosive-projectile" }>;
   selection: Pick<MechanicSelection, "t" | "update">;
-}) {
+}>) {
   const { t, update } = selection;
 
   return (

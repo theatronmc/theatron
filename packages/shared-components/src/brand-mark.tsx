@@ -2,7 +2,7 @@ import { cn } from "./utils";
 
 const ARTWORK_SCALE = 2.2;
 
-export function BrandMark({ className, src, size = 40 }: { src: string; className?: string; size?: number }) {
+export function BrandMark({ className, src, size = 40 }: Readonly<{ src: string; className?: string; size?: number }>) {
   return (
     <span className={cn("relative inline-flex shrink-0", className)} style={{ width: size, height: size }}>
       <img

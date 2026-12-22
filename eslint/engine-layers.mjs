@@ -20,6 +20,7 @@ const APPLICATION = "application";
 /**
  * @param {string} root Engine source root, relative to the repository root.
  * @param {string} [project] The tsconfig that maps the `engine/` alias, relative to where ESLint runs.
+ * @returns {import("eslint").Linter.Config}
  */
 export function engineLayers(root = "apps/engine/src", project = "./tsconfig.lint.json") {
   const files = [`${root}/**/*.ts`];

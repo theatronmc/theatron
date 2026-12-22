@@ -11,11 +11,11 @@ export function AreaMiningFields({
   active,
   disabled,
   selection,
-}: {
+}: Readonly<{
   active: Extract<ItemMechanicPreset, { type: "area-mining" }>;
   disabled: boolean;
   selection: Pick<MechanicSelection, "t" | "update" | "number">;
-}) {
+}>) {
   const { t, update, number } = selection;
 
   return (

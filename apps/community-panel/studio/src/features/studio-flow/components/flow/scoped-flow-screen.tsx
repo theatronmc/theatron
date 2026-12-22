@@ -30,10 +30,10 @@ import { canonicalStudioPath } from "@/lib/studio-route-contract";
 export function ScopedFlowScreen({
   scope,
   regionSection = "flow",
-}: {
+}: Readonly<{
   scope: "region" | "point-like";
   regionSection?: "flow" | "behaviors";
-}) {
+}>) {
   const t = useTranslations("FlowScoped");
   const { serverId } = useAuthoringServer();
   const params = useParams();

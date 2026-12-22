@@ -24,7 +24,7 @@ export function PermissionRoleRetirementDialog({
   pending,
   onOpenChange,
   onConfirm,
-}: {
+}: Readonly<{
   open: boolean;
   role: PermissionRole | null;
   roles: PermissionRole[];
@@ -32,7 +32,7 @@ export function PermissionRoleRetirementDialog({
   pending: boolean;
   onOpenChange: (open: boolean) => void;
   onConfirm: (replacementRoleId: string | null) => void | Promise<void>;
-}) {
+}>) {
   const t = useTranslations("PermissionRetirement");
   const [replacementRoleId, setReplacementRoleId] = useState("none");
 

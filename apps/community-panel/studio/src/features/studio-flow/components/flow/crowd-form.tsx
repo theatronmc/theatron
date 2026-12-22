@@ -13,11 +13,11 @@ export function CrowdForm({
   config,
   population,
   onChange,
-}: {
+}: Readonly<{
   config: Record<string, unknown>;
   population: { region: string; module: string } | null;
   onChange: (patch: Partial<Record<"genericName" | "goal" | "inhabitants", unknown>>) => void;
-}) {
+}>) {
   const t = useTranslations("FlowCanvasNpc");
   const profiles = Array.isArray(config.inhabitants) ? config.inhabitants.length : 0;
   return (

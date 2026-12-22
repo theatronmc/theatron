@@ -126,6 +126,11 @@ export function useFlowVariablesState({
       createDraft.body.scope,
       resources,
     );
+    const { publicAlias } = pending;
+    if (createDraft.kind === "external-value" && !publicAlias) {
+      setError(t("errors.createFailed"));
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
@@ -133,8 +138,8 @@ export function useFlowVariablesState({
         ...pending,
         kind: createDraft.kind === "external-value" ? "external" : "variable",
         body:
-          createDraft.kind === "external-value"
-            ? { ...createDraft.body, publicAlias: pending.publicAlias! }
+          createDraft.kind === "external-value" && publicAlias
+            ? { ...createDraft.body, publicAlias }
             : createDraft.body,
       });
       setCreating(false);

@@ -48,6 +48,11 @@ function isControlIntentType(type: string): type is ControlIntentType {
   return Object.hasOwn(INTENT_CATALOG, type);
 }
 
+function unavailableReason(online: boolean, target: string): string {
+  if (online) return "module-unavailable";
+  return target === "player" ? "server-offline" : "SERVER_OFFLINE";
+}
+
 @Injectable()
 export class IntentService {
   private readonly logger = new Logger(IntentService.name);
@@ -105,9 +110,7 @@ export class IntentService {
         ? null
         : {
             ok: false,
-            error:
-              preflightError ??
-              (!online ? (def.target === "player" ? "server-offline" : "SERVER_OFFLINE") : "module-unavailable"),
+            error: preflightError ?? unavailableReason(online, def.target),
           },
       settledAt: dispatchable ? null : new Date(),
     });

@@ -17,14 +17,14 @@ function PathCard({
   badge,
   action,
   className,
-}: {
+}: Readonly<{
   icon: ReactNode;
   title: string;
   body: string;
   badge?: ReactNode;
   action: ReactNode;
   className?: string;
-}) {
+}>) {
   return (
     <article className={cn("bg-surface flex min-h-[196px] flex-col gap-5 rounded-[28px] p-6", className)}>
       <div className="flex items-start justify-between gap-4">
@@ -42,7 +42,7 @@ function PathCard({
   );
 }
 
-export function FirstServerPanel({ onConnect }: { onConnect: () => void }) {
+export function FirstServerPanel({ onConnect }: Readonly<{ onConnect: () => void }>) {
   const launcher = useWorkspaceLinks()?.launcher;
   const t = useTranslations("FleetHome");
   return (

@@ -34,7 +34,7 @@ export function ListToolbar({
   onClearFilters,
   actions,
   className,
-}: {
+}: Readonly<{
   search?: {
     value: string;
     onChange: (value: string) => void;
@@ -49,7 +49,7 @@ export function ListToolbar({
   onClearFilters?: () => void;
   actions?: React.ReactNode;
   className?: string;
-}) {
+}>) {
   const hasChips = activeFilters.length > 0;
   return (
     <div

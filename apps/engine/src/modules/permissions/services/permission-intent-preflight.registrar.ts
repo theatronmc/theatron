@@ -12,6 +12,11 @@ const TYPES = [
   "player.permission.demote",
 ] as const satisfies readonly ControlIntentType[];
 
+function bindingTarget(params: Record<string, unknown>): string | null {
+  if (typeof params.roleId === "string") return params.roleId;
+  return typeof params.trackId === "string" ? params.trackId : null;
+}
+
 @Injectable()
 export class PermissionIntentPreflightRegistrar implements OnModuleInit, OnModuleDestroy {
   private unregister?: () => void;
@@ -36,12 +41,7 @@ export class PermissionIntentPreflightRegistrar implements OnModuleInit, OnModul
       return "permission-provider-unavailable";
     if (state.repairRequired) return "permission-repair-required";
     if (await this.reconciliation.findActive(input.serverId)) return "permission-operation-active";
-    const target =
-      typeof input.params.roleId === "string"
-        ? input.params.roleId
-        : typeof input.params.trackId === "string"
-          ? input.params.trackId
-          : null;
+    const target = bindingTarget(input.params);
     if (!target) return "missing-binding";
     const activeDraft = permissionDraftFromDeployment(await this.deployments.findById(state.activeDeploymentId));
     if (!activeDraft) return "missing-binding";
@@ -52,7 +52,8 @@ export class PermissionIntentPreflightRegistrar implements OnModuleInit, OnModul
     const conflictedIds = new Set(state.conflicts.map((conflict) => String(conflict.id)));
     if (conflictedIds.has(target)) return "permission-conflict";
     if (input.params.trackId) {
-      const track = activeDraft.tracks.find((candidate) => candidate.id === target)!;
+      const track = activeDraft.tracks.find((candidate) => candidate.id === target);
+      if (!track) return "missing-binding";
       if (track.roleIds.some((roleId) => conflictedIds.has(roleId))) return "permission-conflict";
     }
     return null;

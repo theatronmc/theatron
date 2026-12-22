@@ -45,6 +45,8 @@ const deltas = rest.map((target, index) => {
     removed: [...previous].filter((key) => !current.has(key)),
   };
 });
+const firstLane = lists.get(first);
+if (!firstLane) throw new Error("Missing inventory items for " + first);
 const quoted = (keys: string[]) => keys.map((key) => `"${key}"`).join(", ");
 
 await output(
@@ -55,21 +57,19 @@ await output(
  * No runtime network dependency.
  */
 import type { PluginExactTargetName } from "./plugin-targets";
+import { compareCodeUnits } from "./code-unit-order";
 
 export const DEFAULT_ITEM_MATERIAL = "minecraft:paper";
 
 const FIRST_LANE: readonly string[] = [
-${lists
-  .get(first)!
-  .map((key) => `  "${key}",`)
-  .join("\n")}
+${firstLane.map((key) => `  "${key}",`).join("\n")}
 ];
 const LANE_CHANGES: ReadonlyArray<{ target: PluginExactTargetName; added: readonly string[]; removed: readonly string[] }> = [
 ${deltas.map((delta) => `  { target: "${delta.target}", added: [${quoted(delta.added)}], removed: [${quoted(delta.removed)}] },`).join("\n")}
 ];
 
-const byLane = new Map<PluginExactTargetName, ReadonlySet<string>>([["${first}", new Set(FIRST_LANE)]]);
-let previous: ReadonlySet<string> = byLane.get("${first}")!;
+let previous: ReadonlySet<string> = new Set(FIRST_LANE);
+const byLane = new Map<PluginExactTargetName, ReadonlySet<string>>([["${first}", previous]]);
 for (const change of LANE_CHANGES) {
   const current = new Set(previous);
   for (const key of change.removed) current.delete(key);
@@ -79,7 +79,7 @@ for (const change of LANE_CHANGES) {
 }
 const known = new Set([...byLane.values()].flatMap((lane) => [...lane]));
 
-export const ITEM_MATERIAL_KEYS: readonly string[] = [...known].sort();
+export const ITEM_MATERIAL_KEYS: readonly string[] = [...known].sort(compareCodeUnits);
 
 export function isItemMaterial(value: unknown): value is \`minecraft:\${string}\` {
   return typeof value === "string" && known.has(value);

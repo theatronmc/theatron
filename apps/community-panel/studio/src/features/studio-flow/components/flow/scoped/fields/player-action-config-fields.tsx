@@ -24,13 +24,13 @@ export function PlayerActionConfigFields({
   config,
   destinations = [],
   onChange,
-}: {
+}: Readonly<{
   serverId?: string;
   actionType: string;
   config: Record<string, unknown>;
   destinations?: FlowDestinationOption[];
   onChange: (config: Record<string, unknown>) => void;
-}) {
+}>) {
   const t = useTranslations("FlowScoped");
   const nodeText = useFlowNodeText();
   if (actionType === "action.player-give-item") {

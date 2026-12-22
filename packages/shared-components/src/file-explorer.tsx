@@ -18,10 +18,14 @@ export interface ExplorerDirectory {
   entries: ExplorerEntry[];
   truncated: boolean;
 }
+const FILE_SIZE_UNITS = [
+  { unit: "MB", divisor: 1024 * 1024 },
+  { unit: "KB", divisor: 1024 },
+  { unit: "B", divisor: 1 },
+] as const;
 function fileSize(bytes: number | null, locale: FormatLocale) {
   if (bytes === null) return "—";
-  const unit = bytes >= 1024 * 1024 ? "MB" : bytes >= 1024 ? "KB" : "B";
-  const divisor = unit === "MB" ? 1024 * 1024 : unit === "KB" ? 1024 : 1;
+  const { unit, divisor } = FILE_SIZE_UNITS.find((candidate) => bytes >= candidate.divisor) ?? FILE_SIZE_UNITS[2];
   return `${new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(bytes / divisor)} ${unit}`;
 }
 const modified = (value: string, locale: FormatLocale) =>
@@ -95,14 +99,14 @@ export function FileExplorer({
   onReveal,
   labels = DEFAULT_FILE_EXPLORER_LABELS,
   locale = "en-US",
-}: {
+}: Readonly<{
   name: string;
   loadDirectory: (path: string) => Promise<ExplorerDirectory>;
   onOpen?: (path: string) => Promise<void>;
   onReveal?: (path: string) => Promise<void>;
   labels?: FileExplorerLabels;
   locale?: FormatLocale;
-}) {
+}>) {
   const [path, setPath] = useState("");
   const [directory, setDirectory] = useState<ExplorerDirectory>({
     entries: [],

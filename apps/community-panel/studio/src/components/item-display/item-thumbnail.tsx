@@ -40,7 +40,7 @@ function thumbnailKey(input: ThumbnailInput): string {
  * public routes never carry it). A single hidden ItemPreview/WebGL context paints
  * one unique presentation at a time; visible rows receive cached PNG object URLs afterwards.
  */
-export function ItemThumbnailProvider({ children }: { children: ReactNode }) {
+export function ItemThumbnailProvider({ children }: Readonly<{ children: ReactNode }>) {
   const cache = useRef(new Map<string, string | null>());
   const queued = useRef(new Set<string>());
   const queue = useRef<ThumbnailJob[]>([]);

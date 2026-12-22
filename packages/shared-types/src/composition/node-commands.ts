@@ -38,7 +38,7 @@ export function pageNodeCommandsBetween(before: BookPageBody, after: BookPageBod
   const next = new Map(after.nodes.map((node) => [node.id, node]));
   const replaced = new Set(
     before.nodes
-      .filter((node) => !next.has(node.id) || next.get(node.id)!.nodeType !== node.nodeType)
+      .filter((node) => !next.has(node.id) || next.get(node.id)?.nodeType !== node.nodeType)
       .map((node) => node.id),
   );
   const edges = new Map(after.edges.map((edge) => [edge.id, edge]));

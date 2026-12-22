@@ -7,6 +7,7 @@ import {
   type ExtensionProviderIssue,
   type ExtensionRuntimeObservation,
 } from "@apeyron-engineering/shared-types/extensions";
+import { present } from "engine/shared/present.ts";
 import type { ServerLocalExtension } from "engine/modules/extension/database/entities/server-local-extension.entity.ts";
 
 export interface UnavailableExtension {
@@ -84,9 +85,11 @@ function explain(problem: UnavailableExtension, provider?: ExtensionProviderIssu
     }
     return `The extension ${id} is blocked: the plugin ${provider.plugin} ${provider.foundVersion ?? ""} is outside ${provider.required ?? "the declared range"}.`;
   }
-  return Object.values(LOCAL_STATES)
-    .find((state) => state.code === problem.code)!
-    .explain(id, problem.reason);
+  const local = present(
+    Object.values(LOCAL_STATES).find((state) => state.code === problem.code),
+    `explanation for availability code ${problem.code}`,
+  );
+  return local.explain(id, problem.reason);
 }
 
 export function availabilityDiagnostic(

@@ -8,6 +8,7 @@ import {
 import { RuntimeCompilationError } from "engine/modules/authoring/services/runtime-kind-compiler.registry.ts";
 import type { ModuleRegistry } from "engine/modules/authoring/modules/module.registry.ts";
 import { asRecord } from "./resources.ts";
+import { present } from "engine/shared/present.ts";
 
 export function resolveRegionPermissionRoles(resources: RuntimeResource[]): RuntimeResource[] {
   const permissionResource = resources.find((resource) => resource.kind === "server-permissions");
@@ -220,7 +221,7 @@ export function resolveRegionParentReferences(resources: RuntimeResource[]): Run
   for (const [childKey, child] of directRegionsByAuthoredKey) {
     const parentKey = child.body.parentKey;
     if (typeof parentKey !== "string") continue;
-    const parent = directRegionsByAuthoredKey.get(parentKey)!;
+    const parent = present(directRegionsByAuthoredKey.get(parentKey), `parent Region ${parentKey}`);
     if (child.body.world !== parent.body.world) {
       throw regionParentError(
         "compile.region-parent-world",
@@ -255,7 +256,7 @@ export function resolveRegionParentReferences(resources: RuntimeResource[]): Run
     }
     const { parentKey, ...body } = resource.body;
     if (typeof parentKey !== "string") return { ...resource, body };
-    const parent = directRegionsByAuthoredKey.get(parentKey)!;
+    const parent = present(directRegionsByAuthoredKey.get(parentKey), `parent Region ${parentKey}`);
     return {
       ...resource,
       body: {

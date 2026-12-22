@@ -12,7 +12,7 @@ export function PatrolRoutePanel({
   onUseNpcPosition,
   onDeleteSelected,
   onClose,
-}: {
+}: Readonly<{
   pointCount: number;
   selectedIndex: number | null;
   onSelectIndex: (index: number) => void;
@@ -21,7 +21,7 @@ export function PatrolRoutePanel({
   onUseNpcPosition: () => void;
   onDeleteSelected: () => void;
   onClose: () => void;
-}) {
+}>) {
   const t = useTranslations("NpcPatrolEditor");
   return (
     <div className="absolute top-4 right-4 w-[min(360px,calc(100vw-2rem))] rounded-2xl bg-overlay/95 p-3 shadow-xl">

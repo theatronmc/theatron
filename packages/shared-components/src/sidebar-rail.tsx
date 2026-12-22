@@ -6,15 +6,21 @@ import { Avatar, AvatarFallback, AvatarImage } from "./avatar";
 import { NotificationBadge } from "./motion";
 import { cn } from "./utils";
 
+const INACTIVE_TONE_CLASS = {
+  warning: "text-status-warning",
+  destructive: "text-destructive-text",
+  none: "text-muted-foreground hover:text-foreground",
+} as const;
+
 export function SidebarRail({
   children,
   className,
   label = "Main navigation",
-}: {
+}: Readonly<{
   children: ReactNode;
   className?: string;
   label?: string;
-}) {
+}>) {
   return (
     <aside
       aria-label={label}
@@ -30,7 +36,7 @@ export function SidebarRail({
 export function RailNav({ className, ...props }: ComponentProps<"nav">) {
   return <nav className={cn("flex flex-1 flex-col items-center gap-1 overflow-y-auto p-2.5", className)} {...props} />;
 }
-export function FleetRailBody({ brand, children }: { brand: ReactNode; children: ReactNode }) {
+export function FleetRailBody({ brand, children }: Readonly<{ brand: ReactNode; children: ReactNode }>) {
   return (
     <>
       {brand}
@@ -132,13 +138,7 @@ export function RailItem({
       className={cn(
         "flex w-full flex-col items-center gap-1.5 rounded-md px-1 py-3.5",
         "transition-colors duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]",
-        active
-          ? "text-primary"
-          : tone === "warning"
-            ? "text-status-warning"
-            : tone === "destructive"
-              ? "text-destructive-text"
-              : "text-muted-foreground hover:text-foreground",
+        active ? "text-primary" : INACTIVE_TONE_CLASS[tone ?? "none"],
         className,
       )}
       {...props}
@@ -153,7 +153,7 @@ function slotContent(children: ReactNode, content: ReactNode) {
     throw new Error("An asChild rail control requires one element");
   return cloneElement(children, {}, content);
 }
-export function RailFooter({ children }: { children: ReactNode }) {
+export function RailFooter({ children }: Readonly<{ children: ReactNode }>) {
   return <div className="flex shrink-0 flex-col items-center gap-2 px-2.5 py-3.5">{children}</div>;
 }
 export function RailAccount({
@@ -238,13 +238,13 @@ export function DashboardFrame({
   children,
   mainClassName,
   ambientImageSrc,
-}: {
+}: Readonly<{
   sidebar: ReactNode;
   bottomBar?: ReactNode;
   children: ReactNode;
   mainClassName?: string;
   ambientImageSrc: string;
-}) {
+}>) {
   return (
     <div className="bg-background h-[100dvh] overflow-hidden">
       <div

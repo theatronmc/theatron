@@ -31,14 +31,14 @@ export function MinecraftItemIcon({
   /** Optional alias for vanilla icons. Custom identities never fall back to their carrier. */
   fallbackItemKey,
   className,
-}: {
+}: Readonly<{
   itemKey: string;
   textureHash?: string | null;
   textureHashes?: string[];
   modelHash?: string | null;
   fallbackItemKey?: string;
   className?: string;
-}) {
+}>) {
   if (textureHash) {
     return (
       <ItemThumbnail
@@ -61,11 +61,11 @@ function MinecraftItemIconImage({
   itemKey,
   fallbackItemKey,
   className,
-}: {
+}: Readonly<{
   itemKey: string;
   fallbackItemKey?: string;
   className?: string;
-}) {
+}>) {
   const key = bare(fallbackItemKey ?? itemKey);
   const sources = [
     // Items first, on our mirror — no third-party on the common path.

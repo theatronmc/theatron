@@ -13,7 +13,7 @@ type Draw = (
 ) => boolean;
 export const PreviewContext = createContext<Draw | null>(null);
 
-export function ItemPreviewProvider({ children }: { children: ReactNode }) {
+export function ItemPreviewProvider({ children }: Readonly<{ children: ReactNode }>) {
   const renderer = useRef<THREE.WebGLRenderer | null>(null);
   const unavailable = useRef(false);
   const draw = useCallback<Draw>((createRenderer, scene, camera, canvas) => {

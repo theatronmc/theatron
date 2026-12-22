@@ -12,11 +12,11 @@ export function StoreItemHero({
   preview,
   count,
   className,
-}: {
+}: Readonly<{
   preview: StoreItemPreview;
   count?: number;
   className?: string;
-}) {
+}>) {
   const t = useTranslations("Store.product");
   return (
     <StoreCardStage
@@ -31,7 +31,7 @@ export function StoreItemHero({
 }
 
 /** The item's flat render, or a neutral placeholder until one is drawn. */
-export function ItemRender({ preview, className }: { preview: StoreItemPreview; className?: string }) {
+export function ItemRender({ preview, className }: Readonly<{ preview: StoreItemPreview; className?: string }>) {
   const t = useTranslations("Store.product");
   const placeholder = <KindGlyph kind="item" className="size-9" />;
   if (!preview.imageUrl) return placeholder;

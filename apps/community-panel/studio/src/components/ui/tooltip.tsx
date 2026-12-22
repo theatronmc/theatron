@@ -10,11 +10,14 @@ import { cn } from "@/components/ui/utils";
  * Radix's `skipDelayDuration` then opens the next neighbour at once. Keyboard focus opens it
  * immediately either way, which is why an icon-only control's label lives here and not in `title`.
  */
-function TooltipProvider({ delayDuration = 300, ...props }: React.ComponentProps<typeof TooltipPrimitive.Provider>) {
+function TooltipProvider({
+  delayDuration = 300,
+  ...props
+}: Readonly<React.ComponentProps<typeof TooltipPrimitive.Provider>>) {
   return <TooltipPrimitive.Provider data-slot="tooltip-provider" delayDuration={delayDuration} {...props} />;
 }
 
-function Tooltip({ ...props }: React.ComponentProps<typeof TooltipPrimitive.Root>) {
+function Tooltip({ ...props }: Readonly<React.ComponentProps<typeof TooltipPrimitive.Root>>) {
   return (
     <TooltipProvider>
       <TooltipPrimitive.Root data-slot="tooltip" {...props} />

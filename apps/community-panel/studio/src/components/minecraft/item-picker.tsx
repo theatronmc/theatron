@@ -49,7 +49,7 @@ export function ItemPicker({
   children,
   showKey = false,
   emptyLabel,
-}: {
+}: Readonly<{
   title: string;
   catalogue: Pickable[];
   /** What is stored right now, or null. */
@@ -64,7 +64,7 @@ export function ItemPicker({
   showKey?: boolean;
   /** Caller-facing language for clearing a populated slot. */
   emptyLabel?: string;
-}) {
+}>) {
   const t = useTranslations("NpcItemPicker");
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");

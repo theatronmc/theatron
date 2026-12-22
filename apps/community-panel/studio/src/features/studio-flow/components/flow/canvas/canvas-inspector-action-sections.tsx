@@ -61,7 +61,7 @@ export function CanvasInspectorActionSections({
   onStageStoryResource,
   onExpandObjective,
   onReorderObjective,
-}: CanvasInspectorActionSectionsProps) {
+}: Readonly<CanvasInspectorActionSectionsProps>) {
   const keepingLabel = (config: Record<string, unknown>) => onChange(withNodeConfigKeepingLabel(page, node.id, config));
   const replacing = (config: Record<string, unknown>) => onChange(withNodeConfig(page, node.id, config));
 

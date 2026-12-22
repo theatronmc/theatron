@@ -147,6 +147,11 @@ export function AuthoringPickerDialog<T>({
   return typeof document === "undefined" ? null : createPortal(dialog, document.body);
 }
 
+function iconTileClass(locked: boolean, selected: boolean): string {
+  if (locked) return "bg-muted text-muted-foreground";
+  return selected ? "bg-primary text-primary-foreground" : "bg-primary/15 text-primary";
+}
+
 function PickerButton<T>({
   item,
   index,
@@ -199,11 +204,7 @@ function PickerButton<T>({
       <span
         className={cn(
           "grid size-9 shrink-0 place-items-center rounded-2xl",
-          locked
-            ? "bg-muted text-muted-foreground"
-            : item.selected
-              ? "bg-primary text-primary-foreground"
-              : "bg-primary/15 text-primary",
+          iconTileClass(!!locked, !!item.selected),
           !item.disabled && "group-hover:bg-primary-foreground/15 group-focus-visible:bg-primary-foreground/15",
           !item.disabled &&
             !item.selected &&
@@ -223,16 +224,15 @@ function PickerButton<T>({
           {item.disabled ? (item.disabledReason ?? item.hint) : item.hint}
         </span>
       </span>
-      {locked ? (
+      {locked && (
         <span
           className="bg-foreground/5 grid size-8 shrink-0 place-items-center rounded-full"
           style={action?.color ? { color: action.color } : undefined}
         >
           <Lock className="size-4" aria-hidden />
         </span>
-      ) : item.badge ? (
-        <Badge>{item.badge}</Badge>
-      ) : null}
+      )}
+      {!locked && item.badge ? <Badge>{item.badge}</Badge> : null}
     </motion.button>
   );
 

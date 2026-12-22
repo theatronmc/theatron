@@ -56,7 +56,7 @@ export function SaveStatus({
   publishHref,
   label,
   className,
-}: {
+}: Readonly<{
   status: SaveStatusState;
   /** Offered on `error` only. Without it the error shows no button (a conflict has its own recovery). */
   onRetry?: () => void;
@@ -65,7 +65,7 @@ export function SaveStatus({
   /** Overrides the wording for the current status (e.g. a more specific error). */
   label?: string;
   className?: string;
-}) {
+}>) {
   const t = useTranslations("UiSaveStatus");
   const { key: iconKey, Icon } = ICON[status];
   const text = label ?? t(status === "saved-unpublished" ? "savedUnpublished" : status);

@@ -23,7 +23,7 @@ export function PageGroup({
   onDragEnd,
   onDrop,
   onSelect,
-}: {
+}: Readonly<{
   chapterId: string | null;
   reserved?: ReservedChapter;
   groupLabel: string;
@@ -39,7 +39,7 @@ export function PageGroup({
   onDragEnd: () => void;
   onDrop: (event: DragEvent<HTMLElement>, chapterId: string | null, index: number) => void;
   onSelect: (pageId: string) => void;
-}) {
+}>) {
   const t = useTranslations("FlowBook");
   const endDropKey = dropKey(chapterId, pages.length);
   const KindIcon = reserved ? RESERVED_ICONS[reserved] : FileText;

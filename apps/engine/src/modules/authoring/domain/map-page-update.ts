@@ -77,7 +77,8 @@ function withoutFields(config: Record<string, unknown>, paths: readonly string[]
       if (!value || typeof value !== "object" || Array.isArray(value)) break;
       owner = value as Record<string, unknown>;
     }
-    delete owner[parts.at(-1)!];
+    const leaf = parts.at(-1);
+    if (leaf !== undefined) delete owner[leaf];
   }
   return result;
 }

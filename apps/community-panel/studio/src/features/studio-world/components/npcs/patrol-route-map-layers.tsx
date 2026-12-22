@@ -26,7 +26,7 @@ export function PatrolRouteMapLayers({
   route,
   selectedIndex,
   onPointDown,
-}: {
+}: Readonly<{
   serverId: string;
   vb: Viewbox;
   gridStep: number;
@@ -40,7 +40,7 @@ export function PatrolRouteMapLayers({
   route: PatrolRoute;
   selectedIndex: number | null;
   onPointDown: (event: React.PointerEvent<SVGGElement>, index: number) => void;
-}) {
+}>) {
   const markerR = 13 * worldPerPx;
   const pointR = 11 * worldPerPx;
   const orderedLine = route.points.map((point) => `${point.x},${point.z}`).join(" ");
@@ -182,7 +182,7 @@ function PatrolNpcHead({
   r,
   strokeW,
   muted = false,
-}: {
+}: Readonly<{
   serverId: string;
   marker: MapMarker | null;
   cx: number;
@@ -190,7 +190,7 @@ function PatrolNpcHead({
   r: number;
   strokeW: number;
   muted?: boolean;
-}) {
+}>) {
   const head = useNpcHead(serverId, marker ? readNpcPoint(marker.npc) : null);
   const size = r * 2.4;
   const opacity = muted ? 0.62 : 1;
@@ -222,13 +222,13 @@ function HeadFace({
   cz,
   size,
   strokeW,
-}: {
+}: Readonly<{
   image: NpcHeadImageValue;
   cx: number;
   cz: number;
   size: number;
   strokeW: number;
-}) {
+}>) {
   const x0 = cx - size / 2;
   const y0 = cz - size / 2;
   return (
@@ -257,7 +257,7 @@ function HeadFace({
   );
 }
 
-export function TerrainTile({ tile, imageFormat }: { tile: MapTile; imageFormat: string }) {
+export function TerrainTile({ tile, imageFormat }: Readonly<{ tile: MapTile; imageFormat: string }>) {
   const mime = imageFormat === "jpg" ? "image/jpeg" : `image/${imageFormat}`;
   return (
     <image
@@ -273,7 +273,7 @@ export function TerrainTile({ tile, imageFormat }: { tile: MapTile; imageFormat:
   );
 }
 
-export function Grid({ vb, step }: { vb: { x: number; z: number; w: number; h: number }; step: number }) {
+export function Grid({ vb, step }: Readonly<{ vb: { x: number; z: number; w: number; h: number }; step: number }>) {
   const lines: React.ReactNode[] = [];
   const startX = Math.floor(vb.x / step) * step;
   const startZ = Math.floor(vb.z / step) * step;

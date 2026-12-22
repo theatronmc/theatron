@@ -1,5 +1,6 @@
 import { BadRequestException } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import { present } from "engine/shared/present.ts";
 import {
   allocatedNodeConfig,
   configPathValue,
@@ -165,7 +166,7 @@ function mapNodeTargetedCommand(command: Extract<PageNodeCommand, { nodeId: stri
 function mapCommand(original: PageNodeCommand, context: MappingContext): PageNodeCommand {
   const command = structuredClone(original);
   if (command.type === "node.instantiate") {
-    const node = context.allocated.get(command.temporaryId)!;
+    const node = present(context.allocated.get(command.temporaryId), `allocated node ${command.temporaryId}`);
     return { type: "node.create", node: { ...node, config: context.references(node.nodeType, node.config) } };
   }
   if (command.type === "edge.instantiate")
@@ -173,7 +174,7 @@ function mapCommand(original: PageNodeCommand, context: MappingContext): PageNod
       type: "edge.connect",
       edge: {
         ...command.edge,
-        id: context.edges.get(command.temporaryId)!,
+        id: present(context.edges.get(command.temporaryId), `allocated edge ${command.temporaryId}`),
         source: context.resolve(command.edge.source),
         target: context.resolve(command.edge.target),
       },

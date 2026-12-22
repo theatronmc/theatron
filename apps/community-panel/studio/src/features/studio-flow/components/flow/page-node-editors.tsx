@@ -38,7 +38,7 @@ export function PageNodeEditor({
   storyResources,
   onChange,
   onClose,
-}: {
+}: Readonly<{
   serverId?: string;
   compositionId?: string;
   page: FlowPageBody;
@@ -46,7 +46,7 @@ export function PageNodeEditor({
   storyResources: StoryAuthoringResource[];
   onChange: (page: FlowPageBody) => boolean;
   onClose: () => void;
-}) {
+}>) {
   const t = useTranslations("FlowCanvasNpc");
   const configure = (config: Record<string, unknown>) =>
     onChange({ ...page, nodes: page.nodes.map((entry) => (entry.id === node.id ? { ...entry, config } : entry)) });
@@ -98,14 +98,14 @@ function DialogueEditor({
   node,
   storyResources,
   configure,
-}: {
+}: Readonly<{
   serverId?: string;
   compositionId?: string;
   page: FlowPageBody;
   node: FlowPageNode;
   storyResources: StoryAuthoringResource[];
   configure: (config: Record<string, unknown>) => boolean;
-}) {
+}>) {
   const t = useTranslations("FlowCanvasNpc");
   const tConversation = useTranslations("ConversationScreen");
   const conversation = node.config.conversation as ConversationDefinition;
@@ -163,9 +163,10 @@ function DialogueEditor({
 
 function populationOf(page: FlowPageBody, crowd: FlowPageNode) {
   const linked = new Set(
-    page.edges.flatMap((edge) =>
-      edge.source === crowd.id ? [edge.target] : edge.target === crowd.id ? [edge.source] : [],
-    ),
+    page.edges.flatMap((edge) => {
+      if (edge.source === crowd.id) return [edge.target];
+      return edge.target === crowd.id ? [edge.source] : [];
+    }),
   );
   const binding = page.nodes.find((entry) => entry.nodeType === "population" && linked.has(entry.id));
   return binding ? { region: String(binding.config.region), module: String(binding.config.module) } : null;

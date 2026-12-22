@@ -69,7 +69,7 @@ export function ConfirmDialog({
   onConfirm,
   alternateAction,
   children,
-}: {
+}: Readonly<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
   title: React.ReactNode;
@@ -94,7 +94,7 @@ export function ConfirmDialog({
   };
   /** Extra content under the consequences, e.g. an optional reason field. */
   children?: React.ReactNode;
-}) {
+}>) {
   const t = useTranslations("UiConfirmDialog");
   const [pending, setPending] = useState(false);
   const [typed, setTyped] = useState("");

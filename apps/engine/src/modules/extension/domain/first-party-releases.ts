@@ -1,4 +1,5 @@
 import semver from "semver";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 import { contractServes } from "engine/modules/core";
 import type { ExtensionRelease } from "engine/modules/extension/database/entities/extension-release.entity.ts";
 
@@ -28,7 +29,5 @@ export function latestPerExtension<T extends { extensionId: string; version: str
     const current = latest.get(row.extensionId);
     if (!current || semver.gt(row.version, current.version)) latest.set(row.extensionId, row);
   }
-  return [...latest.values()].sort((a, b) =>
-    a.extensionId < b.extensionId ? -1 : a.extensionId > b.extensionId ? 1 : 0,
-  );
+  return [...latest.values()].sort((a, b) => compareCodeUnits(a.extensionId, b.extensionId));
 }

@@ -5,7 +5,7 @@ import { Info } from "lucide-react";
 import type { ObjectiveType } from "./quest-editor-model";
 import { OBJECTIVE_CHOICES } from "./quest-objective-model";
 
-export function QuestObjectiveTypeChooser({ onChoose }: { onChoose: (type: ObjectiveType) => void }) {
+export function QuestObjectiveTypeChooser({ onChoose }: Readonly<{ onChoose: (type: ObjectiveType) => void }>) {
   const t = useTranslations("QuestObjectiveInspector");
   return (
     <div className="space-y-4" aria-label={t("addAria")}>

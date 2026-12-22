@@ -35,7 +35,7 @@ export function FlowBookSidebar({
   onMovePage,
   onPrepareEdit,
   onCommitEdit,
-}: {
+}: Readonly<{
   book: BookState | null;
   serverId: string;
   selectedPageId: string | null;
@@ -53,7 +53,7 @@ export function FlowBookSidebar({
   onMovePage?: (pageId: string, chapterId: string | null, index: number) => void | Promise<void>;
   onPrepareEdit?: () => Promise<boolean>;
   onCommitEdit?: () => Promise<void>;
-}) {
+}>) {
   const t = useTranslations("FlowBook");
   const [editingChapterId, setEditingChapterId] = useState<string | null>(null);
   const [collapsedChapterIds, setCollapsedChapterIds] = useState<Set<string>>(() => new Set());

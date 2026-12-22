@@ -68,28 +68,38 @@ export function pasteScopedFlowSelection(
   const ids = new Map(nodes.map((node) => [node.id, `node:${crypto.randomUUID()}`]));
   const originX = Math.min(...nodes.map((node) => node.x));
   const originY = Math.min(...nodes.map((node) => node.y));
-  const pastedNodes = nodes.map((original): ScopedFlowNode => {
+  const pastedNodes = nodes.flatMap((original): ScopedFlowNode[] => {
+    const id = ids.get(original.id);
+    if (id === undefined) return [];
     const config = structuredClone(original.config);
     // A pasted action opens its own dialogue on first use.
     if (original.nodeType === "action.conversation") delete config.conversationId;
-    return {
-      id: ids.get(original.id)!,
-      nodeType: original.nodeType,
-      config,
-      x: original.x + position.x - originX,
-      y: original.y + position.y - originY,
-    };
+    return [
+      {
+        id,
+        nodeType: original.nodeType,
+        config,
+        x: original.x + position.x - originX,
+        y: original.y + position.y - originY,
+      },
+    ];
   });
-  const pastedEdges = edges
-    .filter((edge): edge is ScopedFlowEdge => isCopiedEdge(edge) && ids.has(edge.source) && ids.has(edge.target))
-    .map((edge): ScopedFlowEdge => ({
-      id: `edge:${crypto.randomUUID()}`,
-      source: ids.get(edge.source)!,
-      target: ids.get(edge.target)!,
-      ...(typeof edge.sourcePort === "string" ? { sourcePort: edge.sourcePort } : {}),
-      ...(typeof edge.targetPort === "string" ? { targetPort: edge.targetPort } : {}),
-      ...(typeof edge.waitSeconds === "number" ? { waitSeconds: edge.waitSeconds } : {}),
-    }));
+  const pastedEdges = edges.flatMap((edge): ScopedFlowEdge[] => {
+    if (!isCopiedEdge(edge)) return [];
+    const source = ids.get(edge.source);
+    const target = ids.get(edge.target);
+    if (source === undefined || target === undefined) return [];
+    return [
+      {
+        id: `edge:${crypto.randomUUID()}`,
+        source,
+        target,
+        ...(typeof edge.sourcePort === "string" ? { sourcePort: edge.sourcePort } : {}),
+        ...(typeof edge.targetPort === "string" ? { targetPort: edge.targetPort } : {}),
+        ...(typeof edge.waitSeconds === "number" ? { waitSeconds: edge.waitSeconds } : {}),
+      },
+    ];
+  });
   return { nodes: pastedNodes, edges: pastedEdges };
 }
 

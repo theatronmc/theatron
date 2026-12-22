@@ -8,12 +8,12 @@ export function FlowNodeRemoveButton({
   selected,
   disabled = false,
   onRemove,
-}: {
+}: Readonly<{
   label: string;
   selected: boolean;
   disabled?: boolean;
   onRemove: () => void;
-}) {
+}>) {
   return (
     <button
       type="button"

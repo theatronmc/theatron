@@ -19,6 +19,7 @@ import {
 import { ServerExtensionObserved } from "engine/modules/extension/database/entities/server-extension-observed.entity.ts";
 import { ServerLocalExtensionRepository } from "./server-local-extension.repository.ts";
 import { entryIdsOf } from "engine/modules/extension/domain/local-extension-entries.ts";
+import { localContent } from "engine/modules/extension/domain/local-extension-content.ts";
 import { mergeLocalEntries } from "engine/modules/extension/domain/local-node-catalog.ts";
 import {
   blockedFirstParty,
@@ -88,15 +89,16 @@ function collectLocalEntries(
           localUnavailable.set(entryId, problem);
       continue;
     }
-    for (const entry of row.manifest!.entries)
+    const { manifest, version, manifestSha256, artifactSha256 } = localContent(row);
+    for (const entry of manifest.entries)
       if (requested.has(entry.id) && !firstParty.has(entry.id))
         entries.push({
           releaseId: null,
           origin: "local",
           extensionId: row.extensionId,
-          version: row.version!,
-          manifestSha256: row.manifestSha256!,
-          artifactSha256: row.artifactSha256!,
+          version,
+          manifestSha256,
+          artifactSha256,
           entry,
         });
   }
@@ -215,14 +217,9 @@ export class ServerExtensionDesiredRepository extends TenantScopedRepository<Ser
     const entries = new Map<string, { entry: ExtensionEntry; extension: string; pin: LocalExtensionPin }>();
     for (const row of await this.local.forServer(serverId, manager)) {
       if (row.state !== "active") continue;
-      const pin: LocalExtensionPin = {
-        origin: "local",
-        id: row.extensionId,
-        version: row.version!,
-        manifestSha256: row.manifestSha256!,
-        artifactSha256: row.artifactSha256!,
-      };
-      for (const entry of row.manifest!.entries)
+      const { manifest, version, manifestSha256, artifactSha256 } = localContent(row);
+      const pin: LocalExtensionPin = { origin: "local", id: row.extensionId, version, manifestSha256, artifactSha256 };
+      for (const entry of manifest.entries)
         entries.set(entry.id, { entry, extension: `${pin.id} ${pin.version}`, pin });
     }
     return entries;

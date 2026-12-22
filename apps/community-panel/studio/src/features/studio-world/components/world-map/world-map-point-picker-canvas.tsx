@@ -77,7 +77,7 @@ export function WorldMapPointPicker({
   facing = null,
   label,
   onPick,
-}: PointPickerProps) {
+}: Readonly<PointPickerProps>) {
   const t = useTranslations("MapPointPicker");
   const svgRef = useRef<SVGSVGElement>(null);
   const drag = useRef<{
@@ -100,6 +100,7 @@ export function WorldMapPointPicker({
   }, [view]);
   const settledBox = useMemo(() => pointPickerViewBox(settled), [settled]);
   const { live, terrain } = useWorldTerrain(serverId, world, settledBox, TERRAIN_PX);
+  const terrainStatus = live ? t("loading") : t("offline");
   const vb = pointPickerViewBox(view);
   const mark = view.span / 60;
   const facingEnd =
@@ -249,7 +250,7 @@ export function WorldMapPointPicker({
         </Button>
       </div>
       <figcaption className="text-muted-foreground px-3 py-2 text-xs">
-        {!terrain ? `${live ? t("loading") : t("offline")} ` : null}
+        {!terrain ? `${terrainStatus} ` : null}
         {t("help")}
       </figcaption>
     </figure>

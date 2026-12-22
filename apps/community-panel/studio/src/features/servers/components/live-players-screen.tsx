@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState, type ComponentType } from "react";
+import { useCallback, useEffect, useState, type ComponentType, type ReactNode } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { ChevronLeft, ChevronRight, Search, Users } from "lucide-react";
@@ -32,10 +32,10 @@ export interface LivePlayerSheetProps {
 export function LivePlayersScreen({
   serverId,
   PlayerSheet,
-}: {
+}: Readonly<{
   serverId: string;
   PlayerSheet: ComponentType<LivePlayerSheetProps>;
-}) {
+}>) {
   const t = useTranslations("LivePlayers");
   const router = useRouter();
   const pathname = usePathname();
@@ -82,6 +82,12 @@ export function LivePlayersScreen({
   const noMatches = data?.snapshotState === "ready" && data.onlineTotal > 0 && data.total === 0;
   const empty = data?.snapshotState === "ready" && data.onlineTotal === 0;
 
+  let notice: ReactNode = null;
+  if (data?.snapshotState === "unavailable") notice = <Empty icon={Users} title={t("unavailable")} />;
+  else if (data?.snapshotState === "pending") notice = <Empty icon={Users} title={t("syncing")} />;
+  else if (empty) notice = <Empty icon={Users} title={t("none")} />;
+  else if (noMatches) notice = <Empty icon={Search} title={t("noMatch")} />;
+
   return (
     <section className="space-y-6 pt-12 lg:pt-0">
       <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -114,15 +120,7 @@ export function LivePlayersScreen({
           </div>
         }
       >
-        {data?.snapshotState === "unavailable" ? (
-          <Empty icon={Users} title={t("unavailable")} />
-        ) : data?.snapshotState === "pending" ? (
-          <Empty icon={Users} title={t("syncing")} />
-        ) : empty ? (
-          <Empty icon={Users} title={t("none")} />
-        ) : noMatches ? (
-          <Empty icon={Search} title={t("noMatch")} />
-        ) : (
+        {notice ?? (
           <div
             className={cn(
               entityGridClassName,
@@ -186,7 +184,7 @@ export function LivePlayersScreen({
   );
 }
 
-function Empty({ icon: Icon, title }: { icon: typeof Users; title: string }) {
+function Empty({ icon: Icon, title }: Readonly<{ icon: typeof Users; title: string }>) {
   return (
     <div className="bg-background/40 flex min-h-72 flex-col items-center justify-center gap-3 rounded-[28px] p-8 text-center">
       <Icon className="text-muted-foreground size-8" aria-hidden />

@@ -332,7 +332,10 @@ function orderSelectedLocations(
   for (const entryPoint of entryPoints) visitSelected(entryPoint.nodeId);
   for (const location of [...selectedLocations].sort((a, b) => a.node.id.localeCompare(b.node.id)))
     visitSelected(location.node.id);
-  return orderedIds.map((id) => locationsById.get(id)!).filter(Boolean);
+  return orderedIds.flatMap((id) => {
+    const location = locationsById.get(id);
+    return location ? [location] : [];
+  });
 }
 
 function reportBudgetExceeded(scope: QuestPlanScope, selected: PlanLocation[]): void {
@@ -377,7 +380,7 @@ function reportPlanCycle(
     const id = topo.at(cursor);
     if (id === undefined) continue;
     for (const target of outgoing.get(id) ?? []) {
-      indegree.set(target, indegree.get(target)! - 1);
+      indegree.set(target, (indegree.get(target) ?? 0) - 1);
       if (indegree.get(target) === 0) topo.push(target);
     }
   }
@@ -438,9 +441,13 @@ function compileCompletionNode(
   };
 }
 
+const INCOMPLETE_TEXT_KEY = new Map([
+  ["action.command", "command"],
+  ["action.message", "message"],
+]);
+
 function reportIncompleteActionText(scope: QuestPlanScope, owner: FlowPageBody, node: FlowPageNode): void {
-  const textKey =
-    node.nodeType === "action.command" ? "command" : node.nodeType === "action.message" ? "message" : undefined;
+  const textKey = INCOMPLETE_TEXT_KEY.get(node.nodeType);
   if (textKey && (typeof node.config[textKey] !== "string" || !node.config[textKey].trim())) {
     reportPlanIssue(
       scope.context,

@@ -45,7 +45,7 @@ export interface FlowVariablesWorkspaceProps {
   };
 }
 
-export function FlowVariablesWorkspace(props: FlowVariablesWorkspaceProps) {
+export function FlowVariablesWorkspace(props: Readonly<FlowVariablesWorkspaceProps>) {
   const state = useFlowVariablesState(props);
   if (!state.historyGuardSupported) return <UnsupportedHistoryGuardNotice />;
 

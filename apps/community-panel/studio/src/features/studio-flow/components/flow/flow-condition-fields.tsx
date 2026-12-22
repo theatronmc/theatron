@@ -19,14 +19,14 @@ export function FlowConditionFields({
   onCreateResource,
   onStageResource,
   onChange,
-}: {
+}: Readonly<{
   allowExternal?: boolean;
   onCreateResource?: (request: StoryResourceCreationRequest) => void;
   value?: StoryCondition;
   resources: StoryAuthoringResource[];
   onStageResource?: (resource: PendingStoryResource) => void;
   onChange: (value: StoryCondition | undefined) => void;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorStory");
   const [creationRequest, setCreationRequest] = useState<StoryResourceCreationRequest | null>(null);
 

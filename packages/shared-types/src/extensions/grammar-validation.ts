@@ -55,7 +55,8 @@ function checkArray(rule: Rule, input: unknown, path: string, output: ExtensionD
     fail("Array length is outside limits");
   if (rule.uniqueItems && new Set(input.map((v) => canonicalExtensionJson(v))).size !== input.length)
     fail("Array items must be unique");
-  input.forEach((item, i) => visitRule(rule.items!, item, `${path}[${i}]`, output));
+  const itemRule = rule.items;
+  if (itemRule) input.forEach((item, i) => visitRule(itemRule, item, `${path}[${i}]`, output));
 }
 
 function checkObject(rule: Rule, input: unknown, path: string, output: ExtensionDiagnostic[], fail: Fail) {
@@ -63,8 +64,9 @@ function checkObject(rule: Rule, input: unknown, path: string, output: Extension
     fail("Expected object");
     return;
   }
+  const properties = rule.properties ?? {};
   for (const key of Object.keys(input)) {
-    const property = Object.hasOwn(rule.properties!, key) ? rule.properties![key] : undefined;
+    const property = Object.hasOwn(properties, key) ? properties[key] : undefined;
     if (property) visitRule(property, (input as Record<string, unknown>)[key], `${path}.${key}`, output);
     else fail(`Unknown property: ${key}`);
   }

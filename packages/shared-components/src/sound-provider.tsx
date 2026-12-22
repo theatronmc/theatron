@@ -14,7 +14,7 @@ interface SoundContextValue {
 
 const SoundContext = createContext<SoundContextValue | null>(null);
 
-export function SoundProvider({ children }: { children: ReactNode }) {
+export function SoundProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [enabled, setEnabledState] = useState(true);
   const [supported, setSupported] = useState(true);
   const engineRef = useRef<SoundEngine | null>(null);

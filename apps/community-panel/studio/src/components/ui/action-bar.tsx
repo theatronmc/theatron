@@ -23,7 +23,7 @@ export function ActionBar({
   onDiscard,
   sticky = false,
   className,
-}: {
+}: Readonly<{
   /** Number of staged changes. Absent (or 0) while `dirty` is set means "some, uncounted". */
   count?: number;
   /** Whether anything is staged. Defaults to `count > 0`; pass it when the page knows better than its count. */
@@ -39,14 +39,15 @@ export function ActionBar({
   onDiscard?: () => void;
   sticky?: boolean;
   className?: string;
-}) {
+}>) {
   const t = useTranslations("UiActionBar");
   const isDirty = dirty ?? (count !== undefined && count > 0);
   if (!isDirty && !saving) return null;
 
   const changes = count !== undefined && count > 0 ? count : undefined;
   const state = saving ? "saving" : "dirty";
-  const summary = saving ? t("saving") : changes === undefined ? t("unknownCount") : t("count", { count: changes });
+  const changesSummary = changes === undefined ? t("unknownCount") : t("count", { count: changes });
+  const summary = saving ? t("saving") : changesSummary;
 
   const bar = (
     <div

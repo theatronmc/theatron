@@ -19,7 +19,7 @@ import {
 export const NPC_SIZE_ACCORDION_TRIGGER_CLASS =
   "hover:bg-muted/25 focus-visible:ring-primary/40 flex min-h-10 w-full items-center gap-3 rounded-xs px-2 text-left transition-colors focus-visible:ring-1 focus-visible:outline-none";
 
-export function NpcScaleSlider({ scale, onChange }: { scale: number; onChange: (scale: number) => void }) {
+export function NpcScaleSlider({ scale, onChange }: Readonly<{ scale: number; onChange: (scale: number) => void }>) {
   const t = useTranslations("NpcSize");
   return (
     <div className="space-y-2">
@@ -51,7 +51,7 @@ export function NpcScaleSlider({ scale, onChange }: { scale: number; onChange: (
   );
 }
 
-export function NpcSizePresetGrid({ scale, onChange }: { scale: number; onChange: (scale: number) => void }) {
+export function NpcSizePresetGrid({ scale, onChange }: Readonly<{ scale: number; onChange: (scale: number) => void }>) {
   const t = useTranslations("NpcSize");
   const selection = npcSizeSelection(scale);
   return (
@@ -76,10 +76,10 @@ export function NpcSizePresetGrid({ scale, onChange }: { scale: number; onChange
 export function NpcSizeControl({
   value,
   onChange,
-}: {
+}: Readonly<{
   value: ContentPropertyValue | undefined;
   onChange: (next: ContentPropertyValue | undefined) => void;
-}) {
+}>) {
   const t = useTranslations("NpcSize");
   const externalScale = resolveNpcScaleFromProperty(value);
   const [scale, setScale] = useState(externalScale);

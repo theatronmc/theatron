@@ -54,9 +54,14 @@ export class ServerLinkService {
   }
 }
 
+function linkStatus(session: LinkSession | null, server: Server): ServerLinkState["status"] {
+  if (session) return "online";
+  return server.lastSeenAt ? "offline" : "never-connected";
+}
+
 function buildState(server: Server, session: LinkSession | null): ServerLinkState {
   return {
-    status: session ? "online" : server.lastSeenAt ? "offline" : "never-connected",
+    status: linkStatus(session, server),
     liveConnectionToken: session?.connectionId ?? null,
     lastSeenAt: server.lastSeenAt?.toISOString() ?? null,
     pluginVersion: server.pluginVersion ?? null,

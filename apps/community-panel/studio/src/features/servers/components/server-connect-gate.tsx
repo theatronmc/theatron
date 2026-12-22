@@ -25,7 +25,7 @@ import {
   type LinkCommand,
 } from "@/features/servers/utils/connect-state";
 
-function StepBadge({ n }: { n: number }) {
+function StepBadge({ n }: Readonly<{ n: number }>) {
   return (
     <span
       className="border-primary/40 text-primary bg-primary/10 flex size-8 shrink-0 items-center justify-center rounded-full border text-sm font-semibold"
@@ -36,7 +36,7 @@ function StepBadge({ n }: { n: number }) {
   );
 }
 
-export function ServerConnectGate({ server }: { server: ServerSummary | null }) {
+export function ServerConnectGate({ server }: Readonly<{ server: ServerSummary | null }>) {
   const t = useTranslations("ServerConnectGate");
   const links = useWorkspaceLinks();
   const { mutateAsync: issueToken } = useIssueInstallationEnrollmentToken();
@@ -172,12 +172,14 @@ export function ServerConnectGate({ server }: { server: ServerSummary | null }) 
                   <Loader2 className="text-primary size-5 animate-spin" />
                   <span className="text-muted-foreground text-sm">{t("fetchingToken")}</span>
                 </div>
-              ) : tokenView.state === "error" ? (
+              ) : null}
+              {tokenView.state === "error" ? (
                 <div className="border-destructive/40 bg-destructive/10 flex items-start gap-2 rounded-xs border p-3">
                   <AlertTriangle className="text-destructive-text mt-0.5 size-4 shrink-0" />
                   <span className="text-muted-foreground text-sm">{tokenView.message}</span>
                 </div>
-              ) : (
+              ) : null}
+              {tokenView.state !== "loading" && tokenView.state !== "error" ? (
                 <>
                   <div
                     className={cn(
@@ -213,7 +215,7 @@ export function ServerConnectGate({ server }: { server: ServerSummary | null }) 
                     </Presence>
                   </div>
                 </>
-              )}
+              ) : null}
             </div>
           </div>
         </div>
@@ -241,7 +243,7 @@ export function ServerConnectGate({ server }: { server: ServerSummary | null }) 
   );
 }
 
-function ExpiresIn({ seconds }: { seconds: number }) {
+function ExpiresIn({ seconds }: Readonly<{ seconds: number }>) {
   const t = useTranslations("ServerConnectGate");
   const clock = formatClock(seconds);
   const [before = "", after = ""] = t("expiresIn", { time: clock }).split(clock);
@@ -259,12 +261,12 @@ function LiveCheckPanel({
   name,
   command,
   error,
-}: {
+}: Readonly<{
   state: ReturnType<typeof liveCheck>;
   name: string;
   command: LinkCommand | null;
   error: string | null;
-}) {
+}>) {
   const t = useTranslations("ServerConnectGate");
   if (state.state === "online") return null;
   let iconKey = "listening";

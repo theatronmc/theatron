@@ -21,13 +21,13 @@ export function StoreProductCard({
   refunded = false,
   action,
   onDetails,
-}: {
+}: Readonly<{
   product: StoreProduct;
   owned: boolean;
   refunded?: boolean;
   action?: ReactNode;
   onDetails: () => void;
-}) {
+}>) {
   const t = useTranslations("Store.product");
   const labels = useStoreLabels();
   const offerLabel = useOfferLabel();

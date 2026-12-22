@@ -17,12 +17,12 @@ export function PermissionConflictResolver({
   roles,
   dirty,
   onResolve,
-}: {
+}: Readonly<{
   conflicts: Conflict[];
   roles: PermissionRole[];
   dirty: boolean;
   onResolve: (kind: string, id: string, choice: ConflictChoice) => void;
-}) {
+}>) {
   const t = useTranslations("PermissionConflicts");
   const roleNames = new Map(roles.map((role) => [role.id, role.displayName]));
 
@@ -60,28 +60,25 @@ function PermissionConflictCard({
   roleNames,
   dirty,
   onResolve,
-}: {
+}: Readonly<{
   conflict: Conflict;
   roleNames: Map<string, string>;
   dirty: boolean;
   onResolve: (choice: ConflictChoice) => void;
-}) {
+}>) {
   const t = useTranslations("PermissionConflicts");
   const [choice, setChoice] = useState<ConflictChoice | null>(null);
   const kind = String(conflict.kind);
   const name = conflictName(kind, String(conflict.id), conflict.draft, conflict.provider, roleNames, t);
   const fields = conflictFields(kind, conflict.baseline, conflict.draft, conflict.provider, roleNames, t);
+  let heading = t("defaultChanged");
+  if (kind === "role") heading = t("roleChanged", { name });
+  else if (kind === "track") heading = t("trackChanged", { name });
 
   return (
     <article className="rounded-lg bg-surface-raised p-4 sm:p-5">
       <div>
-        <h3 className="text-base font-semibold">
-          {kind === "role"
-            ? t("roleChanged", { name })
-            : kind === "track"
-              ? t("trackChanged", { name })
-              : t("defaultChanged")}
-        </h3>
+        <h3 className="text-base font-semibold">{heading}</h3>
         <p className="text-muted-foreground mt-1 text-sm">{t("compare")}</p>
       </div>
 
@@ -149,12 +146,12 @@ function ChoiceCard({
   title,
   description,
   onClick,
-}: {
+}: Readonly<{
   selected: boolean;
   title: string;
   description: string;
   onClick: () => void;
-}) {
+}>) {
   return (
     <button
       type="button"
@@ -247,12 +244,12 @@ function ConflictValue({
   value,
   baseline,
   format,
-}: {
+}: Readonly<{
   mobileTitle: string;
   value: unknown;
   baseline: unknown;
   format: FieldFormat;
-}) {
+}>) {
   const list = Array.isArray(value) ? value.map(String) : null;
   const baselineList = Array.isArray(baseline) ? baseline.map(String) : [];
   const removed = list ? baselineList.filter((item) => !list.includes(item)) : [];
@@ -295,7 +292,11 @@ function ConflictValue({
   );
 }
 
-function ScalarValue({ value, baseline, format }: { value: unknown; baseline: unknown; format: FieldFormat }) {
+function ScalarValue({
+  value,
+  baseline,
+  format,
+}: Readonly<{ value: unknown; baseline: unknown; format: FieldFormat }>) {
   const t = useTranslations("PermissionConflicts");
   const current = displayScalar(value, format, t);
   const previous = displayScalar(baseline, format, t);
@@ -331,13 +332,10 @@ function fieldValue(
   const field = value[key];
   if (!Array.isArray(field)) return field ?? null;
   if (format === "permissions") {
-    return field
-      .map(record)
-      .filter(Boolean)
-      .map(
-        (item) =>
-          `${item!.value === false ? t("deny") : t("allow")} · ${String(item!.node ?? item!.key ?? t("permission"))}`,
-      );
+    return records(field).map(
+      (item) =>
+        `${item.value === false ? t("deny") : t("allow")} · ${String(item.node ?? item.key ?? t("permission"))}`,
+    );
   }
   if (format === "roles") {
     return field.map((item) => {
@@ -348,13 +346,10 @@ function fieldValue(
     });
   }
   if (format === "meta") {
-    return field
-      .map(record)
-      .filter(Boolean)
-      .map((item) => {
-        const style = record(item!.style);
-        return String(style?.text ?? item!.value ?? t("value"));
-      });
+    return records(field).map((item) => {
+      const style = record(item.style);
+      return String(style?.text ?? item.value ?? t("value"));
+    });
   }
   return field;
 }
@@ -388,6 +383,15 @@ function displayScalar(value: unknown, format: FieldFormat, t: ConflictT): strin
 
 function record(value: unknown): ValueRecord | null {
   return value && typeof value === "object" && !Array.isArray(value) ? (value as ValueRecord) : null;
+}
+
+function records(values: unknown[]): ValueRecord[] {
+  const found: ValueRecord[] = [];
+  for (const value of values) {
+    const item = record(value);
+    if (item) found.push(item);
+  }
+  return found;
 }
 
 function same(left: unknown, right: unknown): boolean {

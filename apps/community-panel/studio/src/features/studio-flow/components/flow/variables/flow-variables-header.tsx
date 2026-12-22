@@ -9,10 +9,10 @@ import type { FlowVariablesState } from "@/features/studio-flow/components/flow/
 export function FlowVariablesHeader({
   props,
   state,
-}: {
+}: Readonly<{
   props: FlowVariablesWorkspaceProps;
   state: FlowVariablesState;
-}) {
+}>) {
   const { search, onSearch, typeFilter = "", onTypeFilterChange, stateReset } = props;
   const { t, busy, dirty, setCreating, setEditing, setError, setResetError, setResetTarget, setResetOpen } = state;
   return (

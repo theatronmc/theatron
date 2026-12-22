@@ -35,7 +35,7 @@ export function VariableInspector({
   onResetState,
   resetStateUnavailableReason = null,
   onReloadDetail,
-}: {
+}: Readonly<{
   serverId: string;
   title: string;
   variable?: CompositionComponentDetail | FlowVariableSummary | null;
@@ -54,7 +54,7 @@ export function VariableInspector({
   onResetState?: () => void;
   resetStateUnavailableReason?: string | null;
   onReloadDetail?: () => void;
-}) {
+}>) {
   const t = useTranslations("FlowVariables");
   return (
     <aside

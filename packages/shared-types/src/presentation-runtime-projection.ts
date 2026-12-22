@@ -171,12 +171,7 @@ export async function normalizePresentationPublication(input: {
     value: {
       exactTarget: input.exactTarget,
       presentationInputHash,
-      requirement:
-        hudResources.length > 0 || basePacks.length > 0
-          ? "required"
-          : contentResources.length > 0
-            ? "optional"
-            : "none",
+      requirement: requirementOf(hudResources.length > 0 || basePacks.length > 0, contentResources.length > 0),
       contentResources,
       hudResources,
       assets: content.value.assets,
@@ -185,6 +180,11 @@ export async function normalizePresentationPublication(input: {
       presentationKeys,
     },
   };
+}
+
+function requirementOf(requiredResources: boolean, optionalResources: boolean): ResourcePackRequirement {
+  if (requiredResources) return "required";
+  return optionalResources ? "optional" : "none";
 }
 
 function validateBasePacks(packs: CapturedBaseResourcePack[], issues: ResourcePackContractIssue[]): void {

@@ -62,10 +62,10 @@ export interface RowMenuAction {
 export function RowActionMenu({
   label,
   actions,
-}: {
+}: Readonly<{
   label: string;
   actions: ReadonlyArray<RowMenuAction | false | null | undefined>;
-}) {
+}>) {
   // The dialog's content outlives its `open`, so the title does not blank out while it fades.
   const [confirming, setConfirming] = useState<RowMenuAction | null>(null);
   const [confirmOpen, setConfirmOpen] = useState(false);

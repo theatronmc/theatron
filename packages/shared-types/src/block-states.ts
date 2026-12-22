@@ -1,3 +1,5 @@
+import { compareCodeUnits } from "./code-unit-order";
+
 export const BLOCK_STATE_LIMITS = { states: 16, light: 15 } as const;
 
 export const BLOCK_STATE_ID = /^[a-z0-9][a-z0-9_.-]{0,31}$/;
@@ -168,14 +170,12 @@ export function normalizeBlockStates(config: Record<string, unknown>): Record<st
               id: state.id,
               state: Object.fromEntries(
                 Object.entries(isRecord(state.state) ? state.state : {}).sort(([left], [right]) =>
-                  left < right ? -1 : left > right ? 1 : 0,
+                  compareCodeUnits(left, right),
                 ),
               ),
               ...(state.light !== undefined ? { light: state.light } : {}),
             }))
-            .sort((left, right) =>
-              String(left.id) < String(right.id) ? -1 : String(left.id) > String(right.id) ? 1 : 0,
-            ),
+            .sort((left, right) => compareCodeUnits(String(left.id), String(right.id))),
         }
       : {}),
     ...(config.initialState !== undefined ? { initialState: config.initialState } : {}),

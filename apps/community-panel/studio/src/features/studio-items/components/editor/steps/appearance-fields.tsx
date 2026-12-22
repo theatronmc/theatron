@@ -27,7 +27,7 @@ export type AppearanceFieldsState = Pick<
   | "setDescription"
 >;
 
-export function AppearanceFields({ state }: { state: AppearanceFieldsState }) {
+export function AppearanceFields({ state }: Readonly<{ state: AppearanceFieldsState }>) {
   const {
     t,
     name,
@@ -96,7 +96,7 @@ export function AppearanceFields({ state }: { state: AppearanceFieldsState }) {
 
 export type UploadModeTabsState = Pick<ItemEditorState, "t" | "busy" | "creationMode" | "setCreationMode">;
 
-export function UploadModeTabs({ state }: { state: UploadModeTabsState }) {
+export function UploadModeTabs({ state }: Readonly<{ state: UploadModeTabsState }>) {
   const { t, busy, creationMode, setCreationMode } = state;
   return (
     <div className="flex items-center justify-between gap-4 sm:col-span-2 lg:col-span-3">

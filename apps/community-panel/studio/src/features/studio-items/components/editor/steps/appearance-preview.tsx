@@ -20,7 +20,10 @@ export type AppearancePreviewState = Pick<
   | "coverage"
 >;
 
-export function AppearancePreview({ isEditing, state }: { isEditing: boolean; state: AppearancePreviewState }) {
+export function AppearancePreview({
+  isEditing,
+  state,
+}: Readonly<{ isEditing: boolean; state: AppearancePreviewState }>) {
   const {
     previewTextureUrls,
     model,

@@ -152,8 +152,9 @@ export function createWorldMapAuthoringSession(input: {
 
       beginSave: (unit, explicitDraft) => {
         const current = get();
+        const draft = explicitDraft ?? current.draft;
         if (
-          !(explicitDraft ?? current.draft) ||
+          !draft ||
           !current.baselineRevision ||
           (!explicitDraft &&
             current.lifecycle !== "dirty" &&
@@ -167,7 +168,7 @@ export function createWorldMapAuthoringSession(input: {
           id: nextSaveId++,
           scopeKey: current.scopeKey,
           baselineRevision: current.baselineRevision,
-          draft: explicitDraft ?? current.draft!,
+          draft,
           unit,
           previousLifecycle: current.lifecycle,
         };

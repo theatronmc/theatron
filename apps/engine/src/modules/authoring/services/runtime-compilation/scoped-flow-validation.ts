@@ -283,16 +283,19 @@ function hasReachableCycle(
   return false;
 }
 
+function configIssueCode(node: ScopedFlowNode, issue: { path?: string; code?: string }): string {
+  if (node.nodeType === "action.conversation" && issue.path === "conversationId") {
+    return "compile.conversation-reference-missing-id";
+  }
+  if (issue.path === "operation" && issue.code === "invalid") return "compile.flow.operation-unsupported";
+  return "compile.flow.node-incomplete";
+}
+
 function scopedFlowConfigDiagnostics(site: FlowSite, node: ScopedFlowNode): AuthoringResourceDiagnostic[] {
   return scopedFlowNodeConfigIssues(node, flowContextKeys(site.vocabulary)).map((issue) => {
     const issueSuffix = issue.path ? `.${issue.path}` : "";
     return {
-      code:
-        node.nodeType === "action.conversation" && issue.path === "conversationId"
-          ? "compile.conversation-reference-missing-id"
-          : issue.path === "operation" && issue.code === "invalid"
-            ? "compile.flow.operation-unsupported"
-            : "compile.flow.node-incomplete",
+      code: configIssueCode(node, issue),
       path: `${site.nodePath(node.id)}${issueSuffix}`,
       message: issue.message,
       details: {

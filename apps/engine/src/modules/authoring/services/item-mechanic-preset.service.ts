@@ -103,9 +103,20 @@ export class ItemMechanicPresetService {
           });
       });
     if (diagnostics.length) this.refuse(diagnostics);
-    let bindings: ItemInteractionBinding[];
+    const bindings = this.replaced(itemKey, existing, presets);
+    const issues = validateItemInteractions(bindings);
+    if (!issues.length) issues.push(...(await this.catalogs.validatePrograms(itemKey, bindings, selection)));
+    if (issues.length) this.refuse(this.presetPaths(issues, itemKey, bindings, presets));
+    return bindings;
+  }
+
+  private replaced(
+    itemKey: string,
+    existing: ItemInteractionBinding[],
+    presets: ItemMechanicPreset[],
+  ): ItemInteractionBinding[] {
     try {
-      bindings = replaceItemMechanicPresets(itemKey, existing, presets);
+      return replaceItemMechanicPresets(itemKey, existing, presets);
     } catch {
       this.refuse([
         {
@@ -115,10 +126,6 @@ export class ItemMechanicPresetService {
         },
       ]);
     }
-    const issues = validateItemInteractions(bindings!);
-    if (!issues.length) issues.push(...(await this.catalogs.validatePrograms(itemKey, bindings!, selection)));
-    if (issues.length) this.refuse(this.presetPaths(issues, itemKey, bindings!, presets));
-    return bindings!;
   }
 
   private presetPaths(

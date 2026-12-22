@@ -17,7 +17,7 @@ function sharedAffixes(prev: string, next: string) {
   return { start, end };
 }
 
-export function TextMorph({ text, className }: { text: string; className?: string }) {
+export function TextMorph({ text, className }: Readonly<{ text: string; className?: string }>) {
   const [shown, setShown] = useState(text);
   const swapRef = useRef<HTMLSpanElement>(null);
   const oldRef = useRef<HTMLSpanElement>(null);

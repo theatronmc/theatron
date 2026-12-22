@@ -12,12 +12,12 @@ export function MinecraftColorSelect({
   presetColor,
   onValueChange,
   className,
-}: {
+}: Readonly<{
   value?: MinecraftColor;
   presetColor?: string;
   onValueChange: (value: MinecraftColor | undefined) => void;
   className?: string;
-}) {
+}>) {
   const t = useTranslations("AuthoringChrome");
   const selected = MINECRAFT_COLORS.find(([color]) => color === value);
   const selectedCss = selected ? minecraftColorCss(selected[0]) : presetColor;
@@ -56,7 +56,7 @@ export function MinecraftColorSelect({
   );
 }
 
-function MinecraftColorDot({ color }: { color: string }) {
+function MinecraftColorDot({ color }: Readonly<{ color: string }>) {
   return (
     <span
       className="border-border/60 inline-block size-3 shrink-0 rounded-full border"

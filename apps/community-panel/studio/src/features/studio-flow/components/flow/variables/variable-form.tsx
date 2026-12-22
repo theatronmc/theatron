@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Plus, Save, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -29,7 +30,7 @@ export function VariableForm({
   onChange,
   onSave,
   onCancel,
-}: {
+}: Readonly<{
   draft: VariableDraft;
   creating: boolean;
   generated: boolean;
@@ -38,7 +39,7 @@ export function VariableForm({
   onChange: (draft: VariableDraft) => void;
   onSave?: () => void | Promise<void>;
   onCancel?: () => void;
-}) {
+}>) {
   const t = useTranslations("FlowVariables");
   if (draft.kind === "external-value")
     return (
@@ -66,6 +67,44 @@ export function VariableForm({
   const enumValues = Array.isArray(constraints.values)
     ? constraints.values.filter((value): value is string => typeof value === "string")
     : [];
+  let initialValueField: ReactNode;
+  if (type === "boolean") {
+    initialValueField = (
+      <FlowSelect
+        ariaLabel={t("form.initialValue")}
+        value={String(draft.body.initialValue)}
+        options={[
+          { value: "false", label: t("no") },
+          { value: "true", label: t("yes") },
+        ]}
+        disabled={generated}
+        onValueChange={(value) => updateBody("initialValue", value === "true")}
+      />
+    );
+  } else if (type === "enum") {
+    initialValueField = (
+      <FlowSelect
+        ariaLabel={t("form.initialValue")}
+        value={String(draft.body.initialValue)}
+        placeholder={t("form.chooseInitial")}
+        options={enumValues.map((value) => ({ value, label: value }))}
+        disabled={generated}
+        onValueChange={(value) => updateBody("initialValue", value)}
+      />
+    );
+  } else {
+    initialValueField = (
+      <Input
+        aria-label={t("form.initialValue")}
+        type={type === "integer" ? "number" : "text"}
+        value={String(draft.body.initialValue ?? "")}
+        disabled={generated}
+        onInput={(event) =>
+          updateBody("initialValue", type === "integer" ? Number(event.currentTarget.value) : event.currentTarget.value)
+        }
+      />
+    );
+  }
   return (
     <form
       className="space-y-5"
@@ -127,40 +166,7 @@ export function VariableForm({
         </label>
         <label className="grid gap-2 text-xs font-medium">
           <span>{t("form.initialValue")}</span>
-          {type === "boolean" ? (
-            <FlowSelect
-              ariaLabel={t("form.initialValue")}
-              value={String(draft.body.initialValue)}
-              options={[
-                { value: "false", label: t("no") },
-                { value: "true", label: t("yes") },
-              ]}
-              disabled={generated}
-              onValueChange={(value) => updateBody("initialValue", value === "true")}
-            />
-          ) : type === "enum" ? (
-            <FlowSelect
-              ariaLabel={t("form.initialValue")}
-              value={String(draft.body.initialValue)}
-              placeholder={t("form.chooseInitial")}
-              options={enumValues.map((value) => ({ value, label: value }))}
-              disabled={generated}
-              onValueChange={(value) => updateBody("initialValue", value)}
-            />
-          ) : (
-            <Input
-              aria-label={t("form.initialValue")}
-              type={type === "integer" ? "number" : "text"}
-              value={String(draft.body.initialValue ?? "")}
-              disabled={generated}
-              onInput={(event) =>
-                updateBody(
-                  "initialValue",
-                  type === "integer" ? Number(event.currentTarget.value) : event.currentTarget.value,
-                )
-              }
-            />
-          )}
+          {initialValueField}
           {errors.initialValue ? <FieldError message={errors.initialValue} /> : null}
         </label>
         {type === "integer" ? (
@@ -257,12 +263,12 @@ function EnumFields({
   error,
   disabled = false,
   onChange,
-}: {
+}: Readonly<{
   values: string[];
   error?: string;
   onChange: (values: string[]) => void;
   disabled?: boolean;
-}) {
+}>) {
   const t = useTranslations("FlowVariables");
   return (
     <div className="bg-surface-raised/60 space-y-3 rounded-xs p-3">

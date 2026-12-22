@@ -521,12 +521,17 @@ function shapelessRecipe(value: Record<string, unknown>, path: string, add: AddI
   }
 }
 
+function ingredientField(type: string): "material" | "contentKey" | "tag" {
+  if (type === "material") return "material";
+  return type === "content" ? "contentKey" : "tag";
+}
+
 function ingredient(value: unknown, path: string, add: AddIssue): void {
   if (!record(value)) return add(path, "type", "Ingredient must be an object.");
   if (typeof value.type !== "string" || !INGREDIENT_TYPES.has(value.type)) {
     return add(`${path}.type`, "enum", "Ingredient type is unsupported.");
   }
-  const field = value.type === "material" ? "material" : value.type === "content" ? "contentKey" : "tag";
+  const field = ingredientField(value.type);
   key(value[field], `${path}.${field}`, add);
   if (value.type === "material" && typeof value.material === "string" && !value.material.startsWith("minecraft:")) {
     add(`${path}.material`, "namespace", "Recipe materials must use the minecraft namespace.");

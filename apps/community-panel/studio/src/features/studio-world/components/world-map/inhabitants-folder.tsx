@@ -16,11 +16,11 @@ export function InhabitantsFolder({
   moduleId,
   region,
   population,
-}: {
+}: Readonly<{
   moduleId: string;
   region?: PopulationRegion;
   population: { compositionId?: string; page?: NpcPageSummary; loaded: boolean };
-}) {
+}>) {
   const t = useTranslations("MapInhabitants");
   const { serverId } = useAuthoringServer();
   const router = useRouter();

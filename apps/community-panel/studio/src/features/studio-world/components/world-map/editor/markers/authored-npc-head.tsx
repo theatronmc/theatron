@@ -8,13 +8,13 @@ export function AuthoredNpcHead({
   r,
   strokeW,
   sel,
-}: {
+}: Readonly<{
   serverId: string;
   marker: MapMarker;
   r: number;
   strokeW: number;
   sel: boolean;
-}) {
+}>) {
   const image = useNpcHead(serverId, readNpcPoint(marker.npc));
   const size = r * 2.4;
   const yaw = marker.orientation?.yaw ?? 0;

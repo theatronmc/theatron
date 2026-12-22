@@ -36,6 +36,12 @@ const FlowPageCanvas = dynamic(
   { loading: FlowEditorLoading },
 );
 
+function deriveSaveStatus(input: { saving: boolean; failed: boolean; dirty: boolean }): SaveStatusState {
+  if (input.saving) return "saving";
+  if (input.failed) return "error";
+  return input.dirty ? "unsaved" : "saved";
+}
+
 export function FlowBookWorkspace({
   session,
   serverId,
@@ -46,7 +52,7 @@ export function FlowBookWorkspace({
   pendingStoryResources = [],
   onStageStoryResource,
   onDiscardCurrentPage,
-}: FlowBookWorkspaceProps) {
+}: Readonly<FlowBookWorkspaceProps>) {
   const t = useTranslations("FlowBook");
   const libraryT = useTranslations("LibraryCopy");
   const state = useSyncExternalStore(session.subscribe, session.getState, session.getState);
@@ -81,7 +87,7 @@ export function FlowBookWorkspace({
   const blocksRemoval = (removedIds: Set<string>, candidate: FlowPageBody | null) => {
     const references = [
       ...(state.snapshot?.nodeReferences ?? []).filter((reference) => reference.sourcePageId !== selectedPageId),
-      ...(candidate ? inspectFlowBookGraph(state.book!, [candidate]).references : []),
+      ...(candidate && state.book ? inspectFlowBookGraph(state.book, [candidate]).references : []),
     ];
     const impact = references.filter((reference) => removedIds.has(reference.targetNodeId));
     if (!impact.length) {
@@ -130,13 +136,11 @@ export function FlowBookWorkspace({
     state.dirtyUnit === "book" && selectedPageId !== null && state.snapshot?.page?.body.pageId === selectedPageId;
   const pageEditingDisabled = state.saving || canvasBlockedByBook || state.lifecycle === "conflicted";
   const conflicted = state.lifecycle === "conflicted" || !!state.moveConflictPageId;
-  const saveStatus: SaveStatusState = state.saving
-    ? "saving"
-    : conflicted || (mutationError && state.dirty)
-      ? "error"
-      : state.dirty
-        ? "unsaved"
-        : "saved";
+  const saveStatus = deriveSaveStatus({
+    saving: state.saving,
+    failed: conflicted || Boolean(mutationError && state.dirty),
+    dirty: state.dirty,
+  });
   const reloadLatest = onReload ?? session.reload;
   const saveCurrent = async () => {
     setMutationError(null);
@@ -240,8 +244,8 @@ export function FlowBookWorkspace({
                   disabled={pageEditingDisabled}
                   onChange={(page) => {
                     const removed = new Set(
-                      state
-                        .page!.nodes.filter((node) => !page.nodes.some((candidate) => candidate.id === node.id))
+                      gameplayPage.nodes
+                        .filter((node) => !page.nodes.some((candidate) => candidate.id === node.id))
                         .map((node) => node.id),
                     );
                     return !blocksRemoval(removed, page) && session.updatePage(page);

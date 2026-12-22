@@ -41,14 +41,18 @@ export function canonicalStudioPath(serverId: string, destination: StudioDestina
   return `/workspace/servers/${encodeURIComponent(serverId)}/studio/${STUDIO_DESTINATIONS[destination]}`;
 }
 
+function npcFocusKey(focus: string | { pageId: string; subjectNodeId?: string }): string {
+  if (typeof focus === "string") return focus;
+  return focus.subjectNodeId ? `node:${focus.subjectNodeId}` : `page:${focus.pageId}`;
+}
+
 /** The NPC sheet accepts a roster key or the NPC reference carried by a map marker. */
 export function npcSheetPath(
   serverId: string,
   worldKey: string,
   focus: string | { pageId: string; subjectNodeId?: string },
 ): string {
-  const resourceKey =
-    typeof focus === "string" ? focus : focus.subjectNodeId ? `node:${focus.subjectNodeId}` : `page:${focus.pageId}`;
+  const resourceKey = npcFocusKey(focus);
   return `${canonicalStudioPath(serverId, "npcs")}?world=${encodeURIComponent(worldKey)}&focus=${encodeURIComponent(resourceKey)}`;
 }
 

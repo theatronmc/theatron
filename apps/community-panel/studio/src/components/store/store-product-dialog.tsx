@@ -51,7 +51,7 @@ function takesArrowKeys(target: EventTarget | null) {
   return target instanceof Element && target.closest(ARROW_KEY_TARGETS) !== null;
 }
 
-function ProductDetails({ product, owned, refunded, action }: Details) {
+function ProductDetails({ product, owned, refunded, action }: Readonly<Details>) {
   const t = useTranslations("Store.product");
   const labels = useStoreLabels();
   const slides = bundleSlides(product.components);
@@ -109,11 +109,11 @@ function CarouselStage({
   slides,
   index,
   onStep,
-}: {
+}: Readonly<{
   slides: StoreBundleComponent[];
   index: number;
   onStep: (by: number) => void;
-}) {
+}>) {
   const t = useTranslations("Store.product");
   const labels = useStoreLabels();
   const current = slides[index];
@@ -160,12 +160,12 @@ function StageArrow({
   className,
   onClick,
   children,
-}: {
+}: Readonly<{
   label: string;
   className: string;
   onClick: () => void;
   children: ReactNode;
-}) {
+}>) {
   return (
     <Button
       type="button"
@@ -185,11 +185,11 @@ function ContentsList({
   slides,
   index,
   onSelect,
-}: {
+}: Readonly<{
   slides: StoreBundleComponent[];
   index: number;
   onSelect: (index: number) => void;
-}) {
+}>) {
   const t = useTranslations("Store.product");
   const labels = useStoreLabels();
   return (
@@ -233,7 +233,7 @@ function ContentsList({
  * The offer: the price now, the list price struck when it differs, the promotion or the holding,
  * and the action. A refunded purchase shows no holding: the action says how its copy stands, beside Buy.
  */
-function OfferPanel({ product, owned, refunded = false, action }: Details) {
+function OfferPanel({ product, owned, refunded = false, action }: Readonly<Details>) {
   const offerLabel = useOfferLabel();
   const [price] = product.prices;
   if (!price && !action) return null;

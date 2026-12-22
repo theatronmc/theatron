@@ -43,10 +43,16 @@ export function sealGestureArtifacts(
       throw new Error("gesture.source-integrity");
   });
   const compiled = compileGestureBundles(sources);
-  if (!compiled.ok || !compiled.rigArtifact || !compiled.clipArtifact || !compiled.provenanceArtifact) {
+  if (
+    !compiled.ok ||
+    !compiled.rig ||
+    !compiled.rigArtifact ||
+    !compiled.clipArtifact ||
+    !compiled.provenanceArtifact
+  ) {
     throw new Error(`gesture.invalid-source: ${JSON.stringify(compiled.diagnostics).slice(0, 1024)}`);
   }
-  const materials = buildGestureSkinMaterials(compiled.rig!);
+  const materials = buildGestureSkinMaterials(compiled.rig);
   const files: Record<string, Uint8Array> = { ...materials.files };
   const artifacts: GestureArtifactManifest["artifacts"] = [];
   for (const [kind, artifact] of [

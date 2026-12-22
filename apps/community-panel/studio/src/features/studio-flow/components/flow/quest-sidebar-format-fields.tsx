@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import * as Dialog from "@radix-ui/react-dialog";
 import {
@@ -19,11 +19,11 @@ export function QuestSidebarFormatFields({
   value,
   title,
   onChange,
-}: {
+}: Readonly<{
   value: unknown;
   title?: string;
   onChange: (value: QuestSidebarFormat | undefined) => void;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorSidebar");
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState<QuestSidebarFormat>();
@@ -87,11 +87,11 @@ export function QuestSidebarEditor({
   title,
   value,
   onChange,
-}: {
+}: Readonly<{
   title: string;
   value: QuestSidebarFormat | undefined;
   onChange: (value: QuestSidebarFormat | undefined) => void;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorSidebar");
   const [selected, setSelected] = useState<QuestSidebarStyleKey>("title");
   const [tab, setTab] = useState<"text" | "spacing" | "bossbar">("text");
@@ -100,6 +100,11 @@ export function QuestSidebarEditor({
     setSelected(key);
     setTab("text");
   };
+  let tabContent: ReactNode;
+  if (tab === "text")
+    tabContent = <QuestSidebarTextTab format={format} selected={selected} onSelect={setSelected} onChange={onChange} />;
+  else if (tab === "spacing") tabContent = <QuestSidebarSpacingTab format={format} onChange={onChange} />;
+  else tabContent = <QuestSidebarBossBarTab format={format} onChange={onChange} />;
   return (
     <main className="relative grid min-h-0 flex-1 grid-cols-1 items-start gap-6 pt-16 md:grid-cols-[380px_minmax(0,1fr)] lg:grid-cols-[420px_minmax(0,1fr)]">
       {format.bossBar && (
@@ -128,13 +133,7 @@ export function QuestSidebarEditor({
             {t("tabs.bossBar")}
           </button>
         </div>
-        {tab === "text" ? (
-          <QuestSidebarTextTab format={format} selected={selected} onSelect={setSelected} onChange={onChange} />
-        ) : tab === "spacing" ? (
-          <QuestSidebarSpacingTab format={format} onChange={onChange} />
-        ) : (
-          <QuestSidebarBossBarTab format={format} onChange={onChange} />
-        )}
+        {tabContent}
         <Button type="button" variant="secondary" size="sm" className="mt-6 w-full" onClick={() => onChange(undefined)}>
           {t("restoreDefault")}
         </Button>

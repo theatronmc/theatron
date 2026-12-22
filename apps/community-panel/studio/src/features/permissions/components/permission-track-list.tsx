@@ -13,12 +13,12 @@ export function PermissionTrackList({
   selectedTrackId,
   onSelect,
   onCreate,
-}: {
+}: Readonly<{
   tracks: PermissionTrack[];
   selectedTrackId: string | null;
   onSelect: (trackId: string) => void;
   onCreate: () => void;
-}) {
+}>) {
   const t = useTranslations("PermissionTrackList");
   const [search, setSearch] = useState("");
   const visibleTracks = tracks.filter((track) =>
@@ -58,14 +58,16 @@ export function PermissionTrackList({
           <GitBranch className="size-7 opacity-60" />
           <p>{t("empty")}</p>
         </div>
-      ) : visibleTracks.length === 0 ? (
+      ) : null}
+      {tracks.length > 0 && visibleTracks.length === 0 ? (
         <div
           data-slot="permission-list-content"
           className="text-muted-foreground mt-4 flex min-h-0 flex-1 items-center justify-center px-4 text-center text-sm"
         >
           {t("noMatch")}
         </div>
-      ) : (
+      ) : null}
+      {tracks.length > 0 && visibleTracks.length > 0 ? (
         <div
           data-slot="permission-list-content"
           className="mt-4 flex min-h-0 flex-1 flex-col gap-2 overflow-y-auto pr-1"
@@ -101,7 +103,7 @@ export function PermissionTrackList({
             );
           })}
         </div>
-      )}
+      ) : null}
     </aside>
   );
 }

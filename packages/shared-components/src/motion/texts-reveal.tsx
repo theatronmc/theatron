@@ -15,7 +15,7 @@ export interface TextsRevealProps {
 
 type Phase = "hidden" | "shown" | "hiding";
 
-export function TextsReveal({ as = "div", className, play = true, children }: TextsRevealProps) {
+export function TextsReveal({ as = "div", className, play = true, children }: Readonly<TextsRevealProps>) {
   const Tag = as as "div";
   const ref = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>("hidden");

@@ -200,7 +200,8 @@ function branchCreateNodes(
   const created: Node[] = [];
   for (const branch of ["true", "false"] as const) {
     if (conversation.edges.some((edge) => edge.source === node.id && edge.branch === branch)) continue;
-    const slot = layout.get(conversationBranchSlot(node.id, branch))!;
+    const slot = layout.get(conversationBranchSlot(node.id, branch));
+    if (!slot) continue;
     created.push({
       id: conversationBranchSlot(node.id, branch),
       type: "linearCreate",
@@ -242,10 +243,14 @@ function linearCreateNode(
   ];
 }
 
-function insertReplyX(before: { x: number } | null | undefined, after: { x: number } | null | undefined): number {
+function insertReplyX(
+  before: { x: number } | null | undefined,
+  after: { x: number } | null | undefined,
+): number | undefined {
   if (before && after) return (before.x + after.x) / 2 + CONVERSATION_NODE_WIDTH / 2 - INSERT_REPLY_NODE_SIZE / 2;
   if (before) return before.x + CONVERSATION_NODE_WIDTH + INSERT_REPLY_SIDE_GAP;
-  return after!.x - INSERT_REPLY_SIDE_GAP - INSERT_REPLY_NODE_SIZE;
+  if (after) return after.x - INSERT_REPLY_SIDE_GAP - INSERT_REPLY_NODE_SIZE;
+  return undefined;
 }
 
 function insertReplyNodes(
@@ -266,11 +271,12 @@ function insertReplyNodes(
     const before = beforeId ? layout.get(beforeId) : null;
     const after = afterId ? layout.get(afterId) : null;
     const anchor = before ?? after;
-    if (!anchor) continue;
+    const x = insertReplyX(before, after);
+    if (!anchor || x === undefined) continue;
     created.push({
       id: `insert_${message.id}_${index}`,
       type: "insertReply",
-      position: { x: insertReplyX(before, after), y: anchor.y + INSERT_REPLY_CENTER_Y },
+      position: { x, y: anchor.y + INSERT_REPLY_CENTER_Y },
       selectable: false,
       draggable: false,
       data: { parentId: message.id, index, onInsertReply: callbacks.onInsertReply } satisfies InsertReplyData,
@@ -330,6 +336,12 @@ export function toFlowNodes(
   return nodes;
 }
 
+function edgeLabel(edge: ConversationDefinition["edges"][number], t: EditorT): string | undefined {
+  if (edge.targetPort === "condition") return t("condition");
+  if (!edge.branch) return undefined;
+  return edge.branch === "true" ? t("true") : t("false");
+}
+
 export function toFlowEdges(conversation: ConversationDefinition, t: EditorT): Edge[] {
   const edges = [...conversation.edges];
   for (const node of conversation.nodes) {
@@ -351,14 +363,7 @@ export function toFlowEdges(conversation: ConversationDefinition, t: EditorT): E
     target: edge.target,
     sourceHandle: edge.branch ?? "out",
     targetHandle: "in",
-    label:
-      edge.targetPort === "condition"
-        ? t("condition")
-        : edge.branch
-          ? edge.branch === "true"
-            ? t("true")
-            : t("false")
-          : undefined,
+    label: edgeLabel(edge, t),
     ...conversationEdgeOptions,
   }));
 }

@@ -29,7 +29,7 @@ const CATEGORY_META: Record<LegendCategoryId, { icon: LucideIcon; color: string 
   ruleZones: { icon: Shield, color: "var(--destructive)" },
 };
 
-export function MapLegendOverlay({ serverId, nav }: { serverId: string; nav: LegendNav }) {
+export function MapLegendOverlay({ serverId, nav }: Readonly<{ serverId: string; nav: LegendNav }>) {
   const t = useTranslations("MapLegend");
   return (
     <div className="pointer-events-none absolute top-2 right-2 flex flex-col items-end gap-1.5" aria-label={t("title")}>
@@ -51,12 +51,12 @@ function Pill({
   pill,
   onSelect,
   onStep,
-}: {
+}: Readonly<{
   serverId: string;
   pill: LegendPill;
   onSelect: () => void;
   onStep: (dir: 1 | -1) => void;
-}) {
+}>) {
   const t = useTranslations("MapLegend");
   const { play } = useSound();
   const meta = CATEGORY_META[pill.id as LegendCategoryId];
@@ -113,7 +113,7 @@ function Pill({
   );
 }
 
-function Chevron({ dir, onStep, play }: { dir: 1 | -1; onStep: (dir: 1 | -1) => void; play: () => void }) {
+function Chevron({ dir, onStep, play }: Readonly<{ dir: 1 | -1; onStep: (dir: 1 | -1) => void; play: () => void }>) {
   const t = useTranslations("MapLegend");
   const Icon = dir === -1 ? ChevronLeft : ChevronRight;
   return (
@@ -142,12 +142,12 @@ function PillAvatar({
   item,
   icon: Icon,
   color,
-}: {
+}: Readonly<{
   serverId: string;
   item: LegendItem;
   icon: LucideIcon;
   color: string;
-}) {
+}>) {
   const playerAvatar = item.avatar?.type === "player" ? item.avatar : undefined;
   const npcSource = item.avatar && item.avatar.type !== "player" ? item.avatar : null;
   const head = useServerPlayerHead(serverId, playerAvatar?.key, playerAvatar?.name);

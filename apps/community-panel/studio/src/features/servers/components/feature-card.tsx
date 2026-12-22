@@ -18,7 +18,7 @@ export function FeatureCard({
   className,
   comingSoon = false,
   index,
-}: {
+}: Readonly<{
   image: string;
   eyebrow: string;
   title: string;
@@ -28,7 +28,7 @@ export function FeatureCard({
   className?: string;
   comingSoon?: boolean;
   index?: number;
-}) {
+}>) {
   const { play } = useSound();
   const base = "relative flex flex-1 items-end overflow-hidden rounded-[28px] p-4 text-left";
   const classes = cn("group", base, className);

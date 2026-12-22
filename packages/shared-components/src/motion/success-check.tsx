@@ -18,7 +18,7 @@ export interface SuccessCheckProps {
  * `aria-hidden`; the status text beside it is what assistive tech reads. Colour is
  * `currentColor`.
  */
-export function SuccessCheck({ play = true, size = 48, className }: SuccessCheckProps) {
+export function SuccessCheck({ play = true, size = 48, className }: Readonly<SuccessCheckProps>) {
   const ref = useRef<HTMLSpanElement>(null);
   const [state, setState] = useState<"out" | "in">("out");
 

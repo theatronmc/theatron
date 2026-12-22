@@ -6,6 +6,7 @@ import {
   type ExtensionGraphPreflight,
 } from "@apeyron-engineering/shared-types/extensions";
 import { ServerExtensionDesiredRepository } from "engine/modules/extension/database/repositories/server-extension-desired.repository.ts";
+import { entryOf } from "engine/modules/extension/domain/graph/graph-topology.ts";
 import { compileExtensionGraph } from "engine/modules/extension/domain/graph/compile-extension-graph.ts";
 import { availabilityDiagnostic } from "engine/modules/extension/domain/extension-availability.ts";
 import { ExtensionResourceValidationService } from "./extension-resource-validation.service.ts";
@@ -38,9 +39,11 @@ export class ExtensionGraphValidationService {
         valid: false,
         identity,
         diagnostics: graph.nodes
-          .filter((node) => problems.has(node.entryId))
-          .slice(0, EXTENSION_LIMITS.diagnostics)
-          .map((node) => availabilityDiagnostic(problems.get(node.entryId)!, node.entryId, `nodes.${node.id}.entryId`)),
+          .flatMap((node) => {
+            const problem = problems.get(node.entryId);
+            return problem ? [availabilityDiagnostic(problem, node.entryId, `nodes.${node.id}.entryId`)] : [];
+          })
+          .slice(0, EXTENSION_LIMITS.diagnostics),
       };
     }
     const result = compileExtensionGraph(graph, entries);
@@ -50,7 +53,7 @@ export class ExtensionGraphValidationService {
         ...(await this.resources.validate(
           serverId,
           graph.nodes.map((node) => ({
-            entry: entries.get(node.entryId)!,
+            entry: entryOf(entries, node.entryId),
             configuration: node.configuration,
             path: `nodes.${node.id}.configuration`,
           })),

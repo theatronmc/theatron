@@ -51,7 +51,8 @@ export class ExtensionResourceRegistry {
     const rows = await this.catalogRows(serverId, kind, { search, after, limit: PAGE_SIZE + 1 });
     if (!rows) return null;
     const items = rows.slice(0, PAGE_SIZE).map((row) => ({ key: row.key, label: row.label }));
-    return { kind, items, nextCursor: rows.length > PAGE_SIZE ? items.at(-1)!.key : null };
+    const last = items.at(-1);
+    return { kind, items, nextCursor: rows.length > PAGE_SIZE && last ? last.key : null };
   }
 
   async names(serverId: string, kind: string, keys: string[]): Promise<ExtensionResourceNames | null> {
@@ -109,8 +110,11 @@ export class ExtensionResourceRegistry {
     const provider = this.providers.get(kind);
     if (!provider?.freeze) return null;
     const found = await provider.freeze(serverId, [...new Set(keys)].sort(compareCodeUnits), manager);
-    return new Map(
-      keys.filter((key) => /^[a-f0-9]{64}$/.test(found.get(key) ?? "")).map((key) => [key, found.get(key)!]),
-    );
+    const frozen = new Map<string, string>();
+    for (const key of keys) {
+      const hash = found.get(key);
+      if (hash !== undefined && /^[a-f0-9]{64}$/.test(hash)) frozen.set(key, hash);
+    }
+    return frozen;
   }
 }

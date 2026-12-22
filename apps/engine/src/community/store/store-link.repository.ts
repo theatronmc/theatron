@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import { DataSource, type EntityManager } from "typeorm";
+import { present } from "engine/shared/present.ts";
 import type { SealedSecret } from "./link-secrets.ts";
 
 export type StoreLinkRow =
@@ -28,14 +29,20 @@ interface Raw {
 function row(raw: Raw): StoreLinkRow {
   const secret = { iv: new Uint8Array(raw.secret_iv), ciphertext: new Uint8Array(raw.secret) };
   return raw.state === "pending"
-    ? { state: "pending", linkId: raw.link_id, secret, approveUrl: raw.approve_url!, expiresAt: raw.expires_at! }
+    ? {
+        state: "pending",
+        linkId: raw.link_id,
+        secret,
+        approveUrl: present(raw.approve_url, "approve_url"),
+        expiresAt: present(raw.expires_at, "expires_at"),
+      }
     : {
         state: "linked",
         linkId: raw.link_id,
         secret,
-        workspaceId: raw.workspace_id!,
-        workspaceName: raw.workspace_name!,
-        linkedAt: raw.linked_at!,
+        workspaceId: present(raw.workspace_id, "workspace_id"),
+        workspaceName: present(raw.workspace_name, "workspace_name"),
+        linkedAt: present(raw.linked_at, "linked_at"),
       };
 }
 

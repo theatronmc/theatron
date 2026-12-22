@@ -11,13 +11,13 @@ export function PermissionRuleRow({
   permissionDraft,
   parentLabel,
   onChange,
-}: {
+}: Readonly<{
   spec: StateSpec;
   value: RegionPermissionRule;
   permissionDraft?: PermissionDraft;
   parentLabel?: string;
   onChange: (value: RegionPermissionRule) => void;
-}) {
+}>) {
   const t = useTranslations("MapRegionPolicy");
   const label = t(`field.${spec.field}`);
   const roles = permissionDraft?.roles ?? [];
@@ -82,10 +82,10 @@ export function PermissionRuleRow({
                   onChange(minimumRoleId ? { ...value, minimumRank: { trackId, minimumRoleId } } : value);
                 }}
               />
-              {value.minimumRank ? (
+              {minimumRank ? (
                 <PermissionChoiceSwitch
                   label={t("roles.minimumRole", { field: label })}
-                  value={value.minimumRank.minimumRoleId}
+                  value={minimumRank.minimumRoleId}
                   options={rankedRoles.map((role) => ({
                     value: role.id,
                     label: role.displayName,
@@ -94,7 +94,7 @@ export function PermissionRuleRow({
                     onChange({
                       ...value,
                       minimumRank: {
-                        trackId: value.minimumRank!.trackId,
+                        trackId: minimumRank.trackId,
                         minimumRoleId,
                       },
                     })

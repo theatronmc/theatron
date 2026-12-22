@@ -3,6 +3,7 @@ import { ApiOperation, ApiResponse, ApiTags } from "@nestjs/swagger";
 import { Public } from "engine/modules/identity";
 import {
   InstallationProofGuard,
+  provenInstallation,
   type InstallationProofRequest,
 } from "engine/modules/gateway/guards/installation-proof.guard.ts";
 
@@ -16,7 +17,7 @@ export class InstallationCurrentController {
   @ApiResponse({ status: 200, description: "Current installation identity." })
   @ApiResponse({ status: 401, description: "Missing or invalid installation proof." })
   current(@Req() request: InstallationProofRequest) {
-    const installation = request.serverInstallation!;
+    const installation = provenInstallation(request);
     return {
       installationId: installation.id,
       tenantId: installation.tenantId,

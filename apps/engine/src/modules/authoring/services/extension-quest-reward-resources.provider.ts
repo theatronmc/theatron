@@ -7,6 +7,7 @@ import { GraphPublicationRepository } from "engine/modules/authoring/database/re
 import { ContentKindRegistry } from "engine/modules/authoring/schemas/content-kind.registry.ts";
 import { captureFlowBook } from "./flow-book-capture.ts";
 import { compiledQuestComponents } from "./quest-flow-compilation.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 const hash = (value: unknown) => createHash("sha256").update(canonicalJson(value)).digest("hex");
 
@@ -48,7 +49,7 @@ export class ExtensionQuestRewardResourcesProvider implements OnModuleInit, OnMo
                   hash: hash({ questKey: quest.key, storyNamespace, action }),
                 }));
             })
-            .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+            .sort((a, b) => compareCodeUnits(a.key, b.key));
         },
         manager,
         true,

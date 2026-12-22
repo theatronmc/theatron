@@ -14,11 +14,11 @@ export function CrossFade({
   contentKey,
   className,
   children,
-}: {
+}: Readonly<{
   contentKey: string | number;
   className?: string;
   children: ReactNode;
-}) {
+}>) {
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;

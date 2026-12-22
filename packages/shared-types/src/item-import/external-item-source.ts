@@ -23,8 +23,7 @@ export function mergeTemplates(
     const cached = resolved.get(id);
     if (cached) return cached;
     const own = items[id] ?? {};
-    const templateId =
-      typeof own.template === "string" ? own.template : typeof own.injectId === "string" ? own.injectId : undefined;
+    const templateId = [own.template, own.injectId].find((candidate) => typeof candidate === "string");
     if (!templateId || seen.has(templateId) || !items[templateId]) {
       const result = { fields: { ...own }, inherited: [] };
       resolved.set(id, result);
@@ -59,5 +58,8 @@ export function externalItemsOf(parsed: unknown, dialect: ExternalItemDialect): 
   const merged = mergeTemplates(items);
   return Object.entries(items)
     .filter(([, fields]) => fields.injectable !== true)
-    .map(([id]) => ({ dialect, sourceId: id, fields: merged.get(id)!.fields, inherited: merged.get(id)!.inherited }));
+    .flatMap(([id]) => {
+      const resolved = merged.get(id);
+      return resolved ? [{ dialect, sourceId: id, fields: resolved.fields, inherited: resolved.inherited }] : [];
+    });
 }

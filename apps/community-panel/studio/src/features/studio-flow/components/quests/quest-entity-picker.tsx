@@ -33,7 +33,10 @@ export function buildQuestEntityItems(
   return items;
 }
 
-export function QuestEntityPicker({ value, onValueChange }: { value: string; onValueChange: (value: string) => void }) {
+export function QuestEntityPicker({
+  value,
+  onValueChange,
+}: Readonly<{ value: string; onValueChange: (value: string) => void }>) {
   const t = useTranslations("QuestEntityPicker");
   return (
     <Combobox

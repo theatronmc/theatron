@@ -280,25 +280,9 @@ export const FLOW_PAGE_NODE_SPECS: readonly FlowPageNodeSpec[] = [
     hint,
     category: "action" as const,
     defaultConfig: defaultActionConfig(type),
-    scopes:
-      type.startsWith("action.npc-") || type === "action.conversation"
-        ? (["npc-page"] as FlowActionScope[])
-        : type === "action.player-checkpoint"
-          ? (["npc-page", "region", "point", "spawn"] as FlowActionScope[])
-          : (["global", "npc-page", "region", "point", "spawn"] as FlowActionScope[]),
-    actionGroup: type.startsWith("action.npc-")
-      ? ("npc" as const)
-      : type === "action.conversation"
-        ? ("dialog" as const)
-        : ("player" as const),
-    requiredCapabilities:
-      type === "action.command"
-        ? ["command"]
-        : type === "action.npc-gesture"
-          ? ["npc", "gesture"]
-          : type.startsWith("action.npc-") || type === "action.conversation"
-            ? ["npc"]
-            : ["player"],
+    scopes: actionScopes(type),
+    actionGroup: actionGroup(type),
+    requiredCapabilities: actionCapabilities(type),
     recoveryClass: [
       "action.command",
       "action.player-give-item",
@@ -327,6 +311,23 @@ export const FLOW_PAGE_NODE_SPECS: readonly FlowPageNodeSpec[] = [
     ],
   },
 ] as const;
+
+function actionScopes(type: string): FlowActionScope[] {
+  if (type.startsWith("action.npc-") || type === "action.conversation") return ["npc-page"];
+  if (type === "action.player-checkpoint") return ["npc-page", "region", "point", "spawn"];
+  return ["global", "npc-page", "region", "point", "spawn"];
+}
+
+function actionGroup(type: string) {
+  if (type.startsWith("action.npc-")) return "npc" as const;
+  return type === "action.conversation" ? ("dialog" as const) : ("player" as const);
+}
+
+function actionCapabilities(type: string): string[] {
+  if (type === "action.command") return ["command"];
+  if (type === "action.npc-gesture") return ["npc", "gesture"];
+  return type.startsWith("action.npc-") || type === "action.conversation" ? ["npc"] : ["player"];
+}
 
 function defaultActionConfig(type: string): Record<string, unknown> {
   if (type === "action.command") return { label: "Run command", command: "", executeAs: "server" };
@@ -1412,9 +1413,15 @@ export function flowAllowsExternalValues(vocabulary: FlowVocabulary): boolean {
   return vocabulary === "npc-page";
 }
 
+const CONTEXT_OWNER_KEY: Record<FlowVocabulary, string> = {
+  "npc-page": "npc",
+  region: "region",
+  point: "point",
+  spawn: "point",
+};
+
 export function flowContextKeys(vocabulary: FlowVocabulary): readonly string[] {
-  const owner = vocabulary === "npc-page" ? "npc" : vocabulary === "region" ? "region" : "point";
-  return [...GLOBAL_FLOW_VALUE_CONTEXT_KEYS, owner];
+  return [...GLOBAL_FLOW_VALUE_CONTEXT_KEYS, CONTEXT_OWNER_KEY[vocabulary]];
 }
 
 export function ensureScopedFlowStartNodes(scope: FlowScope, flow: ScopedFlow | null | undefined): ScopedFlow {
@@ -1480,8 +1487,7 @@ export function reachableScopedFlowNodeIds(flow: ScopedFlow): Set<string> {
   const starts = flow.nodes.filter((node) => node.start || node.deletable === false).map((node) => node.id);
   const reachable = new Set<string>();
   const queue = [...starts];
-  while (queue.length > 0) {
-    const id = queue.shift()!;
+  for (let id = queue.shift(); id !== undefined; id = queue.shift()) {
     if (reachable.has(id)) continue;
     reachable.add(id);
     for (const target of outgoing.get(id) ?? []) queue.push(target);
@@ -1745,18 +1751,17 @@ const NPC_ACTION_FIELDS: Readonly<Record<string, readonly string[]>> = {
   "action.npc-gesture": ["clipId", "audience", "mode", "durationSeconds"],
 };
 
+const DESTINATION_KEYS = new Map<string, string[]>([
+  ["event-player", ["kind"]],
+  ["world-point", ["kind", "pointKey"]],
+  ["spawn", ["kind", "spawnKey"]],
+]);
+
 function npcDestinationIssues(destination: unknown): ScopedFlowNodeConfigIssue[] {
   if (!destination || typeof destination !== "object" || Array.isArray(destination))
     return scopedIssue("invalid", "destination", "Invalid destination.");
   const value = destination as Record<string, unknown>;
-  const keys =
-    value.kind === "event-player"
-      ? ["kind"]
-      : value.kind === "world-point"
-        ? ["kind", "pointKey"]
-        : value.kind === "spawn"
-          ? ["kind", "spawnKey"]
-          : [];
+  const keys = (typeof value.kind === "string" ? DESTINATION_KEYS.get(value.kind) : undefined) ?? [];
   if (
     !keys.length ||
     Object.keys(value).some((key) => !keys.includes(key)) ||

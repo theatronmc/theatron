@@ -24,7 +24,7 @@ import {
 } from "@/features/studio-flow/components/conversations/editor/conversation-graph-model";
 
 /** Report split placeholders and Story token validation errors together. */
-export function PlaceholderIssues({ node }: { node: ConversationTextNode }) {
+export function PlaceholderIssues({ node }: Readonly<{ node: ConversationTextNode }>) {
   const text = node.kind === "reply" ? node.text : conversationTextPlainText(node.text);
   const issues = [
     ...conversationPlaceholderIssues(node).filter((issue) => issue.code === "placeholder-split"),
@@ -57,7 +57,11 @@ function deleteLabel(t: EditorT, node: ConversationNodeData["node"]): string {
   return t("deleteReply");
 }
 
-function ConversationNodeText({ data, t, preview }: { data: ConversationNodeData; t: EditorT; preview: string }) {
+function ConversationNodeText({
+  data,
+  t,
+  preview,
+}: Readonly<{ data: ConversationNodeData; t: EditorT; preview: string }>) {
   const { node } = data;
   if (node.kind === "condition") {
     return (
@@ -95,12 +99,12 @@ function ConversationNodeBody({
   t,
   presentation,
   isAction,
-}: {
+}: Readonly<{
   data: ConversationNodeData;
   t: EditorT;
   presentation: { preview: string; label: string };
   isAction: boolean;
-}) {
+}>) {
   const isMessage = data.node.kind === "message";
   const ActionIcon = nodeActionIcon(data.node);
   return (
@@ -136,7 +140,7 @@ function ConversationNodeBody({
   );
 }
 
-function ConversationNodeOutputs({ kind, t }: { kind: ConversationNodeData["node"]["kind"]; t: EditorT }) {
+function ConversationNodeOutputs({ kind, t }: Readonly<{ kind: ConversationNodeData["node"]["kind"]; t: EditorT }>) {
   if (kind === "condition") {
     return (
       <>

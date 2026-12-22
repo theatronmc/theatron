@@ -16,12 +16,12 @@ export function PageSlide({
   direction = 1,
   children,
   className,
-}: {
+}: Readonly<{
   pageKey: string | number;
   direction?: 1 | -1;
   children: ReactNode;
   className?: string;
-}) {
+}>) {
   const ref = useRef<HTMLDivElement>(null);
   const [shownKey, setShownKey] = useState(pageKey);
   const [exiting, setExiting] = useState<{ key: string | number; node: ReactNode } | null>(null);

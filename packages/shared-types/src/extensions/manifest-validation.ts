@@ -38,8 +38,9 @@ function checkDataType({ errors, fail }: EntryCheck, value: ExtensionDataType, p
   if ((value.kind === "structured") !== (value.schema !== undefined))
     fail(path, "Only structured types require a schema");
   if (value.kind === "structured" && value.schema) {
-    errors.push(...validateConfigurationDefinition(value.schema));
-    const root = value.schema.nodes.find((node) => node.id === value.schema!.root);
+    const { schema } = value;
+    errors.push(...validateConfigurationDefinition(schema));
+    const root = schema.nodes.find((node) => node.id === schema.root);
     if (!root || root.kind !== "object") fail(path, "Structured values require an object root");
   }
 }
@@ -79,9 +80,9 @@ function checkEvaluatorShape({ entry, fail }: EntryCheck, evaluator: boolean) {
 }
 
 function checkPortContexts({ entry, fail, unique }: EntryCheck, evaluator: boolean) {
-  const inputBindings = entry.ports
-    .filter((p) => p.direction === "input" && p.context !== undefined)
-    .map((p) => p.context!);
+  const inputBindings = entry.ports.flatMap((p) =>
+    p.direction === "input" && p.context !== undefined ? [p.context] : [],
+  );
   unique(inputBindings, "ports.context");
   for (const port of entry.ports) {
     if (port.channel === "execution") {
@@ -185,14 +186,14 @@ function checkControls({ entry, nodes, fail, unique }: EntryCheck) {
     const node = field && nodes.get(field.schema);
     if (!node || WIDGETS[node.kind] !== control.widget)
       fail(`presentation.${control.field}`, "Control must bind a compatible schema field");
-    if (control.visibleWhen) {
-      const sibling =
-        parent?.kind === "object" ? parent.fields.find((f) => f.key === control.visibleWhen!.field) : undefined;
+    const { visibleWhen } = control;
+    if (visibleWhen) {
+      const sibling = parent?.kind === "object" ? parent.fields.find((f) => f.key === visibleWhen.field) : undefined;
       const siblingNode = sibling && nodes.get(sibling.schema);
       if (
         !siblingNode ||
         !["boolean", "integer", "string", "enum", "decimal"].includes(siblingNode.kind) ||
-        validateExtensionConfiguration(entry.configuration, control.visibleWhen.equals, siblingNode.id).length
+        validateExtensionConfiguration(entry.configuration, visibleWhen.equals, siblingNode.id).length
       )
         fail(`presentation.${control.field}`, "Visibility compares a valid scalar sibling value");
     }

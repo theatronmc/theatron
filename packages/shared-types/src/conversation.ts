@@ -169,17 +169,17 @@ export function plainConversationText(value: string): ConversationText {
   });
 }
 
+function segmentPlainText(segment: ConversationText["segments"][number]): string {
+  if (segment.kind === "list") return segment.items.map((item) => inlinePlainText(item.segments)).join("\n");
+  return segment.kind === "lineBreak" ? "\n" : segment.text;
+}
+
 export function conversationTextPlainText(value: ConversationText): string {
   let plain = "";
   value.segments.forEach((segment, index) => {
     const previous = value.segments[index - 1];
     if (segment.kind === "list" && previous && previous.kind !== "lineBreak") plain += "\n";
-    plain +=
-      segment.kind === "list"
-        ? segment.items.map((item) => inlinePlainText(item.segments)).join("\n")
-        : segment.kind === "lineBreak"
-          ? "\n"
-          : segment.text;
+    plain += segmentPlainText(segment);
     const next = value.segments[index + 1];
     if (segment.kind === "list" && next && next.kind !== "lineBreak") plain += "\n";
   });
@@ -384,8 +384,7 @@ function reachableNodeIds(conversation: ConversationDefinition): Set<string> {
   const outgoing = outgoingEdges(conversation);
   const queue = [conversation.rootMessageId];
   reachable.add(conversation.rootMessageId);
-  while (queue.length > 0) {
-    const source = queue.shift()!;
+  for (let source = queue.shift(); source !== undefined; source = queue.shift()) {
     for (const edge of outgoing.get(source) ?? []) {
       if (reachable.has(edge.target) || !nodes.has(edge.target)) continue;
       reachable.add(edge.target);
@@ -520,9 +519,8 @@ function draftChildrenIssues(
     .map((edge) => ({ edge, node: nodes.get(edge.target) }))
     .filter((child): child is { edge: ConversationEdge; node: ConversationNode } => !!child.node);
   if (node.kind !== "message") {
-    return children.length > (node.kind === "condition" ? 2 : 1)
-      ? [issue({ code: "too-many-reply-children", nodeId: node.id })]
-      : [];
+    const maxChildren = node.kind === "condition" ? 2 : 1;
+    return children.length > maxChildren ? [issue({ code: "too-many-reply-children", nodeId: node.id })] : [];
   }
   const issues = [...conversationTextIssues(node.text, node.id)];
   const linearChildren = children.filter((child) => child.node.kind !== "reply");
@@ -810,13 +808,23 @@ export function isConversationPlaceholder(name: string): name is ConversationPla
   return (CONVERSATION_PLACEHOLDERS as readonly string[]).includes(name);
 }
 
+const STORY_KEY_LIST = { variable: "variableKeys", external: "externalKeys" } as const;
+
 function storyToken(name: string): { kind: "variable" | "external"; key: string } | undefined {
   const [token] = storyTextTokens(`{${name}}`);
-  return token &&
-    token.kind !== "context" &&
-    storyTextKeys(token.raw)[token.kind === "variable" ? "variableKeys" : "externalKeys"].length
+  return token && token.kind !== "context" && storyTextKeys(token.raw)[STORY_KEY_LIST[token.kind]].length
     ? { kind: token.kind, key: token.name }
     : undefined;
+}
+
+function conversationNodeTexts(node: ConversationNode): string[] {
+  if (node.kind === "reply") return [node.text];
+  if (node.kind !== "message") return [];
+  return normalizeConversationText(node.text).segments.flatMap((segment) =>
+    segment.kind === "list"
+      ? segment.items.flatMap((item) => item.segments.map((inline) => (inline.kind === "text" ? inline.text : "")))
+      : [segment.kind === "text" ? segment.text : ""],
+  );
 }
 
 export function conversationStoryTextKeys(nodes: readonly ConversationNode[]): {
@@ -825,19 +833,7 @@ export function conversationStoryTextKeys(nodes: readonly ConversationNode[]): {
 } {
   const variableKeys = new Set<string>(),
     externalKeys = new Set<string>();
-  const texts = nodes.flatMap((node) =>
-    node.kind === "reply"
-      ? [node.text]
-      : node.kind === "message"
-        ? normalizeConversationText(node.text).segments.flatMap((segment) =>
-            segment.kind === "list"
-              ? segment.items.flatMap((item) =>
-                  item.segments.map((inline) => (inline.kind === "text" ? inline.text : "")),
-                )
-              : [segment.kind === "text" ? segment.text : ""],
-          )
-        : [],
-  );
+  const texts = nodes.flatMap(conversationNodeTexts);
   for (const text of texts) {
     const keys = storyTextKeys(text);
     keys.variableKeys.forEach((key) => variableKeys.add(key));

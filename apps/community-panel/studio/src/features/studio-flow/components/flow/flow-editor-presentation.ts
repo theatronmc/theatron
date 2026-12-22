@@ -121,51 +121,54 @@ export function flowNodeSpecForEditor(nodeType: string, label?: string): FlowPag
       ports: [...family.ports],
     };
   const descriptor = globalGameplayEventDescriptor(nodeType);
-  const category: FlowNodeCategory =
-    descriptor || nodeType.startsWith("event.")
-      ? "event"
-      : nodeType.startsWith("condition.")
-        ? "condition"
-        : nodeType.startsWith("data.")
-          ? "data"
-          : "action";
+  const isEvent = Boolean(descriptor) || nodeType.startsWith("event.");
+  const category = fallbackCategory(nodeType, isEvent);
   return {
     type: nodeType,
     label: label?.trim() || descriptor?.label || nodeType,
     hint: descriptor?.hint ?? "",
     category,
     defaultConfig: { label: label?.trim() || descriptor?.label || nodeType },
-    ports:
-      descriptor || nodeType.startsWith("event.")
-        ? [
-            {
-              id: "out",
-              label: "When it happens",
-              direction: "output",
-              kind: "execution",
-              valueType: "flow",
-              multiple: true,
-            },
-          ]
-        : category === "condition"
-          ? [
-              { id: "in", label: "Run", direction: "input", kind: "execution", valueType: "flow", multiple: true },
-              {
-                id: "condition",
-                label: "Condition",
-                direction: "output",
-                kind: "condition",
-                valueType: "boolean",
-                multiple: true,
-              },
-            ]
-          : category === "data"
-            ? [{ id: "value", label: "Value", direction: "output", kind: "data", valueType: "string", multiple: true }]
-            : [
-                { id: "in", label: "Run", direction: "input", kind: "execution", valueType: "flow", multiple: true },
-                { id: "out", label: "Then", direction: "output", kind: "execution", valueType: "flow", multiple: true },
-              ],
+    ports: fallbackPorts(category),
   };
+}
+
+function fallbackCategory(nodeType: string, isEvent: boolean): FlowNodeCategory {
+  if (isEvent) return "event";
+  if (nodeType.startsWith("condition.")) return "condition";
+  return nodeType.startsWith("data.") ? "data" : "action";
+}
+
+function fallbackPorts(category: FlowNodeCategory): FlowPageNodeSpec["ports"] {
+  if (category === "event")
+    return [
+      {
+        id: "out",
+        label: "When it happens",
+        direction: "output",
+        kind: "execution",
+        valueType: "flow",
+        multiple: true,
+      },
+    ];
+  if (category === "condition")
+    return [
+      { id: "in", label: "Run", direction: "input", kind: "execution", valueType: "flow", multiple: true },
+      {
+        id: "condition",
+        label: "Condition",
+        direction: "output",
+        kind: "condition",
+        valueType: "boolean",
+        multiple: true,
+      },
+    ];
+  if (category === "data")
+    return [{ id: "value", label: "Value", direction: "output", kind: "data", valueType: "string", multiple: true }];
+  return [
+    { id: "in", label: "Run", direction: "input", kind: "execution", valueType: "flow", multiple: true },
+    { id: "out", label: "Then", direction: "output", kind: "execution", valueType: "flow", multiple: true },
+  ];
 }
 
 export function flowNodePickerGroup(nodeType: string, category: FlowNodeCategory, t: FlowNodesT): string {

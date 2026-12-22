@@ -21,11 +21,11 @@ export function findUnresolvedPlacements(
       id: placement.id,
       key: placement.key,
       label: placement.label,
-      worldKey:
-        typeof placement.body.worldKey === "string"
-          ? placement.body.worldKey
-          : typeof placement.body.world === "string"
-            ? placement.body.world
-            : null,
+      worldKey: declaredWorldKey(placement.body),
     }));
+}
+
+function declaredWorldKey(body: { worldKey?: unknown; world?: unknown }): string | null {
+  if (typeof body.worldKey === "string") return body.worldKey;
+  return typeof body.world === "string" ? body.world : null;
 }

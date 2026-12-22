@@ -16,12 +16,12 @@ export function StoreProductMedia({
   product,
   live,
   className,
-}: {
+}: Readonly<{
   product: ArtworkSource;
   /** The details' stage: a skin stands in 3D there. */
   live?: boolean;
   className?: string;
-}) {
+}>) {
   const artwork = productArtwork(product);
   const glyph = <KindGlyph kind={product.kind} className="size-9" />;
   switch (artwork.kind) {
@@ -49,7 +49,7 @@ export function StoreProductMedia({
 }
 
 /** The same artwork in small: a product in a bundle's contents. */
-export function StoreProductThumb({ product }: { product: ArtworkSource }) {
+export function StoreProductThumb({ product }: Readonly<{ product: ArtworkSource }>) {
   const artwork = productArtwork(product);
   const glyph = <KindGlyph kind={product.kind} />;
   switch (artwork.kind) {

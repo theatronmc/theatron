@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
  * to assistive tech, since the surrounding entries are non-interactive `<div>`s where
  * `aria-disabled` alone is not announced.
  */
-export function ComingSoonBadge({ className }: { className?: string }) {
+export function ComingSoonBadge({ className }: Readonly<{ className?: string }>) {
   const t = useTranslations("ComingSoon");
   return (
     <Badge className={className}>

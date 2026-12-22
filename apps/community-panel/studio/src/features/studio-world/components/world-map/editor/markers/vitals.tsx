@@ -8,7 +8,7 @@ export function Vitals({
   maxHealth,
   armor,
   chestplate,
-}: {
+}: Readonly<{
   cx: number;
   headBottom: number;
   r: number;
@@ -16,7 +16,7 @@ export function Vitals({
   maxHealth?: number;
   armor?: number;
   chestplate?: string;
-}) {
+}>) {
   const barH = r * 0.55;
   const iconS = r * 1.3;
   const gap = r * 0.22;
@@ -29,7 +29,9 @@ export function Vitals({
 
   const hasHealth = typeof health === "number" && typeof maxHealth === "number" && maxHealth > 0;
   const hRatio = hasHealth ? Math.max(0, Math.min(1, health / maxHealth)) : 0;
-  const hColor = hRatio > 0.6 ? "var(--primary)" : hRatio > 0.3 ? "var(--status-warning)" : "var(--destructive)";
+  let hColor = "var(--destructive)";
+  if (hRatio > 0.6) hColor = "var(--primary)";
+  else if (hRatio > 0.3) hColor = "var(--status-warning)";
 
   const hasArmor = (typeof armor === "number" && armor > 0) || !!chestplate;
   const aRatio = typeof armor === "number" ? Math.max(0, Math.min(1, armor / 20)) : 0;

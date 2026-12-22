@@ -10,12 +10,12 @@ export function TourInvite({
   body,
   onAccept,
   onDismiss,
-}: {
+}: Readonly<{
   title: string;
   body: string;
   onAccept: () => void;
   onDismiss: () => void;
-}) {
+}>) {
   const t = useTranslations("Tour");
   const id = useId();
   return (

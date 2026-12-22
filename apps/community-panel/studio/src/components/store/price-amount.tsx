@@ -12,12 +12,12 @@ export function PriceAmount({
   price,
   amount,
   iconClassName,
-}: {
+}: Readonly<{
   price: Pick<StorePrice, "currency" | "kind" | "interval">;
   /** Minor units for EUR, whole coins for COIN, as the store sends them. */
   amount: number;
   iconClassName?: string;
-}) {
+}>) {
   const t = useTranslations("Store.product");
   const locale = useFormatLocale();
   return (
@@ -41,12 +41,12 @@ export function StorePriceTag({
   className,
   listClassName,
   iconClassName,
-}: {
+}: Readonly<{
   price: StorePrice;
   className?: string;
   listClassName?: string;
   iconClassName?: string;
-}) {
+}>) {
   const t = useTranslations("Store.product");
   return (
     <span className={cn("flex items-baseline gap-2 font-semibold tabular-nums", className)}>
@@ -65,7 +65,11 @@ export function StorePriceTag({
 }
 
 /** Whether the workspace holds the product (owned, or refunded while its copy stays), else the offer's promotion. */
-export function HoldingBadge({ owned, refunded, offer }: { owned: boolean; refunded: boolean; offer: string | null }) {
+export function HoldingBadge({
+  owned,
+  refunded,
+  offer,
+}: Readonly<{ owned: boolean; refunded: boolean; offer: string | null }>) {
   const t = useTranslations("Store.product");
   if (refunded) return <Badge tone="warning">{t("refunded")}</Badge>;
   if (owned) return <Badge tone="success">{t("owned")}</Badge>;

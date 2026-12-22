@@ -11,7 +11,7 @@ export function SettingSelect({
   disabled,
   clearLabel,
   onChange,
-}: {
+}: Readonly<{
   id: string;
   helpId?: string;
   value: string | null;
@@ -20,7 +20,7 @@ export function SettingSelect({
   disabled: boolean;
   clearLabel?: string;
   onChange: (value: string | null) => void;
-}) {
+}>) {
   return (
     <Select
       value={value === null ? "" : `option:${value}`}

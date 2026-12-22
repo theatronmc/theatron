@@ -23,7 +23,7 @@ export function NotificationBadge({
   animateOnMount = false,
   className,
   children,
-}: NotificationBadgeProps) {
+}: Readonly<NotificationBadgeProps>) {
   const [wasShown, setWasShown] = useState(show);
   const [armed, setArmed] = useState(animateOnMount);
   const lastChildren = useRef<ReactNode>(children);

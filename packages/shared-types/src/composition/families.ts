@@ -455,15 +455,16 @@ function flowReferences(spec: FlowPageNodeSpec): readonly NodeReference[] {
 function flowFamily(spec: FlowPageNodeSpec): NodeFamily {
   const feature = flowNodeRequiredFeature(spec.type);
   return {
-    schema: (config) =>
-      spec.type.startsWith("action.npc-")
-        ? [
-            ...label(config.label ?? spec.defaultConfig.label, "label"),
-            ...npcActionConfigIssues(spec.type, { ...spec.defaultConfig, ...config }, true),
-          ]
-        : validFlowPageNodeConfig(spec.type, { ...spec.defaultConfig, ...config }, true)
-          ? []
-          : issue("config", "The node configuration is not valid."),
+    schema: (config) => {
+      if (spec.type.startsWith("action.npc-"))
+        return [
+          ...label(config.label ?? spec.defaultConfig.label, "label"),
+          ...npcActionConfigIssues(spec.type, { ...spec.defaultConfig, ...config }, true),
+        ];
+      return validFlowPageNodeConfig(spec.type, { ...spec.defaultConfig, ...config }, true)
+        ? []
+        : issue("config", "The node configuration is not valid.");
+    },
     ports: spec.ports,
     presentation: inQuestGuide(spec.type) ? "form" : "canvas",
     portability: spec.resourceInputs?.length ? "server-local" : "portable",
@@ -515,4 +516,10 @@ export const NODE_FAMILIES: Readonly<Record<string, NodeFamily>> = defineFamilie
 
 export function nodeFamily(type: string): NodeFamily | undefined {
   return NODE_FAMILIES[type];
+}
+
+export function requireNodeFamily(type: string): NodeFamily {
+  const family = nodeFamily(type);
+  if (!family) throw new Error(`Unknown node family "${type}"`);
+  return family;
 }

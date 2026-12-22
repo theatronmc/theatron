@@ -5,6 +5,7 @@ import { owner, withCommunity } from "./community.ts";
 import { HttpStoreClient, HttpStoreSource } from "engine/modules/store";
 import { S3Service } from "engine/modules/s3";
 import { stubLinkStore } from "./store-stub.ts";
+import { present } from "engine/shared/present.ts";
 
 const panel = "https://panel.example.test";
 export type Store = ReturnType<typeof stubLinkStore>;
@@ -64,7 +65,13 @@ export async function session(app: NestExpressApplication, who: { email: string;
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const answer = (await response.json().catch(() => null)) as StoreBody | null;
-    return { status: response.status, body: answer };
+    return {
+      status: response.status,
+      body: answer,
+      get json() {
+        return present(answer, "response body");
+      },
+    };
   };
 }
 

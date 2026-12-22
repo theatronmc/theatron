@@ -28,13 +28,13 @@ export function flowBookReviewChanges(
         {
           name: old?.label,
           chapter: disambiguateChapter && old?.chapterId ? `${oldChapter} · ${old.chapterId}` : oldChapter,
-          order: old ? previous!.pages.findIndex((page) => page.id === old.id) + 1 : null,
+          order: pageOrder(previous, old),
         },
         {
           name: current?.label,
           chapter:
             disambiguateChapter && current?.chapterId ? `${currentChapter} · ${current.chapterId}` : currentChapter,
-          order: current ? next!.pages.findIndex((page) => page.id === current.id) + 1 : null,
+          order: pageOrder(next, current),
         },
         { name: "Name", chapter: "Chapter", order: "Order" },
       );
@@ -117,7 +117,7 @@ export function flowBookReviewChanges(
         refs(old, previous),
         refs(current, next),
         "Reference",
-        (ref) => ref.label!,
+        (ref) => ref.label ?? ref.id,
         (a, b) =>
           fieldList(a ?? {}, b ?? {}, {
             target: "Target",
@@ -212,6 +212,17 @@ function completionPlanChanges(
   return plans;
 }
 
+const CHANGE_SUMMARY_VERB = { added: "added", removed: "removed", modified: "changed" } as const;
+
+function changeType(before: unknown, after: unknown): keyof typeof CHANGE_SUMMARY_VERB {
+  if (!before) return "added";
+  return after ? "modified" : "removed";
+}
+
+function pageOrder(book: CapturedFlowBook | null, page: { id: string } | undefined): number | null {
+  return page && book ? book.pages.findIndex((candidate) => candidate.id === page.id) + 1 : null;
+}
+
 function changes<T extends { id: string }>(
   before: T[],
   after: T[],
@@ -224,16 +235,18 @@ function changes<T extends { id: string }>(
   return [...new Set([...previous.keys(), ...next.keys()])].sort(compareCodeUnits).flatMap((key) => {
     const a = previous.get(key);
     const b = next.get(key);
+    const row = b ?? a;
+    if (!row) return [];
     const details = fields(a, b);
     if (a && b && canonicalJson(a) === canonicalJson(b) && details.length === 0) return [];
-    const type = a ? (b ? "modified" : "removed") : "added";
+    const type = changeType(a, b);
     return [
       {
         key: `${category}:${key}`,
         category,
-        label: label(b ?? a!),
+        label: label(row),
         type,
-        summary: `${category} ${type === "added" ? "added" : type === "removed" ? "removed" : "changed"}`,
+        summary: `${category} ${CHANGE_SUMMARY_VERB[type]}`,
         fields: details,
       },
     ];

@@ -41,15 +41,16 @@ export function PermissionMetaValueForm({
   kind,
   value,
   onChange,
-}: {
+}: Readonly<{
   kind: MetaKind;
   value: PermissionMetaValueFormValue;
   onChange: (value: PermissionMetaValueFormValue) => void;
-}) {
+}>) {
   const t = useTranslations("PermissionMeta");
   const example = kind === "prefix" ? "[Admin] " : " ★";
   const issueCode = permissionMetaTextIssue(value.text);
-  const issue = issueCode ? t(issueCode === "empty" ? "issueEmpty" : "issueTooLong") : null;
+  const issueKey = issueCode === "empty" ? "issueEmpty" : "issueTooLong";
+  const issue = issueCode ? t(issueKey) : null;
   return (
     <div data-slot="permission-meta-form" className="grid gap-6 py-1">
       <div className="grid gap-3">
@@ -94,11 +95,11 @@ export function PermissionMetaValuePanel({
   kind,
   values,
   onChange,
-}: {
+}: Readonly<{
   kind: MetaKind;
   values: PermissionMetaValue[];
   onChange: (values: PermissionMetaValue[]) => void;
-}) {
+}>) {
   const t = useTranslations("PermissionMeta");
   const title = kind === "prefix" ? t("prefixes") : t("suffixes");
   const [open, setOpen] = useState(false);

@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { useWorkspaceLimits } from "@/components/auth/workspace-limits";
 import { useFlowNodeLock } from "@/features/studio-flow/hooks/use-flow-node-lock";
 
-export function FlowNodeLockGate({ nodeType, children }: { nodeType: string; children: ReactNode }) {
+export function FlowNodeLockGate({ nodeType, children }: Readonly<{ nodeType: string; children: ReactNode }>) {
   const lock = useFlowNodeLock()(nodeType);
   const NodeLimit = useWorkspaceLimits()?.NodeLimit;
   return (

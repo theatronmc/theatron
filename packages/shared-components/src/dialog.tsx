@@ -25,7 +25,7 @@ const DialogOpenContext = React.createContext<{
   onOpenChange?: (open: boolean) => void;
 } | null>(null);
 
-function Dialog({ ...props }: React.ComponentProps<typeof DialogPrimitive.Root>) {
+function Dialog({ ...props }: Readonly<React.ComponentProps<typeof DialogPrimitive.Root>>) {
   return (
     <DialogOpenContext.Provider value={{ open: props.open, onOpenChange: props.onOpenChange }}>
       <DialogPrimitive.Root data-slot="dialog" {...props} />
@@ -37,7 +37,7 @@ function DialogTrigger({ ...props }: React.ComponentProps<typeof DialogPrimitive
   return <DialogPrimitive.Trigger data-slot="dialog-trigger" {...props} />;
 }
 
-function DialogPortal({ ...props }: React.ComponentProps<typeof DialogPrimitive.Portal>) {
+function DialogPortal({ ...props }: Readonly<React.ComponentProps<typeof DialogPrimitive.Portal>>) {
   return <DialogPrimitive.Portal data-slot="dialog-portal" {...props} />;
 }
 
@@ -58,7 +58,7 @@ function DialogOverlay({ className, ...props }: React.ComponentProps<typeof Dial
   );
 }
 
-function DialogCloseButton({ label, className }: { label: string; className?: string }) {
+function DialogCloseButton({ label, className }: Readonly<{ label: string; className?: string }>) {
   return (
     <DialogPrimitive.Close asChild>
       <Button

@@ -156,17 +156,12 @@ export class PermissionManagementService {
     const activeDraft = state?.activeDeploymentId
       ? permissionDraftFromDeployment(await this.deployments.findById(state.activeDeploymentId))
       : null;
+    const draftRoles = activeDraft?.roles ?? [];
     const directRoleIds =
       activeDraft?.roles.filter((role) => providerRoles.includes(role.providerKey)).map((role) => role.id) ?? [];
     return {
       managed: Boolean(state?.enabled && state.activeDeploymentId),
-      readOnlyReason: !state?.enabled
-        ? "permission-module-disabled"
-        : !state.activeDeploymentId
-          ? "permission-baseline-required"
-          : state.repairRequired
-            ? "permission-repair-required"
-            : null,
+      readOnlyReason: readOnlyReason(state),
       directRoleIds,
       directRoles: (activeDraft?.roles ?? [])
         .filter((role) => directRoleIds.includes(role.id))
@@ -180,13 +175,10 @@ export class PermissionManagementService {
         id: track.id,
         displayName: track.displayName,
         roles: track.roleIds
-          .map((id) => activeDraft!.roles.find((role) => role.id === id))
+          .map((id) => draftRoles.find((role) => role.id === id))
           .filter((role): role is NonNullable<typeof role> => Boolean(role))
           .map(({ id, displayName }) => ({ id, displayName })),
-        currentRoleId:
-          track.roleIds.filter((id) => directRoleIds.includes(id)).length === 1
-            ? track.roleIds.find((id) => directRoleIds.includes(id))!
-            : null,
+        currentRoleId: soleMatch(track.roleIds, directRoleIds),
       })),
     };
   }
@@ -291,22 +283,19 @@ export class PermissionManagementService {
     if (input.replacementRoleId && !replacement) throw new NotFoundException("Replacement role not found");
     if (!replacement && !input.remove)
       throw new ConflictException("Choose a replacement or explicitly confirm removal.");
-    const replaceIds = (ids: string[]) => [
-      ...new Set(ids.flatMap((id) => (id === roleId ? (replacement ? [replacement.id] : []) : [id]))),
-    ];
+    const replacementIds = replacement ? [replacement.id] : [];
+    const replaceIds = (ids: string[]) => [...new Set(ids.flatMap((id) => (id === roleId ? replacementIds : [id])))];
+    const reparent = (parent: { roleId: string }, ownerId: string) => {
+      if (parent.roleId !== roleId) return [parent];
+      return replacement && replacement.id !== ownerId ? [{ ...parent, roleId: replacement.id }] : [];
+    };
     const draft = validatePermissionDraft({
       ...state.draft,
       roles: state.draft.roles
         .filter((entry) => entry.id !== roleId)
         .map((entry) => ({
           ...entry,
-          parents: entry.parents.flatMap((parent) =>
-            parent.roleId === roleId
-              ? replacement && replacement.id !== entry.id
-                ? [{ ...parent, roleId: replacement.id }]
-                : []
-              : [parent],
-          ),
+          parents: entry.parents.flatMap((parent) => reparent(parent, entry.id)),
         })),
       tracks: state.draft.tracks.map((track) => ({
         ...track,
@@ -440,8 +429,20 @@ function catalogSearchRank(item: PermissionCatalogItemView, needle: string): 0 |
   return haystack.some((value) => value.includes(needle)) ? 2 : null;
 }
 
+function readOnlyReason(state: ServerPermissionState | null): string | null {
+  if (!state?.enabled) return "permission-module-disabled";
+  if (!state.activeDeploymentId) return "permission-baseline-required";
+  return state.repairRequired ? "permission-repair-required" : null;
+}
+
+function soleMatch(roleIds: readonly string[], held: readonly string[]): string | null {
+  const matches = roleIds.filter((id) => held.includes(id));
+  return matches.length === 1 ? (matches[0] ?? null) : null;
+}
+
 function compareNormalizedNodes(a: string, b: string): number {
-  return a < b ? -1 : a > b ? 1 : 0;
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
 }
 
 function staleDraft(): ConflictException {

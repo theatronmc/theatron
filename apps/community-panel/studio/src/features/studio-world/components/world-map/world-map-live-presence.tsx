@@ -18,7 +18,7 @@ const EMPTY_LIVE_PRESENCE_STORE = createStore<WorldMapLivePresenceState>(() => (
 }));
 const WorldMapLivePresenceContext = createContext<WorldMapLivePresenceStore>(EMPTY_LIVE_PRESENCE_STORE);
 
-export function WorldMapLivePresenceProvider({ children }: PropsWithChildren) {
+export function WorldMapLivePresenceProvider({ children }: Readonly<PropsWithChildren>) {
   const [store] = useState(() => createStore<WorldMapLivePresenceState>(() => ({ players: [], npcs: [] })));
   return <WorldMapLivePresenceContext.Provider value={store}>{children}</WorldMapLivePresenceContext.Provider>;
 }

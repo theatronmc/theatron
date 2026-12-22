@@ -137,9 +137,11 @@ export function mechanicSummary(preset: ItemMechanicPreset, t: MechanicsT, numbe
         spread: number(preset.spread),
         cooldown,
       });
-    case "explosive-projectile":
+    case "explosive-projectile": {
+      const explosiveKey =
+        preset.terrain === "none" ? "summary.projectileExplosiveNone" : "summary.projectileExplosiveProtected";
       return preset.explosive
-        ? t(preset.terrain === "none" ? "summary.projectileExplosiveNone" : "summary.projectileExplosiveProtected", {
+        ? t(explosiveKey, {
             kind: t(`projectiles.${preset.kind}`),
             speed: number(preset.speed),
             power: number(preset.power),
@@ -150,6 +152,7 @@ export function mechanicSummary(preset: ItemMechanicPreset, t: MechanicsT, numbe
             speed: number(preset.speed),
             cooldown,
           });
+    }
     case "charged-thrust":
       return t("summary.charged-thrust", {
         dash: preset.dashSpeed

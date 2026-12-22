@@ -20,12 +20,12 @@ export function ServerRouteGate({
   serverId,
   showActionBar,
   children,
-}: {
+}: Readonly<{
   policy: ServerRoutePolicy;
   serverId: string;
   showActionBar: boolean;
   children: React.ReactNode;
-}) {
+}>) {
   const { data: server } = useServer(serverId);
   const { data: link, isPending: linkPending } = useServerLink(serverId);
   return (
@@ -48,14 +48,14 @@ function ServerRouteGateView({
   linkPending,
   showActionBar,
   children,
-}: {
+}: Readonly<{
   policy: ServerRoutePolicy;
   server: ServerSummary | undefined;
   link: ServerLinkDetail | undefined;
   linkPending: boolean;
   showActionBar: boolean;
   children: React.ReactNode;
-}) {
+}>) {
   const tCommon = useTranslations("Common");
   const online = link?.status === "online";
   const allowed = policy === "authoring" || online;
@@ -69,33 +69,34 @@ function ServerRouteGateView({
   }, [waiting]);
 
   // A stable route key keeps children mounted across link polls.
-  const view = loading
-    ? "loading"
-    : sawGate && online && !continued && server && link
-      ? "success"
-      : allowed
-        ? "route"
-        : link?.status === "offline"
-          ? "offline"
-          : "connect";
+  let view: "loading" | "success" | "route" | "offline" | "connect" = "connect";
+  if (loading) view = "loading";
+  else if (sawGate && online && !continued && server && link) view = "success";
+  else if (allowed) view = "route";
+  else if (link?.status === "offline") view = "offline";
+
+  let content: React.ReactNode;
+  if (view === "loading") {
+    content = (
+      <div className="flex min-h-[calc(100dvh-11rem)] flex-1 items-center justify-center">
+        <Loader2 className="text-primary size-6 animate-spin" aria-label={tCommon("loading")} />
+      </div>
+    );
+  } else if (view === "success" && server && link) {
+    content = <ServerConnectSuccess server={server} link={link} onContinue={() => setContinued(true)} />;
+  } else if (view === "route") {
+    content = children;
+  } else if (view === "offline" && link) {
+    content = <ServerOfflineGate server={server ?? null} lastSeenAt={link.lastSeenAt ?? null} />;
+  } else {
+    content = <ServerConnectGate server={server ?? null} />;
+  }
 
   return (
     <>
       <div className="flex min-h-0 min-w-0 flex-1 flex-col">
         <CrossFade contentKey={view} className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {view === "loading" ? (
-            <div className="flex min-h-[calc(100dvh-11rem)] flex-1 items-center justify-center">
-              <Loader2 className="text-primary size-6 animate-spin" aria-label={tCommon("loading")} />
-            </div>
-          ) : view === "success" && server && link ? (
-            <ServerConnectSuccess server={server} link={link} onContinue={() => setContinued(true)} />
-          ) : view === "route" ? (
-            children
-          ) : view === "offline" && link ? (
-            <ServerOfflineGate server={server ?? null} lastSeenAt={link.lastSeenAt ?? null} />
-          ) : (
-            <ServerConnectGate server={server ?? null} />
-          )}
+          {content}
         </CrossFade>
       </div>
 

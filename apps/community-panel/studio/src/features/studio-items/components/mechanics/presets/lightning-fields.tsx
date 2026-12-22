@@ -7,11 +7,11 @@ export function LightningFields({
   active,
   disabled,
   selection,
-}: {
+}: Readonly<{
   active: Extract<ItemMechanicPreset, { type: "lightning" }>;
   disabled: boolean;
   selection: Pick<MechanicSelection, "t" | "update">;
-}) {
+}>) {
   const { t, update } = selection;
 
   return (

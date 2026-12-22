@@ -35,7 +35,7 @@ export function PermissionOperations({
   onRepair,
   onRetry,
   onRefresh,
-}: {
+}: Readonly<{
   importDecision: "unanswered" | "accepted" | "declined";
   conflicts: Array<Record<string, unknown>>;
   roles?: PermissionRole[];
@@ -52,7 +52,7 @@ export function PermissionOperations({
   onRepair: () => void;
   onRetry: (kind: PermissionOperationView["kind"]) => void;
   onRefresh: () => void;
-}) {
+}>) {
   const t = useTranslations("PermissionOperations");
   return (
     <div className="grid gap-4">
@@ -132,12 +132,12 @@ function PermissionEngineStatus({
   canRefresh,
   busy,
   onRefresh,
-}: {
+}: Readonly<{
   provider: PermissionEngineView;
   canRefresh: boolean;
   busy: boolean;
   onRefresh: () => void;
-}) {
+}>) {
   const t = useTranslations("PermissionOperations");
   return (
     <section className="flex flex-wrap items-center justify-between gap-4 rounded-[28px] bg-surface p-5 sm:p-7">
@@ -178,7 +178,10 @@ function engineLabel(
 function compatible(state: PermissionProviderState): boolean {
   return state === "operator_compatible" || state === "provisioned_compatible";
 }
-function PermissionOperationCard({ operation, onRetry }: { operation: PermissionOperationView; onRetry: () => void }) {
+function PermissionOperationCard({
+  operation,
+  onRetry,
+}: Readonly<{ operation: PermissionOperationView; onRetry: () => void }>) {
   const t = useTranslations("PermissionOperations");
   const failed = operation.status === "failed";
   const percentage = operation.total ? Math.min(100, (operation.processed / operation.total) * 100) : 8;

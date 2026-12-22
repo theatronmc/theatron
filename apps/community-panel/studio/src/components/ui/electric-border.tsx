@@ -38,7 +38,7 @@ export function ElectricBorder({
   borderRadius = 28,
   glowOpacity = 0.36,
   className,
-}: ElectricBorderProps) {
+}: Readonly<ElectricBorderProps>) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const animationRef = useRef<number | null>(null);

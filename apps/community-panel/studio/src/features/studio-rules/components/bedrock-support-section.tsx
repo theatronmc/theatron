@@ -14,11 +14,11 @@ export function BedrockSupportSection({
   control,
   serverId,
   savedEnabled,
-}: {
+}: Readonly<{
   control: Control<ServerSettingsFormValues>;
   serverId: string;
   savedEnabled: boolean;
-}) {
+}>) {
   const t = useTranslations("BedrockSupport");
   const enabled = useWatch({ control, name: "bedrockSupport" });
   const unsaved = enabled !== savedEnabled;

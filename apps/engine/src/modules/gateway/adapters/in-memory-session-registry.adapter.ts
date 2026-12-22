@@ -147,8 +147,8 @@ export class InMemorySessionRegistry implements SessionRegistry {
     this.expireViewports(existing);
     const consumerKey = this.viewportConsumerKey(request.worldKey, request.clientId);
     const currentId = existing.currentMapViewportByConsumer?.get(consumerKey);
-    if (currentId === request.requestId && existing.mapViewports?.has(currentId)) {
-      const assembly = existing.mapViewports.get(currentId)!;
+    const assembly = currentId === request.requestId ? existing.mapViewports?.get(request.requestId) : undefined;
+    if (assembly) {
       if (assembly.failure || assembly.completed) return Promise.resolve("existing");
       const now = Date.now();
       if (now - assembly.lastRenewedAt < VIEWPORT_RENEW_INTERVAL_MS) {

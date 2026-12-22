@@ -53,7 +53,10 @@ export function createFlowBookChapterCommands(
       });
     }
     for (const pageId of pageIds) {
-      if (!store.createdPages.delete(pageId)) store.deletedPages.set(pageId, savedPages.get(pageId)!);
+      if (!store.createdPages.delete(pageId)) {
+        const saved = savedPages.get(pageId);
+        if (saved) store.deletedPages.set(pageId, saved);
+      }
       store.renamedPageIds.delete(pageId);
     }
     store.stageBookEdit({

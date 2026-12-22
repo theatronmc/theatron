@@ -12,6 +12,12 @@ export interface InstallationProofRequest extends Request {
   serverInstallation?: ServerInstallation;
 }
 
+/** The installation the guard verified; a handler behind the guard always has one. */
+export function provenInstallation(request: InstallationProofRequest): ServerInstallation {
+  if (!request.serverInstallation) throw new UnauthorizedException("Missing or invalid installation proof.");
+  return request.serverInstallation;
+}
+
 @Injectable()
 export class InstallationProofGuard implements CanActivate {
   constructor(private readonly proof: InstallationProofService) {}

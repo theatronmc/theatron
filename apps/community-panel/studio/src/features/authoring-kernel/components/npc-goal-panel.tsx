@@ -55,7 +55,7 @@ export function NpcGoalPanel({
   title,
   collapsible = false,
   defaultOpen = true,
-}: {
+}: Readonly<{
   bare?: boolean;
   title?: string;
   collapsible?: boolean;
@@ -67,7 +67,7 @@ export function NpcGoalPanel({
   onChange: (next: Goal | null) => void;
   /** Enable inheritance for NPCs that belong to a crowd. */
   allowInherit?: boolean;
-}) {
+}>) {
   const t = useTranslations("NpcGoal");
   const inheriting = allowInherit && goal === null;
   const effective = goal ?? crowdGoal;
@@ -189,7 +189,7 @@ export function NpcGoalPanel({
   );
 }
 
-function TargetPicker({ selected, onToggle }: { selected: string[]; onToggle: (selector: string) => void }) {
+function TargetPicker({ selected, onToggle }: Readonly<{ selected: string[]; onToggle: (selector: string) => void }>) {
   const t = useTranslations("NpcGoal");
   const [query, setQuery] = useState("");
 
@@ -296,6 +296,12 @@ function mobCategory(mob: (typeof MINECRAFT_MOBS)[number]): (typeof MOB_CATEGORY
   return "animals";
 }
 
+function inactiveToneClass(tone: "hostile" | "passive" | undefined): string {
+  return tone === "hostile"
+    ? "bg-surface-raised text-status-offline hover:text-foreground"
+    : "bg-surface-raised text-muted-foreground hover:text-foreground";
+}
+
 function Chip({
   label,
   title,
@@ -303,14 +309,14 @@ function Chip({
   active,
   tone,
   onClick,
-}: {
+}: Readonly<{
   label: string;
   title?: string;
   icon?: typeof Swords;
   active: boolean;
   tone?: "hostile" | "passive";
   onClick: () => void;
-}) {
+}>) {
   return (
     <button
       type="button"
@@ -320,11 +326,7 @@ function Chip({
       className={cn(
         "flex min-w-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-left text-[11px]",
         "transition-colors duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]",
-        active
-          ? "bg-primary text-primary-foreground font-medium"
-          : tone === "hostile"
-            ? "bg-surface-raised text-status-offline hover:text-foreground"
-            : "bg-surface-raised text-muted-foreground hover:text-foreground",
+        active ? "bg-primary text-primary-foreground font-medium" : inactiveToneClass(tone),
       )}
     >
       {Icon ? <Icon className="size-3 shrink-0" aria-hidden /> : null}

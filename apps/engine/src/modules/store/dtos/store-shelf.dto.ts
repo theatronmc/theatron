@@ -24,6 +24,10 @@ import {
   type StoreSort,
 } from "@apeyron-engineering/store-contract";
 
+const booleanFlag = ({ value }: { value: unknown }) => {
+  if (value === "true") return true;
+  return value === "false" ? false : value;
+};
 const csv = ({ value }: { value: unknown }) => (typeof value === "string" ? value.split(",").filter(Boolean) : value);
 
 const MAX_AMOUNT = 100_000_000;
@@ -66,7 +70,7 @@ export class StoreShelfDto implements StoreShelfQuery {
   @IsOptional() @IsIn(SHELF_AVAILABILITIES) availability?: ShelfAvailability;
 
   @IsOptional()
-  @Transform(({ value }) => (value === "true" ? true : value === "false" ? false : value))
+  @Transform(booleanFlag)
   @IsBoolean()
   hideOwned?: boolean;
 

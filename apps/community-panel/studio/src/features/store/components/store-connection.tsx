@@ -29,7 +29,7 @@ type Shown = Exclude<StoreLinkView, { state: "unavailable" }>;
  * it also says how what the workspace installed from the store stands: kept without a link (connect
  * to update or reinstall), kept while the store is unreachable, and updates on offer.
  */
-export function StoreConnection({ storeName }: { storeName: string }) {
+export function StoreConnection({ storeName }: Readonly<{ storeName: string }>) {
   const t = useTranslations("Store.link");
   const { isWorkspaceAdmin } = useAuthorization();
   const link = useStoreLink();
@@ -144,14 +144,14 @@ function LinkState({
   storeName,
   admin,
   actions,
-}: {
+}: Readonly<{
   state: Shown;
   /** The store no longer accepts the link the engine holds: it is not shown as connected. */
   refused: boolean;
   storeName: string;
   admin: boolean;
   actions: Actions;
-}) {
+}>) {
   const t = useTranslations("Store.link");
   const { start, complete, check, disconnect } = actions;
   const busy = start.isPending || complete.isPending || check.isPending || disconnect.isPending;

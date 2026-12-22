@@ -26,7 +26,7 @@ export function PlaceholderSuggestionInput({
   error,
   onChange,
   onTemplatePendingChange,
-}: {
+}: Readonly<{
   value: string;
   placeholder: string;
   ariaLabel: string;
@@ -34,7 +34,7 @@ export function PlaceholderSuggestionInput({
   error?: string;
   onChange: (value: string) => void;
   onTemplatePendingChange?: (pending: boolean) => void;
-}) {
+}>) {
   const t = useTranslations("PlaceholderSuggestions");
   const [open, setOpen] = useState(false);
   const [templateMarkers, setTemplateMarkers] = useState<string[]>([]);
@@ -90,7 +90,9 @@ export function PlaceholderSuggestionInput({
   );
 }
 
-function PlaceholderSuggestionPicker({ onChoose }: { onChoose: (suggestion: PlaceholderSuggestion) => void }) {
+function PlaceholderSuggestionPicker({
+  onChoose,
+}: Readonly<{ onChoose: (suggestion: PlaceholderSuggestion) => void }>) {
   const t = useTranslations("PlaceholderSuggestions");
   const { serverId } = useAuthoringServer();
   const link = useServerLink(serverId);
@@ -109,11 +111,11 @@ function ConnectedPicker({
   serverId,
   liveConnectionToken,
   onChoose,
-}: {
+}: Readonly<{
   serverId: string;
   liveConnectionToken: string;
   onChoose: (suggestion: PlaceholderSuggestion) => void;
-}) {
+}>) {
   const t = useTranslations("PlaceholderSuggestions");
   const [requestId, setRequestId] = useState(() => crypto.randomUUID());
   const [search, setSearch] = useState("");
@@ -191,7 +193,7 @@ function ConnectedPicker({
   );
 }
 
-function Unavailable({ retry }: { retry?: () => void }) {
+function Unavailable({ retry }: Readonly<{ retry?: () => void }>) {
   const t = useTranslations("PlaceholderSuggestions");
   return (
     <div role="status" className="space-y-2 text-sm">

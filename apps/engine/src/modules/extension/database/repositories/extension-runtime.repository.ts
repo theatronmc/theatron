@@ -16,6 +16,8 @@ import { ExtensionReleaseRepository } from "./extension-release.repository.ts";
 import { ServerLocalExtensionRepository } from "./server-local-extension.repository.ts";
 import { contractServes } from "engine/modules/core";
 
+type RuntimeView = ExtensionInstallationView["runtime"];
+
 export interface RuntimeSessionIdentity {
   serverId: string;
   installationId: string;
@@ -56,15 +58,7 @@ export class ExtensionRuntimeRepository extends TenantScopedRepository<ServerExt
   desiredForRuntime(identity: RuntimeSessionIdentity): Promise<RuntimeDesiredExtensions> {
     return this.withCurrent(identity, async (manager, desired, target) => {
       if (!desired) return { desired: null, blockedReason: null };
-      const blockedReason =
-        target !== desired.dependencyLock.target
-          ? "target_mismatch"
-          : (await this.releases.allVisible(
-                desired.dependencyLock.releases.map((row) => row.releaseId),
-                manager,
-              ))
-            ? null
-            : "release_unavailable";
+      const blockedReason = await this.blockedReason(manager, desired, target);
       return {
         desired: {
           generation: desired.generation,
@@ -79,13 +73,13 @@ export class ExtensionRuntimeRepository extends TenantScopedRepository<ServerExt
 
   artifact(identity: RuntimeSessionIdentity, generation: number, lockDigest: string, releaseId: string) {
     return this.withCurrent(identity, async (manager, desired, target) => {
-      this.assertDesired(desired, generation, lockDigest);
-      this.assertTarget(desired!, target);
+      const wanted = this.assertDesired(desired, generation, lockDigest);
+      this.assertTarget(wanted, target);
       await this.releases.lockVisibleForInstallation(
         manager,
-        desired!.dependencyLock.releases.map((row) => row.releaseId),
+        wanted.dependencyLock.releases.map((row) => row.releaseId),
       );
-      if (!desired!.dependencyLock.releases.some((row) => row.releaseId === releaseId))
+      if (!wanted.dependencyLock.releases.some((row) => row.releaseId === releaseId))
         throw new NotFoundException("Requested artifact not found");
       return this.releases.artifactForDelivery(manager, releaseId);
     });
@@ -104,11 +98,11 @@ export class ExtensionRuntimeRepository extends TenantScopedRepository<ServerExt
   ) {
     const authorize = () =>
       this.withCurrent(identity, async (manager, desired, target, session) => {
-        this.assertDesired(desired, generation, lockDigest);
-        this.assertTarget(desired!, target);
+        const wanted = this.assertDesired(desired, generation, lockDigest);
+        this.assertTarget(wanted, target);
         await this.releases.lockVisibleForInstallation(
           manager,
-          desired!.dependencyLock.releases.map((row) => row.releaseId),
+          wanted.dependencyLock.releases.map((row) => row.releaseId),
         );
         return {
           minecraftVersion: session.minecraftVersion ?? null,
@@ -128,14 +122,14 @@ export class ExtensionRuntimeRepository extends TenantScopedRepository<ServerExt
   observe(identity: RuntimeSessionIdentity, report: ExtensionRuntimeObservation) {
     const tenantId = this.tenantCtx.requireTenantId();
     return this.withCurrent(identity, async (manager, desired, target) => {
-      this.assertDesired(desired, report.generation, report.lockDigest);
+      const wanted = this.assertDesired(desired, report.generation, report.lockDigest);
       if (report.state === "ready") {
-        this.assertTarget(desired!, target);
+        this.assertTarget(wanted, target);
         await this.releases.lockVisibleForInstallation(
           manager,
-          desired!.dependencyLock.releases.map((row) => row.releaseId),
+          wanted.dependencyLock.releases.map((row) => row.releaseId),
         );
-        const expected = desired!.dependencyLock;
+        const expected = wanted.dependencyLock;
         if (
           report.loaded.length !== expected.releases.length ||
           expected.releases.some(
@@ -202,17 +196,31 @@ export class ExtensionRuntimeRepository extends TenantScopedRepository<ServerExt
       !current ||
       (current.pluginTarget ?? `paper-${current.minecraftVersion}`) === desired.dependencyLock.target;
     if (!observed) return { state: available && compatible ? "unobserved" : "blocked", report: null, observedAt: null };
-    const state =
-      !available || !compatible
-        ? "blocked"
-        : !current || current.id !== observed.sessionId || !result.raw[0]?.fresh
-          ? "stale"
-          : !desired ||
-              desired.generation !== observed.report.generation ||
-              desired.lockDigest !== observed.report.lockDigest
-            ? "outdated"
-            : observed.report.state;
-    return { state, report: observed.report, observedAt: observed.observedAt.toISOString() };
+    const view = (state: RuntimeView["state"]): RuntimeView => ({
+      state,
+      report: observed.report,
+      observedAt: observed.observedAt.toISOString(),
+    });
+    if (!available || !compatible) return view("blocked");
+    if (!current || current.id !== observed.sessionId || !result.raw[0]?.fresh) return view("stale");
+    const outdated =
+      !desired ||
+      desired.generation !== observed.report.generation ||
+      desired.lockDigest !== observed.report.lockDigest;
+    return view(outdated ? "outdated" : observed.report.state);
+  }
+
+  private async blockedReason(
+    manager: EntityManager,
+    desired: ServerExtensionDesired,
+    target: string,
+  ): Promise<"target_mismatch" | "release_unavailable" | null> {
+    if (target !== desired.dependencyLock.target) return "target_mismatch";
+    const visible = await this.releases.allVisible(
+      desired.dependencyLock.releases.map((row) => row.releaseId),
+      manager,
+    );
+    return visible ? null : "release_unavailable";
   }
 
   private assertTarget(desired: ServerExtensionDesired, target: string) {
@@ -220,8 +228,13 @@ export class ExtensionRuntimeRepository extends TenantScopedRepository<ServerExt
       throw new ConflictException("Runtime target differs from the desired installation");
   }
 
-  private assertDesired(desired: ServerExtensionDesired | null, generation: number, lockDigest: string) {
+  private assertDesired(
+    desired: ServerExtensionDesired | null,
+    generation: number,
+    lockDigest: string,
+  ): ServerExtensionDesired {
     if (!desired || desired.generation !== generation || desired.lockDigest !== lockDigest)
       throw new ConflictException("Requested installation generation or digest is no longer current");
+    return desired;
   }
 }

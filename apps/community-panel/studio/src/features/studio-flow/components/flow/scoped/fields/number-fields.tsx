@@ -8,14 +8,14 @@ export function ScopedNumberField({
   max,
   step = 1,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   value: number;
   min: number;
   max: number;
   step?: number;
   onChange: (value: number) => void;
-}) {
+}>) {
   return (
     <label className="block space-y-2">
       <span className="text-xs font-medium text-muted-foreground">{label}</span>
@@ -39,7 +39,7 @@ export function RangeField({
   step,
   landmarks,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   value: number;
   min: number;
@@ -47,7 +47,7 @@ export function RangeField({
   step: number;
   landmarks: string;
   onChange: (value: number) => void;
-}) {
+}>) {
   const bounded = Math.max(min, Math.min(max, value));
   return (
     <div className="space-y-2 rounded-2xl bg-surface-raised p-3">

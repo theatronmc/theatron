@@ -18,7 +18,7 @@ export function ShelfControls({
   onTogglePanel,
   onSortChange,
   onTextChange,
-}: {
+}: Readonly<{
   panelOpen: boolean;
   active: number;
   sort: StoreSort;
@@ -26,7 +26,7 @@ export function ShelfControls({
   onTogglePanel: () => void;
   onSortChange: (sort: StoreSort) => void;
   onTextChange: (text: string) => void;
-}) {
+}>) {
   const t = useTranslations("Store");
   return (
     <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
@@ -79,7 +79,7 @@ export function ShelfControls({
 }
 
 /** One criterion the shelf is filtered by, and the way out of it. */
-function FilterChip({ label, onRemove }: { label: string; onRemove: () => void }) {
+function FilterChip({ label, onRemove }: Readonly<{ label: string; onRemove: () => void }>) {
   const t = useTranslations("Store");
   return (
     <span className="bg-primary/15 text-primary text-caption inline-flex items-center gap-1.5 rounded-full py-1 pr-1.5 pl-3">
@@ -101,16 +101,17 @@ export function ActiveFilters({
   filters,
   onChange,
   onClearAll,
-}: {
+}: Readonly<{
   filters: ShelfFilters;
   onChange: (next: Partial<ShelfFilters>) => void;
   onClearAll: () => void;
-}) {
+}>) {
   const t = useTranslations("Store");
   const labels = useStoreLabels();
   const { minPrice: min, maxPrice: max } = filters;
-  const priceRange =
-    min && max ? t("priceBetween", { min, max }) : min ? t("priceFrom", { min }) : t("priceUpTo", { max });
+  let priceRange = t("priceUpTo", { max });
+  if (min && max) priceRange = t("priceBetween", { min, max });
+  else if (min) priceRange = t("priceFrom", { min });
   return (
     <div className="flex flex-wrap items-center gap-2">
       {filters.kinds.map((kind) => (

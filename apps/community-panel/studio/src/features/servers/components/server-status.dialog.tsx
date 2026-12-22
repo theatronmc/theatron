@@ -14,7 +14,7 @@ interface Props {
   server: ServerSummary | null;
 }
 
-export function ServerStatusDialog({ open, onOpenChange, server }: Props) {
+export function ServerStatusDialog({ open, onOpenChange, server }: Readonly<Props>) {
   const t = useTranslations("ServerStatusDialog");
   const updateServer = useUpdateServer({ meta: { errorFallback: t("updateFailed") } });
   const { tenantId } = useServerDialogs();
@@ -24,6 +24,11 @@ export function ServerStatusDialog({ open, onOpenChange, server }: Props) {
 
   const isCurrentlyActive = server.active ?? true;
   const where = tenantId ? (tenantName ?? t("thisTenant")) : null;
+
+  const verb = isCurrentlyActive ? "deactivate" : "activate";
+  const description = where
+    ? t(`${verb}DescriptionIn`, { name: server.name, tenant: where })
+    : t(`${verb}Description`, { name: server.name });
 
   async function onConfirm() {
     if (!server) return false;
@@ -44,15 +49,7 @@ export function ServerStatusDialog({ open, onOpenChange, server }: Props) {
       open={open}
       onOpenChange={onOpenChange}
       title={isCurrentlyActive ? t("deactivateTitle") : t("activateTitle")}
-      description={
-        isCurrentlyActive
-          ? where
-            ? t("deactivateDescriptionIn", { name: server.name, tenant: where })
-            : t("deactivateDescription", { name: server.name })
-          : where
-            ? t("activateDescriptionIn", { name: server.name, tenant: where })
-            : t("activateDescription", { name: server.name })
-      }
+      description={description}
       cancelLabel={t("cancel")}
       confirmLabel={isCurrentlyActive ? t("deactivateTitle") : t("activateTitle")}
       destructive={isCurrentlyActive}

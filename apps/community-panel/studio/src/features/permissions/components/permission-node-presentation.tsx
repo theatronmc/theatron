@@ -7,11 +7,11 @@ export function PermissionNodeLabel({
   node,
   presentation,
   showSummary = false,
-}: {
+}: Readonly<{
   node: string;
   presentation?: PermissionNodePresentation;
   showSummary?: boolean;
-}) {
+}>) {
   if (!presentation) {
     return <p className="min-w-0 flex-1 truncate font-mono text-sm">{node}</p>;
   }

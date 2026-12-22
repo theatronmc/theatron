@@ -15,13 +15,13 @@ export function FleetRail({
   platformRole,
   navigation = workspaceItems,
   ItemBadge,
-}: {
+}: Readonly<{
   menuKey: string | null;
   pathname: string;
   navigation?: NonNullable<SidebarSlots["navigation"]>;
   platformRole?: AuthUser["role"];
   ItemBadge?: NonNullable<SidebarSlots["ItemBadge"]>;
-}) {
+}>) {
   const { play } = useSound();
   const itemLabel = useRailItemLabel();
   const items = navigation(menuKey, platformRole);

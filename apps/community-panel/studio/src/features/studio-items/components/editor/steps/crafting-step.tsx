@@ -8,7 +8,7 @@ import type { ItemEditorState } from "@/features/studio-items/components/editor/
 export function CraftingStep({
   initial,
   state,
-}: {
+}: Readonly<{
   initial?: ItemEditorInitial;
   state: Pick<
     ItemEditorState,
@@ -27,7 +27,7 @@ export function CraftingStep({
     | "previewTextureUrls"
     | "textureAssignments"
   >;
-}) {
+}>) {
   const isEditing = !!initial;
   const {
     crafting,

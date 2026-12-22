@@ -36,7 +36,7 @@ const EMPTY_URL_STATE: WorldMapUrlState = {
   camera: null,
 };
 
-export function AuthoringWorldMap(props: AuthoringWorldMapProps) {
+export function AuthoringWorldMap(props: Readonly<AuthoringWorldMapProps>) {
   const { serverId, initialUrlState = EMPTY_URL_STATE } = props;
   return (
     <WorldMapViewportProvider>
@@ -47,7 +47,7 @@ export function AuthoringWorldMap(props: AuthoringWorldMapProps) {
   );
 }
 
-export function AuthoringWorldMapController(props: AuthoringWorldMapProps) {
+export function AuthoringWorldMapController(props: Readonly<AuthoringWorldMapProps>) {
   const { serverId, initialUrlState = EMPTY_URL_STATE } = props;
   const t = useTranslations("MapEditor");
   const worldCatalogQuery = useServerWorldCatalog(serverId);

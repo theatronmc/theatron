@@ -8,7 +8,7 @@ import { WorkspaceChrome } from "@/components/layouts/workspace-chrome";
 import { useStoreNavItem } from "@/features/store/public";
 import { useAuth } from "@/lib/auth";
 
-export default function Workspace({ children }: { children: ReactNode }) {
+export default function Workspace({ children }: Readonly<{ children: ReactNode }>) {
   const { status } = useAuth();
   useEffect(() => {
     if (status === "anonymous")
@@ -18,7 +18,7 @@ export default function Workspace({ children }: { children: ReactNode }) {
   return <SignedInWorkspace>{children}</SignedInWorkspace>;
 }
 
-function SignedInWorkspace({ children }: { children: ReactNode }) {
+function SignedInWorkspace({ children }: Readonly<{ children: ReactNode }>) {
   const t = useTranslations("ServersTable");
   const store = useStoreNavItem();
   const navigation: Navigation = (role) => [

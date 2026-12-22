@@ -1401,7 +1401,7 @@ function normalizeCapabilityConfig(
         particles: effect.particles ?? true,
         icon: effect.icon ?? true,
       }))
-      .sort((left, right) => (left.effect < right.effect ? -1 : left.effect > right.effect ? 1 : 0));
+      .sort((left, right) => compareCodeUnits(left.effect, right.effect));
     return {
       effects,
       slots: Array.isArray(config.slots)

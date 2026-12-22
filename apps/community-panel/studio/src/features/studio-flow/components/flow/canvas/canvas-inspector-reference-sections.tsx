@@ -38,7 +38,7 @@ export function CanvasInspectorReferenceSections({
   objectiveProgress,
   onChange,
   onOpenNode,
-}: CanvasInspectorReferenceSectionsProps) {
+}: Readonly<CanvasInspectorReferenceSectionsProps>) {
   const referenceT = useTranslations("FlowInspectorReference");
   const { kindLabel } = useFlowNodeText();
 

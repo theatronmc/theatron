@@ -8,6 +8,7 @@ import {
   type FlowScope,
   type FlowValueType,
 } from "../flow";
+import { required } from "../required";
 
 export const NPC_TRIGGER_LIMITS = {
   clickCooldownSeconds: { min: 0, max: 60 },
@@ -205,8 +206,14 @@ function startTrigger(
   fixed: FixedSetting | null,
   fields: readonly IntegerSetting[] = [],
 ): PageTrigger {
-  const start = SCOPED_FLOW_START_NODES[scope].find((node) => node.id === startId)!;
-  const { label, hint } = flowNodeSpecsFor(scope).find((spec) => spec.type === start.nodeType)!;
+  const start = required(
+    SCOPED_FLOW_START_NODES[scope].find((node) => node.id === startId),
+    `start node ${startId}`,
+  );
+  const { label, hint } = required(
+    flowNodeSpecsFor(scope).find((spec) => spec.type === start.nodeType),
+    `node spec ${start.nodeType}`,
+  );
   return {
     spec: { type, label, hint, category: "event", ports: EVENT_OUTPUT_PORTS },
     defaultConfig: start.config,

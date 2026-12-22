@@ -12,7 +12,7 @@ export function NpcCatalogCard({
   testId,
   index,
   onClick,
-}: {
+}: Readonly<{
   image: string;
   imageFit: "contain" | "cover";
   eyebrow: string;
@@ -21,7 +21,7 @@ export function NpcCatalogCard({
   testId: string;
   index?: number;
   onClick: () => void;
-}) {
+}>) {
   return (
     <button
       type="button"

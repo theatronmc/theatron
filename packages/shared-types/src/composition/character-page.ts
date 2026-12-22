@@ -10,7 +10,7 @@ import {
 } from "../flow";
 import type { ReservedChapter } from "../authoring";
 import { canonicalJson } from "../runtime-snapshot";
-import { nodeFamily } from "./families";
+import { nodeFamily, requireNodeFamily } from "./families";
 import { pageTriggerIssues, type PageTrigger, type PageTriggerSubject } from "./page-triggers";
 import { record } from "./placement-grammar";
 import { validateTypedPageGraph } from "./typed-page-graph";
@@ -314,7 +314,7 @@ export function characterPageNodeSpecs(
       ports: [...(nodeFamily(spec.type)?.ports ?? [])],
     })),
     ...kind.interaction.map((spec) =>
-      triggers.has(spec.type) ? { ...spec, ports: [...nodeFamily(spec.type)!.ports] } : spec,
+      triggers.has(spec.type) ? { ...spec, ports: [...requireNodeFamily(spec.type).ports] } : spec,
     ),
   ];
 }
@@ -383,26 +383,19 @@ export function withCharacterPageInteraction(
   const character = kindCharacter(page, kind);
   const port = kind.subject.input.id;
   const types = triggerTypes(kind);
-  const unfed = character
-    ? nodes.filter(
-        (node) =>
-          types.has(node.nodeType) &&
-          !kept.some((edge) => edge.source === character.id && edge.target === node.id && edge.targetPort === port),
-      )
+  const unfedEdges = character
+    ? nodes
+        .filter(
+          (node) =>
+            types.has(node.nodeType) &&
+            !kept.some((edge) => edge.source === character.id && edge.target === node.id && edge.targetPort === port),
+        )
+        .map((node) => ({ id: newId(), source: character.id, sourcePort: port, target: node.id, targetPort: port }))
     : [];
   return {
     ...page,
     nodes,
-    edges: [
-      ...kept,
-      ...unfed.map((node) => ({
-        id: newId(),
-        source: character!.id,
-        sourcePort: port,
-        target: node.id,
-        targetPort: port,
-      })),
-    ],
+    edges: [...kept, ...unfedEdges],
   };
 }
 

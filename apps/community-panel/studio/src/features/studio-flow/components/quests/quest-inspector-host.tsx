@@ -28,7 +28,7 @@ export function QuestInspectorHost({
   onAddPendingResources,
   onClose,
   onExitComplete,
-}: {
+}: Readonly<{
   inspector: InspectorTarget | null;
   sessionKey: number;
   open: boolean;
@@ -41,7 +41,7 @@ export function QuestInspectorHost({
   onAddPendingResources: (pending: PendingStoryResource[]) => void;
   onClose: () => void;
   onExitComplete: () => void;
-}) {
+}>) {
   if (!inspector) return null;
   const shared = { open, returnFocusTo: trigger, onCancel: onClose, onExitComplete };
 

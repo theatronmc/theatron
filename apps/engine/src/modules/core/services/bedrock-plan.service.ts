@@ -16,6 +16,7 @@ import type { BedrockUpstreamArtifact } from "engine/modules/core/database/entit
 import type { Server } from "engine/modules/core/database/entities/server.entity.ts";
 import type { BedrockPlanInput } from "engine/modules/core/domain/server-module-plan.ts";
 import { setMemberIds } from "engine/modules/core/domain/bedrock/bedrock-set-members.ts";
+import { present } from "engine/shared/present.ts";
 
 const PLUGIN_NAMES: Record<BedrockUpstreamProject, string> = {
   geyser: "Geyser-Spigot",
@@ -118,7 +119,8 @@ export class BedrockPlanService {
 
   private async planInput(set: BedrockProviderSet): Promise<BedrockPlanInput> {
     const members = await this.artifacts.findByIds(setMemberIds(set));
-    return { section: planSection(set), dependencies: setMemberIds(set).map((id) => memberPin(members.get(id)!)) };
+    const dependencies = setMemberIds(set).map((id) => memberPin(present(members.get(id), `Bedrock artifact ${id}`)));
+    return { section: planSection(set), dependencies };
   }
 
   private async unavailableReason(lane: string): Promise<string> {

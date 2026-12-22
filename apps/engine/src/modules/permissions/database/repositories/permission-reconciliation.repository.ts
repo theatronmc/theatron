@@ -22,6 +22,7 @@ import { PermissionOperationRepository } from "./permission-operation.repository
 import { ServerPermissionPlayerRepository } from "./server-permission-player.repository.ts";
 import type { EntityManager } from "typeorm";
 import { compareCodeUnits } from "@apeyron-engineering/shared-types";
+import { present } from "engine/shared/present.ts";
 
 export class PermissionStructuralBusyError extends Error {}
 
@@ -349,7 +350,7 @@ async function normalizeProviderDraft(
     const providerNodes = objects(raw.providerNodes);
     const knownTypes = new Set(["permission", "inheritance", "prefix", "suffix", "meta", "weight", "display_name"]);
     return {
-      id: roleIdByProvider.get(key)!,
+      id: present(roleIdByProvider.get(key), `role ${key}`),
       providerKey: key,
       displayName: typeof raw.displayName === "string" ? raw.displayName : key,
       weight: Number.isInteger(raw.weight) ? (raw.weight as number) : null,
@@ -438,18 +439,18 @@ function reconcile(baseline: PermissionDraft, local: PermissionDraft, remote: Pe
     }
     return out;
   };
-  const defaultRoleId = same(local.defaultRoleId, baseline.defaultRoleId)
-    ? remote.defaultRoleId
-    : same(remote.defaultRoleId, baseline.defaultRoleId) || same(local.defaultRoleId, remote.defaultRoleId)
-      ? local.defaultRoleId
-      : (conflicts.push({
-          kind: "default-role",
-          id: "default",
-          baseline: baseline.defaultRoleId,
-          draft: local.defaultRoleId,
-          provider: remote.defaultRoleId,
-        }),
-        local.defaultRoleId);
+  let defaultRoleId = local.defaultRoleId;
+  if (same(local.defaultRoleId, baseline.defaultRoleId)) {
+    defaultRoleId = remote.defaultRoleId;
+  } else if (!same(remote.defaultRoleId, baseline.defaultRoleId) && !same(local.defaultRoleId, remote.defaultRoleId)) {
+    conflicts.push({
+      kind: "default-role",
+      id: "default",
+      baseline: baseline.defaultRoleId,
+      draft: local.defaultRoleId,
+      provider: remote.defaultRoleId,
+    });
+  }
   return {
     draft: {
       roles: merge("role", baseline.roles, local.roles, remote.roles),

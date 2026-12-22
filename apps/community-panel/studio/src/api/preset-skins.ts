@@ -1,6 +1,6 @@
 "use client";
 
-import { queryOptions, useQuery } from "@tanstack/react-query";
+import { queryOptions, skipToken, useQuery } from "@tanstack/react-query";
 import type { PresetSkinDetail, PresetSkinPage } from "@apeyron-engineering/shared-types";
 import { useApi, type Api } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
@@ -12,7 +12,7 @@ export const getPresetSkin = (api: Api, key: string) =>
 export const presetSkinQueryOptions = (api: Api, key: string | null) =>
   queryOptions({
     queryKey: queryKeys.presetSkins.detail(key),
-    queryFn: () => getPresetSkin(api, key!),
+    queryFn: key === null ? skipToken : () => getPresetSkin(api, key),
   });
 
 export function usePresetSkin(key: string | null, config?: QueryConfig<typeof presetSkinQueryOptions>) {

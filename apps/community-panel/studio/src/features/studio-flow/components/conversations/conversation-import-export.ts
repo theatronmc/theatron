@@ -337,16 +337,17 @@ function importEdge(
 
 function regenerateIds(imported: ConversationDefinition, createId: () => string): ConversationDefinition {
   const nodeIdMap = new Map(imported.nodes.map((node) => [node.id, `${node.kind}_${createId()}`]));
+  const regenerated = (id: string): string => nodeIdMap.get(id) ?? id;
   return {
     ...imported,
-    rootMessageId: nodeIdMap.get(imported.rootMessageId)!,
-    nodes: imported.nodes.map((node): ConversationNode => ({ ...node, id: nodeIdMap.get(node.id)! })),
+    rootMessageId: regenerated(imported.rootMessageId),
+    nodes: imported.nodes.map((node): ConversationNode => ({ ...node, id: regenerated(node.id) })),
     edges: imported.edges.map((edge) => ({
       ...(edge.targetPort ? { targetPort: edge.targetPort } : {}),
       ...(edge.branch ? { branch: edge.branch } : {}),
       id: `edge_${createId()}`,
-      source: nodeIdMap.get(edge.source)!,
-      target: nodeIdMap.get(edge.target)!,
+      source: regenerated(edge.source),
+      target: regenerated(edge.target),
     })),
   };
 }
@@ -407,14 +408,20 @@ function rejectUnknownActionConfig(
     );
   }
   if (actionType === "action.player-teleport" && isRecord(config.destination)) {
-    const allowed =
-      config.destination.kind === "world-point"
-        ? ["kind", "pointKey"]
-        : config.destination.kind === "spawn"
-          ? ["kind", "spawnKey"]
-          : ["kind"];
+    const allowed = teleportDestinationFields(config.destination.kind);
     rejectUnknownFields(config.destination, allowed, "node", errors, element, "config.destination.");
   }
+}
+
+function teleportDestinationFields(kind: unknown): string[] {
+  if (kind === "world-point") return ["kind", "pointKey"];
+  if (kind === "spawn") return ["kind", "spawnKey"];
+  return ["kind"];
+}
+
+function validationElementType(issue: ConversationValidationIssue): ConversationImportIssue["elementType"] {
+  if (issue.edgeId) return "edge";
+  return issue.nodeId ? "node" : "conversation";
 }
 
 function conversationValidationImportIssue(
@@ -423,16 +430,10 @@ function conversationValidationImportIssue(
 ): ConversationImportIssue {
   const node = issue.nodeId ? conversation.nodes.find((candidate) => candidate.id === issue.nodeId) : undefined;
   const field = issue.field ?? validationField(issue.code);
-  return importIssue(
-    issue.code,
-    issue.edgeId ? "edge" : issue.nodeId ? "node" : "conversation",
-    field,
-    validationMessage(issue.code, issue.message),
-    {
-      elementId: issue.edgeId ?? issue.nodeId,
-      elementKind: node?.kind,
-    },
-  );
+  return importIssue(issue.code, validationElementType(issue), field, validationMessage(issue.code, issue.message), {
+    elementId: issue.edgeId ?? issue.nodeId,
+    elementKind: node?.kind,
+  });
 }
 
 function validationField(code: ConversationValidationIssue["code"]): string {

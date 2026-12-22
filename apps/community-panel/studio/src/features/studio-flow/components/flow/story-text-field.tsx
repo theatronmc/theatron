@@ -58,6 +58,11 @@ type StoryTextFieldProps =
   | ({ multiline?: false; ref?: Ref<HTMLInputElement> } & Omit<ComponentProps<"input">, "ref"> & StoryTextOptions)
   | ({ multiline: true; ref?: Ref<HTMLTextAreaElement> } & Omit<ComponentProps<"textarea">, "ref"> & StoryTextOptions);
 
+function fieldText(value: unknown): string {
+  if (typeof value === "string") return value;
+  return value === undefined ? "" : String(value);
+}
+
 /** Highlight tokens in a mirrored layer because the Custom Highlight API cannot paint inside form controls. */
 export function StoryTextField({
   context,
@@ -70,8 +75,7 @@ export function StoryTextField({
   const issueText = useStoryTextIssueText();
   const fieldRef = useRef<HTMLInputElement | HTMLTextAreaElement | null>(null);
   const layerRef = useRef<HTMLDivElement>(null);
-  const text =
-    typeof control.value === "string" ? control.value : control.value === undefined ? "" : String(control.value);
+  const text = fieldText(control.value);
   const setField = useCallback(
     (node: HTMLInputElement | HTMLTextAreaElement | null) => {
       fieldRef.current = node;

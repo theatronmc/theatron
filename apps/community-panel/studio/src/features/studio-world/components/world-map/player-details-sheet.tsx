@@ -42,7 +42,7 @@ export function PlayerDetailsSheet({
   canReadInventory = false,
   loading = false,
   onClose,
-}: {
+}: Readonly<{
   serverId: string;
   /** Latest presence, or null once the player disconnects. */
   player: PlayerPosition | null;
@@ -52,7 +52,7 @@ export function PlayerDetailsSheet({
   /** Show loading state while the initial player details are pending. */
   loading?: boolean;
   onClose: () => void;
-}) {
+}>) {
   const t = useTranslations("MapModeration");
   const online = !!player;
   const [banOpen, setBanOpen] = useState(false);
@@ -236,11 +236,11 @@ export function PlayerDetailsSheet({
   );
 }
 
-function SectionTitle({ children }: { children: React.ReactNode }) {
+function SectionTitle({ children }: Readonly<{ children: React.ReactNode }>) {
   return <h3 className="text-muted-foreground mb-4 text-xs font-medium tracking-wide uppercase">{children}</h3>;
 }
 
-function StatusPill({ tone, children }: { tone: "destructive" | "muted"; children: React.ReactNode }) {
+function StatusPill({ tone, children }: Readonly<{ tone: "destructive" | "muted"; children: React.ReactNode }>) {
   return (
     <span
       className="rounded-full px-2 py-0.5 text-[10px] font-medium"
@@ -254,7 +254,7 @@ function StatusPill({ tone, children }: { tone: "destructive" | "muted"; childre
   );
 }
 
-function PlayerFacts({ player }: { player: PlayerPosition }) {
+function PlayerFacts({ player }: Readonly<{ player: PlayerPosition }>) {
   const t = useTranslations("MapModeration");
   return (
     <div className="flex flex-1 flex-col gap-6">
@@ -332,11 +332,11 @@ function GamemodeSelect({
   value,
   disabled,
   onChange,
-}: {
+}: Readonly<{
   value?: ServerGameMode;
   disabled: boolean;
   onChange: (mode: ServerGameMode) => void;
-}) {
+}>) {
   const t = useTranslations("MapModeration");
   const [mode, setMode] = useState<ServerGameMode | undefined>(value);
   useEffect(() => {
@@ -370,7 +370,7 @@ function GamemodeSelect({
   );
 }
 
-function PlayerInventoryPanel(props: React.ComponentProps<typeof InventorySection>) {
+function PlayerInventoryPanel(props: Readonly<React.ComponentProps<typeof InventorySection>>) {
   const t = useTranslations("MapModeration");
   if (useIsMobile()) {
     return (
@@ -389,31 +389,33 @@ function PlayerInventoryPanel(props: React.ComponentProps<typeof InventorySectio
   );
 }
 
-function InventorySection({ serverId, uuid, online }: { serverId: string; uuid: string | undefined; online: boolean }) {
+function InventorySection({
+  serverId,
+  uuid,
+  online,
+}: Readonly<{ serverId: string; uuid: string | undefined; online: boolean }>) {
   const t = useTranslations("MapModeration");
   const query = useServerPlayerInventory(serverId, uuid, { enabled: online && !!uuid });
   const { byKey } = useItemCatalogue(serverId);
   const inv = query.data?.inventory ?? null;
 
   const unavailable = !online || !uuid || (inv !== null && !inv.online);
-  const loading = !unavailable && inv === null;
+
+  let content: React.ReactNode;
+  if (unavailable) content = <p className="text-muted-foreground text-sm">{t("inventoryUnavailable")}</p>;
+  else if (inv === null) content = <p className="text-muted-foreground text-sm">{t("inventoryLoading")}</p>;
+  else content = <InventoryContent inv={inv} byKey={byKey} />;
 
   return (
     <div className="min-w-0" data-testid="inventory-grid">
-      {unavailable ? (
-        <p className="text-muted-foreground text-sm">{t("inventoryUnavailable")}</p>
-      ) : loading ? (
-        <p className="text-muted-foreground text-sm">{t("inventoryLoading")}</p>
-      ) : (
-        <InventoryContent inv={inv!} byKey={byKey} />
-      )}
+      {content}
     </div>
   );
 }
 
 const ARMOR_SLOTS: EquipSlot[] = ["head", "chest", "legs", "feet"];
 
-function InventoryContent({ inv, byKey }: { inv: PlayerInventory; byKey: Map<string, Pickable> }) {
+function InventoryContent({ inv, byKey }: Readonly<{ inv: PlayerInventory; byKey: Map<string, Pickable> }>) {
   const t = useTranslations("MapModeration");
   const bySlot = new Map(inv.slots.map((s) => [s.slot, s]));
   const hotbar = Array.from({ length: 9 }, (_, i) => i);
@@ -450,11 +452,11 @@ function LabeledSlot({
   item,
   label,
   byKey,
-}: {
+}: Readonly<{
   item: InventoryItem | null;
   label: string;
   byKey: Map<string, Pickable>;
-}) {
+}>) {
   return (
     <div className="flex items-center gap-2">
       <ItemSlot item={item} byKey={byKey} />
@@ -463,7 +465,7 @@ function LabeledSlot({
   );
 }
 
-function GreyGrid({ children }: { children: React.ReactNode }) {
+function GreyGrid({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
     <div
       className="grid w-fit grid-cols-[repeat(9,max-content)] gap-1.5 rounded-xs bg-(--minecraft-ui-panel) p-2"
@@ -488,13 +490,13 @@ function itemTitle(item: InventoryItem, t: ModerationT, customLabel?: string): s
   return lines.join("\n");
 }
 
-function DurabilityBar({ meta }: { meta?: InventoryItemMeta }) {
+function DurabilityBar({ meta }: Readonly<{ meta?: InventoryItemMeta }>) {
   const damage = meta?.damage;
   const max = meta?.maxDurability;
   if (typeof damage !== "number" || typeof max !== "number" || max <= 0) return null;
   const remaining = Math.max(0, Math.min(1, (max - damage) / max));
   if (remaining >= 1) return null;
-  const color = remaining > 0.5 ? "var(--primary)" : remaining > 0.25 ? "var(--status-warning)" : "var(--destructive)";
+  const color = durabilityColor(remaining);
   return (
     <div className="absolute inset-x-0.5 bottom-0.5 h-1 overflow-hidden rounded-xs bg-black/60">
       <div className="h-full rounded-xs" style={{ width: `${remaining * 100}%`, backgroundColor: color }} />
@@ -502,7 +504,16 @@ function DurabilityBar({ meta }: { meta?: InventoryItemMeta }) {
   );
 }
 
-function ItemSlot({ item, held, byKey }: { item: InventoryItem | null; held?: boolean; byKey: Map<string, Pickable> }) {
+function durabilityColor(remaining: number): string {
+  if (remaining > 0.5) return "var(--primary)";
+  return remaining > 0.25 ? "var(--status-warning)" : "var(--destructive)";
+}
+
+function ItemSlot({
+  item,
+  held,
+  byKey,
+}: Readonly<{ item: InventoryItem | null; held?: boolean; byKey: Map<string, Pickable> }>) {
   const t = useTranslations("MapModeration");
   const custom = item?.customKey ? byKey.get(item.customKey) : undefined;
   const displayKey = item?.customKey ?? item?.key ?? "";

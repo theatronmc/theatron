@@ -27,15 +27,16 @@ const PAGE_SIZE = 20;
 
 type OriginTab = CustomItemOrigin | "all";
 
-export function ItemsScreen({ serverId }: { serverId: string }) {
+export function ItemsScreen({ serverId }: Readonly<{ serverId: string }>) {
   const t = useTranslations("ItemCatalog");
   const [search, setSearch] = useState("");
   const [origin, setOrigin] = useState<OriginTab>("all");
   const [rarity, setRarity] = useState<ItemRarity>();
   const [offset, setOffset] = useState(0);
+  const originFilter = origin === "all" ? undefined : origin;
   const items = useCustomItems({
     search,
-    origin: rarity ? "redeemed" : origin === "all" ? undefined : origin,
+    origin: rarity ? "redeemed" : originFilter,
     rarity,
     limit: PAGE_SIZE,
     offset,

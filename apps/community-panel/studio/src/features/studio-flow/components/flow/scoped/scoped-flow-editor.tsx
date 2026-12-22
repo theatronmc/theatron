@@ -41,7 +41,7 @@ const nodeTypes = { scoped: ScopedNode };
 
 const edgeTypes = { wait: FlowWaitEdge };
 
-export function ScopedFlowEditor(props: ScopedFlowEditorProps) {
+export function ScopedFlowEditor(props: Readonly<ScopedFlowEditorProps>) {
   return (
     <ReactFlowProvider>
       <ScopedFlowCanvas {...props} />
@@ -57,7 +57,7 @@ function ScopedFlowCanvas({
   storyResources = [],
   onCreateStoryResource,
   onChange,
-}: ScopedFlowEditorProps) {
+}: Readonly<ScopedFlowEditorProps>) {
   const {
     t,
     nodeText,

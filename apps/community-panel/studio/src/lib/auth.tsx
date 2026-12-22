@@ -18,6 +18,11 @@ async function currentSession(): Promise<Session> {
   return { user: { id: sub, email, role }, tenants: items };
 }
 
+function sessionStatus(session: Session | null | undefined) {
+  if (session === undefined) return "loading";
+  return session ? "authenticated" : "anonymous";
+}
+
 function useSession() {
   const [session, setSession] = useState<Session | null>();
   useEffect(() => {
@@ -40,7 +45,7 @@ function useSession() {
     };
   }, []);
   return {
-    status: session === undefined ? "loading" : session ? "authenticated" : "anonymous",
+    status: sessionStatus(session),
     user: session?.user ?? null,
     tenants: session?.tenants ?? [],
     activeTenant: session?.tenants[0]?.id ?? null,
@@ -61,7 +66,7 @@ function useSession() {
 }
 
 const Auth = createContext<ReturnType<typeof useSession> | null>(null);
-export function AuthProvider({ children }: { children: ReactNode }) {
+export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   const session = useSession();
   return <Auth.Provider value={session}>{children}</Auth.Provider>;
 }

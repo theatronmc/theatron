@@ -12,7 +12,7 @@ import { formatSize } from "@/lib/format-size";
 import { MinecraftVersionPicker, useSelectedTarget } from "./minecraft-version-picker";
 
 /** @public */
-export function LatestPluginRelease({ newest }: { newest: PluginVersionDownload }) {
+export function LatestPluginRelease({ newest }: Readonly<{ newest: PluginVersionDownload }>) {
   const t = useTranslations("PluginLatest");
   const locale = useFormatLocale();
   return (
@@ -44,7 +44,7 @@ export function LatestPluginRelease({ newest }: { newest: PluginVersionDownload 
   );
 }
 
-function DownloadCard({ release }: { release: PluginVersionDownload }) {
+function DownloadCard({ release }: Readonly<{ release: PluginVersionDownload }>) {
   const t = useTranslations("PluginLatest");
   const locale = useFormatLocale();
   const { targets } = release;

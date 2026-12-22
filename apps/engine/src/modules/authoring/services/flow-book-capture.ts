@@ -14,6 +14,7 @@ import {
 } from "@apeyron-engineering/shared-types";
 import type { CompositionComponent } from "engine/modules/authoring/database/entities/composition-component.entity.ts";
 import type { ContentKindRegistry } from "engine/modules/authoring/schemas/content-kind.registry.ts";
+import { present } from "engine/shared/present.ts";
 
 export function captureFlowBook(
   components: CompositionComponent[],
@@ -108,7 +109,10 @@ export function captureFlowBook(
   const variableKeys = new Set(inspection.variableUsages.map((usage) => usage.variableKey));
   return {
     diagnostics,
-    npcPages: npcPages.map((page) => ({ page, label: labels.get(page.pageId)! })),
+    npcPages: npcPages.map((page) => ({
+      page,
+      label: present(labels.get(page.pageId), `label of page ${page.pageId}`),
+    })),
     placePages,
     flowBook: {
       schemaVersion: 2,

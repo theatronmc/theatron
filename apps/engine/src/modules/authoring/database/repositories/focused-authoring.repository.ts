@@ -3,6 +3,7 @@ import { Injectable, NotFoundException } from "@nestjs/common";
 import { DataSource, EntityManager, In, IsNull, Like } from "typeorm";
 import {
   CONTENT_KIND,
+  compareCodeUnits,
   npcDefinitionNode,
   projectPlaceNodes,
   type FlowVariableUsage,
@@ -512,7 +513,7 @@ async function worldPlaces(
   return [
     ...rows.map((row) => ({ key: row.key, label: row.label, body: row.body, source: row })),
     ...placePageEntries(placePages, kind, worldKey),
-  ].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  ].sort((a, b) => compareCodeUnits(a.key, b.key));
 }
 
 function placePageEntries(
@@ -530,7 +531,8 @@ function placePageEntries(
 }
 
 function placeWorld(body: Record<string, unknown>): string {
-  return typeof body.worldKey === "string" ? body.worldKey : typeof body.world === "string" ? body.world : "world";
+  if (typeof body.worldKey === "string") return body.worldKey;
+  return typeof body.world === "string" ? body.world : "world";
 }
 
 function worldPlacements(

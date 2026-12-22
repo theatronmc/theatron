@@ -20,7 +20,7 @@ export function FloatingPanel({
   initialOpen = false,
   constraintsRef,
   children,
-}: {
+}: Readonly<{
   icon: LucideIcon;
   title: string;
   /** Anchor with top and either left or right. */
@@ -32,9 +32,48 @@ export function FloatingPanel({
   fill?: boolean;
   constraintsRef?: RefObject<HTMLElement | null>;
   children: ReactNode;
-}) {
+}>) {
   const [open, setOpen] = useState(initialOpen);
   const controls = useDragControls();
+
+  let panel: ReactNode;
+  if (!open) {
+    panel = (
+      <motion.div layout="position" className="flex">
+        <CrossFade contentKey="pill" className="flex items-center gap-1 py-1.5 pr-4 pl-1.5">
+          <Grip controls={controls} />
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            className="text-muted-foreground hover:text-foreground flex items-center gap-2 text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]"
+          >
+            <Icon className="text-primary size-4 shrink-0" aria-hidden />
+            {title}
+          </button>
+        </CrossFade>
+      </motion.div>
+    );
+  } else if (chrome) {
+    panel = (
+      <motion.div layout="position" className={cn("flex flex-col", fill && "h-[calc(100dvh-7rem)]")}>
+        <CrossFade contentKey="card" className="flex min-h-0 flex-1 flex-col">
+          <Handle icon={Icon} title={title} controls={controls} onClose={() => setOpen(false)} />
+          <div className={cn("overflow-y-auto px-4 pb-4", fill ? "min-h-0 flex-1" : "max-h-[62dvh]")}>{children}</div>
+        </CrossFade>
+      </motion.div>
+    );
+  } else {
+    panel = (
+      <motion.div layout="position" className="relative pt-5">
+        <CrossFade contentKey="bare">
+          <div className="absolute top-0 left-1/2 z-10 -translate-x-1/2">
+            <Handle icon={Icon} title={title} controls={controls} onClose={() => setOpen(false)} floating />
+          </div>
+          {children}
+        </CrossFade>
+      </motion.div>
+    );
+  }
 
   return (
     <MotionConfig reducedMotion="user">
@@ -59,39 +98,7 @@ export function FloatingPanel({
             style={{ width: open ? width : undefined, borderRadius: open ? 28 : 9999 }}
             className={cn("shadow-float overflow-hidden", (!open || chrome) && "glass")}
           >
-            {!open ? (
-              <motion.div layout="position" className="flex">
-                <CrossFade contentKey="pill" className="flex items-center gap-1 py-1.5 pr-4 pl-1.5">
-                  <Grip controls={controls} />
-                  <button
-                    type="button"
-                    onClick={() => setOpen(true)}
-                    className="text-muted-foreground hover:text-foreground flex items-center gap-2 text-[11px] font-semibold tracking-[0.14em] uppercase transition-colors duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]"
-                  >
-                    <Icon className="text-primary size-4 shrink-0" aria-hidden />
-                    {title}
-                  </button>
-                </CrossFade>
-              </motion.div>
-            ) : chrome ? (
-              <motion.div layout="position" className={cn("flex flex-col", fill && "h-[calc(100dvh-7rem)]")}>
-                <CrossFade contentKey="card" className="flex min-h-0 flex-1 flex-col">
-                  <Handle icon={Icon} title={title} controls={controls} onClose={() => setOpen(false)} />
-                  <div className={cn("overflow-y-auto px-4 pb-4", fill ? "min-h-0 flex-1" : "max-h-[62dvh]")}>
-                    {children}
-                  </div>
-                </CrossFade>
-              </motion.div>
-            ) : (
-              <motion.div layout="position" className="relative pt-5">
-                <CrossFade contentKey="bare">
-                  <div className="absolute top-0 left-1/2 z-10 -translate-x-1/2">
-                    <Handle icon={Icon} title={title} controls={controls} onClose={() => setOpen(false)} floating />
-                  </div>
-                  {children}
-                </CrossFade>
-              </motion.div>
-            )}
+            {panel}
           </motion.div>
         </div>
       </motion.div>
@@ -99,7 +106,7 @@ export function FloatingPanel({
   );
 }
 
-function Grip({ controls }: { controls: ReturnType<typeof useDragControls> }) {
+function Grip({ controls }: Readonly<{ controls: ReturnType<typeof useDragControls> }>) {
   const t = useTranslations("NpcFloatingPanel");
   return (
     <button
@@ -120,13 +127,13 @@ function Handle({
   controls,
   onClose,
   floating,
-}: {
+}: Readonly<{
   icon: LucideIcon;
   title: string;
   controls: ReturnType<typeof useDragControls>;
   onClose: () => void;
   floating?: boolean;
-}) {
+}>) {
   const t = useTranslations("NpcFloatingPanel");
   return (
     <div

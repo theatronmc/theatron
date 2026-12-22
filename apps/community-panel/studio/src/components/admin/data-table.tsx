@@ -139,7 +139,7 @@ export function DataTable<TData, TValue>({
   staggerRows = false,
   mobileCard,
   children,
-}: DataTableProps<TData, TValue>) {
+}: Readonly<DataTableProps<TData, TValue>>) {
   const [columnVisibility, setColumnVisibility] = React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
 
@@ -197,28 +197,75 @@ export function DataTable<TData, TValue>({
    * says what belongs here and, when the screen provides one, the next step.
    */
   const narrowed = localSearchValue.trim() !== "" || activeFilters.length > 0;
+  const clearFilters =
+    onClearFilters && activeFilters.length > 0 ? (
+      <Button type="button" variant="secondary" size="sm" onClick={onClearFilters}>
+        Clear filters
+      </Button>
+    ) : undefined;
   const empty = (
     <EmptyState
       size="inline"
       icon={narrowed ? Search : (emptyIcon ?? Inbox)}
       title={emptyLabel}
       description={narrowed ? "Try a different search, or clear the filters." : emptyDescription}
-      action={
-        narrowed ? (
-          onClearFilters && activeFilters.length > 0 ? (
-            <Button type="button" variant="secondary" size="sm" onClick={onClearFilters}>
-              Clear filters
-            </Button>
-          ) : undefined
-        ) : (
-          emptyAction
-        )
-      }
+      action={narrowed ? clearFilters : emptyAction}
     />
   );
 
   const avatarRows = density === "default";
   const skeletonColumns = Math.min(Math.max(columns.length - 1, 1), 4);
+
+  let bodyRows: React.ReactNode;
+  if (showSkeleton) {
+    /*
+     * Skeleton ROWS at the table's own row height, not a spinner in a collapsed body:
+     * the box keeps the size it will be, so a search keystroke does not make the page
+     * jump and settle.
+     */
+    bodyRows = Array.from({ length: 5 }).map((_, i) => (
+      <TableRow
+        key={`skeleton-${i}`}
+        className="border-0 hover:bg-transparent"
+        aria-label={i === 0 ? loadingLabel : undefined}
+        aria-busy={i === 0 ? true : undefined}
+      >
+        <TableCell colSpan={columns.length} className="p-0">
+          <SkeletonTableRow avatar={avatarRows} columns={skeletonColumns} />
+        </TableCell>
+      </TableRow>
+    ));
+  } else if (rows.length) {
+    bodyRows = rows.map((row, rowIndex) => (
+      <TableRow
+        key={row.id}
+        style={staggerStyle(staggerRows, rowIndex)}
+        data-state={row.getIsSelected() && "selected"}
+        className={cn("hover:bg-surface-raised/40 border-0", density === "compact" ? "h-10" : "h-14")}
+      >
+        {row.getVisibleCells().map((cell) => {
+          const right = alignsRight(cell.column.columnDef.meta);
+          return (
+            <TableCell
+              key={cell.id}
+              style={{ width: cell.column.getSize() }}
+              className={cn("px-4 py-0", right && "text-right tabular-nums")}
+            >
+              {flexRender(cell.column.columnDef.cell, cell.getContext())}
+            </TableCell>
+          );
+        })}
+      </TableRow>
+    ));
+  } else {
+    bodyRows = (
+      <TableRow className="border-0 hover:bg-transparent">
+        <TableCell colSpan={columns.length} className="p-0">
+          {empty}
+        </TableCell>
+      </TableRow>
+    );
+  }
 
   return (
     <div data-density={density} className="w-full space-y-3">
@@ -265,53 +312,7 @@ export function DataTable<TData, TValue>({
               aria-busy={refreshing || undefined}
               inert={refreshing || undefined}
             >
-              {showSkeleton ? (
-                /*
-                 * Skeleton ROWS at the table's own row height, not a spinner in a collapsed body:
-                 * the box keeps the size it will be, so a search keystroke does not make the page
-                 * jump and settle.
-                 */
-                Array.from({ length: 5 }).map((_, i) => (
-                  <TableRow
-                    key={`skeleton-${i}`}
-                    className="border-0 hover:bg-transparent"
-                    aria-label={i === 0 ? loadingLabel : undefined}
-                    aria-busy={i === 0 ? true : undefined}
-                  >
-                    <TableCell colSpan={columns.length} className="p-0">
-                      <SkeletonTableRow avatar={avatarRows} columns={skeletonColumns} />
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : rows.length ? (
-                rows.map((row, rowIndex) => (
-                  <TableRow
-                    key={row.id}
-                    style={staggerStyle(staggerRows, rowIndex)}
-                    data-state={row.getIsSelected() && "selected"}
-                    className={cn("hover:bg-surface-raised/40 border-0", density === "compact" ? "h-10" : "h-14")}
-                  >
-                    {row.getVisibleCells().map((cell) => {
-                      const right = alignsRight(cell.column.columnDef.meta);
-                      return (
-                        <TableCell
-                          key={cell.id}
-                          style={{ width: cell.column.getSize() }}
-                          className={cn("px-4 py-0", right && "text-right tabular-nums")}
-                        >
-                          {flexRender(cell.column.columnDef.cell, cell.getContext())}
-                        </TableCell>
-                      );
-                    })}
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow className="border-0 hover:bg-transparent">
-                  <TableCell colSpan={columns.length} className="p-0">
-                    {empty}
-                  </TableCell>
-                </TableRow>
-              )}
+              {bodyRows}
             </TableBody>
           </Table>
         </div>

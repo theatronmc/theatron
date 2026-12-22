@@ -4,9 +4,10 @@ import { owner } from "./community.ts";
 import { hashPassword } from "engine/modules/identity";
 import { linked, session, withStore, type Store } from "./store-engine.ts";
 import { ALREADY_OWNED, OFF_SALE, sword } from "./store-stub.ts";
+import { present } from "engine/shared/present.ts";
 
 const member = { email: "member@example.test", password: crypto.randomUUID() };
-const buy = { lines: [{ ref: { type: "item", id: sword.id }, quantity: 1 }] };
+const buy = { lines: [{ ref: { type: "item" as const, id: sword.id }, quantity: 1 }] };
 
 const checkoutCalls = (store: Store) => store.seen.filter((call) => call.path.startsWith("/v1/store/checkout"));
 
@@ -15,8 +16,8 @@ test("an administrator's Buy opens a session with the credential and gets only t
     const admin = await linked(app, store);
     const opened = await admin("POST", "/checkout", buy);
     expect(opened.status).toBe(201);
-    const { id, token } = { id: store.session().id, token: store.latest().token! };
-    expect(opened.body).toEqual({
+    const { id, token } = { id: store.session().id, token: present(store.latest().token, "store credential") };
+    expect<unknown>(opened.body).toEqual({
       sessionId: id,
       checkoutUrl: `https://store.example.test/checkout/${id}`,
       expiresAt: expect.any(String),
@@ -75,8 +76,8 @@ test("an unlinked workspace cannot buy, and a member cannot either", () =>
 test("the session's order passes through as the store reports it, and paid only once the store says so", () =>
   withStore(async (app, store) => {
     const admin = await linked(app, store);
-    const { body } = await admin("POST", "/checkout", buy);
-    const sessionId = body!.sessionId;
+    const { json: body } = await admin("POST", "/checkout", buy);
+    const sessionId = body.sessionId;
 
     const pending = await admin("GET", `/checkout/${sessionId}`);
     expect(pending.status).toBe(200);
@@ -110,9 +111,9 @@ test("the store's refusals reach Studio by code: off sale, already owned, expire
     });
     expect([owned.status, owned.body?.error?.code]).toEqual([409, "PRODUCT_ALREADY_OWNED"]);
 
-    const { body } = await admin("POST", "/checkout", buy);
+    const { json: body } = await admin("POST", "/checkout", buy);
     store.settle("expired");
-    const expired = await admin("GET", `/checkout/${body!.sessionId}`);
+    const expired = await admin("GET", `/checkout/${body.sessionId}`);
     expect([expired.status, expired.body?.error?.code]).toEqual([410, "CHECKOUT_EXPIRED"]);
 
     const unknown = await admin("GET", "/checkout/cs_someone_elses");

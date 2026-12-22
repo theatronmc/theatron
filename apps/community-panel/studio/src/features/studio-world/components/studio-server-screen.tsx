@@ -6,9 +6,9 @@ import type { WorldMapUrlState } from "@/features/authoring-kernel/public";
 export function StudioServerScreen({
   serverId,
   initialUrlState,
-}: {
+}: Readonly<{
   serverId: string;
   initialUrlState: WorldMapUrlState;
-}) {
+}>) {
   return <AuthoringWorldMap serverId={serverId} initialUrlState={initialUrlState} />;
 }

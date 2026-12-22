@@ -18,6 +18,7 @@ function moveImpactSource(
   destination: FlowBookAuthoringSnapshot,
   destinationPageId: string,
 ): FlowBookAuthoringSnapshot {
+  const destinationDetail = gameplayPageDetail(destination.page);
   return {
     ...source,
     questProjection: {
@@ -27,7 +28,7 @@ function moveImpactSource(
       characterPages: source.questProjection?.characterPages ?? [],
       pages: [
         ...(source.questProjection?.pages ?? []).filter((page) => page.body.pageId !== destinationPageId),
-        gameplayPageDetail(destination.page)!,
+        ...(destinationDetail ? [destinationDetail] : []),
       ],
     },
   };
@@ -57,7 +58,7 @@ export function createFlowBookNodeCommands(store: FlowBookSessionStore, adapter:
       store.set({
         saving: false,
         lifecycle: status === 409 ? "conflicted" : "save-error",
-        moveConflictPageId: status === 409 ? source.page!.body.pageId : null,
+        moveConflictPageId: status === 409 ? (source.page?.body.pageId ?? null) : null,
       });
     }
   };
@@ -65,16 +66,16 @@ export function createFlowBookNodeCommands(store: FlowBookSessionStore, adapter:
   return {
     async reorderObjective(nodeId, position) {
       const { state } = store;
-      if (!store.canEditBook() || state.dirty || !state.snapshot?.questProjection || !adapter.reorderObjectives) return;
       const baseline = state.snapshot;
-      const rows = baseline.questProjection!.pages;
+      const rows = baseline?.questProjection?.pages;
+      if (!store.canEditBook() || state.dirty || !baseline || !rows || !adapter.reorderObjectives) return;
       const pages = reorderQuestObjectives(
         rows.map((entry) => entry.body),
         nodeId,
         position,
       );
       const changed = pages.filter(
-        (page) => JSON.stringify(page) !== JSON.stringify(rows.find((row) => row.body.pageId === page.pageId)!.body),
+        (page) => JSON.stringify(page) !== JSON.stringify(rows.find((row) => row.body.pageId === page.pageId)?.body),
       );
       if (!changed.length) return;
       if (changed.some((page) => hasUnsavedDraft(page.pageId)))
@@ -82,10 +83,10 @@ export function createFlowBookNodeCommands(store: FlowBookSessionStore, adapter:
           "sequenceDraftsPending",
           "Save or discard the drafts of the pages involved in the sequence first.",
         );
-      const objective = pages.flatMap((page) => page.nodes).find((node) => node.id === nodeId)!;
+      const objective = pages.flatMap((page) => page.nodes).find((node) => node.id === nodeId);
       const quest = pages
         .flatMap((page) => page.nodes)
-        .find((node) => node.id === objective.config.questRef && node.nodeType === "quest");
+        .find((node) => node.id === objective?.config.questRef && node.nodeType === "quest");
       if (!quest) throw new FlowBookSessionError("questNotFound", "Quest not found.");
       const impact = flowQuestImpact(baseline, changed);
       store.set({ saving: true, lifecycle: "saving" });
@@ -122,6 +123,7 @@ export function createFlowBookNodeCommands(store: FlowBookSessionStore, adapter:
           "The destination page has changes or conflicts to resolve.",
         );
       const source = state.snapshot;
+      const sourcePageId = state.snapshot.page.body.pageId;
       const destination = await adapter.load(destinationPageId);
       if (store.state.snapshot !== source || store.state.dirty || store.state.saving) return;
       const move = flowNodeMoveInput(nodeId, source, destination);
@@ -133,7 +135,7 @@ export function createFlowBookNodeCommands(store: FlowBookSessionStore, adapter:
       try {
         const [nextSource, nextDestination] = await adapter.move(nodeId, source, destination, impact.confirmations);
         store.pageSessions.delete(destinationPageId);
-        store.pageSessions.delete(source.page!.body.pageId);
+        store.pageSessions.delete(sourcePageId);
         if (nextDestination.page)
           store.pageSessions.set(destinationPageId, {
             baseline: nextDestination.page,

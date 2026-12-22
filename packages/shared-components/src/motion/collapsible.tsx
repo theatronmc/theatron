@@ -21,14 +21,14 @@ export function Collapsible({
   innerClassName,
   id,
   lazy = false,
-}: {
+}: Readonly<{
   open: boolean;
   children: ReactNode;
   className?: string;
   innerClassName?: string;
   id?: string;
   lazy?: boolean;
-}) {
+}>) {
   const [mounted, setMounted] = useState(open);
   if (open && !mounted) setMounted(true);
   useEffect(() => {
@@ -45,7 +45,7 @@ export function Collapsible({
   );
 }
 
-export function CollapsibleChevron({ open, className }: { open: boolean; className?: string }) {
+export function CollapsibleChevron({ open, className }: Readonly<{ open: boolean; className?: string }>) {
   return (
     <span className={cn("t-acc-chevron", className)} data-open={open} aria-hidden>
       <svg

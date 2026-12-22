@@ -98,6 +98,11 @@ const WORLD: NamespacedKey = "theatron:npc.world-action";
 const TRAIT: NamespacedKey = "theatron:npc.trait";
 const INTEGRATION: NamespacedKey = "theatron:npc.integration";
 
+function runtimeCostOf(section: string) {
+  if (section === "Interactions") return "event" as const;
+  return section === "Visibility" ? ("spatial-index" as const) : ("constant" as const);
+}
+
 function descriptors(section: string, group: string, entries: readonly Entry[]): NpcCapabilityDescriptor[] {
   return entries.map(
     ([id, label, valueKind, support = "requires-capability", sourceCapability = NPC, reason, entityTypes]) => ({
@@ -108,7 +113,7 @@ function descriptors(section: string, group: string, entries: readonly Entry[]):
       valueKind,
       support,
       sourceCapability,
-      runtimeCost: section === "Interactions" ? "event" : section === "Visibility" ? "spatial-index" : "constant",
+      runtimeCost: runtimeCostOf(section),
       ...(reason ? { reason } : {}),
       ...(entityTypes ? { entityTypes } : {}),
     }),
@@ -1001,8 +1006,7 @@ export function migrateLegacyNpcToV2(source: Record<string, unknown>, id: Namesp
     "theatron:npc.identity.metadata",
     source.role ? { type: "object", value: { role: source.role, bio: source.bio ?? "" } } : undefined,
   );
-  const skin =
-    typeof source.skin === "string" ? source.skin : typeof source.skinUrl === "string" ? source.skinUrl : undefined;
+  const skin = [source.skin, source.skinUrl].find((candidate) => typeof candidate === "string");
   set("theatron:npc.skin.account", skin ? { type: "text", value: skin } : undefined);
   if (typeof source.roams === "boolean")
     set("theatron:npc.navigation.wander", {
@@ -1082,7 +1086,8 @@ function textValue(value: unknown): ContentPropertyValue | undefined {
 
 function speedOf(value: unknown): number {
   if (typeof value === "number" && Number.isFinite(value)) return value;
-  return value === "slow" ? 0.75 : value === "fast" ? 1.5 : 1;
+  if (value === "slow") return 0.75;
+  return value === "fast" ? 1.5 : 1;
 }
 
 function numberOr(value: unknown, fallback: number): number {

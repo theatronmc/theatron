@@ -24,6 +24,12 @@ export const DEFAULT_FILE_TREE_LABELS: FileTreeLabels = {
   tryAgain: "Press Refresh to try again.",
 };
 
+function entryIcon(loading: boolean, folder: boolean, expanded: boolean) {
+  if (loading) return LoaderCircle;
+  if (!folder) return File;
+  return expanded ? FolderOpen : Folder;
+}
+
 export function FileTree({
   label,
   selectedId,
@@ -31,14 +37,14 @@ export function FileTree({
   onSelect,
   onOpen,
   labels = DEFAULT_FILE_TREE_LABELS,
-}: {
+}: Readonly<{
   label: string;
   selectedId: string;
   loadChildren: (id: string) => Promise<FileTreeEntry[]>;
   onSelect: (entry: FileTreeEntry) => void;
   onOpen: (entry: FileTreeEntry) => void;
   labels?: FileTreeLabels;
-}) {
+}>) {
   const [error, setError] = useState<string | null>(null);
   const [rootLoading, setRootLoading] = useState(true);
   const alive = useRef(true);
@@ -106,13 +112,7 @@ export function FileTree({
       <div {...tree.getContainerProps()} aria-label={label} className="stagger-children max-h-[60vh] overflow-auto">
         {tree.getItems().map((item) => {
           const entry = item.getItemData();
-          const Icon = item.isLoading()
-            ? LoaderCircle
-            : entry.folder
-              ? item.isExpanded()
-                ? FolderOpen
-                : Folder
-              : File;
+          const Icon = entryIcon(item.isLoading(), entry.folder, item.isExpanded());
           return (
             <button
               {...item.getProps()}

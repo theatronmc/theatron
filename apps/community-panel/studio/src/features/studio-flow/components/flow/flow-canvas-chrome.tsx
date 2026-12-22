@@ -32,11 +32,11 @@ export function FlowCanvasToolDock({
   tool,
   onToolChange,
   keyboardHint,
-}: {
+}: Readonly<{
   tool?: FlowCanvasTool;
   onToolChange?: (tool: FlowCanvasTool) => void;
   keyboardHint?: string;
-}) {
+}>) {
   const t = useTranslations("FlowCanvasChrome");
   const { zoomIn, zoomOut, fitView } = useReactFlow();
   return (
@@ -87,13 +87,13 @@ function DockButton({
   hint,
   active,
   onClick,
-}: {
+}: Readonly<{
   icon: ComponentType;
   label: string;
   hint: string;
   active?: boolean;
   onClick: () => void;
-}) {
+}>) {
   return (
     <DockTooltip hint={hint}>
       <Button
@@ -111,7 +111,7 @@ function DockButton({
   );
 }
 
-function DockTooltip({ hint, children }: { hint: string; children: ReactElement }) {
+function DockTooltip({ hint, children }: Readonly<{ hint: string; children: ReactElement }>) {
   return (
     <Tooltip>
       <TooltipTrigger asChild>{children}</TooltipTrigger>
@@ -133,13 +133,13 @@ export function FlowCanvasAddButton({
   disabled,
   className,
   tourTarget,
-}: {
+}: Readonly<{
   label: string;
   onClick: () => void;
   disabled?: boolean;
   className?: string;
   tourTarget?: string;
-}) {
+}>) {
   const t = useTranslations("FlowCanvasChrome");
   return (
     <Button
@@ -175,7 +175,7 @@ export function flowCategoryColor(category: FlowNodeCategory): string {
 }
 
 /** Render inside React Flow. Canvases that discard dimension changes must set initial node dimensions. */
-export function FlowCanvasMiniMap({ nodeColor }: { nodeColor: (node: Node) => string }) {
+export function FlowCanvasMiniMap({ nodeColor }: Readonly<{ nodeColor: (node: Node) => string }>) {
   return <MiniMap position="bottom-right" pannable zoomable nodeStrokeWidth={0} nodeColor={nodeColor} />;
 }
 

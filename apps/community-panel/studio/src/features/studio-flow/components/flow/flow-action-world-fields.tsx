@@ -22,7 +22,7 @@ const FLOW_PROJECTILES = [
   { value: "snowball", key: "snowball" },
 ] as const;
 
-export function FlowWorldActionFields({ nodeType, config, builders, onChange }: FlowActionSectionProps) {
+export function FlowWorldActionFields({ nodeType, config, builders, onChange }: Readonly<FlowActionSectionProps>) {
   const t = useTranslations("FlowInspectorActions");
   const { t: nodesT } = useFlowNodeText();
   const { number, registry } = builders;
@@ -30,6 +30,7 @@ export function FlowWorldActionFields({ nodeType, config, builders, onChange }: 
     value: preset.value,
     label: nodesT(`directions.${preset.value}`),
   }));
+  const amountLabel = nodeType === "action.damage" ? t("damageHearts") : t("healingHearts");
   return (
     <>
       {nodeType === "action.particle" ? (
@@ -43,14 +44,7 @@ export function FlowWorldActionFields({ nodeType, config, builders, onChange }: 
         </>
       ) : null}
       {nodeType === "action.damage" || nodeType === "action.heal"
-        ? number(
-            "amount",
-            nodeType === "action.damage" ? t("damageHearts") : t("healingHearts"),
-            0.0005,
-            50000,
-            0.0005,
-            2,
-          )
+        ? number("amount", amountLabel, 0.0005, 50000, 0.0005, 2)
         : null}
       {nodeType === "action.knockback" || nodeType === "action.velocity" ? (
         <>

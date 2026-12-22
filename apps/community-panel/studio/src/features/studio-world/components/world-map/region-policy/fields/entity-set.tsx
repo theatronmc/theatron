@@ -12,14 +12,14 @@ export function EntitySetField({
   value,
   parentLabel,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   help?: string;
   fullRow?: boolean;
   value: RegionEntitySet;
   parentLabel?: string;
   onChange: (value: RegionEntitySet) => void;
-}) {
+}>) {
   const t = useTranslations("MapRegionPolicy");
   const selected = value.mode === "custom" ? value.entities : [];
   return (

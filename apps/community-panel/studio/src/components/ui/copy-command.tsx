@@ -11,7 +11,7 @@ interface CopyCommandProps {
   label?: string;
 }
 
-export function CopyCommand({ command, label }: CopyCommandProps) {
+export function CopyCommand({ command, label }: Readonly<CopyCommandProps>) {
   const t = useTranslations("UiCopyCommand");
   const [copied, flashCopied] = useCopied();
 

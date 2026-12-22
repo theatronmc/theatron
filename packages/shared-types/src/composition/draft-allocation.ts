@@ -1,5 +1,6 @@
 import type { BookPageBody } from "./book-pages";
-import { nodeFamily } from "./families";
+import { nodeFamily, requireNodeFamily } from "./families";
+import { required } from "../required";
 import { configPathValue, remapNodeConfigReferences } from "./node-identity";
 import { pageNodeCommandsBetween, type PageNodeCommand } from "./node-commands";
 
@@ -29,11 +30,15 @@ function assertResourceIdentitiesUnique(nodes: readonly DraftNode[]) {
 function candidateResourceAliases(candidates: readonly DraftNode[], aliases: ReadonlyMap<string, string>) {
   const resourceAliases = new Map<string, string>();
   for (const node of candidates)
-    for (const identity of nodeFamily(node.nodeType)!.identities) {
+    for (const identity of requireNodeFamily(node.nodeType).identities) {
       if (!identity.resourceKind) continue;
       for (const field of identityFields(identity)) {
         const key = configPathValue(node.config, field);
-        if (typeof key === "string") resourceAliases.set(`${identity.resourceKind}\0${key}`, aliases.get(node.id)!);
+        if (typeof key === "string")
+          resourceAliases.set(
+            `${identity.resourceKind}\0${key}`,
+            required(aliases.get(node.id), `alias of node ${node.id}`),
+          );
       }
     }
   return resourceAliases;
@@ -42,14 +47,14 @@ function candidateResourceAliases(candidates: readonly DraftNode[], aliases: Rea
 export function pageDraftAllocationCommands(before: BookPageBody, after: BookPageBody): PageNodeCommand[] {
   const commands = pageNodeCommandsBetween(before, after);
   const existing = new Set(before.nodes.map((node) => node.id));
-  const candidates = after.nodes.filter(
-    (node) =>
+  const candidates = after.nodes.filter((node) => {
+    const family = nodeFamily(node.nodeType);
+    return (
       !existing.has(node.id) &&
-      nodeFamily(node.nodeType) &&
-      !nodeFamily(node.nodeType)!.identities.some((identity) =>
-        ["quest", "objective", "reward"].includes(identity.resourceKind ?? ""),
-      ),
-  );
+      family &&
+      !family.identities.some((identity) => ["quest", "objective", "reward"].includes(identity.resourceKind ?? ""))
+    );
+  });
   const aliases = new Map(candidates.map((node, index) => [node.id, `$node-${after.pageId}-${index}`]));
   assertResourceIdentitiesUnique(after.nodes);
   const resourceAliases = candidateResourceAliases(candidates, aliases);
@@ -79,7 +84,10 @@ export function pageDraftAllocationCommands(before: BookPageBody, after: BookPag
       ];
     }
     if (command.type === "node.configure") {
-      const node = after.nodes.find((node) => node.id === command.nodeId)!;
+      const node = required(
+        after.nodes.find((node) => node.id === command.nodeId),
+        `node ${command.nodeId}`,
+      );
       return [{ ...command, config: config(node.nodeType, command.config) }];
     }
     if (command.type === "edge.connect") {

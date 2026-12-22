@@ -131,8 +131,7 @@ function findCapabilityConflict(capabilities: string[], modules: PluginModuleRel
 }
 
 function selectRequiredModules(pending: string[], selection: PlanSelection): PlanConflict | null {
-  while (pending.length > 0) {
-    const id = pending.shift()!;
+  for (let id = pending.shift(); id !== undefined; id = pending.shift()) {
     if (selection.selectedModules.has(id)) continue;
     const module = selection.moduleById.get(id);
     if (!module) {

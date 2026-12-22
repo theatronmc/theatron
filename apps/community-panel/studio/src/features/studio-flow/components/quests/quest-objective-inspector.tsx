@@ -29,7 +29,7 @@ export function QuestObjectiveInspector({
   onExitComplete,
   flowNative = false,
   applyError,
-}: {
+}: Readonly<{
   open?: boolean;
   flowNative?: boolean;
   applyError?: string | null;
@@ -42,7 +42,7 @@ export function QuestObjectiveInspector({
   onCancel: () => void;
   onRemove?: () => void;
   onExitComplete?: () => void;
-}) {
+}>) {
   const t = useTranslations("QuestObjectiveInspector");
   const [draft, setDraft] = useState<QuestObjective | null>(() => objective && structuredClone(objective));
   const [choosingType, setChoosingType] = useState(() => !objective);
@@ -131,7 +131,8 @@ export function QuestObjectiveInspector({
                     setChoosingType(false);
                   }}
                 />
-              ) : draft ? (
+              ) : null}
+              {!choosingType && draft ? (
                 <QuestObjectiveForm
                   draft={draft}
                   onDraftChange={setDraft}
@@ -164,7 +165,7 @@ export function QuestObjectiveInspector({
   );
 }
 
-function ObjectiveStage({ current }: { current: 1 | 2 }) {
+function ObjectiveStage({ current }: Readonly<{ current: 1 | 2 }>) {
   const t = useTranslations("QuestObjectiveInspector");
   return (
     <ol className="flex items-center gap-3" aria-label={t("stepAria", { current: String(current) })}>
@@ -180,18 +181,18 @@ function ObjectiveStageItem({
   label,
   current,
   complete,
-}: {
+}: Readonly<{
   step: 1 | 2;
   label: string;
   current: boolean;
   complete: boolean;
-}) {
+}>) {
+  let tone = "border-border-strong text-muted-foreground border";
+  if (current) tone = "bg-primary text-primary-foreground";
+  else if (complete) tone = "bg-primary/12 text-primary";
   return (
     <li aria-current={current ? "step" : undefined} className="flex items-center gap-2">
-      <span
-        aria-hidden="true"
-        className={`grid size-7 place-items-center rounded-full text-xs font-semibold ${current ? "bg-primary text-primary-foreground" : complete ? "bg-primary/12 text-primary" : "border-border-strong text-muted-foreground border"}`}
-      >
+      <span aria-hidden="true" className={`grid size-7 place-items-center rounded-full text-xs font-semibold ${tone}`}>
         {step}
       </span>
       <span className={current ? "text-primary text-xs font-semibold" : "text-muted-foreground text-xs"}>{label}</span>

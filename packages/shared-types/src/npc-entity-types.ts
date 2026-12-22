@@ -187,6 +187,11 @@ const MOVEMENT_PROPERTIES: readonly NamespacedKey[] = Object.freeze([
   "theatron:npc.navigation.water",
 ]);
 
+function inventoryOf(families: ReadonlySet<string>): "usable" | "cosmetic" | "none" {
+  if (families.has("humanoid")) return "usable";
+  return families.has("tamable") ? "cosmetic" : "none";
+}
+
 function authoringProfileFor(entry: {
   key: NamespacedKey;
   categoryIt: string;
@@ -223,7 +228,7 @@ function authoringProfileFor(entry: {
     locomotion: entry.locomotion,
     previewKey: entry.key,
     equipmentSlots: families.has("humanoid") ? HUMANOID_EQUIPMENT : EMPTY_SLOTS,
-    inventory: families.has("humanoid") ? "usable" : families.has("tamable") ? "cosmetic" : "none",
+    inventory: inventoryOf(families),
     combat: Object.freeze([...combat]),
     genericPropertyKeys: Object.freeze([...genericPropertyKeys]),
   });

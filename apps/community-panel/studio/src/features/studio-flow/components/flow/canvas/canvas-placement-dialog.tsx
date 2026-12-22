@@ -19,7 +19,7 @@ export function CanvasPlacementDialog({
   page,
   onChange,
   onClose,
-}: CanvasPlacementDialogProps) {
+}: Readonly<CanvasPlacementDialogProps>) {
   const t = useTranslations("FlowCanvas");
 
   return (

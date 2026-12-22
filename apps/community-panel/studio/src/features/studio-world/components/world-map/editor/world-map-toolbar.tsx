@@ -78,7 +78,8 @@ export function WorldMapToolbar({
               })}
             />
           </div>
-        ) : selectedWorldStatus ? (
+        ) : null}
+        {readOnly && selectedWorldStatus ? (
           <p className="min-w-0 text-sm font-medium text-foreground/90">{selectedWorldStatus}</p>
         ) : null}
       </div>

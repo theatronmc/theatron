@@ -10,6 +10,11 @@ const LONG_PRESS_MS = 450;
 
 const DRAG_SLOP_PX = 6;
 
+function markerCursor(interactive: boolean, canDrag: boolean): "grab" | "pointer" | undefined {
+  if (!interactive) return undefined;
+  return canDrag ? "grab" : "pointer";
+}
+
 export function PlayerMarker({
   serverId,
   player,
@@ -23,7 +28,7 @@ export function PlayerMarker({
   onDrop,
   onDragCancel,
   highlighted,
-}: {
+}: Readonly<{
   serverId: string;
   player: PlayerPosition;
   r: number;
@@ -37,7 +42,7 @@ export function PlayerMarker({
   /** Abort a captured gesture without proposing a teleport. */
   onDragCancel?: () => void;
   highlighted?: boolean;
-}) {
+}>) {
   const head = useServerPlayerHead(serverId, player.uuid ?? player.name, player.name);
   const dataUrl = head.data ? `data:${head.data.contentType};base64,${head.data.bytes}` : null;
 
@@ -79,7 +84,7 @@ export function PlayerMarker({
 
   function handleMove(e: React.PointerEvent<SVGGElement>) {
     if (draggingRef.current) {
-      onDragMove!(toWorld!(e.clientX, e.clientY));
+      if (canDrag) onDragMove(toWorld(e.clientX, e.clientY));
       return;
     }
     const dx = e.clientX - startRef.current.x;
@@ -95,7 +100,7 @@ export function PlayerMarker({
     e.currentTarget.releasePointerCapture?.(e.pointerId);
     if (draggingRef.current) {
       draggingRef.current = false;
-      onDrop!();
+      if (canDrag) onDrop();
     } else if (!movedRef.current) {
       onTap?.(playerKey(player));
     }
@@ -114,7 +119,7 @@ export function PlayerMarker({
     <g
       style={{
         pointerEvents: interactive ? "auto" : "none",
-        cursor: interactive ? (canDrag ? "grab" : "pointer") : undefined,
+        cursor: markerCursor(interactive, canDrag),
         touchAction: "none",
       }}
       onPointerDown={interactive ? handleDown : undefined}

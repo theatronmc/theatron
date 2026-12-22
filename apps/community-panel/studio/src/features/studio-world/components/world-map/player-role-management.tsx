@@ -13,11 +13,11 @@ export function PlayerRoleManagement({
   value,
   disabled,
   dispatch,
-}: {
+}: Readonly<{
   value?: LivePlayerPermissionView;
   disabled: boolean;
   dispatch: (type: PlayerRoleIntent, params: Record<string, unknown>, awaitSettlement?: boolean) => void;
-}) {
+}>) {
   const t = useTranslations("MapPlayerRoles");
   if (!value) return null;
 

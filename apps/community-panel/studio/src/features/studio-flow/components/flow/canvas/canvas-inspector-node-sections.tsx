@@ -51,7 +51,7 @@ export function CanvasInspectorNodeSections({
   selectedExtension,
   onChange,
   onOpenEditor,
-}: CanvasInspectorNodeSectionsProps) {
+}: Readonly<CanvasInspectorNodeSectionsProps>) {
   const t = useTranslations("FlowCanvas");
   const trigger = npcTrigger(node.nodeType);
 

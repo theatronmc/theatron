@@ -10,14 +10,15 @@ export function configPathValue(config: Record<string, unknown>, path: string): 
 }
 
 function setPath(config: Record<string, unknown>, path: string, value: string): void {
-  const fields = path.split(".");
+  const parents = path.split(".");
+  const leaf = parents.pop() ?? path;
   let record = config;
-  for (const field of fields.slice(0, -1)) {
+  for (const field of parents) {
     const child = record[field];
     if (!child || typeof child !== "object" || Array.isArray(child)) record[field] = {};
     record = record[field] as Record<string, unknown>;
   }
-  record[fields.at(-1)!] = value;
+  record[leaf] = value;
 }
 
 /** Family-owned identity allocation; labels, literal text and foreign references are preserved. */
@@ -49,9 +50,10 @@ export function remapNodeConfigReferences(
     if (typeof value === "string") setPath(config, reference.path, resolve(value, reference));
     else if (Array.isArray(value) && reference.kind === "node") {
       let parent = config;
-      const fields = reference.path.split(".");
-      for (const field of fields.slice(0, -1)) parent = parent[field] as Record<string, unknown>;
-      parent[fields.at(-1)!] = value.map((entry) => (typeof entry === "string" ? resolve(entry, reference) : entry));
+      const parents = reference.path.split(".");
+      const leaf = parents.pop() ?? reference.path;
+      for (const field of parents) parent = parent[field] as Record<string, unknown>;
+      parent[leaf] = value.map((entry) => (typeof entry === "string" ? resolve(entry, reference) : entry));
     }
   }
   return config;

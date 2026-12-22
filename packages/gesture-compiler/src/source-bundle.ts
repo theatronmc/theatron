@@ -5,6 +5,11 @@ import { fileURLToPath } from "node:url";
 import { zipSync } from "fflate";
 import { DEFAULT_GESTURE_PREFLIGHT_LIMITS, preflightGestureBundle } from "./preflight.ts";
 
+function compareNames(a: string, b: string): number {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 export async function buildGestureSourceBundle(directory: string): Promise<Uint8Array> {
   const root = resolve(directory);
   const metadata = await lstat(root);
@@ -83,7 +88,7 @@ async function packageCurrentDirectory(): Promise<Uint8Array> {
       await handle.close();
     }
   }
-  const archive = zipSync(Object.fromEntries(Object.entries(files).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))), {
+  const archive = zipSync(Object.fromEntries(Object.entries(files).sort(([a], [b]) => compareNames(a, b))), {
     level: 0,
     mtime: new Date(1980, 0, 1),
   });

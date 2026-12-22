@@ -5,10 +5,10 @@ import { ImmersiveWorkspacePresentation } from "@/components/ui/workspace-presen
 export default async function StudioFlowRouteLayout({
   children,
   params,
-}: {
+}: Readonly<{
   children: ReactNode;
   params: Promise<{ serverId: string }>;
-}) {
+}>) {
   const { serverId } = await params;
   return (
     <ImmersiveWorkspacePresentation>

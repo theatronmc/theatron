@@ -1,4 +1,5 @@
 import type { ExtensionNodeSummary } from "@apeyron-engineering/shared-types/extensions";
+import { localContent } from "engine/modules/extension/domain/local-extension-content.ts";
 import type { ServerLocalExtension } from "engine/modules/extension/database/entities/server-local-extension.entity.ts";
 
 export const NODE_CATALOG_PAGE_SIZE = 50;
@@ -12,8 +13,9 @@ export function mergeLocalEntries(
     ...page.entries,
     ...(page.overflow ? [page.overflow] : []),
     ...local
-      .flatMap((row) =>
-        row.manifest!.entries.map((entry): ExtensionNodeSummary => ({
+      .flatMap((row) => {
+        const { manifest, version } = localContent(row);
+        return manifest.entries.map((entry): ExtensionNodeSummary => ({
           entryId: entry.id,
           revision: entry.revision,
           family: entry.family,
@@ -23,9 +25,9 @@ export function mergeLocalEntries(
           releaseId: null,
           origin: "local",
           extensionTitle: row.extensionId,
-          extensionVersion: row.version!,
-        })),
-      )
+          extensionVersion: version,
+        }));
+      })
       .filter((entry) => !cursor || entry.entryId > cursor),
   ].sort((a, b) => (a.entryId < b.entryId ? -1 : 1));
   const entries = merged.slice(0, NODE_CATALOG_PAGE_SIZE);

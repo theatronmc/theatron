@@ -19,20 +19,26 @@ interface Settled {
 
 const defaultFormat = (n: number) => n.toLocaleString("en-US");
 
-export function NumberSubtle({ value, format = defaultFormat, fallback = "—", className }: NumberSubtleProps) {
+export function NumberSubtle({
+  value,
+  format = defaultFormat,
+  fallback = "—",
+  className,
+}: Readonly<NumberSubtleProps>) {
   const next = value ?? null;
   const text = next === null ? null : format(next);
   const [settled, setSettled] = useState<Settled>({ value: next, text, change: null });
 
   let state = settled;
   if (settled.text !== text) {
-    const animate = settled.text !== null && text !== null && settled.value !== null && next !== null;
+    const { text: prevText, value: prevValue } = settled;
     state = {
       value: next,
       text,
-      change: animate
-        ? { prev: settled.text, dir: next >= settled.value! ? 1 : -1, id: (settled.change?.id ?? 0) + 1 }
-        : null,
+      change:
+        prevText !== null && text !== null && prevValue !== null && next !== null
+          ? { prev: prevText, dir: next >= prevValue ? 1 : -1, id: (settled.change?.id ?? 0) + 1 }
+          : null,
     };
     setSettled(state);
   }

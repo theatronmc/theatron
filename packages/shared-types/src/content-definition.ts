@@ -148,6 +148,11 @@ function validateRecipe(value: unknown, path: string, issue: (path: string, code
   boundedInteger(value.resultAmount, 1, 64, `${path}.resultAmount`, issue);
 }
 
+function ingredientField(type: unknown): "material" | "contentId" | "tag" {
+  if (type === "material") return "material";
+  return type === "content" ? "contentId" : "tag";
+}
+
 function validateIngredient(
   value: unknown,
   path: string,
@@ -157,7 +162,7 @@ function validateIngredient(
     issue(`${path}.type`, "enum", "Unsupported recipe ingredient");
     return;
   }
-  const field = value.type === "material" ? "material" : value.type === "content" ? "contentId" : "tag";
+  const field = ingredientField(value.type);
   boundedString(value[field], 1, 128, `${path}.${field}`, issue);
 }
 

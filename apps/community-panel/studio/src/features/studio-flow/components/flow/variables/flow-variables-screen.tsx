@@ -36,7 +36,7 @@ import {
   variableStateResetUnavailableReason,
 } from "./variable-state-reset";
 
-export function FlowVariablesScreen({ serverId }: { serverId: string }) {
+export function FlowVariablesScreen({ serverId }: Readonly<{ serverId: string }>) {
   const t = useTranslations("FlowVariables");
   const tReset = useTranslations("FlowVariablesReset");
   const router = useRouter();
@@ -119,12 +119,14 @@ export function FlowVariablesScreen({ serverId }: { serverId: string }) {
         : current,
     );
   };
-  const projection = catalog.data
-    ? {
-        ...catalog.data.pages.at(-1)!,
-        items: catalog.data.pages.flatMap((page) => page?.items ?? []).filter(hasCatalogVariable),
-      }
-    : undefined;
+  const lastCatalogPage = catalog.data?.pages.at(-1);
+  const projection =
+    catalog.data && lastCatalogPage
+      ? {
+          ...lastCatalogPage,
+          items: catalog.data.pages.flatMap((page) => page?.items ?? []).filter(hasCatalogVariable),
+        }
+      : undefined;
   const selectVariable = useCallback((id: string) => {
     setSelectedVariableId(id);
   }, []);

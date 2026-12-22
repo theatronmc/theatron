@@ -3,6 +3,7 @@ import {
   extensionEntryNodeRole,
   globalGameplayEventDescriptor,
   type PublishCaptureCandidate,
+  type StoryVariableBody,
 } from "@apeyron-engineering/shared-types";
 import { extensionDigest, type ExtensionGraph } from "@apeyron-engineering/shared-types/extensions";
 import { GameplayGraphInputs, type GraphSource, type VariableTypes } from "./gameplay-graph-inputs.ts";
@@ -15,6 +16,7 @@ import {
   type ExtensionPageNodeSource,
   type ExtensionPageNodes,
 } from "engine/modules/authoring/ports/flow-page-paths.port.ts";
+import { present } from "engine/shared/present.ts";
 
 export interface GlobalFlowProgram extends GameplayProgramPolicies {
   pageNodes: ExtensionPageNodes;
@@ -59,13 +61,25 @@ class EventInputs extends Map<string, GraphSource> {
   }
 }
 
+function contextPortType(
+  valueType: string,
+  variableType: StoryVariableBody["type"] | undefined,
+): GraphSource["type"] | "dynamic" {
+  if (valueType === "story-value") return variableType === "enum" ? "string" : (variableType ?? "dynamic");
+  if (valueType === "integer") return "integer";
+  return valueType === "number" ? "decimal" : "string";
+}
+
 export function compileGlobalFlowGraphs(
   candidate: PublishCaptureCandidate,
   variables: VariableTypes,
   externals: VariableTypes,
 ): GlobalFlowProgram[] {
   return (candidate.flowBook?.compiledGraphs ?? []).map((semantic) => {
-    const start = semantic.nodes.find((node) => node.id === semantic.rootNodeId)!;
+    const start = present(
+      semantic.nodes.find((node) => node.id === semantic.rootNodeId),
+      `root node of global flow ${semantic.id}`,
+    );
     const descriptor = globalGameplayEventDescriptor(start.nodeType);
     const event = semantic.eventType === "extension.event" ? extensionEntryNodeConfig(start.config) : undefined;
     if (!descriptor && !event) throw new Error("Missing global event contract");
@@ -84,16 +98,7 @@ export function compileGlobalFlowGraphs(
     for (const key of ["x", "y", "z"]) types.set(key, "integer");
     for (const port of descriptor?.contextPorts ?? []) {
       const variable = variables.get(String(start.config.variableKey));
-      const type =
-        port.valueType === "story-value"
-          ? variable?.type === "enum"
-            ? "string"
-            : (variable?.type ?? "dynamic")
-          : port.valueType === "integer"
-            ? "integer"
-            : port.valueType === "number"
-              ? "decimal"
-              : "string";
+      const type = contextPortType(port.valueType, variable?.type);
       types.set(`event.${port.key}`, type);
     }
     const context = new EventInputs(graph, types),

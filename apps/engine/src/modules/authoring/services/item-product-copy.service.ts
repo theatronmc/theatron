@@ -127,7 +127,8 @@ export class ItemProductCopyService {
         },
         manager,
       );
-      if (written) return (await this.definitions.findBySourceRef(input.sourceRef, manager))!;
+      const copy = written ? await this.definitions.findBySourceRef(input.sourceRef, manager) : null;
+      if (copy) return copy;
     }
     throw new CopyEditedMeanwhile();
   }

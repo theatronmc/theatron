@@ -187,18 +187,16 @@ export function normalizeRegionPolicy(value: unknown): RegionPolicy {
     "exitSubtitle",
   ] as const) {
     const message = stored[field];
-    normalized[field] =
-      typeof message === "string"
-        ? message.length
-          ? { mode: "custom", text: message }
-          : { mode: "silent" }
-        : message === null
-          ? { mode: "inherit" }
-          : message && typeof message === "object" && !Array.isArray(message)
-            ? (message as RegionPolicyMessage)
-            : { mode: "inherit" };
+    normalized[field] = normalizeStoredMessage(message);
   }
   return normalized;
+}
+
+function normalizeStoredMessage(message: unknown): RegionPolicyMessage {
+  if (typeof message === "string") return message.length ? { mode: "custom", text: message } : { mode: "silent" };
+  if (message === null) return { mode: "inherit" };
+  if (message && typeof message === "object" && !Array.isArray(message)) return message as RegionPolicyMessage;
+  return { mode: "inherit" };
 }
 
 export function regionPolicyHasAdditionalOverrides(policy: RegionPolicy): boolean {
@@ -260,7 +258,8 @@ function normalizeState(value: unknown): RegionPolicyState {
 function normalizePermissionRule(value: unknown): RegionPermissionRule {
   if (typeof value === "string") {
     const state = normalizeState(value);
-    return state === "allow" ? { mode: "everyone" } : state === "deny" ? { mode: "nobody" } : { mode: "inherit" };
+    if (state === "allow") return { mode: "everyone" };
+    return state === "deny" ? { mode: "nobody" } : { mode: "inherit" };
   }
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return { mode: "inherit" };

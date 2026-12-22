@@ -112,7 +112,11 @@ export class PluginReleaseRepository extends Repository<PluginRelease> {
       ? await this.find({ where: { id: In(rows.map((row) => row.id)) }, relations: { targets: true } })
       : [];
     const byId = new Map(found.map((release) => [release.id, release]));
-    return { releases: rows.map((row) => byId.get(row.id)!), total: counted?.total ?? 0 };
+    const releases = rows.flatMap((row) => {
+      const release = byId.get(row.id);
+      return release ? [release] : [];
+    });
+    return { releases, total: counted?.total ?? 0 };
   }
 
   findLiveTargets(): Promise<PluginReleaseTarget[]> {

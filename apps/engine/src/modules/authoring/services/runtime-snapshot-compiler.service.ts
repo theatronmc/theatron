@@ -86,17 +86,11 @@ export class RuntimeSnapshotCompilerService {
           runtimeKey: runtimeKey("direct", "component", component.key),
           resource: authoredResource("component", runtimeComponent),
         });
-        const compiledResources =
-          component.kind === CONTENT_KIND.VARIABLE
-            ? withStoryIdentity(result.resources, candidate.composition.storyNamespace, component.key)
-            : component.kind === CONTENT_KIND.QUEST
-              ? withQuestIdentity(result.resources, candidate.composition.storyNamespace, component.key)
-              : component.kind === CONTENT_KIND.EXTERNAL_VALUE
-                ? result.resources.map((resource) => ({
-                    ...resource,
-                    body: { ...resource.body, externalKey: component.key },
-                  }))
-                : result.resources;
+        const compiledResources = identifiedResources(
+          component,
+          result.resources,
+          candidate.composition.storyNamespace,
+        );
         resources.push(...(await this.resolvePresetSkins(compiledResources)));
         assetHashes.push(...result.assetHashes);
         requiredCapabilities.push(...result.requiredCapabilities);
@@ -178,19 +172,18 @@ export class RuntimeSnapshotCompilerService {
     const hashes = [...new Set(assetHashes)].sort((a, b) => a.localeCompare(b));
     const rows = await this.assets.findByHashes(hashes);
     const byHash = new Map(rows.map((asset) => [asset.hash, asset]));
-    const missing = hashes.find((hash) => !byHash.has(hash));
-    if (missing) {
-      throw new RuntimeCompilationError([
-        {
-          code: "compile.asset-missing",
-          path: "assets",
-          message: "A resource uses a file that is no longer available.",
-          details: { hash: missing },
-        },
-      ]);
-    }
     return hashes.map((hash) => {
-      const asset = byHash.get(hash)!;
+      const asset = byHash.get(hash);
+      if (!asset) {
+        throw new RuntimeCompilationError([
+          {
+            code: "compile.asset-missing",
+            path: "assets",
+            message: "A resource uses a file that is no longer available.",
+            details: { hash },
+          },
+        ]);
+      }
       return {
         hash,
         mediaType: asset.contentType,
@@ -276,6 +269,17 @@ export class RuntimeSnapshotCompilerService {
       })),
     );
   }
+}
+
+function identifiedResources(
+  component: PublishCaptureCandidate["composition"]["components"][number],
+  resources: RuntimeResource[],
+  storyNamespace: string | undefined,
+): RuntimeResource[] {
+  if (component.kind === CONTENT_KIND.VARIABLE) return withStoryIdentity(resources, storyNamespace, component.key);
+  if (component.kind === CONTENT_KIND.QUEST) return withQuestIdentity(resources, storyNamespace, component.key);
+  if (component.kind !== CONTENT_KIND.EXTERNAL_VALUE) return resources;
+  return resources.map((resource) => ({ ...resource, body: { ...resource.body, externalKey: component.key } }));
 }
 
 function withoutResourcePackAuthoring(body: Record<string, unknown>): Record<string, unknown> {

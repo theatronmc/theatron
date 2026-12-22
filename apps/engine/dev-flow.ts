@@ -11,10 +11,12 @@ import { TenantContextService } from "engine/modules/tenancy";
 import { plugins, target } from "repo/scripts/paper-inputs.ts";
 
 const env = communityEnvironment(process.env);
+const storageEndpoint = process.env.S3_ENDPOINT;
 if (
   env.NODE_ENV !== "development" ||
   new URL(env.COMMUNITY_DATABASE_URI).hostname !== "127.0.0.1" ||
-  new URL(process.env.S3_ENDPOINT!).hostname !== "127.0.0.1"
+  !storageEndpoint ||
+  new URL(storageEndpoint).hostname !== "127.0.0.1"
 ) {
   throw new Error("Use the local workspace started with bun run dev:packs.");
 }

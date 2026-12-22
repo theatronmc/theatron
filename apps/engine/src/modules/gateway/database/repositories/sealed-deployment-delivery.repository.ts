@@ -13,6 +13,11 @@ import {
 
 const NPC_RUNTIME_KINDS = ["npc", "theatron:npc", "marketplace-npc"];
 
+function initialSealStatus(superseded: boolean, installationId: string | null | undefined) {
+  if (superseded) return "superseded";
+  return installationId ? "pending_seal" : "waiting_for_installation";
+}
+
 const ACTIONABLE_STATUSES = [
   SEALED_DEPLOYMENT_DELIVERY_STATUS.WAITING_FOR_INSTALLATION,
   SEALED_DEPLOYMENT_DELIVERY_STATUS.PENDING_SEAL,
@@ -142,7 +147,7 @@ export class SealedDeploymentDeliveryRepository
           ...input,
           tenantId,
           requestedAt: delivery.requestedAt,
-          sealStatus: superseded ? "superseded" : input.installationId ? "pending_seal" : "waiting_for_installation",
+          sealStatus: initialSealStatus(superseded, input.installationId),
           sealError: input.installationId
             ? null
             : {

@@ -211,8 +211,8 @@ export function flowTextReferenceIssues(
 
 function hasControlCharacters(text: string): boolean {
   for (const character of text) {
-    const code = character.codePointAt(0)!;
-    if (code <= 0x1f || code === 0x7f) return true;
+    const code = character.codePointAt(0);
+    if (code !== undefined && (code <= 0x1f || code === 0x7f)) return true;
   }
   return false;
 }
@@ -226,15 +226,17 @@ export function resolveFlowValue(ref: FlowValueRef, resolver: FlowValueResolver)
   return value;
 }
 
+function textTokenRef(token: string): FlowValueRef {
+  if (token.startsWith("event.")) return { kind: "event", key: token.slice("event.".length) };
+  if (token.startsWith("variable:") || token.startsWith("external:"))
+    return { kind: "story-variable", variableKey: token.slice(token.indexOf(":") + 1) };
+  return { kind: "context", key: token };
+}
+
 export function resolveFlowText(text: string, resolver: FlowValueResolver): string {
   const issues = flowTextReferenceIssues(text);
   if (issues.length > 0) throw new Error(issues[0]);
   return text.replace(placeholder, (_, token: string) => {
-    const ref: FlowValueRef = token.startsWith("event.")
-      ? { kind: "event", key: token.slice("event.".length) }
-      : token.startsWith("variable:") || token.startsWith("external:")
-        ? { kind: "story-variable", variableKey: token.slice(token.indexOf(":") + 1) }
-        : { kind: "context", key: token };
-    return String(resolveFlowValue(ref, resolver));
+    return String(resolveFlowValue(textTokenRef(token), resolver));
   });
 }

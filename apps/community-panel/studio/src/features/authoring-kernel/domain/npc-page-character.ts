@@ -121,17 +121,18 @@ export function npcPointSettings(
   const entityType = stringValue(definition?.entityType);
   const goal = propertyObject(properties["theatron:npc.combat.target"]);
   const nameplate = propertyObject(properties["theatron:npc.appearance.nameplate"]);
+  let skinSource: NonNullable<MapMarker["npc"]>["skinSource"] = null;
+  if (typeof preset.key === "string") skinSource = { type: "preset", presetKey: preset.key };
+  else if (skin) skinSource = { type: "mojang-account", username: skin };
+  let movement: NonNullable<MapMarker["npc"]>["movement"] = "idle";
+  if (Array.isArray(waypoints)) movement = "patrol";
+  else if (wander.enabled === true || wander.mode === "roam") movement = "roam";
   return {
     ...DEFAULT_NPC_POINT,
     name: null,
     skin,
-    skinSource:
-      typeof preset.key === "string"
-        ? { type: "preset", presetKey: preset.key }
-        : skin
-          ? { type: "mojang-account", username: skin }
-          : null,
-    movement: Array.isArray(waypoints) ? "patrol" : wander.enabled === true || wander.mode === "roam" ? "roam" : "idle",
+    skinSource,
+    movement,
     roamRadius: numberValue(wander.radius) ?? DEFAULT_NPC_POINT.roamRadius,
     pauseSeconds: numberValue(wander.pauseSeconds) ?? DEFAULT_NPC_POINT.pauseSeconds,
     equipment: {

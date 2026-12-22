@@ -11,12 +11,12 @@ export function RegionPolicyStateSwitch({
   value,
   parentLabel,
   onChange,
-}: {
+}: Readonly<{
   label: string;
   value: RegionPolicyState;
   parentLabel?: string;
   onChange: (value: RegionPolicyState) => void;
-}) {
+}>) {
   const t = useTranslations("MapRegionPolicy");
   const options = [
     {

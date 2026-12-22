@@ -23,6 +23,11 @@ const GESTURE_WORKER_ARGS = ["/compiler.mjs", "/workspace/request.json", "/works
 
 export const GESTURE_NODE_ARGS = ["--jitless", "--max-old-space-size=128", "--max-semi-space-size=8"] as const;
 
+function compareSha256(a: string, b: string): number {
+  if (a < b) return -1;
+  return a > b ? 1 : 0;
+}
+
 export async function compileManagedResourcePack(inputPath: string, sources: string, output: string): Promise<void> {
   const central = process.env.RESOURCE_PACK_CENTRAL_EXECUTABLE;
   if (!central) throw new Error("RESOURCE_PACK_CENTRAL_EXECUTABLE is required");
@@ -34,7 +39,7 @@ export async function compileManagedResourcePack(inputPath: string, sources: str
       const gesture = input.gesture;
       if (gesture.compilerVersion !== GESTURE_SET_COMPILER_VERSION) throw new Error("gesture.compiler-version");
       const declared = [...(Array.isArray(gesture.sources) ? gesture.sources : [])].sort((a, b) =>
-        a.sha256 < b.sha256 ? -1 : a.sha256 > b.sha256 ? 1 : 0,
+        compareSha256(a.sha256, b.sha256),
       );
       if (
         declared.length < 1 ||
@@ -196,6 +201,9 @@ export async function compileSandboxedGesture(workspace: string): Promise<void> 
     return;
   }
   if (process.platform === "darwin") {
+    const uid = process.getuid?.();
+    const gid = process.getgid?.();
+    if (uid === undefined || gid === undefined) throw new Error("The Gesture sandbox needs a POSIX user and group id");
     const container = `theatron-gesture-${crypto.randomUUID()}`;
     try {
       await run(
@@ -218,7 +226,7 @@ export async function compileSandboxedGesture(workspace: string): Promise<void> 
           "--ulimit=fsize=16777216:16777216",
           "--ulimit=nofile=64:64",
           "--user",
-          `${process.getuid!()}:${process.getgid!()}`,
+          `${uid}:${gid}`,
           "--mount",
           `type=bind,src=${scriptPath},dst=/compiler.mjs,readonly`,
           "--mount",

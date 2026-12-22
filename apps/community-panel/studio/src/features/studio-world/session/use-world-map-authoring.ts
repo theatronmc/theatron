@@ -186,12 +186,14 @@ export function useAuthoringWorldMap(
         const fingerprint = batch ? canonicalJson({ compositionId: capturedCompositionId, ...batch }) : null;
         if (fingerprint && pendingMapBatch.current?.fingerprint !== fingerprint)
           pendingMapBatch.current = { fingerprint, requestId: crypto.randomUUID() };
-        const saveResult = batch
-          ? await executePageNodeCommandBatchAsync({
-              compositionId: capturedCompositionId,
-              input: { ...batch, requestId: pendingMapBatch.current!.requestId },
-            })
-          : await saveCompositionUnitAsync({ compositionId: capturedCompositionId, input: operations });
+        const requestId = fingerprint ? pendingMapBatch.current?.requestId : undefined;
+        const saveResult =
+          batch && requestId
+            ? await executePageNodeCommandBatchAsync({
+                compositionId: capturedCompositionId,
+                input: { ...batch, requestId },
+              })
+            : await saveCompositionUnitAsync({ compositionId: capturedCompositionId, input: operations });
         pendingMapBatch.current = null;
         const cacheAfterSave = readSnapshotCache(capturedCompositionId);
         const refreshedSnapshot = refreshedWorldMapSnapshot(

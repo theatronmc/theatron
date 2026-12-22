@@ -32,15 +32,15 @@ export function productArtwork(product: ArtworkSource): ProductArtwork {
   if (product.skin) return { kind: "skin", skin: product.skin };
   if (product.item?.imageUrl) return { kind: "item", preview: product.item };
   if (product.coverUrl) return { kind: "cover", url: product.coverUrl };
-  const rarest = product.items?.cover;
-  if (rarest?.imageUrl) return { kind: "item", preview: rarest, count: product.items!.count };
+  const bundle = product.items;
+  if (bundle?.cover?.imageUrl) return { kind: "item", preview: bundle.cover, count: bundle.count };
   return { kind: "icon", productKind: product.kind };
 }
 
 function isCoverage(value: unknown): value is BedrockCoverage {
   if (typeof value !== "object" || value === null) return false;
   const { level, reasons } = value as Partial<BedrockCoverage>;
-  return BEDROCK_COVERAGE_LEVELS.includes(level!) && Array.isArray(reasons);
+  return level !== undefined && BEDROCK_COVERAGE_LEVELS.includes(level) && Array.isArray(reasons);
 }
 
 /** An item's Bedrock Coverage, or a bundle's once every item in it was measured. */

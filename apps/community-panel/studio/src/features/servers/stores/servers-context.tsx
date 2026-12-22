@@ -16,7 +16,10 @@ const [ServersContext, useServerDialogs] = createDialogsContext<ServersContextVa
 
 export { useServerDialogs };
 
-export default function ServersProvider({ tenantId, children }: { tenantId?: string; children: React.ReactNode }) {
+export default function ServersProvider({
+  tenantId,
+  children,
+}: Readonly<{ tenantId?: string; children: React.ReactNode }>) {
   const actionDialog = useDialogState<ServerSummary>();
   const statusDialog = useDialogState<ServerSummary>();
   const removeDialog = useDialogState<ServerSummary>();

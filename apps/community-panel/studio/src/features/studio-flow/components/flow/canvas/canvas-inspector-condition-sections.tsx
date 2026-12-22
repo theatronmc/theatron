@@ -30,7 +30,7 @@ export function CanvasInspectorConditionSections({
   selectedGateHasExecution,
   onChange,
   onStageStoryResource,
-}: CanvasInspectorConditionSectionsProps) {
+}: Readonly<CanvasInspectorConditionSectionsProps>) {
   const t = useTranslations("FlowCanvas");
   const conditionFields = (
     <FlowConditionFields

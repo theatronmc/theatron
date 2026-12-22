@@ -78,6 +78,15 @@ function normalizeAvailableState(
   return normalizedWorld;
 }
 
+function selectionIn(
+  selection: WorldMapUrlState["selection"],
+  resources: WorldMapResourceAvailability | undefined,
+): WorldMapUrlState["selection"] {
+  if (selection?.type === "marker" && resources?.markerIds.includes(selection.id)) return selection;
+  if (selection?.type === "region" && resources?.regionIds.includes(selection.id)) return selection;
+  return null;
+}
+
 function browserHref(): string | null {
   if (typeof window === "undefined") return null;
   return `${window.location.pathname}${window.location.search}`;
@@ -184,12 +193,7 @@ export function useWorldMapNavigation({
       const current = stateRef.current;
       if (current.world === worldKey) return;
       const targetResources = resources?.find((candidate) => candidate.worldKey === worldKey);
-      const selection =
-        current.selection?.type === "marker" && targetResources?.markerIds.includes(current.selection.id)
-          ? current.selection
-          : current.selection?.type === "region" && targetResources?.regionIds.includes(current.selection.id)
-            ? current.selection
-            : null;
+      const selection = selectionIn(current.selection, targetResources);
       const next = normalizeAvailableState(
         {
           ...current,

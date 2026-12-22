@@ -13,11 +13,11 @@ export function QuestSidebarBossBarPreview({
   bossBar,
   activeStyle,
   onEditTitle,
-}: {
+}: Readonly<{
   bossBar: NonNullable<QuestSidebarFormat["bossBar"]>;
   activeStyle: QuestSidebarFormat["active"];
   onEditTitle: () => void;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorSidebar");
   return (
     <div className="absolute left-1/2 top-2 z-10 w-[364px] max-w-full -translate-x-1/2 text-center">
@@ -56,12 +56,12 @@ export function QuestSidebarPreview({
   format,
   pressedKey,
   onSelect,
-}: {
+}: Readonly<{
   title: string;
   format: QuestSidebarFormat;
   pressedKey: QuestSidebarStyleKey | null;
   onSelect: (key: QuestSidebarStyleKey) => void;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorSidebar");
   const layout = questSidebarLayout(SAMPLE_OBJECTIVE_COUNT, format);
   const select = (key: QuestSidebarStyleKey, text: string) => (

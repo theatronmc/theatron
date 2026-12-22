@@ -19,7 +19,7 @@ export function InspectorHeader({
   resetStateDisabled = false,
   resetStateLabel,
   resetStateTitle,
-}: {
+}: Readonly<{
   title: string;
   eyebrow: string;
   icon?: ReactNode;
@@ -32,7 +32,7 @@ export function InspectorHeader({
   resetStateDisabled?: boolean;
   resetStateLabel: string;
   resetStateTitle?: string;
-}) {
+}>) {
   const t = useTranslations("FlowVariables");
   return (
     <header className="flex shrink-0 items-start gap-3 pb-4">

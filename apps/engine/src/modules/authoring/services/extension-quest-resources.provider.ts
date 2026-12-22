@@ -6,6 +6,7 @@ import { GraphPublicationRepository } from "engine/modules/authoring/database/re
 import { ContentKindRegistry } from "engine/modules/authoring/schemas/content-kind.registry.ts";
 import { captureFlowBook } from "./flow-book-capture.ts";
 import { compiledQuestComponents } from "./quest-flow-compilation.ts";
+import { compareCodeUnits } from "@apeyron-engineering/shared-types";
 
 @Injectable()
 export class ExtensionQuestResourcesProvider implements OnModuleInit, OnModuleDestroy {
@@ -41,7 +42,7 @@ export class ExtensionQuestResourcesProvider implements OnModuleInit, OnModuleDe
         return [...found]
           .filter(([key]) => !duplicates.has(key))
           .map(([key, label]) => ({ key, label }))
-          .sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+          .sort((a, b) => compareCodeUnits(a.key, b.key));
       });
     this.unregister = this.registry.register("theatron:quest", {
       resolve: async (serverId, keys) =>

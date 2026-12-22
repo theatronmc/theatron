@@ -6,10 +6,10 @@ import { resetOneDescription } from "@/features/studio-flow/components/flow/vari
 export function FlowVariablesDialogs({
   props,
   state,
-}: {
+}: Readonly<{
   props: FlowVariablesWorkspaceProps;
   state: FlowVariablesState;
-}) {
+}>) {
   const { onDelete, onCloseInspector, stateReset } = props;
   const {
     t,

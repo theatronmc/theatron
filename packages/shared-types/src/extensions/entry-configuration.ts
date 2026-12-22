@@ -1,5 +1,6 @@
 import { decimalUnits, validateExtensionConfiguration } from "./configuration-validation";
 import { EXTENSION_LIMITS } from "./canonical";
+import { required } from "../required";
 import type { ExtensionDiagnostic, ExtensionEntry, ExtensionSchemaNode } from "./types";
 
 type EntryConstraint = ExtensionEntry["constraints"][number];
@@ -27,13 +28,19 @@ export function validateExtensionEntryConfiguration(
   const errors = validateExtensionConfiguration(entry.configuration, input, root);
   if (errors.length) return errors;
   const nodes = new Map(entry.configuration.nodes.map((n) => [n.id, n]));
+  const schemaNode = (id: string) => required(nodes.get(id), `schema node ${id}`);
   function visit(id: string, value: unknown, path: string): void {
     if (errors.length >= EXTENSION_LIMITS.diagnostics) return;
-    const node = nodes.get(id)!;
+    const node = schemaNode(id);
     if (node.kind === "object") {
       const data = value as Record<string, unknown>;
       for (const constraint of entry.constraints.filter((c) => c.schema === id)) {
-        const leftNode = nodes.get(node.fields.find((f) => f.key === constraint.left)!.schema)!;
+        const leftNode = schemaNode(
+          required(
+            node.fields.find((f) => f.key === constraint.left),
+            `field ${constraint.left}`,
+          ).schema,
+        );
         if (!constraintHolds(constraint, data, leftNode))
           errors.push({
             code: "extension.constraint",
@@ -47,7 +54,11 @@ export function validateExtensionEntryConfiguration(
       (value as unknown[]).forEach((item, index) => visit(node.items, item, `${path}[${index}]`));
     } else if (node.kind === "choice") {
       const choice = value as { tag: string; value: unknown };
-      visit(node.variants.find((v) => v.key === choice.tag)!.schema, choice.value, `${path}.value`);
+      const variant = required(
+        node.variants.find((v) => v.key === choice.tag),
+        `variant ${choice.tag}`,
+      );
+      visit(variant.schema, choice.value, `${path}.value`);
     }
   }
   visit(root, input, "$");

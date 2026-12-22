@@ -10,7 +10,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { cn } from "@/components/ui/utils";
 import { compareStrings } from "@/lib/compare-strings";
 
-export function MinecraftIcon({ id, className }: { id: string; className?: string }) {
+export function MinecraftIcon({ id, className }: Readonly<{ id: string; className?: string }>) {
   const vanilla = id.replace(/^minecraft:/, "");
   const [failed, setFailed] = useState<string | null>(null);
   if (!id.startsWith("minecraft:") || failed === id)
@@ -48,7 +48,7 @@ export function MinecraftRegistryPicker({
   disabled = false,
   modal = false,
   getOptionLabel = defaultOptionLabel,
-}: {
+}: Readonly<{
   value: string;
   onChange: (value: string) => void;
   minecraftOptions: string[];
@@ -59,7 +59,7 @@ export function MinecraftRegistryPicker({
   disabled?: boolean;
   modal?: boolean;
   getOptionLabel?: (value: string) => string;
-}) {
+}>) {
   const t = useTranslations("MinecraftRegistryPicker");
   const placeholder = placeholderProp ?? t("placeholder");
   const [open, setOpen] = useState(false);
@@ -184,12 +184,12 @@ function RegistryItem({
   label,
   selected,
   onSelect,
-}: {
+}: Readonly<{
   value: string;
   label: string;
   selected: boolean;
   onSelect: () => void;
-}) {
+}>) {
   const searchableKey = value.replace(/^minecraft:/, "").replace(/_/g, " ");
   return (
     <CommandItem className="rounded-full px-3 py-2" value={`${label} ${value} ${searchableKey}`} onSelect={onSelect}>

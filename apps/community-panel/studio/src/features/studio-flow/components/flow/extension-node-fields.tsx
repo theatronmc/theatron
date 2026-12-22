@@ -25,7 +25,7 @@ export function ExtensionNodeFields({
   retry,
   disabled,
   onChange,
-}: {
+}: Readonly<{
   serverId: string;
   page: FlowPageBody;
   node: FlowPageNode;
@@ -35,7 +35,7 @@ export function ExtensionNodeFields({
   retry: () => void;
   disabled: boolean;
   onChange: (page: FlowPageBody) => boolean;
-}) {
+}>) {
   const t = useTranslations("FlowExtensionNodes");
   const [confirmUpdate, setConfirmUpdate] = useState(false);
   const snapshot = extensionEntryNodeConfig(node.config);

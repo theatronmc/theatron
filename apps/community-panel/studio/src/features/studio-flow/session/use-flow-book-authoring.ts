@@ -62,7 +62,8 @@ export function useFlowBookAuthoring(serverId: string, pageId?: string, stagedPa
                 updatePlacements: [],
                 deletePlacements: [],
                 updateComponents: pages.map((page) => {
-                  const row = baseline.questProjection!.pages.find((entry) => entry.body.pageId === page.pageId)!;
+                  const row = baseline.questProjection?.pages.find((entry) => entry.body.pageId === page.pageId);
+                  if (!row) throw new Error(`Page ${page.pageId} is not in the loaded Quest projection`);
                   return { id: row.id, input: { expectedLockVersion: row.lockVersion, schemaVersion: 1, body: page } };
                 }),
                 ...(questTransitions.length ? { questTransitions } : {}),
@@ -78,14 +79,17 @@ export function useFlowBookAuthoring(serverId: string, pageId?: string, stagedPa
             if (!questTransitions?.length && source.book) {
               await operations.current.executeBatch(source.compositionId, {
                 expectedBookRevision: source.book.lockVersion,
-                pages: [source, destination].map((snapshot) => ({
-                  pageId: snapshot.page!.body.pageId,
-                  expectedPageRevision: snapshot.page!.lockVersion,
-                  commands: pageNodeCommandsBetween(
-                    snapshot.page!.body,
-                    plan.updateComponents.find((entry) => entry.id === snapshot.page!.id)!.input.body as BookPageBody,
-                  ),
-                })),
+                pages: [source, destination].map((snapshot) => {
+                  const { page } = snapshot;
+                  if (!page) throw new Error("Both pages must be loaded to move a node");
+                  const update = plan.updateComponents.find((entry) => entry.id === page.id);
+                  if (!update) throw new Error(`The move plan has no update for page ${page.body.pageId}`);
+                  return {
+                    pageId: page.body.pageId,
+                    expectedPageRevision: page.lockVersion,
+                    commands: pageNodeCommandsBetween(page.body, update.input.body as BookPageBody),
+                  };
+                }),
               });
             } else
               await operations.current.mutation.mutateAsync({
@@ -95,7 +99,7 @@ export function useFlowBookAuthoring(serverId: string, pageId?: string, stagedPa
             const quests = await remote.quests(source.compositionId);
             const project = async (snapshot: typeof source) =>
               flowBookProjectionToSnapshot(
-                await remote.book(snapshot.compositionId, snapshot.page!.body.pageId),
+                await remote.book(snapshot.compositionId, snapshot.page?.body.pageId),
                 quests,
               );
             return Promise.all([project(source), project(destination)]);

@@ -28,6 +28,7 @@ import {
   compileReachableScopedFlow,
 } from "./scoped-flow-model.ts";
 import { npcPageFlowSite } from "./npc-interactions.ts";
+import { present } from "engine/shared/present.ts";
 
 export function conversationResources(candidate: PublishCaptureCandidate): RuntimeResource[] {
   const compiled = compileConversationResources(candidate);
@@ -90,7 +91,14 @@ export function compileConversationResources(candidate: PublishCaptureCandidate)
   );
   const conversationIds = [...new Set(referenced.map((ref) => ref.conversationId))].sort((a, b) => a.localeCompare(b));
   for (const conversationId of conversationIds) {
-    out.push(compileConversationResource(candidate, conversations.get(conversationId)!, variables, programs));
+    out.push(
+      compileConversationResource(
+        candidate,
+        present(conversations.get(conversationId), `conversation ${conversationId}`),
+        variables,
+        programs,
+      ),
+    );
   }
   return { resources: out, programs };
 }
@@ -126,7 +134,9 @@ function compileConversationResource(
     programKeys.set(program.key, key);
     program.key = key;
   }
-  for (const node of runtimeNodes) if (node.kind === "action") node.program.key = programKeys.get(node.program.key)!;
+  for (const node of runtimeNodes)
+    if (node.kind === "action")
+      node.program.key = present(programKeys.get(node.program.key), `program key ${node.program.key}`);
   return {
     key: conversation.id,
     kind: "conversation",

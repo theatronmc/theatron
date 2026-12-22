@@ -16,7 +16,12 @@ import { LinkStatus } from "@/components/ui/link-status";
 import { useLinkStatusLabel } from "@/i18n/shared-component-labels";
 import { Button } from "@/components/ui/button";
 
-function NextRow({ icon, title, body, action }: { icon: ReactNode; title: string; body: string; action: ReactNode }) {
+function NextRow({
+  icon,
+  title,
+  body,
+  action,
+}: Readonly<{ icon: ReactNode; title: string; body: string; action: ReactNode }>) {
   return (
     <div className="flex items-center gap-4 py-5">
       <div className="bg-surface-raised text-foreground grid size-10 shrink-0 place-items-center rounded-full">
@@ -35,11 +40,11 @@ export function ServerConnectSuccess({
   server,
   link,
   onContinue,
-}: {
+}: Readonly<{
   server: ServerSummary;
   link: ServerLinkDetail;
   onContinue: () => void;
-}) {
+}>) {
   const t = useTranslations("ServerConnectGate");
   const statusLabel = useLinkStatusLabel();
   const { isWorkspaceAdmin: isAdmin } = useAuthorization();

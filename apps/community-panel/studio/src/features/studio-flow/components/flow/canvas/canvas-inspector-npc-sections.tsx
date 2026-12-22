@@ -13,7 +13,7 @@ interface CanvasInspectorNpcSectionsProps {
   node: FlowPageNode;
   serverId?: string;
   onChange: (page: FlowPageBody) => boolean;
-  npcSheetHref: (npc: FlowPageNode) => string;
+  npcSheetHref: (npc: FlowPageNode) => string | undefined;
   onAddPlacement: (npcId: string) => void;
 }
 
@@ -31,8 +31,9 @@ export function CanvasInspectorNpcSections({
   onChange,
   npcSheetHref,
   onAddPlacement,
-}: CanvasInspectorNpcSectionsProps) {
+}: Readonly<CanvasInspectorNpcSectionsProps>) {
   const t = useTranslations("FlowCanvas");
+  const sheetHref = node.nodeType === "npc" ? npcSheetHref(node) : undefined;
 
   return (
     <>
@@ -50,9 +51,9 @@ export function CanvasInspectorNpcSections({
       ) : null}
       {node.nodeType === "npc" ? (
         <div className="flex flex-col gap-2">
-          {serverId ? (
+          {sheetHref ? (
             <Button asChild variant="secondary" className="w-full">
-              <GuardedLink href={npcSheetHref(node)}>
+              <GuardedLink href={sheetHref}>
                 <IdCard aria-hidden />
                 {t("openNpcSheet")}
               </GuardedLink>

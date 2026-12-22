@@ -18,11 +18,11 @@ export function ConversationActionPicker({
   open,
   onPick,
   onClose,
-}: {
+}: Readonly<{
   open: boolean;
   onPick: (value: ConversationPickerValue) => void;
   onClose: () => void;
-}) {
+}>) {
   const t = useTranslations("ConversationActions");
   const picker = useTranslations("ConversationActionPicker");
   const nodeText = useFlowNodeText();

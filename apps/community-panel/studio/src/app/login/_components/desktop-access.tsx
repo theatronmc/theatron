@@ -7,7 +7,7 @@ import { apiFetch } from "@/lib/api-transport";
 import type { AuthUser } from "@apeyron-engineering/shared-types";
 import type { DesktopRequest } from "@/app/login/_lib/desktop-request";
 
-export function DesktopAccess({ request, user }: { request: DesktopRequest; user: AuthUser }) {
+export function DesktopAccess({ request, user }: Readonly<{ request: DesktopRequest; user: AuthUser }>) {
   const t = useTranslations("DesktopLogin");
   const [status, setStatus] = useState<"idle" | "pending" | "error">("idle");
 

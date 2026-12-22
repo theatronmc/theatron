@@ -16,7 +16,7 @@ import {
 
 const UNGROUPED_CHAPTER = "ungrouped";
 
-export function FlowBookScreen({ serverId }: { serverId: string }) {
+export function FlowBookScreen({ serverId }: Readonly<{ serverId: string }>) {
   const t = useTranslations("FlowBookScreen");
   const discardT = useTranslations("FlowBook.discard");
   const router = useRouter();

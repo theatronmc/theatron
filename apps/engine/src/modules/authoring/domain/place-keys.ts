@@ -36,13 +36,16 @@ const DUPLICATE: Readonly<Record<PlaceKeyNamespace, { code: string; message: (ke
   },
 };
 
+function runtimeKeyOf(row: PlaceRow): PlaceKey | null {
+  if (row.kind === CONTENT_KIND.REGION) return { namespace: "region", key: regionRuntimeKey(row) };
+  if (row.kind === CONTENT_KIND.WORLD_POINT && typeof row.body.key === "string") {
+    return { namespace: "point", key: row.body.key };
+  }
+  return null;
+}
+
 export function rowPlaceHoldings(row: PlaceRow): PlaceKeyHolding[] {
-  const runtime: PlaceKey | null =
-    row.kind === CONTENT_KIND.REGION
-      ? { namespace: "region", key: regionRuntimeKey(row) }
-      : row.kind === CONTENT_KIND.WORLD_POINT && typeof row.body.key === "string"
-        ? { namespace: "point", key: row.body.key }
-        : null;
+  const runtime = runtimeKeyOf(row);
   const path = `placements.${row.key}`;
   return runtime
     ? [

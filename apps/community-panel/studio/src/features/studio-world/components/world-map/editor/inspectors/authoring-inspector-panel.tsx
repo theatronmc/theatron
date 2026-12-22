@@ -53,11 +53,8 @@ export const AuthoringInspectorPanel = memo(function AuthoringInspectorPanel({
   const selectedMarker =
     selection?.type === "marker" ? (markers.find((marker) => marker.id === selection.id) ?? null) : null;
   const selectedZone = selection?.type === "zone" ? (zones.find((zone) => zone.id === selection.id) ?? null) : null;
-  const current = selectedMarker
-    ? { marker: selectedMarker, zone: null }
-    : selectedZone
-      ? { marker: null, zone: selectedZone }
-      : null;
+  const zoneSelection = selectedZone ? { marker: null, zone: selectedZone } : null;
+  const current = selectedMarker ? { marker: selectedMarker, zone: null } : zoneSelection;
   const lastSelectionRef = useRef(current);
   if (current) lastSelectionRef.current = current;
   const shown = current ?? lastSelectionRef.current;
@@ -111,7 +108,8 @@ export const AuthoringInspectorPanel = memo(function AuthoringInspectorPanel({
                 }
               />
             </>
-          ) : shown?.zone ? (
+          ) : null}
+          {!shown?.marker && shown?.zone ? (
             <ZoneInspector
               onClose={onClose}
               serverId={serverId}

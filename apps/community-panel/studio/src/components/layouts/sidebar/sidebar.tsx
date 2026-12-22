@@ -35,11 +35,11 @@ export function Sidebar({
   user,
   menuKey,
   slots = {},
-}: {
+}: Readonly<{
   user: AuthUser | null;
   menuKey: string | null;
   slots?: SidebarSlots;
-}) {
+}>) {
   const pathname = usePathname() ?? "";
   const serverId = SERVER_PATH.exec(pathname)?.[1];
   const tRail = useTranslations("SharedRail");

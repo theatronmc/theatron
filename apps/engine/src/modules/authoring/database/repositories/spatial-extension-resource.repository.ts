@@ -18,6 +18,12 @@ export interface SpatialExtensionSource {
 
 type SpatialKind = "region" | "world-point" | "npc";
 
+function directPlacementKeys(kind: SpatialKind, keys: string[]): string[] {
+  if (kind === "npc") return [];
+  if (kind !== "region") return keys;
+  return keys.filter((key) => key.startsWith("direct:placement/")).map((key) => key.slice("direct:placement/".length));
+}
+
 @Injectable()
 export class SpatialExtensionResourceRepository extends TenantScopedRepository<Placement> {
   constructor(
@@ -50,14 +56,7 @@ export class SpatialExtensionResourceRepository extends TenantScopedRepository<P
       lock: { mode: "pessimistic_read" },
     });
     if (!composition) return [];
-    const directKeys =
-      kind === "npc"
-        ? []
-        : kind === "region"
-          ? keys
-              .filter((key) => key.startsWith("direct:placement/"))
-              .map((key) => key.slice("direct:placement/".length))
-          : keys;
+    const directKeys = directPlacementKeys(kind, keys);
     if (directKeys.length)
       await manager.query(
         `

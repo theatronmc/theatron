@@ -174,14 +174,7 @@ export class LibraryDefinitionService {
         results.push({ modelId: model.modelId, status: created.reused ? "existing" : "created", item: created.item });
       } catch (cause) {
         const response = cause instanceof HttpException ? cause.getResponse() : undefined;
-        const error =
-          typeof response === "string"
-            ? response
-            : response && typeof response === "object" && "message" in response
-              ? Array.isArray(response.message)
-                ? response.message.join("; ")
-                : String(response.message)
-              : "Import failed";
+        const error = importFailureMessage(response);
         results.push({ modelId: model.modelId, status: "failed", error });
       }
     }
@@ -203,9 +196,10 @@ export class LibraryDefinitionService {
       if (existing) return { item: await this.toDetail(existing), reused: true };
     }
     const presetSelection = this.presetSelection(dto, dto.serverId);
+    const presets = dto.mechanicPresets;
     const dataComponents = this.baseAttackComponents(dto, dto.dataComponents ?? {});
-    if (presetSelection)
-      await this.itemPresets.materialize("custom:preset_preflight", [], dto.mechanicPresets!, presetSelection);
+    if (presetSelection && presets)
+      await this.itemPresets.materialize("custom:preset_preflight", [], presets, presetSelection);
     if (dto.modelHash) await this.requireCustomItemAsset(dto.modelHash, "model");
     const textureAssignments = await this.resolveTextureAssignments(
       dto.modelHash,
@@ -227,7 +221,7 @@ export class LibraryDefinitionService {
           dataComponents,
           textureAssignments,
           variants,
-          interactions: presetSelection ? replaceItemMechanicPresets(key, [], dto.mechanicPresets!) : dto.interactions,
+          interactions: presetSelection && presets ? replaceItemMechanicPresets(key, [], presets) : dto.interactions,
         });
         if (candidate.recipes.some(isGuidedItemRecipe) && !dto.serverId)
           throw new BadRequestException("Select the server to check the recipe.");
@@ -259,6 +253,7 @@ export class LibraryDefinitionService {
       throw new ConflictException("The item was changed. Reload before saving.");
     if (dto.mechanicPresets !== undefined) this.officialCopyLock.assertNotOfficialCopy(current);
     const presetSelection = this.presetSelection(dto, dto.presetServerId);
+    const presets = dto.mechanicPresets;
     const body = current.body as unknown as ContentDefinitionDocument;
     const currentAssignments = textureAssignmentsFromBody(body);
     const currentTextureHashes = currentAssignments.map(({ textureHash }) => textureHash);
@@ -292,21 +287,17 @@ export class LibraryDefinitionService {
       );
       const missing = references.filter((reference) => !byReference.has(reference));
       if (missing.length) throw new BadRequestException(`The new model needs assignments for: ${missing.join(", ")}.`);
-      assignmentInput = references.map((reference) => ({ reference, textureHash: byReference.get(reference)! }));
+      assignmentInput = textureAssignmentsFor(references, byReference);
     }
     const keepsStoredTextures =
       dto.textureAssignments === undefined &&
       dto.textureHashes === undefined &&
       dto.textureHash === undefined &&
       dto.modelHash === undefined;
+    const requestedTextureHashes = dto.textureHashes ?? (assignmentInput ? undefined : currentTextureHashes);
     const textureAssignments = keepsStoredTextures
       ? currentAssignments
-      : await this.resolveTextureAssignments(
-          modelHash,
-          textureHash,
-          dto.textureHashes ?? (!assignmentInput ? currentTextureHashes : undefined),
-          assignmentInput,
-        );
+      : await this.resolveTextureAssignments(modelHash, textureHash, requestedTextureHashes, assignmentInput);
     const variants = await this.resolveVariants(dto.variants ?? variantsFromBody(body));
     let textureBytes = 0;
     for (const { textureHash: hash } of [
@@ -336,14 +327,10 @@ export class LibraryDefinitionService {
           dto.rarity,
           dto.glint,
         ),
-        interactions: presetSelection
-          ? await this.itemPresets.materialize(
-              current.key,
-              body.interactions ?? [],
-              dto.mechanicPresets!,
-              presetSelection,
-            )
-          : (dto.interactions ?? body.interactions),
+        interactions:
+          presetSelection && presets
+            ? await this.itemPresets.materialize(current.key, body.interactions ?? [], presets, presetSelection)
+            : (dto.interactions ?? body.interactions),
         capabilities: dto.capabilities ?? body.capabilities,
         recipes: dto.recipes ?? body.recipes,
         persistentData: dto.persistentData ?? body.persistentData,
@@ -492,7 +479,7 @@ export class LibraryDefinitionService {
           `Unresolved active textures. Missing: ${missing.join(", ") || "none"}; unexpected: ${extra.join(", ") || "none"}.`,
         );
       const byReference = new Map(values.map((assignment) => [assignment.reference, assignment.textureHash]));
-      return references.map((reference) => ({ reference, textureHash: byReference.get(reference)! }));
+      return textureAssignmentsFor(references, byReference);
     }
     return values;
   }
@@ -727,6 +714,22 @@ export function customItemPath(name: string): string {
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "_");
   return trimUnderscores(path) || "item";
+}
+
+function importFailureMessage(response: unknown): string {
+  if (typeof response === "string") return response;
+  if (!response || typeof response !== "object" || !("message" in response)) return "Import failed";
+  return Array.isArray(response.message) ? response.message.join("; ") : String(response.message);
+}
+
+function textureAssignmentsFor(
+  references: readonly string[],
+  byReference: ReadonlyMap<string, string>,
+): CustomItemTextureAssignment[] {
+  return references.flatMap((reference) => {
+    const textureHash = byReference.get(reference);
+    return textureHash === undefined ? [] : [{ reference, textureHash }];
+  });
 }
 
 function trimUnderscores(value: string): string {

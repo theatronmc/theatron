@@ -26,7 +26,7 @@ function text(value: unknown): string | null {
   return typeof value === "string" ? value : null;
 }
 
-export function ItemDetailScreen({ serverId, itemId }: { serverId: string; itemId: string }) {
+export function ItemDetailScreen({ serverId, itemId }: Readonly<{ serverId: string; itemId: string }>) {
   const t = useTranslations("ItemDetail");
   const item = useCustomItem(itemId);
   const body = record(item.data?.body);
@@ -34,11 +34,10 @@ export function ItemDetailScreen({ serverId, itemId }: { serverId: string; itemI
   const carrier = record(body.carrier);
   const textureHash = text(presentation.textureAssetId);
   const textureAssignments = baseTextureAssignments(body.assets);
+  const singleHash = textureHash ? [textureHash] : [];
   const textureHashes = Array.isArray(body.assets)
     ? textureAssignments.map(({ textureHash }) => textureHash)
-    : textureHash
-      ? [textureHash]
-      : [];
+    : singleHash;
   const missing = item.data && item.data.kind !== "item";
 
   if (item.isPending) {

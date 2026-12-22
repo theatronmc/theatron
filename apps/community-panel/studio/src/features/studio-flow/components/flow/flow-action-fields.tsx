@@ -51,7 +51,7 @@ export function FlowActionFields({
   storyResources = [],
   playerAvailability = "required",
   onChange,
-}: {
+}: Readonly<{
   nodeType: string;
   config: Record<string, unknown>;
   eventReferences?: string[];
@@ -62,7 +62,7 @@ export function FlowActionFields({
   storyResources?: FlowActionStoryResource[];
   playerAvailability?: FlowPlayerAvailability;
   onChange: (config: Record<string, unknown>) => void;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorActions");
   const storyValues = flowStoryValues(storyResources);
   const builders = createFlowActionBuilders({ config, onChange, eventValues, storyValues, playerAvailability });
@@ -91,10 +91,10 @@ export function FlowActionFields({
 function FlowAdvancedActionConfig({
   config,
   onChange,
-}: {
+}: Readonly<{
   config: Record<string, unknown>;
   onChange: (config: Record<string, unknown>) => void;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorActions");
   const serialized = JSON.stringify(config, null, 2);
   const lastSerialized = useRef(serialized);

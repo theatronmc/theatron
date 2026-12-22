@@ -13,6 +13,10 @@ import type { FlowPlayerAvailability } from "./flow-inspector-presentation";
 import type { FlowEventValue, FlowStoryValue } from "./flow-value-field";
 
 const MESSAGE_ACTION_TYPES = ["action.command", "action.message", "action.player-actionbar", "action.player-title"];
+const MESSAGE_TEXT_KEYS: Partial<Record<string, string>> = {
+  "action.command": "command",
+  "action.player-title": "title",
+};
 
 export function FlowMessageActionFields({
   nodeType,
@@ -23,7 +27,7 @@ export function FlowMessageActionFields({
   contextKeys,
   storyValues,
   playerAvailability,
-}: {
+}: Readonly<{
   nodeType: string;
   config: Record<string, unknown>;
   builders: FlowActionBuilders;
@@ -32,23 +36,19 @@ export function FlowMessageActionFields({
   contextKeys: readonly string[];
   storyValues: FlowStoryValue[];
   playerAvailability: FlowPlayerAvailability;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorActions");
   const { set } = builders;
   if (!MESSAGE_ACTION_TYPES.includes(nodeType)) return null;
-  const textKey = nodeType === "action.command" ? "command" : nodeType === "action.player-title" ? "title" : "message";
+  const textKey = MESSAGE_TEXT_KEYS[nodeType] ?? "message";
+  let textLabel = t("message");
+  if (nodeType === "action.command") textLabel = t("command");
+  else if (nodeType === "action.player-title") textLabel = t("title");
+  else if (nodeType === "action.player-actionbar") textLabel = t("actionBarText");
   return (
     <>
       <FlowTextField
-        label={
-          nodeType === "action.command"
-            ? t("command")
-            : nodeType === "action.player-title"
-              ? t("title")
-              : nodeType === "action.player-actionbar"
-                ? t("actionBarText")
-                : t("message")
-        }
+        label={textLabel}
         value={String(config[textKey] ?? "")}
         command={nodeType === "action.command"}
         events={eventValues}
@@ -114,7 +114,7 @@ function FlowTextField({
   storyVariables = [],
   playerAvailability = "required",
   onChange,
-}: {
+}: Readonly<{
   label: string;
   value: string;
   command?: boolean;
@@ -125,7 +125,7 @@ function FlowTextField({
   storyVariables?: FlowStoryValue[];
   playerAvailability?: FlowPlayerAvailability;
   onChange: (value: string) => void;
-}) {
+}>) {
   const t = useTranslations("FlowInspectorActions");
   const inputRef = useRef<HTMLInputElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);

@@ -54,7 +54,7 @@
     "check:tokens": "bun --no-env-file scripts/checks/design-tokens.ts --src apps/community-panel/studio/src --src packages/shared-components/src --allowlist scripts/checks/design-token-colors.json --contrast scripts/checks/design-token-contrast.json",
     "check:tests": "bun --no-env-file scripts/checks/test-wiring.ts --steps scripts/gate-steps.ts --ignore node_modules --ignore fixtures --ignore apps/plugin",
     "check:messages": "bun --no-env-file scripts/checks/message-parity.ts --pair apps/community-panel/studio/src/en.json:apps/community-panel/studio/src/it.json --pair apps/community-panel/studio/src/features/store/messages/en.json:apps/community-panel/studio/src/features/store/messages/it.json --src apps/community-panel/studio/src --src packages/shared-components/src --dynamic scripts/checks/message-dynamic-keys.json --external DesktopLogin",
-    "typecheck": "tsc --noEmit -p apps/engine/tsconfig.json --lib esnext,dom,dom.iterable",
+    "typecheck": "tsc --noEmit -p apps/engine/tsconfig.json --lib esnext,dom,dom.iterable && tsc --noEmit -p tsconfig.lint.json",
     "knip": "knip",
     "gate": "bun --no-env-file scripts/gate.ts",
     "build:engine": "cd apps/engine && bun build src/community/main.ts src/community/setup.ts src/community/trust-setup.ts src/community/resource-pack-worker.ts --target=bun --define process.env.NODE_ENV=process.env.NODE_ENV --packages external --outdir=dist/community && bun build ../../packages/gesture-compiler/src/worker-cli.ts --target=node --external sharp --outfile=dist/gesture-worker.mjs",

@@ -89,6 +89,15 @@ export function parseWorldMapUrlState(searchParams: SearchParams): WorldMapUrlSt
   };
 }
 
+function availableSelection(
+  selection: WorldMapUrlState["selection"],
+  availability: WorldMapUrlAvailability,
+): WorldMapUrlState["selection"] {
+  if (selection?.type === "marker" && availability.markerIds.includes(selection.id)) return selection;
+  if (selection?.type === "region" && availability.regionIds.includes(selection.id)) return selection;
+  return null;
+}
+
 /** Applies the current World and resource catalog without leaking stale URL identity into the UI. */
 export function normalizeWorldMapUrlState(
   state: WorldMapUrlState,
@@ -100,12 +109,7 @@ export function normalizeWorldMapUrlState(
       ? availability.fallbackWorld
       : (availability.worldKeys[0] ?? null);
   const world = state.world && availableWorlds.has(state.world) ? state.world : fallbackWorld;
-  const selection =
-    state.selection?.type === "marker" && availability.markerIds.includes(state.selection.id)
-      ? state.selection
-      : state.selection?.type === "region" && availability.regionIds.includes(state.selection.id)
-        ? state.selection
-        : null;
+  const selection = availableSelection(state.selection, availability);
 
   return {
     world,

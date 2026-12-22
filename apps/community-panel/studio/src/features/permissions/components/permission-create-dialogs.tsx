@@ -30,11 +30,11 @@ export function NewPermissionRoleForm({
   roles,
   value,
   onChange,
-}: {
+}: Readonly<{
   roles: PermissionRole[];
   value: NewRoleFormValue;
   onChange: (value: NewRoleFormValue) => void;
-}) {
+}>) {
   const t = useTranslations("PermissionCreate");
   return (
     <div className="grid gap-5 py-2">
@@ -100,12 +100,12 @@ export function NewPermissionRoleDialog({
   onOpenChange,
   roles,
   onCreate,
-}: {
+}: Readonly<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
   roles: PermissionRole[];
   onCreate: (value: NewRoleFormValue) => void;
-}) {
+}>) {
   const t = useTranslations("PermissionCreate");
   const [value, setValue] = useState(EMPTY_ROLE);
   const valid = value.displayName.trim().length > 0;
@@ -148,11 +148,11 @@ export function NewPermissionTrackForm({
   roles,
   value,
   onChange,
-}: {
+}: Readonly<{
   roles: PermissionRole[];
   value: NewTrackFormValue;
   onChange: (value: NewTrackFormValue) => void;
-}) {
+}>) {
   const t = useTranslations("PermissionCreate");
   return (
     <div className="grid gap-5 py-2">
@@ -202,12 +202,12 @@ export function NewPermissionTrackDialog({
   onOpenChange,
   roles,
   onCreate,
-}: {
+}: Readonly<{
   open: boolean;
   onOpenChange: (open: boolean) => void;
   roles: PermissionRole[];
   onCreate: (value: NewTrackFormValue) => void;
-}) {
+}>) {
   const t = useTranslations("PermissionCreate");
   const [value, setValue] = useState(EMPTY_TRACK);
   const valid = value.displayName.trim().length > 0;

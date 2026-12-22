@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef } from "react";
 import type { useMapToolState } from "@/features/studio-world/components/world-map/editor/use-map-tool-state";
 import type { useRenderControl } from "@/features/studio-world/components/world-map/editor/use-render-control";
 import type { useRegionCompletion } from "@/features/studio-world/components/world-map/editor/use-region-completion";
+import { worldSpawn } from "@/features/studio-world/domain/world-spawn";
 
 export function useMapKeyboard({
   viewport,
@@ -16,9 +17,8 @@ export function useMapKeyboard({
   const { animateTo, cancelAnimation: cancelAnim, zoomFromCenter } = viewport;
 
   const fitWholeWorld = useCallback(() => {
-    if (selectedWorld && Number.isFinite(selectedWorld.spawnX) && Number.isFinite(selectedWorld.spawnZ)) {
-      animateTo(selectedWorld.spawnX!, selectedWorld.spawnZ!, 512);
-    }
+    const spawn = worldSpawn(selectedWorld);
+    if (spawn) animateTo(spawn.x, spawn.z, 512);
   }, [animateTo, selectedWorld]);
 
   const legendKeyDownRef = useRef<(event: React.KeyboardEvent<HTMLDivElement>) => void>(() => undefined);

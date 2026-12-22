@@ -19,10 +19,10 @@ const allowWorldSelection = () => true;
 export function OperatorWorldMap({
   serverId,
   initialWorldKey = null,
-}: {
+}: Readonly<{
   serverId: string;
   initialWorldKey?: string | null;
-}) {
+}>) {
   return (
     <WorldMapLivePresenceProvider key={serverId}>
       <OperatorLivePollUpdater serverId={serverId} />
@@ -47,10 +47,10 @@ function OperatorLivePollUpdater({ serverId }: { serverId: string }) {
 function OperatorWorldMapController({
   serverId,
   initialWorldKey,
-}: {
+}: Readonly<{
   serverId: string;
   initialWorldKey: string | null;
-}) {
+}>) {
   const t = useTranslations("MapEditor");
   const router = useRouter();
   const worldCatalogQuery = useServerWorldCatalog(serverId);

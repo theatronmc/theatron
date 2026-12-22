@@ -5,7 +5,7 @@ import { Presence } from "@apeyron-engineering/shared-components/motion";
 import { CrossFade } from "@/components/motion/cross-fade";
 import { minecraftBackdrop as minecraftBackground } from "@/components/ui/assets";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import dynamic from "next/dynamic";
 import { useLocale, useTranslations } from "next-intl";
 import Link from "@/components/navigation/guarded-link";
@@ -68,7 +68,7 @@ export function NpcProfile({
   worldKey = "world",
   variant = "inhabitant",
   onPatch,
-}: {
+}: Readonly<{
   serverId: string;
   index: number;
   override: Override | undefined;
@@ -82,7 +82,7 @@ export function NpcProfile({
   worldKey?: string;
   variant?: "inhabitant" | "point";
   onPatch: (patch: OverridePatch) => void;
-}) {
+}>) {
   const t = useTranslations("NpcProfile");
   const language = useLocale();
   const isPoint = variant === "point";
@@ -141,15 +141,32 @@ export function NpcProfile({
   const previewSource = skinPreviewOpen ? skinPreviewCandidate?.source : null;
   const appliedMojangSkin = skinSource?.type === "mojang-account" ? skinSource.username : skin;
   const stageSkin = previewSource?.type === "mojang-account" ? previewSource.username : appliedMojangSkin;
-  const stageSkinUrl =
-    previewSource?.type === "preset"
-      ? (skinPreviewCandidate?.sourceUrl ??
-        (skinSource?.type === "preset" && previewSource.presetKey === skinSource.presetKey
-          ? appliedPreset.data?.sourceUrl
-          : undefined))
-      : previewSource
-        ? undefined
-        : appliedPreset.data?.sourceUrl;
+  const appliedPresetUrl =
+    skinSource?.type === "preset" &&
+    previewSource?.type === "preset" &&
+    previewSource.presetKey === skinSource.presetKey
+      ? appliedPreset.data?.sourceUrl
+      : undefined;
+  let stageSkinUrl: string | undefined;
+  if (previewSource?.type === "preset") stageSkinUrl = skinPreviewCandidate?.sourceUrl ?? appliedPresetUrl;
+  else if (!previewSource) stageSkinUrl = appliedPreset.data?.sourceUrl;
+
+  let stage: ReactNode;
+  if (npcPreview.status === "ready" && npcPreview.renderer === "player-skin") {
+    stage = (
+      <SkinStage
+        skin={stageSkin}
+        skinUrlOverride={stageSkinUrl}
+        display={display}
+        scale={effectiveNpcScale}
+        onCapeAvailable={() => {}}
+      />
+    );
+  } else if (npcPreview.status === "ready" && npcPreview.renderer === "entity-3d") {
+    stage = <NpcEntityStage modelKey={npcPreview.modelKey} rotate={display.rotate} />;
+  } else {
+    stage = <NpcPreviewUnavailable typeName={npcEntityTypeLabel(entityType, entityTypeItems, t("unsupportedType"))} />;
+  }
 
   return (
     <div ref={stageRef} className="relative min-h-0 flex-1 overflow-hidden">
@@ -166,21 +183,7 @@ export function NpcProfile({
         className="from-background/75 via-background/45 to-background/90 pointer-events-none absolute inset-0 bg-gradient-to-b backdrop-blur-[3px]"
       />
 
-      <div className="absolute inset-0 flex">
-        {npcPreview.status === "ready" && npcPreview.renderer === "player-skin" ? (
-          <SkinStage
-            skin={stageSkin}
-            skinUrlOverride={stageSkinUrl}
-            display={display}
-            scale={effectiveNpcScale}
-            onCapeAvailable={() => {}}
-          />
-        ) : npcPreview.status === "ready" && npcPreview.renderer === "entity-3d" ? (
-          <NpcEntityStage modelKey={npcPreview.modelKey} rotate={display.rotate} />
-        ) : (
-          <NpcPreviewUnavailable typeName={npcEntityTypeLabel(entityType, entityTypeItems, t("unsupportedType"))} />
-        )}
-      </div>
+      <div className="absolute inset-0 flex">{stage}</div>
 
       <CrossFade
         contentKey={skinPreviewOpen && entityType === "minecraft:player" ? "skin" : "hud"}

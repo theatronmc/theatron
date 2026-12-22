@@ -143,18 +143,19 @@ export function openObjectiveSession(
   };
 }
 
+function appendedCondition(current: StoryCondition | undefined, draft: StoryCondition): StoryCondition {
+  if (current?.op === "and") return { ...current, conditions: [...current.conditions, structuredClone(draft)] };
+  if (current) return { op: "and", conditions: [structuredClone(current), structuredClone(draft)] };
+  return structuredClone(draft);
+}
+
 /** Applies only an explicitly confirmed inspector draft and always returns fresh object graphs. */
 export function applyInspectorSession(quest: QuestDraft, session: QuestInspectorSession): QuestDraft {
   if (session.kind === "condition") {
     if (session.mode === "append") {
       if (!session.draft) return quest;
       const current = quest[session.field];
-      const next =
-        current?.op === "and"
-          ? { ...current, conditions: [...current.conditions, structuredClone(session.draft)] }
-          : current
-            ? { op: "and" as const, conditions: [structuredClone(current), structuredClone(session.draft)] }
-            : structuredClone(session.draft);
+      const next = appendedCondition(current, session.draft);
       return { ...quest, [session.field]: next };
     }
     if (session.index !== undefined) {

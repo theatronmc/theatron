@@ -83,7 +83,7 @@ export type ServerSaveGuardValue = {
 
 export const ServerSaveGuardContext = createContext<ServerSaveGuardValue | null>(null);
 
-export function ServerSaveGuardProvider({ children }: { children: ReactNode }) {
+export function ServerSaveGuardProvider({ children }: Readonly<{ children: ReactNode }>) {
   const t = useTranslations("ServerActionBar");
   const [save, setSave] = useState<SaveState | null>(null);
   const [placement, setPlacement] = useState<Placement>("bottom");

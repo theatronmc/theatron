@@ -307,6 +307,7 @@ function frameworkRules(files) {
  * @param {string} root Studio source root, relative to the repository root, for example
  *   `apps/community-panel/studio/src`.
  * @param {string} [project] The tsconfig that maps the `@/` alias, relative to where ESLint runs.
+ * @returns {import("eslint").Linter.Config[]}
  */
 export function studioGraph(root, project = "./tsconfig.lint.json") {
   const files = [`${root}/**/*.{ts,tsx}`];

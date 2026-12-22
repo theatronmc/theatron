@@ -1,3 +1,5 @@
+import { required } from "./required";
+
 export const GESTURE_TALK_ID = "theatron:talk";
 
 export const GESTURE_AUDIENCES = ["private", "nearby"] as const;
@@ -97,7 +99,8 @@ export type GestureNodeConfig = {
 };
 
 export function gestureNodeConfigForClip(clipId: string): GestureNodeConfig {
-  const entry = gestureCatalogEntry(clipId) ?? gestureCatalogEntry(GESTURE_TALK_ID)!;
+  const entry =
+    gestureCatalogEntry(clipId) ?? required(gestureCatalogEntry(GESTURE_TALK_ID), `gesture ${GESTURE_TALK_ID}`);
   return {
     clipId: entry.id,
     audience: entry.defaultAudience,

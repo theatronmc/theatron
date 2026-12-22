@@ -8,8 +8,9 @@ import { owner } from "./community.ts";
 import { hashPassword } from "engine/modules/identity";
 import { StoreInstallRepository } from "engine/community/store/store-install.repository.ts";
 import { StoreInstallService } from "engine/community/store/store-install.service.ts";
-import { present, stubItem, texture } from "./store-stub.ts";
+import { stubItem, texture } from "./store-stub.ts";
 import { linked, session, withStore } from "./store-engine.ts";
+import { present } from "engine/shared/present.ts";
 
 const member = { email: "member@example.test", password: crypto.randomUUID() };
 
@@ -30,7 +31,7 @@ test("a bought item installs once, verified, as an official copy with a receipt;
 
     const first = await admin("POST", "/installs");
     expect(first.status).toBe(200);
-    expect(first.body!.outcomes).toEqual([{ productId: sword.productId, version: 1, state: "installed" }]);
+    expect(first.json.outcomes).toEqual([{ productId: sword.productId, version: 1, state: "installed" }]);
     const document = JSON.parse(new TextDecoder().decode(present(sword.files[0], "item document").bytes));
     expect(await copies(app)).toEqual([
       {
@@ -55,18 +56,18 @@ test("a bought item installs once, verified, as an official copy with a receipt;
       reason: null,
       at: expect.any(Date),
     });
-    expect(await db(app).query("SELECT slug, version FROM store_item_versions")).toEqual([
+    expect<unknown>(await db(app).query("SELECT slug, version FROM store_item_versions")).toEqual([
       { slug: "sword", version: 1 },
     ]);
 
     expect(store.delivery.served).toHaveLength(1);
     const downloaded = store.delivery.downloads.length;
     const again = await admin("POST", "/installs");
-    expect(again.body!.outcomes).toEqual([]);
+    expect(again.json.outcomes).toEqual([]);
     expect(store.delivery.downloads).toHaveLength(downloaded);
     expect(store.delivery.served).toHaveLength(1);
     expect(await copies(app)).toHaveLength(1);
-    expect(again.body!.library).toEqual({
+    expect<unknown>(again.json.library).toEqual({
       reachable: true,
       link: "linked",
       products: [
@@ -82,7 +83,7 @@ test("a bought item installs once, verified, as an official copy with a receipt;
         },
       ],
     });
-    expect(JSON.stringify(again.body)).not.toContain(store.latest().token!);
+    expect(JSON.stringify(again.body)).not.toContain(present(store.latest().token, "store credential"));
   }));
 
 test("a delivery that fails any check installs nothing and records why; a good delivery then installs", () =>
@@ -114,12 +115,12 @@ test("a delivery that fails any check installs nothing and records why; a good d
       store.delivery.entitlements.length = 0;
       store.delivery.sell(item);
       store.delivery.tamper = tamper;
-      const { body } = await admin("POST", "/installs");
-      expect([reason, body!.outcomes]).toEqual([
+      const { json: body } = await admin("POST", "/installs");
+      expect([reason, body.outcomes]).toEqual([
         reason,
         [{ productId: item.productId, version: 1, state: "failed", failure: reason }],
       ]);
-      expect([reason, body!.library.products]).toEqual([
+      expect([reason, body.library.products]).toEqual([
         reason,
         [expect.objectContaining({ productId: item.productId, state: "failed", failure: reason })],
       ]);
@@ -134,7 +135,7 @@ test("a delivery that fails any check installs nothing and records why; a good d
       },
     });
     store.delivery.sell(broken);
-    expect((await admin("POST", "/installs")).body!.outcomes).toEqual([
+    expect((await admin("POST", "/installs")).json.outcomes).toEqual([
       { productId: broken.productId, version: 1, state: "failed", failure: "content-invalid" },
     ]);
     expect((await receipts(app)).filter((row: { state: string }) => row.state === "failed")).toHaveLength(
@@ -144,8 +145,8 @@ test("a delivery that fails any check installs nothing and records why; a good d
     store.delivery.entitlements.length = 0;
     const fixed = stubItem("blade");
     store.delivery.sell(fixed);
-    const { body } = await admin("POST", "/installs");
-    expect(body!.outcomes).toEqual([{ productId: fixed.productId, version: 1, state: "installed" }]);
+    const { json: body } = await admin("POST", "/installs");
+    expect(body.outcomes).toEqual([{ productId: fixed.productId, version: 1, state: "installed" }]);
     expect((await copies(app)).map((row: { key: string }) => row.key)).toEqual(["theatron:blade"]);
   }));
 
@@ -156,17 +157,17 @@ test("a download broken off half-way leaves nothing behind", () =>
     store.delivery.sell(item);
     store.delivery.tamper = { breakOff: present(item.files[1], "second file").path };
     const before = (await readdir(tmpdir())).filter((name) => name.startsWith("theatron-store-"));
-    const { body } = await admin("POST", "/installs");
-    expect(body!.outcomes).toEqual([
+    const { json: body } = await admin("POST", "/installs");
+    expect(body.outcomes).toEqual([
       { productId: item.productId, version: 1, state: "failed", failure: "download-failed" },
     ]);
     expect(await copies(app)).toEqual([]);
-    expect(await db(app).query("SELECT 1 FROM assets")).toEqual([]);
+    expect<unknown>(await db(app).query("SELECT 1 FROM assets")).toEqual([]);
     expect([...objects.keys()]).toEqual([]);
     expect((await readdir(tmpdir())).filter((name) => name.startsWith("theatron-store-"))).toEqual(before);
 
     store.delivery.tamper = {};
-    expect((await admin("POST", "/installs")).body!.outcomes).toEqual([
+    expect((await admin("POST", "/installs")).json.outcomes).toEqual([
       { productId: item.productId, version: 1, state: "installed" },
     ]);
   }));
@@ -178,11 +179,11 @@ test("a refunded purchase, or one the store does not serve this workspace, insta
     store.delivery.refund(store.delivery.sell(refunded).id);
     const foreign = stubItem("helmet");
     store.delivery.foreign.add(store.delivery.sell(foreign).id);
-    const { body } = await admin("POST", "/installs");
-    expect(body!.outcomes).toEqual([
+    const { json: body } = await admin("POST", "/installs");
+    expect(body.outcomes).toEqual([
       { productId: foreign.productId, version: 1, state: "failed", failure: "not-found" },
     ]);
-    expect(body!.library.products.map((product: { productId: string }) => product.productId)).toEqual([
+    expect(body.library.products.map((product: { productId: string }) => product.productId)).toEqual([
       foreign.productId,
     ]);
     expect(await copies(app)).toEqual([]);
@@ -202,13 +203,17 @@ test("only an administrator of a linked workspace installs, into that workspace 
 
     const admin = await linked(app, store);
     store.delivery.sell(stubItem("axe"));
-    expect((await admin("POST", "/installs")).body!.outcomes).toMatchObject([{ state: "installed" }]);
+    expect((await admin("POST", "/installs")).json.outcomes).toMatchObject([{ state: "installed" }]);
     const [{ id: first }] = await data.query("SELECT id FROM tenants WHERE id <> $1", [other]);
-    expect(
+    expect<unknown>(
       await data.query("SELECT DISTINCT tenant_id FROM content_definitions WHERE origin_source_ref IS NOT NULL"),
     ).toEqual([{ tenant_id: first }]);
-    expect(await data.query("SELECT DISTINCT tenant_id FROM store_installs")).toEqual([{ tenant_id: first }]);
-    expect((await elsewhere("GET", "/installs")).body).toEqual({ reachable: false, link: "unlinked", products: [] });
+    expect<unknown>(await data.query("SELECT DISTINCT tenant_id FROM store_installs")).toEqual([{ tenant_id: first }]);
+    expect<unknown>((await elsewhere("GET", "/installs")).body).toEqual({
+      reachable: false,
+      link: "unlinked",
+      products: [],
+    });
 
     const [{ id }] = await data.query(
       "INSERT INTO users (email, name, password_hash, verified) VALUES ($1, 'Member', $2, true) RETURNING id",
@@ -250,7 +255,7 @@ test("two installs of one product at once (another engine process) make one copy
     try {
       const both = await Promise.all([admin("POST", "/installs"), admin("POST", "/installs")]);
       expect(both.map((answer) => answer.status)).toEqual([200, 200]);
-      expect(both.map((answer) => answer.body!.outcomes)).toEqual([
+      expect(both.map((answer) => answer.json.outcomes)).toEqual([
         [{ productId: sword.productId, version: 1, state: "installed" }],
         [{ productId: sword.productId, version: 1, state: "installed" }],
       ]);
@@ -283,7 +288,7 @@ test("an install another process finished while this one downloaded keeps that r
     });
     try {
       const answer = await admin("POST", "/installs");
-      expect(answer.body!.outcomes).toEqual([{ productId: sword.productId, version: 1, state: "installed" }]);
+      expect(answer.json.outcomes).toEqual([{ productId: sword.productId, version: 1, state: "installed" }]);
     } finally {
       locked.mockRestore();
     }

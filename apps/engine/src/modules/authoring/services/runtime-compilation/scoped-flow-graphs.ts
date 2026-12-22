@@ -4,6 +4,7 @@ import { compileGameplayProgram } from "./gameplay-program-graphs.ts";
 import { GameplayGraphInputs, type GraphSource, type VariableTypes } from "./gameplay-graph-inputs.ts";
 import { compileReachableScopedFlow, scopedFlowOwners } from "./scoped-flow-model.ts";
 import { NPC_PROGRAM_SCOPE } from "./npc-interactions.ts";
+import { present } from "engine/shared/present.ts";
 
 export interface ScopedFlowProgram {
   key: string;
@@ -33,7 +34,10 @@ export function compileScopedFlowGraphs(
       scope: NPC_PROGRAM_SCOPE,
       ownerKey: owner.ownerKey,
       label: owner.label,
-      flow: normalizeScopedFlow("npc-page", programsBySubject.get(owner.subjectNodeId)!.flow),
+      flow: normalizeScopedFlow(
+        "npc-page",
+        present(programsBySubject.get(owner.subjectNodeId), `NPC program of ${owner.subjectNodeId}`).flow,
+      ),
       entryId: "theatron:gameplay.npc-called",
     })),
   ];
@@ -42,7 +46,7 @@ export function compileScopedFlowGraphs(
     const compiled = compileReachableScopedFlow(owner.flow);
     const nodes = new Map(compiled.nodes.map((node) => [node.id, node]));
     for (const startId of compiled.startNodeIds) {
-      const start = nodes.get(startId)!;
+      const start = present(nodes.get(startId), `compiled node ${startId}`);
       const graph: ExtensionGraph = {
         protocol: 1,
         scope: "player",

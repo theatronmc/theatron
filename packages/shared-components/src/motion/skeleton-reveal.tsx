@@ -15,12 +15,12 @@ export function SkeletonReveal({
   skeleton,
   children,
   className,
-}: {
+}: Readonly<{
   loading: boolean;
   skeleton: ReactNode;
   children: ReactNode;
   className?: string;
-}) {
+}>) {
   const ref = useRef<HTMLDivElement>(null);
   const [phase, setPhase] = useState<Phase>(loading ? "loading" : "done");
   const [revealed, setRevealed] = useState(false);

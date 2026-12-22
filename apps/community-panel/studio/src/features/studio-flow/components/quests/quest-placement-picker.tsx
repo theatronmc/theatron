@@ -52,6 +52,12 @@ export function placementPickerItems(
   return items;
 }
 
+function placementTarget(placement: PlacementPickerItem): ReachLocationTarget | null {
+  if (placement.kind === "region") return { kind: "region", key: placement.key };
+  if (placement.kind === "world-point" && placement.semanticKind === "poi") return { kind: "poi", key: placement.key };
+  return null;
+}
+
 export function locationPickerItems(
   pages: PlacementPickerPage[] | undefined,
   selected: ReachLocationTarget | undefined,
@@ -60,12 +66,7 @@ export function locationPickerItems(
 ): QuestPlacementItem[] {
   const byValue = new Map<string, QuestPlacementItem>();
   for (const placement of (pages ?? []).flatMap((page) => page.items)) {
-    const target =
-      placement.kind === "region"
-        ? { kind: "region" as const, key: placement.key }
-        : placement.kind === "world-point" && placement.semanticKind === "poi"
-          ? { kind: "poi" as const, key: placement.key }
-          : null;
+    const target = placementTarget(placement);
     if (!target) continue;
     const value = `${target.kind}:${target.key}`;
     if (byValue.has(value)) continue;
@@ -99,13 +100,13 @@ export function QuestPlacementPicker({
   kind,
   value,
   onValueChange,
-}: {
+}: Readonly<{
   compositionId?: string;
   serverId: string;
   kind: "npc" | "region";
   value: string;
   onValueChange: (value: string) => void;
-}) {
+}>) {
   const t = useTranslations("QuestPlacementPicker");
   const groups = { current: t("groups.current"), regions: t("groups.regions"), pois: t("groups.pois") };
   const label = kind === "npc" ? t("character") : t("region");
@@ -133,13 +134,13 @@ export function QuestLocationPicker({
   value,
   onValueChange,
   onValidityChange,
-}: {
+}: Readonly<{
   compositionId?: string;
   serverId: string;
   value?: ReachLocationTarget;
   onValueChange: (value: ReachLocationTarget | undefined) => void;
   onValidityChange?: (valid: boolean) => void;
-}) {
+}>) {
   const t = useTranslations("QuestPlacementPicker");
   const groups = { current: t("groups.current"), regions: t("groups.regions"), pois: t("groups.pois") };
   const selectedValue = value ? `${value.kind}:${value.key}` : "";
@@ -195,7 +196,7 @@ function RemotePlacementCombobox({
   placeholder,
   searchPlaceholder,
   emptyMessage,
-}: RemotePlacementComboboxProps) {
+}: Readonly<RemotePlacementComboboxProps>) {
   const t = useTranslations("QuestPlacementPicker");
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -276,11 +277,11 @@ function PlacementPickerRow({
   item,
   serverId,
   compact = false,
-}: {
+}: Readonly<{
   item: QuestPlacementItem;
   serverId: string;
   compact?: boolean;
-}) {
+}>) {
   const source = npcHeadSource(item.placement);
   const head = useResolvedNpcHead(serverId, source);
   return (

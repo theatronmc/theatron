@@ -11,7 +11,7 @@ export function RegistryField({
   placeholder,
   onChange,
   showTechnicalId = false,
-}: {
+}: Readonly<{
   label: string;
   pickerTitle: string;
   value: string;
@@ -19,10 +19,14 @@ export function RegistryField({
   placeholder: string;
   onChange: (value: string) => void;
   showTechnicalId?: boolean;
-}) {
+}>) {
   const t = useTranslations("FlowScoped");
   const [open, setOpen] = useState(false);
   const selected = options.find((option) => option.value === value);
+  const technicalHint = (option: { value: string; label?: string }): string => {
+    if (!showTechnicalId) return "";
+    return option.label ? option.value : t("fields.registryEntry");
+  };
   return (
     <div className="space-y-3">
       <span className="text-xs font-medium text-muted-foreground">{label}</span>
@@ -48,7 +52,7 @@ export function RegistryField({
         items={options.map((option): AuthoringPickerItem<{ value: string; label?: string }> => ({
           id: option.value,
           label: option.label ?? option.value,
-          hint: showTechnicalId ? (option.label ? option.value : t("fields.registryEntry")) : "",
+          hint: technicalHint(option),
           group: "Minecraft",
           value: option,
         }))}

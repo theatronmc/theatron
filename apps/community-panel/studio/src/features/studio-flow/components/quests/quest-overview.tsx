@@ -69,7 +69,7 @@ export function QuestOverview({
   onObjectiveModeChange,
   rewardActions,
   objectiveFlowHref,
-}: {
+}: Readonly<{
   draft: QuestDraft;
   resourceLabels: ReadonlyMap<string, string>;
   onAddCondition: (field: ConditionField, event: MouseEvent<HTMLButtonElement>) => void;
@@ -84,7 +84,7 @@ export function QuestOverview({
   onObjectiveModeChange?: (value: "any-order" | "sequential") => void;
   rewardActions?: readonly GuidedQuestRewardAction[];
   objectiveFlowHref?: (key: string) => string | undefined;
-}) {
+}>) {
   const t = useTranslations("QuestOverview");
   const activation = questConditionItems(draft.activation);
   const completion = questConditionItems(draft.completion);
@@ -151,7 +151,7 @@ function ConditionSection({
   onEdit,
   footer,
   managed = false,
-}: {
+}: Readonly<{
   field: ConditionField;
   step: number;
   title: string;
@@ -163,7 +163,7 @@ function ConditionSection({
   onEdit: (field: ConditionField, index: number, event: MouseEvent<HTMLButtonElement>) => void;
   footer?: ReactNode;
   managed?: boolean;
-}) {
+}>) {
   const t = useTranslations("QuestOverview");
   return (
     <motion.section
@@ -266,7 +266,7 @@ function ObjectivesSection({
   onAdd,
   onEdit,
   onMove,
-}: {
+}: Readonly<{
   objectives: QuestObjective[];
   objectiveFlowHref?: (key: string) => string | undefined;
   mode?: "any-order" | "sequential";
@@ -274,7 +274,7 @@ function ObjectivesSection({
   onAdd: (event: MouseEvent<HTMLButtonElement>) => void;
   onEdit: (index: number, event: MouseEvent<HTMLButtonElement>) => void;
   onMove: (index: number, offset: number) => void;
-}) {
+}>) {
   const t = useTranslations("QuestOverview");
   return (
     <section
@@ -335,7 +335,7 @@ function ObjectivesSection({
   );
 }
 
-function CompletionDisplayField({ value, onChange }: { value: string; onChange: (value: string) => void }) {
+function CompletionDisplayField({ value, onChange }: Readonly<{ value: string; onChange: (value: string) => void }>) {
   const t = useTranslations("QuestOverview");
   return (
     <label className="bg-surface-raised/55 mt-4  flex flex-col gap-3 rounded-md p-5">
@@ -359,13 +359,13 @@ function RewardsSection({
   onAdd,
   onEdit,
   onMove,
-}: {
+}: Readonly<{
   rewards: QuestReward[];
   rewardActions?: readonly GuidedQuestRewardAction[];
   onAdd: (event: MouseEvent<HTMLButtonElement>) => void;
   onEdit: (index: number, event: MouseEvent<HTMLButtonElement>) => void;
   onMove: (index: number, offset: number) => void;
-}) {
+}>) {
   const t = useTranslations("QuestOverview");
   const parity = rewardActions ? guidedRewardActionChainMatches(rewardActions, rewards) : true;
   const actionsByKey = new Map((rewardActions ?? []).map((action) => [action.key, action]));
@@ -442,22 +442,20 @@ export function RewardSummary({
   lastIndex,
   onEdit,
   onMove,
-}: {
+}: Readonly<{
   reward: QuestReward;
   action?: GuidedQuestRewardAction;
   index: number;
   lastIndex: number;
   onEdit: (event: MouseEvent<HTMLButtonElement>) => void;
   onMove: (offset: number) => void;
-}) {
+}>) {
   const t = useTranslations("QuestOverview");
+  const experienceKey = reward.type !== "item" && reward.mode === "points" ? "rewards.points" : "rewards.levels";
   const label =
     reward.type === "item"
       ? `${reward.amount} × ${minecraftItemName(reward.itemKey.replace(/^minecraft:/, ""))}`
-      : t(reward.mode === "points" ? "rewards.points" : "rewards.levels", {
-          amount: String(reward.amount),
-          count: reward.amount,
-        });
+      : t(experienceKey, { amount: String(reward.amount), count: reward.amount });
   return (
     <article
       style={{ "--stagger-index": index } as CSSProperties}
@@ -539,7 +537,7 @@ function ObjectiveSummary({
   onEdit,
   onMove,
   onDropObjective,
-}: {
+}: Readonly<{
   objective: QuestObjective;
   flowHref?: string;
   sequential: boolean;
@@ -548,7 +546,7 @@ function ObjectiveSummary({
   onEdit: (event: MouseEvent<HTMLButtonElement>) => void;
   onMove: (offset: number) => void;
   onDropObjective: (source: number) => void;
-}) {
+}>) {
   const t = useTranslations("QuestOverview");
   const Icon = ICON[objective.type];
   return (

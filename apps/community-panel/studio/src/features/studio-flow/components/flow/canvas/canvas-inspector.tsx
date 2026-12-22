@@ -56,7 +56,7 @@ export function CanvasInspector({
   onExpandObjective,
   onReorderObjective,
   onOpenNode,
-}: CanvasInspectorProps) {
+}: Readonly<CanvasInspectorProps>) {
   const t = useTranslations("FlowCanvas");
   const { kindLabel } = useFlowNodeText();
   const { selected, selectedPresentation, selectedSpec, SelectedIcon, connectionError } = state;

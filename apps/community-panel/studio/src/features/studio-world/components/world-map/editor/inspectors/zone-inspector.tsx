@@ -25,6 +25,11 @@ import {
 import { RegionPolicySettings } from "@/features/studio-world/components/world-map/region-policy/settings";
 import { REGION_PRESET_COLOR } from "@/features/studio-world/components/world-map/world-map-layers";
 
+function zoneIconFor(kind: ZoneKind) {
+  if (kind === "pvp") return Swords;
+  return kind === "safe" || kind === "protected" ? Shield : Square;
+}
+
 export function ZoneInspector({
   serverId,
   zone,
@@ -35,7 +40,7 @@ export function ZoneInspector({
   onOpenAuthoring,
   openingSection,
   flowPending,
-}: {
+}: Readonly<{
   serverId: string;
   zone: MapZone;
   zones: MapZone[];
@@ -45,11 +50,11 @@ export function ZoneInspector({
   onOpenAuthoring: (id: string, section: RegionAuthoringSection) => void;
   openingSection: RegionAuthoringSection | null;
   flowPending: boolean;
-}) {
+}>) {
   const closeLabel = useTranslations("UiSheet")("close");
   const t = useTranslations("MapEditor");
   const [settingsOpen, setSettingsOpen] = useState(false);
-  const ZoneIcon = zone.kind === "pvp" ? Swords : zone.kind === "safe" || zone.kind === "protected" ? Shield : Square;
+  const ZoneIcon = zoneIconFor(zone.kind);
   const flowAction = flowActionForZone(zone.kind, {
     persisted: Boolean(zone.placementId),
     dirty: flowPending,

@@ -9,6 +9,7 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { prepareTalk } from "./dev-gesture.ts";
+import { executable } from "./executable.ts";
 import type { LocalServices } from "./dev-services.ts";
 
 export const packOrigin = "http://127.0.0.1:19000";
@@ -187,7 +188,7 @@ export async function configurePacks(services: LocalServices) {
       RESOURCE_PACK_CENTRAL_EXECUTABLE: resolve(
         "apps/resource-pack-compiler/build/install/theatron-resource-pack-compiler/bin/theatron-resource-pack-compiler",
       ),
-      GESTURE_COMPILER_NODE: Bun.which("node")!,
+      GESTURE_COMPILER_NODE: executable("node"),
       GESTURE_COMPILER_SCRIPT: resolve("apps/engine/dist/gesture-worker.mjs"),
     },
   };
