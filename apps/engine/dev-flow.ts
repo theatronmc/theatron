@@ -42,7 +42,7 @@ async function install(catalog: ExtensionCatalogService, installations: Extensio
 }
 
 const trust = await installationTrust(env.COMMUNITY_TRUST_DIR);
-const app = await NestFactory.create(CommunityApplication.forRoot(env.COMMUNITY_DATABASE_URI, env.COMMUNITY_PANEL_ORIGIN, trust), {
+const app = await NestFactory.create(CommunityApplication.forRoot({ url: env.COMMUNITY_DATABASE_URI, panelOrigin: env.COMMUNITY_PANEL_ORIGIN, trust }), {
   logger: ["error"], abortOnError: false,
 });
 try {

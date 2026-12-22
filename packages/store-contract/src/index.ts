@@ -59,11 +59,15 @@ export interface StoreOfferPromotion {
   endsAt: string | null;
 }
 
-export interface StorePrice {
-  id: string;
+/** An amount in a currency's smallest unit (cents for EUR, whole coins for COIN). */
+export interface StoreMoney {
   currency: PriceCurrency;
-  /** What the workspace pays now. */
   unitAmount: number;
+}
+
+export interface StorePrice extends StoreMoney {
+  id: string;
+  /** `unitAmount` is what the workspace pays now. */
   listAmount: number;
   promotion: StoreOfferPromotion | null;
   kind: "one_time" | "recurring";
@@ -162,3 +166,18 @@ export interface StoreProductPage {
 
 /** Whether this engine has a store, and whose. */
 export type StoreStatus = { enabled: false } | { enabled: true; name: string };
+
+/**
+ * The version of what a self-hosted engine and a store exchange. It changes only when a reader of
+ * the previous version could misread a body. Every request carries it in `STORE_CONTRACT_HEADER`,
+ * as in `Theatron-Store-Contract: 1`; a store that cannot serve it answers
+ * `CONTRACT_VERSION_UNSUPPORTED`.
+ */
+export const STORE_CONTRACT_VERSION = 1;
+export const STORE_CONTRACT_HEADER = "Theatron-Store-Contract";
+
+/**
+ * The runtime schemas are in `@apeyron-engineering/store-contract/schemas`. Their types are
+ * re-exported here, so a consumer of the root type-checks against zod's types but never loads zod.
+ */
+export type * from "./schemas.ts";

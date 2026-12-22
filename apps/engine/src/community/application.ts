@@ -17,13 +17,13 @@ import type { StoreSource } from "../STORE_MODULE/ports/store-source.ts";
 
 @Module({})
 export class CommunityApplication {
-  static forRoot(
-    url: string,
-    panelOrigin: string,
-    trust: InstallationTrust,
-    apiOrigin?: string,
-    store?: StoreSource,
-  ): DynamicModule {
+  static forRoot({ url, panelOrigin, trust, apiOrigin, store }: {
+    url: string;
+    panelOrigin: string;
+    trust: InstallationTrust;
+    apiOrigin?: string;
+    store?: StoreSource;
+  }): DynamicModule {
     return {
       module: CommunityApplication,
       imports: [

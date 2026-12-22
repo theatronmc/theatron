@@ -213,6 +213,22 @@ The instance ID follows the installation root across signing key rotations.
 A new root creates a new identity. Only compatible, verified release builds
 appear in discovery. An empty catalog is suitable for loopback development.
 
+### Store address
+
+`COMMUNITY_STORE_URL` is the address of the store this installation will buy
+from. The engine reads it at startup and rejects a value that is not an origin
+without a path, or that is not HTTPS in production. Unset or empty means no
+store. Nothing uses the address yet: the engine's store source that reads it
+is a later change, so today the store stays off whatever the value.
+
+The Theatron store, `https://engine.theatronmc.com`, is the default a
+Community release should ship, listed in
+[`apps/engine/community.env.example`](apps/engine/community.env.example). This
+repository builds no Community release image, so set it in the environment you
+deploy with. An empty value (`COMMUNITY_STORE_URL=`) turns the store off. The
+development script leaves it unset. What the store and an installation
+exchange is defined by [the store contract](packages/store-contract).
+
 ### Desktop sign-in
 
 Launcher opens Studio in the system browser. Approve access only when you
