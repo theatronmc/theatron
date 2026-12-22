@@ -18,12 +18,7 @@ const buttonVariants = cva(
           "bg-destructive text-destructive-foreground hover:bg-[color-mix(in_oklch,var(--destructive),white_14%)]",
         outline: "border border-border-strong bg-transparent text-foreground hover:bg-foreground/8",
         secondary: "bg-surface-raised text-foreground hover:bg-overlay",
-        // One step up the surface stack: the filled neutral button for a ground that is itself at
-        // `surface-raised`, where `secondary` vanishes (a page header over the ambient wash). Its
-        // rest is the top step, so its hover lightens the way the filled variants above do.
         raised: "bg-overlay text-foreground hover:bg-[color-mix(in_oklch,var(--overlay),white_14%)]",
-        // A destructive action outside its own dialog, filled and quiet: the red at 15% under the
-        // red label (`destructive-text`), as a soft badge wears it. The solid red stays the dialog's.
         "destructive-soft": "bg-destructive/15 text-destructive-text hover:bg-destructive/25",
         ghost: "text-foreground hover:bg-foreground/8",
         glass: "glass text-foreground hover:[background:color-mix(in_oklch,var(--glass-bg),white_10%)]",

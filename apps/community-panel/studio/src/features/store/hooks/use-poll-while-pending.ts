@@ -1,10 +1,8 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { storeFailure, type useStoreLinkActions } from "@/api/store";
+import { storeFailure, type StoreLinkActions } from "@/api/store";
 import { useLatestCallback } from "@/hooks/use-latest-callback";
-
-type Actions = ReturnType<typeof useStoreLinkActions>;
 
 export const STORE_LINK_POLL = {
   every: 15_000,
@@ -13,9 +11,9 @@ export const STORE_LINK_POLL = {
   grace: 10_000,
 } as const;
 
-export function usePollWhilePending(active: boolean, actions: Actions, lastCheck: number) {
+export function usePollWhilePending(active: boolean, actions: StoreLinkActions, lastCheck: number) {
   const ticket = useLatestCallback(() => actions.ticket());
-  const settleChecked = useLatestCallback((...args: Parameters<Actions["settleChecked"]>) =>
+  const settleChecked = useLatestCallback((...args: Parameters<StoreLinkActions["settleChecked"]>) =>
     actions.settleChecked(...args),
   );
   const quietUntil = useRef(0);

@@ -130,6 +130,12 @@ type Listed = StoreLibrary["products"][number];
 const note = (text: string, alert = false): Note => ({ text, alert });
 const tag = (key: string, tone: BadgeTone, icon: LucideIcon, label: string): StateTag => ({ key, tone, icon, label });
 
+const storeTags = (t: Translate) => ({
+  owned: tag("owned", "success", CircleCheck, t("product.owned")),
+  withdrawal: tag("withdrawal", "warning", Hourglass, t("install.withdrawalPending")),
+  refunded: tag("refunded", "warning", Undo2, t("install.refunded")),
+});
+
 interface Standing {
   t: Translate;
   name: { name: string };
@@ -199,11 +205,12 @@ function useBuy(product: StoreProduct, storeName: string, admin: boolean, refuse
 }
 
 function installedTags({ t }: Standing, listed: Listed, offered: boolean, updateFailed: boolean): StateTag[] {
+  const shared = storeTags(t);
   const tags = [tag("installed", "success", CircleCheck, t("install.installed"))];
   if (listed.withdrawalPending === true) {
-    tags.push(tag("withdrawal", "warning", Hourglass, t("install.withdrawalPending")));
+    tags.push(shared.withdrawal);
   } else if (listed.refunded) {
-    tags.push(tag("refunded", "warning", Undo2, t("install.refunded")));
+    tags.push(shared.refunded);
   } else if (offered && updateFailed) {
     tags.push(tag("update-failed", "danger", CircleAlert, t("install.updateFailed")));
   } else if (offered) {
@@ -269,10 +276,9 @@ function notInstalledState(standing: Standing, listed: Listed): ProductState {
   const { t, name, admin, libraryLink, install, refuse, buy } = standing;
   const pending = listed.withdrawalPending === true;
   const failed = listed.state === "failed";
-  const owned = tag("owned", "success", CircleCheck, t("product.owned"));
-  const refundedTag = tag("refunded", "warning", Undo2, t("install.refunded"));
-  const tags = [listed.refunded && !pending ? refundedTag : owned];
-  if (pending) tags.push(tag("withdrawal", "warning", Hourglass, t("install.withdrawalPending")));
+  const shared = storeTags(t);
+  const tags = [listed.refunded && !pending ? shared.refunded : shared.owned];
+  if (pending) tags.push(shared.withdrawal);
   else if (failed) tags.push(tag("install-failed", "danger", CircleAlert, t("install.installFailed")));
   if (pending) return { tags, note: note(t("install.withdrawalPendingNote", name)), actions: [] };
   const again = listed.refunded ? buy().actions : [];
@@ -323,8 +329,7 @@ function useProductState(product: StoreProduct, storeName: string): ProductState
 
   if (listed)
     return listed.state === "installed" ? installedState(standing, listed) : notInstalledState(standing, listed);
-  if (product.owned)
-    return { tags: [tag("owned", "success", CircleCheck, t("product.owned"))], note: null, actions: [] };
+  if (product.owned) return { tags: [storeTags(t).owned], note: null, actions: [] };
   if (product.kind === "item" && !library.data) return null;
   return { tags: [], ...buy() };
 }

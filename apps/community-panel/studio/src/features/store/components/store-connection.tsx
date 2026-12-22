@@ -8,7 +8,7 @@ import { CircleAlert, ExternalLink, Info, Link2, RotateCcw, Unplug } from "lucid
 import { toast } from "sonner";
 import type { StoreLibrary, StoreLinkView } from "@apeyron-engineering/store-contract";
 import { LINK_CODE_QUERY, LINK_RETURN_QUERY } from "@apeyron-engineering/store-contract/schemas";
-import { storeFailure, useStoreLibrary, useStoreLink, useStoreLinkActions } from "@/api/store";
+import { storeFailure, useStoreLibrary, useStoreLink, useStoreLinkActions, type StoreLinkActions } from "@/api/store";
 import { useAuthorization } from "@/components/auth/authorization";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -17,7 +17,6 @@ import { usePollWhilePending } from "@/features/store/hooks/use-poll-while-pendi
 import { connectToStore } from "@/features/store/utils/connect";
 import { forgetLinkCodes, takeLinkCode } from "@/features/store/utils/link-code";
 
-type Actions = ReturnType<typeof useStoreLinkActions>;
 type Shown = Exclude<StoreLinkView, { state: "unavailable" }>;
 
 export function StoreConnection({ storeName }: Readonly<{ storeName: string }>) {
@@ -146,7 +145,7 @@ function LinkState({
   refused: boolean;
   storeName: string;
   admin: boolean;
-  actions: Actions;
+  actions: StoreLinkActions;
 }>) {
   const t = useTranslations("Store.link");
   const { start, complete, disconnect } = actions;
@@ -224,7 +223,7 @@ function LinkState({
   }
 }
 
-async function restart(actions: Actions) {
+async function restart(actions: StoreLinkActions) {
   try {
     await actions.disconnect.mutateAsync();
   } catch {

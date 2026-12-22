@@ -107,18 +107,14 @@ export function useStoreLink() {
   );
 }
 
-/**
- * A check that resolves after Cancel request, Start again or Connect would put back the state they
- * replaced, and an older check's answer would overwrite a newer one's. A check takes a ticket when
- * it starts and its answer counts only if no link write started since and no later check's answer
- * was written.
- */
 const linkOrder = new WeakMap<QueryClient, { writes: number; checks: number; written: number }>();
 
 export interface LinkCheckTicket {
   writes: number;
   check: number;
 }
+
+export type StoreLinkActions = ReturnType<typeof useStoreLinkActions>;
 
 export function useStoreLinkActions() {
   const api = useApi();

@@ -164,6 +164,9 @@ export function EmptyState({
   );
 }
 
+// SuccessCheck's drawing sits inside a 48-unit box with wide margins, so it is drawn larger than the glyph it replaces.
+const CHECK_SIZE_TO_MATCH_ICON_WEIGHT = { large: 32, default: 28 } as const;
+
 function StateDisc({
   record,
   tone,
@@ -176,7 +179,10 @@ function StateDisc({
   const glyph = large ? "size-6" : "size-5";
   const key = check ? "check" : `${tone}:${Icon?.displayName ?? Icon?.name ?? ""}`;
   let glyphNode: React.ReactNode = null;
-  if (check) glyphNode = <SuccessCheck size={large ? 32 : 28} />;
+  if (check)
+    glyphNode = (
+      <SuccessCheck size={large ? CHECK_SIZE_TO_MATCH_ICON_WEIGHT.large : CHECK_SIZE_TO_MATCH_ICON_WEIGHT.default} />
+    );
   else if (Icon) glyphNode = <Icon className={glyph} />;
   return (
     <span
@@ -195,10 +201,7 @@ function StateDisc({
           className="absolute -inset-1 animate-spin rounded-full border-2 border-transparent border-t-current motion-reduce:animate-none"
         />
       ) : null}
-      <IconSwap swapKey={key}>
-        {/* The check's 48-unit box is mostly margin: drawn at 32 it matches a 24 glyph's weight. */}
-        {glyphNode}
-      </IconSwap>
+      <IconSwap swapKey={key}>{glyphNode}</IconSwap>
     </span>
   );
 }

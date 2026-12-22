@@ -17,7 +17,6 @@ export default function StorePage() {
     <WideWorkspacePresentation>
       <StoreScreen
         holding={holding}
-        // A self-hosted engine sells in euros only.
         currencies={[STORE_CURRENCY]}
         details={StoreProductState}
         notice={({ name }) => <StoreConnectionNotice storeName={name} />}
