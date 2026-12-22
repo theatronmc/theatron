@@ -20,7 +20,6 @@ function extensionPickerRows(
   extensionT: ExtensionT,
 ): AuthoringPickerItem<FlowPageNodeSpec | null>[] {
   const rows: AuthoringPickerItem<FlowPageNodeSpec | null>[] = (catalog.data ?? []).flatMap((item) => {
-    // The curated Flow specs supply the Theatron rows. Keep catalog entries for existing node settings.
     if (item.origin !== "local") return [];
     const spec = extensionEntryNodeSpec({ ...extensionEntryNodeConfigFromCatalogItem(item) });
     if (!spec) return [];
@@ -57,7 +56,6 @@ function extensionPickerRows(
   return rows;
 }
 
-/** Load the extension catalog while it is needed and turn it into picker rows. */
 export function usePageCanvasExtensionRows({
   page,
   serverId,

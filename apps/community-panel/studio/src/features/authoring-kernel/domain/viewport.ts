@@ -6,7 +6,6 @@ export interface MapViewport {
 
 export const MIN_MAP_VIEWPORT_SPAN = 20;
 export const MAX_MAP_VIEWPORT_SPAN = 4_096;
-/** How close the camera frames one point or entity it is taken to (world blocks across width). */
 export const FOCUS_MAP_VIEWPORT_SPAN = 120;
 
 export function clampMapViewportSpan(span: number): number {
@@ -27,7 +26,6 @@ export function zoomMapViewportAtPoint(
   };
 }
 
-/** Preserve the touched world point while a two-finger gesture zooms and pans. */
 export function pinchViewport({
   startView,
   viewport,

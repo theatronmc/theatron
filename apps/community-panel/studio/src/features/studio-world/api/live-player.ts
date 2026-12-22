@@ -41,7 +41,6 @@ export const serverPlayerInventoryQueryOptions = (api: Api, serverId: string | u
     refetchInterval: 2000,
   });
 
-/** Poll for the latest plugin reply. Inventory can be null until the plugin replies. */
 export function useServerPlayerInventory(
   serverId: string | undefined,
   uuid: string | undefined,

@@ -16,14 +16,10 @@ export const STUDIO_TOUR = {
   tour: "studio_tour",
   storageKey: "theatron:studio-tour:v1",
   steps: STUDIO_TOUR_STEPS,
-  minWidth: 1024, // The Studio rail targets appear at lg.
+  minWidth: 1024,
 } as const satisfies TourDefinition;
 
-/**
- * The `data-tour` of a Studio rail entry: `studio/npcs` is `studio-rail-npcs`.
- *
- * @public
- */
+/** @public */
 export function studioRailTarget(segment: string): string {
   return `studio-rail-${segment.split("/").pop()}`;
 }

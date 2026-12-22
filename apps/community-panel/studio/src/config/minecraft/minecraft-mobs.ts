@@ -108,5 +108,3 @@ export function minecraftMobName(key: string): string {
       .join(" ")
   );
 }
-
-// Resolve these selectors on the server so they include mobs from newer versions.

@@ -4,7 +4,6 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "re
 import { Presence, motionMs } from "@apeyron-engineering/shared-components/motion";
 import { cn } from "@/components/ui/utils";
 
-/** Keep the last selection mounted and inert during close. Change `contentKey` to cross-fade selections. */
 export function InspectorReveal({
   open,
   contentKey,

@@ -16,7 +16,6 @@ export const npcPageSummariesQueryOptions = (api: Api, compositionId: string | u
     enabled: !!compositionId,
   });
 
-/** Read NPC page summaries with placement and population information. */
 export function useNpcPageSummaries(
   compositionId: string | undefined,
   config?: QueryConfig<typeof npcPageSummariesQueryOptions>,

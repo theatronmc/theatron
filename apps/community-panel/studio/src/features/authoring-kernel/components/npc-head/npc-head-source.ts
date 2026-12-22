@@ -4,7 +4,6 @@ import type { NpcPointSettings } from "@/features/authoring-kernel/domain/marker
 
 export type NpcHeadSource = { type: "mojang-account"; username: string } | { type: "preset"; key: string };
 
-/** A head as it is drawn: a rendered head image, or a skin atlas the face is cropped from. */
 export interface NpcHeadImageValue {
   url: string;
   skinAtlas: boolean;
@@ -20,7 +19,6 @@ export function npcHeadSource(npc: { skin: string | null; skinSource?: NpcSkinSo
   return username ? { type: "mojang-account", username } : null;
 }
 
-/** Returns the default head for humanoids and null for other NPCs. */
 export function defaultNpcHead(npc: Pick<NpcPointSettings, "properties">): NpcHeadImageValue | null {
   const property = npc.properties["theatron:npc.identity.entity-type"];
   const entityType = property && "value" in property && typeof property.value === "string" ? property.value : null;

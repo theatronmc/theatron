@@ -22,7 +22,6 @@ export const getPermissionRetirementImpact = (api: Api, input: PermissionRetirem
     `/api/tenants/servers/${input.serverId}/permissions/roles/${encodeURIComponent(input.roleId)}/retirement-impact`,
   );
 
-/** A read the dialog fires on demand and awaits, so it is a mutation, not a cached query. */
 export function usePermissionRetirementImpact(config?: MutationConfig<typeof getPermissionRetirementImpact>) {
   const api = useApi();
   return useMutation({

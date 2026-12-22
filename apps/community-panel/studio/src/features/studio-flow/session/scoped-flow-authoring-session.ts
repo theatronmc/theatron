@@ -4,7 +4,6 @@ import type {
   ScopedFlowStoryResourceCreate,
 } from "@/features/studio-flow/codec/scoped-flow-projection";
 
-/** A session lives for one flow of one composition: another composition starts a new one. */
 export const scopedFlowScopeKey = (scope: {
   serverId: string;
   compositionId: string | undefined;

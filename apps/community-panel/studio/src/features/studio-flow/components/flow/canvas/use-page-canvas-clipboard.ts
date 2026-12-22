@@ -12,7 +12,6 @@ import type { usePageCanvasState } from "@/features/studio-flow/components/flow/
 
 type CanvasState = ReturnType<typeof usePageCanvasState>;
 
-/** Copy the selected nodes as text and paste them back at the pointer, or at the canvas center. */
 export function usePageCanvasClipboard({
   page,
   compositionId,

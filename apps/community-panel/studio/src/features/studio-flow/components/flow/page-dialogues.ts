@@ -1,6 +1,5 @@
 import type { FlowPageBody, FlowPageNode } from "@apeyron-engineering/shared-types";
 
-/** Dialogues live off canvas and are reached through “Open dialogue” nodes. */
 export function isCanvasNode(node: Pick<FlowPageNode, "nodeType">): boolean {
   return node.nodeType !== "dialogue";
 }
@@ -19,7 +18,6 @@ export function openedDialogue(
   return page.nodes.find((node) => dialogueConversationId(node) === opener.config.conversationId);
 }
 
-/** Find dialogues that lose their last opener, including openers on other pages. */
 export function dialoguesOrphanedBy(
   page: Pick<FlowPageBody, "nodes">,
   pages: ReadonlyArray<Pick<FlowPageBody, "nodes">>,

@@ -33,7 +33,6 @@ export function npcProfileNodeCommands(
   };
 }
 
-/** Build the Book command for deleting the NPC page when its sole character leaves the draft. */
 export function npcProfilePageRemoval(
   snapshot: NpcProfileCatalogSnapshot,
   map: WorldMap,

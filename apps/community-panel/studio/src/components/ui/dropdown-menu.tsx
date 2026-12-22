@@ -59,8 +59,6 @@ function DropdownMenuItem({
       data-inset={inset}
       data-variant={variant}
       className={cn(
-        // An icon is muted at rest and takes the row's colour when highlighted — muted grey
-        // on the primary fill all but vanished. A destructive row's icon is always red.
         "focus:bg-primary focus:text-primary-foreground hover:text-primary-foreground data-[variant=destructive]:text-destructive-text data-[variant=destructive]:focus:bg-destructive/15 data-[variant=destructive]:focus:text-destructive-text data-[variant=destructive]:[&_svg]:text-destructive-text! [&_svg:not([class*='text-'])]:text-muted-foreground focus:[&_svg:not([class*='text-'])]:text-primary-foreground relative flex cursor-default items-center gap-2 rounded-sm px-3 py-2.5 text-sm outline-hidden select-none data-disabled:pointer-events-none data-disabled:opacity-50 data-inset:pl-8 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
@@ -79,9 +77,6 @@ function DropdownMenuCheckboxItem({
     <DropdownMenuPrimitive.CheckboxItem
       data-slot="dropdown-menu-checkbox-item"
       className={cn(
-        // The same pill as `DropdownMenuItem`, with the Select's neutral highlight instead of
-        // the primary fill: a checkbox row often carries its own colour (a plan's name), and
-        // green behind it — or green text on green, as this used to be — fights it.
         "focus:bg-surface-raised relative flex cursor-default items-center gap-2 rounded-sm py-2.5 pr-3 pl-9 text-sm outline-hidden select-none transition-colors duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)] data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}
@@ -111,7 +106,6 @@ function DropdownMenuRadioItem({
     <DropdownMenuPrimitive.RadioItem
       data-slot="dropdown-menu-radio-item"
       className={cn(
-        // Same pill and neutral highlight as the checkbox row above.
         "focus:bg-surface-raised relative flex cursor-default items-center gap-2 rounded-sm py-2.5 pr-3 pl-9 text-sm outline-hidden select-none transition-colors duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)] data-disabled:pointer-events-none data-disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-4",
         className,
       )}

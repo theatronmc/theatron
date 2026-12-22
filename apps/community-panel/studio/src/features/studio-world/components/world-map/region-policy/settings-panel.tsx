@@ -61,7 +61,6 @@ interface RegionPolicySettingsPanelProps {
   parentLabel?: string;
   onChange: (value: RegionPolicy) => void;
   onOpenChange: (open: boolean) => void;
-  /** Notify the dialog so it can confirm before discarding staged edits. */
   onDirtyChange?: (dirty: boolean) => void;
 }
 

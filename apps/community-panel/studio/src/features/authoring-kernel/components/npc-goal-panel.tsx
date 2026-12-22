@@ -60,12 +60,9 @@ export function NpcGoalPanel({
   title?: string;
   collapsible?: boolean;
   defaultOpen?: boolean;
-  /** A null goal follows the crowd's orders. */
   goal: Goal | null;
-  /** Crowd orders displayed while the NPC inherits them. */
   crowdGoal: Goal;
   onChange: (next: Goal | null) => void;
-  /** Enable inheritance for NPCs that belong to a crowd. */
   allowInherit?: boolean;
 }>) {
   const t = useTranslations("NpcGoal");

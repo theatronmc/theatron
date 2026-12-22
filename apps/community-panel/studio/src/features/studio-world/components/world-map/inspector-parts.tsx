@@ -43,10 +43,6 @@ export function InspectorField({
   );
 }
 
-/**
- * A segmented control in the platform's `Tabs` idiom: a recessed pill track (`bg-surface-raised`,
- * fully rounded) with the active segment filled in the accent. Same shape as `ui/tabs`, no bevel.
- */
 export function InspectorSegmented<T extends string>({
   value,
   options,

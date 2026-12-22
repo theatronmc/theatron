@@ -7,7 +7,6 @@ import { readTourState, shouldOfferTour, writeTourState, type TourState } from "
 
 export interface TourStepDef<Id extends string = string> {
   id: Id;
-  /** The `data-tour` value of the element the step points at. */
   target: string;
   placement: "top" | "bottom" | "left" | "right" | "bottom-end";
 }
@@ -18,7 +17,6 @@ export interface TourCopy<Id extends string = string> {
   step: (id: Id) => { title: string; body: string };
 }
 
-/** One tour: what it is called in Product Events, where its state is stored, its steps, and the narrowest screen it runs on. */
 export interface TourDefinition<Id extends string = string> {
   tour: TourName;
   storageKey: string;
@@ -26,12 +24,10 @@ export interface TourDefinition<Id extends string = string> {
   minWidth: number;
 }
 
-/** `position` is the step's 1-based place in the tour definition, whatever is on screen. */
 export type RunningTourStep = TourStepDef & { title: string; body: string; position: number };
 
 export type TourEnd = { finished: true } | { finished: false; via: TourDismissal };
 
-/** The steps whose target is on the screen, each keeping its place in the full tour. */
 export function presentTourSteps<Id extends string>(
   steps: readonly TourStepDef<Id>[],
   copy: TourCopy<Id>,
@@ -44,15 +40,12 @@ export function presentTourSteps<Id extends string>(
 
 export interface GuidedTour<Id extends string = string> {
   launcherRef: RefObject<HTMLButtonElement | null>;
-  /** The screen is wide enough for the tour at all. */
   visible: boolean;
   start: () => void;
   invite: { title: string; body: string } | null;
   acceptInvite: () => void;
   dismissInvite: () => void;
-  /** The steps being shown (the ones whose target is on the screen), `null` when no tour runs. */
   steps: RunningTourStep[] | null;
-  /** The step on screen, so the screen can prepare for it (the Flow canvas zooms for one step). */
   activeStep: Id | null;
   onStepViewed: (index: number) => void;
   onEnd: (end: TourEnd) => void;
@@ -69,11 +62,6 @@ function useViewportWidth() {
   return width;
 }
 
-/**
- * The state of one Guided Tour: the stored `none → offered → started → completed | dismissed`, the
- * one-time invite, the steps that can run on this screen, and the Product Events for each move.
- * The screen renders `TourLauncher` and `TourLayer` from what this returns.
- */
 export function useGuidedTour<Id extends string>({
   definition: { tour, storageKey, steps, minWidth },
   copy,
@@ -93,7 +81,6 @@ export function useGuidedTour<Id extends string>({
   const [activeStep, setActiveStep] = useState<Id | null>(null);
   const reached = useRef(0);
   const launcherRef = useRef<HTMLButtonElement | null>(null);
-  // The status only matters until the invite has been offered once.
   const link = useServerLink(serverId, { enabled: !!serverId && stored === null });
 
   useEffect(() => setStored(readTourState(storageKey)), [storageKey]);
@@ -114,7 +101,6 @@ export function useGuidedTour<Id extends string>({
   const begin = (source: TourSource) => {
     if (running) return;
     const present = presentTourSteps(steps, copy, (target) => !!document.querySelector(`[data-tour="${target}"]`));
-    // ponytail: fewer than two steps on screen means no tour, and the launcher just does nothing.
     const first = present[0];
     if (!first || present.length < 2) return;
     reached.current = first.position;

@@ -10,11 +10,6 @@ import { useStoreLabels } from "@/hooks/use-store-labels";
 import { HoldingBadge, StorePriceTag, useOfferLabel } from "@/components/store/price-amount";
 import { StoreProductMedia } from "@/components/store/store-product-media";
 
-/**
- * One product on the shelf: its stage, what it is, its offer and whether the workspace holds it
- * (owned, or refunded while its copy stays, which may be bought again). The whole card opens the details; `action` sits above that and acts on its own. Every
- * card has the same anatomy, so a row of mixed kinds stands at one height.
- */
 export function StoreProductCard({
   product,
   owned,
@@ -46,7 +41,6 @@ export function StoreProductCard({
       <div className="min-w-0 space-y-1.5">
         <p className="text-overline text-muted-foreground uppercase">{labels.product(product)}</p>
         <h2 className="text-title-3 truncate">
-          {/* Stretched over the whole card, under the action. */}
           <button
             type="button"
             onClick={onDetails}

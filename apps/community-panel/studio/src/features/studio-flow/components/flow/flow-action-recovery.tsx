@@ -23,7 +23,6 @@ function semanticsOf(recoveryClass: FlowActionRecoveryClass, t: FlowControlsT): 
   return { class: recoveryClass, label: t(`recovery.${key}.label`), detail: t(`recovery.${key}.detail`) };
 }
 
-/** Unknown action types default to at-most-once recovery. */
 export function actionRecoverySemantics(nodeType: string, t: FlowControlsT): FixedActionRecoverySemantics | null {
   const declaredClass = flowPageNodeSpec(nodeType)?.recoveryClass;
   if (declaredClass) return semanticsOf(declaredClass, t);

@@ -5,7 +5,6 @@ export interface WorldBox {
   h: number;
 }
 
-/** Square view centered on (cx, cz), `span` blocks wide. */
 export interface PointPickerView {
   cx: number;
   cz: number;
@@ -18,7 +17,6 @@ export function pointPickerViewBox(view: PointPickerView): WorldBox {
   return { x: view.cx - view.span / 2, z: view.cz - view.span / 2, w: view.span, h: view.span };
 }
 
-/** Zooms about a world point, which stays under the cursor. A factor above 1 zooms out. */
 export function zoomPointPickerView(
   view: PointPickerView,
   around: { x: number; z: number },
@@ -43,7 +41,6 @@ export function pointPickerGridStep(span: number): number {
   return span <= 1024 ? 64 : 256;
 }
 
-/** Returns the first usable center, falling back to the world origin. */
 export function initialPickerCenter(candidates: ReadonlyArray<{ x?: unknown; z?: unknown } | null | undefined>): {
   x: number;
   z: number;

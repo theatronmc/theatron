@@ -8,7 +8,6 @@ import { cn } from "@/components/ui/utils";
 import type { ListSort, SortOrder } from "@/hooks/use-list-params";
 import { alignsRight } from "./data-table-style";
 
-/** A click on a header: flip the column already sorted, or start a new one in its first direction. */
 function nextSort(id: string, current: SortOrder | null, descFirst: boolean): ListSort {
   if (current) return { id, order: current === "asc" ? "desc" : "asc" };
   return { id, order: descFirst ? "desc" : "asc" };
@@ -34,7 +33,6 @@ export function DataTableHead<TData>({
             const isActions = header.column.id === "actions";
             const right = alignsRight(columnDef.meta) || isActions;
             const rawLabel = header.isPlaceholder ? null : flexRender(columnDef.header, header.getContext());
-            // The actions column has no visible title: its buttons name themselves.
             const label =
               isActions && typeof rawLabel === "string" ? <span className="sr-only">{rawLabel}</span> : rawLabel;
             return (

@@ -152,7 +152,6 @@ function PageCanvas({
       inert={disabled || undefined}
       onKeyDown={undoRedoOnKeyDown}
     >
-      {/* Keep the canvas mounted so the viewport and selection survive the editor overlay. */}
       <Presence show={Boolean(editorNode)} enter="fade" className="bg-background absolute inset-0 z-30 flex">
         {editorNode ? (
           <PageNodeEditor

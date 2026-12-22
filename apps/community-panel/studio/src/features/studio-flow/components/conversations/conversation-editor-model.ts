@@ -168,7 +168,6 @@ export function removeConversationNode(conversation: ConversationDefinition, nod
     removed.add(current);
     for (const edge of childEdges(conversation, current)) queue.push(edge.target);
   }
-  // Remove predicates owned only by the deleted subtree; never follow predicate links into dialogue.
   for (const item of conversation.nodes) {
     if (item.kind !== "predicate") continue;
     const outputs = conversation.edges.filter((edge) => edge.source === item.id && edge.targetPort === "condition");
@@ -263,7 +262,6 @@ export function guidedConversationLayout(conversation: ConversationDefinition): 
   return positions;
 }
 
-/** Keep previously saved connected predicates readable in the single-node conversation editor. */
 export function inlineConversationConditions(conversation: ConversationDefinition): ConversationDefinition {
   const folded = new Set<string>();
   let retiredVisibility = false;

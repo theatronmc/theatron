@@ -75,7 +75,6 @@ export function createFlowBookChapterCommands(
       const { book } = store.state;
       if (!store.canEditBook() || !book || book.chapters.length >= FLOW_BOOK_MAX_CHAPTERS) return null;
       const chapterId = createChapterId();
-      // Persist fallback colours before adding a chapter so existing colours stay stable.
       const chapters = withChapterColors([...book.chapters, { id: chapterId, label, icon: DEFAULT_CHAPTER_ICON }]);
       store.stageBookEdit({ book: { ...book, chapters } });
       return chapterId;

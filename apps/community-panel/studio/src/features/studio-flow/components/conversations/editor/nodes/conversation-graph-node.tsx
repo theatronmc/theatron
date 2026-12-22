@@ -23,7 +23,6 @@ import {
   conversationNodePreview,
 } from "@/features/studio-flow/components/conversations/editor/conversation-graph-model";
 
-/** Report split placeholders and Story token validation errors together. */
 export function PlaceholderIssues({ node }: Readonly<{ node: ConversationTextNode }>) {
   const text = node.kind === "reply" ? node.text : conversationTextPlainText(node.text);
   const issues = [

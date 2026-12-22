@@ -1,15 +1,5 @@
 import { cn } from "@/components/ui/utils";
 
-/**
- * The loading placeholder: a pulsing `--accent` (= surface-raised) shape the caller sizes with
- * classes, so it stays a drop-in for the 39 places that already draw their own. The pulse is a
- * CSS animation, so the global `prefers-reduced-motion` rule stops it; `motion-reduce:animate-none`
- * says so locally and survives a stylesheet that drops that rule.
- *
- * Radius follows the shape tokens: a text `line` is xs 4, a `block` (image, tile, avatar square)
- * is sm 8, a `card` is md 16 with its inner blocks one step down. Use the presets for the common
- * shapes and the bare `Skeleton` when a screen needs a bespoke one.
- */
 function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -20,17 +10,14 @@ function Skeleton({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-/** One line of text: 16 tall (a body line), full width unless sized. */
 function SkeletonLine({ className, ...props }: React.ComponentProps<"div">) {
   return <Skeleton data-variant="line" aria-hidden className={cn("h-4 w-full rounded-xs", className)} {...props} />;
 }
 
-/** A rectangle for an image, a chart or a tile: 8 radius, 96 tall unless sized. */
 function SkeletonBlock({ className, ...props }: React.ComponentProps<"div">) {
   return <Skeleton data-variant="block" aria-hidden className={cn("h-24 w-full rounded-sm", className)} {...props} />;
 }
 
-/** A card: surface panel (md 16, inset-card 20) with an icon tile, a title line and two body lines. */
 function SkeletonCard({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
@@ -51,10 +38,6 @@ function SkeletonCard({ className, ...props }: React.ComponentProps<"div">) {
   );
 }
 
-/**
- * A table row at the compact 40 step, or 56 with `avatar` (a round avatar and a two-line cell).
- * `columns` is how many cells follow the first; the first cell takes the remaining width.
- */
 function SkeletonTableRow({
   avatar = false,
   columns = 3,

@@ -7,19 +7,6 @@ import { useTranslations } from "next-intl";
 import { cn } from "@/components/ui/utils";
 import { IconButton } from "./icon-button";
 
-/**
- * THE ONE "SELECT, THEN EDIT ON THE RIGHT" PANEL of Studio — the map's NPC / point / region
- * inspectors and the Flow node inspector share it, so the properties are always in the same place
- * and shaped the same way.
- *
- * Header: a 40 icon tile, the entity's type as the one overline, its name in title-3, and a close.
- * Body: scrolls; it holds `Field`s (sentence-case labels, never uppercase) in a 16 gap.
- * Footer: secondary actions sit on the left and the destructive trigger on the right by default.
- * Flow uses a full-width delete trigger that opens a ConfirmDialog.
- *
- * It is a surface, not a floating card: the caller places it (a docked column, an overlay on a phone).
- * The NPC page's floating panels and the quest drawers are NOT this primitive yet.
- */
 export function InspectorPanel({
   as: Component = "section",
   icon: Icon,
@@ -36,19 +23,14 @@ export function InspectorPanel({
   children,
   ...props
 }: {
-  /** `aside` for a docked landmark (give it an `aria-label`). */
   as?: "section" | "aside";
   icon?: LucideIcon;
-  /** Colours the icon tile (a flow category colour); defaults to the quiet raised tile. */
   iconClassName?: string;
-  /** The entity's type: "Character", "Region", "Condition". The panel's only overline. */
   overline?: React.ReactNode;
   title?: React.ReactNode;
   onClose?: () => void;
   closeLabel?: string;
-  /** Footer, left: cross-links, secondary actions. */
   secondary?: React.ReactNode;
-  /** Footer action that opens the destructive confirmation. */
   destructive?: React.ReactNode;
   destructiveFullWidth?: boolean;
   className?: string;

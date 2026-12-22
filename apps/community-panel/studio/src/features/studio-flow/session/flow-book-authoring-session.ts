@@ -80,7 +80,6 @@ export interface FlowBookAuthoringSession {
   setChapterStyle(chapterId: string, style: ChapterStyle): boolean;
   reorderChapter(chapterId: string, index: number): boolean;
   renamePage(pageId: string, label: string): boolean;
-  /** Chapters organize pages without constraining their contents. */
   canMovePage(pageId: string, chapterId: string | null): boolean;
   movePage(pageId: string, chapterId: string | null, index: number): boolean;
   deletePage(pageId: string): FlowBookDeleteResult | null;

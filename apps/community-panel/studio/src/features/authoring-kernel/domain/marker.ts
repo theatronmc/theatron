@@ -46,14 +46,11 @@ export type PoiDisplay = (typeof POI_DISPLAYS)[number];
 export const POI_SOUNDS = ["none", "chime", "bell", "level", "portal", "pop"] as const;
 export type PoiSound = (typeof POI_SOUNDS)[number];
 
-/** Announces arrival within a horizontal radius, regardless of height. */
 export interface PoiSettings {
   radius: number;
-  /** An empty message uses the marker label. */
   message: string | null;
   display: PoiDisplay;
   sound: PoiSound;
-  /** Announce only the first arrival for each player. Defaults to false. */
   once: boolean;
 }
 
@@ -82,26 +79,19 @@ export const NPC_MOVEMENTS = ["idle", "roam", "patrol"] as const;
 export type NpcMovement = (typeof NPC_MOVEMENTS)[number];
 
 export interface NpcPointSettings {
-  /** An empty name uses the marker label. */
   name: string | null;
-  /** An empty skin name uses the default. */
   skin: string | null;
   skinSource?: NpcSkinSource | null;
   movement: NpcMovement;
   roamRadius: number;
   speed: "slow" | "normal" | "fast";
-  /** Seconds between moves while roaming. */
   pauseSeconds: number;
-  /** Six visible equipment slots, including the weapon used in combat. */
   equipment: Equipment;
   goal: Goal;
-  /** Positional, sparse inventory slots. */
   inventory: Inventory;
   lookClose: boolean | null;
-  /** Body stance; a non-"stand" pose makes it static. */
   pose: Pose;
   nameplate: Nameplate;
-  /** An active patrol route takes precedence over random roaming. */
   patrol: PatrolRoute | null;
   properties: Record<NamespacedKey, ContentPropertyValue>;
 }
@@ -151,7 +141,6 @@ export function readNpcPoint(raw: unknown): NpcPointSettings {
   };
 }
 
-/** Wire payload for a `theatron:world.point` resource. */
 export interface PointPayload {
   key: string;
   kind: "spawn" | "poi";
@@ -163,7 +152,6 @@ export interface PointPayload {
   config: Record<string, unknown>;
 }
 
-/** Projects a spawn or POI. A null height lets the runtime resolve the ground. */
 export function pointPayload(marker: MapMarker & { kind: "spawn" | "poi" }, world = "world"): PointPayload {
   const base = {
     key: marker.key,

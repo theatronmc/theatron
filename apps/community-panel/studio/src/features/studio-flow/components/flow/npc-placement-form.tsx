@@ -71,9 +71,7 @@ export function NpcPlacementForm({
     others[0],
     spawn ? { x: spawn.spawnX, z: spawn.spawnZ } : null,
   ]);
-  // Preserve height in the same world and follow terrain after a world change.
   const height = placement?.config.world === world ? (position?.y ?? null) : null;
-  // A saved world the server no longer lists stays selectable rather than silently changing.
   const worldKeys = worlds.some((entry) => entry.worldKey === world)
     ? worlds
     : [...worlds, { worldKey: world, displayName: world }];

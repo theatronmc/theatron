@@ -225,7 +225,6 @@ const COMMON_BLOCKS = [
   "minecraft:emerald_block",
 ];
 
-/** Keeps invalid JSON in local text so the parent value only receives parsed data. */
 export function JsonField({
   id,
   value,

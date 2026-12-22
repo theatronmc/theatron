@@ -25,7 +25,6 @@ async function refetchProjection(query: ProjectionQuery): Promise<Refetched> {
   }
 }
 
-/** Save, delete and reload of the selected quest against the composition. */
 export function useQuestPersistence({
   compositionId,
   projection,
@@ -89,7 +88,6 @@ export function useQuestPersistence({
     });
     onDeleted();
     session.clearSelection();
-    // The delete is already committed; a refresh failure must not report it as a write failure.
     await refetchProjection(projectionQuery);
   };
 

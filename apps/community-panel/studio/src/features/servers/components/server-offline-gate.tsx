@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import type { ServerSummary } from "@apeyron-engineering/shared-types";
 import { LinkStatusDot, relativeTime } from "@/components/ui/link-status";
 
-/** A previously linked server can reconnect with its existing installation credentials. */
 export function ServerOfflineGate({
   server,
   lastSeenAt,

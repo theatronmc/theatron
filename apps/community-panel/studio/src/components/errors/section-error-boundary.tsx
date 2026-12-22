@@ -12,7 +12,6 @@ interface SectionErrorBoundaryProps {
   onReset?: () => void;
 }
 
-/** Keep the draft provider above this boundary so retry only remounts the editor view. */
 export class SectionErrorBoundary extends Component<
   SectionErrorBoundaryProps,
   { failed: boolean; reloadPage: boolean }
@@ -30,8 +29,7 @@ export class SectionErrorBoundary extends Component<
 
   render() {
     if (!this.state.failed) return <>{this.props.children}</>;
-    // React.lazy caches a rejected import. A new document retries the chunk,
-    // and the editor's beforeunload handler still protects a dirty draft.
+    // React.lazy caches a rejected import, so only a new document retries the chunk.
     if (this.state.reloadPage) {
       return <SectionError name={this.props.name} reset={() => window.location.reload()} reloadPage />;
     }

@@ -18,7 +18,6 @@ interface Args {
   onCommit: (item: LegendItem | null) => void;
   onEscape: () => void;
   play: (name: PlayName) => void;
-  /** Aim the map at the first available item on load. Defaults to true. */
   autoTargetOnInit?: boolean;
 }
 
@@ -40,7 +39,6 @@ export interface LegendNav {
   selectCategory: (id: string) => void;
   stepItem: (dir: 1 | -1) => void;
   commit: () => void;
-  /** Update the cursor from map selection without moving the camera. */
   syncActive: (ref: TargetRef | null) => void;
 }
 

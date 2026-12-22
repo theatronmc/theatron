@@ -14,7 +14,6 @@ export interface FlowBookSessionStore {
   readonly createdPages: Map<string, BookPageBody>;
   readonly deletedPages: Map<string, BookPageComponentDetail>;
   readonly renamedPageIds: Set<string>;
-  // Cache page drafts independently of book organization.
   readonly pageSessions: Map<string, FlowBookPageSessionEntry>;
   set(patch: Partial<FlowBookSessionState>): void;
   stageBookEdit(patch: Partial<FlowBookSessionState>): void;

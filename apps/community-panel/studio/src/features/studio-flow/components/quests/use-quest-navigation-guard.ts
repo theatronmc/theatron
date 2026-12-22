@@ -3,7 +3,6 @@
 import { useState } from "react";
 import type { PendingNavigation } from "./use-quest-draft-session";
 
-/** Holds a navigation that would drop unsaved edits until the author confirms the discard. */
 export function useQuestNavigationGuard({
   dirty,
   perform,

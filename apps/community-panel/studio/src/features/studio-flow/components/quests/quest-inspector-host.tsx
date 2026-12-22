@@ -14,7 +14,6 @@ import { QuestObjectiveInspector } from "./quest-objective-inspector";
 import { QuestRewardInspector } from "./quest-reward-inspector";
 import type { InspectorTarget } from "./use-quest-inspector-session";
 
-/** Renders the inspector the overview opened, applying its result to the draft. */
 export function QuestInspectorHost({
   inspector,
   sessionKey,

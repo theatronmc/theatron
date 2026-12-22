@@ -14,20 +14,14 @@ import { StoreProductDialog } from "@/components/store/store-product-dialog";
 
 const SEARCH_DEBOUNCE_MS = 300;
 
-/** Euros as typed (`4,20`, `15`) as the cents the shelf filters on; nothing when blank or not a number. */
 function euroCents(value: string): number | undefined {
   const normalised = value.trim().replace(",", ".");
   const amount = normalised ? Number(normalised) : NaN;
   return Number.isFinite(amount) && amount >= 0 ? Math.round(amount * 100) : undefined;
 }
 
-/** What a workspace holds of a product: owned, or refunded while its installed copy stays. */
 export type StoreHolding = "owned" | "refunded";
 
-/**
- * The shelf: search, order and filters, every one applied by the store, never here. A filter change
- * dims the products already shown until the store answers; more load on request.
- */
 export function StoreShelf({
   action,
   detailsAction,
@@ -35,11 +29,8 @@ export function StoreShelf({
   onStoreName,
 }: Readonly<{
   action?: (product: StoreProduct) => ReactNode;
-  /** What the workspace holds of a product, when the shelf's own `owned` does not say it all. */
   holding?: (product: StoreProduct) => StoreHolding | null;
-  /** The details' control instead of `action`, when given. */
   detailsAction?: (product: StoreProduct) => ReactNode;
-  /** The name the store gave itself in the page shown, or null; the screen words its header with it. */
   onStoreName?: (name: string | null) => void;
 }>) {
   const t = useTranslations("Store");
@@ -62,7 +53,6 @@ export function StoreShelf({
     kinds: filters.kinds,
     search,
     sort,
-    // The bracket and price sorts read euros, as their labels say; currencies never convert.
     currency: priced ? "EUR" : undefined,
     minPrice,
     maxPrice,
@@ -71,7 +61,6 @@ export function StoreShelf({
     hideOwned: filters.hideOwned,
   });
 
-  // Pages are offsets, so a shelf that changed between them can repeat a product.
   const loaded = useMemo(
     () => [...new Map(products.data?.pages.flatMap((page) => page.items).map((item) => [item.id, item])).values()],
     [products.data],

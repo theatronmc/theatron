@@ -372,7 +372,6 @@ export async function writeMapToComposition(input: SaveWriterInput) {
   );
 }
 
-/** Emit placement changes scoped to this world while preserving the other page nodes and edges. */
 async function writeNpcPages(input: SaveWriterInput): Promise<void> {
   const standing = new Map<string, MapMarker>();
   for (const marker of input.map.markers) {
@@ -684,7 +683,6 @@ function preserveScopedFlow(next: Record<string, unknown>, current?: Record<stri
   };
 }
 
-/** Serialize map-owned Region fields and preserve the stored event flow. */
 function preserveRegionBehavior(
   next: Record<string, unknown>,
   current?: Record<string, unknown>,

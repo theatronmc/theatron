@@ -17,7 +17,6 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ResolvedCuratedRule } from "./curated-server-settings";
 
-/** The base pack is edited through its own composition component. */
 export interface ServerSettingsFormValues {
   difficulty: Difficulty;
   defaultGameMode: ServerGameMode;
@@ -187,8 +186,6 @@ export function CollapsibleSettingsSection({
         </span>
         <CollapsibleChevron open={open} className="text-muted-foreground shrink-0" />
       </button>
-      {/* Lazy: a closed section mounts no tiles, as with the old unmount, and the body grows with the
-          shared accordion instead of framer. */}
       <Collapsible
         id={bodyId}
         open={open}

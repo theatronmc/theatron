@@ -4,7 +4,6 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 
-/** The numbered page list a card-grid catalogue's pager shows: first, last, current, and its neighbours. */
 type PaginationItem = number | "ellipsis";
 
 function paginationItems(currentPage: number, totalPages: number): PaginationItem[] {
@@ -23,10 +22,6 @@ function paginationItems(currentPage: number, totalPages: number): PaginationIte
   });
 }
 
-/**
- * The numbered pager under both item catalogues (the workspace library and the platform's), over a
- * server-side offset page. `disabled` holds it still while the next page is loading.
- */
 export function CatalogPager({
   label,
   total,

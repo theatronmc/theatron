@@ -1,6 +1,5 @@
 import type { ServerLinkDetail } from "@/api/server-runtime";
 
-// Keep in sync with the engine’s enrollment token lifetime.
 export const ENROLLMENT_TTL_MS = 15 * 60_000;
 const NOTHING_AFTER_MS = 3 * 60_000;
 
@@ -11,7 +10,6 @@ export interface LinkCommand {
 
 const storageKey = (serverId: string) => `theatron.linkCommand.${serverId}`;
 
-/** Reuses the copied command on reopen, so mounting the gate does not revoke it. */
 export function readLinkCommand(serverId: string, now: number): LinkCommand | null {
   try {
     const parsed = JSON.parse(localStorage.getItem(storageKey(serverId)) ?? "null") as Partial<LinkCommand> | null;
@@ -26,7 +24,7 @@ export function writeLinkCommand(serverId: string, command: LinkCommand): void {
   try {
     localStorage.setItem(storageKey(serverId), JSON.stringify(command));
   } catch {
-    // No storage: the command still works for this page view.
+    // Storage can be unavailable (private window, blocked storage).
   }
 }
 
@@ -42,7 +40,6 @@ export type LiveCheck =
   | { state: "listening" | "answered" | "nothing" | "online" }
   | { state: "expired"; reason: "expired" | "revoked" | "used" };
 
-/** A consumed token still means installation is in progress after its expiry time. */
 export function liveCheck(link: ServerLinkDetail | undefined, command: LinkCommand | null, now: number): LiveCheck {
   if (link?.status === "online") return { state: "online" };
   const first = link?.firstLink;

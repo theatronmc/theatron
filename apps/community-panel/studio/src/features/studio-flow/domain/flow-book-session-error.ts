@@ -8,7 +8,6 @@ export type FlowBookErrorCode =
   | "destinationHasChanges"
   | "invalidMove";
 
-/** Carries a translation code and an English message for logs. */
 export class FlowBookSessionError extends Error {
   constructor(
     readonly code: FlowBookErrorCode,

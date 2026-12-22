@@ -28,18 +28,13 @@ export function ServerRail({
   const statusCopy = useRailStatusCopy();
   const base = `/workspace/servers/${serverId}`;
   const groups = visibleSectionGroups({ operations });
-  // Studio is the one canonical public prefix the rail needs in addition to active-link identity.
   const studioPrefix = `${base}/studio`;
   const inStudio = pathname === studioPrefix || pathname.startsWith(`${studioPrefix}/`);
-  // Inside Studio the back arrow returns to the Map (the world section it was reached from),
-  // not all the way out to the fleet.
   const backHref = inStudio ? `${base}/world` : "/workspace";
   const backLabel = inStudio ? t("backToWorld") : t("backToFleet");
 
   return (
     <>
-      {/* The back arrow takes the logo's place — the way out of the current context, where the
-          brand used to be. */}
       <RailBack asChild>
         <Link
           href={backHref}

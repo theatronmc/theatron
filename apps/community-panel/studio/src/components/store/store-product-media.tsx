@@ -8,17 +8,12 @@ import { StoreImage } from "./store-image";
 import { ItemRender, StoreItemHero } from "./store-item-hero";
 import { SkinThumb, StoreSkinHero } from "./store-skin-hero";
 
-/**
- * A product's stage, on its card and in its details, from `productArtwork`: a skin, an item's
- * render, the Cover filling the stage, or the kind's icon, all at one height.
- */
 export function StoreProductMedia({
   product,
   live,
   className,
 }: Readonly<{
   product: ArtworkSource;
-  /** The details' stage: a skin stands in 3D there. */
   live?: boolean;
   className?: string;
 }>) {
@@ -48,7 +43,6 @@ export function StoreProductMedia({
   }
 }
 
-/** The same artwork in small: a product in a bundle's contents. */
 export function StoreProductThumb({ product }: Readonly<{ product: ArtworkSource }>) {
   const artwork = productArtwork(product);
   const glyph = <KindGlyph kind={product.kind} />;

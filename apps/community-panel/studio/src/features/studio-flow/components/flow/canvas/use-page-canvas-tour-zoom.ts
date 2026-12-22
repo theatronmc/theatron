@@ -6,7 +6,6 @@ import type { usePageCanvasState } from "@/features/studio-flow/components/flow/
 
 type CanvasState = ReturnType<typeof usePageCanvasState>;
 
-/** Zoom to the page while the guided tour asks for it, and restore the previous viewport afterwards. */
 export function usePageCanvasTourZoom({
   tourZoom,
   state,
@@ -20,10 +19,7 @@ export function usePageCanvasTourZoom({
   clearSelection: () => void;
 }) {
   const { canvasRef, authoredViewportGesture, viewport, nodes, getNodesBounds, setViewport } = state;
-  // Restore the pre-tour viewport without writing either zoom change into the page.
   const viewportBeforeTour = useRef<Viewport | null>(null);
-  // The zoom starts from the viewport and the nodes as they are when the tour begins, and a change
-  // to either must not restart it, so the start reads them as an effect event.
   const zoomForTour = useEffectEvent(() => {
     const canvas = canvasRef.current;
     if (!canvas || viewportBeforeTour.current) return;

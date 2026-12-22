@@ -20,7 +20,7 @@ export function CopyCommand({ command, label }: Readonly<CopyCommandProps>) {
       await navigator.clipboard.writeText(command);
       flashCopied();
     } catch {
-      // A refused clipboard write leaves the button without its "Copied" flash.
+      // The Clipboard API rejects without permission or focus.
     }
   }
 
@@ -37,7 +37,6 @@ export function CopyCommand({ command, label }: Readonly<CopyCommandProps>) {
       {label ? (
         <TextMorph text={copied ? t("copied") : label} className="font-sans" />
       ) : (
-        /* Scroll within narrow layouts instead of pushing copy icon off-side. */
         <code className="text-foreground min-w-0 flex-1 overflow-x-auto whitespace-nowrap">{command}</code>
       )}
       <IconSwap swapKey={copied ? "copied" : "copy"} className="shrink-0">

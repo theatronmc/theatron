@@ -24,7 +24,6 @@ function ServersTable({ enabled, tenantId }: Readonly<{ enabled: boolean; tenant
   const { actionDialog } = useServerDialogs();
   const { data: tenantName } = useTenantName(tenantId ?? null);
 
-  // The presence API reads the caller’s own tenant. Named tenant views use the core listing.
   const selfTenant = !tenantId;
   const coreQuery = useServersQuery(
     { limit, offset, search: search || undefined, tenantId },
@@ -45,7 +44,6 @@ function ServersTable({ enabled, tenantId }: Readonly<{ enabled: boolean; tenant
 
   const total = data?.total ?? 0;
 
-  // Platform operators bypass the cap when acting on a named tenant.
   const { isWorkspaceAdmin: isAdmin } = useAuthorization();
   const capacity = useServerCapacity(data?.total, selfTenant);
   const message = useTranslations("WorkspaceLimits");
@@ -100,9 +98,6 @@ function ServersTable({ enabled, tenantId }: Readonly<{ enabled: boolean; tenant
   );
 }
 
-/**
- * @param tenantId set by `/admin/tenants/:id/servers`; omitted on `/workspace/servers`.
- */
 export function ServersScreen({ enabled = true, tenantId }: Readonly<{ enabled?: boolean; tenantId?: string }>) {
   return (
     <ServersProvider tenantId={tenantId}>

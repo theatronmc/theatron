@@ -15,7 +15,6 @@ export const ITEM_IMPORT_LIMITS = {
   concurrentUploads: 4,
 } as const;
 
-/** What went wrong with an import source. `message` stays English for logs and tests; the screen says it by `code`. */
 export type ItemImportCode =
   | "unsafePath"
   | "noFiles"
@@ -114,7 +113,6 @@ export function collectImportFiles(files: File[]): ImportFile[] {
   return result;
 }
 
-/** Validate central-directory budgets and Unix symlink bits before decompression. */
 export async function collectZipFiles(file: File): Promise<ImportFile[]> {
   if (!file.size || file.size > ITEM_IMPORT_LIMITS.archiveBytes)
     throw new ItemImportError("zipEmptyOrBig", {}, "ZIP archive is empty or over 32 MiB.");

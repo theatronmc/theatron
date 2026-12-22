@@ -20,7 +20,6 @@ import { queryKeys } from "@/lib/query-keys";
 import { andThen, type MutationConfig, type QueryConfig } from "@/lib/react-query";
 import { invalidateAuthoringWrite } from "./invalidate";
 
-/** Fetches each placement in full with one detail request per list entry. */
 export const getCompositionPlacements = async (api: Api, compositionId: string | undefined) => {
   const list = await api.get<PlacementSummary[]>(`/api/tenants/authoring/compositions/${compositionId}/placements`);
   return Promise.all(
@@ -92,7 +91,6 @@ export const compositionPlacementPageQueryOptions = (api: Api, input: Compositio
   });
 };
 
-/** Cursor-paginated placements with server-side search for compact pickers. */
 export function useCompositionPlacementPage(
   input: CompositionPlacementPageInput,
   config?: QueryConfig<typeof compositionPlacementPageQueryOptions>,

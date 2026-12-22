@@ -6,7 +6,6 @@ import { useServerPlayerHead } from "@/api/server-runtime";
 import type { NpcPointSettings } from "@/features/authoring-kernel/domain/marker";
 import { defaultNpcHead, npcHeadSource, type NpcHeadImageValue, type NpcHeadSource } from "./npc-head-source";
 
-/** Resolves the NPC's skin head, falling back to its entity type's default. */
 export function useNpcHead(serverId: string, npc: NpcPointSettings | null): NpcHeadImageValue | null {
   const head = useResolvedNpcHead(serverId, npc ? npcHeadSource(npc) : null);
   return head ?? (npc ? defaultNpcHead(npc) : null);

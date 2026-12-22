@@ -24,7 +24,6 @@ import { StoreActionColumn, StoreNote } from "./store-note";
 
 type Copy = "pending" | "paid" | "failed" | "refunded" | "expired" | "unknown";
 
-/** Each way a purchase can stand, said once: by the order's state, or by the store's refusal. */
 const SHOWN: Record<Copy, { icon: LucideIcon; testId?: string }> = {
   pending: { icon: Clock, testId: "checkout-pending" },
   paid: { icon: CircleCheck, testId: "checkout-paid" },
@@ -36,11 +35,6 @@ const SHOWN: Record<Copy, { icon: LucideIcon; testId?: string }> = {
 const BY_STATE: Record<OrderState, Copy> = { pending: "pending", paid: "paid", failed: "failed", refunded: "refunded" };
 const BY_REFUSAL: Partial<Record<StoreErrorCode, Copy>> = { CHECKOUT_EXPIRED: "expired", ORDER_NOT_FOUND: "unknown" };
 
-/**
- * Where a purchase lands after the store's checkout page. It shows the session's order as the
- * store reports it and asks again while it is pending: the browser's return proves nothing, and a
- * purchase is paid only once the store has the payment provider's confirmation.
- */
 export function StoreCheckoutReturn() {
   const t = useTranslations("Store.checkout");
   return (
@@ -104,10 +98,6 @@ function PurchaseState() {
   );
 }
 
-/**
- * Whether everything installable a purchase bought is installed: each item, and each bundle's items
- * (a bundle the library does not list yet is still being prepared).
- */
 export function purchaseInstalled(lines: readonly OrderLine[], library: StoreLibrary): boolean {
   const wanted = lines.filter((line) => line.ref.type === "item" || line.ref.type === "bundle");
   return (
@@ -121,22 +111,13 @@ export function purchaseInstalled(lines: readonly OrderLine[], library: StoreLib
   );
 }
 
-/** What can be installed from a purchase: items, on their own or in a bundle. */
 const installable = (lines: readonly OrderLine[]) =>
   lines.some((line) => line.ref.type === "item" || line.ref.type === "bundle");
 
-/**
- * Once a purchase is paid, an administrator's return installs it at once: the engine fetches the
- * delivery, verifies it and installs it, and this says how that went. Other members are told an
- * administrator installs. The store may still be preparing a fresh purchase; then it says so and
- * offers to try again.
- */
 function PurchaseInstall({ lines, name }: { lines: readonly OrderLine[]; name: string }) {
   const t = useTranslations("Store.install");
   const { isWorkspaceAdmin } = useAuthorization();
   const { mutateAsync } = useStoreInstall();
-  // Kept here, not read off the mutation: the request starts from an effect, and the answer must
-  // land even when the effect's first run is discarded (React's development double mount).
   const [run, setRun] = useState<{ pending: boolean; data?: StoreInstallResult; failed?: boolean }>({ pending: false });
   const start = useCallback(() => {
     setRun({ pending: true });

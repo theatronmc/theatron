@@ -6,7 +6,6 @@ import {
   type FeatureValues,
 } from "@apeyron-engineering/shared-types";
 
-/** Mirrors the membership role in Engine DTOs. Platform authority is a separate Role. */
 export enum TenantRole {
   OWNER = "OWNER",
   ADMIN = "ADMIN",
@@ -67,7 +66,6 @@ export interface MemberActor {
   userId?: string;
   platformRole?: string;
   tenantRole?: string | null;
-  /** A tenant selected by route parameter, on the platform administration surface. */
   scopedTenantId?: string;
 }
 
@@ -85,16 +83,10 @@ export function assignableMemberRoles(actor: MemberActor): readonly TenantRole[]
 export function canManageMember(actor: MemberActor, target: { userId: string; role: TenantRole }): boolean {
   if (actsAsPlatformForTenant(actor)) return true;
   if (target.userId === actor.userId) return false;
-  // The tenant member screen already requires tenant-admin access. Preserve its Member-only
-  // fallback when a Support session has no membership row to supply the actor's role.
   return isTenantOwner(actor.tenantRole) || target.role === TenantRole.MEMBER;
 }
 
-/**
- * Missing entitlements stay permissive while a plan resolves. Engine writes still enforce them.
- *
- * @public
- */
+/** @public */
 export function canUseFeature<K extends FeatureKey>(
   features: FeatureValues | null | undefined,
   key: K,

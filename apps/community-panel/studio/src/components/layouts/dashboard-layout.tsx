@@ -12,9 +12,7 @@ export function DashboardLayout({
   slots,
   children,
 }: Readonly<{
-  /** The EFFECTIVE role (`PLATFORM` / `TENANT_ADMIN`), resolved by the layout above. */
   menuKey?: string | null;
-  /** App-specific content for the rail and bottom bar. */
   slots?: SidebarSlots;
   children: React.ReactNode;
 }>) {

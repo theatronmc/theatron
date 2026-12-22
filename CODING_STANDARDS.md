@@ -227,6 +227,8 @@ Judgment rules (no tool enforces these):
   `Readonly<Props>`, or mark each field `readonly`.
 - **[lint]** No nested conditional expression (`sonarjs/no-nested-conditional`). Extract the inner
   one into a named variable, a small function, an `if`/`else` chain, or a lookup object.
+- **[lint]** No empty block (`no-empty`). A block that swallows an error on purpose says so in code:
+  a named helper that returns a fallback, or an explicit `return`. A comment does not count.
 - **[lint]** `max-lines-per-function` of 300, in the same areas.
 - **[lint]** Unused disable comments are reported.
 - **[check]** Prettier formats every file. `format:check` runs over the repository in CI.

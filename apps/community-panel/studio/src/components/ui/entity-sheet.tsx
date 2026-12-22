@@ -6,21 +6,6 @@ import { Collapsible, CollapsibleChevron } from "@apeyron-engineering/shared-com
 import { cn } from "@/components/ui/utils";
 import { Sheet, SheetBody, SheetContent, SheetDescription, SheetFooter, SheetHeader, SheetTitle } from "./sheet";
 
-/**
- * THE ONE WAY TO INSPECT AN ENTITY — a right sheet (480 / 560) for "who or what is this, and what can
- * I do with it": a player, an NPC, later a server or a member. It replaces the centred modals that
- * covered the thing being inspected.
- *
- * ANATOMY. Header: a 48 tile (avatar, head or icon), the name in title-3, and a row of badges (status
- * or type) beside the close button the sheet already owns. Body: `EntitySheetSection`s, scrolling.
- * Footer: sticky, `start` for the frequent actions and `end` for the one that must be set apart (a
- * destructive action is a ghost or outline there, never the primary).
- *
- * NON-MODAL BY CHOICE. `modal={false}` drops the scrim and the focus trap: on a map the point of
- * clicking a marker is to keep looking at it, so the page behind stays visible, live and clickable
- * (the caller keeps the marker highlighted). A click outside never closes it, since that click is
- * usually the next marker; Escape and the close button do.
- */
 export function EntitySheet({
   open,
   onOpenChange,
@@ -38,20 +23,13 @@ export function EntitySheet({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** md 480 or lg 560. */
   size?: "md" | "lg";
-  /** `false` keeps the page behind visible and interactive (a map). */
   modal?: boolean;
   title: React.ReactNode;
-  /** The 48 tile: an avatar, a head image or an icon. */
   tile?: React.ReactNode;
-  /** Status or type badges, beside the name. */
   badges?: React.ReactNode;
-  /** One line under the badges; the sheet's accessible description. */
   description?: React.ReactNode;
-  /** Sticky footer, frequent non-destructive actions. */
   footerStart?: React.ReactNode;
-  /** Sticky footer, set apart at the far edge: where a destructive action goes (ghost or outline). */
   footerEnd?: React.ReactNode;
   children: React.ReactNode;
   className?: string;
@@ -96,10 +74,6 @@ export function EntitySheet({
   );
 }
 
-/**
- * Sticky footer: `start` holds the frequent, non-destructive actions; `end` is pushed to the far
- * edge, away from them. On a phone the two groups stack, `end` last.
- */
 function EntitySheetFooter({ start, end }: Readonly<{ start?: React.ReactNode; end?: React.ReactNode }>) {
   return (
     <SheetFooter
@@ -112,11 +86,6 @@ function EntitySheetFooter({ start, end }: Readonly<{ start?: React.ReactNode; e
   );
 }
 
-/**
- * A titled block of the body. `collapsible` turns the title into a disclosure button; the content
- * grows in through a lazy `Collapsible` and unmounts once closed, so a heavy or polled section (an
- * inventory) costs nothing until asked for.
- */
 function EntitySheetSection({
   title,
   collapsible = false,

@@ -18,17 +18,6 @@ import { forgetLinkCodes, takeLinkCode } from "@/features/store/utils/link-code"
 type Actions = ReturnType<typeof useStoreLinkActions>;
 type Shown = Exclude<StoreLinkView, { state: "unavailable" }>;
 
-/**
- * The workspace's link to its store, in the store's header: Connect for an administrator, the
- * wait for approval, and the linked workspace with Disconnect. A member sees the state only. When
- * the store sends the browser back, the query is dropped from the address at once, whoever is
- * looking; for an administrator with a pending link, the link is then finished (with the store's
- * code) or checked (after a decline, which carries no code) once. The code comes from the address
- * or, after a sign-in on the way, from the tab's session storage (`link-code.ts`). A link the store
- * approved whose code was lost can only start again, which the header offers. Under the controls
- * it also says how what the workspace installed from the store stands: kept without a link (connect
- * to update or reinstall), kept while the store is unreachable, and updates on offer.
- */
 export function StoreConnection({ storeName }: Readonly<{ storeName: string }>) {
   const t = useTranslations("Store.link");
   const { isWorkspaceAdmin } = useAuthorization();
@@ -40,7 +29,6 @@ export function StoreConnection({ storeName }: Readonly<{ storeName: string }>) 
   const pathname = usePathname();
   const returnedLink = params.get(LINK_RETURN_QUERY);
   const returnedCode = params.get(LINK_CODE_QUERY);
-  // What the return address carried, kept here once it is gone from the address bar and history.
   const [returned, setReturned] = useState<{ linkId: string; code: string | null } | null>(null);
   const finished = useRef(false);
 
@@ -57,7 +45,6 @@ export function StoreConnection({ storeName }: Readonly<{ storeName: string }>) 
     router.replace(pathname);
   }, [returnedLink, returnedCode, returned, router, pathname]);
 
-  // A finished, ended or disconnected link needs no code any more.
   const state = link.data?.state;
   useEffect(() => {
     if (state === "linked" || state === "unlinked") forgetLinkCodes();
@@ -100,7 +87,6 @@ export function StoreConnection({ storeName }: Readonly<{ storeName: string }>) 
   );
 }
 
-/** The line under the controls: the last failure, how an attempt ended, or a local-only disconnect. */
 function noticeOf(
   t: ReturnType<typeof useTranslations<"Store.link">>,
   name: string,
@@ -117,10 +103,6 @@ function noticeOf(
   return null;
 }
 
-/**
- * How the installed library stands, when it says something the controls do not: installed items
- * kept without a link, a store that cannot be reached or no longer accepts the link, or updates.
- */
 function libraryNotice(
   t: ReturnType<typeof useTranslations<"Store.link">>,
   name: string,
@@ -146,7 +128,6 @@ function LinkState({
   actions,
 }: Readonly<{
   state: Shown;
-  /** The store no longer accepts the link the engine holds: it is not shown as connected. */
   refused: boolean;
   storeName: string;
   admin: boolean;
@@ -236,10 +217,6 @@ function LinkState({
   }
 }
 
-/**
- * Starts over a link the store approved but whose code never came back: the pending attempt is
- * dropped here, then a new one starts. A failure shows in the header's notice.
- */
 async function restart(actions: Actions) {
   try {
     await actions.disconnect.mutateAsync();

@@ -262,7 +262,6 @@ export function useAuthoringWorldMap(
     [compositionQuery.data?.id, rows.placements, saveCompositionUnitAsync, updatePlacementAsync],
   );
 
-  /** Save a new NPC page independently of the map draft. */
   const createNpc = useCallback(
     async (npc: { pageId: string; position: { x: number; z: number } }) => {
       const compositionId = compositionQuery.data?.id;

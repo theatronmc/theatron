@@ -16,7 +16,6 @@ export interface ExportChapterInput {
 export const exportChapter = (api: Api, { serverId, chapterId }: ExportChapterInput) =>
   api.post<LibraryChapterSummary>(LIBRARY, { serverId, chapterId });
 
-/** Run the caller’s callback before refreshing the library so it can check the previous cache. */
 export function useExportChapter(config?: MutationConfig<typeof exportChapter>) {
   const api = useApi();
   const client = useQueryClient();

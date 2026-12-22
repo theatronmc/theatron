@@ -14,7 +14,6 @@ import type { usePageCanvasState } from "@/features/studio-flow/components/flow/
 
 type CanvasState = ReturnType<typeof usePageCanvasState>;
 
-/** The page with the nodes the user dropped at their new positions, or null when none moved. */
 function pageWithDroppedNodes(page: FlowPageBody, changes: NodeChange<PageCanvasNode>[]): FlowPageBody | null {
   const positions = new Map<string, { x: number; y: number }>();
   for (const change of changes) {
@@ -30,7 +29,6 @@ function pageWithDroppedNodes(page: FlowPageBody, changes: NodeChange<PageCanvas
   return moved ? { ...page, nodes: nextNodes } : null;
 }
 
-/** The React Flow callbacks that move, select, open and frame nodes. */
 export function usePageCanvasFlowEvents({
   page,
   disabled,
@@ -67,7 +65,6 @@ export function usePageCanvasFlowEvents({
     authoredViewportGesture,
   } = state;
 
-  // Wait for the docked inspector to finish resizing before reading canvas width.
   const revealAfterInspectorResize = (target: { x: number }) => {
     requestAnimationFrame(() => {
       const canvasWidth = canvasRef.current?.clientWidth;

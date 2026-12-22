@@ -11,7 +11,6 @@ export interface ScopedFlowAuthoringSnapshot {
   storyResources: ScopedFlowAuthoringProjection["storyResources"];
 }
 
-/** Contextual Story resources created atomically with one scoped Flow save. */
 export interface ScopedFlowStoryResourceCreate {
   kind: "variable" | "external-value";
   key: string;

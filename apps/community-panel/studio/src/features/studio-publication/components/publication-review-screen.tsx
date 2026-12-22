@@ -89,7 +89,6 @@ export function PublicationReviewScreen({ serverId }: Readonly<{ serverId: strin
       });
       setMessage("");
       setMessageDialogOpen(false);
-      // Avoid a duplicate review request after the mutation invalidates it.
       void packBuilds.refetch();
       setJustAccepted(true);
       toast.success(t("accepted"));

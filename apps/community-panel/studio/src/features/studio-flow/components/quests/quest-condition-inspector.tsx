@@ -109,7 +109,6 @@ function isGuidedComparison(condition: StoryCondition): condition is GuidedCompa
   );
 }
 
-/** A flat all/any of guided comparisons keeps the guided design instead of the raw builder. */
 function guidedGroup(condition: StoryCondition): { op: "and" | "or"; items: GuidedComparison[] } | undefined {
   if (condition.op !== "and" && condition.op !== "or") return undefined;
   if (condition.conditions.length < 2 || !condition.conditions.every(isGuidedComparison)) return undefined;

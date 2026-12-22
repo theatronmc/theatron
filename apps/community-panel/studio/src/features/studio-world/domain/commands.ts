@@ -10,7 +10,6 @@ export function addZone(map: WorldMap, zone: MapZone): WorldMap {
   return { ...map, zones: [...map.zones, zone] };
 }
 
-/** Apply shared NPC settings to every placement of the character. */
 export function patchMarker(map: WorldMap, markerId: string, patch: Partial<MapMarker>): WorldMap {
   const selected = map.markers.find((marker) => marker.id === markerId)?.npcPage;
   const character = {

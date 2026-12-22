@@ -71,7 +71,6 @@ export function PermissionsScreen({ serverId }: Readonly<{ serverId: string }>) 
   }, [refetchPresets, state?.operation?.status]);
 
   if (query.isLoading || !state || !draft) {
-    // Keep the reveal mounted across loading and loaded states.
     return (
       <ImmersivePage>
         <SkeletonReveal loading skeleton={<PermissionsSkeleton />}>

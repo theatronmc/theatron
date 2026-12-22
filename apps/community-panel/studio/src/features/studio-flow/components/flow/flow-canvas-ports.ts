@@ -1,6 +1,5 @@
 import { flowPageNodeSpecFor, type FlowPageBody } from "@apeyron-engineering/shared-types";
 
-/** If / Else presents execution and predicate connections on one handle. */
 export function flowCanvasTargetHandle(nodeType: string, port: string): string {
   return nodeType === "condition.gate" && port === "condition" ? "in" : port;
 }

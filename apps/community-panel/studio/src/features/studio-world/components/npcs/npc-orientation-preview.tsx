@@ -64,8 +64,6 @@ export function NpcOrientationPreview({
   });
   const advancedOrientation = NPC_ADVANCED_ORIENTATION_KEYS.filter((key) => key in npc.properties);
 
-  // A change of yaw or pitch from outside ends a drag and moves the drag start. The drag start
-  // takes the whole orientation as it is then, so the effect reads it as an effect event.
   const acceptOrientation = useEffectEvent(() => {
     if (dragRef.current.selfUpdate) {
       dragRef.current.selfUpdate = false;

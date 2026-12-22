@@ -70,7 +70,6 @@ export function VariableIcon({ type, className = "size-4" }: Readonly<{ type: st
   return <Icon className={cn("shrink-0", className)} aria-hidden />;
 }
 
-/** Copy the variable or external value token for use in player-facing text. */
 export function StoryTokenCopyButton({ variable }: Readonly<{ variable: FlowVariableSummary }>) {
   const t = useTranslations("FlowVariables");
   const [copied, flashCopied] = useCopied();
@@ -82,7 +81,7 @@ export function StoryTokenCopyButton({ variable }: Readonly<{ variable: FlowVari
       await navigator.clipboard.writeText(token);
       flashCopied();
     } catch {
-      // A refused clipboard write leaves the button without its "Copied" flash.
+      // The Clipboard API rejects without permission or focus.
     }
   }
   // A wrapper keeps the tooltip reachable when the copy button is disabled.

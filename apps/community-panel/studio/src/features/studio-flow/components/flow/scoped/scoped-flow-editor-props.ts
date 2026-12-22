@@ -5,7 +5,6 @@ import type { FlowDestinationOption } from "./scoped-flow-model";
 
 export interface ScopedFlowEditorProps {
   serverId: string;
-  /** Defines valid node types, protected starts, placeholders, and External Values. */
   vocabulary: FlowVocabulary;
   flow: ScopedFlow;
   destinations?: FlowDestinationOption[];

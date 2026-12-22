@@ -9,7 +9,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useStoreLabels } from "@/hooks/use-store-labels";
 import type { ShelfFilters } from "./store-filter-panel";
 
-/** Search, order, and the button that opens the filter panel. */
 export function ShelfControls({
   panelOpen,
   active,
@@ -78,7 +77,6 @@ export function ShelfControls({
   );
 }
 
-/** One criterion the shelf is filtered by, and the way out of it. */
 function FilterChip({ label, onRemove }: Readonly<{ label: string; onRemove: () => void }>) {
   const t = useTranslations("Store");
   return (
@@ -96,7 +94,6 @@ function FilterChip({ label, onRemove }: Readonly<{ label: string; onRemove: () 
   );
 }
 
-/** The chips of the filters in force, each removable, and the control that clears them all. */
 export function ActiveFilters({
   filters,
   onChange,

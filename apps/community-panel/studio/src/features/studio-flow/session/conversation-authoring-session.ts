@@ -1,7 +1,6 @@
 import type { ConversationDefinition } from "@apeyron-engineering/shared-types";
 import type { ConversationAuthoringSnapshot } from "@/features/studio-flow/codec/conversation-projection";
 
-/** A session lives for one conversation of one composition: another composition starts a new one. */
 export const conversationScopeKey = (serverId: string, compositionId: string | undefined, conversationId: string) =>
   `${serverId}:${compositionId ?? ""}:${conversationId}`;
 

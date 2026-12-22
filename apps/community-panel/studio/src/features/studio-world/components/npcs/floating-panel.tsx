@@ -9,7 +9,6 @@ import { CrossFade } from "@/components/motion/cross-fade";
 
 const SPRING = { type: "spring", stiffness: 380, damping: 34 } as const;
 
-// Separate drag and layout wrappers so their transforms do not compete.
 export function FloatingPanel({
   icon: Icon,
   title,
@@ -23,12 +22,10 @@ export function FloatingPanel({
 }: Readonly<{
   icon: LucideIcon;
   title: string;
-  /** Anchor with top and either left or right. */
   initial: { top: number; left?: number; right?: number; center?: boolean; centerOffset?: number };
   width?: number;
   chrome?: boolean;
   initialOpen?: boolean;
-  /** Give the expanded chrome a fixed available height and a scrolling body. */
   fill?: boolean;
   constraintsRef?: RefObject<HTMLElement | null>;
   children: ReactNode;

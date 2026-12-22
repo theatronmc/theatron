@@ -27,7 +27,6 @@ import { cn } from "@/components/ui/utils";
 import { useStoreLabels } from "@/hooks/use-store-labels";
 import { KIND_ICONS } from "@/components/store/kind-glyph";
 
-/** The criteria the panel shows and writes. Prices are euros as typed; the shelf asks in cents. */
 export interface ShelfFilters {
   kinds: ProductKind[];
   minPrice: string;
@@ -46,7 +45,6 @@ export const EMPTY_FILTERS: ShelfFilters = {
   hideOwned: false,
 };
 
-/** How many criteria are set: what the filter switch counts. */
 export function countFilters(filters: ShelfFilters): number {
   return (
     filters.kinds.length +
@@ -68,13 +66,11 @@ function withoutEntry<T>(list: T[], value: T): T[] {
   return list.filter((entry) => entry !== value);
 }
 
-/** The shelf's filter column. Each criterion folds (`<details>`); the two a buyer reaches for start open. */
 export function StoreFilterPanel({
   kinds,
   filters,
   onChange,
 }: Readonly<{
-  /** The kinds on sale now: a criterion nothing matches is never offered. */
   kinds: readonly ProductKind[];
   filters: ShelfFilters;
   onChange: (next: Partial<ShelfFilters>) => void;
@@ -157,7 +153,6 @@ export function StoreFilterPanel({
             label={t(`availabilities.${value}`)}
             icon={AVAILABILITY_ICONS[value]}
             checked={filters.availability === value}
-            // One, the other or neither: ticking the one that is on clears it.
             onChange={(on) => onChange({ availability: on ? value : null })}
           />
         ))}
@@ -175,7 +170,6 @@ export function StoreFilterPanel({
   );
 }
 
-/** One option: the whole row lights up; the checkbox stays in the markup for its role and keyboard. */
 function OptionRow({
   label,
   icon: Icon,

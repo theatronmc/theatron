@@ -7,14 +7,12 @@ import { Badge } from "@/components/ui/badge";
 import { cn } from "@/components/ui/utils";
 import { useFormatLocale } from "@/i18n/use-format-locale";
 
-/** One amount in its price's currency: euros as text, coins as the number and the coin mark. */
 export function PriceAmount({
   price,
   amount,
   iconClassName,
 }: Readonly<{
   price: Pick<StorePrice, "currency" | "kind" | "interval">;
-  /** Minor units for EUR, whole coins for COIN, as the store sends them. */
   amount: number;
   iconClassName?: string;
 }>) {
@@ -35,7 +33,6 @@ export function PriceAmount({
   );
 }
 
-/** What the workspace pays now, "Free" at zero, with the list price struck beside it when the two differ. */
 export function StorePriceTag({
   price,
   className,
@@ -64,7 +61,6 @@ export function StorePriceTag({
   );
 }
 
-/** Whether the workspace holds the product (owned, or refunded while its copy stays), else the offer's promotion. */
 export function HoldingBadge({
   owned,
   refunded,
@@ -76,7 +72,6 @@ export function HoldingBadge({
   return offer ? <Badge tone="info">{offer}</Badge> : null;
 }
 
-/** The promotion behind the offer, as a badge's words: what the plan includes, or a sale. */
 export function useOfferLabel(): (price: StorePrice) => string | null {
   const t = useTranslations("Store.product");
   const locale = useFormatLocale();

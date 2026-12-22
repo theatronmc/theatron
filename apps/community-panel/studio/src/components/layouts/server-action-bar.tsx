@@ -28,7 +28,6 @@ export function UnsupportedHistoryGuardNotice() {
   );
 }
 
-/** Saved work of the registered unit that is not on the server yet: from the review, or just saved and awaiting it. */
 function useSavedNotPublished(serverId: string | undefined, ctx: ServerSaveGuardValue | null): boolean {
   const save = ctx?.save ?? null;
   const reviewed = useHasUnpublishedChanges(serverId, save?.publicationScope);
@@ -36,11 +35,6 @@ function useSavedNotPublished(serverId: string | undefined, ctx: ServerSaveGuard
   return !!serverId && (reviewed || justSaved);
 }
 
-/**
- * Render the registered Save Unit inside an editor header while retaining the shared save pipeline.
- * The global action bar is the narrow-screen fallback for an `inline` placement. Pass `serverId`
- * to also show the publication status after saving.
- */
 export function InlineServerSaveButton({ serverId }: Readonly<{ serverId?: string }>) {
   const t = useTranslations("ServerActionBar");
   const ctx = useContext(ServerSaveGuardContext);
@@ -79,12 +73,6 @@ function saveStatusOf(
   return unpublished ? "saved-unpublished" : "saved";
 }
 
-/**
- * The registered Save Unit as a `SaveStatus` chip, for an editor's header slot: Saved / Unsaved
- * changes / Saving… / Couldn't save + Retry, and "Saved · not on the server yet" + Review and publish
- * while the unit's scope holds Unpublished Changes. It reports the unit the open screen registered, so it
- * renders nothing outside a screen that called `useServerSave`.
- */
 export function ServerSaveStatus({ serverId, className }: Readonly<{ serverId: string; className?: string }>) {
   const ctx = useContext(ServerSaveGuardContext);
   const save = ctx?.save ?? null;
@@ -124,11 +112,8 @@ export function ServerActionBar() {
       <div
         className={
           atTop
-            ? // clears the 48px EditorTopBar the immersive pages carry
-              "pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center px-4"
-            : // `z-50` so the cluster sits ABOVE the mobile bottom nav (`z-40`) rather than being
-              // painted over by it; `bottom-24` clears that nav on a phone, `lg:bottom-6` on desktop.
-              `pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4 lg:bottom-6 ${inlineHidden}`
+            ? "pointer-events-none fixed inset-x-0 top-16 z-50 flex justify-center px-4"
+            : `pointer-events-none fixed inset-x-0 bottom-24 z-50 flex justify-center px-4 lg:bottom-6 ${inlineHidden}`
         }
       >
         <AnimatePresence>

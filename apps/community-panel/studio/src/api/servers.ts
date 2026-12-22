@@ -48,7 +48,6 @@ export function useUpdateServer(config?: MutationConfig<typeof updateServer>) {
   const queryClient = useQueryClient();
   const { onSuccess, ...rest } = config ?? {};
   return useMutation({
-    // Refresh live presence only when a field it renders changes.
     onSuccess: andThen(
       (_data, { input }) =>
         Promise.all([

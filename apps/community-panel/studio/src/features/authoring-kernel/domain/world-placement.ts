@@ -4,7 +4,6 @@ function stringField(body: Record<string, unknown>, key: string): string | null 
   return typeof body[key] === "string" && body[key].length > 0 ? body[key] : null;
 }
 
-/** Exact explicit binding; missing legacy values bind only against one discoverable world. */
 export function resolvePlacementWorldKey(
   placement: PlacementDetail,
   discoveredWorldCount: number,

@@ -12,7 +12,6 @@ import { StoreInstall } from "./store-install";
 import { StoreActionColumn, StoreNote } from "./store-note";
 import type { StoreHolding } from "./store-shelf";
 
-/** The store's refusals of a checkout Buy has its own sentence for; any other is `failed`. */
 const BUY_REFUSALS: Partial<
   Record<StoreErrorCode, "noLongerOnSale" | "alreadyOwned" | "connectAgain" | "rateLimited">
 > = {
@@ -26,26 +25,12 @@ const BUY_REFUSALS: Partial<
 const sellable = (kind: string): kind is SelfHostedProductKind =>
   (SELF_HOSTED_PRODUCT_KINDS as readonly string[]).includes(kind);
 
-/**
- * Buy, in a product's details. Only a workspace linked to its store buys, and, like linking, only
- * an administrator: the purchase is paid by the store workspace the link names. Buy asks the
- * engine to open a checkout (it holds the credential) and sends the browser to the store's own
- * checkout page; nothing here takes a payment. An unlinked workspace is offered Connect instead.
- *
- * The engine's library says what is owned (the store's shelf does not): an item it lists shows its
- * install state rather than Buy, and until the library answers an item shows nothing, so Buy is
- * never offered for what the workspace may already own. A refunded item whose copy stays shows
- * both: how its copy stands, and Buy, since buying it again brings back its updates. The store
- * refuses a second purchase of what is owned (`PRODUCT_ALREADY_OWNED`), and Buy says so.
- */
 export function StoreBuy({ product, storeName }: Readonly<{ product: StoreProduct; storeName: string }>) {
   const library = useStoreLibrary(product.kind === "item");
   const kind = product.kind;
-  // Whether the workspace owns the item is the library's to say: nothing until it does.
   if (kind === "item" && !product.owned && !library.data) return null;
   const listed = kind === "item" ? library.data?.products.find((owned) => owned.productId === product.id) : undefined;
   const install = kind === "item" ? <StoreInstall productId={product.id} storeName={storeName} /> : null;
-  // What the workspace owns is installed, not bought again.
   if (product.owned || (listed && !listed.refunded)) return install;
   if (!listed) return <BuyAction product={product} storeName={storeName} />;
   return (
@@ -56,7 +41,6 @@ export function StoreBuy({ product, storeName }: Readonly<{ product: StoreProduc
   );
 }
 
-/** Buy itself: Connect first for an unlinked workspace, a note for a member, else the button. */
 function BuyAction({ product, storeName }: Readonly<{ product: StoreProduct; storeName: string }>) {
   const t = useTranslations("Store.buy");
   const { isWorkspaceAdmin } = useAuthorization();
@@ -115,10 +99,6 @@ function BuyAction({ product, storeName }: Readonly<{ product: StoreProduct; sto
   );
 }
 
-/**
- * What the workspace holds of each item, from the engine's library (the store's shelf does not
- * know): owned, or refunded while its installed copy stays. Null leaves it to the shelf.
- */
 export function useStoreHolding(): (product: StoreProduct) => StoreHolding | null {
   const library = useStoreLibrary();
   return (product) => {

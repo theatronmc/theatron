@@ -9,6 +9,16 @@ function legacySelectionKey(serverId: string): string {
   return `theatron:selected-world:${serverId}`;
 }
 
+function takeLegacySelection(serverId: string): string | null {
+  try {
+    const stored = window.localStorage.getItem(legacySelectionKey(serverId));
+    window.localStorage.removeItem(legacySelectionKey(serverId));
+    return stored;
+  } catch {
+    return null;
+  }
+}
+
 export function preferredServerWorldKey(worlds: ServerWorldCatalogEntry[]): string | null {
   return (
     worlds.find((world) => world.lifecycle === "LOADED" && world.mapAvailability === "LIVE")?.worldKey ??
@@ -27,7 +37,6 @@ export function resolveServerWorldKey(
     : preferredServerWorldKey(worlds);
 }
 
-/** Resolve world from the URL, with a one-time fallback to stored selection. */
 export function useServerWorldSelection(
   serverId: string,
   worlds: ServerWorldCatalogEntry[] | null,
@@ -44,21 +53,8 @@ export function useServerWorldSelection(
   useEffect(() => {
     if (worlds === null || readForServerRef.current === serverId) return;
     readForServerRef.current = serverId;
-    if (canonicalState.world !== null) {
-      try {
-        window.localStorage.removeItem(legacySelectionKey(serverId));
-      } catch {
-        /* canonical URL remains authoritative */
-      }
-      return;
-    }
-    let stored: string | null = null;
-    try {
-      stored = window.localStorage.getItem(legacySelectionKey(serverId));
-      window.localStorage.removeItem(legacySelectionKey(serverId));
-    } catch {
-      /* the canonical URL remains available without browser storage */
-    }
+    const stored = takeLegacySelection(serverId);
+    if (canonicalState.world !== null) return;
     setLegacyFallback({
       serverId,
       worldKey: stored && worldKeys.includes(stored) ? stored : preferredFallback,

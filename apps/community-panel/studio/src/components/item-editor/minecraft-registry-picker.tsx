@@ -72,7 +72,6 @@ export function MinecraftRegistryPicker({
     [minecraftOptions, value],
   );
   const display = value ? getOptionLabel(value) : placeholder;
-  // Match the existing NPC ItemPicker: search the full catalogue, mount at most 60 rows.
   const matches = useMemo(() => {
     const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean);
     return [...allMinecraft, ...customOptions]

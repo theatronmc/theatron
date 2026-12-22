@@ -30,7 +30,6 @@ export type QuestDraft = {
   activation?: StoryCondition;
   completion?: StoryCondition;
   objectives: QuestObjective[];
-  /** The editor accepts an omitted reward list and normalizes it to an empty list. */
   rewards?: QuestReward[];
 };
 
@@ -43,7 +42,6 @@ export function normalizeQuestDraft(draft: QuestDraft): QuestDraft {
   return { ...draft, rewards: Array.isArray(draft.rewards) ? draft.rewards : [] };
 }
 
-/** A temporary inspector edit that is isolated from the Quest-wide browser draft. */
 export type QuestInspectorSession =
   | {
       kind: "condition";
@@ -149,7 +147,6 @@ function appendedCondition(current: StoryCondition | undefined, draft: StoryCond
   return structuredClone(draft);
 }
 
-/** Applies only an explicitly confirmed inspector draft and always returns fresh object graphs. */
 export function applyInspectorSession(quest: QuestDraft, session: QuestInspectorSession): QuestDraft {
   if (session.kind === "condition") {
     if (session.mode === "append") {

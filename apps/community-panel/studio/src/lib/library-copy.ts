@@ -2,10 +2,8 @@ import type { useTranslations } from "next-intl";
 import type { ChapterInstallResult } from "@apeyron-engineering/shared-types";
 import { ApiError } from "@/lib/api-transport";
 
-/** The translator of the library's messages (`LibraryCopy` in the catalog). */
 export type LibraryCopyT = ReturnType<typeof useTranslations<"LibraryCopy">>;
 
-/** Why a Flow Book chapter cannot go to the library right now, in the `LibraryCopy` translator's language; `null` when it can. */
 export function exportBlockedReason(
   { dirty, pending }: { dirty: boolean; pending: boolean },
   t: LibraryCopyT,
@@ -15,7 +13,6 @@ export function exportBlockedReason(
   return t("saveBeforeExport");
 }
 
-/** Export's refusals: the engine names the node or the variable that cannot leave the server. */
 export function exportFailure(error: unknown, t: LibraryCopyT): string {
   if (engineCode(error) === "library.full") return t("libraryFull");
   const status = error instanceof ApiError ? error.status : 0;
@@ -24,7 +21,6 @@ export function exportFailure(error: unknown, t: LibraryCopyT): string {
   return t("exportFailed");
 }
 
-/** The engine's envelope is `{ statusCode, error: { code?, message }, timestamp }`. */
 function engineError(error: unknown): Record<string, unknown> | undefined {
   const details = error instanceof ApiError ? error.details : undefined;
   const inner = isRecord(details) && isRecord(details.error) ? details.error : details;
@@ -45,11 +41,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
-/**
- * Install's refusals, by the code the engine gives each one.
- *
- * @public
- */
+/** @public */
 export function installFailure(error: unknown, t: LibraryCopyT): string {
   switch (engineCode(error)) {
     case "install.book-full":
@@ -65,11 +57,7 @@ export function installFailure(error: unknown, t: LibraryCopyT): string {
   return t("installFailed");
 }
 
-/**
- * What the install changed on the way in, when it changed anything.
- *
- * @public
- */
+/** @public */
 export function installedDescription(result: ChapterInstallResult, t: LibraryCopyT): string | undefined {
   const renamed = Object.entries(result.renamedVariables).map(([from, to]) => `${from} → ${to}`);
   const notes = [

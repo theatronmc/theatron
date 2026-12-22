@@ -4,13 +4,24 @@ import { invalidateCompositionSaveCaches } from "./invalidate";
 
 const refreshedSnapshots = new WeakSet<object>();
 
-/** Whether the write that returned `result` also refetched the aggregate snapshot successfully. */
 export function didCompositionSnapshotRefreshSucceed(result: object): boolean {
   return refreshedSnapshots.has(result);
 }
 
 export function markCompositionSnapshotRefreshed(result: object): void {
   refreshedSnapshots.add(result);
+}
+
+export async function invalidateCompositionSaveCachesBestEffort(
+  queryClient: QueryClient,
+  compositionId: string,
+): Promise<boolean> {
+  try {
+    await invalidateCompositionSaveCaches(queryClient, compositionId);
+    return true;
+  } catch {
+    return false;
+  }
 }
 
 export async function refreshCompositionAfterWrite(
@@ -20,13 +31,9 @@ export async function refreshCompositionAfterWrite(
 ): Promise<void> {
   const key = queryKeys.composition.snapshot(compositionId);
   const previousCount = queryClient.getQueryState(key)?.dataUpdateCount ?? 0;
-  try {
-    await invalidateCompositionSaveCaches(queryClient, compositionId);
-    const refreshed = queryClient.getQueryState(key);
-    if (refreshed?.status === "success" && refreshed.dataUpdateCount > previousCount) {
-      markCompositionSnapshotRefreshed(result);
-    }
-  } catch {
-    // Keep the accepted write successful so the session can recover the snapshot separately.
+  if (!(await invalidateCompositionSaveCachesBestEffort(queryClient, compositionId))) return;
+  const refreshed = queryClient.getQueryState(key);
+  if (refreshed?.status === "success" && refreshed.dataUpdateCount > previousCount) {
+    markCompositionSnapshotRefreshed(result);
   }
 }

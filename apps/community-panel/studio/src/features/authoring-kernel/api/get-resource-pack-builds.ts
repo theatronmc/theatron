@@ -18,7 +18,6 @@ export interface ResourcePackBuildView {
   createdAt: string;
   updatedAt: string;
   artifact: { url: string; sha256: string; minecraftSha1: string; sizeBytes: number } | null;
-  /** Null for servers without Bedrock Support. */
   bedrock: ResourcePackBedrockOutcome | null;
 }
 
@@ -42,7 +41,6 @@ export function useResourcePackBuilds(
   return useQuery({ ...resourcePackBuildsQueryOptions(api, serverId), ...config });
 }
 
-/** Returns the most recent successful build, even while a newer build runs. */
 export function useLatestResourcePackBuild(serverId: string | undefined): ResourcePackBuildView | undefined {
   return useResourcePackBuilds(serverId).data?.find((build) => build.status === "succeeded");
 }

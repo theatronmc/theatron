@@ -28,7 +28,6 @@ const STUDIO_SERVER_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a
 type SearchParams = Pick<URLSearchParams, "entries">;
 export type StudioPageSearchParams = Record<string, string | string[] | undefined>;
 
-/** Accepts only the UUID identity carried by the dynamic server route segment. */
 export function parseStudioServerId(value: unknown): string | null {
   return typeof value === "string" && STUDIO_SERVER_ID.test(value) ? value : null;
 }
@@ -46,7 +45,6 @@ function npcFocusKey(focus: string | { pageId: string; subjectNodeId?: string })
   return focus.subjectNodeId ? `node:${focus.subjectNodeId}` : `page:${focus.pageId}`;
 }
 
-/** The NPC sheet accepts a roster key or the NPC reference carried by a map marker. */
 export function npcSheetPath(
   serverId: string,
   worldKey: string,
@@ -73,12 +71,10 @@ export function canonicalStudioScopedFlowPath(serverId: string, scope: StudioFlo
   return `/workspace/servers/${encodeURIComponent(serverId)}/studio/${STUDIO_FLOW_SCOPE_SEGMENTS[scope]}/${encodeURIComponent(ownerKey)}/flow`;
 }
 
-/** The operator-facing World Map is intentionally outside Studio and keeps its shipped address. */
 export function canonicalOperationalWorldPath(serverId: string): string {
   return `/workspace/servers/${encodeURIComponent(serverId)}/world`;
 }
 
-/** Converts Next App Router page queries into the platform URL type used by bounded parsers. */
 export function studioPageSearchParams(values: StudioPageSearchParams): URLSearchParams {
   const searchParams = new URLSearchParams();
   for (const [key, value] of Object.entries(values)) {
@@ -114,12 +110,7 @@ export function canonicalStudioConversationPath(serverId: string, conversationId
   return `/workspace/servers/${encodeURIComponent(serverId)}/studio/conversations/${encodeURIComponent(conversationId)}`;
 }
 
-/**
- * Builds the local post-login destination for a protected request. Studio links retain only
- * the bounded shared route state; every other path is returned unchanged.
- *
- * @public
- */
+/** @public */
 export function protectedLoginReturnPath(pathname: string, searchParams: SearchParams): string {
   const segments = pathname.split("/").filter(Boolean);
   const canonicalStudioRoute =

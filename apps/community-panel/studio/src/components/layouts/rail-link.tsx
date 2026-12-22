@@ -11,11 +11,6 @@ import { useSound } from "@/components/ui/sound";
 import { cn } from "@/components/ui/utils";
 import type { RailStatus } from "@/lib/server-rail-status";
 
-/**
- * A VISIBLE but INERT nav entry for a coming-soon feature — no navigation, no hover affordance,
- * just the label and the badge that says why. Not a `<Link>`, so a click does nothing. Shared
- * by the desktop rail and the mobile bottom bar (`variant`) so the two cannot drift.
- */
 export function ComingSoonNavEntry({
   icon: Icon,
   label,
@@ -50,13 +45,6 @@ export function ComingSoonNavEntry({
   );
 }
 
-/**
- * The count in a bubble, cart-style, as a `NotificationBadge`: it slides in when the count turns
- * positive and closes when it returns to 0, so render it ALWAYS (a `count` of 0 is hidden, not
- * absent) or the exit never plays. `className` anchors the badge on its trigger, `dotClassName`
- * sizes the bubble; a count above `max` reads `max+`. The trigger names itself by the count (its
- * `aria-label`); the digits only repeat it.
- */
 export function CountBubble({
   count,
   max = 9,
@@ -90,7 +78,6 @@ function inactiveTextClass(tone: RailStatus["tone"]): string {
   return tone === "destructive" ? "text-destructive-text" : "text-muted-foreground hover:text-foreground";
 }
 
-/** The status dot (`indicator`) as a `NotificationBadge`, so it slides in and closes instead of popping. */
 function StatusDot({ indicator }: Readonly<{ indicator: RailStatus["indicator"] }>) {
   return (
     <NotificationBadge show={!!indicator} className="-top-1 -right-1">
@@ -117,10 +104,8 @@ export function RailLink({
   label: string;
   icon: LucideIcon;
   active: boolean;
-  /** A not-yet-available feature: shown, badged, and NOT a link (§ non-clickable). */
   comingSoon?: boolean;
   status?: RailStatus;
-  /** The `data-tour` value a Guided Tour points at. */
   tourTarget?: string;
 }>) {
   const { play } = useSound();
@@ -152,7 +137,6 @@ export function RailLink({
   );
 }
 
-/** One entry of the mobile bar; the dot's meaning is a description, like the desktop rail's. */
 export function BottomBarLink({
   href,
   label,

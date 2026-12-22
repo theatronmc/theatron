@@ -46,7 +46,6 @@ export function pasteFlowSelection(
   const source: FlowPageBody = clipboard.page;
   if (!source || !Array.isArray(source.nodes) || !source.nodes.length || !Array.isArray(source.edges))
     throw new FlowClipboardError("invalidSelection", "The copied selection is not valid.");
-  // Validate before trusting clipboard fields; all normal save/Quest checks still run in onChange.
   if (validateFlowPageGraph(source).length || source.nodes.some((node) => !flowPageNodeSpecFor(node)))
     throw new FlowClipboardError("invalidSelection", "The copied selection is not valid.");
   if (
@@ -54,7 +53,6 @@ export function pasteFlowSelection(
     source.nodes.some((node) => node.nodeType !== EXTENSION_ENTRY_NODE_TYPE)
   )
     throw new FlowClipboardError("otherServer", "Paste the nodes into the server they came from.");
-  // Fresh identities by the same remap a chapter install uses (Sprint 153), anchored at the cursor.
   const [copy] = remapFlowNodes([source], () => crypto.randomUUID());
   if (!copy) throw new FlowClipboardError("invalidSelection", "The copied selection is not valid.");
   const origin = {

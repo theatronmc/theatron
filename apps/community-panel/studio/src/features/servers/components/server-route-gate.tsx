@@ -14,7 +14,6 @@ import { ServerOfflineGate } from "@/features/servers/components/server-offline-
 
 export type ServerRoutePolicy = "connected" | "authoring";
 
-/** Route layouts supply the capability policy explicitly so each group declares its gate. */
 export function ServerRouteGate({
   policy,
   serverId,
@@ -60,7 +59,6 @@ function ServerRouteGateView({
   const online = link?.status === "online";
   const allowed = policy === "authoring" || online;
   const loading = linkPending;
-  // Show first-link success only on the page visit that saw the connect gate.
   const waiting = !loading && !allowed && link?.status !== "offline";
   const [sawGate, setSawGate] = useState(false);
   const [continued, setContinued] = useState(false);
@@ -68,7 +66,6 @@ function ServerRouteGateView({
     if (waiting) setSawGate(true);
   }, [waiting]);
 
-  // A stable route key keeps children mounted across link polls.
   let view: "loading" | "success" | "route" | "offline" | "connect" = "connect";
   if (loading) view = "loading";
   else if (sawGate && online && !continued && server && link) view = "success";

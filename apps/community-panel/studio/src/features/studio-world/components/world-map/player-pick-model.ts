@@ -5,7 +5,6 @@ import { playerKey } from "./map-legend/legend-model";
 
 export const PLAYER_PICK_LIMIT = 5;
 
-/** Distance in blocks beyond which the captured position is considered stale. */
 export const PLAYER_PICK_DRIFT_WARNING = 2;
 
 export type PlayerPickReason = "offline" | "other-world" | "no-vertical-position" | "spectator" | "airborne";
@@ -40,7 +39,6 @@ function horizontalDistance(player: PlayerPosition, target: PickTarget): number 
   return Math.round(Math.hypot(player.x - target.x, player.z - target.z));
 }
 
-/** Rank once on open so polling cannot move a row under the pointer. */
 export function freezePickOrder(players: readonly PlayerPosition[], target: PickTarget): string[] {
   return [...players]
     .sort((a, b) => {
@@ -54,7 +52,6 @@ export function freezePickOrder(players: readonly PlayerPosition[], target: Pick
     .map(playerKey);
 }
 
-/** Append new arrivals without reordering listed players. */
 export function extendPickOrder(order: readonly string[], players: readonly PlayerPosition[]): string[] {
   const listed = new Set(order);
   const joined = players.map(playerKey).filter((key) => !listed.has(key));
@@ -104,7 +101,6 @@ export interface PlayerPickRow {
 export function pickRows(input: {
   order: readonly string[];
   online: readonly PlayerPosition[];
-  /** Keep departed players visible as disabled rows. */
   known: ReadonlyMap<string, PlayerPosition>;
   target: PickTarget;
   query: string;

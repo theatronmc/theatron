@@ -12,6 +12,10 @@ declare global {
   }
 }
 
+function ignoreInvalidToken(): void {
+  return undefined;
+}
+
 @Injectable()
 export class PrincipalMiddleware implements NestMiddleware {
   constructor(
@@ -41,7 +45,9 @@ export class PrincipalMiddleware implements NestMiddleware {
             };
           }
         }
-      } catch {}
+      } catch {
+        ignoreInvalidToken();
+      }
     }
     next();
   }

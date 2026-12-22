@@ -8,38 +8,16 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { ApiError } from "@/lib/api-client";
 import { invalidatePublicationState, publicationScopesOf, type PublicationArea } from "@/lib/server-publication-state";
 
-/**
- * THE SERVER SAVE GUARD — the registry behind the server action bar.
- *
- * A screen with unsaved edits registers its save state with `useServerSave`; the provider keeps it,
- * runs the shared save path (`saveWithFeedback`, then a refetch of the Publication Review) and guards
- * every way out of a dirty screen: `useServerNavigationGuard` for Links and buttons, the Navigation
- * API for browser history, `beforeunload` for the tab. The bar UI that reads this state lives with the
- * shell (`components/layouts/server-action-bar.tsx`); this file knows nothing about it.
- */
 export interface SaveState {
   dirty: boolean;
   saving: boolean;
-  /** A focused editor can reject saving without changing the shared draft. */
   canSave?: boolean;
   onSave: () => void | Promise<void>;
-  /** Optional local-cache cleanup used only when user explicitly discards. */
   onDiscard?: () => void | Promise<void>;
-  /**
-   * Reset the staged edits in place, back to what is saved. Offered as the bar's "Discard" button;
-   * without it the bar has no Discard (`onDiscard` is the leave-the-page cleanup, not a reset).
-   */
   onRevert?: () => void | Promise<void>;
-  /** How many things differ from what is saved, when the screen can count. Absent: "Unsaved changes". */
   changeCount?: number;
-  /**
-   * Where this unit's saved work shows up in the Publication Review; drives "Saved · not on the
-   * server yet". A list when one save can reach several areas (a Map save can move NPC placements):
-   * the state holds while ANY of them has Unpublished Changes.
-   */
   publicationScope?: PublicationArea | readonly PublicationArea[];
   onConflictReload?: () => void | Promise<void>;
-  /** Replaces impossible save-and-leave promises when several Save Units are dirty. */
   navigationReview?: { label: string; description: string };
 }
 
@@ -58,22 +36,15 @@ interface HistoryNavigateEvent extends Event {
   destination: { url: string; key: string; sameDocument: boolean };
 }
 
-/** The translator of the bar's wording (`ServerActionBar` in the catalog). */
 export type ActionBarT = ReturnType<typeof useTranslations<"ServerActionBar">>;
 
-/** Where the save control sits. Inline pages keep the floating control only as a mobile fallback. */
 type Placement = "bottom" | "top" | "inline";
 
 export type ServerSaveGuardValue = {
   save: SaveState | null;
   setSave: (state: SaveState | null) => void;
-  /** The shared save path: runs the registered save with feedback and remembers whether it failed. */
   runSave: () => Promise<boolean>;
   saveFailed: boolean;
-  /**
-   * The areas a save just reached, until the refetched review settles: the unit reads as "Saved ·
-   * not on the server yet" at once instead of flashing clean while the review is on its way.
-   */
   savedAwaitingReview: readonly PublicationArea[];
   placement: Placement;
   setPlacement: (p: Placement) => void;
@@ -120,7 +91,6 @@ export function ServerSaveGuardProvider({ children }: Readonly<{ children: React
     setSaveFailed(!ok);
     return ok;
   }, [saveAndRefreshPublication]);
-  // A new edit (or a clean unit) supersedes the last failure: the indicator reports the CURRENT state.
   const saveDirty = save?.dirty;
   useEffect(() => {
     if (!saveDirty) setSaveFailed(false);
@@ -157,7 +127,6 @@ export function ServerSaveGuardProvider({ children }: Readonly<{ children: React
         void commit();
         return;
       }
-      // First intent wins. Repeated clicks and repeated Back events cannot stack dialogs.
       if (transitionRef.current) return;
       setTransition({ commit, ...options });
     },
@@ -327,7 +296,6 @@ export function ServerSaveGuardProvider({ children }: Readonly<{ children: React
   );
 }
 
-/** One guarded transition seam for Links, buttons, and browser history. */
 export function useServerNavigationGuard() {
   const ctx = useContext(ServerSaveGuardContext);
   return {
@@ -340,12 +308,6 @@ export function useServerNavigationGuard() {
   };
 }
 
-/**
- * Pin the bar to the top (or bottom) for the lifetime of the calling screen. The immersive NPC sheet
- * uses `"top"`: its 3D stage owns the bottom of the screen (the equipment HUD), so the publish
- * cluster would collide with it — up top, under the editor strip, it is clear. Resets to `"bottom"`
- * on unmount so every other section keeps the default.
- */
 export function useServerActionBarPlacement(placement: Placement) {
   const ctx = useContext(ServerSaveGuardContext);
   const setPlacement = ctx?.setPlacement;
@@ -355,22 +317,13 @@ export function useServerActionBarPlacement(placement: Placement) {
   }, [setPlacement, placement]);
 }
 
-/**
- * Register the open screen's save state with the bar. Pass a STABLE `onSave` (a `useCallback`)
- * and the primitive dirty/saving flags; the registration clears itself when the screen unmounts,
- * so the "Save" button never lingers on a page that has nothing to save.
- */
 export function useServerSave(state: SaveState) {
   const t = useTranslations("ServerActionBar");
   const { dirty, saving, onSave, canSave = true, changeCount } = state;
-  // A list literal is a new array every render: register by its content so it cannot loop the effect.
   const scopeKey = publicationScopesOf(state.publicationScope).join(",");
   const ctx = useContext(ServerSaveGuardContext);
   const setSave = ctx?.setSave;
   const runSave = ctx?.runSave;
-  // `onSave` is often a fresh closure each render; keep it in a ref so it does NOT re-trigger the
-  // registration effect (which would set state → re-render → loop). Re-register only when the
-  // dirty/saving FLAGS change; the registered callback always calls the latest `onSave`.
   const onSaveRef = useRef(onSave);
   onSaveRef.current = onSave;
   const stateRef = useRef(state);

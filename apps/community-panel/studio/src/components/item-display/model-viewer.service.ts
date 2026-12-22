@@ -1,21 +1,9 @@
 import * as THREE from "three";
 import { BlockModel, Cull, Mesh, Vector } from "deepslate";
 
-/**
- * Converts a Blockbench / Minecraft Java model (elements + per-face `uv` + element `rotation`) into
- * a `THREE.BufferGeometry`, using **deepslate**'s model engine to do the parts a hand-rolled
- * converter cannot get right across every model: the per-face UV mapping (each of the six faces has
- * its own axis convention and winding), the per-face `uv` rotation (0/90/180/270), and element
- * rotation about `rotation.origin`. The converter corrects the library’s rescale factor and
- * preserves unshaded elements before three.js renders the resulting buffers.
- */
-
 type UvRect = [number, number, number, number];
 
-/**
- * Each uploaded texture is its own full `[0,1]` atlas. `getTextureAtlas` is only used
- * by deepslate's own WebGL renderer (not by `getMesh`), so a placeholder is fine.
- */
+/** deepslate only uses `getTextureAtlas` in its own WebGL renderer, not in `getMesh`, so a placeholder is enough. */
 const SINGLE_TEXTURE_ATLAS = {
   getTextureUV: (): UvRect => [0, 0, 1, 1],
   getTextureAtlas: (): ImageData => new ImageData(1, 1),
@@ -88,8 +76,7 @@ export function blockbenchJsonToThreeGroup(json: unknown, texture: THREE.Texture
   const textures = texture instanceof THREE.Texture ? { layer0: texture } : texture;
   const textureForReference = textureResolver(json, textures);
 
-  // Minecraft art is pixel-art: nearest filtering, no mipmaps. `flipY=false` keeps the image's
-  // top-left origin, which is the space deepslate's UVs are in.
+  // `flipY=false` keeps the image's top-left origin, which is the space deepslate's UVs are in.
   for (const loaded of Object.values(textures)) {
     loaded.magFilter = THREE.NearestFilter;
     loaded.minFilter = THREE.NearestFilter;
@@ -98,11 +85,8 @@ export function blockbenchJsonToThreeGroup(json: unknown, texture: THREE.Texture
   }
 
   const model = BlockModel.fromJson(json);
-  // No parent to resolve — flatten with a null provider so textures/elements are finalized.
   model.flatten({ getBlockModel: () => null });
 
-  // Build UVs against original bounds. Scaling the authored bounds instead would also
-  // change Minecraft's implicit UVs when a face does not specify them.
   const shaded = new Map<string, Mesh>();
   const unshaded = new Map<string, Mesh>();
   const elements = (json as { elements?: ModelElement[] }).elements;
@@ -137,7 +121,6 @@ function meshToThree(mesh: Mesh, texture: THREE.Texture, shade: boolean) {
       uvs.push(v.texture?.[0] ?? 0, v.texture?.[1] ?? 0);
       normals.push(v.normal?.x ?? 0, v.normal?.y ?? 0, v.normal?.z ?? 0);
     }
-    // Two triangles per quad.
     indices.push(base, base + 1, base + 2, base, base + 2, base + 3);
     base += 4;
   }

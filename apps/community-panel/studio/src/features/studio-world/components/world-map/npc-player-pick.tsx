@@ -35,7 +35,6 @@ import {
 
 const EMPTY: PlayerPosition[] = [];
 
-/** Copy a live player’s coordinates and facing into the local NPC draft. */
 export function NpcPlayerPick({
   serverId,
   world,
@@ -66,8 +65,6 @@ export function NpcPlayerPick({
 
   const target = useMemo(() => ({ world, x: marker.x, z: marker.z }), [world, marker.x, marker.z]);
 
-  // The order is frozen from the marker position at the moment the first poll arrives. A later move
-  // of the marker must not restart it, so the effect reads `target` as an effect event.
   const syncPlayers = useEffectEvent(() => {
     if (!active) {
       setOrder(null);

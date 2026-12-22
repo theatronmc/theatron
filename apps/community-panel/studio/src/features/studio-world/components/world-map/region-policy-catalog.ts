@@ -263,7 +263,6 @@ export function resetAllCuratedRegionPolicy(policy: RegionPolicy): RegionPolicy 
   ]);
 }
 
-/** Count each changed setting once, including compound permission settings. */
 export function countRegionPolicyChanges(saved: RegionPolicy, edited: RegionPolicy): number {
   const keys = new Set([...Object.keys(saved), ...Object.keys(edited)]);
   let changes = 0;

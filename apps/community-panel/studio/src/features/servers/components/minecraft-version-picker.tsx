@@ -35,7 +35,6 @@ export function MinecraftVersionPicker({
   );
 }
 
-/** Falls back to the newest build when the selected target disappears on refetch. */
 export function useSelectedTarget(targets: PluginTargetDownload[]) {
   const [selectedId, setSelectedId] = useState(targets[0]?.targetId);
   const target = targets.find((candidate) => candidate.targetId === selectedId) ?? targets[0];

@@ -74,7 +74,6 @@ export function NpcProfile({
   override: Override | undefined;
   defaults: CrowdDefaults;
   config: Record<string, unknown>;
-  /** Link to the NPC page or population Flow where interactions are authored. */
   interactionsHref: string;
   patrolAnchor?: { x: number; z: number; label: string } | null;
   patrolMap?: WorldMap | null;

@@ -44,12 +44,10 @@ export function PlayerDetailsSheet({
   onClose,
 }: Readonly<{
   serverId: string;
-  /** Latest presence, or null once the player disconnects. */
   player: PlayerPosition | null;
   identity?: { key: string; name: string };
   canModerate?: boolean;
   canReadInventory?: boolean;
-  /** Show loading state while the initial player details are pending. */
   loading?: boolean;
   onClose: () => void;
 }>) {

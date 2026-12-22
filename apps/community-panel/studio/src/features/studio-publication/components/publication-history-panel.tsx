@@ -40,7 +40,6 @@ export function PendingPublicationNotice({ item }: Readonly<{ item: PublicationH
   );
 }
 
-/** The newest applied publication is live. */
 export function liveHistoryIndex(items: readonly PublicationHistoryItem[]): number {
   return items.findIndex((item) => item.delivery?.status === "applied");
 }
@@ -152,10 +151,7 @@ function HistoryRow({
 
   return (
     <div className={cn("relative flex min-w-0 gap-4 rounded-sm px-3 py-4", live && "bg-primary/5")}>
-      {!terminal && (
-        // Extend the line through the next row’s padding to its dot.
-        <span className="bg-border-strong absolute top-9 bottom-[-22px] left-[19px] w-0.5" />
-      )}
+      {!terminal && <span className="bg-border-strong absolute top-9 bottom-[-22px] left-[19px] w-0.5" />}
       <span
         className={cn(
           "relative z-10 mt-1.5 size-3.5 shrink-0 rounded-full ring-4 ring-background",

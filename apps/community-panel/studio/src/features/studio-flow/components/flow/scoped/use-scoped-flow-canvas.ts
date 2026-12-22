@@ -98,7 +98,6 @@ export function useScopedFlowCanvas({
 
   useEffect(() => {
     const nextNodes = flow.nodes.map((node) => toReactNode(node, specByType, issues));
-    // Carry selection across graph rebuilds while editing the selected node.
     setNodes((current) => {
       const previous = new Map(current.map((node) => [node.id, node]));
       // Preserve measured geometry across projection refreshes so React Flow retains handle bounds.

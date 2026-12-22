@@ -8,11 +8,9 @@ export interface FieldModel {
   description?: string;
   base: FieldBase;
   enumValues?: string[];
-  /** Recognized from a nullable union branch. */
   nullable: boolean;
   hasDefault: boolean;
   default?: unknown;
-  /** Real numeric bounds only — sentinels stripped. */
   min?: number;
   max?: number;
   step?: number;
@@ -74,13 +72,11 @@ function unwrapNullable(raw: JsonSchema): { inner: JsonSchema; nullable: boolean
 
   const nullBranch = branches.some((b) => b?.type === "null" || (b && "const" in b && b.const === null));
   const rest = branches.filter((b) => b?.type !== "null" && !(b && "const" in b && b.const === null));
-  // Preserve the union's default when unwrapping its single non-null branch.
   const [only] = rest;
   const inner = rest.length === 1 && only ? { ...only, default: raw.default ?? only.default } : raw;
   return { inner, nullable: nullBranch };
 }
 
-/** `startingWorldKey` -> "Starting world key". Best-effort: schemas often have no titles. */
 function humanise(key: string): string {
   const mapped = FIELD_LABELS[key] ?? FIELD_LABELS[key.toLowerCase()];
   if (mapped) return mapped;
@@ -186,7 +182,6 @@ export function modelField(key: string, raw: JsonSchema): FieldModel {
   return { ...common, base: "json" };
 }
 
-/** The top-level fields of a kind's schema, in declaration order. */
 export function modelSchema(schema: JsonSchema, presentation?: FormPresentation): FieldModel[] {
   const props = (schema.properties ?? {}) as Record<string, JsonSchema>;
   return Object.entries(props).map(([k, v]) => {
@@ -209,7 +204,6 @@ export function modelSchema(schema: JsonSchema, presentation?: FormPresentation)
   });
 }
 
-/** Seeds nested schema defaults. Fields without defaults stay absent for Engine validation. */
 export function buildInitialValue(schema: JsonSchema): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const f of modelSchema(schema)) {
@@ -243,7 +237,6 @@ function miniSchema(f: FieldModel): JsonSchema {
   return f.nullable ? { anyOf: [s, { type: "null" }], default: f.default } : s;
 }
 
-/** Drops undefined fields recursively and preserves explicitly authored nulls. */
 export function cleanBody(value: Record<string, unknown>): Record<string, unknown> {
   const out: Record<string, unknown> = {};
   for (const [k, v] of Object.entries(value)) {

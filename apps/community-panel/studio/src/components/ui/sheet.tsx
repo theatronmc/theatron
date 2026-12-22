@@ -8,14 +8,6 @@ import { IconButton } from "./icon-button";
 
 import { cn } from "@/components/ui/utils";
 
-/**
- * The edge variant of the one overlay model (the centred one is `ui/dialog.tsx`): scrim `--scrim`,
- * panel on `--surface`, radius lg 28 on the LEADING edge only, inset-panel 24, a header with a 36
- * icon-button close, a scrolling body and a footer slot (secondary left/right, primary bottom-right).
- *
- * `size` is the width of a side sheet: sm 400 (default) · md 480 · lg 560 · xl 720. Under 640px a
- * side sheet is 3/4 of the viewport, as before.
- */
 export type SheetSize = "sm" | "md" | "lg" | "xl";
 
 const SHEET_SIZE: Record<SheetSize, string> = {
@@ -65,11 +57,9 @@ function SheetContent({
   ...props
 }: React.ComponentProps<typeof SheetPrimitive.Content> & {
   side?: "top" | "right" | "bottom" | "left";
-  /** Width of a left/right sheet: sm 400 (default) · md 480 · lg 560 · xl 720. */
   size?: SheetSize;
   closeLabel?: string;
   showCloseButton?: boolean;
-  /** `false` for a non-modal sheet (`<Sheet modal={false}>`): the page behind stays visible and live. */
   showOverlay?: boolean;
 }) {
   const t = useTranslations("UiSheet");
@@ -86,10 +76,7 @@ function SheetContent({
           side === "left" &&
             "data-[state=closed]:slide-out-to-left data-[state=open]:slide-in-from-left inset-y-0 left-0 h-full w-3/4 rounded-r-lg",
           side === "left" && SHEET_SIZE[size],
-          // `h-auto` with no cap lets a tall top/bottom sheet grow past the viewport with nothing to
-          // scroll — the overflow is then unreachable. Cap at `90dvh` (dynamic, so iOS Safari's
-          // toolbar can't hide the top) and scroll inside; the bottom sheet also pads the home-
-          // indicator area (a no-op until `viewport-fit=cover`, correct if it is ever set).
+          // `dvh`, not `vh`: iOS Safari's toolbar would otherwise hide the top of the sheet.
           side === "top" &&
             "data-[state=closed]:slide-out-to-top data-[state=open]:slide-in-from-top inset-x-0 top-0 max-h-[90dvh] overflow-y-auto rounded-b-lg",
           side === "bottom" &&
@@ -121,14 +108,12 @@ function SheetHeader({ className, ...props }: React.ComponentProps<"div">) {
   return <div data-slot="sheet-header" className={cn("flex flex-col gap-2 p-6 pr-16", className)} {...props} />;
 }
 
-/** The scrolling content between header and footer. */
 function SheetBody({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div data-slot="sheet-body" className={cn("text-body min-h-0 flex-1 overflow-y-auto px-6", className)} {...props} />
   );
 }
 
-/** Secondary action(s) first, primary last: bottom-right on desktop, on top on a phone. */
 function SheetFooter({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div

@@ -17,7 +17,7 @@ export function PermissionProviderHeader({
   enabled: boolean;
   connected: boolean;
   busy: boolean;
-  /** Pending draft edits; the chip beside the connection pill. Omit to hide it. */ draftChanges?: number;
+  draftChanges?: number;
   onEnable: () => void;
   onDisable: () => void;
 }>) {

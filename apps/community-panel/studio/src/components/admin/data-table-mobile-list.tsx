@@ -7,11 +7,6 @@ import { SkeletonLine } from "@/components/ui/skeleton";
 import { cn } from "@/components/ui/utils";
 import { staggerStyle } from "./data-table-style";
 
-/**
- * Mobile + tablet (<lg): standalone stacked cards, opt-in via `mobileCard`. Each row is a
- * `bg-surface`, lg-radius (28), border-less card — the platform card style — so a wide grid
- * is never read one horizontal-scroll column at a time on a phone.
- */
 export function DataTableMobileList<TData>({
   rows,
   mobileCard,

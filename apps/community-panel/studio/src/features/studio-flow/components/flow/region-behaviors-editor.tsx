@@ -56,7 +56,6 @@ import type { RegionBehaviorIssue, RegionBehaviorItem } from "./region-behavior-
 import { InspectorReveal } from "@/features/studio-flow/components/flow/inspector-reveal";
 import type { RegionBehaviorT } from "./region-behavior-authoring/region-behavior-adapter";
 
-/** Fall back to the engine’s label and hint for an unknown behavior. */
 function behaviorKindText(t: RegionBehaviorT, type: string, part: "label" | "hint", fallback: string): string {
   const key = `kinds.${type}.${part}`;
   return t.has(key as never) ? t(key as never) : fallback;

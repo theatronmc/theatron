@@ -57,8 +57,6 @@ export function BedrockSupportSection({
         </div>
       </div>
 
-      {/* The body grows when there is something to say and closes when there is not; each piece
-          rises in (and leaves) on its own, keeping its last words while it goes. */}
       <Collapsible open={unsaved || savedEnabled} innerClassName="space-y-3 pt-4">
         <Presence show={unsaved}>
           <p className="text-muted-foreground text-sm">{enabled ? t("saveRestartOn") : t("saveRestartOff")}</p>

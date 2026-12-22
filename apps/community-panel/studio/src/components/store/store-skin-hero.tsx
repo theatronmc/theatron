@@ -10,10 +10,6 @@ import { KindGlyph } from "./kind-glyph";
 import { StoreCardStage } from "./store-card-stage";
 import { StoreImage } from "./store-image";
 
-/**
- * A preset skin on the shelf: its flat render on a card, standing in 3D when `live` and the engine
- * lets the workspace preview it. Only the details are live, so a shelf holds one WebGL context.
- */
 export function StoreSkinHero({
   skin,
   count,
@@ -58,7 +54,6 @@ export function StoreSkinHero({
   );
 }
 
-/** The skin's flat render in small. */
 export function SkinThumb({ skin }: { skin: StoreSkinPreview }) {
   const glyph = <KindGlyph kind="skin" />;
   return skin.imageUrl ? (

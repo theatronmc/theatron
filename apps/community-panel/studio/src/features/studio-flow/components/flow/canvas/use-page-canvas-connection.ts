@@ -27,7 +27,6 @@ function pageWithConnection(page: FlowPageBody, connection: Connection | Edge): 
   };
 }
 
-/** Wire two nodes together when the result is a valid page, and report why it is refused otherwise. */
 export function usePageCanvasConnection({
   page,
   onChange,

@@ -85,7 +85,6 @@ export function usePermissionDraftWorkspace(
     [state, draft],
   );
 
-  // Back to what the server holds: the draft effect refills from `state.draft` once `dirty` clears.
   const revertDraft = useCallback(() => {
     if (!state) return;
     const savedDraft = structuredClone(state.draft);

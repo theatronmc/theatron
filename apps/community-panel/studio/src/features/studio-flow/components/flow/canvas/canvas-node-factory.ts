@@ -22,7 +22,6 @@ function identityConfig(type: string, id: string): Record<string, unknown> {
   return {};
 }
 
-/** Where a node added from the picker lands: the right-click spot, beside the selection, or the viewport corner. */
 export function insertionSpot(
   page: FlowPageBody,
   selected: FlowPageNode | undefined,
@@ -54,7 +53,6 @@ export function createCanvasNode(spec: FlowPageNodeSpec, spot: { x: number; y: n
   };
 }
 
-/** The character a new trigger attaches to: the selected one, or the only one on the page. */
 export function triggerSubject(page: FlowPageBody, selected: FlowPageNode | undefined): FlowPageNode | undefined {
   if (selected?.nodeType === "npc") return selected;
   const characters = page.nodes.filter((entry) => entry.nodeType === "npc");
@@ -94,7 +92,6 @@ export function npcTemplateAt(page: FlowPageBody, x: number, y: number, label: s
   };
 }
 
-/** The name of the page's only character, which titles a new dialogue. */
 export function lonelySpeaker(page: FlowPageBody): string {
   const characters = page.nodes.filter((entry) => entry.nodeType === "npc");
   const [character] = characters;

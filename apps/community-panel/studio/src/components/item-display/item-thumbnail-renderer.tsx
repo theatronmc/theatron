@@ -8,11 +8,6 @@ import { ItemPreview } from "./item-preview";
 import { ItemPreviewProvider } from "./item-preview-context";
 import type { ThumbnailJob } from "./item-thumbnail";
 
-/**
- * The three.js half of the thumbnail queue. `ItemThumbnailProvider` loads this module lazily on
- * the first job, so a route that never shows a custom item never downloads three. Mounted once
- * and kept: the shared WebGL renderer survives between jobs instead of being rebuilt per icon.
- */
 export default function ThumbnailRendererHost({
   job,
   onComplete,
@@ -111,7 +106,6 @@ function ThumbnailRenderer({
   );
 }
 
-/** Crops camera whitespace, then fits visible pixels into compact Minecraft-style icon bounds. */
 function frameOpaquePixels(source: HTMLCanvasElement, size: number, padding: number): HTMLCanvasElement | null {
   const context = source.getContext("2d");
   if (!context) return null;

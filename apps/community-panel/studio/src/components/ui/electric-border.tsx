@@ -9,10 +9,6 @@ type ElectricBorderProps = {
   speed?: number;
   chaos?: number;
   borderRadius?: number;
-  /**
-   * How strongly the coloured halo bleeds past the edge (default 0.36, the pricing card's). Rows
-   * sitting close together want it lower, or each glow washes into its neighbour.
-   */
   glowOpacity?: number;
   className?: string;
 };
@@ -22,14 +18,6 @@ function resolveColor(color: string) {
   return variable ? getComputedStyle(document.documentElement).getPropertyValue(variable).trim() : color;
 }
 
-/**
- * React Bits' electric canvas border, kept local so the card needs no additional package.
- * Reduced-motion visitors receive a still frame instead of a continuous arc.
- *
- * Each instance owns a canvas and its own animation frame, so a LIST of them costs a list of
- * redraws: use it where a few things need to glow (the pricing shelf, a picker's locked rows),
- * never as a default border.
- */
 export function ElectricBorder({
   children,
   color,
@@ -126,7 +114,6 @@ export function ElectricBorder({
     const context = canvas.getContext("2d");
     if (!context) return;
 
-    // The path follows the actual card edge instead of floating around its outer perimeter.
     const offset = 8;
     const displacement = 7;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -214,9 +201,6 @@ export function ElectricBorder({
       <div className="pointer-events-none absolute left-1/2 top-1/2 z-[2] -translate-x-1/2 -translate-y-1/2">
         <canvas ref={canvasRef} className="block" />
       </div>
-      {/* The halo is a blurred copy of the box, scaled up. On a TALL card that reads as a glow;
-          on a short, wide row the same 32px blur spreads sideways into a visible grey rectangle,
-          so a caller with rows passes 0 and keeps the arc alone. */}
       {glowOpacity > 0 ? (
         <div className="pointer-events-none absolute inset-0 z-0 rounded-[inherit]">
           <div

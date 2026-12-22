@@ -6,7 +6,6 @@ export interface PermissionPresentationOverlay {
   onSelect: (presentation: PermissionNodePresentation) => void;
 }
 
-/** Locale-stable normalization for exact permission-node identity. */
 export function normalizePermissionNode(node: string): string {
   return node.trim().toLowerCase();
 }

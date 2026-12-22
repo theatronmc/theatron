@@ -7,7 +7,6 @@ import { Presence } from "@apeyron-engineering/shared-components/motion";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/components/ui/utils";
 
-/** The Tour Step: the app's floating-panel recipe, with the library only choosing where it sits. */
 export function TourStep({
   index,
   size,
@@ -43,7 +42,6 @@ export function TourStep({
           {t("progress", { current: index + 1, total: size })}
         </span>
       </div>
-      {/* A new step fades its words in; the card and its progress stay where they are. */}
       <Presence key={index} show enter="fade">
         <h2 id={`${id}-title`} className="text-title-3 mt-4">
           {step.title}

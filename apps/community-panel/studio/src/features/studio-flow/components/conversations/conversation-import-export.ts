@@ -36,14 +36,12 @@ export interface ConversationImportIssue {
   elementId?: string;
   elementKind?: string;
   field: string;
-  /** English fallback for callers that do not translate by `code`. */
   message: string;
   params?: Record<string, string>;
 }
 
 const FIELD_SPECIFIC_CODES = new Set(["field-invalid", "field-required", "reference-missing"]);
 
-/** Append the field name for issue codes whose translation depends on the field. */
 export function conversationImportIssueKey(issue: Pick<ConversationImportIssue, "code" | "field">): string {
   return FIELD_SPECIFIC_CODES.has(issue.code) ? `${issue.code}.${issue.field.split(".").at(-1)}` : issue.code;
 }

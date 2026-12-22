@@ -1,16 +1,13 @@
 import type { ServerLinkStatus } from "@apeyron-engineering/shared-types";
 
-/** `none → offered → started → completed | dismissed(step)`; `none` is the absence of the entry. */
 export interface TourState {
   status: "offered" | "started" | "completed" | "dismissed";
-  /** 1-based step the tour reached, 0 before it started. */
   step: number;
   at: number;
 }
 
 const STATUSES: readonly string[] = ["offered", "started", "completed", "dismissed"];
 
-/** `null` when nothing was stored or storage is unavailable. */
 export function readTourState(key: string): TourState | null {
   try {
     const stored: unknown = JSON.parse(window.localStorage.getItem(key) ?? "null");
@@ -31,10 +28,6 @@ export function writeTourState(key: string, state: Omit<TourState, "at">): TourS
   return next;
 }
 
-/**
- * The one-time invite: a wide enough screen, an author who can edit, a server that has connected at
- * least once, and a tour never offered in this browser. `state` is `undefined` until storage is read.
- */
 export function shouldOfferTour(input: {
   width: number;
   minWidth: number;

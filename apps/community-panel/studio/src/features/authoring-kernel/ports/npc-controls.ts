@@ -14,7 +14,6 @@ export interface NpcPointMovementControlsProps {
   onChange: (next: NpcPointMovementValue) => void;
   patrolAnchorAvailable: boolean;
   onOpenPatrol: () => void;
-  /** Shows the patrol points and a link to the map. */
   showPatrolRoute?: boolean;
 }
 

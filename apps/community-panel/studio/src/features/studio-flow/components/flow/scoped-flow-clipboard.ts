@@ -22,7 +22,6 @@ interface ClipboardOrigin {
   vocabulary: FlowVocabulary;
 }
 
-/** Exclude owner-bound starts and region behavior nodes from clipboard selections. */
 export function copyableScopedNode(node: Pick<ScopedFlowNode, "nodeType" | "start" | "deletable">): boolean {
   return node.start !== true && node.deletable !== false && !node.nodeType.startsWith("module:");
 }
@@ -39,7 +38,6 @@ export function copyScopedFlowSelection(
   return JSON.stringify({ format: FORMAT, ...origin, nodes, edges });
 }
 
-/** Return `null` for ordinary text and throw if the destination cannot accept a scoped selection. */
 export function pasteScopedFlowSelection(
   text: string,
   target: ClipboardOrigin,
@@ -72,7 +70,6 @@ export function pasteScopedFlowSelection(
     const id = ids.get(original.id);
     if (id === undefined) return [];
     const config = structuredClone(original.config);
-    // A pasted action opens its own dialogue on first use.
     if (original.nodeType === "action.conversation") delete config.conversationId;
     return [
       {

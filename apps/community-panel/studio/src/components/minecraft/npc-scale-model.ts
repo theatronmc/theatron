@@ -58,7 +58,6 @@ export type PlayerStageFraming = {
   projectedFill: number;
 };
 
-/** Fits the exact uniform model transform inside skinview3d's 256-unit camera limit. */
 export function playerStageFramingForNpcScale(
   scale: number,
   referenceZoom = PLAYER_STAGE_REFERENCE_ZOOM,
@@ -90,7 +89,6 @@ export type PlayerStageViewer = {
   fov: number;
 };
 
-/** Production collaboration seam: update the existing viewer, never replace it. */
 export function updatePlayerStage<T extends PlayerStageViewer>(
   viewer: T,
   scale: number,

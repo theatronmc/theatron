@@ -18,7 +18,6 @@ import {
 import { upstreamNodeIds } from "./flow-inspector-presentation";
 import { sameExtensionType, validateExtensionConfiguration } from "@apeyron-engineering/shared-types/extensions";
 
-/** The values of the upstream event an input can take: its type is the one the port declares. */
 export function eventValueOptions(body: FlowPageBody, nodeId: string, port: ExtensionEntryNodePort): string[] {
   if (!extensionEventInputKind(port)) return [];
   const expected = flowPortForExtensionPort(port).valueType;
@@ -70,7 +69,6 @@ function withInputs(
   return config;
 }
 
-/** An input's value taken from the event, or from a typed value; `null` returns it to a typed value. */
 export function withInputSource(
   snapshot: ExtensionEntryNodeConfig,
   port: ExtensionEntryNodePort,
@@ -88,7 +86,6 @@ export function withInputSource(
   );
 }
 
-/** A node with a wire on an input gives up the value that input took from the event or a typed value. */
 export function releaseWiredInput(body: FlowPageBody, nodeId: string, portId: string): FlowPageBody {
   const node = body.nodes.find((entry) => entry.id === nodeId);
   const snapshot = node?.nodeType === EXTENSION_ENTRY_NODE_TYPE && extensionEntryNodeConfig(node.config);
@@ -113,17 +110,10 @@ const samePort = (before: ExtensionEntryNodePort, after: ExtensionEntryNodePort 
 
 export interface EntryUpdate {
   body: FlowPageBody;
-  /** The wires the new definition has no port for, which the update removes. */
   lostWires: FlowPageEdge[];
-  /** The settings and event values the new definition no longer takes, by name. */
   removed: string[];
 }
 
-/**
- * A node rebuilt from the server's current definition of its entry. What still fits is kept: the
- * settings the new schema accepts, the wires onto ports that keep their kind and type, and the
- * values taken from the event that the page's events still provide.
- */
 export function updateEntryNode(
   body: FlowPageBody,
   nodeId: string,
@@ -183,7 +173,6 @@ export function updateEntryNode(
     else removed.push(portIn(before.ports, portId, "input")?.label ?? portId);
   }
 
-  // An input with a wire or a value from the event has no typed value beside it.
   for (const port of fresh.ports) {
     const wired = edges.some((edge) => edge.target === nodeId && edge.targetPort === port.id);
     if (port.literalField !== undefined && (wired || inputs[port.id])) delete configuration[port.literalField];

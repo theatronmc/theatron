@@ -7,17 +7,13 @@ import type { TourDismissal } from "./tour-events";
 import { TourStep } from "./tour-step";
 import type { RunningTourStep, TourEnd } from "./use-guided-tour";
 
-// Above the app's own layers (dialogs sit at 50, popovers at 120 but cannot open under the overlay)
-// and under the policy wall at 100.
 const OPTIONS: Partial<Options> = {
   zIndex: 90,
   skipBeacon: true,
   blockTargetInteraction: true,
-  // Esc is ours, so the dismissal is recorded as one.
   dismissKeyAction: false,
   overlayClickAction: false,
   closeButtonAction: "skip",
-  // Every target sits in the fixed app shell: nothing to scroll to, so no smooth scroll to disable.
   skipScroll: true,
   targetWaitTimeout: 0,
   spotlightPadding: -8,
@@ -40,7 +36,6 @@ function opensDialog(node: Node): boolean {
   );
 }
 
-/** Loaded with `next/dynamic` only when a tour starts. */
 export default function TourRunner({
   steps,
   onStepViewed,
@@ -91,7 +86,6 @@ export default function TourRunner({
       event.stopPropagation();
       stop("esc");
     };
-    // A dialog or the command palette opening means the author moved on.
     const observer = new MutationObserver((records) => {
       if (records.some((record) => [...record.addedNodes].some(opensDialog))) stop("dialog");
     });

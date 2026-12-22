@@ -39,7 +39,6 @@ export function PlayerMarker({
   onDragStart?: (key: string, world: { x: number; z: number }) => void;
   onDragMove?: (world: { x: number; z: number }) => void;
   onDrop?: () => void;
-  /** Abort a captured gesture without proposing a teleport. */
   onDragCancel?: () => void;
   highlighted?: boolean;
 }>) {

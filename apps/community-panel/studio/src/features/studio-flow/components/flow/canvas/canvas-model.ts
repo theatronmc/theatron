@@ -20,12 +20,10 @@ export const PORT_COLOR: Record<FlowPortKind, string> = {
   data: "var(--status-online)",
 };
 
-// Match the card width before React Flow measures it.
 export const NODE_CARD_WIDTH_PX = 288;
 
 export const TOUR_ZOOM = 1.5;
 
-/** Display the saved NPC-to-placement binding as a non-connectable handle. */
 export const STANDING_HANDLE = "standing";
 
 export function toReactNodes(nodes: FlowPageNode[]): PageCanvasNode[] {

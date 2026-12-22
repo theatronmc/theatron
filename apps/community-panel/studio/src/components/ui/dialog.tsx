@@ -17,7 +17,6 @@ export {
   DialogTrigger,
 } from "@apeyron-engineering/shared-components/dialog";
 
-/** The shared dialog with its close button named in the reader's Interface Language. */
 export function DialogContent(props: ComponentProps<typeof SharedDialogContent>) {
   const t = useTranslations("SharedDialog");
   return <SharedDialogContent closeLabel={t("close")} {...props} />;

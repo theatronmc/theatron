@@ -8,13 +8,6 @@ import type { FleetServerCardLabels, FleetStatLabels, FleetToolbarLabels } from 
 import type { LinkStatusLabels } from "@/components/ui/link-status";
 import type { ServerLinkStatus } from "@apeyron-engineering/shared-types";
 
-/**
- * The shared components hold no catalog: their `labels` props take the words as data, English by
- * default. These hooks hand them the reader's Interface Language from the `Shared*` namespaces
- * (the launcher does the same from its own catalog), so one component reads right in both clients.
- */
-
-/** A link status as a word in the reader's Interface Language. */
 export function useLinkStatusLabel(): (status: ServerLinkStatus) => string {
   const t = useTranslations("LinkStatus");
   return useCallback(
@@ -32,7 +25,6 @@ export function useLinkStatusLabel(): (status: ServerLinkStatus) => string {
   );
 }
 
-/** The fleet home's stat tiles, toolbar, filter tabs and server card. */
 export function useFleetLabels() {
   const t = useTranslations("SharedFleet");
   const tStatus = useTranslations("LinkStatus");
@@ -80,11 +72,7 @@ export function useFleetLabels() {
   }, [t, tStatus, statusLabel]);
 }
 
-/**
- * The file explorer's headings, buttons and states.
- *
- * @public
- */
+/** @public */
 export function useExplorerLabels(): FileExplorerLabels {
   const t = useTranslations("SharedExplorer");
   return useMemo(

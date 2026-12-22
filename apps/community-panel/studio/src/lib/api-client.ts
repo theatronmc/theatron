@@ -9,10 +9,6 @@ export { ApiError, apiFetch, apiRequest, type ApiFetchContext } from "@/lib/api-
 
 type ApiInit = Omit<RequestInit, "method" | "body">;
 
-/**
- * The engine client bound to the current workspace and auth session. Callable as the transport
- * (`api<T>(path, init)`) and with one helper per verb: a body is sent as JSON (a `FormData` as is).
- */
 export interface Api {
   <T>(path: string, init?: RequestInit): Promise<T>;
   get<T>(path: string, init?: ApiInit): Promise<T>;
@@ -26,7 +22,6 @@ function encodeBody(body: unknown): BodyInit | undefined {
   return typeof FormData !== "undefined" && body instanceof FormData ? body : JSON.stringify(body);
 }
 
-/** The `Api` over a transport `call`: the per-verb helpers all go through it. */
 export function withVerbs(call: <T>(path: string, init?: RequestInit) => Promise<T>): Api {
   const withBody =
     (method: string) =>
@@ -40,7 +35,6 @@ export function withVerbs(call: <T>(path: string, init?: RequestInit) => Promise
   });
 }
 
-/** Bind the provider-independent transport to the current workspace and auth session. */
 export function useApi(): Api {
   const { activeTenant } = useAuth();
   const scope = useWorkspaceScope();

@@ -21,7 +21,6 @@ function Fact({ icon: Icon, label, value }: Readonly<{ icon: typeof Heart; label
   );
 }
 
-// Keep entrance and hover transforms on separate elements so animation fill cannot pin the button.
 export function LivePlayerCard({
   serverId,
   player,

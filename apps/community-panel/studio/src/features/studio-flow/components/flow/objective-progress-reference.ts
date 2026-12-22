@@ -53,7 +53,6 @@ export function objectiveProgressReferenceProps(
   };
 }
 
-/** The Variable, External Value or literal an operand names, for a brief on-card preview. */
 function operandLabel(operand: StoryOperand, resources: StoryAuthoringResource[]): string {
   if (operand.kind === "literal") return String(operand.value);
   const key = operand.kind === "variable" ? operand.variableKey : operand.externalKey;

@@ -114,14 +114,11 @@ export function FlowNodeReferenceInputControl({
   value: unknown;
   nodeIndex: FlowBookNodeIndexEntry[];
   description?: string;
-  /** Restricts the picker to these node ids; the stored value is still validated against the whole book. */
   candidates?: readonly string[];
   suggestion?: { id: string; label: string };
-  /** A node-specific reason the chosen target cannot be used, shown when the reference itself resolves. */
   issue?: string;
   preview?: string;
   onChange(value: string | null): void;
-  /** Cross-Page navigation to the target node; omitted where the panel offers no jump (e.g. Quest/Progress on an Objective). */
   onOpen?(pageId: string, nodeId: string): void;
 }>) {
   const t = useTranslations("FlowInspectorReference");

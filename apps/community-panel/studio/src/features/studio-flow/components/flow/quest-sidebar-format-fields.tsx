@@ -82,7 +82,6 @@ export function QuestSidebarFormatFields({
   );
 }
 
-/** Local editor body; sample objectives never enter authored Quest data. */
 export function QuestSidebarEditor({
   title,
   value,

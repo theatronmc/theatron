@@ -17,6 +17,7 @@ export const plannedQuality = [
       "sonarjs/cognitive-complexity": ["error", COGNITIVE_COMPLEXITY_LIMIT],
       "sonarjs/no-commented-code": "error",
       "@typescript-eslint/no-non-null-assertion": "error",
+      "no-empty": "error",
       "max-lines-per-function": ["error", { max: MAX_FUNCTION_LINES }],
     },
   },

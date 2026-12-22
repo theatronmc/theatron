@@ -11,7 +11,6 @@ export function usePageCanvasEdges({
   onChange,
   serverId,
 }: Pick<FlowPageCanvasProps, "page" | "onChange" | "serverId">) {
-  // Read the latest page when editing a wait without rebuilding the edges.
   const latestPage = useRef(page);
   const latestOnChange = useRef(onChange);
   useEffect(() => {

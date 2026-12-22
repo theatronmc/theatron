@@ -7,7 +7,6 @@ export interface FlowQuestImpact {
   affected: Array<{ questKey: string; title: string; reasons: string[] }>;
 }
 
-/** Uses the saved Book, replacing only the Pages included in this save unit. */
 export function flowQuestImpact(
   snapshot: FlowBookAuthoringSnapshot,
   replacements: FlowPageBody[],

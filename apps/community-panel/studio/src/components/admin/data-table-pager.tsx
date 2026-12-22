@@ -7,18 +7,6 @@ import { PAGE_SIZE_OPTIONS } from "@/hooks/use-list-params";
 import { cn } from "@/components/ui/utils";
 import { pageWindow } from "./page-window";
 
-/**
- * The admin lists' pager: where the reader stands ("11–20 of 248"), numbered pages with the
- * first and the last always one click away, and the page size. Server-side like the table: it
- * only ever asks for a page.
- *
- * Hidden when everything fits on one page — "1–3 of 3" beside dead buttons is chrome describing
- * nothing. With a size select, a larger size alone keeps it on screen, so the reader can always
- * get back to a smaller one.
- *
- * Every paginated list in the admin area wears it: the tables through `DataTable`, and grids with
- * their own page size (the skin library's 24) directly, without `onPageSizeChange`.
- */
 export function DataTablePager({
   currentPage,
   pageSize,
@@ -32,10 +20,8 @@ export function DataTablePager({
   pageSize: number;
   total: number;
   onPageChange: (page: number) => void;
-  /** Omit and the size select is not offered. */
   onPageSizeChange?: (size: number) => void;
   disabled?: boolean;
-  /** E.g. `px-0` under a grid, where the table card's inner gutter does not apply. */
   className?: string;
 }>) {
   const totalPages = Math.max(1, Math.ceil(total / pageSize));

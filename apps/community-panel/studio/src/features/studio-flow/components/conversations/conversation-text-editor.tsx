@@ -247,7 +247,6 @@ function ConversationTextToolbar() {
   const [editor] = useLexicalComposerContext();
   const [toolbarState, setToolbarState] = useState<ConversationTextToolbarState>(EMPTY_TOOLBAR_STATE);
   const [activeList, setActiveList] = useState<ListKind | undefined>();
-  // Chips stay draggable, so pressing one may blur the editor; clicks reuse the last caret.
   const lastSelection = useRef<RangeSelection | null>(null);
 
   useEffect(
@@ -430,7 +429,6 @@ function publishPlaceholderHighlight(): void {
   else CSS.highlights.delete(PLACEHOLDER_HIGHLIGHT);
 }
 
-/** Highlight tokens in place. Tokens split across DOM text nodes remain unhighlighted. */
 function ConversationPlaceholderHighlightPlugin() {
   const [editor] = useLexicalComposerContext();
   useEffect(() => {

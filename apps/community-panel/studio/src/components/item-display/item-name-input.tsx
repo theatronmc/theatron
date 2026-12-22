@@ -26,7 +26,6 @@ export function ItemNameInput({
   style?: ItemNameStyle;
   onChange: (value: string) => void;
   onStyleChange: (style: ItemNameStyle | undefined) => void;
-  /** A second use of the input (a lore line) needs its own id, copy and bounds. */
   id?: string;
   placeholder?: string;
   formatLabel?: string;

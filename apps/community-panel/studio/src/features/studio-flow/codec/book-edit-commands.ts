@@ -128,7 +128,6 @@ function createPageCommands(book: FlowBookBody, createdPages: BookPageBody[]): C
   return createPages;
 }
 
-/** Translate organization and page creation into an atomic command batch. */
 export function bookEditCommands(
   snapshot: FlowBookAuthoringSnapshot,
   book: FlowBookBody,

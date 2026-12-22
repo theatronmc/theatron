@@ -114,8 +114,6 @@ function FormLabel({ className, ...props }: React.ComponentProps<typeof LabelPri
 
 function FormControl({ ...props }: React.ComponentProps<typeof Slot>) {
   const { error, formItemId, formDescriptionId, formMessageId, submitCount } = useFormField();
-  // Shake on a refused submit, not on every message change: with re-validation on change the
-  // message would otherwise change (and shake) while the person types.
   useShakeControlOnError(formItemId, error?.message, submitCount);
 
   return (
@@ -135,7 +133,6 @@ function FormDescription({ className, ...props }: React.ComponentProps<"p">) {
   return <FieldHelp data-slot="form-description" id={formDescriptionId} className={className} {...props} />;
 }
 
-/** The react-hook-form face of `FieldError`: same icon, colour and `role="alert"`, id from the item. */
 function FormMessage({ className, ...props }: React.ComponentProps<"p">) {
   const { error, formMessageId } = useFormField();
   const body = error ? String(error?.message ?? "") : props.children;

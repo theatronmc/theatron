@@ -52,7 +52,6 @@ export function ServerConnectSuccess({
   const { values } = useWorkspacePolicy();
   const { data: members } = useTenantMembers({ limit: 100 }, { enabled: isAdmin && !!invite });
   const seats = values?.["collaborators.max"];
-  // Match the engine’s seat count: only active non-owner memberships count.
   const used = members?.items.filter((member) => occupiesCollaboratorSeat(member)).length;
   const canInvite = isAdmin && seats !== undefined && used !== undefined && (seats === null || seats > used);
   const modules = link.firstLink?.modules;

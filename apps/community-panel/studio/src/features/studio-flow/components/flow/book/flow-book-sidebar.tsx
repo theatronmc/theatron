@@ -48,7 +48,6 @@ export function FlowBookSidebar({
   onCreateChapter?: () => void | Promise<void>;
   onDeleteChapter?: (chapterId: string) => void;
   onExportChapter?: (chapter: { id: string; label: string }) => void;
-  /** A disabled reason to show on the export button, or `null` when export is available. */
   exportBlockedReason?: string | null;
   onMovePage?: (pageId: string, chapterId: string | null, index: number) => void | Promise<void>;
   onPrepareEdit?: () => Promise<boolean>;

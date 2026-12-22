@@ -50,7 +50,6 @@ export function buildCategories(
   map: WorldMap,
   players: PlayerPosition[],
   liveNpcs: NpcPosition[],
-  /** Operator mode includes live presence. Authoring mode lists NPC placements. */
   mode: "operator" | "authoring" = "operator",
 ): LegendCategory[] {
   const authoring = mode === "authoring";

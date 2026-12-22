@@ -7,14 +7,6 @@ import type { ItemRarity } from "@apeyron-engineering/shared-types";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { MINECRAFT_COLOR_HEX } from "@/lib/minecraft-colors";
 
-/**
- * The rarity tiers as every item catalogue shows them (workspace and platform) — a card-game tier (badge, tinted card), never the
- * name's colour: the name keeps its own style. The value is the draft's `minecraft:rarity`.
- */
-/**
- * `label` and `hint` are the English words other catalogues still read directly; the screens of this
- * folder say them through `useRarityTierText`, in the Interface Language.
- */
 export const RARITY_TIERS: ReadonlyArray<{ value: ItemRarity | ""; label: string; hint: string; color: string }> = [
   { value: "", label: "None", hint: "No tier", color: MINECRAFT_COLOR_HEX.gray },
   { value: "common", label: "Common", hint: "Tier 1", color: MINECRAFT_COLOR_HEX.aqua },
@@ -23,7 +15,6 @@ export const RARITY_TIERS: ReadonlyArray<{ value: ItemRarity | ""; label: string
   { value: "epic", label: "Epic", hint: "Tier 4", color: MINECRAFT_COLOR_HEX.light_purple },
 ];
 
-/** A tier's label and hint in the Interface Language (`""` is the no-tier entry). */
 export function useRarityTierText(): (value: ItemRarity | "") => { label: string; hint: string } {
   const t = useTranslations("ItemRarity");
   return (value) => {
@@ -36,7 +27,6 @@ function rarityTier(value: string | null | undefined) {
   return value ? RARITY_TIERS.find((tier) => tier.value === value) : undefined;
 }
 
-/** The tinted surface a tiered card wears: a soft wash of its colour from the top corner, and a ring. */
 export function rarityCardStyle(value: string | null | undefined): CSSProperties | undefined {
   const tier = rarityTier(value);
   if (!tier) return undefined;
@@ -46,23 +36,16 @@ export function rarityCardStyle(value: string | null | undefined): CSSProperties
   };
 }
 
-/**
- * The store's stage light (`StoreCardStage`, the glow a skin stands on) in a tier's colour: the
- * same ellipse rising from the stage's floor, so an item and a skin read as one shelf. The theme's
- * primary — the skins' own light — without a tier.
- */
 export function rarityStageLight(value: string | null | undefined): CSSProperties {
   return {
     backgroundImage: `radial-gradient(ellipse at 50% 90%, color-mix(in oklch, ${rarityTintColor(value)} 28%, transparent), transparent 70%)`,
   };
 }
 
-/** The tier's colour, or the theme's primary without a tier: what a glow is lit with. */
 export function rarityTintColor(value: string | null | undefined): string {
   return rarityTier(value)?.color ?? "var(--primary)";
 }
 
-/** The tier pill: gem and label in the tier's colour, on a wash of it. Nothing when the item has no tier. */
 export function RarityBadge({
   rarity,
   className,
@@ -87,7 +70,6 @@ export function RarityBadge({
 
 const ANY_RARITY = "all";
 
-/** A catalogue's rarity filter: every option, and the value it shows, is the tier's gem and label in its colour. */
 export function RaritySelect({
   value,
   onChange,

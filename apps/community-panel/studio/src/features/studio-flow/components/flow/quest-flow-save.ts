@@ -36,7 +36,6 @@ export function useQuestFlowSaveErrorText(): (error: unknown) => string | undefi
   return (error) => (error instanceof QuestFlowSaveError ? t(`saveErrors.${error.reason}`) : undefined);
 }
 
-/** Capture the loaded projection when editing starts, so concurrent writes remain conflicts. */
 export interface QuestFlowSelection {
   projection: QuestFlowAuthoringProjection;
   quest: ProjectedFlowQuest | null;
@@ -45,7 +44,6 @@ export interface QuestFlowSelection {
   questKey: string;
 }
 
-/** Remove only the canonical Quest subgraph, keeping unrelated Page content intact. */
 export function questFlowDeleteInput(selection: QuestFlowSelection): CompositionSaveUnitInput {
   const { projection, quest, pageId, nodeId } = selection;
   if (!quest) throw new QuestFlowSaveError("selectSaved", "Select a saved Quest before deleting it.");

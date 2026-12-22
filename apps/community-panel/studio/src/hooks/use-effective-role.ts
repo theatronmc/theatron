@@ -5,7 +5,6 @@ import { useAuth } from "@/lib/auth";
 import { useWorkspaceScope } from "@/lib/workspace-scope";
 import { effectiveTenantRole, isPlatformOperator, isPlatformOwner, type EffectiveRole } from "@/lib/authorization";
 
-/** Resolve the role for the active tenant. A pending lookup must not trigger the unauthorized redirect. */
 export function useEffectiveRole(enabled = true): {
   role: EffectiveRole | null;
   isLoading: boolean;

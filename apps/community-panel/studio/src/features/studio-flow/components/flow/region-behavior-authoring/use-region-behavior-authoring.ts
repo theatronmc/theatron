@@ -334,7 +334,6 @@ export function useRegionBehaviorAuthoring(input: {
   const saveCompositionUnit = useSaveCompositionUnit();
   const queryClient = useQueryClient();
   const translator = useTranslations("FlowRegionBehaviors");
-  // Read translations via a ref so language changes keep the current session draft.
   const translatorRef = useLatest(translator);
   const t = useMemo(
     () => ((...args: Parameters<RegionBehaviorT>) => translatorRef.current(...args)) as RegionBehaviorT,
@@ -347,8 +346,6 @@ export function useRegionBehaviorAuthoring(input: {
     queryClient,
   });
 
-  // A new coordinator starts from the descriptors of the render that creates it. A later change to
-  // the descriptors reaches the one in use through `reconcile`, and does not replace it.
   const latestDescriptors = useLatest(input.descriptors);
 
   const coordinator = useMemo(

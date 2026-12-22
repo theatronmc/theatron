@@ -10,14 +10,11 @@ import type {
 } from "@apeyron-engineering/shared-types";
 import { queryKeys } from "@/lib/query-keys";
 
-/** The server-rail items that can carry a dot for saved work waiting to be published. */
 export type PublicationSection = "settings" | "permissions" | "studio";
 
-/** Finer than a section: the area of the product a change was made in. */
 export type PublicationArea =
   "settings" | "permissions" | "studio:quests" | "studio:npcs" | "studio:items" | "studio:world" | "extensions";
 
-/** A scope as a list: one area, several, or none. */
 export function publicationScopesOf(
   scope: PublicationArea | readonly PublicationArea[] | undefined,
 ): readonly PublicationArea[] {
@@ -25,20 +22,13 @@ export function publicationScopesOf(
   return typeof scope === "string" ? [scope] : scope;
 }
 
-/**
- * Where the last publication stands: `pending` is accepted and waiting for the server to take it,
- * `delivering` covers delivering, staged and delivered (the server is applying it).
- */
 export type PublicationDelivery = "idle" | "pending" | "delivering" | "restart-required" | "failed";
 
 export interface ServerPublicationState {
-  /** The rows the Publish page lists: top-level changes of every group, children not counted. */
   count: number;
   sections: ReadonlySet<PublicationSection>;
   scopes: ReadonlySet<PublicationArea>;
-  /** Blocking diagnostics and nothing else to publish: Publish warns instead of counting. */
   blocked: boolean;
-  /** Only the resource pack or the Bedrock Pack changed: nothing to count, still something to publish. */
   presentationChanged: boolean;
   delivery: PublicationDelivery;
 }
@@ -52,12 +42,10 @@ export const NO_PUBLICATION_STATE: ServerPublicationState = {
   delivery: "idle",
 };
 
-/** Product resources the review will publish: the top-level changes across its groups, children not counted. */
 export function publicationChangeCount(diff: PublicationReviewDiff): number {
   return diff.groups.reduce((total, group) => total + group.changes.length, 0);
 }
 
-/** A delivery that was accepted and is waiting for the server to restart before it can apply. */
 export function isWaitingForServerRestart(
   delivery:
     | {
@@ -78,12 +66,6 @@ const GROUP_AREAS: Partial<Record<PublicationGroupId, PublicationArea>> = {
   permissions: "permissions",
 };
 
-/**
- * The `server-rules` group mixes three products, told apart by the category the review gives a
- * change: the server's own settings (`Server rules`), the Game rules graphs authored in Studio
- * (`Game rules`, filed under `studio:world`) and the rule extensions (`Extensions`, which have no
- * rail item).
- */
 const SERVER_RULES_AREAS: Record<string, PublicationArea> = {
   "Server rules": "settings",
   "Game rules": "studio:world",
@@ -159,7 +141,6 @@ export type PublicationReviewResponse = {
       sourceHash: string | null;
       changed: boolean;
       publishable: boolean;
-      /** What blocks this scope, e.g. `resource-pack.plan-size` measured on the pack it builds. */
       diagnostics?: Array<{ code: string; message: string }>;
     }
   >;
@@ -184,12 +165,6 @@ export function isDeliveryInProgress(status: string | undefined): boolean {
   return status === "pending" || status === "delivering" || status === "staged" || status === "delivered";
 }
 
-/**
- * Every action that changes a server's Working Draft calls this, so the publication state the rails
- * and the bottom bar read is refetched at once: there is no polling to catch it later. Without a
- * `serverId` (a composition write knows only its composition) every server's review is refetched,
- * which in practice is the one the open workspace has mounted.
- */
 export function invalidatePublicationState(queryClient: QueryClient, serverId?: string) {
   return queryClient.invalidateQueries({
     queryKey: serverId ? queryKeys.publicationReview.detail(serverId) : queryKeys.publicationReview.all,

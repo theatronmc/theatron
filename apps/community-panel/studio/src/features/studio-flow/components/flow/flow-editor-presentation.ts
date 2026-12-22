@@ -86,7 +86,6 @@ const NPC_PALETTE_SPECS: FlowPageNodeSpec[] = NPC_PAGE_NODE_SPECS.flatMap((spec)
   return trigger ? [{ ...spec, defaultConfig: { ...trigger.defaultConfig } }] : [];
 });
 
-/** Internal, system-generated, legacy, and foundation vocabulary remains readable but is not creatable. */
 export function visibleFlowPageNodeSpecs(
   specs: readonly FlowPageNodeSpec[] = FLOW_PAGE_NODE_SPECS,
 ): FlowPageNodeSpec[] {
@@ -106,7 +105,6 @@ export function npcOperationLabel(operation: string, t: FlowNodesT): string {
   return t.has(`npcOperations.${operation}` as never) ? t(`npcOperations.${operation}` as never) : operation;
 }
 
-/** Keep legacy/forward-compatible nodes visible and editable instead of dropping their canvas card. */
 export function flowNodeSpecForEditor(nodeType: string, label?: string): FlowPageNodeSpec {
   const known = flowPageNodeSpec(nodeType);
   if (known) return known;
@@ -194,7 +192,6 @@ function pickerGroup(nodeType: string, category: FlowNodeCategory): PickerGroup 
   return "data";
 }
 
-/** managedQuestRef is compiler metadata for generated objective groups, not creator input. */
 export function visibleFlowNodeReferenceInputs(nodeType: string): FlowNodeReferenceInput[] {
   return (FLOW_PAGE_NODE_SPECS.find((spec) => spec.type === nodeType)?.referenceInputs ?? []).filter(
     (input) => input.configKey !== "managedQuestRef",
@@ -396,17 +393,14 @@ export function insertUnlinkedFlowNode<TNode, TEdge>(
   return { nodes: [...nodes, node], edges };
 }
 
-// Include spacing around the 18rem cards when placing nodes.
 const CARD_CLEARANCE = { x: 300, y: 180 };
 
-/** Content moved so its top-left node starts at (x, y), keeping its own layout. */
 export function flowContentAt<T extends { x: number; y: number }>(nodes: readonly T[], x: number, y: number): T[] {
   const left = Math.min(...nodes.map((node) => node.x));
   const top = Math.min(...nodes.map((node) => node.y));
   return nodes.map((node) => ({ ...node, x: node.x - left + x, y: node.y - top + y }));
 }
 
-/** Find the first position at or below the requested point where the group fits. */
 export function freeFlowContentOrigin(
   nodes: readonly { x: number; y: number }[],
   x: number,

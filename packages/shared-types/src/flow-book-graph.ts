@@ -308,7 +308,19 @@ function reportConditionReferences(
         });
     const message = storyConditionTypeIssue(node.config.condition, variables, externals, null);
     if (message) issue("variable-incompatible", path, message, details);
-  } catch {}
+  } catch {
+    return;
+  }
+}
+
+function tryAnalyzeStoryCondition(
+  condition: Parameters<typeof analyzeStoryCondition>[0],
+): ReturnType<typeof analyzeStoryCondition> | null {
+  try {
+    return analyzeStoryCondition(condition);
+  } catch {
+    return null;
+  }
 }
 
 function variableUsageMessage(
@@ -450,10 +462,8 @@ function questReaderKeys(flowPages: readonly FlowPageBody[], page: FlowPageBody,
     const localDiagnostics: AuthoringResourceDiagnostic[] = [];
     const condition = flowConditionForPort(flowPages, page.pageId, quest.id, port, true, localDiagnostics);
     if (!condition) continue;
-    try {
-      const analysis = analyzeStoryCondition(condition);
-      for (const key of [...analysis.references, ...analysis.externalReferences]) keys.add(key);
-    } catch {}
+    const analysis = tryAnalyzeStoryCondition(condition);
+    if (analysis) for (const key of [...analysis.references, ...analysis.externalReferences]) keys.add(key);
   }
   return keys;
 }

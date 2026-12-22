@@ -27,7 +27,6 @@ export function useObjectUrls(blobs: readonly Blob[]) {
   return urls.length === blobs.length ? urls : [];
 }
 
-/** Converts authorized immutable assets into browser-local preview inputs. */
 export function ItemAssetPreview({
   textureHash,
   textureHashes,

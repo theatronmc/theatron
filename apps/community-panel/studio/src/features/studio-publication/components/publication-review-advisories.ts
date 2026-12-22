@@ -24,7 +24,6 @@ export function publicationAdvisoryNotices(
   }));
 }
 
-/** Extension code loaded by the server changes only at restart. */
 export function extensionRestartNotice(installation: ExtensionInstallationView | undefined, t: PublicationReviewT) {
   const reported = installation?.runtime.report?.state === "restart_required";
   if (installation?.runtime.state !== "restart_required" && !reported) return null;

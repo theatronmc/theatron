@@ -18,7 +18,6 @@ import { compareStrings } from "@/lib/compare-strings";
 import { present } from "@/lib/test-support";
 
 const { document, window } = parseHTML("<!doctype html><html><body></body></html>");
-/** This tab's session storage, which linkedom lacks. */
 const tabStorage = new Map<string, string>();
 const sessionStorage = {
   get length() {
@@ -33,7 +32,6 @@ const sessionStorage = {
     tabStorage.delete(key);
   },
 };
-/** Where the page sent the browser. */
 const assigned: string[] = [];
 Object.defineProperty(window, "location", { configurable: true, value: { assign: (to: string) => assigned.push(to) } });
 const globals: Record<string, unknown> = {
@@ -69,7 +67,6 @@ for (const [key, value] of Object.entries(globals)) {
   Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
 }
 
-/** What the stubbed engine answers, per test. */
 let engine: {
   status: StoreStatus;
   products: StoreProduct[];
@@ -78,7 +75,6 @@ let engine: {
   storeName?: string;
 };
 const requested: string[] = [];
-/** The bodies of the link's writes, by call. */
 const sent: Record<string, unknown> = {};
 
 const realClient = { ...(await import("@/lib/api-client")) };
@@ -88,18 +84,13 @@ await mock.module("@/lib/api-client", () => ({
   ...realClient,
   useApi: () => (stubbing ? stubApi : realClient.useApi()),
 }));
-/** The engine's link answers, per test: what a read returns, and each write's next state. */
 let linkState: StoreLinkView = { state: "unlinked" };
 let linkReplies: Partial<Record<string, StoreLinkView | StoreUnlinkResult>> = {};
-/** The engine's checkout answers: opening one, and the session's order (or the store's refusal). */
 let checkoutReply: CheckoutSessionResponse | { status: number; code: string } | undefined;
 let orderReply: Order | { status: number; code: string } | undefined;
-/** The engine's library, and what installing answers (or a failure's status). */
 let library: StoreLibrary = { reachable: true, products: [] };
-/** How the engine answers a read of the library: at once, never, or with a failure. */
 let libraryRead: "answer" | "hang" | "fail" = "answer";
 let installReply: StoreInstallResult | { status: number; code: string } | undefined;
-/** What updating answers (or a failure's status); `hang` never answers, as an update still running. */
 let updateReply: StoreInstallResult | { status: number; code: string } | "hang" | undefined;
 let admin = true;
 let search = "";
@@ -113,7 +104,6 @@ await mock.module("next/navigation", () => ({
 
 type Refusal = { status: number; code: string };
 
-/** The store's refusal as the API client raises it; no reply at all reads as the store being down. */
 function refuse(reply: Refusal | undefined): never {
   const { status, code } = reply ?? { status: 503, code: "STORE_UNAVAILABLE" };
   throw new ApiError(status, code, { statusCode: status, error: { code, message: code } });
@@ -191,8 +181,6 @@ const { createRoot } = await import("react-dom/client");
 const { WorkspaceScopeContext } = await import("@/lib/workspace-scope");
 const { StoreBuy, StoreCheckoutReturn, StoreConnection, StoreScreen, useStoreHolding, useStoreNavItem } =
   await import("@/features/store/public");
-// The shared dialogs' own copy too, which Disconnect's confirmation renders: the test supplies
-// it itself instead of reading the app's catalog.
 const en = {
   ...(await import("@/features/store/messages/en.json")).default,
   SharedDialog: { close: "Close" },
@@ -264,7 +252,6 @@ async function mount(element: ReactNode, workspace = scope) {
   return host;
 }
 
-/** Lets the stubbed engine answer and React render, until `check` holds. */
 async function until(check: () => void) {
   for (let attempt = 0; ; attempt++) {
     try {
@@ -588,7 +575,6 @@ test("after signing in on the way back, the code kept in the tab finishes the li
       linkedAt: "2026-01-01T00:01:00.000Z",
     },
   };
-  // What the return page kept; sign-in brought back only the link's id.
   tabStorage.set("theatron.store.link-code.l1", "c1");
   tabStorage.set("theatron.store.link-code.old", "stale");
   search = "link=l1";
@@ -597,7 +583,6 @@ test("after signing in on the way back, the code kept in the tab finishes the li
   expect(sent).toEqual({ [`POST ${LINK}/complete`]: { linkId: "l1", code: "c1" } });
   expect(requested).not.toContain(`POST ${LINK}/check`);
   expect(replaced).toEqual(["/workspace/store"]);
-  // Read once, and nothing is kept once the link is final.
   expect([...tabStorage.keys()]).toEqual([]);
 });
 
@@ -910,7 +895,6 @@ test("a failed install says why and offers Try again; a member sees why, and tha
   expect(host.querySelector("[role=alert]")?.textContent).toBe(
     "Nothing was installed: the download from Theatron didn't pass verification. Try again; if it keeps failing, contact Theatron.",
   );
-  // The engine refuses the retry: the request's own failure is said instead.
   await click(host, "Try again");
   await until(() =>
     expect(host.querySelector("[role=alert]")?.textContent).toBe("Couldn't install right now. Try again in a moment."),
@@ -991,7 +975,6 @@ test("while a withdrawal is pending, an item says so and offers no Install, Upda
   );
   expect(buttons(available)).toEqual([]);
   await unmount?.();
-  // The library was read before the withdrawal: the engine refuses the update, and Studio says why.
   library = { reachable: true, link: "linked", products: [updatable()] };
   updateReply = { status: 409, code: "STORE_PRODUCT_WITHDRAWAL_PENDING" };
   const stale = await mount(<StoreBuy product={{ ...sword, owned: true }} storeName="Theatron" />);
@@ -1234,7 +1217,6 @@ test("a bundle bought and already installed reads as installed, not as still bei
   engine = { status: { enabled: true, name: "Theatron" }, kinds: [], products: [] };
   search = "session=cs_1";
   orderReply = { ...order("paid"), lines: [{ ref: { type: "bundle", id: "pack-1" }, quantity: 1, title: "Pack" }] };
-  // Everything was installed by an earlier sync: this one installs nothing.
   installReply = {
     outcomes: [],
     library: {
@@ -1248,7 +1230,6 @@ test("a bundle bought and already installed reads as installed, not as still bei
   const host = await mount(<StoreCheckoutReturn />);
   await until(() => expect(host.querySelector("[data-testid=purchase-installed]")).not.toBeNull());
   await unmount?.();
-  // One of the bundle's items is not installed yet: not done.
   installReply = {
     outcomes: [],
     library: {

@@ -6,7 +6,6 @@ import dynamic from "next/dynamic";
 import { Box } from "lucide-react";
 import { cn } from "@/components/ui/utils";
 
-// three.js (and deepslate, via the model service) load only when the first thumbnail is queued.
 const ThumbnailRendererHost = dynamic(() => import("./item-thumbnail-renderer"), {
   ssr: false,
 });
@@ -24,7 +23,6 @@ export interface ThumbnailJob extends ThumbnailInput {
 interface ThumbnailCache {
   ensure: (input: ThumbnailInput) => void;
   lookup: (key: string) => string | null | undefined;
-  /** Changes whenever a thumbnail is stored, so the consumers that read the cache render again. */
   revision: number;
 }
 
@@ -35,11 +33,6 @@ function thumbnailKey(input: ThumbnailInput): string {
   return `framed-v2:${(input.textureHashes ?? [input.textureHash]).join(",")}:${input.modelHash ?? "generated"}`;
 }
 
-/**
- * One compact-item render queue for the server workspace (mounted by its layout, not the root, so
- * public routes never carry it). A single hidden ItemPreview/WebGL context paints
- * one unique presentation at a time; visible rows receive cached PNG object URLs afterwards.
- */
 export function ItemThumbnailProvider({ children }: Readonly<{ children: ReactNode }>) {
   const cache = useRef(new Map<string, string | null>());
   const queued = useRef(new Set<string>());
@@ -123,7 +116,6 @@ export function ItemThumbnailProvider({ children }: Readonly<{ children: ReactNo
   );
 }
 
-/** Lazy compact preview. Repeated slots with same hashes reuse one cached rendered image. */
 export function ItemThumbnail({
   textureHash,
   textureHashes,

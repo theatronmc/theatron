@@ -32,7 +32,6 @@ export const serverLinkQueryOptions = (api: Api, serverId: string) =>
     refetchInterval: 15_000,
   });
 
-/** Use the same polling cadence as fleet badges. */
 export function useServerLink(serverId: string | undefined, config?: QueryConfig<typeof serverLinkQueryOptions>) {
   const api = useApi();
   return useQuery({ ...serverLinkQueryOptions(api, serverId ?? ""), enabled: !!serverId, ...config });
@@ -53,7 +52,6 @@ export const serverPlayerHeadQueryOptions = (api: Api, serverId: string, key: st
     retry: 2,
   });
 
-/** Returns a data URL. The engine proxies the skin and the head is cached for the session. */
 export function useServerPlayerHead(
   serverId: string | undefined,
   key: string | undefined,

@@ -11,7 +11,6 @@ export interface PendingRemoval {
   dialogues: FlowPageNode[];
 }
 
-/** Delete nodes and edges, asking first when the delete would leave a dialogue without its opener. */
 export function usePageCanvasRemoval({
   page,
   allPages,

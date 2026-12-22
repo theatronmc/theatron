@@ -58,28 +58,19 @@ export interface Override {
   index: number;
   name?: string | null;
   skin?: string | null;
-  /** A missing source falls back to the Mojang account in `skin`. */
   skinSource?: NpcSkinSource | null;
   character?: string | null;
   movement?: string | null;
-  /** Standalone-NPC wander radius. Population inhabitants use their owning region instead. */
   roamRadius?: number | null;
   speed?: string | null;
-  /** Seconds between moves. Null inherits the default. */
   pauseSeconds?: number | null;
   equipment?: Equipment | null;
-  /** Replaces the crowd's goal as a whole. Null inherits it. */
   goal?: Goal | null;
-  /** Omission leaves the inventory empty. The crowd has no inventory default. */
   inventory?: Inventory;
-  /** Null uses the default (off). */
   lookClose?: boolean | null;
-  /** Body stance; a non-"stand" pose makes it static. `null` inherits "stand". */
   pose?: Pose | null;
   nameplate?: Nameplate | null;
-  /** Null indicates no authored patrol route. */
   patrol?: PatrolRoute | null;
-  /** Additional properties exposed through NPC capabilities. */
   properties?: Record<NamespacedKey, ContentPropertyValue>;
 }
 

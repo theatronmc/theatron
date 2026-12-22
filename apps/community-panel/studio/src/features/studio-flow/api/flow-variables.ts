@@ -54,7 +54,6 @@ export const flowVariablesCatalogQueryOptions = (
     enabled: !!compositionId,
   });
 
-/** Cache all catalog pages under the first-page key so writes can patch them in place. */
 export const flowVariablesCatalogPagesQueryOptions = (
   api: Api,
   compositionId: string | undefined,

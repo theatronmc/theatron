@@ -64,7 +64,6 @@ export function draftWithStableIdentities(draft: QuestDraft): QuestDraft {
   };
 }
 
-/** Only persist context resources still referenced by the canonical Flow payload. */
 export function pendingResourcesForQuestSave(
   input: ReturnType<typeof questFlowSaveInput>,
   pending: readonly PendingStoryResource[],
@@ -101,7 +100,6 @@ export function questFlowHref(
   return flowBookNodeHref(questFlowPath(serverId), pageId, chapterIdOfPage(projection, pageId), nodeId);
 }
 
-/** Link to the Flow node of one objective of the selected quest, when its page holds it. */
 export function questObjectiveFlowHref(
   serverId: string,
   projection: QuestFlowAuthoringProjection | undefined,

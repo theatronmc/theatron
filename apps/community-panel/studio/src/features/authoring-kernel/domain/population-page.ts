@@ -16,7 +16,6 @@ export interface PopulationRegion {
   populations: number;
 }
 
-/** Includes the module name when the Region has multiple population modules. */
 export function populationPageLabel(region: Pick<PopulationRegion, "label" | "populations">, moduleId: string): string {
   const moduleSuffix = region.populations > 1 ? ` · ${moduleId}` : "";
   return `Population · ${region.label}${moduleSuffix}`;
@@ -30,7 +29,6 @@ export function populationPageOf(
   return pages?.find((page) => page.population?.region === region && page.population.module === module);
 }
 
-/** Insert the page and update or create its Flow Book atomically. */
 export function populationPageSaveInput(input: {
   book: { id: string; lockVersion: number; body: FlowBookBody } | null;
   pageId: string;

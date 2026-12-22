@@ -25,7 +25,6 @@ function valueTypeLabel(t: FlowValueT, type: FlowValueType): string {
   return t.has(`valueTypes.${type}` as never) ? t(`valueTypes.${type}` as never) : type;
 }
 
-/** Return the fallback for dynamic references so literal inputs never display them as text. */
 export function FlowValueField({
   label,
   value,

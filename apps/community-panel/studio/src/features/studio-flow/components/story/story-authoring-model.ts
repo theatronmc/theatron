@@ -52,12 +52,15 @@ export function compatibleStoryOperators(type: StoryValueType): StoryComparisonO
   return type === "integer" || type === "decimal" ? ["eq", "neq", "gt", "gte", "lt", "lte"] : ["eq", "neq"];
 }
 
-/** @returns The scalar a new value of `type` starts with: a boolean, a number or a string. */
+const INITIAL_STORY_VALUES: Record<StoryValueType, StoryScalar> = {
+  boolean: false,
+  enum: "value",
+  decimal: "0",
+  integer: 0,
+};
+
 export function initialStoryValue(type: StoryValueType): StoryScalar {
-  if (type === "boolean") return false;
-  if (type === "enum") return "value";
-  if (type === "decimal") return "0";
-  return 0;
+  return INITIAL_STORY_VALUES[type];
 }
 
 export function defaultStoryVariableBody(

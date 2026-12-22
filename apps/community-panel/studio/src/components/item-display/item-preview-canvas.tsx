@@ -28,23 +28,14 @@ function loadTexture(url: string) {
   });
 }
 
-/**
- * The orthographic frustum that shows `halfHeight` above and below the centre at `zoom`, widened to the canvas' aspect; a
- * canvas narrower than tall zooms out so the model still fits its width.
- */
 export function previewFrustum(halfHeight: number, width: number, height: number, zoom: number) {
   const aspect = width / height;
   const half = halfHeight / Math.min(zoom, aspect * zoom);
   return { top: half, bottom: -half, left: -half * aspect, right: half * aspect };
 }
 
-/** How much of the canvas' shorter side the posed model fills at zoom 1; the rest is padding. */
 export const PREVIEW_FILL = 0.8;
 
-/**
- * Centres a posed model on the view axis and returns the frame that fits it: the screen-space (x, y) extent of the
- * transformed geometry padded to `PREVIEW_FILL`, and a depth to place the camera beyond it.
- */
 export function fitPosedModel(group: THREE.Object3D): { halfHeight: number; depth: number } {
   group.updateMatrixWorld(true);
   const bounds = new THREE.Box3().setFromObject(group, true);
@@ -69,9 +60,7 @@ export function ItemPreview({
   model?: unknown;
   interactive?: boolean;
   zoom?: number;
-  /** Receives the painted 2D canvas once. Used by compact thumbnail generation. */
   onRendered?: (canvas: HTMLCanvasElement) => void;
-  /** Reports terminal texture/model/WebGL failures to queue-based callers. */
   onRenderFailed?: () => void;
   className?: string;
 }>) {
@@ -101,10 +90,7 @@ export function ItemPreview({
       onRenderFailed?.();
     };
     const scene = new THREE.Scene();
-    // Orthographic, as Minecraft draws inventory icons: a perspective camera converges the vertical edges of a model turned
-    // by its GUI pose, and an item its translation moves off-centre reads as leaning.
     const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 1000);
-    /** Half the visible height at zoom 1: the fitted model plus a margin, set once the model is in. */
     let halfHeight = 1;
     const normalized =
       model === null || model === undefined
@@ -124,7 +110,6 @@ export function ItemPreview({
       const ratio = Math.min(window.devicePixelRatio || 1, 2);
       canvas.width = Math.round(width * ratio);
       canvas.height = Math.round(height * ratio);
-      // The fit and the caller's zoom shape the frustum; `camera.zoom` stays the orbit controls' own.
       Object.assign(camera, previewFrustum(halfHeight, width, height, zoom));
       camera.updateProjectionMatrix();
       const ok = draw(createPreviewRenderer, scene, camera, canvas);
@@ -164,7 +149,6 @@ export function ItemPreview({
               layer0 && !normalized.elements ? spriteModel(layer0.image as HTMLImageElement) : normalized,
               textures,
             );
-            // Display transforms rotate about Minecraft's [8,8,8] item origin.
             group.children.forEach((child) => {
               child.position.set(-8, -8, -8);
             });
@@ -179,8 +163,6 @@ export function ItemPreview({
             const key = new THREE.DirectionalLight(0xffffff, front ? 0.5 : 2);
             key.position.set(front ? 0 : -15, front ? 0 : 25, 30);
             scene.add(key);
-            // Fit what the GUI pose shows, not the raw geometry: a three-block sofa and a one-block barrel fill their
-            // card alike, whatever their authored GUI scale.
             const fit = fitPosedModel(group);
             halfHeight = fit.halfHeight;
             camera.position.set(0, 0, fit.depth * 10);
@@ -254,7 +236,6 @@ export function ItemPreview({
   );
 }
 
-/** Generated items have one-pixel thickness and rims only at opaque pixel boundaries. */
 function spriteModel(image: HTMLImageElement) {
   const canvas = document.createElement("canvas");
   canvas.width = Math.min(image.width, 256);

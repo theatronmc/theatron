@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import type { MapViewportView } from "@apeyron-engineering/shared-types";
 
-/** Retain the last ready viewport while the next request settles in the same server, world and connection. */
 export function useReadyMapViewport(
   serverId: string,
   worldKey: string | null,

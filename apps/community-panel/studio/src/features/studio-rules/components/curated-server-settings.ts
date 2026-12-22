@@ -204,11 +204,7 @@ export function countDirtyFields(dirtyFields: unknown): number {
   return 0;
 }
 
-/**
- * Order-independent equality for the saved projection and its Postgres jsonb publish snapshot.
- *
- * @public
- */
+/** @public */
 export function sameRulesProjection(current: ServerRulesProjection, published: ServerRulesProjection | null): boolean {
   if (!published) return false;
   if (current.difficulty !== published.difficulty) return false;

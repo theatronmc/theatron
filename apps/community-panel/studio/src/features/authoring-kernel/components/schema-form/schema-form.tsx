@@ -30,7 +30,6 @@ import {
 import { useFieldTitle } from "./use-field-title";
 
 export interface FieldIssue {
-  /** Dot path, e.g. `anchor.x`, matching the engine's zod issue paths. */
   path: string;
   message: string;
 }
@@ -41,7 +40,6 @@ interface SchemaFormProps {
   onChange: (next: Record<string, unknown>) => void;
   issues?: FieldIssue[];
   disabled?: boolean;
-  /** Top-level keys hidden by the form and preserved in the value. */
   hiddenKeys?: string[];
   presentation?: FormPresentation;
   itemCatalogue?: Pickable[];

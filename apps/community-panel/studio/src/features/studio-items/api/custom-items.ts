@@ -26,7 +26,6 @@ export const customItemsQueryOptions = (api: Api, params: CustomItemPageQuery) =
     placeholderData: keepPreviousData,
   });
 
-/** Lists tenant-library items independently of server composition. */
 export function useCustomItems(params: CustomItemPageQuery, config?: QueryConfig<typeof customItemsQueryOptions>) {
   const api = useApi();
   return useQuery({ ...customItemsQueryOptions(api, params), ...config });

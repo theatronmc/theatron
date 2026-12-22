@@ -19,7 +19,6 @@ export const flowBookNavigationQueryOptions = (api: Api, compositionId: string |
     enabled: !!compositionId,
   });
 
-/** The book's chapters and pages without their bodies; the previous book stays up while a server loads. */
 export function useFlowBookNavigation(
   compositionId: string | undefined,
   config?: QueryConfig<typeof flowBookNavigationQueryOptions>,

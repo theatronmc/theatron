@@ -4,7 +4,6 @@ import { useId } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 
-/** The one-time offer, non-modal: it takes no focus and blocks nothing. `TourLayer` places it, bottom left. */
 export function TourInvite({
   title,
   body,

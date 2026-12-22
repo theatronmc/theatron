@@ -13,7 +13,6 @@ export type InspectorTarget = QuestInspectorSession | "new-objective" | "new-rew
 
 type ButtonClick = MouseEvent<HTMLButtonElement>;
 
-/** The one inspector open beside the editor, and the handlers that open it from the overview. */
 export function useQuestInspectorSession(draft: QuestDraft | null) {
   const [session, setSession] = useState(0);
   const [inspector, setInspector] = useState<InspectorTarget | null>(null);

@@ -45,7 +45,6 @@ export function ResourcePackArchiveCard({
   const t = useTranslations("ResourcePackArchive");
   const bedrockT = useTranslations("BedrockSupport");
   const upload = useUploadAuthoringAsset();
-  // The size limit includes bundled animations.
   const { state, values } = useWorkspacePolicy();
   const message = useTranslations("WorkspaceLimits");
   const limitBytes = values?.["resource-pack.max-bytes"];
@@ -180,8 +179,6 @@ export function ResourcePackArchiveCard({
           <IconSwap swapKey={busy ? "busy" : idleSwapKey}>
             <ArchiveGlyph busy={busy} hasArchive={!!value} />
           </IconSwap>
-          {/* The words under the icon change with it: a block, so they fade in as one. The key is the
-              state, not the file name, so picking another pack does not replay it. */}
           <CrossFade
             contentKey={statusLabel ? `busy:${statusLabel}` : idleKey}
             className="flex w-full flex-col items-center gap-1"

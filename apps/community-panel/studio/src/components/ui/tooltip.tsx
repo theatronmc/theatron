@@ -5,11 +5,6 @@ import * as TooltipPrimitive from "@radix-ui/react-tooltip";
 
 import { cn } from "@/components/ui/utils";
 
-/**
- * 300ms before the first tooltip opens, so sweeping the pointer across a toolbar does not strobe;
- * Radix's `skipDelayDuration` then opens the next neighbour at once. Keyboard focus opens it
- * immediately either way, which is why an icon-only control's label lives here and not in `title`.
- */
 function TooltipProvider({
   delayDuration = 300,
   ...props

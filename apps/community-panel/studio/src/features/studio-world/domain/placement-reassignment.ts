@@ -4,7 +4,6 @@ import type { CompositionSaveUnitInput } from "@/features/authoring-kernel/publi
 type PlacementReassignment =
   { owner: "map"; input: CompositionSaveUnitInput } | { owner: "placement"; id: string; input: UpdatePlacementInput };
 
-/** Route the full placement body to its owning save operation. */
 export function planPlacementReassignment(placement: PlacementDetail, targetWorldKey: string): PlacementReassignment {
   const body: Record<string, unknown> = { ...placement.body, world: targetWorldKey };
   delete body.worldKey;

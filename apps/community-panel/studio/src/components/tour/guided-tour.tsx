@@ -12,11 +12,7 @@ import type { GuidedTour } from "./use-guided-tour";
 
 const TourRunner = dynamic(() => import("./tour-runner"), { ssr: false });
 
-/**
- * "Show me around": the label gives way to the icon below `lg`. `disabledReason` says why it cannot start.
- *
- * @public
- */
+/** @public */
 export function TourLauncher({ tour, disabledReason }: Readonly<{ tour: GuidedTour; disabledReason?: string }>) {
   const t = useTranslations("Tour");
   if (!tour.visible) return null;
@@ -38,7 +34,6 @@ export function TourLauncher({ tour, disabledReason }: Readonly<{ tour: GuidedTo
   );
 }
 
-/** The invite and the running tour; the screen renders it once, wherever it likes. */
 export function TourLayer({ tour }: Readonly<{ tour: GuidedTour }>) {
   return (
     <>

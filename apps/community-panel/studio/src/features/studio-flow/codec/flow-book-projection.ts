@@ -148,7 +148,6 @@ export function flowBookSaveInputs(
   return [pageSave];
 }
 
-/** Move a gameplay node and remove its incident edges, which are page-local. */
 export function flowNodeMoveInput(
   nodeId: string,
   source: FlowBookAuthoringSnapshot,

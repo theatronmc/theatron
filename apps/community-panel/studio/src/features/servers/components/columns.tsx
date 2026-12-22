@@ -59,7 +59,6 @@ function LinkCell({ link }: Readonly<{ link: ServerLinkRow | undefined }>) {
   );
 }
 
-/** Connection credentials are issued only through enrollment. Fleet actions can link to that flow. */
 function ServerRowActions({ server, authoring }: Readonly<{ server: ServerSummary; authoring: boolean }>) {
   const t = useTranslations("ServersColumns");
   const { actionDialog, statusDialog, removeDialog } = useServerDialogs();
@@ -161,11 +160,7 @@ function ServerRowIdentity({
   );
 }
 
-export function useServerColumns(
-  links?: Map<string, ServerLinkRow>,
-  /** Allows workspace links for the caller’s own tenant. */
-  authoring = false,
-): ColumnDef<ServerSummary>[] {
+export function useServerColumns(links?: Map<string, ServerLinkRow>, authoring = false): ColumnDef<ServerSummary>[] {
   const t = useTranslations("ServersColumns");
   const locale = useFormatLocale();
   return useMemo(() => buildColumns(t, locale, links, authoring), [t, locale, links, authoring]);

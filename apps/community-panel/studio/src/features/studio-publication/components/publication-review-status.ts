@@ -17,7 +17,6 @@ export function publicationReviewStatusLabel({
   if (noGameplayChange || alreadyAccepted) return t("statuses.noChanges");
   return t("statuses.blocked");
 }
-/** Publish needs a fresh source hash. A delivery poll refreshes status without reviewing the draft. */
 export function isPublicationReviewCurrent(
   review: { hasData: boolean; dataUpdatedAt: number; isFetching: boolean; isPolling: boolean },
   openedAt: number,

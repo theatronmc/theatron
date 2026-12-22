@@ -5,7 +5,6 @@ import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
 import { SettingSelect } from "./setting-select";
 
-/** Scalars stay canonical: decimals are strings and invalid integer text is never rounded. */
 export function ScalarSetting({
   schema,
   enumLabels,

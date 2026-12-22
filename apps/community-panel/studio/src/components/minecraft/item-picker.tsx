@@ -12,10 +12,8 @@ import { buildItemCatalogue, type Pickable } from "./item-catalogue";
 export type { Pickable } from "./item-catalogue";
 import { cn } from "@/components/ui/utils";
 
-/** How many rows the picker paints at once. The registry is 1505 long; a popover is not a table. */
 const RENDER_CAP = 60;
 
-/** The merged catalogue for one server, plus a by-key index for rendering what is already chosen. */
 export function useItemCatalogue(serverId: string | undefined): {
   catalogue: Pickable[];
   byKey: Map<string, Pickable>;
@@ -28,16 +26,6 @@ export function useItemCatalogue(serverId: string | undefined): {
   return { catalogue, byKey };
 }
 
-/**
- * The picker itself: a trigger you supply, and a popover that searches the catalogue.
- *
- * `fits` is a FILTER and never a rule — Minecraft will happily let a character wear a pumpkin on
- * its head, and the toggle turns the whole registry back on. Slots with no notion of "fitting"
- * (a hand, a bag) simply pass nothing.
- *
- * `amount` turns on the stack-size row. Absent for equipment, where a stack of three helmets is not
- * a thing a slot can hold.
- */
 export function ItemPicker({
   title,
   catalogue,
@@ -52,17 +40,13 @@ export function ItemPicker({
 }: Readonly<{
   title: string;
   catalogue: Pickable[];
-  /** What is stored right now, or null. */
   value: string | null;
   fits?: (bareKey: string) => boolean;
   amount?: number;
   onAmount?: (next: number) => void;
   onPick: (key: string | null) => void;
-  /** The trigger. */
   children: ReactNode;
-  /** Technical keys are hidden by default; callers can explicitly expose them for internal tools. */
   showKey?: boolean;
-  /** Caller-facing language for clearing a populated slot. */
   emptyLabel?: string;
 }>) {
   const t = useTranslations("NpcItemPicker");
@@ -103,8 +87,6 @@ export function ItemPicker({
           </div>
         ) : null}
 
-        {/* The stack size, only where a stack is a thing. Shown ABOVE the list and only once
-            something is in the slot: a quantity for an empty slot is a number with no object. */}
         {amount !== undefined && onAmount && value ? (
           <div className="bg-surface-raised mb-2 flex items-center gap-2 rounded-[28px] border-0 p-2">
             <span className="text-muted-foreground text-[10px] tracking-[0.14em] uppercase">{t("quantity")}</span>
@@ -203,7 +185,6 @@ export function ItemPicker({
             )
           )}
 
-          {/* Saying what was cut, rather than letting a truncated list read as the whole catalogue. */}
           {hidden > 0 ? (
             <p className="text-muted-foreground px-2 py-1.5 text-[10px]">{t("more", { count: hidden })}</p>
           ) : null}

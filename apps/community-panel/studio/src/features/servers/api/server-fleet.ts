@@ -45,7 +45,6 @@ export const serverLinksQueryOptions = (api: Api) =>
     refetchInterval: 15_000,
   });
 
-/** Polled link state for the caller’s own tenant. Named tenant views do not have a corresponding endpoint. */
 export function useServerLinks(config?: QueryConfig<typeof serverLinksQueryOptions>) {
   const api = useApi();
   return useQuery({ ...serverLinksQueryOptions(api), ...config });
@@ -60,7 +59,6 @@ export const serversByPresenceQueryOptions = (api: Api, params?: ListQuery) =>
     queryFn: () => getServersByPresence(api, params),
   });
 
-/** Fleet order is an engine snapshot. Link polling updates badges without reordering the list. */
 export function useServersByPresence(params?: ListQuery, config?: QueryConfig<typeof serversByPresenceQueryOptions>) {
   const api = useApi();
   return useQuery({ ...serversByPresenceQueryOptions(api, params), ...config });

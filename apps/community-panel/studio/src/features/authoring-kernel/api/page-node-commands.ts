@@ -9,8 +9,7 @@ import type {
 } from "@apeyron-engineering/shared-types";
 import { useApi, type Api } from "@/lib/api-client";
 import { andThen, type MutationConfig } from "@/lib/react-query";
-import { invalidateCompositionSaveCaches } from "./invalidate";
-import { refreshCompositionAfterWrite } from "./snapshot-refresh";
+import { invalidateCompositionSaveCachesBestEffort, refreshCompositionAfterWrite } from "./snapshot-refresh";
 
 type Variables = { compositionId: string; input: PageNodeCommandRequest };
 
@@ -25,11 +24,7 @@ export function executePageNodeCommandsMutationOptions(
     meta: { silentError: true },
     mutationFn: (variables) => executePageNodeCommands(api, variables),
     onSuccess: async (_result, { compositionId }) => {
-      try {
-        await invalidateCompositionSaveCaches(queryClient, compositionId);
-      } catch {
-        // A projection refresh can fail after the commands have committed.
-      }
+      await invalidateCompositionSaveCachesBestEffort(queryClient, compositionId);
     },
   };
 }

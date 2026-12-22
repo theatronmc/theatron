@@ -10,7 +10,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip
 
 export type FlowCanvasTool = "select" | "pan";
 
-/** Holding Space pans in both tool modes. */
 export function flowCanvasToolProps(tool: FlowCanvasTool): {
   selectionOnDrag: boolean;
   selectionMode: SelectionMode;
@@ -27,7 +26,6 @@ export function flowCanvasToolProps(tool: FlowCanvasTool): {
   };
 }
 
-/** Render inside the positioned canvas. Omit `tool` when the canvas has no marquee selection. */
 export function FlowCanvasToolDock({
   tool,
   onToolChange,
@@ -126,7 +124,6 @@ function DockDivider() {
   return <div aria-hidden className="mx-1 h-6 w-px bg-border" />;
 }
 
-/** Expose the right-click hint visually while keeping the button’s accessible name stable. */
 export function FlowCanvasAddButton({
   label,
   onClick,
@@ -182,7 +179,6 @@ export function FlowCanvasMiniMap({ nodeColor }: Readonly<{ nodeColor: (node: No
 export const INSPECTOR_SHRINKS_CANVAS_MIN_WIDTH_PX = 768;
 const SELECTION_REVEAL_PADDING_PX = 32;
 
-/** Compute the minimum leftward shift after the inspector has resized the canvas. */
 export function viewportXRevealingNode({
   viewport,
   nodeX,

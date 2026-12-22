@@ -5,6 +5,22 @@ import { SoundEngine, type SoundName } from "./sound-engine";
 
 const STORAGE_KEY = "theatron.sound";
 
+function readStoredSound(): string | null {
+  try {
+    return window.localStorage.getItem(STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+function storeSound(value: "on" | "off"): void {
+  try {
+    window.localStorage.setItem(STORAGE_KEY, value);
+  } catch {
+    return;
+  }
+}
+
 interface SoundContextValue {
   enabled: boolean;
   setEnabled: (next: boolean) => void;
@@ -32,9 +48,7 @@ export function SoundProvider({ children }: Readonly<{ children: ReactNode }>) {
     }
 
     // Not a gesture: unlocking here would create the AudioContext suspended, so unlock waits for the first interaction below.
-    try {
-      if (window.localStorage.getItem(STORAGE_KEY) === "off") setEnabledState(false);
-    } catch {}
+    if (readStoredSound() === "off") setEnabledState(false);
   }, []);
 
   /**
@@ -83,9 +97,7 @@ export function SoundProvider({ children }: Readonly<{ children: ReactNode }>) {
   const setEnabled = useCallback((next: boolean) => {
     setEnabledState(next);
 
-    try {
-      window.localStorage.setItem(STORAGE_KEY, next ? "on" : "off");
-    } catch {}
+    storeSound(next ? "on" : "off");
 
     const engine = engineRef.current;
     if (!engine) return;

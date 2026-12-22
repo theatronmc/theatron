@@ -27,7 +27,6 @@ export function NpcDetailsSheet({
   onClose,
 }: Readonly<{
   serverId: string;
-  /** Latest presence, or null once the NPC disappears. */
   npc: NpcPosition | null;
   authored?: NpcPointSettings | null;
   studioHref?: string;

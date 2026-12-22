@@ -49,7 +49,6 @@ export function BlockPickerOption({ item, compact = false }: Readonly<{ item: Co
   );
 }
 
-/** Semantic filters for global events. An empty filter matches every value. */
 export function GlobalEventFields(props: Readonly<Parameters<typeof EventFilterFields>[0]>) {
   const t = useTranslations("FlowInspectorEvents");
   const descriptor = globalGameplayEventDescriptor(props.nodeType);

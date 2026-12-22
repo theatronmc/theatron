@@ -57,11 +57,9 @@ export function MarkerInspector({
   onClose?: () => void;
   npcSheetHref?: string;
   onOpenNpcPatrol?: () => void;
-  /** Persist the marker draft before opening its scoped Flow. */
   onOpenFlow?: () => void;
   flowOpening?: boolean;
   flowPending?: boolean;
-  /** Enable placement at the position of an online player in this world. */
   playerPick?: { serverId: string; world: string };
 }>) {
   const closeLabel = useTranslations("UiSheet")("close");

@@ -8,7 +8,6 @@ export interface BedrockConversionView {
   more: number;
 }
 
-/** Failed Bedrock packs deliver nothing even when conversion produced files. */
 export function describeBedrockConversion(
   outcome: ResourcePackBedrockOutcome,
   t: BedrockSupportT,

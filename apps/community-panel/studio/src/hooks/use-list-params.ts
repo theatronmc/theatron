@@ -15,7 +15,6 @@ export interface ListSort {
 
 const LIST_KEYS = ["search", "page", "size", "sort", "order"] as const;
 
-/** Stores list state in the URL. Each update drops one-shot flags and replaces the history entry. */
 export function useListParams<F extends string = never>(
   options: { defaultSort?: ListSort; filters?: readonly F[] } = {},
 ) {
@@ -24,7 +23,6 @@ export function useListParams<F extends string = never>(
   const params = useSearchParams();
   const defaultSortId = options.defaultSort?.id;
   const defaultOrder = options.defaultSort?.order;
-  // A string, so an inline `filters` array does not change the callbacks' identity every render.
   const filterKeys = (options.filters ?? []).join(",");
 
   const search = params.get("search") ?? "";

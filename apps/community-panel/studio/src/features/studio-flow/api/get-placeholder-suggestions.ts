@@ -16,7 +16,6 @@ export type PlaceholderSuggestionsInput = {
   search: string;
 };
 
-/** Poll while the engine is waiting for the plugin to supply suggestions. */
 export const getPlaceholderSuggestionsPage = async (
   api: Api,
   input: Omit<PlaceholderSuggestionsInput, "liveConnectionToken">,

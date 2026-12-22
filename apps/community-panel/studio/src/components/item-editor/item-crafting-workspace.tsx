@@ -42,7 +42,6 @@ export function useItemCraftingRecipe({
   const t = useTranslations("ItemCrafting");
   const api = useApi();
   const serverRefs = useServerItemRefs(serverId ?? undefined);
-  // No server, nothing to fetch: the catalogue is the vanilla one and never pending.
   const refs =
     serverId === null ? { data: undefined, isPending: false, isError: false, refetch: serverRefs.refetch } : serverRefs;
   const initialShaped = initial.find(
@@ -167,7 +166,6 @@ export function useItemCraftingRecipe({
     }
     const current = ++sequence.current;
     if (serverId === null) {
-      // Nothing server-side to check against: the local rules above are the whole verification.
       setDiagnostics([]);
       verifiedSignature.current = requestSignature;
       setStatus("valid");
@@ -243,7 +241,6 @@ export function useItemCraftingRecipe({
     if (resultAmount !== clampedAmount) updateResultAmount(clampedAmount);
   }, [clampedAmount, resultAmount, updateResultAmount]);
 
-  // The saved recipe the draft compares against; `rebase` moves it after a save that did not remount the editor.
   const [initialSignature, setInitialSignature] = useState(() =>
     JSON.stringify({
       enabled: !!initialShaped,
@@ -282,7 +279,6 @@ export function useItemCraftingRecipe({
       if (currentSignature === initialSignature) return {};
       return { recipes: [...preservedRecipes, ...(recipe ? [recipe] : [])] };
     },
-    /** A diagnostic in the Interface Language: the codes the guided recipe knows, otherwise the engine's own message. */
     diagnosticText(diagnostic: GuidedItemRecipeDiagnostic): string {
       const key = `diag.${diagnostic.code.replace(/^item\.recipe\./, "").replace(/-(\w)/g, (_, letter: string) => letter.toUpperCase())}`;
       if (!t.has(key as never)) return diagnostic.message;

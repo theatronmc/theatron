@@ -5,34 +5,6 @@ import { useTranslations } from "next-intl";
 import { Button } from "./button";
 import { cn } from "@/components/ui/utils";
 
-/**
- * The empty state, as a pattern rather than as something each screen improvises.
- *
- * Every list surface in this product needs one and none of them had one — a screen with no
- * rows currently renders as a heading over nothing, which is indistinguishable from a screen
- * that failed to load. The distinction matters most to exactly the person this product is
- * for: someone opening it for the first time, when everything is empty.
- *
- * ## Tone: what the screen is telling you
- *
- * - `neutral` — "nothing matched" / "nothing here". A quiet centred block, no call to action
- *   beyond an optional `action` (clear the filters). The default.
- * - `create` — "nothing here yet, make one". The empty state IS the button: a dashed affordance
- *   (`onClick` makes the whole block clickable) with the same radius as the "Add a server" card.
- * - `error` — "it didn't load". Same block with a destructive-tinted icon tile, `role="alert"`,
- *   and a Retry button when `onRetry` is given.
- *
- * ## Size: where it sits
- *
- * - `page` — it IS the page body or a top-level panel: generous padding, radius lg (28).
- * - `inline` — it fills a card, a table body or a tab panel: tighter padding, radius md (16), so
- *   the dashed frame follows the nesting rule (inner = outer − padding) instead of out-rounding
- *   the card around it.
- *
- * The icon lives in a tinted 44 tile (`control-md`). Pass the glyph that says what is missing:
- * a search glyph belongs only to a list that came back empty BECAUSE of a search, never to "no
- * rows yet".
- */
 export type EmptyStateTone = "neutral" | "create" | "error";
 
 const ICON_TILE_CLASS: Record<EmptyStateTone, string> = {
@@ -58,13 +30,9 @@ export function EmptyState({
   icon?: LucideIcon;
   title: string;
   description?: string;
-  /** Rendered under the description in every tone: a real button with its own label. */
   action?: React.ReactNode;
-  /** Makes the whole `create` block a button. Ignored by the other tones, which are not clickable. */
   onClick?: () => void;
-  /** `error` tone only: renders a Retry button. */
   onRetry?: () => void;
-  /** The Retry button's label. Defaults to "Retry". */
   retryLabel?: string;
   tone?: EmptyStateTone;
   size?: EmptyStateSize;

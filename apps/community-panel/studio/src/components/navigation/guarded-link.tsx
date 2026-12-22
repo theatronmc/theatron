@@ -5,7 +5,6 @@ import { useRouter } from "next/navigation";
 import type { ComponentProps } from "react";
 import { useServerNavigationGuard } from "@/components/navigation/server-save-guard";
 
-/** Next Link with one unsaved-change decision before SPA navigation. */
 export default function GuardedLink({ ...props }: ComponentProps<typeof NextLink>) {
   const guard = useServerNavigationGuard();
   if (!guard.dirty) return <NextLink {...props} />;

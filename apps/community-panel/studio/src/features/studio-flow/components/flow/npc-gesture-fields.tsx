@@ -31,7 +31,6 @@ export function NpcGestureFields(props: Readonly<NpcGestureFieldsProps>) {
   return <NpcGestureFieldsView {...props} clips={clips.data} checking={clips.isPending} failed={clips.isError} />;
 }
 
-/** A clip selection applies its playback defaults. Conversations fix the audience to the current player. */
 export function NpcGestureFieldsView({
   config,
   onChange,

@@ -86,7 +86,6 @@ export function ServerConnectGate({ server }: Readonly<{ server: ServerSummary |
     const kept = readLinkCommand(serverId, Date.now());
     if (kept) setCommand(kept);
     else void issue();
-    // Issuing a token in another tab revokes this tab’s previous token.
     const adopt = () => {
       const newer = readLinkCommand(serverId, Date.now());
       setCommand((current) =>
@@ -193,7 +192,6 @@ export function ServerConnectGate({ server }: Readonly<{ server: ServerSummary |
                   <div className="text-muted-foreground text-caption flex flex-wrap items-center gap-x-3 gap-y-1">
                     <span className="flex items-center gap-1.5">
                       <Clock className="size-3.5" aria-hidden />
-                      {/* Animate phase changes without remounting the countdown each second. */}
                       <TextSwap
                         variant="soft"
                         swapKey={stale ? "expired" : "counting"}

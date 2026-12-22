@@ -7,7 +7,6 @@ export type SettingsT = ReturnType<typeof useTranslations<"ExtGraphSettings">>;
 export const SETTING_LIST_PAGE_SIZE = 10;
 const actionStyle = "h-auto min-h-11 max-w-full whitespace-normal text-left [overflow-wrap:anywhere]";
 
-/** Invoked synchronously by the bounded inspector visitor, including its visible item traversal. */
 export function renderSettingList({
   current,
   label,

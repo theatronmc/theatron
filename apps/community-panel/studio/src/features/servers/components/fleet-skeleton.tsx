@@ -4,7 +4,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 
 export function FleetSkeleton() {
   return (
-    // SkeletonReveal pulses the whole block.
     <div className="flex flex-col gap-8 [&_[data-slot=skeleton]]:animate-none">
       <div className="grid gap-4 lg:grid-cols-3">
         <div className="bg-background/40 grid grid-cols-1 gap-4 rounded-[28px] p-4 sm:grid-cols-2 sm:p-5 lg:col-span-2 lg:min-h-[420px]">

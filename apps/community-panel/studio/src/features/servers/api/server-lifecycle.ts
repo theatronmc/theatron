@@ -42,7 +42,6 @@ export function useDeleteServer(config?: MutationConfig<typeof deleteServer>) {
   const queryClient = useQueryClient();
   const { onSuccess, ...rest } = config ?? {};
   return useMutation({
-    // Removal also hides the server’s coins.
     onSuccess: andThen(
       () =>
         Promise.all([

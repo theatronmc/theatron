@@ -20,7 +20,6 @@ export function useItemMechanicPresets(
   itemId: string | undefined,
   initial: ItemMechanicPreset[],
   initialAttack?: { value?: ItemBaseAttack; conflict: boolean; hasOtherAttributes: boolean },
-  /** A locked copy skips the mechanics catalog and preflight. */
   options: { locked?: boolean } = {},
 ) {
   const locked = options.locked === true;
@@ -64,7 +63,6 @@ export function useItemMechanicPresets(
     void refresh();
   }, [locked, refresh]);
 
-  /** Drops the result of any check still in flight. */
   const invalidateChecks = useCallback(() => {
     sequence.current++;
   }, []);

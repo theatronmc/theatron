@@ -47,7 +47,6 @@ export function useFlowPageHistory(
     const state = history.current;
     const graph = (direction === "undo" ? state.past : state.future).at(-1);
     if (!graph) return;
-    // Consume history only when the mutation gate accepts the change.
     state.pending = { direction, graph };
     onChange({ ...page, ...structuredClone(graph) });
   };

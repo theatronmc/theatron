@@ -59,9 +59,6 @@ export function BottomBarAccount({
         </button>
       </DropdownMenuTrigger>
 
-      {/* The platform card style, on the menu: frosted glass, no border, a 28px radius, and pill
-          items — the same language the mobile table cards and account sections wear. The sign-out
-          is a filled destructive pill, the one loud control in the sheet. */}
       <DropdownMenuContent
         side="top"
         align="end"
@@ -79,7 +76,6 @@ export function BottomBarAccount({
 
         {supported && (
           <DropdownMenuItem
-            // Keep the menu open so the toggled state is visible before it closes.
             onSelect={(event) => {
               event.preventDefault();
               setEnabled(!enabled);

@@ -49,7 +49,6 @@ const MIRRORED = [
 ] as const;
 
 interface StoryTextOptions {
-  /** The context names this field resolves, e.g. `STORY_TEXT_CONTEXT["quest-display"]`. */
   context: readonly string[];
   validate?: boolean;
   wrapperClassName?: string;

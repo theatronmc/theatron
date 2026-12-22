@@ -2,7 +2,6 @@ import { useMemo } from "react";
 import { useTranslations } from "next-intl";
 import type { FlowPortSpec } from "@apeyron-engineering/shared-types";
 
-/** Localize registry labels and preserve the original wording for unknown entries. */
 export type FlowNodesT = ReturnType<typeof useTranslations<"FlowNodes">>;
 
 export function nodeKindKey(type: string): string {

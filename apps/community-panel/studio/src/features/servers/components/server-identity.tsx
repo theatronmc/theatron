@@ -5,7 +5,6 @@ import { cn } from "@/components/ui/utils";
 const HUE_MIN = 118;
 const HUE_MAX = 158;
 
-// Keep these lightness and chroma limits for contrast against the initials.
 const MARK_L_MIN = 0.7;
 const MARK_L_MAX = 0.82;
 const MARK_C = 0.14;
@@ -20,7 +19,6 @@ function hashServerId(id: string): number {
   return hash;
 }
 
-/** Up to two initials, retaining digits that distinguish names like “Aula 3B”. */
 function initials(name: string): string {
   const words = name.trim().split(/\s+/).filter(Boolean);
   if (words.length === 0) return "?";

@@ -12,7 +12,6 @@ export function isConversationNotFound(error: unknown): boolean {
   return error instanceof ApiError && error.status === 404;
 }
 
-/** Read the NPC page ID from a redirected dialogue’s 404 response. */
 export function conversationPageOf(error: unknown): { pageId: string; nodeId: string } | null {
   if (!(error instanceof ApiError) || error.status !== 404) return null;
   const inner = (error.details as { error?: unknown } | undefined)?.error;

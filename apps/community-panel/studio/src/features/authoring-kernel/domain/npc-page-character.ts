@@ -22,12 +22,10 @@ export interface NpcPageRow {
   body: NpcPageBody;
 }
 
-/** Projects one marker per placement node with the NPC's authored settings. */
 export function npcPageMarkers(row: NpcPageRow): MapMarker[] {
   return row.body.nodes.filter((node) => node.nodeType === "placement").map((node) => npcPageMarker(row, node));
 }
 
-/** A null placement projects an unplaced NPC marker. */
 export function npcPageMarker(row: NpcPageRow, standing: FlowPageNode | null, subjectNodeId?: string): MapMarker {
   const page = row.body;
   const character = standing ? npcPlacementSubject(page, standing.id) : npcDefinitionNode(page, subjectNodeId);
@@ -55,12 +53,10 @@ export function npcPageMarker(row: NpcPageRow, standing: FlowPageNode | null, su
   };
 }
 
-/** Includes the page ID because node IDs are only unique within a page. */
 export function npcPageMarkerId(pageId: string, nodeId: string): string {
   return `${pageId}/${nodeId}`;
 }
 
-/** Opens the placement's world with the marker centered and selected. */
 export function npcPlacementMapPath(serverId: string, pageId: string, placement: FlowPageNode): string {
   const position = recordValue(placement.config.position) ?? {};
   return worldMapHref(canonicalStudioPath(serverId, "map"), {
@@ -71,7 +67,6 @@ export function npcPlacementMapPath(serverId: string, pageId: string, placement:
   });
 }
 
-/** Merges the marker's NPC fields into the page while preserving unrelated graph data. */
 export function withPageCharacter(page: NpcPageBody, marker: MapMarker): NpcPageBody {
   const character = marker.npcPage?.nodeId
     ? npcPlacementSubject(page, marker.npcPage.nodeId)
@@ -89,7 +84,6 @@ export function withPageCharacter(page: NpcPageBody, marker: MapMarker): NpcPage
   };
 }
 
-/** A generated page name follows the NPC name until the author renames the page. */
 export function followedNpcPageName(
   page: { authoringMetadata: Record<string, unknown>; body: NpcPageBody },
   next: NpcPageBody,
@@ -103,7 +97,6 @@ export function withBookPageLabel(book: FlowBookBody, pageId: string, label: str
   return { ...book, pages: book.pages.map((entry) => (entry.id === pageId ? { ...entry, label } : entry)) };
 }
 
-/** Applies placement overrides on top of definition properties. */
 export function npcPointSettings(
   definition: Record<string, unknown> | null,
   placementOverrides: Record<string, unknown> | null,

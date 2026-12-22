@@ -25,8 +25,6 @@ export function FleetRail({
   const { play } = useSound();
   const itemLabel = useRailItemLabel();
   const items = navigation(menuKey, platformRole);
-  // The brand mark returns to the current role's own home — a tenant team (admin or member)
-  // to `/workspace`, a platform operator to `/admin` — never across the wall to the other.
   const home = items[0]?.href ?? "/workspace";
 
   return (

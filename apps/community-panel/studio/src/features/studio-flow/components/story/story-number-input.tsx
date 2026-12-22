@@ -6,14 +6,9 @@ import { Input } from "@/components/ui/input";
 
 type NumericStoryType = "integer" | "decimal";
 
-/**
- * Keep unfinished/invalid drafts intact so validation cannot silently change their value.
- *
- * @returns The number when `text` is a finished integer, otherwise `text` itself.
- */
 export function storyNumberDraft(type: NumericStoryType, text: string): number | string {
-  if (type === "decimal" || !/^-?(?:0|[1-9]\d*)$/.test(text)) return text;
-  const value = Number(text);
+  const isFinishedInteger = type === "integer" && /^-?(?:0|[1-9]\d*)$/.test(text);
+  const value = isFinishedInteger ? Number(text) : Number.NaN;
   return Number.isSafeInteger(value) ? value : text;
 }
 

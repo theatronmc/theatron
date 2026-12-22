@@ -18,23 +18,13 @@ export interface TenantPage {
 export interface PageQuery {
   limit?: number;
   offset?: number;
-  /**
-   * Filtered IN THE ENGINE (name/slug for tenants, email/name for members) — never by
-   * slicing the page already on screen. A box that filtered locally would report the
-   * unfiltered total next to it.
-   */
   search?: string;
 }
 
-/**
- * `GET /api/tenants` as the platform directory reads it — the engine's `TenantDirectoryQueryDto`.
- * Sort and filters are refused (400) on a member's own listing, so only the directory sends them.
- */
 export interface TenantDirectoryQuery extends PageQuery {
   sort?: "name" | "createdAt" | "plan" | "status";
   order?: "asc" | "desc";
   status?: "active" | "inactive";
-  /** Plan slugs, comma-joined; a tenant with no plan row is `free`. */
   plan?: string;
 }
 
@@ -47,10 +37,6 @@ export const tenantsQueryOptions = (api: Api, params?: TenantDirectoryQuery) =>
     queryFn: () => getTenants(api, params),
   });
 
-/**
- * For a platform operator, the whole directory; for everyone else, the tenants they belong
- * to. Paginated and searched SERVER-SIDE — the engine caps `limit` at 100.
- */
 export function useTenants(params?: TenantDirectoryQuery, config?: QueryConfig<typeof tenantsQueryOptions>) {
   const api = useApi();
   return useQuery({ ...tenantsQueryOptions(api, params), ...config });
@@ -65,7 +51,6 @@ export interface MemberSummary {
   createdAt: string;
 }
 
-/** A page of members, mirroring the engine's `MemberPage`. */
 export interface MemberPage {
   items: MemberSummary[];
   total: number;
@@ -86,11 +71,6 @@ export const tenantMembersQueryOptions = (api: Api, params?: TenantMembersParams
     queryFn: () => getTenantMembers(api, params),
   });
 
-/**
- * Members of the tenant in the CURRENT frame, or of the named tenant for a platform
- * operator. Answers a PAGE — `{items,total,limit,offset}` — so the screen can show a count
- * and compute a page count instead of guessing from a full page of rows.
- */
 export function useTenantMembers(params?: TenantMembersParams, config?: QueryConfig<typeof tenantMembersQueryOptions>) {
   const api = useApi();
   return useQuery({ ...tenantMembersQueryOptions(api, params), ...config });
@@ -102,10 +82,8 @@ interface TenantPageLike {
 }
 
 const PAGE = 100;
-/** A directory this deep means the name is not worth another round-trip; the banner says "this tenant". */
 const MAX_PAGES = 10;
 
-/** Reuse cached directory pages before fetching more. The engine has no tenant detail endpoint. */
 export const getTenantName = async (
   api: Api,
   queryClient: QueryClient,
@@ -132,7 +110,6 @@ export const tenantNameQueryOptions = (api: Api, tenantId: string | null) =>
     staleTime: 5 * 60_000,
   });
 
-/** `data` is `undefined` while the name is being read. */
 export function useTenantName(tenantId: string | null, config?: QueryConfig<typeof tenantNameQueryOptions>) {
   const api = useApi();
   return useQuery({ ...tenantNameQueryOptions(api, tenantId), ...config });

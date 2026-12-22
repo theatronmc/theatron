@@ -14,7 +14,6 @@ export interface BedrockStatusView {
   detail?: string;
 }
 
-/** Listening is reported by the server, without a public reachability check. */
 export function describeBedrockStatus(input: {
   plan: BedrockPlanStatus | undefined;
   linkStatus: ServerLinkStatus | undefined;

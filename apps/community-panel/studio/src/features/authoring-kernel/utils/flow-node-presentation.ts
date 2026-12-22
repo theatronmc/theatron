@@ -283,7 +283,6 @@ export interface RegionModuleFact {
   text: string;
 }
 
-/** Returns compact facts for behavior nodes, excluding the catalog hint. */
 export function summarizeRegionModule(
   type: string,
   config: Record<string, unknown>,

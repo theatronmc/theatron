@@ -81,7 +81,6 @@ export function WorkspaceHomeScreen({ extras }: Readonly<{ extras: ReactNode }>)
       />
     );
   } else {
-    // Remount the grid on filter changes to restart its entrance stagger.
     body = (
       <FleetGrid key={activeFilter}>
         {visible.map((server, i) => (

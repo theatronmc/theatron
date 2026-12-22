@@ -39,7 +39,6 @@ interface PageCanvasNodeInsertionOptions {
   >;
 }
 
-/** Add the node the picker chose, with the nodes and links its kind brings along. */
 export function usePageCanvasNodeInsertion({ page, onChange, state }: PageCanvasNodeInsertionOptions) {
   const t = useTranslations("FlowCanvas");
   const { kindLabel } = useFlowNodeText();

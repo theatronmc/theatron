@@ -12,7 +12,6 @@ export type ResourceName = {
   label?: string;
 };
 
-/** Drafts may be incomplete. Walk declared fields only, without repairing their values. */
 function references(entry: Pick<ExtensionEntry, "configuration">, value: unknown) {
   const nodes = new Map(entry.configuration.nodes.map((node) => [node.id, node]));
   const kinds = new Map<string, Set<string>>();

@@ -240,7 +240,6 @@ export function flowNodeSummary(node: SummaryNode, t: FlowNodesT): string {
   );
 }
 
-/** Offer context values shared by every upstream event. */
 export function flowEventValues(page: FlowPageBody, nodeId: string, t: FlowNodesT): FlowEventValue[] {
   const visited = upstreamNodeIds(page, nodeId);
   const events = page.nodes

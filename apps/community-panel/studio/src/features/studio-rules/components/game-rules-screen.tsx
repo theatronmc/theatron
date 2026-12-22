@@ -59,7 +59,6 @@ export function GameRulesScreen({ serverId }: Readonly<{ serverId: string }>) {
   const review = usePublicationReview(serverId, { enabled: false });
   const publish = usePublishServerRuntime({ meta: { silentError: true } });
   const [publishingResourcePack, setPublishingResourcePack] = useState(false);
-  // Read the same composition component that the pack upload writes.
   const resourcePackComponent = compositionSnapshot.data?.components.find(
     (component) =>
       component.kind === "resource-pack" && component.key === "server:resource-pack" && component.deletedAt === null,
@@ -131,7 +130,6 @@ export function GameRulesScreen({ serverId }: Readonly<{ serverId: string }>) {
     form.reset(data);
   }
 
-  /** Publish the base pack independently of unrelated draft settings. */
   async function saveAndPublishResourcePack(archive: ServerResourcePackArchive | null) {
     if (!server) return;
     if (!composition.data || !compositionSnapshot.data) {
@@ -204,7 +202,6 @@ export function GameRulesScreen({ serverId }: Readonly<{ serverId: string }>) {
     },
   });
 
-  // Keep the reveal mounted across loading and loaded states.
   if (!server) {
     return (
       <SkeletonReveal loading skeleton={<GameRulesSkeleton />} className="min-h-0 flex-1">

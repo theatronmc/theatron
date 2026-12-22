@@ -13,7 +13,6 @@ import { useObjectUrl } from "./item-asset-preview";
 
 export type EditableTextureAssignment = { reference: string; hash?: string; file?: File };
 
-/** The workspace's default: a picked file, else the tenant's stored asset content. */
 function useStoredTexturePreviewUrl(assignment: EditableTextureAssignment): string | undefined {
   const storedAsset = useAuthoringAssetContent(assignment.file ? undefined : assignment.hash);
   return useObjectUrl(assignment.file ?? storedAsset.data) ?? undefined;
@@ -28,7 +27,6 @@ export function TextureAssignmentWorkspace({
   assignments: EditableTextureAssignment[];
   disabled: boolean;
   onSelect: (index: number, file: File) => void;
-  /** Platform items supply public texture URLs. Workspace items resolve tenant assets. */
   usePreviewUrl?: (assignment: EditableTextureAssignment) => string | undefined;
 }>) {
   const t = useTranslations("ItemTextures");

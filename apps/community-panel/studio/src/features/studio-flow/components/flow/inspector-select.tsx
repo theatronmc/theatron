@@ -9,7 +9,6 @@ export function InspectorSelect({
 }: Readonly<{
   label: string;
   value: string;
-  /** A `disabled` option is listed but cannot be picked (a locked clip, shown beside its pack). */
   options: ReadonlyArray<{ value: string; label: string; disabled?: boolean }>;
   onChange: (value: string) => void;
 }>) {

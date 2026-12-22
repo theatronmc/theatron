@@ -36,7 +36,6 @@ export function useFlowVariablesState({
   const [error, setError] = useState<string | null>(null);
   const [conflict, setConflict] = useState(false);
   const [deleteTarget, setDeleteTarget] = useState<CompositionComponentDetail | null>(null);
-  // Retain the reset target while the dialog animates out.
   const [resetOpen, setResetOpen] = useState(false);
   const [resetTarget, setResetTarget] = useState<VariableStateResetTarget>(null);
   const [resetError, setResetError] = useState<string | null>(null);
@@ -63,8 +62,6 @@ export function useFlowVariablesState({
   });
   const { requestTransition } = useServerNavigationGuard();
 
-  // The draft restarts from the variable only when the selection or the stored version changes. A
-  // refetch that returns the same version as a new object must not discard what is being typed.
   const loadDraft = useEffectEvent(() => {
     setError(null);
     setConflict(false);

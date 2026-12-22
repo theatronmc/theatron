@@ -66,7 +66,6 @@ export function ServerActionDialog({ open, onOpenChange, server }: Readonly<Prop
       if (server) {
         form.reset({
           name: server.name,
-          // Preserve the saved value while the form has no URL input.
           aiEngineUrl: server.aiEngineUrl ?? "",
           declaredMinecraftVersion: server.declaredMinecraftVersion ?? "",
         });
@@ -85,7 +84,6 @@ export function ServerActionDialog({ open, onOpenChange, server }: Readonly<Prop
       const input = {
         name: data.name,
         type: isEdit && server ? server.type : ServerType.PRIVATE,
-        // The engine’s URL validator rejects an empty string.
         aiEngineUrl: data.aiEngineUrl ? data.aiEngineUrl : undefined,
         declaredMinecraftVersion: data.declaredMinecraftVersion || undefined,
       };
@@ -95,7 +93,6 @@ export function ServerActionDialog({ open, onOpenChange, server }: Readonly<Prop
       } else {
         const created = await createServer.mutateAsync({ ...input, tenantId });
         toast.success(t("created"));
-        // The connect route resolves only inside the caller’s own tenant.
         if (!tenantId) router.push(`/workspace/servers/${created.id}/overview`);
       }
       onOpenChange(false);

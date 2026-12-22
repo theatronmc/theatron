@@ -8,7 +8,6 @@ interface AuthoringServerValue {
 
 const AuthoringServerContext = createContext<AuthoringServerValue | undefined>(undefined);
 
-/** Supplies the current server identity shared by operational and Studio screens. */
 export function AuthoringServerProvider({ serverId, children }: AuthoringServerValue & { children: React.ReactNode }) {
   const value = useMemo(() => ({ serverId }), [serverId]);
   return <AuthoringServerContext.Provider value={value}>{children}</AuthoringServerContext.Provider>;

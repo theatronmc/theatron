@@ -19,7 +19,6 @@ import {
 } from "lexical";
 import type { PlaceholderChip } from "@/features/studio-flow/components/flow/placeholder-chips";
 
-/** Insert at the caret or supplied drop position, preserving that run’s formatting. Default to the end of the editor. */
 export function $insertConversationPlaceholder(token: string, at?: { node: LexicalNode | null; offset: number }): void {
   if (at && $isTextNode(at.node)) {
     const offset = Math.min(at.offset, at.node.getTextContentSize());

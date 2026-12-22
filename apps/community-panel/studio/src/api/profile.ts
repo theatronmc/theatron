@@ -17,7 +17,6 @@ export interface AccountProfile {
   hasPassword: boolean;
   providers: string[];
   locale: InterfaceLanguage;
-  /** Opt-out applies to Product Events recorded by the engine. */
   productEventsOptOut: boolean;
 }
 

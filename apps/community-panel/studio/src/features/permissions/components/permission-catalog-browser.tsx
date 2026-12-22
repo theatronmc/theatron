@@ -381,7 +381,6 @@ function CatalogError({ onRetry }: Readonly<{ onRetry?: () => void }>) {
   );
 }
 
-/** The nine categories the engine's catalogue uses are translated; any other is shown as sent. */
 function categoryLabel(category: string, t: ReturnType<typeof useTranslations<"PermissionCatalog">>): string {
   if (category === "All") return t("all");
   const index = CATEGORY_ORDER.indexOf(category as (typeof CATEGORY_ORDER)[number]);

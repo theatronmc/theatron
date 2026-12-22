@@ -47,7 +47,6 @@ export function numberConfig(value: unknown, fallback: number): number {
   return typeof value === "number" && Number.isFinite(value) ? value : fallback;
 }
 
-/** A scoped Flow text field offers `{player}` and, on an NPC page, `{npc}`; other keys stay typeable. */
 export function scopedFlowTextChips(vocabulary: FlowVocabulary): PlaceholderChip[] {
   return flowContextKeys(vocabulary)
     .filter((key) => key === "player" || key === "npc")

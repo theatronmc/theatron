@@ -13,21 +13,15 @@ import { useStoreLabels } from "@/hooks/use-store-labels";
 import { HoldingBadge, StorePriceTag, useOfferLabel } from "./price-amount";
 import { StoreProductMedia, StoreProductThumb } from "./store-product-media";
 
-/** The details' stage: a phone's width tall, the whole left column from `md`. */
 const STAGE_HEIGHT = "h-72 md:h-full md:min-h-[480px]";
 
 interface Details {
   product: StoreProduct;
   owned: boolean;
-  /** A purchase refunded while its copy stays: its state is the action's to show, and it can be bought again. */
   refunded?: boolean;
   action?: ReactNode;
 }
 
-/**
- * A product's details in two columns from `md`: its stage on the left (for a bundle, a carousel of
- * what it holds) and on the right what it is, its contents and its offer with the card's action.
- */
 export function StoreProductDialog({
   open,
   onOpenChange,
@@ -104,7 +98,6 @@ function ProductDetails({ product, owned, refunded, action }: Readonly<Details>)
   );
 }
 
-/** The bundle's shown product on the stage, with arrows over it. Only this slide is mounted. */
 function CarouselStage({
   slides,
   index,
@@ -180,7 +173,6 @@ function StageArrow({
   );
 }
 
-/** What the bundle holds, in the carousel's order: picking a row shows it on the stage. */
 function ContentsList({
   slides,
   index,
@@ -229,10 +221,6 @@ function ContentsList({
   );
 }
 
-/**
- * The offer: the price now, the list price struck when it differs, the promotion or the holding,
- * and the action. A refunded purchase shows no holding: the action says how its copy stands, beside Buy.
- */
 function OfferPanel({ product, owned, refunded = false, action }: Readonly<Details>) {
   const offerLabel = useOfferLabel();
   const [price] = product.prices;
@@ -244,7 +232,6 @@ function OfferPanel({ product, owned, refunded = false, action }: Readonly<Detai
         {price ? (
           <StorePriceTag price={price} className="text-title-2" listClassName="text-body" iconClassName="size-6" />
         ) : null}
-        {/* A refunded copy's state is the action's to show, beside Installed. */}
         {refunded ? null : <HoldingBadge owned={owned} refunded={false} offer={offer} />}
       </div>
       {action}

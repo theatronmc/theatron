@@ -24,9 +24,7 @@ export type ItemEditorInitial = {
   modelHash: string | null;
   lockVersion: number;
   archived?: boolean;
-  /** Locks Appearance and Gameplay except for the name and its style. */
   officialCopy?: OfficialCopyInfo;
   droppedRecipes?: Array<{ recipeId: string; missingIngredient: string }>;
-  /** Supplies Bedrock coverage for fields outside the editor. */
   savedBody?: ItemDraftBody;
 };

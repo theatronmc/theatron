@@ -15,7 +15,6 @@ export function withNodeConfig(page: FlowPageBody, nodeId: string, config: NodeC
   return mapNode(page, nodeId, (node) => ({ ...node, config }));
 }
 
-/** Replace the config of a node except its label, which the inspector title owns. */
 export function withNodeConfigKeepingLabel(page: FlowPageBody, nodeId: string, config: NodeConfig): FlowPageBody {
   return mapNode(page, nodeId, (node) => ({ ...node, config: { ...config, label: node.config.label } }));
 }
@@ -24,7 +23,6 @@ export function withNodeConfigPatch(page: FlowPageBody, nodeId: string, patch: N
   return mapNode(page, nodeId, (node) => ({ ...node, config: { ...node.config, ...patch } }));
 }
 
-/** Point a node at another node; an objective that changes quest goes to the end of the new quest. */
 export function withNodeReference(
   page: FlowPageBody,
   allPages: FlowPageBody[],

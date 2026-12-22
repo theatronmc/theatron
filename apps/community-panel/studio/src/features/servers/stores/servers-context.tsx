@@ -5,7 +5,6 @@ import { useDialogState, type DialogState } from "@/hooks/use-dialog-state";
 import { createDialogsContext } from "@/components/admin/dialogs-context";
 
 interface ServersContextValue {
-  /** Named tenant for platform operations. Omit to use the caller’s tenant. */
   tenantId?: string;
   actionDialog: DialogState<ServerSummary>;
   statusDialog: DialogState<ServerSummary>;

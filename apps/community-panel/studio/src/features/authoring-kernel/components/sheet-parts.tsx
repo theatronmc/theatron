@@ -23,7 +23,6 @@ export function Panel({
   actions?: ReactNode;
   className?: string;
   bodyClassName?: string;
-  /** Hide the card surface and body padding when embedded in another card. */
   bare?: boolean;
   collapsible?: boolean;
   defaultOpen?: boolean;
@@ -126,7 +125,6 @@ export function Segmented<T extends string>({
   value: T;
   options: { value: T; label: string; title?: string }[];
   onChange: (v: T) => void;
-  /** Use multiple rows when options need more room. */
   columns?: number;
 }>) {
   return (

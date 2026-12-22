@@ -8,7 +8,6 @@ import { Button } from "./button";
 import { ConfirmDialog } from "./confirm-dialog";
 import { destructiveGhost } from "./destructive-action";
 
-/** Opens a confirmation dialog from a destructive action. Defaults to a ghost button. */
 export function DestructiveConfirmButton({
   label,
   icon: Icon = Trash2,
@@ -22,14 +21,11 @@ export function DestructiveConfirmButton({
   testId,
   variant = "ghost",
 }: Readonly<{
-  /** The button's own label: "Delete", "Delete node". */
   label: string;
   icon?: LucideIcon;
-  /** The dialog's question: "Delete Mercante?". */
   title: string;
   description?: React.ReactNode;
   consequences?: React.ReactNode[];
-  /** Defaults to `label`. */
   confirmLabel?: string;
   onConfirm: () => void | boolean | Promise<void | boolean>;
   disabled?: boolean;

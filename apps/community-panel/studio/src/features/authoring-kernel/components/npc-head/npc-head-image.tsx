@@ -56,7 +56,6 @@ export function NpcHeadImage({
   );
 }
 
-/** An HTML-sized avatar that crops a preset atlas exactly like the SVG map marker. */
 export function NpcHeadAvatar({
   image,
   alt,

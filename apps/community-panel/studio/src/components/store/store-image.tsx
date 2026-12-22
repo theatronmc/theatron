@@ -5,7 +5,6 @@ import { useState, type ReactNode } from "react";
 import { cn } from "@/components/ui/utils";
 import { storeAssetUrl } from "@/lib/store-asset-url";
 
-/** A store image, whole and never cropped; `fallback` stands in when it does not load. */
 export function StoreImage({
   address,
   alt = "",
@@ -16,7 +15,6 @@ export function StoreImage({
   address: string;
   alt?: string;
   fallback: ReactNode;
-  /** Minecraft art keeps its pixels hard when scaled up. */
   pixelated?: boolean;
   className?: string;
 }>) {

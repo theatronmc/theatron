@@ -98,7 +98,6 @@ function availableSelection(
   return null;
 }
 
-/** Applies the current World and resource catalog without leaking stale URL identity into the UI. */
 export function normalizeWorldMapUrlState(
   state: WorldMapUrlState,
   availability: WorldMapUrlAvailability,
@@ -119,7 +118,6 @@ export function normalizeWorldMapUrlState(
   };
 }
 
-/** Emits only canonical, bounded URL state in the stable order used by shareable map links. */
 export function serializeWorldMapUrlState(state: WorldMapUrlState): URLSearchParams {
   const searchParams = new URLSearchParams();
   const world = boundedIdentity(state.world, MAX_WORLD_KEY_LENGTH);

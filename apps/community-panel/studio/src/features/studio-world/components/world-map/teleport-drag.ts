@@ -8,7 +8,6 @@ export interface PlayerOverride {
   z: number;
 }
 
-/** Overlay drag or pending teleport coordinates. Return the original array when neither is active. */
 export function resolveRenderedPlayers(
   players: PlayerPosition[],
   drag: PlayerOverride | null,

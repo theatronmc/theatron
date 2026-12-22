@@ -9,10 +9,6 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { StoreActionColumn, StoreNote } from "./store-note";
 
-/**
- * Why an install failed, in the words Studio has for it. A tampered or unverifiable delivery reads
- * as one sentence: nothing was installed, and trying again fetches it afresh.
- */
 type FailureCopy =
   "unverified" | "invalid" | "tooLarge" | "refunded" | "notFound" | "unreachable" | "edited" | "failed";
 const FAILURE_COPY: Record<StoreInstallFailure, FailureCopy> = {
@@ -37,7 +33,6 @@ const FAILURE_COPY: Record<StoreInstallFailure, FailureCopy> = {
 export const installFailureCopy = (failure: StoreInstallFailure | undefined): FailureCopy =>
   failure ? FAILURE_COPY[failure] : "failed";
 
-/** The engine's refusals of an install or update that Studio words itself; anything else is `requestFailed`. */
 const REQUEST_REFUSALS: Partial<
   Record<string, "refundedRequest" | "withdrawalPendingRequest" | "connectToUpdate" | "connectAgain">
 > = {
@@ -116,13 +111,11 @@ function InstalledStateBadge({
   );
 }
 
-/** Why the last update did not apply: the request's refusal while none runs, else the engine's recorded failure. */
 function updateReason(
   { t, name, owned }: Pick<ProductViewProps, "t" | "name" | "owned">,
   offered: boolean,
   update: ReturnType<typeof useStoreUpdate>,
 ) {
-  // While an update runs, the last one's failure is not shown; afterwards the answer replaces it.
   if (update.isPending) return null;
   const updateFailure =
     owned.updateFailure && offered
@@ -148,7 +141,6 @@ function InstalledProduct({
 }) {
   const { t, name, owned, linkNote, isWorkspaceAdmin } = view;
   const pending = owned.withdrawalPending === true;
-  // The engine offers no update for a refunded product, nor while a withdrawal is pending.
   const offered = owned.updateAvailable === true && link === "linked";
   const updating = update.isPending;
   const reason = updateReason(view, offered, update);
@@ -215,13 +207,6 @@ function InstallableProduct({ install, ...view }: ProductViewProps & { install: 
   );
 }
 
-/**
- * What became of a product the workspace owns: installed (and whether a newer version is offered,
- * or it was refunded), ready to install, or why the last install failed. Only an administrator
- * installs or updates; other members see how it stands. Installing and updating need the link: a
- * disconnected workspace keeps what it installed and is told to connect to update or reinstall.
- * While a withdrawal from its purchase is pending, nothing installs or updates: Studio says so.
- */
 export function StoreInstall({ productId, storeName }: Readonly<{ productId: string; storeName: string }>) {
   const t = useTranslations("Store.install");
   const { isWorkspaceAdmin } = useAuthorization();
@@ -234,7 +219,6 @@ export function StoreInstall({ productId, storeName }: Readonly<{ productId: str
   if (!owned) return null;
   const link = library.data?.link ?? "linked";
   const name = { name: storeName };
-  // Without a link nothing installs or updates; with a refused one, connecting again fixes it.
   const installed = owned.state === "installed";
   const linkKey = linkNoteKey(link, installed);
   const linkNote = linkKey && t(linkKey, name);
@@ -272,7 +256,6 @@ type InstalledNote =
   | "updateNote"
   | "adminsUpdate";
 
-/** The sentence under an installed product, the first that applies; null when its failure already says it. */
 function installedNote({
   owned,
   linkNote,
@@ -296,12 +279,10 @@ function installedNote({
   if (!reachable) return "installedUnreachable";
   if (!offered) return "installedNote";
   if (updating) return "updating";
-  // A failed update's reason already tells an administrator which version stays installed.
   if (reason && isWorkspaceAdmin) return null;
   return isWorkspaceAdmin ? "updateNote" : "adminsUpdate";
 }
 
-/** Why nothing installs or updates without a working link, or null when linked. */
 function linkNoteKey(
   link: StoreLibraryLink,
   installed: boolean,

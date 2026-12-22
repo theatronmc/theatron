@@ -19,7 +19,6 @@ export interface AuthoringPickerItem<T> {
   id: string;
   label: string;
   hint: string;
-  /** Additional creator-facing terms (including provider-neutral aliases) used by search. */
   searchTerms?: readonly string[];
   group: string;
   value: T;

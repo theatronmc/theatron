@@ -15,7 +15,6 @@ import {
 import type { ProductKind } from "@apeyron-engineering/store-contract";
 import { cn } from "@/components/ui/utils";
 
-/** The icon every product kind wears: on the type filter, and as the artwork of last resort. */
 export const KIND_ICONS: Record<ProductKind, LucideIcon> = {
   plan: Crown,
   bundle: Package,

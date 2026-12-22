@@ -13,7 +13,6 @@ export function Metric({
   className,
 }: Readonly<{
   label: string;
-  /** Missing values render as an em dash. Zero remains visible. */
   value: number | string | null | undefined;
   icon?: LucideIcon;
   hint?: string;

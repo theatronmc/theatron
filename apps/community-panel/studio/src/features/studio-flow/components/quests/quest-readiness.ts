@@ -2,7 +2,6 @@ import type { useTranslations } from "next-intl";
 import type { QuestDraft, QuestObjective, QuestReward } from "./quest-editor-model";
 import { questRewardIssues } from "./quest-reward-policy";
 
-/** Readiness is intentionally tolerant of incomplete drafts while an inspector is open. */
 export type QuestReadinessObjective = Record<string, unknown> & Pick<QuestObjective, "type" | "name" | "display">;
 export type QuestReadinessDraft = Pick<QuestDraft, "title" | "activation" | "completion"> & {
   objectives: QuestReadinessObjective[];

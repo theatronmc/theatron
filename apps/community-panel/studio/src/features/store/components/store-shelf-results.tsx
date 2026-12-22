@@ -11,7 +11,6 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/components/ui/utils";
 import { StoreProductCard } from "./store-product-card";
 
-/** The grid and its skeleton break at the same widths, so loading never reflows the shelf. */
 function shelfGrid(panelOpen: boolean): string {
   return cn(
     "grid auto-rows-fr gap-4 sm:grid-cols-2 lg:grid-cols-3",
@@ -19,7 +18,6 @@ function shelfGrid(panelOpen: boolean): string {
   );
 }
 
-/** The grid's placeholder, in the card's own shape. Widths vary by slot, never at random. */
 function ShelfSkeleton({ count, panelOpen }: Readonly<{ count: number; panelOpen: boolean }>) {
   const widths = ["w-3/4", "w-1/2", "w-2/3", "w-5/6", "w-3/5"];
   return (
@@ -37,7 +35,6 @@ function ShelfSkeleton({ count, panelOpen }: Readonly<{ count: number; panelOpen
   );
 }
 
-/** The shelf's answer: its failure, its skeleton, its empty state, or the grid with more to load. */
 export function ShelfResults({
   products,
   loaded,

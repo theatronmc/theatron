@@ -63,7 +63,6 @@ export const releaseMinecraftVersionsQueryOptions = (api: Api) =>
     staleTime: 5 * 60_000,
   });
 
-/** Minecraft versions offered by stable plugin builds across all tenants. An empty catalog still allows server creation. */
 export function useReleaseMinecraftVersions(config?: QueryConfig<typeof releaseMinecraftVersionsQueryOptions>) {
   const api = useApi();
   return useQuery({ ...releaseMinecraftVersionsQueryOptions(api), ...config });

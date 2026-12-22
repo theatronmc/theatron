@@ -67,7 +67,6 @@ function worldAt(svg: SVGSVGElement, clientX: number, clientY: number): { x: num
   return { x: point.x, z: point.y };
 }
 
-/** Pick a block on a pannable map. Remount to change the initial center. */
 export function WorldMapPointPicker({
   serverId,
   world,

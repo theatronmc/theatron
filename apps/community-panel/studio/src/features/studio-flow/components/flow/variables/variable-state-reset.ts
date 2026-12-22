@@ -4,7 +4,6 @@ import type { ModerateIntentResult } from "@/api/control-intents";
 
 export type VariableStateResetT = ReturnType<typeof useTranslations<"FlowVariablesReset">>;
 
-/** Target a variable by key or pass `null` to reset every variable on the server. */
 export type VariableStateResetTarget = { key: string; label: string } | null;
 
 export type VariableStateResetOutcome = { ok: true; message: string } | { ok: false; message: string };
@@ -20,7 +19,6 @@ const ERROR_KEYS: Record<string, string> = {
   story_state_unavailable: "storyStateUnavailable",
 };
 
-/** Tenant Support Mode can view Story State but cannot request a reset. */
 export function canResetVariableState(scope: { isWorkspaceAdmin: boolean; isSupportMode: boolean }): boolean {
   return scope.isWorkspaceAdmin && !scope.isSupportMode;
 }

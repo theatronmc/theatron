@@ -48,7 +48,6 @@ export function minecraftColorCss(color: MinecraftColor): string {
 
 const RAINBOW_ORDER = ["red", "gold", "yellow", "green", "aqua", "blue", "light_purple"] as const;
 
-/** The seven colors Minecraft's rainbow text cycles through, as hex. */
 export const MINECRAFT_RAINBOW_COLORS: readonly string[] = RAINBOW_ORDER.map((color) => MINECRAFT_COLOR_HEX[color]);
 
 export const MINECRAFT_RAINBOW_GRADIENT = `linear-gradient(90deg,${MINECRAFT_RAINBOW_COLORS.join(",")})`;

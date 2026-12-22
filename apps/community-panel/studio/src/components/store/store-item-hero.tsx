@@ -7,7 +7,6 @@ import { KindGlyph } from "./kind-glyph";
 import { StoreCardStage } from "./store-card-stage";
 import { StoreImage } from "./store-image";
 
-/** An official item on its tier's light, drawn from its flat render; a bundle shows its count instead of the tier. */
 export function StoreItemHero({
   preview,
   count,
@@ -30,7 +29,6 @@ export function StoreItemHero({
   );
 }
 
-/** The item's flat render, or a neutral placeholder until one is drawn. */
 export function ItemRender({ preview, className }: Readonly<{ preview: StoreItemPreview; className?: string }>) {
   const t = useTranslations("Store.product");
   const placeholder = <KindGlyph kind="item" className="size-9" />;

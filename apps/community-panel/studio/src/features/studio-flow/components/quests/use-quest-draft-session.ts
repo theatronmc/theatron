@@ -10,7 +10,6 @@ import { selectionForSave, type QuestIdentity } from "./quest-studio-model";
 
 export type PendingNavigation = { kind: "new" } | { kind: "select"; id: string };
 
-/** Selects the quest a deep link names, once, while nothing is selected yet. */
 function useQuestDeepLink({
   projection,
   idle,
@@ -40,7 +39,6 @@ function useQuestDeepLink({
   }, [idle, projection, searchParams]);
 }
 
-/** The quest being edited: its draft, the selection it saves against, and the transitions between quests. */
 export function useQuestDraftSession(projection: QuestFlowAuthoringProjection | undefined) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [draft, setDraft] = useState<QuestDraft | null>(null);
@@ -60,8 +58,6 @@ export function useQuestDraftSession(projection: QuestFlowAuthoringProjection | 
     dirtyRef.current = value;
   };
 
-  // The draft restarts from the stored quest only when the projection, the quest or its body
-  // changes, so the effect reads `selected` as an effect event.
   const loadSelected = useEffectEvent(() => {
     if (!selected) return;
     if (dirtyRef.current) return;

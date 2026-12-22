@@ -6,7 +6,6 @@ import type { FlowPageNode } from "@apeyron-engineering/shared-types";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 
-/** Lossless fallback for registered families whose specialized editor cannot represent the node. */
 export function NodeConfigurationForm({
   node,
   onApply,

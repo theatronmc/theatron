@@ -504,7 +504,9 @@ function validateQuestConditions(
 export function skipMalformedStoryCondition(check: () => void): void {
   try {
     check();
-  } catch {}
+  } catch {
+    return;
+  }
 }
 
 export function validateVariableAliases(resources: RuntimeResource[]): void {

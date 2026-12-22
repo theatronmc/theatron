@@ -18,7 +18,6 @@ import { livePlayerNavigation, type LivePlayerNavigationIntent } from "@/feature
 
 const PAGE_SIZE = 24;
 
-/** The route supplies the same detail sheet used by the Studio world map. */
 export interface LivePlayerSheetProps {
   serverId: string;
   player: LivePlayerDetail["player"];
@@ -70,7 +69,6 @@ export function LivePlayersScreen({
     return () => clearTimeout(timeout);
   }, [navigate, search, urlSearch]);
   useEffect(() => {
-    // Clamp against the new query’s total once it arrives.
     if (!roster.data || roster.isPlaceholderData) return;
     const lastPage = Math.max(1, Math.ceil(roster.data.total / PAGE_SIZE));
     if (requestedPage > lastPage) navigate(urlSearch, lastPage, "normalize");

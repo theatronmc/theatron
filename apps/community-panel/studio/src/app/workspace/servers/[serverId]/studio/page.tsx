@@ -7,10 +7,6 @@ import {
   type StudioPageSearchParams,
 } from "@/lib/studio-route-contract";
 
-/**
- * The bare Studio address is the entry point of the server dashboard's Studio
- * card. It lands on the Map.
- */
 export default async function ServerStudioPage({
   params,
   searchParams,
@@ -22,7 +18,6 @@ export default async function ServerStudioPage({
   const serverId = parseStudioServerId(rawServerId);
   if (!serverId) notFound();
   const recognized = recognizedStudioSearchParams(studioPageSearchParams(query));
-  // The Map reads its world from `world`; links built for flows carry `worldKey`.
   const world = recognized.get("world") ?? recognized.get("worldKey");
   recognized.delete("worldKey");
   if (world) recognized.set("world", world);

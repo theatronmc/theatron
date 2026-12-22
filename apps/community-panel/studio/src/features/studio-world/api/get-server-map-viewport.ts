@@ -42,14 +42,11 @@ export const serverMapViewportQueryOptions = (
     queryKey: queryKeys.map.viewport(serverId ?? "", worldKey ?? "", liveConnectionToken ?? "", viewport),
     queryFn: worldKey && viewport ? () => getServerMapViewport(api, serverId, worldKey, viewport) : skipToken,
     enabled: !!serverId && !!worldKey && !!liveConnectionToken && !!viewport,
-    // Let inactive requests release tile bytes. The renderer retains the last ready viewport.
     gcTime: 0,
-    // Poll ready requests to renew the plugin lease and receive changed tiles.
     refetchInterval: (query) => (query.state.data?.status === "pending" ? 400 : 1_000),
     retry: (count, error) => error instanceof ApiError && error.status >= 500 && count < 3,
   });
 
-/** Request and poll one atomic, connection-owned live terrain window. */
 export function useServerMapViewport(
   serverId: string | undefined,
   worldKey: string | undefined,

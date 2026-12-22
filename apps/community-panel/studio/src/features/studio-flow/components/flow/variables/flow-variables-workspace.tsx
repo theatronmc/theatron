@@ -38,7 +38,6 @@ export interface FlowVariablesWorkspaceProps {
   onCloseInspector?: () => void;
   onReloadDetail?: () => void;
   onOpenPage?: (pageId: string) => void;
-  /** Omit when resetting is forbidden. An `unavailableReason` disables the controls. */
   stateReset?: {
     unavailableReason: string | null;
     onReset: (target: VariableStateResetTarget) => Promise<VariableStateResetOutcome>;

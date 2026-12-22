@@ -218,7 +218,6 @@ function emptyValue(): PermissionMetaValueFormValue {
   return { text: "", priority: "0", paint: { kind: "solid", color: MINECRAFT_COLOR_HEX.white } };
 }
 
-/** Why the text cannot be saved, as a code the form translates; `null` when it can. */
 export function permissionMetaTextIssue(text: string): "empty" | "too-long" | null {
   const trimmed = text.trim();
   if (!trimmed) return "empty";
