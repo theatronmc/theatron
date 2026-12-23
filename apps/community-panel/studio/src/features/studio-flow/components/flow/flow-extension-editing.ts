@@ -18,6 +18,12 @@ import {
 import { upstreamNodeIds } from "./flow-inspector-presentation";
 import { sameExtensionType, validateExtensionConfiguration } from "@apeyron-engineering/shared-types/extensions";
 
+export function matchesEntryPin(snapshot: ExtensionEntryNodeConfig, item: FlowPageExtensionCatalogItem): boolean {
+  return (
+    snapshot.entrySha256 === item.entrySha256 && snapshot.revision === item.revision && snapshot.origin === item.origin
+  );
+}
+
 export function eventValueOptions(body: FlowPageBody, nodeId: string, port: ExtensionEntryNodePort): string[] {
   if (!extensionEventInputKind(port)) return [];
   const expected = flowPortForExtensionPort(port).valueType;
@@ -111,6 +117,7 @@ const samePort = (before: ExtensionEntryNodePort, after: ExtensionEntryNodePort 
 export interface EntryUpdate {
   body: FlowPageBody;
   lostWires: FlowPageEdge[];
+  disconnected: string[];
   removed: string[];
 }
 
@@ -139,6 +146,11 @@ export function updateEntryNode(
       (edge.source === nodeId && !fits(sourcePort, "output")) || (edge.target === nodeId && !fits(targetPort, "input"))
     );
   });
+  const portLabel = (id: string, direction: ExtensionEntryNodePort["direction"]) =>
+    portIn(before.ports, id, direction)?.label ?? id;
+  const disconnected = lostWires.map((edge) =>
+    edge.target === nodeId ? portLabel(edge.targetPort, "input") : portLabel(edge.sourcePort, "output"),
+  );
   const lost = new Set(lostWires.map((edge) => edge.id));
   const edges = body.edges.filter((edge) => !lost.has(edge.id));
 
@@ -152,7 +164,7 @@ export function updateEntryNode(
     const field = root?.kind === "object" ? root.fields.find((candidate) => candidate.key === key) : undefined;
     if (field && validateExtensionConfiguration(item.configuration, value, field.schema).length === 0)
       configuration[key] = value;
-    else removed.push(label(key));
+    else if (value !== null) removed.push(label(key));
   }
 
   const withConfig = (config: Record<string, unknown>) => ({
@@ -170,14 +182,22 @@ export function updateEntryNode(
       (source.kind === "context" ||
         eventValueOptions(withConfig({ ...fresh, configuration }), nodeId, port).includes(source.key));
     if (kept) inputs[portId] = source;
-    else removed.push(portIn(before.ports, portId, "input")?.label ?? portId);
+    else removed.push(portLabel(portId, "input"));
   }
 
   for (const port of fresh.ports) {
     const wired = edges.some((edge) => edge.target === nodeId && edge.targetPort === port.id);
-    if (port.literalField !== undefined && (wired || inputs[port.id])) delete configuration[port.literalField];
+    if (port.literalField === undefined || !(wired || inputs[port.id])) continue;
+    if (Object.hasOwn(before.configuration, port.literalField) && Object.hasOwn(configuration, port.literalField))
+      removed.push(label(port.literalField));
+    delete configuration[port.literalField];
   }
   const config: Record<string, unknown> = { ...fresh, configuration };
   if (Object.keys(inputs).length) config.inputs = inputs;
-  return { body: withConfig(config), lostWires, removed };
+  return {
+    body: withConfig(config),
+    lostWires,
+    disconnected: [...new Set(disconnected)],
+    removed: [...new Set(removed)],
+  };
 }

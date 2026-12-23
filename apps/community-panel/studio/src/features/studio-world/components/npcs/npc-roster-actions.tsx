@@ -4,7 +4,6 @@ import { NumberSubtle } from "@apeyron-engineering/shared-components/motion";
 import { ChevronLeft, ChevronRight, RotateCcw, Trash2 } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
-import { ServerSaveStatus } from "@/components/layouts/server-action-bar";
 import {
   Select,
   SelectContent,
@@ -22,7 +21,6 @@ import type { Crowd } from "./npc-roster-model";
 type RosterItem = NpcProfileCatalogSnapshot["roster"][number];
 
 export function NpcRosterActions({
-  serverId,
   position,
   total,
   profileReady,
@@ -37,7 +35,6 @@ export function NpcRosterActions({
   onReset,
   onRequestPointDelete,
 }: Readonly<{
-  serverId: string;
   position: number;
   total: number;
   profileReady: boolean;
@@ -69,7 +66,7 @@ export function NpcRosterActions({
       </Button>
 
       <Select value={selected ?? undefined} onValueChange={onSelect} disabled={!profileReady}>
-        <SelectTrigger className="h-8 min-w-[12rem] text-xs">
+        <SelectTrigger size="sm" aria-label={t("choose")} className="w-48 max-w-[50vw] min-w-0 text-xs">
           <SelectValue placeholder={t("choose")} />
         </SelectTrigger>
         <SelectContent>
@@ -109,7 +106,6 @@ export function NpcRosterActions({
         </Button>
       ) : null}
 
-      <ServerSaveStatus serverId={serverId} />
       {selPoint ? (
         <RowActionMenu
           label={t("moreActions", { name: selPoint.label })}

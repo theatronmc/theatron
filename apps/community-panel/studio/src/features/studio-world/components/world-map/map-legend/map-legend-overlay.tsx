@@ -29,10 +29,20 @@ const CATEGORY_META: Record<LegendCategoryId, { icon: LucideIcon; color: string 
   ruleZones: { icon: Shield, color: "var(--destructive)" },
 };
 
-export function MapLegendOverlay({ serverId, nav }: Readonly<{ serverId: string; nav: LegendNav }>) {
+export function MapLegendOverlay({
+  serverId,
+  nav,
+  inspectorOpen = false,
+}: Readonly<{ serverId: string; nav: LegendNav; inspectorOpen?: boolean }>) {
   const t = useTranslations("MapLegend");
   return (
-    <div className="pointer-events-none absolute top-2 right-2 flex flex-col items-end gap-1.5" aria-label={t("title")}>
+    <div
+      className={cn(
+        "pointer-events-none absolute top-[calc(var(--workspace-header-height,0px)+0.5rem)] right-2 flex flex-col items-end gap-1.5",
+        inspectorOpen && "md:right-[calc(var(--map-inspector-width)+1.5rem)]",
+      )}
+      aria-label={t("title")}
+    >
       {nav.pills.map((pill) => (
         <Pill
           key={pill.id}

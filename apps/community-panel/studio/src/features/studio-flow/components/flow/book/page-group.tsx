@@ -1,7 +1,8 @@
 import { useTranslations } from "next-intl";
 import { type DragEvent } from "react";
-import { FileText } from "lucide-react";
+import { FileText, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { IconButton } from "@/components/ui/icon-button";
 import { type ReservedChapter } from "@apeyron-engineering/shared-types";
 import { cn } from "@/components/ui/utils";
 import { type BookState, chapterStyle } from "@/features/studio-flow/components/flow/book/flow-book-view-model";
@@ -23,6 +24,7 @@ export function PageGroup({
   onDragEnd,
   onDrop,
   onSelect,
+  onDeleteSelected,
 }: Readonly<{
   chapterId: string | null;
   reserved?: ReservedChapter;
@@ -39,6 +41,7 @@ export function PageGroup({
   onDragEnd: () => void;
   onDrop: (event: DragEvent<HTMLElement>, chapterId: string | null, index: number) => void;
   onSelect: (pageId: string) => void;
+  onDeleteSelected?: () => void;
 }>) {
   const t = useTranslations("FlowBook");
   const endDropKey = dropKey(chapterId, pages.length);
@@ -59,13 +62,14 @@ export function PageGroup({
         {pages.map((page, index) => {
           const pageDropKey = dropKey(chapterId, index);
           const dirty = dirtyPageIds.includes(page.id);
+          const canDelete = page.id === selectedPageId && onDeleteSelected;
           return (
             <div
               key={page.id}
               data-page-id={page.id}
               draggable={!dragDisabled}
               className={cn(
-                "rounded-xs transition-[background-color,box-shadow,opacity]",
+                "group/page relative rounded-xs transition-[background-color,box-shadow,opacity]",
                 page.id === draggedPageId && "opacity-40",
                 draggedPageId && dropTarget === pageDropKey && page.id !== draggedPageId && "ring-2 ring-primary/60",
               )}
@@ -86,6 +90,7 @@ export function PageGroup({
                   page.id === selectedPageId
                     ? "text-foreground hover:text-foreground bg-[color-mix(in_oklch,var(--chapter)_16%,transparent)] hover:bg-[color-mix(in_oklch,var(--chapter)_16%,transparent)]"
                     : "text-muted-foreground hover:text-foreground",
+                  canDelete && "pr-9",
                 )}
                 variant="ghost"
                 aria-label={t("sidebar.openPage", { name: page.label })}
@@ -101,6 +106,16 @@ export function PageGroup({
                 <span className="truncate">{page.label}</span>
                 {dirty && <span aria-hidden className="bg-status-warning size-2 shrink-0 rounded-full" />}
               </Button>
+              {canDelete ? (
+                <IconButton
+                  size="xs"
+                  aria-label={t("header.deletePageLabel", { name: page.label })}
+                  className="absolute top-1/2 right-1 -translate-y-1/2 pointer-fine:opacity-0 pointer-fine:group-hover/page:opacity-100 pointer-fine:focus-visible:opacity-100"
+                  onClick={onDeleteSelected}
+                >
+                  <Trash2 />
+                </IconButton>
+              ) : null}
             </div>
           );
         })}

@@ -3,6 +3,8 @@
 @import "tw-animate-css";
 @import "@apeyron-engineering/shared-components/styles.css";
 
+@custom-variant fit-list (@media (min-width: 64rem) and (min-height: 68.75rem));
+
 @font-face {
   font-family: "Theatron Minecraft";
   src: url("/minecraft/minecraft.woff2") format("woff2");
@@ -192,15 +194,50 @@
       0 0 18px color-mix(in oklab, var(--primary) 42%, transparent);
   }
 
+  .flow-node {
+    transition:
+      background-color var(--duration-quick) var(--ease-smooth-out),
+      box-shadow var(--duration-quick) var(--ease-smooth-out),
+      scale var(--duration-quick) var(--ease-smooth-out),
+      opacity var(--duration-medium) var(--ease-in-out),
+      filter var(--duration-medium) var(--ease-in-out);
+  }
+
+  .flow-node[data-connection-refused="true"] {
+    opacity: 0.45;
+    filter: grayscale(0.75);
+  }
+
   .flow-handle {
+    --handle-color: var(--flow-handle-color, var(--primary));
     width: 0.7rem !important;
     height: 0.7rem !important;
-    border-radius: 999px !important;
-    background: var(--flow-handle-color, var(--primary)) !important;
+    border-radius: var(--flow-handle-radius, 999px) !important;
+    background: var(--handle-color) !important;
     border: 2px solid var(--background) !important;
     box-shadow:
-      0 0 0 2px color-mix(in oklab, var(--flow-handle-color, var(--primary)) 38%, transparent),
-      0 0 18px color-mix(in oklab, var(--flow-handle-color, var(--primary)) 42%, transparent);
+      0 0 0 2px color-mix(in oklab, var(--handle-color) 38%, transparent),
+      0 0 18px 0 color-mix(in oklab, var(--handle-color) 42%, transparent),
+      0 0 0 0 transparent;
+    transition-property: background-color, box-shadow, opacity;
+    transition-duration: var(--duration-medium);
+    transition-timing-function: var(--ease-in-out);
+  }
+
+  .flow-handle[data-compatible-handle="true"] {
+    box-shadow:
+      0 0 0 2px var(--handle-color),
+      0 0 14px 4px color-mix(in oklab, var(--handle-color) 75%, transparent),
+      0 0 36px 12px color-mix(in oklab, var(--handle-color) 40%, transparent);
+  }
+
+  .flow-handle[data-compatible-handle="false"] {
+    background: var(--muted-foreground) !important;
+    box-shadow:
+      0 0 0 2px transparent,
+      0 0 0 0 transparent,
+      0 0 0 0 transparent;
+    opacity: 0.4;
   }
 
   .static-attribute-handle {

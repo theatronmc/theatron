@@ -17,7 +17,8 @@ export {
   flowEdgeWaitSeconds,
   flowEdgeWaitIssue,
 } from "./composition/graph-contract";
-import { flowGateCondition } from "./quest-flow-conditions";
+import { vocabularyAllows, type VocabularyRoot } from "./flow-vocabulary";
+import { flowGateCondition, isFlowGateConditionEdge, type SemanticFlowPage } from "./quest-flow-conditions";
 import { smartObjectiveType } from "./quest-objectives";
 import { VANILLA_FLOW_EFFECT_KEYS_SET, VANILLA_FLOW_SOUND_KEYS_SET } from "./minecraft-flow-registries";
 import { QUEST_FLOW_NODE_SPECS, validQuestFlowConfig } from "./quest-flow";
@@ -132,7 +133,6 @@ export type FlowValueType =
   | "any";
 export type FlowScope = "region" | "point" | "spawn";
 export type FlowVocabulary = FlowScope | "npc-page";
-export type FlowActionScope = FlowVocabulary | "global";
 export type ScopedFlowActionGroup = "player" | "npc" | "dialog";
 
 export const FLOW_EXECUTION_BUDGET = 256 as const;
@@ -199,8 +199,6 @@ export interface FlowNodeSpec {
   category: FlowNodeCategory;
   ports: FlowPortSpec[];
   resourceInputs?: Array<{ configKey: string; resourceKind: "gui" | "conversation" | "command" }>;
-  /** Which owner-scoped flow editors may offer this node. Omitted means legacy/global only. */
-  scopes?: FlowActionScope[];
   advanced?: boolean;
   /** Operations this node may expose in scoped Flow UI/runtime. Omitted means no operation switch. */
   supportedOperations?: readonly string[];
@@ -234,7 +232,6 @@ export const FLOW_PAGE_NODE_SPECS: readonly FlowPageNodeSpec[] = [
     hint: "Sends a message to the player who triggered the Flow.",
     category: "action",
     defaultConfig: { label: "Send message", message: "" },
-    scopes: ["global", "npc-page", "region", "point", "spawn"],
     actionGroup: "player",
     requiredCapabilities: ["player"],
     recoveryClass: "ephemeral",
@@ -253,20 +250,10 @@ export const FLOW_PAGE_NODE_SPECS: readonly FlowPageNodeSpec[] = [
     ],
   },
   ...playerActionSpecs().map((spec) => ({ ...spec, defaultConfig: defaultActionConfig(spec.type) })),
+  ...gameplayPlayerActionSpecs().map((spec) => ({ ...spec, defaultConfig: defaultActionConfig(spec.type) })),
   ...(
     [
       ["action.command", "Run command", "Runs a single local command as the Server or the Player."],
-      ["action.player-actionbar", "Show action bar", "Shows an action bar to the player."],
-      ["action.player-title", "Show title", "Shows a title to the player."],
-      ["action.particle", "Spawn particles", "Spawns particles at a semantic position."],
-      ["action.damage", "Deal damage", "Deals damage to the player or the target."],
-      ["action.heal", "Heal", "Heals the player."],
-      ["action.knockback", "Apply knockback", "Applies knockback to the player."],
-      ["action.velocity", "Apply velocity", "Applies velocity to the player."],
-      ["action.visual-lightning", "Visual lightning", "Strikes a visual lightning bolt."],
-      ["action.projectile", "Launch projectile", "Launches a configured projectile."],
-      ["action.player-take-item", "Remove item", "Removes items from the player's inventory."],
-      ["action.player-checkpoint", "Set checkpoint", "Sets the player's checkpoint."],
       ["action.conversation", "Open dialogue", "Opens a dialogue created for this NPC."],
       ["action.npc-presence", "NPC presence", "Shows, hides or renames the configured NPC."],
       ["action.npc-movement", "NPC movement", "Moves or teleports the configured NPC."],
@@ -280,7 +267,6 @@ export const FLOW_PAGE_NODE_SPECS: readonly FlowPageNodeSpec[] = [
     hint,
     category: "action" as const,
     defaultConfig: defaultActionConfig(type),
-    scopes: actionScopes(type),
     actionGroup: actionGroup(type),
     requiredCapabilities: actionCapabilities(type),
     recoveryClass: [
@@ -311,12 +297,6 @@ export const FLOW_PAGE_NODE_SPECS: readonly FlowPageNodeSpec[] = [
     ],
   },
 ] as const;
-
-function actionScopes(type: string): FlowActionScope[] {
-  if (type.startsWith("action.npc-") || type === "action.conversation") return ["npc-page"];
-  if (type === "action.player-checkpoint") return ["npc-page", "region", "point", "spawn"];
-  return ["global", "npc-page", "region", "point", "spawn"];
-}
 
 function actionGroup(type: string) {
   if (type.startsWith("action.npc-")) return "npc" as const;
@@ -1021,7 +1001,6 @@ const SCOPED_FLOW_EVENT_NODES: readonly FlowNodeSpec[] = [
     label: "On enter",
     hint: "Fires when a player enters this region.",
     category: "event",
-    scopes: ["region"],
     ports: EVENT_OUTPUT_PORTS,
   },
   {
@@ -1029,7 +1008,6 @@ const SCOPED_FLOW_EVENT_NODES: readonly FlowNodeSpec[] = [
     label: "On leave",
     hint: "Fires when a player leaves this region.",
     category: "event",
-    scopes: ["region"],
     ports: EVENT_OUTPUT_PORTS,
   },
   {
@@ -1037,7 +1015,6 @@ const SCOPED_FLOW_EVENT_NODES: readonly FlowNodeSpec[] = [
     label: "While inside",
     hint: "Fires periodically while a player stays in the region.",
     category: "event",
-    scopes: ["region"],
     ports: EVENT_OUTPUT_PORTS,
   },
   {
@@ -1045,7 +1022,6 @@ const SCOPED_FLOW_EVENT_NODES: readonly FlowNodeSpec[] = [
     label: "Near the point",
     hint: "Fires when a player gets close to this point.",
     category: "event",
-    scopes: ["point"],
     ports: EVENT_OUTPUT_PORTS,
   },
   {
@@ -1053,7 +1029,6 @@ const SCOPED_FLOW_EVENT_NODES: readonly FlowNodeSpec[] = [
     label: "First join",
     hint: "Fires the first time a player joins this publication.",
     category: "event",
-    scopes: ["spawn"],
     ports: EVENT_OUTPUT_PORTS,
   },
   {
@@ -1061,7 +1036,6 @@ const SCOPED_FLOW_EVENT_NODES: readonly FlowNodeSpec[] = [
     label: "Respawn",
     hint: "Fires when a player respawns.",
     category: "event",
-    scopes: ["spawn"],
     ports: EVENT_OUTPUT_PORTS,
   },
 ] as const;
@@ -1082,7 +1056,6 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     label: "Send message",
     hint: "Sends a message to the player who triggered the Flow.",
     category: "action",
-    scopes: ["global", "npc-page", "region", "point", "spawn"],
     actionGroup: "player",
     requiredCapabilities: ["player"],
     recoveryClass: "ephemeral",
@@ -1104,7 +1077,6 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     label: "Condition",
     hint: "Compares a state and connects the result to the If / Else Input.",
     category: "condition",
-    scopes: ["npc-page", "region", "point", "spawn"],
     requiredCapabilities: ["story-state"],
     ports: [
       { id: "out", label: "Condition", direction: "output", kind: "condition", valueType: "boolean", multiple: true },
@@ -1115,7 +1087,6 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     label: "If / Else",
     hint: "Evaluates a condition and continues only on the True or False branch.",
     category: "condition",
-    scopes: ["npc-page", "region", "point", "spawn"],
     requiredCapabilities: ["story-state", "flow:branching-v1"],
     ports: [
       {
@@ -1137,12 +1108,12 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     label: "Change story state",
     hint: "Saves a boolean value for the player who triggered the Flow.",
     category: "action",
-    scopes: ["npc-page", "region", "point", "spawn"],
     requiredCapabilities: ["story-state"],
     recoveryClass: "durable-idempotent",
     ports: actionPorts(),
   },
   ...playerActionSpecs(),
+  ...gameplayPlayerActionSpecs(),
   {
     type: "action.open-gui",
     label: "Open GUI",
@@ -1167,7 +1138,6 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     label: "Open dialogue",
     hint: "Opens a dialogue created for this NPC.",
     category: "action",
-    scopes: ["npc-page"],
     actionGroup: "dialog",
     resourceInputs: [{ configKey: "conversationId", resourceKind: "conversation" }],
     ports: [
@@ -1188,7 +1158,6 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     label: "Run command",
     hint: "Runs a single local command as the Server or the Player.",
     category: "action",
-    scopes: ["global", "npc-page", "region", "point", "spawn"],
     actionGroup: "player",
     resourceInputs: [{ configKey: "command", resourceKind: "command" }],
     requiredCapabilities: ["command"],
@@ -1200,7 +1169,6 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     label: "NPC presence",
     hint: "Shows, hides or renames the NPC in the publication.",
     category: "action",
-    scopes: ["npc-page"],
     actionGroup: "npc",
     supportedOperations: NPC_ACTION_OPERATIONS["action.npc-presence"],
     ports: [
@@ -1221,7 +1189,6 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     label: "NPC movement",
     hint: "Moves, stops, makes follow or teleports the Flow's NPC.",
     category: "action",
-    scopes: ["npc-page"],
     actionGroup: "npc",
     supportedOperations: NPC_ACTION_OPERATIONS["action.npc-movement"],
     ports: [
@@ -1242,7 +1209,6 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     label: "NPC pose",
     hint: "Makes the Flow's NPC strike a vanilla pose, visible to everyone without a resource pack.",
     category: "action",
-    scopes: ["npc-page"],
     actionGroup: "npc",
     supportedOperations: NPC_ACTION_OPERATIONS["action.npc-animation"],
     ports: [
@@ -1263,7 +1229,6 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     label: "NPC gesture",
     hint: "Makes the Flow's NPC perform an animated gesture from the catalog, visible with the resource pack.",
     category: "action",
-    scopes: ["npc-page"],
     actionGroup: "npc",
     requiredCapabilities: ["npc", "gesture"],
     ports: [
@@ -1284,7 +1249,6 @@ export const BUILTIN_FLOW_NODES: readonly FlowNodeSpec[] = [
     label: "NPC combat",
     hint: "Sets the target, attack or combat state of the Flow's NPC.",
     category: "action",
-    scopes: ["npc-page"],
     actionGroup: "npc",
     supportedOperations: NPC_ACTION_OPERATIONS["action.npc-combat"],
     ports: [
@@ -1342,15 +1306,40 @@ function commandPorts(): FlowPortSpec[] {
   ];
 }
 
+function gameplayPlayerActionSpecs(): FlowNodeSpec[] {
+  return (
+    [
+      ["action.player-actionbar", "Show action bar", "Shows an action bar to the player."],
+      ["action.player-title", "Show title", "Shows a title to the player."],
+      ["action.particle", "Spawn particles", "Spawns particles at a semantic position."],
+      ["action.damage", "Deal damage", "Deals damage to the player or the target."],
+      ["action.heal", "Heal", "Heals the player."],
+      ["action.knockback", "Apply knockback", "Applies knockback to the player."],
+      ["action.velocity", "Apply velocity", "Applies velocity to the player."],
+      ["action.visual-lightning", "Visual lightning", "Strikes a visual lightning bolt."],
+      ["action.projectile", "Launch projectile", "Launches a configured projectile."],
+      ["action.player-take-item", "Remove item", "Removes items from the player's inventory."],
+      ["action.player-checkpoint", "Set checkpoint", "Sets the player's checkpoint."],
+    ] as const
+  ).map(([type, label, hint]) => ({
+    type,
+    label,
+    hint,
+    category: "action" as const,
+    actionGroup: "player" as const,
+    requiredCapabilities: ["player"],
+    recoveryClass: "ephemeral" as const,
+    ports: actionPorts(),
+  }));
+}
+
 function playerActionSpecs(): FlowNodeSpec[] {
-  const scopes: FlowActionScope[] = ["global", "npc-page", "region", "point", "spawn"];
   return [
     {
       type: "action.player-give-item",
       label: "Give item",
       hint: "Gives a Minecraft or Theatron item to the player who triggered the Flow.",
       category: "action",
-      scopes,
       actionGroup: "player",
       requiredCapabilities: ["player"],
       recoveryClass: "durable-at-most-once",
@@ -1361,7 +1350,6 @@ function playerActionSpecs(): FlowNodeSpec[] {
       label: "Give experience",
       hint: "Gives experience points or levels to the player who triggered the Flow.",
       category: "action",
-      scopes,
       actionGroup: "player",
       requiredCapabilities: ["player"],
       recoveryClass: "durable-at-most-once",
@@ -1372,7 +1360,6 @@ function playerActionSpecs(): FlowNodeSpec[] {
       label: "Teleport player",
       hint: "Teleports the event's player to a configured destination.",
       category: "action",
-      scopes,
       actionGroup: "player",
       requiredCapabilities: ["player", "world"],
       recoveryClass: "durable-at-most-once",
@@ -1383,7 +1370,6 @@ function playerActionSpecs(): FlowNodeSpec[] {
       label: "Apply effect",
       hint: "Applies a Minecraft effect to the player who triggered the Flow only.",
       category: "action",
-      scopes,
       actionGroup: "player",
       requiredCapabilities: ["effects", "player"],
       recoveryClass: "ephemeral",
@@ -1394,7 +1380,6 @@ function playerActionSpecs(): FlowNodeSpec[] {
       label: "Play sound",
       hint: "Plays a sound for the player who triggered the Flow only.",
       category: "action",
-      scopes,
       actionGroup: "player",
       requiredCapabilities: ["player", "sound"],
       recoveryClass: "ephemeral",
@@ -1403,10 +1388,16 @@ function playerActionSpecs(): FlowNodeSpec[] {
   ];
 }
 
+const VOCABULARY_ROOT_OF: Readonly<Record<FlowVocabulary, VocabularyRoot>> = {
+  "npc-page": "npc-trigger",
+  region: "region-trigger",
+  point: "point-trigger",
+  spawn: "spawn-trigger",
+};
+
 export function flowNodeSpecsFor(vocabulary: FlowVocabulary): FlowNodeSpec[] {
-  return [...SCOPED_FLOW_EVENT_NODES, ...BUILTIN_FLOW_NODES].filter(
-    (node) => node.scopes?.includes(vocabulary) ?? false,
-  );
+  const root = VOCABULARY_ROOT_OF[vocabulary];
+  return [...SCOPED_FLOW_EVENT_NODES, ...BUILTIN_FLOW_NODES].filter((node) => vocabularyAllows(root, node.type));
 }
 
 export function flowAllowsExternalValues(vocabulary: FlowVocabulary): boolean {
@@ -1444,6 +1435,18 @@ export function ensureScopedFlowStartNodes(scope: FlowScope, flow: ScopedFlow | 
   };
 }
 
+function semanticScopedPage(flow: Pick<ScopedFlow, "nodes" | "edges">): SemanticFlowPage {
+  return {
+    pageId: "scoped",
+    nodes: flow.nodes,
+    edges: flow.edges.map((edge) => ({
+      ...edge,
+      sourcePort: edge.sourcePort ?? "out",
+      targetPort: edge.targetPort ?? "in",
+    })),
+  };
+}
+
 export function normalizeScopedFlow(vocabulary: FlowVocabulary, flow: ScopedFlow | null | undefined): ScopedFlow {
   const source = flow ?? { schemaVersion: 1, nodes: [], edges: [] };
   const removed = new Set(
@@ -1453,11 +1456,16 @@ export function normalizeScopedFlow(vocabulary: FlowVocabulary, flow: ScopedFlow
   );
   const nodes = source.nodes.filter((node) => !removed.has(node.id));
   const edges = source.edges.filter((edge) => !removed.has(edge.source) && !removed.has(edge.target));
+  const page = semanticScopedPage({ nodes, edges });
+  const connected = new Set(
+    page.edges.filter((edge) => isFlowGateConditionEdge(page, edge)).map((edge) => edge.target),
+  );
   for (const [index, node] of nodes.entries()) {
     if (
       node.nodeType !== "condition.gate" ||
       node.config.condition === undefined ||
-      edges.some((edge) => edge.target === node.id && edge.targetPort === "condition")
+      node.config.condition === null ||
+      connected.has(node.id)
     )
       continue;
     let id = `${node.id}_predicate`;
@@ -1626,6 +1634,30 @@ function scopedTakeItemIssues(config: Record<string, unknown>, scope: ScopedConf
   return [];
 }
 
+function scopedLightningIssues(config: Record<string, unknown>): ScopedFlowNodeConfigIssue[] {
+  if (config.pointKey !== undefined && !(typeof config.pointKey === "string" && isNamespacedFlowKey(config.pointKey)))
+    return scopedIssue("invalid", "pointKey", "Select a valid point.");
+  return [];
+}
+
+function scopedCheckpointIssues(config: Record<string, unknown>): ScopedFlowNodeConfigIssue[] {
+  if (!(typeof config.pointKey === "string" && isNamespacedFlowKey(config.pointKey)))
+    return scopedIssue("required", "pointKey", "Select the point that becomes the checkpoint.");
+  return [];
+}
+
+function scopedProjectileIssues(
+  config: Record<string, unknown>,
+  scope: ScopedConfigScope,
+): ScopedFlowNodeConfigIssue[] {
+  const { projectile } = config;
+  const valid =
+    projectile === undefined ||
+    (typeof projectile === "string" && projectile.length <= 96) ||
+    (isFlowValueRef(projectile) && scope.refIssues(projectile, "string").length === 0);
+  return valid ? [] : scopedIssue("invalid", "projectile", "The projectile is not valid.");
+}
+
 function scopedConversationIssues(config: Record<string, unknown>): ScopedFlowNodeConfigIssue[] {
   return nonBlank(config.conversationId)
     ? []
@@ -1717,6 +1749,9 @@ const SCOPED_CONFIG_HANDLERS = new Map<string, ScopedConfigHandler>([
   ["action.heal", scopedAmountIssues],
   ["action.knockback", scopedVelocityIssues],
   ["action.velocity", scopedVelocityIssues],
+  ["action.visual-lightning", scopedLightningIssues],
+  ["action.projectile", scopedProjectileIssues],
+  ["action.player-checkpoint", scopedCheckpointIssues],
   ["action.player-take-item", scopedTakeItemIssues],
   ["action.conversation", scopedConversationIssues],
   ["condition.gate", scopedConditionIssues],
@@ -1961,15 +1996,7 @@ function boundedNumber(value: unknown, min: number, max: number, integer: boolea
 
 export function resolveScopedFlowGate(flow: ScopedFlow, node: ScopedFlowNode): ScopedFlowNode {
   if (node.nodeType !== "condition.gate") return node;
-  const page = {
-    pageId: "scoped",
-    nodes: flow.nodes,
-    edges: flow.edges.map((edge) => ({
-      ...edge,
-      sourcePort: edge.sourcePort ?? "out",
-      targetPort: edge.targetPort ?? "in",
-    })),
-  };
+  const page = semanticScopedPage(flow);
   const condition = flowGateCondition([page], page.pageId, node, []);
   return { ...node, config: { ...node.config, condition } };
 }

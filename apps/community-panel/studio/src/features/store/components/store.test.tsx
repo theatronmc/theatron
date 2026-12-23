@@ -33,6 +33,22 @@ const sessionStorage = {
   },
 };
 const assigned: string[] = [];
+let wide = false;
+const widthListeners = new Set<() => void>();
+type Observation = { callback: IntersectionObserverCallback; options?: IntersectionObserverInit };
+const observations = new Set<Observation>();
+class StubIntersectionObserver {
+  private readonly observation: Observation;
+  constructor(callback: IntersectionObserverCallback, options?: IntersectionObserverInit) {
+    this.observation = { callback, options };
+  }
+  observe() {
+    observations.add(this.observation);
+  }
+  disconnect() {
+    observations.delete(this.observation);
+  }
+}
 // linkedom's `window` is a Proxy over `globalThis`, so `location` is a global like the rest.
 const globals: Record<string, unknown> = {
   location: { assign: (to: string) => assigned.push(to) },
@@ -57,8 +73,19 @@ const globals: Record<string, unknown> = {
       return [];
     }
   },
-  getComputedStyle: () => ({ animationName: "none", display: "block" }),
-  matchMedia: () => ({ matches: false, addEventListener() {}, removeEventListener() {} }),
+  getComputedStyle: (element?: Element) => ({
+    animationName: "none",
+    display: "block",
+    overflowY: element?.getAttribute?.("data-overflow") ?? "visible",
+  }),
+  matchMedia: (media: string) => ({
+    get matches() {
+      return wide && media.includes("min-width");
+    },
+    addEventListener: (_type: string, listener: () => void) => widthListeners.add(listener),
+    removeEventListener: (_type: string, listener: () => void) => widthListeners.delete(listener),
+  }),
+  IntersectionObserver: StubIntersectionObserver,
   IS_REACT_ACT_ENVIRONMENT: true,
   sessionStorage,
 };
@@ -81,6 +108,7 @@ let engine: {
   storeName?: string;
 };
 const requested: string[] = [];
+let shelfReply: ((offset: number) => Promise<void> | void) | undefined;
 const sent: Record<string, unknown> = {};
 
 const realClient = { ...(await import("@/lib/api-client")) };
@@ -165,7 +193,18 @@ function answerInstalls(method: string) {
   return installReply;
 }
 
-function answerCatalog(route: string): unknown {
+async function answerShelf(path: string): Promise<StoreProductPage> {
+  const query = new URL(path, "http://engine.example.test").searchParams;
+  const offset = Number(query.get("offset"));
+  await shelfReply?.(offset);
+  return {
+    items: engine.products.slice(offset, offset + Number(query.get("limit"))),
+    total: engine.products.length,
+    ...(engine.storeName && { store: { name: engine.storeName } }),
+  };
+}
+
+function answerCatalog(route: string, path: string): unknown {
   if (engine.failure) {
     const { status, code } = engine.failure;
     throw new ApiError(status, "The store failed", {
@@ -174,13 +213,7 @@ function answerCatalog(route: string): unknown {
     });
   }
   if (route === "/api/tenants/store/kinds") return engine.kinds;
-  if (route === "/api/tenants/store/products") {
-    return {
-      items: engine.products,
-      total: engine.products.length,
-      ...(engine.storeName && { store: { name: engine.storeName } }),
-    } satisfies StoreProductPage;
-  }
+  if (route === "/api/tenants/store/products") return answerShelf(path);
   return undefined;
 }
 
@@ -193,7 +226,7 @@ const stubApi = realClient.withVerbs(async <T,>(path: string, init?: RequestInit
   if (/^\/api\/tenants\/store\/installs\/[^/]+\/update$/.test(route)) return answerUpdate() as T;
   if (route === "/api/tenants/store/installs") return answerInstalls(method) as T;
   if (route === "/api/tenants/store/status") return engine.status as T;
-  const catalog = answerCatalog(route);
+  const catalog = answerCatalog(route, path);
   if (catalog !== undefined) return catalog as T;
   throw new Error(`Unexpected request ${path}`);
 });
@@ -246,6 +279,7 @@ afterAll(() => {
 });
 
 let unmount: (() => Promise<void>) | undefined;
+let mountedClient: InstanceType<typeof QueryClient> | undefined;
 afterEach(async () => {
   await unmount?.();
   unmount = undefined;
@@ -263,6 +297,10 @@ afterEach(async () => {
   search = "";
   tabStorage.clear();
   assigned.length = 0;
+  wide = false;
+  widthListeners.clear();
+  observations.clear();
+  shelfReply = undefined;
   checkoutReply = undefined;
   orderReply = undefined;
   library = { reachable: true, products: [] };
@@ -286,6 +324,7 @@ async function mount(element: ReactNode, workspace = scope) {
   document.body.append(host);
   const root = createRoot(host);
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  mountedClient = client;
   await act(async () =>
     root.render(
       <QueryClientProvider client={client}>
@@ -1737,4 +1776,173 @@ test("after a Cancel request that fails, the page still waits 5 s from its last 
     await advance(0);
     expect(checks()).toBe(2);
   });
+});
+
+const shelfOf = (count: number) =>
+  Array.from({ length: count }, (_, index) => product({ id: `p-${index}`, title: `Product ${index}` }));
+const sell = (count: number) => {
+  engine = {
+    status: { enabled: true, name: "Theatron" },
+    kinds: ["extension"],
+    products: shelfOf(count),
+    storeName: "Theatron Shop",
+  };
+};
+const offsets = () =>
+  requested
+    .filter((call) => call.startsWith("/api/tenants/store/products"))
+    .map((call) => Number(new URL(call, "http://engine.example.test").searchParams.get("offset")));
+const cards = (host: Element) => host.querySelectorAll("article").length;
+const ends = () => [...observations].filter((entry) => entry.options?.rootMargin === "200px");
+const reachEnd = () =>
+  act(async () => {
+    for (const { callback } of ends()) {
+      callback([{ isIntersecting: true } as IntersectionObserverEntry], {} as IntersectionObserver);
+    }
+  });
+const settle = () => act(async () => new Promise((resolve) => setTimeout(resolve, 20)));
+const said = (host: Element) => [...host.querySelectorAll("[role=status]")].map((node) => node.textContent);
+const toggle = (host: Element) => present(host.querySelector("button[aria-expanded]"));
+const filterPanel = (host: Element) => present(host.querySelector("[data-slot=store-filters]"));
+const gridClasses = (host: Element) => present(host.querySelector("article")?.parentElement).getAttribute("class");
+const pressToggle = (host: Element) =>
+  act(async () => toggle(host).dispatchEvent(new window.Event("click", { bubbles: true })));
+const resize = (next: boolean) =>
+  act(async () => {
+    wide = next;
+    for (const listener of widthListeners) listener();
+  });
+const hideOwned = async (host: Element) => {
+  const option = present(
+    [...host.querySelectorAll("label")].find((node) => node.textContent?.includes("Hide what the workspace owns")),
+  );
+  // linkedom has neither `type` nor `checked` on an input, and React reads both.
+  const box = Object.assign(present(option.querySelector("input")), { type: "checkbox", checked: true });
+  await act(async () => box.dispatchEvent(new window.Event("click", { bubbles: true })));
+};
+
+test("the filters arrive open on a wide screen and closed on a narrow one, and each keeps its own state", async () => {
+  sell(3);
+  wide = true;
+  const host = await mount(<StoreScreen />);
+  await until(() => expect(cards(host)).toBe(3));
+  expect(toggle(host).getAttribute("aria-expanded")).toBe("true");
+  expect(filterPanel(host).className.split(" ")).toContain("lg:block");
+  expect(filterPanel(host).className.split(" ")).toContain("hidden");
+  expect(gridClasses(host)).not.toContain("2xl:grid-cols-5");
+
+  await resize(false);
+  expect(toggle(host).getAttribute("aria-expanded")).toBe("false");
+  await pressToggle(host);
+  expect(toggle(host).getAttribute("aria-expanded")).toBe("true");
+  expect(filterPanel(host).className.split(" ")).not.toContain("hidden");
+
+  await resize(true);
+  await pressToggle(host);
+  expect(toggle(host).getAttribute("aria-expanded")).toBe("false");
+  expect(filterPanel(host).className.split(" ")).toContain("lg:hidden");
+  expect(gridClasses(host)).toContain("2xl:grid-cols-5");
+
+  await resize(false);
+  expect(toggle(host).getAttribute("aria-expanded")).toBe("true");
+});
+
+test("closing the filters keeps the choices and shows their number on the button", async () => {
+  sell(3);
+  wide = true;
+  const host = await mount(<StoreScreen />);
+  await until(() => expect(cards(host)).toBe(3));
+  await hideOwned(host);
+  await pressToggle(host);
+  expect(toggle(host).getAttribute("aria-expanded")).toBe("false");
+  expect(toggle(host).textContent).toBe("1");
+  expect(filterPanel(host).querySelector("input")).not.toBeNull();
+  await until(() => expect(requested.at(-1)).toContain("hideOwned=true"));
+});
+
+test("reaching the end of the shelf asks for the next page once, until the last one", async () => {
+  sell(50);
+  const host = await mount(<StoreScreen />);
+  await until(() => expect(cards(host)).toBe(24));
+  expect(buttons(host)).not.toContain("Load more");
+
+  let release: () => void = () => undefined;
+  shelfReply = () => new Promise<void>((done) => (release = done));
+  await reachEnd();
+  await reachEnd();
+  await until(() => expect(said(host)).toContain("Loading products…"));
+  expect(offsets()).toEqual([0, 24]);
+  shelfReply = undefined;
+  release();
+  await until(() => expect(cards(host)).toBe(48));
+  await reachEnd();
+  await until(() => expect(cards(host)).toBe(50));
+  expect(ends()).toEqual([]);
+  expect(offsets()).toEqual([0, 24, 48]);
+  expect(said(host)).not.toContain("Loading products…");
+});
+
+test("a next page that fails keeps the products, is not repeated by scrolling, and Try again continues", async () => {
+  sell(30);
+  const host = await mount(<StoreScreen />);
+  await until(() => expect(cards(host)).toBe(24));
+  shelfReply = () => refuse({ status: 429, code: "RATE_LIMITED" });
+  await reachEnd();
+  await until(() => expect(said(host)).toContain("Too many requests to Theatron Shop. Try again in a moment."));
+  expect(cards(host)).toBe(24);
+  expect(host.textContent).not.toContain("Couldn't load the store");
+  expect(ends()).toEqual([]);
+  await reachEnd();
+  await settle();
+  expect(offsets()).toEqual([0, 24]);
+
+  shelfReply = undefined;
+  await press(host, "Try again");
+  await until(() => expect(cards(host)).toBe(30));
+  expect(offsets()).toEqual([0, 24, 24]);
+  expect(host.textContent).not.toContain("Try again");
+});
+
+test("a refresh that fails keeps the products and offers Try again", async () => {
+  sell(3);
+  const host = await mount(<StoreScreen />);
+  await until(() => expect(cards(host)).toBe(3));
+  shelfReply = () => refuse({ status: 500, code: "OTHER" });
+  await act(async () => mountedClient?.refetchQueries());
+  await until(() => expect(said(host)).toContain("Couldn't load the store"));
+  expect(cards(host)).toBe(3);
+  shelfReply = undefined;
+  await press(host, "Try again");
+  await until(() => expect(host.textContent).not.toContain("Try again"));
+  expect(cards(host)).toBe(3);
+});
+
+test("a changed filter shows placeholders from the first page, never the previous products, and keeps the store's name", async () => {
+  sell(30);
+  const host = await mount(<StoreScreen />);
+  await until(() => expect(cards(host)).toBe(24));
+  shelfReply = () => never;
+  await reachEnd();
+  await hideOwned(host);
+  await settle();
+  expect(cards(host)).toBe(0);
+  expect(said(host)).toContain("Loading products…");
+  expect(offsets()).toEqual([0, 24, 0]);
+  expect(host.textContent).toContain("Content for your servers from Theatron Shop.");
+});
+
+test("the end of the shelf is watched inside the container that scrolls it", async () => {
+  sell(30);
+  const scrolls = (element: HTMLElement | null) => {
+    if (!element) return;
+    Object.defineProperty(element, "scrollHeight", { configurable: true, value: 2000 });
+    Object.defineProperty(element, "clientHeight", { configurable: true, value: 800 });
+  };
+  const host = await mount(
+    <div data-overflow="auto" ref={scrolls}>
+      <StoreScreen />
+    </div>,
+  );
+  await until(() => expect(ends()).toHaveLength(1));
+  expect(ends()[0]?.options?.root).toBe(host.firstElementChild);
 });

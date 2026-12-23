@@ -3,6 +3,7 @@ import { AlertTriangle, RefreshCw } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { WorkspaceHeader } from "@/components/ui/workspace-surface";
 import { SegmentedControl } from "@/components/ui/segmented-control";
 import { TourLayer } from "@/components/tour/guided-tour";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -14,6 +15,8 @@ import {
 } from "@/features/studio-world/components/world-map/editor/editor-model";
 import type { useMapToolState } from "@/features/studio-world/components/world-map/editor/use-map-tool-state";
 import type { useRenderControl } from "@/features/studio-world/components/world-map/editor/use-render-control";
+
+const ACTIONS_FIRST_ON_PHONES = "max-sm:[&>[data-slot=workspace-header-actions]]:row-start-1";
 
 export function WorldMapToolbar({
   readOnly,
@@ -49,16 +52,67 @@ export function WorldMapToolbar({
     renderControlButton: ReactNode;
   }) {
   const t = useTranslations("MapEditor");
+  const reassignLabel = t("toReassign", { count: unresolvedCount });
   return (
-    <div
-      className={cn(
-        "shrink-0 flex-wrap items-center justify-between gap-3 px-3 py-2.5",
-        readOnly ? "hidden lg:flex" : "flex",
-      )}
-    >
-      <div className="flex min-w-0 flex-1 items-center gap-3">
+    <>
+      <WorkspaceHeader
+        stackBelow={readOnly ? "sm" : "xl"}
+        className={cn("absolute inset-x-0 top-0 z-30", readOnly && ACTIONS_FIRST_ON_PHONES)}
+        actions={
+          <div className="flex min-w-0 flex-1 flex-wrap items-center justify-end gap-2">
+            <Button
+              size="icon-sm"
+              variant="secondary"
+              aria-label={t("refresh")}
+              title={t("refresh")}
+              disabled={link.data?.status !== "online" || regionCatalog.isFetching}
+              onClick={() => void regionCatalog.forceRefresh()}
+            >
+              <RefreshCw className={cn("size-4", regionCatalog.isFetching && "animate-spin")} aria-hidden />
+            </Button>
+            {unresolvedCount > 0 && (
+              <Button
+                size="sm"
+                variant="secondary"
+                className="text-warning"
+                title={reassignLabel}
+                onClick={() => {
+                  if (dirty) {
+                    toast.info(t("toast.saveBeforeReassign"));
+                    return;
+                  }
+                  onOpenUnresolved();
+                }}
+              >
+                <AlertTriangle className="size-4" aria-hidden />
+                <span className="max-sm:sr-only">{reassignLabel}</span>
+              </Button>
+            )}
+            {renderControlButton}
+            <Select
+              value={selectedWorldKey ?? undefined}
+              onValueChange={requestWorldSelection}
+              disabled={worlds.length === 0}
+            >
+              <SelectTrigger
+                aria-label={t("world")}
+                className="max-w-[min(16rem,42vw)] lg:data-[size=default]:h-control-sm"
+              >
+                <SelectValue placeholder={loadingWorlds ? t("loadingWorlds") : t("noWorlds")} />
+              </SelectTrigger>
+              <SelectContent align="end">
+                {worlds.map((world) => (
+                  <SelectItem key={world.worldKey} value={world.worldKey}>
+                    {worldName(world.worldKey, world.displayName)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+        }
+      >
         {!readOnly ? (
-          <div data-tour="studio-map-tools" className="min-w-0">
+          <div data-tour="studio-map-tools">
             <SegmentedControl
               aria-label={t("toolsLabel")}
               variant="glass"
@@ -71,65 +125,20 @@ export function WorldMapToolbar({
                 const Icon = TOOL_ICON[spec.tool];
                 return {
                   value: spec.tool,
-                  label: t(`tools.${spec.tool as ToolId}.label`),
+                  label: <span className="max-sm:sr-only">{t(`tools.${spec.tool as ToolId}.label`)}</span>,
                   icon: <Icon aria-hidden />,
                   title: t(`tools.${spec.tool as ToolId}.hint`),
                 };
               })}
+              itemClassName="max-sm:size-10 max-sm:justify-center max-sm:p-0"
             />
           </div>
         ) : null}
         {readOnly && selectedWorldStatus ? (
-          <p className="min-w-0 text-sm font-medium text-foreground/90">{selectedWorldStatus}</p>
+          <p className="text-sm font-medium text-foreground/90">{selectedWorldStatus}</p>
         ) : null}
-      </div>
-      <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-2">
-        <TourLayer tour={tour} />
-        <Button
-          size="icon-sm"
-          variant="secondary"
-          aria-label={t("refresh")}
-          title={t("refresh")}
-          disabled={link.data?.status !== "online" || regionCatalog.isFetching}
-          onClick={() => void regionCatalog.forceRefresh()}
-        >
-          <RefreshCw className={cn("size-4", regionCatalog.isFetching && "animate-spin")} aria-hidden />
-        </Button>
-        {unresolvedCount > 0 && (
-          <Button
-            size="sm"
-            variant="secondary"
-            className="text-warning"
-            onClick={() => {
-              if (dirty) {
-                toast.info(t("toast.saveBeforeReassign"));
-                return;
-              }
-              onOpenUnresolved();
-            }}
-          >
-            <AlertTriangle className="size-4" aria-hidden />
-            {t("toReassign", { count: unresolvedCount })}
-          </Button>
-        )}
-        {renderControlButton}
-        <Select
-          value={selectedWorldKey ?? undefined}
-          onValueChange={requestWorldSelection}
-          disabled={worlds.length === 0}
-        >
-          <SelectTrigger size="sm" aria-label={t("world")} className="h-9 max-w-64">
-            <SelectValue placeholder={loadingWorlds ? t("loadingWorlds") : t("noWorlds")} />
-          </SelectTrigger>
-          <SelectContent align="end">
-            {worlds.map((world) => (
-              <SelectItem key={world.worldKey} value={world.worldKey}>
-                {worldName(world.worldKey, world.displayName)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
-    </div>
+      </WorkspaceHeader>
+      <TourLayer tour={tour} />
+    </>
   );
 }

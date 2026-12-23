@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
 import { Button } from "./button";
 import {
@@ -32,6 +32,7 @@ export function ConfirmDialog({
   confirmDisabled = false,
   onConfirm,
   alternateAction,
+  returnFocus,
   children,
 }: Readonly<{
   open: boolean;
@@ -51,12 +52,14 @@ export function ConfirmDialog({
     label: string;
     onClick: () => void | boolean | Promise<void | boolean>;
   };
+  returnFocus?: RefObject<HTMLElement | null>;
   children?: React.ReactNode;
 }>) {
   const t = useTranslations("UiConfirmDialog");
   const [pending, setPending] = useState(false);
   const [typed, setTyped] = useState("");
   const typedId = useId();
+  const confirmed = useRef(false);
 
   useEffect(() => {
     if (!open) setTyped("");
@@ -66,9 +69,14 @@ export function ConfirmDialog({
 
   async function confirm(action = onConfirm) {
     setPending(true);
+    confirmed.current = true;
     try {
       const close = await action();
+      confirmed.current = close !== false;
       if (close !== false) onOpenChange(false);
+    } catch (error) {
+      confirmed.current = false;
+      throw error;
     } finally {
       setPending(false);
     }
@@ -76,7 +84,15 @@ export function ConfirmDialog({
 
   return (
     <Dialog open={open} onOpenChange={pending ? undefined : onOpenChange}>
-      <DialogContent tone={destructive ? "destructive" : "default"} size="md">
+      <DialogContent
+        tone={destructive ? "destructive" : "default"}
+        size="md"
+        onCloseAutoFocus={(event) => {
+          if (!confirmed.current || !returnFocus?.current) return;
+          event.preventDefault();
+          returnFocus.current.focus({ preventScroll: true });
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}

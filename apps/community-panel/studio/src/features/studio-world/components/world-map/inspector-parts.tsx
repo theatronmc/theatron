@@ -1,31 +1,30 @@
 "use client";
 
-import type { ReactNode } from "react";
-import type { LucideIcon } from "lucide-react";
+import type { ComponentProps, ReactNode } from "react";
+import { InspectorPanel } from "@/components/ui/inspector-panel";
 
-export function InspectorSection({
-  icon: Icon,
-  title,
-  actions,
-  children,
-}: Readonly<{
-  icon: LucideIcon;
-  title: string;
-  actions?: ReactNode;
-  children: ReactNode;
-}>) {
+export function MapInspectorPanel({
+  overline,
+  ...props
+}: Readonly<
+  Pick<ComponentProps<typeof InspectorPanel>, "icon" | "title" | "onClose" | "children"> & { overline: string }
+>) {
   return (
-    <section className="glass rounded-[28px] p-4">
-      <header className="mb-3 flex items-center gap-2.5">
-        <span className="bg-primary/15 text-primary flex size-7 shrink-0 items-center justify-center rounded-full">
-          <Icon className="size-3.5" aria-hidden />
-        </span>
-        <h3 className="flex-1 truncate text-[11px] font-semibold tracking-[0.14em] uppercase">{title}</h3>
-        {actions}
-      </header>
-      {children}
-    </section>
+    <InspectorPanel
+      {...props}
+      as="aside"
+      aria-label={overline}
+      className="h-full"
+      iconClassName="bg-primary/15 text-primary rounded-xs"
+      overline={overline}
+    />
   );
+}
+
+export function dismissesInspector(
+  event: Readonly<{ key: string; defaultPrevented: boolean; target: EventTarget; currentTarget: Node }>,
+): boolean {
+  return event.key === "Escape" && !event.defaultPrevented && event.currentTarget.contains(event.target as Node);
 }
 
 export function InspectorField({
@@ -35,9 +34,9 @@ export function InspectorField({
 }: Readonly<{ label: string; hint?: string; children: ReactNode }>) {
   return (
     <div className="flex flex-col gap-1.5">
-      <span className="text-muted-foreground text-[10px] tracking-[0.14em] uppercase">{label}</span>
+      <span className="text-foreground text-sm font-medium">{label}</span>
       {children}
-      {hint ? <span className="text-muted-foreground text-[10px]">{hint}</span> : null}
+      {hint ? <span className="text-muted-foreground text-caption">{hint}</span> : null}
     </div>
   );
 }

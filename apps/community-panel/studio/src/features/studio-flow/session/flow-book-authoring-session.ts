@@ -82,7 +82,6 @@ export interface FlowBookAuthoringSession {
   renamePage(pageId: string, label: string): boolean;
   canMovePage(pageId: string, chapterId: string | null): boolean;
   movePage(pageId: string, chapterId: string | null, index: number): boolean;
-  deletePage(pageId: string): FlowBookDeleteResult | null;
   confirmDeletePage(pageId: string): boolean;
   deleteChapter(chapterId: string): FlowBookChapterDeleteResult | null;
   confirmDeleteChapter(chapterId: string): boolean;
@@ -90,11 +89,6 @@ export interface FlowBookAuthoringSession {
   save(createdStoryComponents?: CreateCompositionComponentInput[]): Promise<void>;
   discardChanges(): void;
   reload(pageId?: string | null): Promise<void>;
-}
-
-export interface FlowBookDeleteResult {
-  deleted: boolean;
-  impact: { nodeCount: number } | null;
 }
 
 export interface FlowBookChapterDeleteResult {

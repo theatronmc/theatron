@@ -1,6 +1,7 @@
 import { afterAll, expect, test } from "bun:test";
 import { act, useEffect } from "react";
 import { parseHTML } from "linkedom";
+import { installGlobals } from "@/lib/test-support";
 
 const { document, window } = parseHTML("<!doctype html><html><body></body></html>");
 const globals: Record<string, unknown> = {
@@ -10,16 +11,7 @@ const globals: Record<string, unknown> = {
   HTMLElement: window.HTMLElement,
   IS_REACT_ACT_ENVIRONMENT: true,
 };
-const previous = new Map(Object.keys(globals).map((key) => [key, Object.getOwnPropertyDescriptor(globalThis, key)]));
-for (const [key, value] of Object.entries(globals)) {
-  Object.defineProperty(globalThis, key, { configurable: true, writable: true, value });
-}
-afterAll(() => {
-  for (const [key, descriptor] of previous) {
-    if (descriptor) Object.defineProperty(globalThis, key, descriptor);
-    else delete (globalThis as Record<string, unknown>)[key];
-  }
-});
+afterAll(installGlobals(globals));
 
 const { createRoot } = await import("react-dom/client");
 const { useLatestCallback } = await import("./use-latest-callback");

@@ -3,7 +3,7 @@
 import { Collapsible, CollapsibleChevron } from "@apeyron-engineering/shared-components/motion";
 import { Fragment, useState } from "react";
 import { useTranslations } from "next-intl";
-import { CalendarDays, Download, Search } from "lucide-react";
+import { AlertTriangle, CalendarDays, Download, Search } from "lucide-react";
 import { RELEASE_CHANNELS, type PluginVersionDownload, type ReleaseChannel } from "@apeyron-engineering/shared-types";
 import { DataTablePager } from "@/components/admin/data-table-pager";
 import { Badge } from "@/components/ui/badge";
@@ -44,7 +44,7 @@ export function PluginReleaseTable() {
   const channel = isChannel(filters.channel) ? filters.channel : null;
   const [typed, setTyped] = useDebouncedSearch(search, onSearchChange);
   const [open, setOpen] = useState<string | null>(null);
-  const { data, isPending, isPlaceholderData } = usePluginReleasePage({
+  const { data, isPending, isError, isPlaceholderData, refetch } = usePluginReleasePage({
     search: search || undefined,
     channel: channel ?? undefined,
     limit,
@@ -89,17 +89,26 @@ export function PluginReleaseTable() {
         </div>
       </div>
 
-      {!isPending && shown.length === 0 ? <EmptyState icon={Search} title={t("empty")} /> : null}
-      {!isPending && shown.length > 0 ? (
+      {isError ? (
+        <EmptyState
+          tone="error"
+          icon={AlertTriangle}
+          title={t("loadFailed")}
+          onRetry={() => void refetch()}
+          retryLabel={t("tryAgain")}
+        />
+      ) : null}
+      {!isPending && !isError && shown.length === 0 ? <EmptyState icon={Search} title={t("empty")} /> : null}
+      {!isPending && !isError && shown.length > 0 ? (
         <div
           className={cn(
-            "bg-surface overflow-hidden rounded-lg transition-opacity",
+            "bg-surface flex flex-col overflow-clip rounded-lg transition-opacity lg:flex-1",
             isPlaceholderData && "pointer-events-none opacity-60",
           )}
           aria-busy={isPlaceholderData || undefined}
           inert={isPlaceholderData || undefined}
         >
-          <Table>
+          <Table containerClassName="fit-list:min-h-28 fit-list:flex-1 fit-list:overflow-auto fit-list:[contain:size]">
             <TableHeader>
               <TableRow className="hover:bg-transparent">
                 <TableHead className="px-4">{t("version")}</TableHead>

@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useState, type ComponentProps, type ComponentType, type ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import { Store } from "lucide-react";
 import type { PriceCurrency, StoreProduct, StoreSort } from "@apeyron-engineering/store-contract";
 import { useStoreKinds, useStoreShelf, useStoreStatus } from "@/api/store";
 import { EmptyState } from "@/components/ui/empty-state";
+import { cn } from "@/components/ui/utils";
 import { useDebouncedValue } from "@/hooks/debounce";
+import { useShelfFilterPanel } from "@/features/store/hooks/use-shelf-filter-panel";
 import { EMPTY_FILTERS, StoreFilterPanel, countFilters, type ShelfFilters } from "./store-filter-panel";
 import { ShelfResults } from "./store-shelf-results";
 import type { StoreProductStateProps } from "./store-state";
@@ -64,7 +66,8 @@ export function StoreShelf({
   const minPrice = useDebouncedValue(euroCents(filters.minPrice), SEARCH_DEBOUNCE_MS);
   const maxPrice = useDebouncedValue(euroCents(filters.maxPrice), SEARCH_DEBOUNCE_MS);
   const [sort, setSort] = useState<StoreSort>("featured");
-  const [panelOpen, setPanelOpen] = useState(false);
+  const panel = useShelfFilterPanel();
+  const panelId = useId();
   const [opened, setOpened] = useState<{ id: string; open: boolean } | null>(null);
 
   const kinds = useStoreKinds();
@@ -99,7 +102,9 @@ export function StoreShelf({
 
   const givenName = products.data?.pages[0]?.store?.name ?? null;
   const storeName = givenName ?? addressName;
-  useEffect(() => onStoreName?.(givenName), [givenName, onStoreName]);
+  useEffect(() => {
+    if (!products.isPending) onStoreName?.(givenName);
+  }, [givenName, onStoreName, products.isPending]);
 
   if (kinds.isSuccess && kinds.data.length === 0) {
     return <EmptyState fill tone="info" icon={Store} title={t("emptyTitle")} description={t("comingSoon")} />;
@@ -108,11 +113,12 @@ export function StoreShelf({
   return (
     <div className="flex flex-1 flex-col gap-4">
       <ShelfControls
-        panelOpen={panelOpen}
+        panelOpen={panel.open}
+        panelId={panelId}
         active={active}
         sort={sort}
         text={text}
-        onTogglePanel={() => setPanelOpen((open) => !open)}
+        onTogglePanel={panel.toggle}
         onSortChange={setSort}
         onTextChange={setText}
       />
@@ -122,11 +128,17 @@ export function StoreShelf({
       ) : null}
 
       <div className="flex flex-1 flex-col gap-4 lg:flex-row lg:items-start">
-        {panelOpen ? (
-          <div className="shrink-0 lg:sticky lg:top-2 lg:w-80">
-            <StoreFilterPanel kinds={kinds.data ?? []} currencies={currencies} filters={filters} onChange={change} />
-          </div>
-        ) : null}
+        <div
+          id={panelId}
+          data-slot="store-filters"
+          className={cn(
+            "shrink-0 lg:sticky lg:top-2 lg:max-h-[calc(100dvh-1rem)] lg:w-80 lg:overflow-y-auto",
+            panel.narrowOpen ? "block" : "hidden",
+            panel.wideOpen ? "lg:block" : "lg:hidden",
+          )}
+        >
+          <StoreFilterPanel kinds={kinds.data ?? []} currencies={currencies} filters={filters} onChange={change} />
+        </div>
 
         <div className="flex min-w-0 flex-1 flex-col gap-4 lg:self-stretch">
           <ShelfResults
@@ -134,7 +146,7 @@ export function StoreShelf({
             loaded={loaded}
             total={total}
             filtered={filtered}
-            panelOpen={panelOpen}
+            wideOpen={panel.wideOpen}
             storeName={storeName}
             holdingOf={holdingOf}
             action={action}

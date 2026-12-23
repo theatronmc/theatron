@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useTranslations } from "next-intl";
+import { AuthAlert, AuthNotice, AuthShell } from "@/components/layouts/auth-shell";
 import { Button } from "@/components/ui/button";
 import { apiFetch } from "@/lib/api-transport";
 import type { AuthUser } from "@apeyron-engineering/shared-types";
@@ -48,19 +49,24 @@ export function DesktopAccess({ request, user }: Readonly<{ request: DesktopRequ
   }
 
   return (
-    <section className="space-y-4">
-      <h1 className="text-xl font-semibold">{t("title")}</h1>
-      <p>{t("account", { email: user.email })}</p>
-      <p>{t("warning")}</p>
-      {status === "error" && <p role="alert">{t("failed")}</p>}
-      <div className="flex gap-3">
-        <Button onClick={approve} disabled={status === "pending"}>
-          {t("allow")}
-        </Button>
-        <Button onClick={cancel} disabled={status === "pending"} variant="outline">
-          {t("cancel")}
-        </Button>
+    <AuthShell title={t("title")} subtitle={t("account", { email: user.email })}>
+      <div className="space-y-5">
+        <AuthAlert show={status === "error"}>{t("failed")}</AuthAlert>
+        <AuthNotice
+          actions={
+            <>
+              <Button onClick={approve} disabled={status === "pending"} size="lg">
+                {t("allow")}
+              </Button>
+              <Button onClick={cancel} disabled={status === "pending"} variant="outline" size="lg">
+                {t("cancel")}
+              </Button>
+            </>
+          }
+        >
+          <p>{t("warning")}</p>
+        </AuthNotice>
       </div>
-    </section>
+    </AuthShell>
   );
 }

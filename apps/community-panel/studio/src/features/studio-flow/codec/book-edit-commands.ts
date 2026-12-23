@@ -113,19 +113,32 @@ function planChapterRemovals(planner: BookCommandPlanner, target: FlowBookBody):
   return true;
 }
 
+function indexBeforeSavedPage(
+  pages: FlowBookBody["pages"],
+  entry: FlowBookBody["pages"][number],
+  created: ReadonlyMap<string, BookPageBody>,
+): number | undefined {
+  const chapter = pages.filter((page) => page.chapterId === entry.chapterId);
+  const position = chapter.indexOf(entry);
+  return chapter.slice(position + 1).some((page) => !created.has(page.id)) ? position : undefined;
+}
+
 function createPageCommands(book: FlowBookBody, createdPages: BookPageBody[]): CreatePages | null {
+  const drafts = new Map(createdPages.map((page) => [page.pageId, page]));
   const createPages: CreatePages = [];
-  for (const page of createdPages) {
-    const entry = book.pages.find((entry) => entry.id === page.pageId);
-    if (!entry) return null;
+  for (const entry of book.pages) {
+    const page = drafts.get(entry.id);
+    if (!page) continue;
+    const index = indexBeforeSavedPage(book.pages, entry, drafts);
     createPages.push({
       temporaryId: page.pageId,
       label: entry.label,
       chapterId: entry.chapterId,
+      ...(index === undefined ? {} : { index }),
       commands: pageDraftAllocationCommands({ ...page, viewport: { x: 0, y: 0, zoom: 1 }, nodes: [], edges: [] }, page),
     });
   }
-  return createPages;
+  return createPages.length === createdPages.length ? createPages : null;
 }
 
 export function bookEditCommands(

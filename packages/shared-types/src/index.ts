@@ -22,6 +22,7 @@ export * from "./npc-definition-v2";
 export * from "./npc-orientation";
 export * from "./npc-entity-types";
 export * from "./flow";
+export * from "./flow-vocabulary";
 export * from "./flow-extension-node";
 export * from "./flow-values";
 export * from "./global-gameplay-events";
@@ -109,6 +110,7 @@ export * from "./item-import";
 export { recipeMaterials, targetItemMaterial } from "./item-recipe-target";
 
 export * from "./composition/page-graph";
+export * from "./composition/connection-compatibility";
 export * from "./composition/gameplay-contribution";
 export * from "./composition/node-inspection";
 export * from "./composition/page-authoring-issues";

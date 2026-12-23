@@ -2,15 +2,11 @@
 
 import { CrossFade } from "@/components/motion/cross-fade";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
-import Link from "@/components/navigation/guarded-link";
 import { useSearchParams } from "next/navigation";
-import { Map as MapIcon, Users } from "lucide-react";
 import { useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { EmptyState } from "@/components/ui/empty-state";
-import { Button } from "@/components/ui/button";
 import { useServerActionBarPlacement, useServerSave } from "@/components/navigation/server-save-guard";
-import { EditorTopBar } from "@/features/studio-world/components/npcs/editor-top-bar";
+import { ServerSaveStatus } from "@/components/layouts/server-action-bar";
 import {
   useAuthoringServer,
   useServerWorldCatalog,
@@ -27,6 +23,7 @@ import { ConfirmDialog } from "@/components/ui/confirm-dialog";
 import { resolveServerWorldKey } from "@/features/studio-world/hooks/use-server-world-selection";
 import { NpcProfile } from "./npc-profile";
 import { NpcRosterActions } from "./npc-roster-actions";
+import { NpcEmptyState, NpcWorkspace } from "./npc-workspace";
 import {
   findPointForSelection,
   keyOf,
@@ -201,27 +198,6 @@ export function NpcRosterScreen() {
     return <p className="text-muted-foreground p-4 text-sm">{t("loading")}</p>;
   }
 
-  if (total === 0) {
-    return (
-      <div className="flex min-h-0 flex-1 flex-col">
-        <EditorTopBar icon={Users} title={t("title")} />
-        <EmptyState
-          icon={Users}
-          title={t("emptyTitle")}
-          description={t("emptyDescription")}
-          action={
-            <Button asChild>
-              <Link href={npcRosterEmptyStateMapHref(serverId, authoringWorldKey)}>
-                <MapIcon />
-                {t("goToMap")}
-              </Link>
-            </Button>
-          }
-        />
-      </div>
-    );
-  }
-
   let profile: ReactNode;
   if (selPoint?.npcPage && selPointSettings) {
     profile = (
@@ -266,21 +242,20 @@ export function NpcRosterScreen() {
       />
     );
   } else {
-    profile = <p className="text-muted-foreground p-4 text-sm">{t("chooseFromList")}</p>;
+    profile = <p className="text-muted-foreground mt-(--workspace-header-height) p-4 text-sm">{t("chooseFromList")}</p>;
   }
 
-  let topBarTitle = t("title");
-  if (selPoint) topBarTitle = selPointSettings?.name ?? selPoint.label;
-  else if (selCrowd) topBarTitle = inhabitantName(selCrowd.defaults, selIndex, selOverride);
+  let title = t("title");
+  if (selPoint) title = selPointSettings?.name ?? selPoint.label;
+  else if (selCrowd) title = inhabitantName(selCrowd.defaults, selIndex, selOverride);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
-      <EditorTopBar
-        icon={Users}
-        title={topBarTitle}
-        actions={
+    <NpcWorkspace
+      title={title}
+      status={total > 0 ? <ServerSaveStatus serverId={serverId} compact className="min-w-24 shrink-[999]" /> : null}
+      actions={
+        total > 0 ? (
           <NpcRosterActions
-            serverId={serverId}
             position={pos}
             total={total}
             profileReady={profileReady}
@@ -295,12 +270,16 @@ export function NpcRosterScreen() {
             onReset={reset}
             onRequestPointDelete={setPointDelete}
           />
-        }
-      />
-
-      <CrossFade contentKey={displayedSelected ?? ""} className="flex min-h-0 flex-1 flex-col">
-        {profile}
-      </CrossFade>
+        ) : null
+      }
+    >
+      {total === 0 ? (
+        <NpcEmptyState mapHref={npcRosterEmptyStateMapHref(serverId, authoringWorldKey)} />
+      ) : (
+        <CrossFade contentKey={displayedSelected ?? ""} className="flex min-h-0 flex-1 flex-col">
+          {profile}
+        </CrossFade>
+      )}
 
       <ConfirmDialog
         open={pointDelete !== null}
@@ -314,6 +293,6 @@ export function NpcRosterScreen() {
           if (pointDelete) await deletePoint(pointDelete);
         }}
       />
-    </div>
+    </NpcWorkspace>
   );
 }

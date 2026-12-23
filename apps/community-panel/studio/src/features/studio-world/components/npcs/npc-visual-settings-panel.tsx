@@ -70,7 +70,7 @@ export function NpcVisualSettingsPanel({
       width={430}
       fill
       constraintsRef={constraintsRef}
-      initialOpen
+      initialOpen={{ wide: true, narrow: true }}
     >
       <div className="space-y-4 pt-1">
         <Field label={t("typeLabel")}>

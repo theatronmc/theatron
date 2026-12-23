@@ -1,3 +1,4 @@
+import { cn } from "@/components/ui/utils";
 import { TeleportConfirmModal } from "@/features/studio-world/components/world-map/teleport-confirm-modal";
 import { WorldMapViewportFrame } from "@/features/studio-world/components/world-map/world-map-viewport-frame";
 import type { WorldMapWorkspaceProps } from "@/features/studio-world/components/world-map/editor/editor-model";
@@ -130,7 +131,12 @@ export function WorldMapWorkspace({
   });
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col">
+    <div
+      className={cn(
+        "relative flex min-h-0 min-w-0 flex-1 flex-col [--workspace-header-height:4rem]",
+        readOnly ? "max-sm:[--workspace-header-height:6.5rem]" : "max-xl:[--workspace-header-height:6rem]",
+      )}
+    >
       <WorldMapToolbar
         readOnly={readOnly}
         tool={tool}
@@ -151,7 +157,7 @@ export function WorldMapWorkspace({
         renderControlButton={renderControlButton}
       />
 
-      <div className="flex min-h-0 flex-1">
+      <div className="relative flex min-h-0 flex-1 [--map-inspector-width:26rem]">
         <div
           ref={mapBoxRef}
           role="application"
@@ -186,17 +192,7 @@ export function WorldMapWorkspace({
             {renderViewport}
           </WorldMapViewportFrame>
 
-          {readOnly ? (
-            <WorldMapMobileControls
-              worldName={worldName}
-              worlds={worlds}
-              requestWorldSelection={requestWorldSelection}
-              selectedWorldKey={selectedWorldKey}
-              loadingWorlds={worldCatalogQuery.isLoading}
-              zoomFromCenter={zoomFromCenter}
-              fitWholeWorld={fitWholeWorld}
-            />
-          ) : null}
+          {readOnly ? <WorldMapMobileControls zoomFromCenter={zoomFromCenter} fitWholeWorld={fitWholeWorld} /> : null}
 
           {readOnly ? (
             <OperatorWorldMapLegendController
@@ -214,6 +210,7 @@ export function WorldMapWorkspace({
           ) : (
             <AuthoringWorldMapLegendController
               serverId={serverId}
+              inspectorOpen={inspectorOpen && selection !== null}
               selection={selection}
               onSelection={onSelection}
               onLiveFocus={setLiveFocus}
@@ -273,11 +270,16 @@ export function WorldMapWorkspace({
             selection={selection}
             open={inspectorOpen}
             dirty={dirty}
+            patrolOpen={patrolMarkerId !== null && patrolMarkerId === selection?.id}
             openingAuthoring={openingAuthoring}
             onPatchMarker={patchMarker}
             onPatchZone={patchZone}
             onDelete={deleteSelected}
-            onClose={() => onSelection(null)}
+            mapRef={mapBoxRef}
+            onClose={() => {
+              onSelection(null);
+              mapBoxRef.current?.focus({ preventScroll: true });
+            }}
             onOpenMarkerFlow={openMarkerFlow}
             onOpenRegionAuthoring={openRegionAuthoring}
             onOpenNpcPatrol={setPatrolMarkerId}

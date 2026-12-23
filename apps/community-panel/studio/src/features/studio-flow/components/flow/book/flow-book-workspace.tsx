@@ -3,11 +3,11 @@
 import { describeBlockingReferences } from "@/features/studio-flow/domain/flow-book-session-error";
 import { useTranslations } from "next-intl";
 import { useState, useSyncExternalStore } from "react";
-import { BookOpen, Plus } from "lucide-react";
+import { BookOpen, PanelLeftOpen, Plus } from "lucide-react";
 import { CrossFade } from "@/components/motion/cross-fade";
 import { Presence } from "@apeyron-engineering/shared-components/motion";
 import { Button } from "@/components/ui/button";
-import type { SaveStatusState } from "@/components/ui/save-status";
+import { IconButton } from "@/components/ui/icon-button";
 import { EmptyState } from "@/components/ui/empty-state";
 import { TourLayer } from "@/components/tour/guided-tour";
 import { FLOW_TOUR, FLOW_TOUR_ZOOM_STEP, useFlowTourCopy } from "@/features/studio-flow/components/flow/book/flow-tour";
@@ -16,7 +16,6 @@ import dynamic from "next/dynamic";
 import { FlowEditorLoading } from "@/features/studio-flow/components/flow/flow-editor-loading";
 import { inspectFlowBookGraph, type FlowPageBody } from "@apeyron-engineering/shared-types";
 import { gameplayPageDetail } from "@/features/studio-flow/codec/flow-book-projection";
-import { cn } from "@/components/ui/utils";
 import { useAuthorization } from "@/components/auth/authorization";
 import { SectionErrorBoundary } from "@/components/errors/section-error-boundary";
 import { flowBookSaveError } from "@/features/studio-flow/components/flow/book/flow-book-save-error";
@@ -26,18 +25,14 @@ import { FlowBookPageHeader } from "@/features/studio-flow/components/flow/book/
 import { FlowBookDialogs } from "@/features/studio-flow/components/flow/book/flow-book-dialogs";
 import { useFlowBookNavigation } from "@/features/studio-flow/components/flow/book/use-flow-book-navigation";
 import { useFlowBookOrganization } from "@/features/studio-flow/components/flow/book/use-flow-book-organization";
+import { FlowPagesFrame } from "@/features/studio-flow/components/flow/book/flow-pages-frame";
+import { useFlowPagesPanel } from "@/features/studio-flow/components/flow/book/use-flow-pages-panel";
 
 const FlowPageCanvas = dynamic(
   () =>
     import("@/features/studio-flow/components/flow/canvas/flow-page-canvas").then((module) => module.FlowPageCanvas),
   { loading: FlowEditorLoading },
 );
-
-function deriveSaveStatus(input: { saving: boolean; failed: boolean; dirty: boolean }): SaveStatusState {
-  if (input.saving) return "saving";
-  if (input.failed) return "error";
-  return input.dirty ? "unsaved" : "saved";
-}
 
 export function FlowBookWorkspace({
   session,
@@ -72,11 +67,11 @@ export function FlowBookWorkspace({
     serverId,
     canEdit: !isSupportMode && !!state.page,
   });
+  const pages = useFlowPagesPanel(tour.steps !== null);
   const selectedPageId = state.page?.pageId ?? null;
   const gameplayPage = state.page as FlowPageBody | undefined;
   const savedGameplayPage = gameplayPageDetail(state.snapshot?.page)?.body;
   const pageStoryResources = [...(state.snapshot?.storyResources ?? []), ...pendingStoryResources];
-  const selectedEntry = state.book?.pages.find((entry) => entry.id === selectedPageId);
   const hasPages = (state.book?.pages.length ?? 0) > 0;
   const blocksRemoval = (removedIds: Set<string>, candidate: FlowPageBody | null) => {
     const references = [
@@ -129,12 +124,6 @@ export function FlowBookWorkspace({
   const canvasBlockedByBook =
     state.dirtyUnit === "book" && selectedPageId !== null && state.snapshot?.page?.body.pageId === selectedPageId;
   const pageEditingDisabled = state.saving || canvasBlockedByBook || state.lifecycle === "conflicted";
-  const conflicted = state.lifecycle === "conflicted" || !!state.moveConflictPageId;
-  const saveStatus = deriveSaveStatus({
-    saving: state.saving,
-    failed: conflicted || Boolean(mutationError && state.dirty),
-    dirty: state.dirty,
-  });
   const reloadLatest = onReload ?? session.reload;
   const saveCurrent = async () => {
     setMutationError(null);
@@ -146,56 +135,75 @@ export function FlowBookWorkspace({
   };
 
   return (
-    <div className="flex min-h-0 flex-1 overflow-hidden bg-background">
-      <FlowBookSidebar
-        book={state.book}
-        serverId={serverId}
-        selectedPageId={selectedPageId}
-        dirtyPageIds={state.dirtyPageIds}
-        session={session}
-        editingDisabled={organizationDisabled}
-        onSelect={requestPage}
-        onCreate={createPage}
-        onCreateChapter={() =>
-          runOrganizationMutation(() => {
-            session.createChapter(t("defaults.newChapter"));
-          })
-        }
-        onDeleteChapter={setChapterDelete}
-        onMovePage={(pageId, chapterId, index) =>
-          runOrganizationMutation(() => {
-            session.movePage(pageId, chapterId, index);
-          })
-        }
-        onPrepareEdit={prepareOrganizationEdit}
-        onCommitEdit={commitOrganizationEdit}
-        activeDestination="pages"
-      />
-      <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
-        {state.page ? (
-          <FlowBookPageHeader
-            session={session}
-            state={state}
-            selectedPageId={selectedPageId}
-            pageLabel={selectedEntry?.label}
-            organizationDisabled={organizationDisabled}
-            saveStatus={saveStatus}
-            conflicted={conflicted}
-            onPrepareEdit={prepareOrganizationEdit}
-            onCommitEdit={commitOrganizationEdit}
-            onDeletePage={deleteCurrentPage}
-            onSave={saveCurrent}
-            onReload={reloadLatest}
-            onRequestDiscardLocal={() => setDiscardLocalOpen(true)}
-          />
-        ) : null}
+    <div className="relative mb-[calc(4.5rem+env(safe-area-inset-bottom))] flex min-h-0 flex-1 overflow-hidden bg-background lg:mb-0">
+      <FlowPagesFrame panel={pages}>
+        <FlowBookSidebar
+          id={pages.id}
+          narrow={pages.narrow}
+          onClose={pages.hide}
+          book={state.book}
+          serverId={serverId}
+          selectedPageId={selectedPageId}
+          dirtyPageIds={state.dirtyPageIds}
+          session={session}
+          editingDisabled={organizationDisabled}
+          onSelect={(pageId) => {
+            requestPage(pageId);
+            pages.hideDrawer();
+          }}
+          onCreate={async (chapterId) => {
+            const created = await createPage(chapterId);
+            if (created) pages.hideDrawer();
+            return created;
+          }}
+          onCreateChapter={() =>
+            runOrganizationMutation(() => {
+              session.createChapter(t("defaults.newChapter"));
+            })
+          }
+          onDeleteChapter={setChapterDelete}
+          onDeleteSelectedPage={deleteCurrentPage}
+          onMovePage={(pageId, chapterId, index) =>
+            runOrganizationMutation(() => {
+              session.movePage(pageId, chapterId, index);
+            })
+          }
+          onPrepareEdit={prepareOrganizationEdit}
+          onCommitEdit={commitOrganizationEdit}
+          activeDestination="pages"
+        />
+      </FlowPagesFrame>
+      <div
+        className="relative flex min-h-0 min-w-0 flex-1 flex-col [--workspace-header-height:4rem]"
+        inert={pages.narrow && pages.open}
+      >
+        <FlowBookPageHeader
+          leading={
+            pages.open ? null : (
+              <IconButton
+                ref={pages.trigger}
+                size="sm"
+                variant="secondary"
+                aria-label={t("sidebar.open")}
+                aria-controls={pages.id}
+                aria-expanded={false}
+                onClick={pages.show}
+              >
+                <PanelLeftOpen />
+              </IconButton>
+            )
+          }
+          session={session}
+          state={state}
+          organizationDisabled={organizationDisabled}
+          onPrepareEdit={prepareOrganizationEdit}
+          onCommitEdit={commitOrganizationEdit}
+          onSave={saveCurrent}
+          onReload={reloadLatest}
+          onRequestDiscardLocal={() => setDiscardLocalOpen(true)}
+        />
         <TourLayer tour={tour} />
-        <div
-          className={cn(
-            "pointer-events-none absolute right-5 left-5 z-30 grid max-w-3xl gap-1.5",
-            state.page ? "top-[4.25rem]" : "top-4",
-          )}
-        >
+        <div className="pointer-events-none absolute top-[calc(var(--workspace-header-height)+0.25rem)] right-5 left-5 z-30 grid max-w-3xl gap-1.5">
           <Presence show={Boolean(mutationError)}>
             <p role="alert" className="text-destructive-text text-sm font-medium drop-shadow-sm">
               {mutationError}
@@ -251,7 +259,7 @@ export function FlowBookWorkspace({
               title={hasPages ? t("empty.selectPage") : t("empty.emptyBook")}
               description={hasPages ? t("empty.chooseFromSidebar") : t("empty.createFreePage")}
               tone="neutral"
-              className="h-full bg-surface/30"
+              className="h-full bg-surface/30 pt-[var(--workspace-header-height)]"
               action={
                 <Button onClick={() => void createPage(null)} disabled={organizationDisabled}>
                   <Plus /> {hasPages ? t("empty.addPage") : t("empty.createFirstPage")}

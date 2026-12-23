@@ -8,12 +8,12 @@ import { SkeletonReveal } from "@apeyron-engineering/shared-components/motion";
 import type { LivePlayerDetail, LivePlayerSummary } from "@apeyron-engineering/shared-types";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { entityGridClassName, GridSkeleton } from "@/components/minecraft/entity-grid";
+import { entityGridClassName } from "@/components/minecraft/entity-grid";
 import { useServerLivePlayer, useServerLivePlayers } from "@/features/servers/api/live-players";
 import { useAuthorization } from "@/components/auth/authorization";
 import { useServerLink } from "@/api/server-runtime";
 import { cn } from "@/components/ui/utils";
-import { LivePlayerCard } from "./live-player-card";
+import { LivePlayerCard, LivePlayerCardSkeleton } from "./live-player-card";
 import { livePlayerNavigation, type LivePlayerNavigationIntent } from "@/features/servers/utils/live-player-navigation";
 
 const PAGE_SIZE = 24;
@@ -113,8 +113,10 @@ export function LivePlayersScreen({
       <SkeletonReveal
         loading={roster.isPending}
         skeleton={
-          <div className="[&_[data-slot=skeleton]]:animate-none">
-            <GridSkeleton />
+          <div className={cn(entityGridClassName, "[&_[data-slot=skeleton]]:animate-none")}>
+            {[0, 1, 2, 3].map((index) => (
+              <LivePlayerCardSkeleton key={index} />
+            ))}
           </div>
         }
       >

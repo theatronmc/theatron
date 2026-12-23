@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { Button } from "@/components/ui/button";
 import {
+  EXTENSION_ENTRY_NODE_TYPE,
   flowPageNodeSpec,
   nodeFamily,
   npcTrigger,
@@ -57,14 +58,14 @@ export function CanvasInspectorNodeSections({
 
   return (
     <>
-      {serverId && selectedExtension ? (
+      {serverId && node.nodeType === EXTENSION_ENTRY_NODE_TYPE ? (
         <ExtensionNodeFields
           key={node.id}
           serverId={serverId}
           page={page}
           node={node}
           item={catalog.data?.find(
-            (item) => item.entryId === selectedExtension.entryId && item.extensionId === selectedExtension.extensionId,
+            (item) => item.entryId === selectedExtension?.entryId && item.extensionId === selectedExtension.extensionId,
           )}
           pending={catalog.isPending}
           failed={catalog.isError}

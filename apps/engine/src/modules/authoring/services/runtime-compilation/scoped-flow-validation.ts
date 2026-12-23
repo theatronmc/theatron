@@ -1,6 +1,7 @@
 import {
   canConnectFlowPorts,
   EXTENSION_ENTRY_NODE_TYPE,
+  isValueCondition,
   resolveScopedFlowGate,
   flowContextKeys,
   flowEdgeWaitIssue,
@@ -13,6 +14,7 @@ import {
   type AuthoringResourceDiagnostic,
   type PublishCaptureCandidate,
   type ScopedFlow,
+  type ScopedFlowEdge,
   type ScopedFlowNode,
 } from "@apeyron-engineering/shared-types";
 import { RuntimeCompilationError } from "engine/modules/authoring/services/runtime-kind-compiler.registry.ts";
@@ -63,12 +65,58 @@ export function validateScopedFlows(candidate: PublishCaptureCandidate): void {
   if (diagnostics.length > 0) throw new RuntimeCompilationError(diagnostics);
 }
 
+const GROUP_INPUTS = new Map([
+  ["condition.all", "conditions"],
+  ["condition.any", "conditions"],
+  ["condition.not", "operand"],
+]);
+
+function carriesCondition(edge: ScopedFlowEdge, readerType: string): boolean {
+  if (!["out", "condition"].includes(edge.sourcePort ?? "out")) return false;
+  const input = edge.targetPort ?? "in";
+  return readerType === "condition.gate" ? ["in", "condition"].includes(input) : input === GROUP_INPUTS.get(readerType);
+}
+
+function withFoldedConditions(flow: ScopedFlow): ScopedFlow {
+  const nodesById = new Map(flow.nodes.map((node) => [node.id, node]));
+  const readers = new Set(flow.nodes.filter((node) => node.nodeType === "condition.gate").map((node) => node.id));
+  const foldedEdges = new Set<ScopedFlowEdge>();
+  for (const reader of readers)
+    for (const edge of flow.edges) {
+      if (edge.target !== reader || !isValueCondition(nodesById.get(edge.source)?.nodeType ?? "")) continue;
+      if (!carriesCondition(edge, nodesById.get(reader)?.nodeType ?? "")) continue;
+      foldedEdges.add(edge);
+      readers.add(edge.source);
+    }
+  const edges = flow.edges.filter((edge) => !foldedEdges.has(edge));
+  const joined = new Set(edges.flatMap((edge) => [edge.source, edge.target]));
+  const folded = new Set([...foldedEdges].map((edge) => edge.source).filter((id) => !joined.has(id)));
+  const nodes = flow.nodes.filter((node) => !folded.has(node.id)).map((node) => resolveScopedFlowGate(flow, node));
+  return { ...flow, nodes, edges };
+}
+
+function edgeWaitIssues(site: FlowSite, flow: ScopedFlow): AuthoringResourceDiagnostic[] {
+  return flow.edges.flatMap((edge) => {
+    const message = flowEdgeWaitIssue(edge);
+    if (!message) return [];
+    return [
+      {
+        code: "compile.flow.edge-wait-invalid",
+        path: `${site.edgePath(edge.id)}.waitSeconds`,
+        message,
+        details: { ...site.details, edgeId: edge.id, waitSeconds: edge.waitSeconds },
+      },
+    ];
+  });
+}
+
 function flowIssues(
   candidate: PublishCaptureCandidate,
   site: FlowSite,
-  flow: ScopedFlow,
+  authoredFlow: ScopedFlow,
 ): AuthoringResourceDiagnostic[] {
   const diagnostics: AuthoringResourceDiagnostic[] = [];
+  const flow = withFoldedConditions(authoredFlow);
   const reachable = reachableNodeIds(
     flow.nodes.filter(isRuntimeStartNode).map((node) => node.id),
     flow.edges,
@@ -76,15 +124,8 @@ function flowIssues(
   diagnostics.push(...scopedFlowCycleIssues(site, flow));
   const supported = new Map(flowVocabularySpecs(site.vocabulary).map((node) => [node.type, node]));
   if (site.vocabulary === "region") diagnostics.push(...legacyRegionRepairDiagnostics(site, flow, supported));
+  diagnostics.push(...edgeWaitIssues(site, authoredFlow));
   for (const edge of flow.edges) {
-    const waitIssue = flowEdgeWaitIssue(edge);
-    if (waitIssue)
-      diagnostics.push({
-        code: "compile.flow.edge-wait-invalid",
-        path: `${site.edgePath(edge.id)}.waitSeconds`,
-        message: waitIssue,
-        details: { ...site.details, edgeId: edge.id, waitSeconds: edge.waitSeconds },
-      });
     const source = flow.nodes.find((node) => node.id === edge.source);
     const target = flow.nodes.find((node) => node.id === edge.target);
     const sourceSpec = source ? supported.get(source.nodeType) : undefined;
@@ -165,9 +206,8 @@ function flowIssues(
       continue;
     }
     if (!reachable.has(node.id)) continue;
-    const resolved = resolveScopedFlowGate(flow, node);
-    diagnostics.push(...scopedFlowConfigDiagnostics(site, resolved));
-    const reference = scopedFlowReferenceDiagnostic(candidate, site, resolved);
+    diagnostics.push(...scopedFlowConfigDiagnostics(site, node));
+    const reference = scopedFlowReferenceDiagnostic(candidate, site, node);
     if (reference) diagnostics.push(reference);
   }
   return diagnostics;

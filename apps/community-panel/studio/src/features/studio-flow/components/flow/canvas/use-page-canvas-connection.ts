@@ -1,31 +1,13 @@
-import type { Connection, Edge } from "@xyflow/react";
-import { validateCompositionPage, type FlowPageBody } from "@apeyron-engineering/shared-types";
-import { flowCanvasTargetPort } from "@/features/studio-flow/components/flow/flow-canvas-ports";
-import { releaseWiredInput } from "@/features/studio-flow/components/flow/flow-extension-editing";
+import { useMemo, useRef, useState, type MouseEvent, type PointerEvent } from "react";
+import { useStoreApi, type Connection, type Edge, type OnConnectStart } from "@xyflow/react";
+import type { FlowPageBody } from "@apeyron-engineering/shared-types";
+import {
+  compatibleHandles,
+  connectedPage,
+  type ConnectionStart,
+} from "@/features/studio-flow/components/flow/canvas/page-connection";
 
-function pageWithConnection(page: FlowPageBody, connection: Connection | Edge): FlowPageBody {
-  const targetPort = flowCanvasTargetPort(
-    page,
-    connection.source,
-    connection.sourceHandle ?? "",
-    connection.target,
-    connection.targetHandle ?? "",
-  );
-  const released = releaseWiredInput(page, connection.target, targetPort);
-  return {
-    ...released,
-    edges: [
-      ...page.edges,
-      {
-        id: crypto.randomUUID(),
-        source: connection.source,
-        sourcePort: connection.sourceHandle ?? "",
-        target: connection.target,
-        targetPort,
-      },
-    ],
-  };
-}
+const onHandle = (target: EventTarget) => target instanceof Element && target.closest(".react-flow__handle") !== null;
 
 export function usePageCanvasConnection({
   page,
@@ -36,18 +18,51 @@ export function usePageCanvasConnection({
   onChange: (page: FlowPageBody) => boolean;
   setConnectionError: (message: string | null) => void;
 }) {
+  const store = useStoreApi();
+  const [dragging, setDragging] = useState<ConnectionStart | null>(null);
+  const dragEnded = useRef(false);
+  const connectionInProgress = useMemo(
+    () => (dragging ? { start: dragging, handles: compatibleHandles(page, dragging) } : null),
+    [page, dragging],
+  );
+  const isValidConnection = (connection: Connection | Edge) => connectedPage(page, connection) !== null;
   const connect = (connection: Connection) => {
-    const next = pageWithConnection(page, connection);
-    const issue = validateCompositionPage(next)[0];
-    if (issue) {
-      setConnectionError(issue.message);
-      return;
-    }
+    const next = connectedPage(page, connection);
+    if (!next) return;
     setConnectionError(null);
     onChange(next);
   };
-  const isValidConnection = (connection: Connection | Edge) =>
-    validateCompositionPage(pageWithConnection(page, connection)).length === 0;
+  const onConnectStart: OnConnectStart = (_event, { nodeId, handleId, handleType }) => {
+    if (nodeId && handleType) setDragging({ nodeId, handleId, handleType });
+  };
+  const onClickConnectEnd = () => setDragging(null);
+  const onConnectEnd = () => {
+    dragEnded.current = true;
+    store.setState({ connectionClickStartHandle: null });
+    setDragging(null);
+  };
+  const cancel = () => {
+    if (store.getState().connection.inProgress) return;
+    store.setState({ connectionClickStartHandle: null });
+    setDragging(null);
+  };
+  const onPointerDown = (event: PointerEvent) => {
+    dragEnded.current = false;
+    if (!onHandle(event.target)) cancel();
+  };
+  const ignoreClickOfDrag = (event: MouseEvent) => {
+    if (dragEnded.current && onHandle(event.target)) event.stopPropagation();
+  };
 
-  return { connect, isValidConnection };
+  return {
+    connect,
+    isValidConnection,
+    onConnectStart,
+    onConnectEnd,
+    onClickConnectEnd,
+    onPointerDown,
+    ignoreClickOfDrag,
+    cancel,
+    connectionInProgress,
+  };
 }

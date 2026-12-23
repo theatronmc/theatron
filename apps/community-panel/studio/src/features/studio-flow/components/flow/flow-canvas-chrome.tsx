@@ -173,7 +173,16 @@ export function flowCategoryColor(category: FlowNodeCategory): string {
 
 /** Render inside React Flow. Canvases that discard dimension changes must set initial node dimensions. */
 export function FlowCanvasMiniMap({ nodeColor }: Readonly<{ nodeColor: (node: Node) => string }>) {
-  return <MiniMap position="bottom-right" pannable zoomable nodeStrokeWidth={0} nodeColor={nodeColor} />;
+  return (
+    <MiniMap
+      className="@max-[42rem]:hidden"
+      position="bottom-right"
+      pannable
+      zoomable
+      nodeStrokeWidth={0}
+      nodeColor={nodeColor}
+    />
+  );
 }
 
 export const INSPECTOR_SHRINKS_CANVAS_MIN_WIDTH_PX = 768;

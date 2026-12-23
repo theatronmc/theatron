@@ -1,5 +1,4 @@
 import {
-  npcPageName,
   partitionBookPages,
   type BookPageBody,
   type BookPageComponentDetail,
@@ -87,7 +86,6 @@ export function flowBookSaveInputs(
           label,
           body: structuredClone(createdPage),
           schemaVersion: 1,
-          ...(npcPageName(createdPage) === label ? { authoringMetadata: { generatedName: true } } : {}),
         };
       }),
     );

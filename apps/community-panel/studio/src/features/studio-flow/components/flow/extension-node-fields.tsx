@@ -5,15 +5,38 @@ import { useTranslations } from "next-intl";
 import {
   extensionEntryNodeConfig,
   isExtensionDataInput,
+  type ExtensionEntryNodeConfig,
   type FlowPageBody,
   type FlowPageExtensionCatalogItem,
   type FlowPageNode,
 } from "@apeyron-engineering/shared-types";
 import { NodeSettings } from "./extension-settings/node-settings";
+import { SavedSetting } from "./extension-settings/saved-setting";
+import { ExtensionInputSource } from "./extension-input-source";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/ui/confirm-dialog";
-import { eventValueOptions, updateEntryNode, withInputSource } from "./flow-extension-editing";
-import { FlowSelect } from "./flow-select";
+import { eventValueOptions, matchesEntryPin, updateEntryNode, type EntryUpdate } from "./flow-extension-editing";
+
+function SavedEntry({ snapshot, reason }: Readonly<{ snapshot: ExtensionEntryNodeConfig; reason: string }>) {
+  return (
+    <>
+      <SavedSetting path="settings" value={snapshot.configuration} reason={reason} />
+      {snapshot.inputs ? <SavedSetting path="inputs" value={snapshot.inputs} reason={reason} /> : null}
+    </>
+  );
+}
+
+export function entryUpdateLosses(
+  update: Pick<EntryUpdate, "lostWires" | "disconnected" | "removed">,
+  t: ReturnType<typeof useTranslations<"FlowExtensionNodes">>,
+): string[] {
+  return [
+    ...(update.lostWires.length
+      ? [t("updateDisconnects", { count: update.lostWires.length, ports: update.disconnected.join(", ") })]
+      : []),
+    ...(update.removed.length ? [t("updateRemovesFields", { fields: update.removed.join(", ") })] : []),
+  ];
+}
 
 export function ExtensionNodeFields({
   serverId,
@@ -39,47 +62,25 @@ export function ExtensionNodeFields({
   const t = useTranslations("FlowExtensionNodes");
   const [confirmUpdate, setConfirmUpdate] = useState(false);
   const snapshot = extensionEntryNodeConfig(node.config);
-  if (!snapshot) return <p role="alert">{t("invalid")}</p>;
+  if (!snapshot) return <SavedSetting path="config" value={node.config} reason={t("invalid")} />;
 
   if (pending) return <p role="status">{t("loading")}</p>;
   if (failed)
     return (
-      <>
-        <p role="alert">{t("failed")}</p>
+      <section className="space-y-4">
+        <SavedEntry snapshot={snapshot} reason={t("failed")} />
         <Button variant="outline" onClick={retry}>
           {t("retry")}
         </Button>
-      </>
+      </section>
     );
-  if (!item) return <p role="status">{t("gone")}</p>;
+  if (!item)
+    return (
+      <section className="space-y-4">
+        <SavedEntry snapshot={snapshot} reason={t("gone")} />
+      </section>
+    );
 
-  const changed =
-    snapshot.entrySha256 !== item.entrySha256 || snapshot.revision !== item.revision || snapshot.origin !== item.origin;
-  const incoming = page.edges.filter((edge) => edge.target === node.id);
-  const inputs = snapshot.ports.filter(isExtensionDataInput).map((port) => ({
-    port,
-    wires: incoming.filter((edge) => edge.targetPort === port.id),
-    options: eventValueOptions(page, node.id, port),
-    source: snapshot.inputs?.[port.id],
-  }));
-  const hidden = new Set(
-    inputs.filter(({ wires, source }) => wires.length || source).map(({ port }) => port.literalField),
-  );
-  const root = item.configuration.root;
-  const settings = {
-    configuration: {
-      ...item.configuration,
-      nodes: item.configuration.nodes.map((schema) =>
-        schema.id === root && schema.kind === "object"
-          ? { ...schema, fields: schema.fields.filter((field) => !hidden.has(field.key)) }
-          : schema,
-      ),
-    },
-    presentation: {
-      ...item.presentation,
-      controls: item.presentation.controls.filter((control) => control.schema !== root || !hidden.has(control.field)),
-    },
-  };
   const configure = (config: Record<string, unknown>, removeWires: string[] = []) =>
     onChange({
       ...page,
@@ -87,89 +88,64 @@ export function ExtensionNodeFields({
       edges: page.edges.filter((edge) => !removeWires.includes(edge.id)),
     });
 
-  const requestUpdate = () => {
+  if (!matchesEntryPin(snapshot, item)) {
     const update = updateEntryNode(page, node.id, item);
-    if (!update) return;
-    if (update.lostWires.length) setConfirmUpdate(true);
-    else onChange(update.body);
-  };
+    const requestUpdate = () => {
+      if (!update) return;
+      if (update.lostWires.length || update.removed.length) setConfirmUpdate(true);
+      else onChange(update.body);
+    };
+    return (
+      <section className="space-y-4">
+        <SavedEntry snapshot={snapshot} reason={t("updateAvailable")} />
+        <Button variant="outline" size="sm" disabled={disabled} onClick={requestUpdate}>
+          {t("update")}
+        </Button>
+        {confirmUpdate && update ? (
+          <ConfirmDialog
+            open={confirmUpdate}
+            title={t("update")}
+            description={t("updateLosses")}
+            consequences={entryUpdateLosses(update, t)}
+            confirmLabel={t("update")}
+            onOpenChange={setConfirmUpdate}
+            onConfirm={() => onChange(update.body)}
+          />
+        ) : null}
+      </section>
+    );
+  }
+
+  const incoming = page.edges.filter((edge) => edge.target === node.id);
+  const sources = snapshot.ports.filter(isExtensionDataInput).flatMap((port) => {
+    const input = {
+      port,
+      wires: incoming.filter((edge) => edge.targetPort === port.id),
+      options: eventValueOptions(page, node.id, port),
+      source: snapshot.inputs?.[port.id],
+    };
+    const replacesLiteral = input.wires.length > 0 || Boolean(input.source);
+    if (!replacesLiteral && !input.options.length) return [];
+    const content = (
+      <ExtensionInputSource page={page} snapshot={snapshot} input={input} disabled={disabled} onConfigure={configure} />
+    );
+    return [{ port, replacesLiteral, content }];
+  });
+  const rootSources = new Map(
+    sources.flatMap(({ port, ...source }) => (port.literalField ? [[port.literalField, source] as const] : [])),
+  );
+
   return (
     <section className="space-y-4">
-      {changed ? (
-        <div className="space-y-2" role="status">
-          <p className="text-sm">{t("updateAvailable")}</p>
-          <Button variant="outline" size="sm" disabled={disabled} onClick={requestUpdate}>
-            {t("update")}
-          </Button>
-        </div>
-      ) : null}
       <NodeSettings
         serverId={serverId}
-        entry={settings}
+        entry={item}
         value={snapshot.configuration}
-        disabled={disabled || changed}
+        disabled={disabled}
+        rootSources={rootSources}
         onChange={(configuration) => configure({ ...snapshot, configuration })}
       />
-      {inputs.map(({ port, wires, options, source }) => {
-        if (!wires.length && !source && !options.length) return null;
-        const [wire] = wires;
-        const eventKeys = source && !options.includes(source.key) ? [...options, source.key] : options;
-        return (
-          <div key={port.id} className="space-y-2">
-            <p className="text-sm font-medium">{port.label}</p>
-            {wire ? (
-              <>
-                <p className="text-sm text-muted-foreground">
-                  {t("connected", {
-                    node: String(page.nodes.find((entry) => entry.id === wire.source)?.config.label ?? wire.source),
-                  })}
-                </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={disabled || changed}
-                  onClick={() =>
-                    configure(
-                      withInputSource(snapshot, port, null),
-                      wires.map(({ id }) => id),
-                    )
-                  }
-                >
-                  {t("disconnect")}
-                </Button>
-              </>
-            ) : (
-              <FlowSelect
-                ariaLabel={t("inputSource", { port: port.label })}
-                value={source ? `event:${source.key}` : "fixed"}
-                disabled={disabled || changed}
-                options={[
-                  { value: "fixed", label: t("fixed") },
-                  ...eventKeys.map((key) => ({ value: `event:${key}`, label: t("fromEvent", { key }) })),
-                ]}
-                onValueChange={(value) =>
-                  configure(
-                    withInputSource(snapshot, port, value === "fixed" ? null : { kind: "event", key: value.slice(6) }),
-                  )
-                }
-              />
-            )}
-          </div>
-        );
-      })}
-      {confirmUpdate ? (
-        <ConfirmDialog
-          open={confirmUpdate}
-          title={t("update")}
-          description={t("updateDisconnects")}
-          confirmLabel={t("update")}
-          onOpenChange={setConfirmUpdate}
-          onConfirm={() => {
-            const update = updateEntryNode(page, node.id, item);
-            return update ? onChange(update.body) : false;
-          }}
-        />
-      ) : null}
+      {sources.map(({ port, content }) => (port.literalField ? null : <div key={port.id}>{content}</div>))}
     </section>
   );
 }

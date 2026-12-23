@@ -99,6 +99,15 @@ export interface CharacterPageKind<C extends string = string> {
   characterCount: string;
 }
 
+/** What a projection checks, in order: it stops at the first stage that has issues, so the later ones stay unseen. */
+export const PROJECTION_STAGES = ["nodes", "bindings", "keys"] as const;
+
+export interface RefusedProjection<I> {
+  ok: false;
+  stage: (typeof PROJECTION_STAGES)[number];
+  issues: I[];
+}
+
 const LEGACY_CONDITION_OUTPUT: FlowPortSpec = {
   id: "condition",
   label: "Condition",

@@ -3,7 +3,10 @@
 import type { ExtensionSchemaNode } from "@apeyron-engineering/shared-types/extensions";
 import { useTranslations } from "next-intl";
 import { Input } from "@/components/ui/input";
+import { SegmentedControl } from "@/components/ui/segmented-control";
 import { SettingSelect } from "./setting-select";
+
+const UNSET = "unset";
 
 export function ScalarSetting({
   schema,
@@ -12,6 +15,7 @@ export function ScalarSetting({
   id,
   helpId,
   disabled,
+  required,
   onChange,
 }: Readonly<{
   schema: ExtensionSchemaNode;
@@ -20,6 +24,7 @@ export function ScalarSetting({
   id: string;
   helpId?: string;
   disabled: boolean;
+  required: boolean;
   onChange: (value: unknown) => void;
 }>) {
   const t = useTranslations("ExtGraphSettings");
@@ -48,38 +53,33 @@ export function ScalarSetting({
         }}
       />
     );
-  if (schema.kind === "boolean") {
+  if (schema.kind === "boolean")
     return (
-      <SettingSelect
-        id={id}
-        helpId={helpId}
-        disabled={disabled}
-        value={typeof value === "boolean" ? String(value) : null}
-        placeholder={t("choose")}
-        clearLabel={t("choose")}
+      <SegmentedControl
+        aria-labelledby={`${id}-label`}
+        aria-describedby={helpId}
+        size="sm"
+        value={typeof value === "boolean" ? String(value) : UNSET}
         options={[
-          { value: "true", label: t("yes") },
-          { value: "false", label: t("no") },
+          ...(required ? [] : [{ value: UNSET, label: t("unset"), disabled }]),
+          { value: "true", label: t("yes"), disabled },
+          { value: "false", label: t("no"), disabled },
         ]}
-        onChange={(next) => onChange(next === null ? null : next === "true")}
+        onValueChange={(next) => onChange(next === UNSET ? undefined : next === "true")}
       />
     );
-  }
-  if (schema.kind === "enum") {
-    const saved = typeof value === "string" ? value : null;
-    const available = saved === null || schema.values.includes(saved);
+  if (schema.kind === "enum")
     return (
       <SettingSelect
         id={id}
         helpId={helpId}
         disabled={disabled}
-        value={available ? saved : null}
-        placeholder={available ? t("choose") : t("savedValueUnavailable")}
+        value={typeof value === "string" ? value : null}
+        placeholder={t("choose")}
         clearLabel={t("choose")}
         options={schema.values.map((option) => ({ value: option, label: enumLabels?.get(option) ?? option }))}
         onChange={onChange}
       />
     );
-  }
   return null;
 }

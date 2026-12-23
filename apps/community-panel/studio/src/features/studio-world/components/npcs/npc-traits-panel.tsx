@@ -93,7 +93,7 @@ export function NpcTraitsPanel({
       width={380}
       fill
       constraintsRef={constraintsRef}
-      initialOpen
+      initialOpen={{ wide: true, narrow: false }}
     >
       <div className="space-y-4 pt-1">
         {canUseMovement && isPoint ? (

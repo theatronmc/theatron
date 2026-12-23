@@ -36,10 +36,8 @@ export function ResourceSetting({
   const reference = settingObject(value);
   const selectedKey = reference?.kind === kind && typeof reference.key === "string" ? reference.key : undefined;
   const selected = selectedKey === undefined ? null : name(kind, selectedKey);
-  const absent = value === undefined || value === null;
   let summary: string | undefined;
-  if (absent) summary = t("noneSelected");
-  else if (!selected) summary = t("unrecognized");
+  if (!selected) summary = t("noneSelected");
   else
     summary = {
       loading: t("loadingName"),

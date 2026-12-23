@@ -8,8 +8,10 @@ import {
   IsUUID,
   IsString,
   IsOptional,
+  Max,
   MaxLength,
   Min,
+  ValidateIf,
   ValidateNested,
 } from "class-validator";
 import { z } from "zod";
@@ -157,6 +159,12 @@ class PageCommandCreateDto {
   @IsString() @MaxLength(128) temporaryId: string;
   @IsString() @MaxLength(160) label: string;
   @IsOptional() @IsString() @MaxLength(128) chapterId: string | null;
+  @ValidateIf((_, value) => value !== undefined)
+  @Type(() => Object)
+  @IsInt()
+  @Min(0)
+  @Max(1024)
+  index?: number;
   @IsArray()
   @ArrayMaxSize(PAGE_NODE_COMMAND_LIMIT)
   @Type(() => Object)

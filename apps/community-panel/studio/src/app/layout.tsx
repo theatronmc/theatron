@@ -4,6 +4,7 @@ import { getLocale } from "next-intl/server";
 import { Providers } from "@/lib/providers";
 import "@xyflow/react/dist/style.css";
 import "./globals.css";
+import "./fonts/plus-jakarta-sans.css";
 
 export const metadata = { title: "Theatron Community", robots: { index: false, follow: false } };
 
@@ -11,7 +12,7 @@ export default async function Layout({ children }: Readonly<{ children: ReactNod
   const locale = await getLocale();
   return (
     <html lang={locale} className="dark">
-      <body>
+      <body className="antialiased">
         <NextIntlClientProvider>
           <Providers>{children}</Providers>
         </NextIntlClientProvider>

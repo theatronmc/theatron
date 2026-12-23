@@ -12,7 +12,13 @@ import {
 } from "@apeyron-engineering/shared-types";
 import { isCanvasNode } from "@/features/studio-flow/components/flow/page-dialogues";
 
-export type PageCanvasNode = Node<{ node: FlowPageNode; sequenceLabel?: string; summary?: string }>;
+export type PageCanvasNode = Node<{
+  node: FlowPageNode;
+  sequenceLabel?: string;
+  summary?: string;
+  incomplete?: boolean;
+  unavailable?: boolean;
+}>;
 
 export const PORT_COLOR: Record<FlowPortKind, string> = {
   execution: "var(--primary)",

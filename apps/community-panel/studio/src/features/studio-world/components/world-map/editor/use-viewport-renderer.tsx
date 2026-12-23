@@ -95,7 +95,7 @@ export function useViewportRenderer({
         ) : (
           <Play className="size-4" aria-hidden />
         )}
-        {renderActionLabel(selectedWorldRenderIntent, pendingRenderIntent, t)}
+        <span className="max-sm:sr-only">{renderActionLabel(selectedWorldRenderIntent, pendingRenderIntent, t)}</span>
       </Button>
     ) : null;
 

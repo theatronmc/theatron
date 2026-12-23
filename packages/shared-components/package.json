@@ -18,6 +18,7 @@
     "./link-status": "./src/link-status.tsx",
     "./select": "./src/select.tsx",
     "./workspace-presentation": "./src/workspace-presentation.tsx",
+    "./workspace-surface": "./src/workspace-surface.tsx",
     "./tabs": "./src/tabs.tsx",
     "./segmented-control": "./src/segmented-control.tsx",
     "./assets/theatron-mark.png": "./assets/theatron-mark.png",

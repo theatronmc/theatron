@@ -6,12 +6,24 @@
   },
   "Common": {
     "email": "Email",
+    "emailPlaceholder": "name@example.com",
     "password": "Password",
-    "loading": "Loading",
-    "signIn": "Sign in"
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "loading": "Loading"
   },
   "AuthErrors": {
-    "invalid_credentials": "Invalid credentials. Check your email and password and try again."
+    "invalid_credentials": "Invalid credentials. Check your email and password and try again.",
+    "rate_limited": "Too many attempts. Wait a few minutes and try again.",
+    "unknown": "Something went wrong. Please try again."
+  },
+  "Login": {
+    "title": "Welcome back",
+    "subtitle": "Sign in to your account to continue.",
+    "launcherTitle": "Sign in to Theatron Launcher",
+    "launcherSubtitle": "Sign in, and the launcher picks up from here.",
+    "submit": "Sign in",
+    "submitting": "Signing in…"
   },
   "DashboardSidebar": {
     "support": "Support",
@@ -174,6 +186,8 @@
     "all": "All",
     "channels": { "release": "Stable", "beta": "Beta", "alpha": "Alpha" },
     "empty": "No versions found",
+    "loadFailed": "Couldn't load the versions",
+    "tryAgain": "Try again",
     "version": "Version",
     "releaseDate": "Release date",
     "download": "Download",
@@ -843,7 +857,8 @@
     "saveFailed": "Save failed. Reload the references and try again.",
     "defaults": { "firstPage": "Page 1", "newPage": "New page", "newChapter": "New chapter" },
     "header": {
-      "page": "Page",
+      "breadcrumb": "Flow breadcrumb",
+      "flow": "Flow",
       "pageNameLabel": "Page name",
       "untitledPage": "Untitled page",
       "selectedPage": "selected",
@@ -887,10 +902,14 @@
     },
     "deletePage": {
       "title": "Delete this page?",
-      "description": "The page contains {count, plural, one {# node. It will be removed along with the page.} other {# nodes. They will be removed along with the page.}}",
+      "description": "{count, plural, =0 {The page has no nodes.} one {The page contains # node. It will be removed along with the page.} other {The page contains # nodes. They will be removed along with the page.}}",
       "confirm": "Delete page"
     },
     "sidebar": {
+      "open": "Open Pages",
+      "close": "Close Pages",
+      "search": "Find a page",
+      "noMatches": "No pages match your search.",
       "navLabel": "Chapters and pages",
       "pages": "Pages",
       "variables": "Story states",
@@ -1025,7 +1044,16 @@
     "textUsesPlayerVariable": "This text uses a player story state; the event might not have an online player."
   },
   "FlowCanvas": {
+    "locateOnCanvas": "Locate on canvas",
     "editorName": "Flow canvas",
+    "extensionUnavailable": "Pinned definition unavailable",
+    "nodeNeedsSetup": "Needs setup",
+    "nodeCategories": {
+      "event": "Event",
+      "condition": "Condition",
+      "action": "Action",
+      "data": "Value"
+    },
     "deleteNode": "Delete {name}",
     "gateInputAria": "Input: event, action or condition",
     "handleAria": "{label}: {kind} {direction}",
@@ -1081,6 +1109,15 @@
     "pickerTitle": "Add node to the Flow Book",
     "pickerSearch": "Search nodes",
     "deleteNodeTitle": "Delete “{name}”?",
+    "incompatibleConnection": {
+      "npc-trigger": "“{node}” can’t run after an NPC trigger.",
+      "region-trigger": "“{node}” can’t run after a Region trigger.",
+      "point-trigger": "“{node}” can’t run after a Point trigger.",
+      "spawn-trigger": "“{node}” can’t run after a Spawn trigger.",
+      "global-event": "“{node}” can’t run after a global event.",
+      "quest-completion": "“{node}” can’t run after a Quest completes.",
+      "quest-condition": "“{node}” can’t be used as a Quest condition."
+    },
     "deleteNodeConsequenceEdges": "The node and its connections are removed from this page."
   },
   "FlowCanvasChrome": {
@@ -1777,15 +1814,18 @@
     "invalid": "This node has invalid extension pins.",
     "updateAvailable": "A new definition is available for this entry.",
     "update": "Update node",
-    "updateDisconnects": "Updating this node will remove wires for ports that changed.",
+    "updateLosses": "Review what this update removes before applying it.",
+    "updateDisconnects": "{count, plural, one {# wire will be disconnected} other {# wires will be disconnected}}: {ports}.",
+    "updateRemovesFields": "Saved settings or input sources will be removed: {fields}.",
     "connected": "Connected to {node}",
     "disconnect": "Disconnect",
     "inputSource": "Source for {port}",
     "fixed": "Typed value",
+    "noInputSource": "No source",
+    "fromContext": "From context ({key})",
     "fromEvent": "From the event ({key})"
   },
   "AuthoringChrome": {
-    "back": "Back",
     "pickerClose": "Close",
     "pickerEmpty": "No items found.",
     "presetColor": "Preset color",
@@ -4487,7 +4527,6 @@
     "connected": "Connected",
     "disabled": "Disabled",
     "draftChanges": "Draft · {count, plural, one {# change} other {# changes}}",
-    "draftClean": "Draft · no changes",
     "disable": "Disable management",
     "enable": "Enable module"
   },
@@ -4606,7 +4645,6 @@
   },
   "ExtGraphResource": {
     "noneSelected": "No resource selected.",
-    "unrecognized": "The saved value isn't recognized. Choose a resource to replace it.",
     "loadingName": "Loading name…",
     "nameUnavailable": "Name unavailable. The saved reference is kept.",
     "missing": "The saved resource is no longer available. Choose another one to fix the node.",
@@ -4624,20 +4662,21 @@
     "more": "More resources"
   },
   "ExtGraphSettings": {
-    "listUnreadable": "The saved list can't be read. The value is kept until you choose to replace it.",
+    "unsupportedValue": "This field or saved value is unsupported here. Its data is kept.",
+    "unsupportedTarget": "This resource type is unavailable. The saved value is kept.",
+    "minimum": "Minimum {value}",
+    "maximum": "Maximum {value}",
+    "unset": "Unset",
     "listCount": "{count, plural, one {# item} other {# items}} · max {max}",
     "removeItem": "Remove item {index}",
     "previousItems": "Previous items",
     "nextItems": "Next items",
     "range": "{from}–{to} of {total}",
     "addItem": "Add item: {label}",
-    "replaceList": "Replace with empty list",
     "useEmptyList": "Use empty list",
     "choose": "Choose…",
     "yes": "Yes",
     "no": "No",
-    "savedValueUnavailable": "Saved value unavailable",
-    "notEditableView": "The saved configuration can't be edited in this view. The data is kept.",
     "removeValue": "Remove value: {label}",
     "hiddenRequired": "The extension requires settings it doesn't expose in this editor. Complete the draft before publishing.",
     "noSettings": "No settings required.",
@@ -4645,7 +4684,6 @@
     "open": "Open {label}",
     "item": "Item {index}",
     "chooseOption": "Choose an option…",
-    "savedOptionUnavailable": "Saved option unavailable",
     "option": "Option {index}",
     "changingOption": "Changing the option replaces its settings in the draft.",
     "optionSettings": "Option settings",

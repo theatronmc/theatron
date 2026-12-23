@@ -244,6 +244,16 @@ export const SPAWN_PAGE_TRIGGERS: readonly PageTrigger[] = [
   startTrigger("spawn", "start:spawn:respawn", "event.spawn-respawn", null),
 ];
 
+const TRIGGERS_BY_TYPE = new Map(
+  [...NPC_PAGE_TRIGGERS, ...REGION_PAGE_TRIGGERS, ...POINT_PAGE_TRIGGERS, ...SPAWN_PAGE_TRIGGERS].map(
+    (entry): [string, PageTrigger] => [entry.spec.type, entry],
+  ),
+);
+
+export function pageTrigger(type: string): PageTrigger | undefined {
+  return TRIGGERS_BY_TYPE.get(type);
+}
+
 const NPC_TRIGGERS_BY_TYPE = new Map(NPC_PAGE_TRIGGERS.map((entry) => [entry.spec.type, entry]));
 
 export function npcTrigger(type: string): PageTrigger | undefined {

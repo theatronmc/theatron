@@ -20,6 +20,7 @@ export function DestructiveConfirmButton({
   className,
   testId,
   variant = "ghost",
+  returnFocus,
 }: Readonly<{
   label: string;
   icon?: LucideIcon;
@@ -32,6 +33,7 @@ export function DestructiveConfirmButton({
   className?: string;
   testId?: string;
   variant?: "ghost" | "destructive-soft" | "destructive";
+  returnFocus?: React.RefObject<HTMLElement | null>;
 }>) {
   const [open, setOpen] = React.useState(false);
   return (
@@ -56,6 +58,7 @@ export function DestructiveConfirmButton({
         consequences={consequences}
         confirmLabel={confirmLabel ?? label}
         onConfirm={onConfirm}
+        returnFocus={returnFocus}
       />
     </>
   );

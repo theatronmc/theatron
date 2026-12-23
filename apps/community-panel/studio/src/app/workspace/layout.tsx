@@ -3,6 +3,7 @@
 import { useEffect, type ReactNode } from "react";
 import { Server } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { BrandLoader } from "@/components/brand/brand-loader";
 import { workspaceItems, type Navigation } from "@/components/layouts/sidebar/rail-items";
 import { WorkspaceChrome } from "@/components/layouts/workspace-chrome";
 import { useStoreNavItem } from "@/features/store/public";
@@ -14,7 +15,7 @@ export default function Workspace({ children }: Readonly<{ children: ReactNode }
     if (status === "anonymous")
       location.replace("/login?from=" + encodeURIComponent(location.pathname + location.search));
   }, [status]);
-  if (status !== "authenticated") return null;
+  if (status !== "authenticated") return <BrandLoader />;
   return <SignedInWorkspace>{children}</SignedInWorkspace>;
 }
 

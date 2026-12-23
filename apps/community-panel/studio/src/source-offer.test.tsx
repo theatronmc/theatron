@@ -37,7 +37,7 @@ test("the account page offers the source code with a link that opens in a new ta
 test("the sign-in page no longer shows the source code offer", async () => {
   const { default: Login } = await import("@/app/login/page");
   const html = render(<Login />);
-  expect(html).toContain("Theatron Community");
+  expect(html).toContain("Welcome back");
   expect(html).not.toContain("View source code");
   expect(html).not.toContain("Open source license");
 });

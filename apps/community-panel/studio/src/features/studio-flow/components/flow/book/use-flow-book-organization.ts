@@ -90,24 +90,22 @@ export function useFlowBookOrganization({
     });
   };
   const createPage = async (chapterId: string | null) => {
+    let created = false;
     await runOrganizationMutation(async () => {
       const pageId = session.getState().book
         ? session.createPage(chapterId, t("defaults.newPage"))
         : session.createFirstPage(t("defaults.firstPage"));
-      if (pageId) await onSelectPage?.(pageId, { staged: true });
+      if (!pageId) return;
+      created = true;
+      await onSelectPage?.(pageId, { staged: true });
     });
+    return created;
   };
   const deleteCurrentPage = () => {
     if (!selectedPageId) return;
-    if (blocksRemoval(new Set(state.page?.nodes.map((node) => node.id)), null)) return;
-    void runOrganizationMutation(() => {
-      const result = session.deletePage(selectedPageId);
-      if (result?.impact)
-        setPageDelete({
-          pageId: selectedPageId,
-          nodeCount: result.impact.nodeCount,
-        });
-    });
+    const nodes = state.page?.nodes ?? [];
+    if (blocksRemoval(new Set(nodes.map((node) => node.id)), null)) return;
+    setPageDelete({ pageId: selectedPageId, nodeCount: nodes.length });
   };
 
   return {

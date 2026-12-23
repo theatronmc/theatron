@@ -1,7 +1,7 @@
 import { MinecraftColorSelect as RegionColorSelect } from "@/features/studio-world/components/world-map/minecraft-color-select";
-import { useState } from "react";
+import { useState, type RefObject } from "react";
 import { useTranslations } from "next-intl";
-import { Settings2, Shield, Square, Swords, X } from "lucide-react";
+import { Settings2, Shield, Square, Swords } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -14,9 +14,8 @@ import {
   type ZoneKind,
   parentRegionOptions,
 } from "@/features/authoring-kernel/public";
-import { InspectorSection, InspectorField } from "@/features/studio-world/components/world-map/inspector-parts";
+import { InspectorField, MapInspectorPanel } from "@/features/studio-world/components/world-map/inspector-parts";
 import { DestructiveConfirmButton } from "@/components/ui/destructive-confirm-button";
-import { IconButton } from "@/components/ui/icon-button";
 import { flowActionForZone } from "@/features/studio-world/components/world-map/flow-action-state";
 import {
   RegionAuthoringActions,
@@ -36,6 +35,7 @@ export function ZoneInspector({
   zones,
   onZone,
   onDelete,
+  returnFocus,
   onClose,
   onOpenAuthoring,
   openingSection,
@@ -46,12 +46,12 @@ export function ZoneInspector({
   zones: MapZone[];
   onZone: (id: string, patch: Partial<MapZone>) => void;
   onDelete: () => void;
+  returnFocus?: RefObject<HTMLElement | null>;
   onClose?: () => void;
   onOpenAuthoring: (id: string, section: RegionAuthoringSection) => void;
   openingSection: RegionAuthoringSection | null;
   flowPending: boolean;
 }>) {
-  const closeLabel = useTranslations("UiSheet")("close");
   const t = useTranslations("MapEditor");
   const [settingsOpen, setSettingsOpen] = useState(false);
   const ZoneIcon = zoneIconFor(zone.kind);
@@ -68,17 +68,7 @@ export function ZoneInspector({
   const byKey = new Map(zones.map((candidate) => [candidate.key, candidate]));
   const parentOptions = parentRegionOptions(zone, zones);
   return (
-    <InspectorSection
-      icon={ZoneIcon}
-      title={t(`zoneKind.${zone.kind}`)}
-      actions={
-        onClose && (
-          <IconButton size="sm" aria-label={closeLabel} onClick={onClose}>
-            <X />
-          </IconButton>
-        )
-      }
-    >
+    <MapInspectorPanel icon={ZoneIcon} overline={t(`zoneKind.${zone.kind}`)} title={zone.label} onClose={onClose}>
       <div className="space-y-3">
         <p className="text-muted-foreground text-caption">{t("zone.hint")}</p>
         <InspectorField label={t("zone.name")}>
@@ -172,10 +162,11 @@ export function ZoneInspector({
             title={t("zone.deleteTitle", { name: zone.label || t(`zoneKind.${zone.kind}`) })}
             consequences={[t("zone.deleteConsequenceMap"), t("zone.deleteConsequenceUndo")]}
             onConfirm={onDelete}
+            returnFocus={returnFocus}
             testId="zone-delete"
           />
         </div>
       </div>
-    </InspectorSection>
+    </MapInspectorPanel>
   );
 }

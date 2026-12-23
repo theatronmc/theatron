@@ -25,6 +25,7 @@ export function FlowVariablesView({
         editingDisabled
         onSelect={(pageId) => onOpenPage?.(pageId)}
         activeDestination="variables"
+        className="my-3 ml-2"
       />
       <div className="relative flex min-h-0 min-w-0 flex-1 flex-col">
         <FlowVariablesHeader props={props} state={state} />

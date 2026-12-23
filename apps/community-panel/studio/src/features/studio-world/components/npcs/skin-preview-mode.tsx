@@ -149,7 +149,7 @@ export function SkinPreviewMode({
         width={552}
         fill
         constraintsRef={constraintsRef}
-        initialOpen
+        initialOpen={{ wide: true, narrow: true }}
       >
         <div className="flex min-h-full flex-col pt-1">
           <div className="relative">
@@ -269,7 +269,7 @@ export function SkinPreviewMode({
         width={380}
         fill
         constraintsRef={constraintsRef}
-        initialOpen
+        initialOpen={{ wide: true, narrow: true }}
       >
         <div className="flex min-h-full flex-col pt-1">
           <section aria-label={t("selectedSkin")}>

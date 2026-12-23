@@ -11,6 +11,7 @@ import type { ShelfFilters } from "./store-filter-panel";
 
 export function ShelfControls({
   panelOpen,
+  panelId,
   active,
   sort,
   text,
@@ -19,6 +20,7 @@ export function ShelfControls({
   onTextChange,
 }: Readonly<{
   panelOpen: boolean;
+  panelId: string;
   active: number;
   sort: StoreSort;
   text: string;
@@ -36,6 +38,7 @@ export function ShelfControls({
           variant={panelOpen || active ? "default" : "secondary"}
           aria-label={panelOpen ? t("hideFilters") : t("showFilters")}
           aria-expanded={panelOpen}
+          aria-controls={panelId}
           className="shrink-0 lg:order-1"
           onClick={onTogglePanel}
         >

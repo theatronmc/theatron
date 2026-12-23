@@ -38,6 +38,7 @@ import {
   type PageCanvasNode,
   toReactNodes,
 } from "@/features/studio-flow/components/flow/canvas/canvas-model";
+import { createStableNodeDecorator } from "@/features/studio-flow/components/flow/canvas/canvas-node-data";
 import type { FlowPageCanvasProps } from "@/features/studio-flow/components/flow/canvas/canvas-model";
 
 export function usePageCanvasState({
@@ -63,6 +64,7 @@ export function usePageCanvasState({
   const nodesInitialized = useNodesInitialized();
   const authoredViewportGesture = useRef(false);
   const [nodes, setNodes, onNodesChange] = useNodesState<PageCanvasNode>(toReactNodes(page.nodes));
+  const [decorate] = useState(createStableNodeDecorator);
   const displayNodes = useMemo(() => {
     const labels = new Map<string, string>();
     for (const quest of allPages.flatMap((entry) => entry.nodes).filter((node) => node.nodeType === "quest")) {
@@ -77,11 +79,10 @@ export function usePageCanvasState({
       node.nodeType !== "action.conversation"
         ? undefined
         : String(openedDialogue(page, node)?.config.label ?? t("chooseDialogue"));
-    return nodes.map((node) => ({
-      ...node,
-      data: { ...node.data, sequenceLabel: labels.get(node.id), summary: summary(node.data.node) },
-    }));
-  }, [nodes, allPages, page, t]);
+    return nodes.map((node) =>
+      decorate(node, { sequenceLabel: labels.get(node.id), summary: summary(node.data.node) }),
+    );
+  }, [nodes, allPages, page, t, decorate]);
   const [viewport, setViewport] = useState(page.viewport);
   const [selectedId, setSelectedId] = useState("");
   const [placementSubject, setPlacementSubject] = useState<string | null>(null);
