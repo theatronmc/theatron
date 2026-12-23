@@ -11,35 +11,13 @@ import {
 import { FLOW_QUEST_COMPLETION_RUNTIME_CAPABILITY } from "./flow-capabilities";
 import type { StoryCondition } from "./story";
 import { canonicalJson } from "./runtime-snapshot";
+import { vocabularyRuns } from "./flow-vocabulary";
 import { flowGateCondition } from "./quest-flow-conditions";
 
 /** Version of the provider-neutral completion-plan payload, not the authoring Page schema. */
 export const QUEST_COMPLETION_PLAN_SCHEMA_VERSION = 1 as const;
 export const FLOW_BOOK_RUNTIME_RESOURCE_VERSION = 3 as const;
 export const QUEST_RUNTIME_RESOURCE_VERSION = 4 as const;
-
-export const QUEST_COMPLETION_PLAN_ACTION_TYPES = [
-  "action.variable-set",
-  "action.quest-reward-item",
-  "action.quest-reward-experience",
-  "action.message",
-  "action.player-give-item",
-  "action.player-give-experience",
-  "action.player-teleport",
-  "action.player-effect",
-  "action.player-sound",
-  "action.command",
-] as const;
-
-const QUEST_COMPLETION_PLAN_CONDITION_TYPES = new Set([
-  "condition.comparison",
-  "condition.all",
-  "condition.any",
-  "condition.not",
-  "condition.gate",
-]);
-
-export type QuestCompletionPlanActionType = (typeof QUEST_COMPLETION_PLAN_ACTION_TYPES)[number];
 
 export interface QuestCompletionPlanEntryPoint {
   kind: "quest-completed" | "on-quest-completed";
@@ -421,7 +399,7 @@ function compileCompletionNode(
     }
   }
   const recoveryClass = spec?.recoveryClass;
-  if (spec?.category === "action" && isSupportedCompletionAction(node.nodeType) && !recoveryClass)
+  if (spec?.category === "action" && vocabularyRuns("quest-completion", node.nodeType) && !recoveryClass)
     reportPlanIssue(
       context,
       "completion-recovery-missing",
@@ -460,10 +438,9 @@ function reportIncompleteActionText(scope: QuestPlanScope, owner: FlowPageBody, 
 }
 
 function unsupportedCompletionNodeMessage(node: FlowPageNode, spec: CompletionNodeSpec): string | undefined {
-  if (spec?.category === "action" && !isSupportedCompletionAction(node.nodeType))
-    return "This Action is not supported in completion plans.";
-  if (spec?.category === "condition" && !QUEST_COMPLETION_PLAN_CONDITION_TYPES.has(node.nodeType))
-    return "This condition is not supported in completion plans.";
+  const supported = vocabularyRuns("quest-completion", node.nodeType);
+  if (spec?.category === "action" && !supported) return "This Action is not supported in completion plans.";
+  if (spec?.category === "condition" && !supported) return "This condition is not supported in completion plans.";
   if (node.nodeType === "quest") return "A Quest other than the root cannot enter the completion plan.";
   if (spec?.category === "event" || !spec)
     return "A completion plan can start only from the Quest or from On Quest Completed and must contain supported nodes.";
@@ -478,7 +455,7 @@ function reportUnsupportedCompletionNode(
 ): void {
   const message = unsupportedCompletionNodeMessage(node, spec);
   if (message === undefined) return;
-  const isUnsupportedAction = spec?.category === "action" && !isSupportedCompletionAction(node.nodeType);
+  const isUnsupportedAction = spec?.category === "action" && !vocabularyRuns("quest-completion", node.nodeType);
   reportPlanIssue(
     scope.context,
     isUnsupportedAction ? "completion-action-unsupported" : "completion-node-unsupported",
@@ -517,10 +494,6 @@ export function questCompletionPlanId(plan: Omit<QuestCompletionPlan, "planId">)
     executionBudget: plan.executionBudget,
   };
   return `quest-completion-plan:v${QUEST_COMPLETION_PLAN_SCHEMA_VERSION}:${digest([canonicalJson(identity)])}`;
-}
-
-function isSupportedCompletionAction(nodeType: string): nodeType is QuestCompletionPlanActionType {
-  return (QUEST_COMPLETION_PLAN_ACTION_TYPES as readonly string[]).includes(nodeType);
 }
 
 function withoutLabel(config: Record<string, unknown>): Record<string, unknown> {

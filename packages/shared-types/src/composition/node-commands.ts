@@ -140,7 +140,17 @@ export interface PageNodeCommandBatchRequest {
   requestId: string;
   expectedBookRevision: number;
   pages: Array<Pick<PageNodeCommandRequest, "pageId" | "expectedPageRevision" | "commands">>;
-  createPages?: Array<{ temporaryId: string; label: string; chapterId: string | null; commands: PageNodeCommand[] }>;
+  createPages?: Array<{
+    temporaryId: string;
+    label: string;
+    chapterId: string | null;
+    /**
+     * Position among the pages of `chapterId` (unfiled pages when null), from 0 to 1024. The new page goes before the
+     * one there, or at the end when omitted or past it. Creations apply in request order.
+     */
+    index?: number;
+    commands: PageNodeCommand[];
+  }>;
 }
 
 export interface PageNodeCommandBatchResult {

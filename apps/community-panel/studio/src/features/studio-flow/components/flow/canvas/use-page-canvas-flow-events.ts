@@ -1,15 +1,7 @@
 import type { MouseEvent as ReactMouseEvent } from "react";
 import type { Edge, NodeChange, OnSelectionChangeParams, Viewport } from "@xyflow/react";
 import { FLOW_BOOK_CANVAS_LIMITS, type FlowPageBody } from "@apeyron-engineering/shared-types";
-import {
-  INSPECTOR_SHRINKS_CANVAS_MIN_WIDTH_PX,
-  viewportXRevealingNode,
-} from "@/features/studio-flow/components/flow/flow-canvas-chrome";
-import {
-  NODE_CARD_WIDTH_PX,
-  clampCoordinate,
-  type PageCanvasNode,
-} from "@/features/studio-flow/components/flow/canvas/canvas-model";
+import { clampCoordinate, type PageCanvasNode } from "@/features/studio-flow/components/flow/canvas/canvas-model";
 import type { usePageCanvasState } from "@/features/studio-flow/components/flow/canvas/use-page-canvas-state";
 
 type CanvasState = ReturnType<typeof usePageCanvasState>;
@@ -47,8 +39,6 @@ export function usePageCanvasFlowEvents({
     | "setPickerPosition"
     | "setPickerOpen"
     | "viewport"
-    | "setViewport"
-    | "canvasRef"
     | "authoredViewportGesture"
   >;
 }) {
@@ -60,28 +50,8 @@ export function usePageCanvasFlowEvents({
     setPickerPosition,
     setPickerOpen,
     viewport,
-    setViewport,
-    canvasRef,
     authoredViewportGesture,
   } = state;
-
-  const revealAfterInspectorResize = (target: { x: number }) => {
-    requestAnimationFrame(() => {
-      const canvasWidth = canvasRef.current?.clientWidth;
-      if (!canvasWidth) return;
-      setViewport((current: Viewport) => {
-        const x = viewportXRevealingNode({
-          viewport: current,
-          nodeX: target.x,
-          nodeWidth: NODE_CARD_WIDTH_PX,
-          canvasWidth,
-        });
-        if (x === null) return current;
-        authoredViewportGesture.current = false;
-        return { ...current, x: clampCoordinate(x) };
-      });
-    });
-  };
 
   return {
     onNodesChange: (changes: NodeChange<PageCanvasNode>[]) => {
@@ -108,11 +78,7 @@ export function usePageCanvasFlowEvents({
     },
     onSelectionChange: ({ nodes: selectedNodes }: OnSelectionChangeParams<PageCanvasNode, Edge>) => {
       const [only] = selectedNodes;
-      const nextId = selectedNodes.length === 1 && only ? only.id : "";
-      setSelectedId(nextId);
-      if (!nextId || window.innerWidth < INSPECTOR_SHRINKS_CANVAS_MIN_WIDTH_PX) return;
-      const target = page.nodes.find((node) => node.id === nextId);
-      if (target) revealAfterInspectorResize(target);
+      setSelectedId(selectedNodes.length === 1 && only ? only.id : "");
     },
     onMoveEnd: (_event: unknown, next: Viewport) => {
       if (!authoredViewportGesture.current) return;

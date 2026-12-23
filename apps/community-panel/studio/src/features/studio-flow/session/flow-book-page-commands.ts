@@ -1,18 +1,15 @@
 import type { BookPageBody, FlowPageBody } from "@apeyron-engineering/shared-types";
-import { FLOW_BOOK_MAX_ALL_PAGES, validateCompositionPage } from "@apeyron-engineering/shared-types";
+import {
+  FLOW_BOOK_MAX_ALL_PAGES,
+  introducedPageIssues,
+  validateCompositionPage,
+} from "@apeyron-engineering/shared-types";
 import type { FlowBookAuthoringSession } from "@/features/studio-flow/session/flow-book-authoring-session";
 import type { FlowBookSessionStore } from "@/features/studio-flow/session/flow-book-session-store";
 
 type PageCommands = Pick<
   FlowBookAuthoringSession,
-  | "createFirstPage"
-  | "createPage"
-  | "renamePage"
-  | "canMovePage"
-  | "movePage"
-  | "deletePage"
-  | "confirmDeletePage"
-  | "updatePage"
+  "createFirstPage" | "createPage" | "renamePage" | "canMovePage" | "movePage" | "confirmDeletePage" | "updatePage"
 >;
 
 export function createFlowBookPageCommands(store: FlowBookSessionStore, createPageId: () => string): PageCommands {
@@ -21,21 +18,6 @@ export function createFlowBookPageCommands(store: FlowBookSessionStore, createPa
     if (!book?.pages.some((entry) => entry.id === pageId)) return false;
     const chapter = chapterId === null ? null : book.chapters.find((entry) => entry.id === chapterId);
     if (chapter === undefined) return false;
-    return true;
-  };
-  const stagePageDeletion = (pageId: string): boolean => {
-    const { state } = store;
-    if (!store.canEditBook() || !state.book || state.page?.pageId !== pageId) return false;
-    if (!store.createdPages.delete(pageId) && state.snapshot?.page?.body.pageId === pageId) {
-      store.deletedPages.set(pageId, state.snapshot.page);
-    }
-    store.stageBookEdit({
-      book: {
-        ...state.book,
-        pages: state.book.pages.filter((entry) => entry.id !== pageId),
-      },
-      page: null,
-    });
     return true;
   };
 
@@ -83,13 +65,10 @@ export function createFlowBookPageCommands(store: FlowBookSessionStore, createPa
       };
       if (validateCompositionPage(page).length) return null;
       store.createdPages.set(pageId, page);
-      store.stageBookEdit({
-        book: {
-          ...book,
-          pages: [...book.pages, { id: pageId, label, chapterId }],
-        },
-        page,
-      });
+      const firstInChapter = chapterId === null ? -1 : book.pages.findIndex((entry) => entry.chapterId === chapterId);
+      const pages = [...book.pages];
+      pages.splice(firstInChapter < 0 ? pages.length : firstInChapter, 0, { id: pageId, label, chapterId });
+      store.stageBookEdit({ book: { ...book, pages }, page });
       return pageId;
     },
     renamePage(pageId, label) {
@@ -131,16 +110,20 @@ export function createFlowBookPageCommands(store: FlowBookSessionStore, createPa
       store.stageBookEdit({ book: { ...book, pages } });
       return true;
     },
-    deletePage(pageId) {
-      const { state } = store;
-      if (!store.canEditBook() || !state.book || state.page?.pageId !== pageId) return null;
-      const nodeCount = state.page.nodes.length;
-      if (nodeCount > 0) return { deleted: false, impact: { nodeCount } };
-      stagePageDeletion(pageId);
-      return { deleted: true, impact: null };
-    },
     confirmDeletePage(pageId) {
-      return stagePageDeletion(pageId);
+      const { state } = store;
+      if (!store.canEditBook() || !state.book || state.page?.pageId !== pageId) return false;
+      if (!store.createdPages.delete(pageId) && state.snapshot?.page?.body.pageId === pageId) {
+        store.deletedPages.set(pageId, state.snapshot.page);
+      }
+      store.stageBookEdit({
+        book: {
+          ...state.book,
+          pages: state.book.pages.filter((entry) => entry.id !== pageId),
+        },
+        page: null,
+      });
+      return true;
     },
     updatePage(page) {
       const { state } = store;
@@ -150,7 +133,7 @@ export function createFlowBookPageCommands(store: FlowBookSessionStore, createPa
         state.lifecycle === "conflicted" ||
         (state.dirty && store.dirtyUnit === "book" && !store.createdPages.has(page.pageId)) ||
         page.pageId !== state.page.pageId ||
-        validateCompositionPage(page).length > 0
+        introducedPageIssues(state.page)(page).length > 0
       )
         return false;
       if (!state.dirty) store.dirtyUnit = "page";

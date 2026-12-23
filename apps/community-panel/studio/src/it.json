@@ -6,12 +6,24 @@
   },
   "Common": {
     "email": "Email",
+    "emailPlaceholder": "nome@esempio.it",
     "password": "Password",
-    "loading": "Caricamento",
-    "signIn": "Accedi"
+    "showPassword": "Mostra password",
+    "hidePassword": "Nascondi password",
+    "loading": "Caricamento"
   },
   "AuthErrors": {
-    "invalid_credentials": "Credenziali non valide. Controlla email e password e riprova."
+    "invalid_credentials": "Credenziali non valide. Controlla email e password e riprova.",
+    "rate_limited": "Troppi tentativi. Aspetta qualche minuto e riprova.",
+    "unknown": "Qualcosa è andato storto. Riprova."
+  },
+  "Login": {
+    "title": "Bentornato",
+    "subtitle": "Accedi al tuo account per continuare.",
+    "launcherTitle": "Accedi a Theatron Launcher",
+    "launcherSubtitle": "Accedi e il launcher riprende da qui.",
+    "submit": "Accedi",
+    "submitting": "Accesso in corso…"
   },
   "DashboardSidebar": {
     "support": "Supporto",
@@ -176,6 +188,8 @@
     "all": "Tutte",
     "channels": { "release": "Stabile", "beta": "Beta", "alpha": "Alpha" },
     "empty": "Nessuna versione trovata",
+    "loadFailed": "Impossibile caricare le versioni",
+    "tryAgain": "Riprova",
     "version": "Versione",
     "releaseDate": "Data di rilascio",
     "download": "Download",
@@ -917,7 +931,8 @@
     "saveFailed": "Salvataggio non riuscito. Ricarica i riferimenti e riprova.",
     "defaults": { "firstPage": "Pagina 1", "newPage": "Nuova pagina", "newChapter": "Nuovo capitolo" },
     "header": {
-      "page": "Pagina",
+      "breadcrumb": "Percorso Flow",
+      "flow": "Flow",
       "pageNameLabel": "Nome della pagina",
       "untitledPage": "Pagina senza titolo",
       "selectedPage": "selezionata",
@@ -961,10 +976,14 @@
     },
     "deletePage": {
       "title": "Eliminare questa pagina?",
-      "description": "La pagina contiene {count, plural, one {# nodo. Verrà rimosso insieme alla pagina.} other {# nodi. Verranno rimossi insieme alla pagina.}}",
+      "description": "{count, plural, =0 {La pagina non contiene nodi.} one {La pagina contiene # nodo. Verrà rimosso insieme alla pagina.} other {La pagina contiene # nodi. Verranno rimossi insieme alla pagina.}}",
       "confirm": "Elimina pagina"
     },
     "sidebar": {
+      "open": "Apri pagine",
+      "close": "Chiudi pagine",
+      "search": "Cerca una pagina",
+      "noMatches": "Nessuna pagina corrisponde alla ricerca.",
       "navLabel": "Capitoli e pagine",
       "pages": "Pagine",
       "variables": "Stati della storia",
@@ -1099,7 +1118,16 @@
     "textUsesPlayerVariable": "Questo testo usa uno stato della storia del giocatore; l’evento potrebbe non avere un giocatore online."
   },
   "FlowCanvas": {
+    "locateOnCanvas": "Mostra nel canvas",
     "editorName": "Canvas del flusso",
+    "extensionUnavailable": "Definizione fissata non disponibile",
+    "nodeNeedsSetup": "Da configurare",
+    "nodeCategories": {
+      "event": "Evento",
+      "condition": "Condizione",
+      "action": "Azione",
+      "data": "Valore"
+    },
     "deleteNode": "Elimina {name}",
     "gateInputAria": "Ingresso: evento, azione o condizione",
     "handleAria": "{label}: {kind} ({direction})",
@@ -1155,6 +1183,15 @@
     "pickerTitle": "Aggiungi un nodo al Flow Book",
     "pickerSearch": "Cerca nodi",
     "deleteNodeTitle": "Eliminare «{name}»?",
+    "incompatibleConnection": {
+      "npc-trigger": "«{node}» non può essere eseguito dopo un trigger NPC.",
+      "region-trigger": "«{node}» non può essere eseguito dopo un trigger di regione.",
+      "point-trigger": "«{node}» non può essere eseguito dopo un trigger di punto.",
+      "spawn-trigger": "«{node}» non può essere eseguito dopo un trigger di spawn.",
+      "global-event": "«{node}» non può essere eseguito dopo un evento globale.",
+      "quest-completion": "«{node}» non può essere eseguito dopo il completamento di una quest.",
+      "quest-condition": "«{node}» non può essere usato come condizione di una quest."
+    },
     "deleteNodeConsequenceEdges": "Il nodo e le sue connessioni vengono rimossi da questa pagina."
   },
   "FlowCanvasChrome": {
@@ -1869,15 +1906,18 @@
     "invalid": "I riferimenti all’estensione del nodo non sono validi.",
     "updateAvailable": "È disponibile una nuova definizione per questa voce.",
     "update": "Aggiorna nodo",
-    "updateDisconnects": "L’aggiornamento rimuove i collegamenti alle porte che sono cambiate.",
+    "updateLosses": "Controlla cosa verrà rimosso prima di aggiornare.",
+    "updateDisconnects": "{count, plural, one {# collegamento verrà rimosso} other {# collegamenti verranno rimossi}}: {ports}.",
+    "updateRemovesFields": "Impostazioni salvate o fonti di input che verranno rimosse: {fields}.",
     "connected": "Collegato a {node}",
     "disconnect": "Scollega",
     "inputSource": "Origine per {port}",
     "fixed": "Valore tipizzato",
+    "noInputSource": "Nessuna fonte",
+    "fromContext": "Dal contesto ({key})",
     "fromEvent": "Dall’evento ({key})"
   },
   "AuthoringChrome": {
-    "back": "Indietro",
     "pickerClose": "Chiudi",
     "pickerEmpty": "Nessun elemento trovato.",
     "presetColor": "Colore predefinito",
@@ -4658,7 +4698,6 @@
     "connected": "Connesso",
     "disabled": "Disattivato",
     "draftChanges": "Bozza · {count, plural, one {# modifica} other {# modifiche}}",
-    "draftClean": "Bozza · nessuna modifica",
     "disable": "Disattiva la gestione",
     "enable": "Attiva il modulo"
   },
@@ -4782,7 +4821,6 @@
   },
   "ExtGraphResource": {
     "noneSelected": "Nessuna risorsa selezionata.",
-    "unrecognized": "Il valore salvato non è riconosciuto. Scegli una risorsa per sostituirlo.",
     "loadingName": "Caricamento del nome…",
     "nameUnavailable": "Nome non disponibile. Il riferimento salvato viene conservato.",
     "missing": "La risorsa salvata non è più disponibile. Scegline un’altra per sistemare il nodo.",
@@ -4800,20 +4838,21 @@
     "more": "Altre risorse"
   },
   "ExtGraphSettings": {
-    "listUnreadable": "Non è possibile leggere l’elenco salvato. Il valore viene conservato finché non scegli di sostituirlo.",
+    "unsupportedValue": "Questo campo o valore salvato non è supportato qui. I dati sono conservati.",
+    "unsupportedTarget": "Questo tipo di risorsa non è disponibile. Il valore salvato viene conservato.",
+    "minimum": "Minimo {value}",
+    "maximum": "Massimo {value}",
+    "unset": "Non impostato",
     "listCount": "{count, plural, one {# elemento} other {# elementi}} · max {max}",
     "removeItem": "Rimuovi l’elemento {index}",
     "previousItems": "Elementi precedenti",
     "nextItems": "Elementi successivi",
     "range": "{from}–{to} di {total}",
     "addItem": "Aggiungi elemento: {label}",
-    "replaceList": "Sostituisci con un elenco vuoto",
     "useEmptyList": "Usa un elenco vuoto",
     "choose": "Scegli…",
     "yes": "Sì",
     "no": "No",
-    "savedValueUnavailable": "Valore salvato non disponibile",
-    "notEditableView": "La configurazione salvata non può essere modificata in questa vista. I dati vengono conservati.",
     "removeValue": "Rimuovi il valore: {label}",
     "hiddenRequired": "L’estensione richiede impostazioni che non espone in questo editor. Completa la bozza prima di pubblicare.",
     "noSettings": "Nessuna impostazione richiesta.",
@@ -4821,7 +4860,6 @@
     "open": "Apri {label}",
     "item": "Elemento {index}",
     "chooseOption": "Scegli un’opzione…",
-    "savedOptionUnavailable": "Opzione salvata non disponibile",
     "option": "Opzione {index}",
     "changingOption": "Cambiare l’opzione sostituisce le sue impostazioni nella bozza.",
     "optionSettings": "Impostazioni dell’opzione",

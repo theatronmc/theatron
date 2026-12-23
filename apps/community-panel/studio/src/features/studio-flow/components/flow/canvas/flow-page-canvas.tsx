@@ -1,6 +1,6 @@
 "use client";
 
-import type { KeyboardEvent } from "react";
+import { useMemo, type KeyboardEvent } from "react";
 import { useTranslations } from "next-intl";
 import { Background, BackgroundVariant, ReactFlow, ReactFlowProvider } from "@xyflow/react";
 import { FLOW_BOOK_CANVAS_LIMITS, type FlowPageBody } from "@apeyron-engineering/shared-types";
@@ -13,6 +13,7 @@ import {
   flowCategoryColor,
 } from "@/features/studio-flow/components/flow/flow-canvas-chrome";
 import { editingFlowText } from "@/features/studio-flow/components/flow/flow-clipboard";
+import { FlowLinkEdge } from "@/features/studio-flow/components/flow/flow-link-edge";
 import { FlowWaitEdge } from "@/features/studio-flow/components/flow/flow-wait-edge";
 import { PageNodeEditor } from "@/features/studio-flow/components/flow/page-node-editors";
 import { PageNode } from "@/features/studio-flow/components/flow/canvas/page-node";
@@ -34,12 +35,14 @@ import { usePageCanvasClipboard } from "@/features/studio-flow/components/flow/c
 import { usePageCanvasConnection } from "@/features/studio-flow/components/flow/canvas/use-page-canvas-connection";
 import { usePageCanvasExtensionRows } from "@/features/studio-flow/components/flow/canvas/use-page-canvas-extension-rows";
 import { usePageCanvasFlowEvents } from "@/features/studio-flow/components/flow/canvas/use-page-canvas-flow-events";
+import { usePageCanvasInspector } from "@/features/studio-flow/components/flow/canvas/use-page-canvas-inspector";
+import { usePageCanvasNodeStatus } from "@/features/studio-flow/components/flow/canvas/use-page-canvas-node-status";
 import { usePageCanvasNodeInsertion } from "@/features/studio-flow/components/flow/canvas/use-page-canvas-node-insertion";
 import { usePageCanvasRemoval } from "@/features/studio-flow/components/flow/canvas/use-page-canvas-removal";
 import { usePageCanvasTourZoom } from "@/features/studio-flow/components/flow/canvas/use-page-canvas-tour-zoom";
 
 const nodeTypes = { page: PageNode, npc: NpcCardNode, placement: PlacementCardNode };
-const edgeTypes = { wait: FlowWaitEdge };
+const edgeTypes = { wait: FlowWaitEdge, link: FlowLinkEdge };
 
 export function FlowPageCanvas(props: Readonly<FlowPageCanvasProps>) {
   return (
@@ -49,6 +52,7 @@ export function FlowPageCanvas(props: Readonly<FlowPageCanvasProps>) {
   );
 }
 
+const CLICK_SLIP_PX = 4;
 const EMPTY_REFERENCE_PAGES: FlowPageBody[] = [];
 
 function PageCanvas({
@@ -78,6 +82,7 @@ function PageCanvas({
     pickerOpen: state.pickerOpen,
     selectedExtension: state.selectedExtension,
   });
+  const canvasNodes = usePageCanvasNodeStatus({ page, serverId, nodes: state.displayNodes });
   const { projectedEdges, edges, setEdges, onEdgesChange, canvasContext } = usePageCanvasEdges({
     page,
     onChange,
@@ -106,6 +111,7 @@ function PageCanvas({
     state.setNodes((current) => current.map((node) => ({ ...node, selected: false })));
   };
   usePageCanvasTourZoom({ tourZoom, state, clearSelection });
+  const inspector = usePageCanvasInspector({ state, clearSelection });
   const removal = usePageCanvasRemoval({
     page,
     allPages: state.allPages,
@@ -117,11 +123,11 @@ function PageCanvas({
     clearSelection,
   });
   const addNode = usePageCanvasNodeInsertion({ page, onChange, state });
-  const { connect, isValidConnection } = usePageCanvasConnection({
-    page,
-    onChange,
-    setConnectionError: state.setConnectionError,
-  });
+  const connection = usePageCanvasConnection({ page, onChange, setConnectionError: state.setConnectionError });
+  const pageContext = useMemo(
+    () => ({ ...canvasContext, connectionInProgress: connection.connectionInProgress }),
+    [canvasContext, connection.connectionInProgress],
+  );
   const clipboard = usePageCanvasClipboard({ page, compositionId, disabled, onChange, state });
   const flowEvents = usePageCanvasFlowEvents({ page, disabled, onChange, state });
 
@@ -147,12 +153,16 @@ function PageCanvas({
 
   return (
     <div
-      className="relative flex min-h-96 min-w-0 flex-1 overflow-hidden bg-background"
+      className="relative flex min-h-0 min-w-0 flex-1 overflow-hidden bg-background"
       role="presentation"
       inert={disabled || undefined}
       onKeyDown={undoRedoOnKeyDown}
     >
-      <Presence show={Boolean(editorNode)} enter="fade" className="bg-background absolute inset-0 z-30 flex">
+      <Presence
+        show={Boolean(editorNode)}
+        enter="fade"
+        className="bg-background absolute inset-x-0 top-[var(--workspace-header-height,0px)] bottom-0 z-30 flex"
+      >
         {editorNode ? (
           <PageNodeEditor
             serverId={serverId}
@@ -188,7 +198,8 @@ function PageCanvas({
         serverId={serverId}
         disabled={disabled}
         onChange={onChange}
-        onClose={clearSelection}
+        onClose={inspector.closeInspector}
+        onLocate={inspector.locateNode}
         onRemove={removal.removeElements}
         onStageStoryResource={onStageStoryResource}
         onExpandObjective={onExpandObjective}
@@ -200,13 +211,15 @@ function PageCanvas({
         role="application"
         tabIndex={0}
         data-tour="flow-canvas"
-        className="relative min-w-0 flex-1 bg-surface outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
+        className="@container relative min-w-0 flex-1 bg-background outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/60"
         aria-label={t("pageCanvas")}
         onCopy={clipboard.onCopy}
         onPaste={clipboard.onPaste}
-        onPointerDownCapture={() => {
+        onPointerDownCapture={(event) => {
+          connection.onPointerDown(event);
           authoredViewportGesture.current = true;
         }}
+        onClickCapture={connection.ignoreClickOfDrag}
         onPointerMove={(event) => {
           cursor.current = { x: event.clientX, y: event.clientY };
         }}
@@ -215,6 +228,11 @@ function PageCanvas({
         }}
         onWheelCapture={() => {
           authoredViewportGesture.current = true;
+        }}
+        onKeyDown={(event) => {
+          if (event.key !== "Escape" || event.defaultPrevented || editingFlowText(event.target)) return;
+          connection.cancel();
+          clearSelection();
         }}
         onKeyDownCapture={() => {
           authoredViewportGesture.current = true;
@@ -228,18 +246,23 @@ function PageCanvas({
             {state.connectionError}
           </p>
         ) : null}
-        <PageCanvasContext.Provider value={canvasContext}>
+        <PageCanvasContext.Provider value={pageContext}>
           <ReactFlow
             {...flowCanvasToolProps(state.tool)}
             autoPanOnNodeFocus={false}
-            nodes={state.displayNodes}
+            nodes={canvasNodes}
             edges={edges}
             nodeTypes={nodeTypes}
             edgeTypes={edgeTypes}
             onNodesChange={flowEvents.onNodesChange}
             onEdgesChange={onEdgesChange}
-            onConnect={connect}
-            isValidConnection={isValidConnection}
+            connectionDragThreshold={CLICK_SLIP_PX}
+            onConnect={connection.connect}
+            isValidConnection={connection.isValidConnection}
+            onConnectStart={connection.onConnectStart}
+            onConnectEnd={connection.onConnectEnd}
+            onClickConnectStart={connection.onConnectStart}
+            onClickConnectEnd={connection.onClickConnectEnd}
             onDelete={({ nodes: deletedNodes, edges: deletedEdges }) =>
               removal.removeElements(
                 new Set(deletedNodes.map((node) => node.id)),
@@ -271,7 +294,7 @@ function PageCanvas({
         <FlowCanvasAddButton
           label={t("addNode")}
           tourTarget="flow-add-node"
-          className="absolute top-4 right-4 z-10"
+          className="absolute top-[calc(var(--workspace-header-height,0px)+2rem)] right-4 z-10"
           onClick={() => openPicker(null)}
           disabled={atNodeLimit}
         />

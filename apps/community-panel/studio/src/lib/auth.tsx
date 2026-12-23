@@ -56,7 +56,10 @@ function useSession() {
         { onUnauthorized: "throw" },
         true,
       );
-      setSession(await currentSession());
+      const opened = await currentSession().catch((cause: unknown) => {
+        throw new Error("The sign-in succeeded but its session could not be read", { cause });
+      });
+      setSession(opened);
     },
     async logout() {
       await apiRequest("/auth/logout", { method: "POST", body: "{}" });

@@ -168,7 +168,7 @@ export function NpcProfile({
   }
 
   return (
-    <div ref={stageRef} className="relative min-h-0 flex-1 overflow-hidden">
+    <div data-slot="npc-profile-stage" className="relative min-h-0 flex-1 overflow-hidden">
       <Image
         src={minecraftBackground}
         fill
@@ -184,132 +184,138 @@ export function NpcProfile({
 
       <div className="absolute inset-0 flex">{stage}</div>
 
-      <CrossFade
-        contentKey={skinPreviewOpen && entityType === "minecraft:player" ? "skin" : "hud"}
-        className="pointer-events-none absolute inset-0"
+      <div
+        ref={stageRef}
+        data-slot="npc-profile-panels"
+        className="pointer-events-none absolute inset-x-0 top-(--workspace-header-height) bottom-0"
       >
-        {skinPreviewOpen && entityType === "minecraft:player" ? (
-          <SkinPreviewMode
-            initialSource={skinSource}
-            constraintsRef={stageRef}
-            onPreviewChange={handleSkinPreviewChange}
-            onCancel={() => {
-              setSkinPreviewOpen(false);
-              setSkinPreviewCandidate(null);
-            }}
-            onApply={(source) => {
-              onPatch({
-                skinSource: source,
-                skin: source.type === "mojang-account" ? source.username : null,
-              });
-              setSkinMethod(source.type);
-              setSkinPreviewOpen(false);
-              setSkinPreviewCandidate(null);
-            }}
-          />
-        ) : (
-          <>
-            {canEquip ? (
-              <div className="pointer-events-none absolute inset-x-0 bottom-6 flex justify-center">
-                <div className="pointer-events-auto">
-                  <EquipmentHud
-                    serverId={serverId}
-                    equipment={equipment}
-                    onChange={(next) => onPatch({ equipment: next })}
-                  />
-                </div>
-              </div>
-            ) : null}
-
-            <NpcVisualSettingsPanel
-              serverId={serverId}
-              entityType={entityType}
-              entityTypeItems={entityTypeItems}
-              override={override}
-              properties={properties}
-              genericName={defaults.genericName}
-              canEditScale={canEditScale}
-              canEditGlow={canEditGlow}
-              nameDraft={nameDraft}
-              authoredName={authoredName}
-              skinMethod={skinMethod}
-              appliedMojangSkin={appliedMojangSkin}
-              autoRotate={display.rotate}
+        <CrossFade
+          contentKey={skinPreviewOpen && entityType === "minecraft:player" ? "skin" : "hud"}
+          className="pointer-events-none absolute inset-0 max-lg:flex max-lg:flex-col max-lg:items-center max-lg:gap-3 max-lg:overflow-y-auto max-lg:p-3 max-lg:pb-[calc(5.5rem+env(safe-area-inset-bottom))]"
+        >
+          {skinPreviewOpen && entityType === "minecraft:player" ? (
+            <SkinPreviewMode
+              initialSource={skinSource}
               constraintsRef={stageRef}
-              onNameDraftChange={setNameDraft}
-              onSkinMethodChange={setSkinMethod}
-              onOpenSkinCatalog={() => {
-                setSkinPreviewCandidate({
-                  source: skinSource?.type === "preset" ? skinSource : { type: "preset", presetKey: "" },
-                });
-                setSkinPreviewOpen(true);
+              onPreviewChange={handleSkinPreviewChange}
+              onCancel={() => {
+                setSkinPreviewOpen(false);
+                setSkinPreviewCandidate(null);
               }}
-              onAutoRotateChange={(rotate) => setDisplay((d) => ({ ...d, rotate }))}
-              onPatch={onPatch}
+              onApply={(source) => {
+                onPatch({
+                  skinSource: source,
+                  skin: source.type === "mojang-account" ? source.username : null,
+                });
+                setSkinMethod(source.type);
+                setSkinPreviewOpen(false);
+                setSkinPreviewCandidate(null);
+              }}
             />
+          ) : (
+            <>
+              {canEquip ? (
+                <div className="pointer-events-none flex justify-center max-lg:order-last max-lg:mt-3 lg:absolute lg:inset-x-0 lg:bottom-6">
+                  <div className="pointer-events-auto">
+                    <EquipmentHud
+                      serverId={serverId}
+                      equipment={equipment}
+                      onChange={(next) => onPatch({ equipment: next })}
+                    />
+                  </div>
+                </div>
+              ) : null}
 
-            <NpcTraitsPanel
-              serverId={serverId}
-              entityType={entityType}
-              override={override}
-              properties={properties}
-              config={config}
-              isPoint={isPoint}
-              canUseMovement={canUseMovement}
-              canUseCombatGoals={canUseCombatGoals}
-              patrolAnchorAvailable={Boolean(patrolAnchor)}
-              constraintsRef={stageRef}
-              onOpenPatrol={openPatrolEditor}
-              onPatch={onPatch}
-            />
+              <NpcVisualSettingsPanel
+                serverId={serverId}
+                entityType={entityType}
+                entityTypeItems={entityTypeItems}
+                override={override}
+                properties={properties}
+                genericName={defaults.genericName}
+                canEditScale={canEditScale}
+                canEditGlow={canEditGlow}
+                nameDraft={nameDraft}
+                authoredName={authoredName}
+                skinMethod={skinMethod}
+                appliedMojangSkin={appliedMojangSkin}
+                autoRotate={display.rotate}
+                constraintsRef={stageRef}
+                onNameDraftChange={setNameDraft}
+                onSkinMethodChange={setSkinMethod}
+                onOpenSkinCatalog={() => {
+                  setSkinPreviewCandidate({
+                    source: skinSource?.type === "preset" ? skinSource : { type: "preset", presetKey: "" },
+                  });
+                  setSkinPreviewOpen(true);
+                }}
+                onAutoRotateChange={(rotate) => setDisplay((d) => ({ ...d, rotate }))}
+                onPatch={onPatch}
+              />
 
-            <FloatingPanel
-              icon={MessageCircle}
-              title={t("interactions")}
-              initial={{ top: 68, right: 430 }}
-              width={390}
-              constraintsRef={stageRef}
-            >
-              <p className="text-muted-foreground text-xs">{t("interactionsHint")}</p>
-              <Button asChild size="sm" className="mt-3 w-full">
-                <Link href={interactionsHref}>{t("openFlow")}</Link>
-              </Button>
-            </FloatingPanel>
+              <NpcTraitsPanel
+                serverId={serverId}
+                entityType={entityType}
+                override={override}
+                properties={properties}
+                config={config}
+                isPoint={isPoint}
+                canUseMovement={canUseMovement}
+                canUseCombatGoals={canUseCombatGoals}
+                patrolAnchorAvailable={Boolean(patrolAnchor)}
+                constraintsRef={stageRef}
+                onOpenPatrol={openPatrolEditor}
+                onPatch={onPatch}
+              />
 
-            {canCarryInventory ? (
               <FloatingPanel
-                icon={Backpack}
-                title={t("inventory")}
-                initial={{ top: 24, right: 430 }}
-                width={430}
+                icon={MessageCircle}
+                title={t("interactions")}
+                initial={{ top: 68, right: 430 }}
+                width={390}
                 constraintsRef={stageRef}
               >
-                <div className="pt-1">
-                  <NpcInventoryGrid
-                    serverId={serverId}
-                    inventory={readInventory(override?.inventory)}
-                    onChange={(next) => onPatch({ inventory: next })}
-                  />
-                </div>
+                <p className="text-muted-foreground text-xs">{t("interactionsHint")}</p>
+                <Button asChild size="sm" className="mt-3 w-full">
+                  <Link href={interactionsHref}>{t("openFlow")}</Link>
+                </Button>
               </FloatingPanel>
-            ) : null}
-            <Presence show={patrolEditorOpen && Boolean(patrolAnchor)} enter="fade" className="pointer-events-auto">
-              {patrolEditorOpen && patrolAnchor ? (
-                <PatrolRouteMapEditor
-                  serverId={serverId}
-                  map={patrolMap}
-                  worldKey={worldKey}
-                  anchor={patrolAnchor}
-                  patrol={patrol}
-                  allowedPolygon={patrolPolygon}
-                  onChange={(next) => onPatch({ patrol: next })}
-                  onClose={() => setPatrolEditorOpen(false)}
-                />
+
+              {canCarryInventory ? (
+                <FloatingPanel
+                  icon={Backpack}
+                  title={t("inventory")}
+                  initial={{ top: 24, right: 430 }}
+                  width={430}
+                  constraintsRef={stageRef}
+                >
+                  <div className="pt-1">
+                    <NpcInventoryGrid
+                      serverId={serverId}
+                      inventory={readInventory(override?.inventory)}
+                      onChange={(next) => onPatch({ inventory: next })}
+                    />
+                  </div>
+                </FloatingPanel>
               ) : null}
-            </Presence>
-          </>
-        )}
-      </CrossFade>
+              <Presence show={patrolEditorOpen && Boolean(patrolAnchor)} enter="fade" className="pointer-events-auto">
+                {patrolEditorOpen && patrolAnchor ? (
+                  <PatrolRouteMapEditor
+                    serverId={serverId}
+                    map={patrolMap}
+                    worldKey={worldKey}
+                    anchor={patrolAnchor}
+                    patrol={patrol}
+                    allowedPolygon={patrolPolygon}
+                    onChange={(next) => onPatch({ patrol: next })}
+                    onClose={() => setPatrolEditorOpen(false)}
+                  />
+                ) : null}
+              </Presence>
+            </>
+          )}
+        </CrossFade>
+      </div>
     </div>
   );
 }

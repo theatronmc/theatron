@@ -4,6 +4,7 @@ import { toReactNode, clampCoordinate } from "@/features/studio-flow/components/
 import type { usePageCanvasState } from "@/features/studio-flow/components/flow/canvas/use-page-canvas-state";
 import type { FlowPageCanvasProps } from "@/features/studio-flow/components/flow/canvas/canvas-model";
 import type { usePageCanvasEdges } from "@/features/studio-flow/components/flow/canvas/use-page-canvas-edges";
+import { keepUnchangedNodeData } from "@/features/studio-flow/components/flow/canvas/canvas-node-data";
 
 export function usePageCanvasSynchronization({
   pastedSelection,
@@ -38,11 +39,14 @@ export function usePageCanvasSynchronization({
     const pasted = pastedSelection.current;
     pastedSelection.current = null;
     setNodes((current) =>
-      page.nodes.filter(isCanvasNode).map((node) => ({
-        ...current.find((candidate) => candidate.id === node.id),
-        ...toReactNode(node),
-        selected: pasted ? pasted.nodes.has(node.id) : current.find((candidate) => candidate.id === node.id)?.selected,
-      })),
+      page.nodes.filter(isCanvasNode).map((node) => {
+        const previous = current.find((candidate) => candidate.id === node.id);
+        return {
+          ...previous,
+          ...keepUnchangedNodeData(previous, toReactNode(node)),
+          selected: pasted ? pasted.nodes.has(node.id) : previous?.selected,
+        };
+      }),
     );
     setEdges((current) =>
       projectedEdges.map((edge) => ({
@@ -51,7 +55,8 @@ export function usePageCanvasSynchronization({
       })),
     );
   }, [page.nodes, projectedEdges, setNodes, setEdges, pastedSelection]);
-  useEffect(() => setViewport(page.viewport), [page.viewport, setViewport]);
+  const { x: savedX, y: savedY, zoom: savedZoom } = page.viewport;
+  useEffect(() => setViewport({ x: savedX, y: savedY, zoom: savedZoom }), [savedX, savedY, savedZoom, setViewport]);
   useEffect(() => {
     if (!focusNodeId) {
       lastFocused.current = undefined;

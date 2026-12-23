@@ -126,7 +126,9 @@ export function createFlowBookPersistenceCommands(
         return;
       }
       const destination = pageId === undefined ? store.state.snapshot?.page?.body.pageId : pageId;
+      const { dirty } = store.state;
       const latest = await adapter.load(destination);
+      if (!dirty && store.state.dirty) return;
       if (latest.page?.body.pageId !== store.state.page?.pageId) store.rememberPage();
       if (latest.page) store.pageSessions.delete(latest.page.body.pageId);
       store.replace(latest);

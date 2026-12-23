@@ -19,6 +19,7 @@ import type { Selection } from "@/features/studio-world/components/world-map/edi
 export const WorldMapLegendController = memo(function WorldMapLegendController({
   serverId,
   mode,
+  inspectorOpen,
   map,
   players,
   liveNpcs,
@@ -32,6 +33,7 @@ export const WorldMapLegendController = memo(function WorldMapLegendController({
 }: {
   serverId: string;
   mode: "operator" | "authoring";
+  inspectorOpen?: boolean;
   map: typeof EMPTY_MAP;
   players: PlayerPosition[];
   liveNpcs: NpcPosition[];
@@ -139,7 +141,7 @@ export const WorldMapLegendController = memo(function WorldMapLegendController({
   }, [selection, syncActive]);
   return (
     <WorldMapRenderBoundary name="legend">
-      <MapLegendOverlay serverId={serverId} nav={nav} />
+      <MapLegendOverlay serverId={serverId} nav={nav} inspectorOpen={inspectorOpen} />
     </WorldMapRenderBoundary>
   );
 });

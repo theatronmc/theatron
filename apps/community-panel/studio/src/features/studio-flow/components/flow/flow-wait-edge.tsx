@@ -7,6 +7,11 @@ import { Minus, Plus } from "lucide-react";
 import { FLOW_EDGE_WAIT_MAX_SECONDS, type ScopedFlowEdge } from "@apeyron-engineering/shared-types";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import {
+  IncompatibleEdgeReason,
+  incompatibleEdgeReason,
+  type IncompatibleEdgeData,
+} from "./flow-incompatible-edge-reason";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   adjustFlowWaitDraft,
@@ -16,16 +21,19 @@ import {
   type FlowWaitDraft,
 } from "./flow-wait-draft";
 
-export interface FlowWaitEdgeData extends Record<string, unknown> {
+export interface FlowWaitEdgeData extends IncompatibleEdgeData {
   waitSeconds: number;
   onWaitChange: (edgeId: string, waitSeconds: number) => void;
 }
+
+const WAIT_BUTTON_CLEARANCE_PX = 40;
 
 export function FlowWaitEdge(props: EdgeProps) {
   const t = useTranslations("FlowCanvasWait");
   const [path, labelX, labelY] = getSmoothStepPath(props);
   const data = props.data as FlowWaitEdgeData | undefined;
   const waitSeconds = data?.waitSeconds ?? 0;
+  const reason = incompatibleEdgeReason(data);
   const [editor, setEditor] = useState<FlowWaitDraft>({
     open: false,
     draftSeconds: String(waitSeconds),
@@ -49,7 +57,13 @@ export function FlowWaitEdge(props: EdgeProps) {
 
   return (
     <>
-      <BaseEdge id={props.id} path={path} markerEnd={props.markerEnd} style={props.style} />
+      <g>
+        {reason ? <title>{reason}</title> : null}
+        <BaseEdge id={props.id} path={path} markerEnd={props.markerEnd} style={props.style} />
+      </g>
+      {reason ? (
+        <IncompatibleEdgeReason edgeId={props.id} message={reason} x={labelX - WAIT_BUTTON_CLEARANCE_PX} y={labelY} />
+      ) : null}
       <EdgeLabelRenderer>
         <div
           className="nodrag nopan pointer-events-auto absolute"

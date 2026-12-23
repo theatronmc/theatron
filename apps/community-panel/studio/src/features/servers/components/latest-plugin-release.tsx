@@ -83,9 +83,12 @@ function DownloadCard({ release }: Readonly<{ release: PluginVersionDownload }>)
 
       <dl className="grid grid-cols-3 gap-2">
         {facts.map((fact) => (
-          <div key={fact.label} className="bg-background/40 flex min-w-0 flex-col gap-1 rounded-2xl px-3 py-2.5">
+          <div
+            key={fact.label}
+            className="bg-background/40 flex min-w-0 flex-col gap-1 rounded-2xl px-2.5 py-2.5 sm:px-3"
+          >
             <dt className="text-muted-foreground text-xs">{fact.label}</dt>
-            <dd className="truncate font-medium tabular-nums">{fact.value}</dd>
+            <dd className="truncate text-sm font-medium tabular-nums sm:text-base">{fact.value}</dd>
           </div>
         ))}
       </dl>

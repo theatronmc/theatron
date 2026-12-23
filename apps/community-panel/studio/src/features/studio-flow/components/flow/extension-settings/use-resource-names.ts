@@ -3,6 +3,7 @@
 import { extensionStandardSchema, type ExtensionEntry } from "@apeyron-engineering/shared-types/extensions";
 import { useResourceNameBatches } from "@/features/studio-flow/api/resource-catalog";
 import { settingObject } from "./setting-values";
+import { ApiError } from "@/lib/api-transport";
 import { compareStrings } from "@/lib/compare-strings";
 
 const RESOURCE_KEY = new RegExp(extensionStandardSchema.$defs.resourceKey.pattern, "u");
@@ -10,6 +11,7 @@ const RESOURCE_KEY = new RegExp(extensionStandardSchema.$defs.resourceKey.patter
 export type ResourceName = {
   state: "loading" | "unavailable" | "missing" | "found";
   label?: string;
+  unsupported?: boolean;
 };
 
 function references(entry: Pick<ExtensionEntry, "configuration">, value: unknown) {
@@ -58,7 +60,11 @@ export function useResourceNames(serverId: string, entry: Pick<ExtensionEntry, "
   return (kind: string, key: string): ResourceName => {
     const index = batches.findIndex((batch) => batch.kind === kind && batch.keys.includes(key));
     const result = results[index];
-    if (!result || result.isError) return { state: "unavailable" };
+    if (!result || result.isError)
+      return {
+        state: "unavailable",
+        unsupported: result?.error instanceof ApiError && result.error.status === 404,
+      };
     if (result.isPending) return { state: "loading" };
     const found = result.data.items.find((row) => row.key === key);
     return found ? { state: "found", label: found.label } : { state: "missing" };

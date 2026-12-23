@@ -12,9 +12,10 @@ import {
   STANDING_HANDLE,
 } from "@/features/studio-flow/components/flow/canvas/canvas-model";
 import { PageCanvasContext } from "@/features/studio-flow/components/flow/canvas/page-canvas-context";
+import { handleCompatibility, refusesConnection } from "@/features/studio-flow/components/flow/canvas/page-connection";
 
 export const NpcCardNode = memo(function NpcCardNode({ id, data, selected }: NodeProps<PageCanvasNode>) {
-  const { serverId, standingNpcIds } = useContext(PageCanvasContext);
+  const { serverId, standingNpcIds, connectionInProgress } = useContext(PageCanvasContext);
   const t = useTranslations("FlowCanvas");
   const { deleteElements } = useReactFlow();
   const updateNodeInternals = useUpdateNodeInternals();
@@ -25,6 +26,7 @@ export const NpcCardNode = memo(function NpcCardNode({ id, data, selected }: Nod
   const presentation = flowNodePresentation("npc", "data");
   const Icon = presentation.icon;
   const stands = standingNpcIds.has(id);
+  const compatible = handleCompatibility(connectionInProgress, id, "source", "npc");
   const previousStands = useRef(stands);
   useEffect(() => {
     if (previousStands.current !== stands) updateNodeInternals(id);
@@ -32,8 +34,9 @@ export const NpcCardNode = memo(function NpcCardNode({ id, data, selected }: Nod
   }, [id, stands, updateNodeInternals]);
   return (
     <div
+      data-connection-refused={refusesConnection(connectionInProgress, id, [compatible]) || undefined}
       className={cn(
-        "group relative min-h-32 w-[22rem] cursor-pointer rounded-[32px] border-2 border-primary/35 bg-surface-raised px-6 py-5 text-foreground shadow-2xl ring-1 ring-inset ring-primary/10 transition duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]",
+        "flow-node group relative min-h-32 w-[22rem] cursor-pointer rounded-[32px] border-2 border-primary/35 bg-surface-raised px-6 py-5 text-foreground shadow-2xl ring-1 ring-inset ring-primary/10",
         selected && "z-10 scale-[1.025] ring-primary ring-2 ring-offset-2 ring-offset-background",
       )}
     >
@@ -61,6 +64,7 @@ export const NpcCardNode = memo(function NpcCardNode({ id, data, selected }: Nod
         type="source"
         position={Position.Right}
         className="flow-handle"
+        data-compatible-handle={compatible}
         style={{ background: PORT_COLOR.data }}
         aria-label={t("npcOutputAria")}
       />
@@ -79,6 +83,7 @@ export const NpcCardNode = memo(function NpcCardNode({ id, data, selected }: Nod
 });
 
 export const PlacementCardNode = memo(function PlacementCardNode({ id, data, selected }: NodeProps<PageCanvasNode>) {
+  const { connectionInProgress } = useContext(PageCanvasContext);
   const t = useTranslations("FlowCanvas");
   const { deleteElements } = useReactFlow();
   const node = data.node;
@@ -87,8 +92,9 @@ export const PlacementCardNode = memo(function PlacementCardNode({ id, data, sel
   const label = String(node.config.label ?? t("placement"));
   return (
     <div
+      data-connection-refused={refusesConnection(connectionInProgress, id, []) || undefined}
       className={cn(
-        "group relative min-h-28 w-[19rem] cursor-pointer rounded-[24px] border border-dashed border-border-strong bg-surface-raised/95 px-5 py-4 text-foreground shadow-md transition duration-[var(--duration-quick)] ease-[var(--ease-smooth-out)]",
+        "flow-node group relative min-h-28 w-[19rem] cursor-pointer rounded-[24px] border border-dashed border-border-strong bg-surface-raised/95 px-5 py-4 text-foreground shadow-md",
         selected && "z-10 scale-[1.025] ring-primary ring-2 ring-offset-2 ring-offset-background",
       )}
     >

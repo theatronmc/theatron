@@ -31,12 +31,14 @@ export function SaveStatus({
   onRetry,
   publishHref,
   label,
+  compact = false,
   className,
 }: Readonly<{
   status: SaveStatusState;
   onRetry?: () => void;
   publishHref?: string;
   label?: string;
+  compact?: boolean;
   className?: string;
 }>) {
   const t = useTranslations("UiSaveStatus");
@@ -51,14 +53,14 @@ export function SaveStatus({
       data-status={status}
       className={cn("inline-flex items-center gap-1", className)}
     >
-      <Badge tone={TONE[status]}>
+      <Badge tone={TONE[status]} className={compact ? "min-w-0 shrink justify-start" : undefined}>
         <IconSwap swapKey={iconKey} className="size-3 [&_svg]:size-3">
           <Icon aria-hidden className={status === "saving" ? "animate-spin motion-reduce:animate-none" : undefined} />
         </IconSwap>
-        <TextSwap value={text} />
+        <TextSwap value={text} className={compact ? "min-w-0 truncate" : undefined} />
       </Badge>
       {status === "saved-unpublished" && publishHref ? (
-        <Button asChild variant="ghost" size="sm" className="h-control-xs px-2">
+        <Button asChild variant="ghost" size="sm" className={cn("h-control-xs px-2", compact && "max-xl:hidden")}>
           <Link href={publishHref}>{t("reviewAndPublish")}</Link>
         </Button>
       ) : null}

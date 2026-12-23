@@ -4,11 +4,11 @@ import Link from "@/components/navigation/guarded-link";
 import dynamic from "next/dynamic";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useTranslations } from "next-intl";
-import { ArrowUpRight, Crosshair, IdCard, LoaderCircle, MapPin, UserRound, Volume2, X } from "lucide-react";
+import type { RefObject } from "react";
+import { ArrowUpRight, Crosshair, IdCard, LoaderCircle, MapPin, UserRound, Volume2 } from "lucide-react";
 import { DEFAULT_NPC_ORIENTATION, type NpcOrientation } from "@apeyron-engineering/shared-types";
 import { Button } from "@/components/ui/button";
 import { DestructiveConfirmButton } from "@/components/ui/destructive-confirm-button";
-import { IconButton } from "@/components/ui/icon-button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { RangeSlider } from "@/components/ui/range-slider";
@@ -27,7 +27,7 @@ import {
   type MapMarker,
 } from "@/features/authoring-kernel/public";
 import { NpcPointMovementControls } from "@/features/studio-world/components/npcs/npc-point-movement-controls";
-import { InspectorSection, InspectorField } from "./inspector-parts";
+import { InspectorField, MapInspectorPanel } from "./inspector-parts";
 import { NpcPlayerPick } from "./npc-player-pick";
 
 const NpcOrientationPreview = dynamic(
@@ -44,6 +44,7 @@ export function MarkerInspector({
   marker,
   onPatch,
   onDelete,
+  returnFocus,
   onClose,
   npcSheetHref,
   onOpenNpcPatrol,
@@ -55,6 +56,7 @@ export function MarkerInspector({
   marker: MapMarker;
   onPatch: (patch: Partial<MapMarker>) => void;
   onDelete: () => void;
+  returnFocus?: RefObject<HTMLElement | null>;
   onClose?: () => void;
   npcSheetHref?: string;
   onOpenNpcPatrol?: () => void;
@@ -63,20 +65,14 @@ export function MarkerInspector({
   flowPending?: boolean;
   playerPick?: { serverId: string; world: string };
 }>) {
-  const closeLabel = useTranslations("UiSheet")("close");
   const t = useTranslations("MapMarkerInspector");
 
   return (
-    <InspectorSection
+    <MapInspectorPanel
       icon={KIND_ICON[marker.kind]}
-      title={t(`kind.${marker.kind}.title`)}
-      actions={
-        onClose && (
-          <IconButton size="sm" aria-label={closeLabel} onClick={onClose}>
-            <X />
-          </IconButton>
-        )
-      }
+      overline={t(`kind.${marker.kind}.title`)}
+      title={marker.label}
+      onClose={onClose}
     >
       <div className="space-y-3">
         <p className="text-muted-foreground text-caption">{t(`kind.${marker.kind}.hint`)}</p>
@@ -140,11 +136,12 @@ export function MarkerInspector({
             title={t("deleteTitle", { name: marker.label || t(`kind.${marker.kind}.title`) })}
             consequences={[t("deleteConsequenceMap"), t("deleteConsequenceUndo")]}
             onConfirm={onDelete}
+            returnFocus={returnFocus}
             testId="marker-delete"
           />
         </div>
       </div>
-    </InspectorSection>
+    </MapInspectorPanel>
   );
 }
 

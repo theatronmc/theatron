@@ -2,7 +2,6 @@
 
 import {
   infiniteQueryOptions,
-  keepPreviousData,
   queryOptions,
   useInfiniteQuery,
   useMutation,
@@ -77,11 +76,11 @@ export function useStoreShelf(query: Omit<StoreShelfQuery, "offset">) {
       queryKey: queryKeys.store.shelf(tenantId, shelf),
       queryFn: ({ pageParam }) => getStoreProducts(api, { ...shelf, offset: pageParam }),
       initialPageParam: 0,
+      meta: { silentError: true },
       getNextPageParam: (last, pages) => {
         const loaded = pages.reduce((sum, page) => sum + page.items.length, 0);
         return last.items.length && loaded < last.total ? loaded : undefined;
       },
-      placeholderData: keepPreviousData,
     }),
   );
 }

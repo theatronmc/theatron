@@ -1,4 +1,5 @@
 import {
+  followsNpcName,
   npcPageName,
   isRecord,
   recordOrNull,
@@ -101,7 +102,7 @@ export function followedNpcPageName(
   page: { authoringMetadata: Record<string, unknown>; body: NpcPageBody },
   next: NpcPageBody,
 ): string | null {
-  if (page.authoringMetadata.generatedName !== true) return null;
+  if (!followsNpcName(page.authoringMetadata)) return null;
   const name = npcPageName(next);
   return name !== null && name !== npcPageName(page.body) ? name : null;
 }

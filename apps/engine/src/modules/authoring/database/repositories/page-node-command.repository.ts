@@ -14,6 +14,7 @@ import {
   canonicalJson,
   CONTENT_KIND,
   NodeCommandError,
+  followsNpcName,
   npcPageName,
   PAGE_NODE_COMMAND_LIMIT,
   type BookPageBody,
@@ -333,30 +334,29 @@ function planPageCreations(
   return createdPages;
 }
 
+function insertPage(pages: FlowBookBody["pages"], page: FlowBookBody["pages"][number], index: number | undefined) {
+  const follower = index === undefined ? undefined : pages.filter((entry) => entry.chapterId === page.chapterId)[index];
+  if (follower) pages.splice(pages.indexOf(follower), 0, page);
+  else pages.push(page);
+}
+
 function buildNextBook(
   organization: BookOrganization,
   names: ReadonlyMap<string, string>,
   createdPages: readonly CreatedPage[],
   creates: readonly CreateEntry[],
 ) {
-  return {
-    ...organization.book,
-    pages: [
-      ...organization.book.pages.map((entry) => {
-        const label = names.get(entry.id);
-        return label === undefined ? entry : { ...entry, label };
-      }),
-      ...createdPages.map((entry, index) => {
-        const create = creates[index];
-        if (!create) throw new BadRequestException({ code: "node-command.invalid", message: "Missing page creation." });
-        return {
-          id: entry.pageId,
-          label: create.label.trim(),
-          chapterId: resolveCreatedChapter(organization, create.chapterId),
-        };
-      }),
-    ],
-  };
+  const pages = organization.book.pages.map((entry) => {
+    const label = names.get(entry.id);
+    return label === undefined ? entry : { ...entry, label };
+  });
+  for (const [position, { pageId }] of createdPages.entries()) {
+    const create = creates[position];
+    if (!create) throw new BadRequestException({ code: "node-command.invalid", message: "Missing page creation." });
+    const chapterId = resolveCreatedChapter(organization, create.chapterId);
+    insertPage(pages, { id: pageId, label: create.label.trim(), chapterId }, create.index);
+  }
+  return { ...organization.book, pages };
 }
 
 async function savedRevision(find: FindComponent, key: string, kind: string): Promise<number> {
@@ -456,14 +456,16 @@ export class PageNodeCommandRepository extends TenantScopedRepository<NodeComman
     page: CompositionComponent,
     next: BookPageBody,
   ): string | undefined {
-    const generatedTitle =
-      !rename && page.authoringMetadata.generatedName === true
-        ? (npcPageName(next) ?? this.generatedQuestTitle(next, page.authoringMetadata.questNodeId))
-        : undefined;
-    return (
-      rename?.label.trim() ??
-      (typeof generatedTitle === "string" && generatedTitle !== page.label ? generatedTitle : undefined)
-    );
+    if (rename) return rename.label.trim();
+    const generatedTitle = this.generatedTitle(page, next);
+    if (typeof generatedTitle !== "string" || generatedTitle === page.label) return undefined;
+    return generatedTitle;
+  }
+
+  private generatedTitle(page: CompositionComponent, next: BookPageBody): string | null | undefined {
+    if (page.authoringMetadata.generatedName !== true) return undefined;
+    if (followsNpcName(page.authoringMetadata)) return npcPageName(next);
+    return this.generatedQuestTitle(next, page.authoringMetadata.questNodeId);
   }
 
   private planPageEdits(

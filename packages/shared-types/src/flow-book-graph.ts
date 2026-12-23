@@ -21,7 +21,7 @@ import {
 import { analyzeStoryCondition, isStrictStoryCondition } from "./story";
 import type { StoryCondition } from "./story";
 import { isQuestObjectiveNode, smartObjectiveType } from "./quest-objectives";
-import { isQuestRewardNode } from "./quest-flow-rewards";
+import { vocabularyAllows } from "./flow-vocabulary";
 import { flowConditionForPort, flowGateCondition, isFlowGateConditionEdge } from "./quest-flow-conditions";
 import type { BookPageBody } from "./composition/book-pages";
 import { validateCompositionPage } from "./composition/page-graph";
@@ -922,12 +922,7 @@ function collectIncludedNodeIds(
 }
 
 function isRuntimeGraphNode(node: FlowPageNode): boolean {
-  return (
-    !!globalGameplayEventDescriptor(node.nodeType) ||
-    node.nodeType === EXTENSION_ENTRY_NODE_TYPE ||
-    node.nodeType === "condition.gate" ||
-    (node.nodeType.startsWith("action.") && !isQuestRewardNode(node.nodeType))
-  );
+  return vocabularyAllows("global-event", node.nodeType);
 }
 
 function isRuntimeGraphEdge(edge: ResolvedPageEdge): boolean {
@@ -1063,6 +1058,14 @@ function registerGraphWriters(
   }
 }
 
+function unsupportedGlobalActionMessage(nodeType: string): string {
+  if (nodeType.startsWith("action.quest-reward-"))
+    return "Quest Rewards can only be connected to the Quest completion.";
+  if (nodeType.startsWith("action.npc-") || nodeType === "action.conversation")
+    return "A global event has no NPC, so this action cannot run after it.";
+  return "This action cannot run after a global event.";
+}
+
 function validateSelectedNode(scope: EventRootScope, node: FlowPageNode): void {
   reportExtensionPlayerScope(scope, node);
   reportExtensionEntryInputs(scope, node);
@@ -1070,11 +1073,11 @@ function validateSelectedNode(scope: EventRootScope, node: FlowPageNode): void {
   reportExternalValueHotPath(scope, node);
   for (const capability of flowPageNodeSpecFor(node)?.requiredCapabilities ?? [])
     scope.graphCapabilities.add(capability);
-  if (isQuestRewardNode(node.nodeType))
+  if (node.nodeType.startsWith("action.") && !isRuntimeGraphNode(node))
     scope.state.issue(
       "global-node-unsupported",
       `pages.${scope.page.pageId}.nodes.${node.id}.nodeType`,
-      "Quest Rewards can only be connected to the Quest completion.",
+      unsupportedGlobalActionMessage(node.nodeType),
       { pageId: scope.page.pageId, nodeId: node.id, nodeType: node.nodeType },
     );
   if (node.nodeType === "condition.gate") compileGateCondition(scope, node);

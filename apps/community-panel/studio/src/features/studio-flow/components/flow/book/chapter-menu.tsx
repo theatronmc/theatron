@@ -27,6 +27,7 @@ export function ChapterMenu({
   chapter,
   color,
   editingDisabled,
+  narrow,
   onRename,
   onCreate,
   onStyle,
@@ -35,6 +36,7 @@ export function ChapterMenu({
   chapter: BookState["chapters"][number];
   color: string | undefined;
   editingDisabled: boolean;
+  narrow: boolean;
   onRename: () => void;
   onCreate?: () => void;
   onStyle: (style: ChapterStyle) => void;
@@ -49,14 +51,17 @@ export function ChapterMenu({
         <Button
           size="icon-sm"
           variant="ghost"
-          className="text-muted-foreground hover:text-foreground opacity-0 transition-opacity group-hover/chapter:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100"
+          className="text-muted-foreground hover:text-foreground transition-opacity pointer-fine:opacity-0 pointer-fine:group-hover/chapter:opacity-100 pointer-fine:focus-visible:opacity-100 pointer-fine:data-[state=open]:opacity-100"
           aria-label={t("sidebar.chapterActions", { name: chapter.label })}
         >
           <MoreHorizontal />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent
-        align="end"
+        side={narrow ? "bottom" : "right"}
+        sideOffset={narrow ? 8 : 64}
+        align={narrow ? "end" : "start"}
+        className="w-68 max-w-[calc(100vw-1rem)]"
         onCloseAutoFocus={(event) => {
           if (renaming.current) event.preventDefault();
           renaming.current = false;

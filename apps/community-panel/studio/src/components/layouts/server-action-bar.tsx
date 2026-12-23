@@ -73,7 +73,11 @@ function saveStatusOf(
   return unpublished ? "saved-unpublished" : "saved";
 }
 
-export function ServerSaveStatus({ serverId, className }: Readonly<{ serverId: string; className?: string }>) {
+export function ServerSaveStatus({
+  serverId,
+  compact,
+  className,
+}: Readonly<{ serverId: string; compact?: boolean; className?: string }>) {
   const ctx = useContext(ServerSaveGuardContext);
   const save = ctx?.save ?? null;
   const unpublished = useSavedNotPublished(serverId, ctx);
@@ -83,6 +87,7 @@ export function ServerSaveStatus({ serverId, className }: Readonly<{ serverId: s
     <SaveStatus
       status={status}
       publishHref={canonicalPublishPath(serverId)}
+      compact={compact}
       className={className}
       onRetry={status === "error" && save.canSave !== false ? () => void ctx.runSave() : undefined}
     />

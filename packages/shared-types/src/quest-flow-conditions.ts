@@ -1,4 +1,5 @@
 import { EXTENSION_ENTRY_NODE_TYPE, extensionEntryNodePort } from "./flow-extension-node";
+import { vocabularyRuns } from "./flow-vocabulary";
 import { analyzeStoryCondition, isStrictStoryCondition, STORY_CONDITION_LIMITS, type StoryCondition } from "./story";
 import type { AuthoringResourceDiagnostic } from "./authoring";
 import type { FlowPageBody, FlowPageNode } from "./flow";
@@ -131,6 +132,10 @@ function readConditionNode(
     return;
   }
   const { page, node } = location;
+  if (!vocabularyRuns("quest-condition", node.nodeType)) {
+    reportConditionIssue(reader, id, "nodeType", "This node is not a Story predicate.");
+    return;
+  }
   const visited = new Set([...visiting, id]);
   if (node.nodeType === "condition.objective-completed")
     return readObjectiveReference(reader, id, node, depth, visited);
@@ -196,10 +201,6 @@ function readPredicateGroup(
   depth: number,
   visited: Set<string>,
 ): StoryCondition | undefined {
-  if (!["condition.all", "condition.any", "condition.not"].includes(node.nodeType)) {
-    reportConditionIssue(reader, id, "nodeType", "This node is not a Story predicate.");
-    return;
-  }
   const edges = page.edges
     .filter(
       (edge) =>

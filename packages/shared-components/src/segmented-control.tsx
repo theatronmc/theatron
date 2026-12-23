@@ -31,6 +31,7 @@ export function SegmentedControl<T extends string>({
   itemClassName,
   "aria-label": ariaLabel,
   "aria-labelledby": ariaLabelledBy,
+  "aria-describedby": ariaDescribedBy,
   onItemPointerEnter,
 }: Readonly<{
   value: T;
@@ -42,6 +43,7 @@ export function SegmentedControl<T extends string>({
   itemClassName?: string;
   "aria-label"?: string;
   "aria-labelledby"?: string;
+  "aria-describedby"?: string;
   onItemPointerEnter?: () => void;
 }>) {
   const refs = React.useRef<(HTMLButtonElement | null)[]>([]);
@@ -65,6 +67,7 @@ export function SegmentedControl<T extends string>({
       role="radiogroup"
       aria-label={ariaLabel}
       aria-labelledby={ariaLabelledBy}
+      aria-describedby={ariaDescribedBy}
       data-slot="segmented-control"
       className={cn(
         glass ? "glass flex flex-wrap items-center gap-0.5 rounded-full p-1" : segmentedTrackClass(size),

@@ -1,8 +1,10 @@
-import { memo, useRef } from "react";
+import { memo, type RefObject } from "react";
+import { Presence } from "@apeyron-engineering/shared-components/motion";
 import { cn } from "@/components/ui/utils";
 import { type MapMarker, type MapZone } from "@/features/authoring-kernel/public";
 import { MarkerInspector } from "@/features/studio-world/components/world-map/marker-inspector";
 import { useWorldMapAuthoringSession } from "@/features/studio-world/session/world-map-session-provider";
+import { dismissesInspector } from "@/features/studio-world/components/world-map/inspector-parts";
 import { mustSaveBeforeFlow } from "@/features/studio-world/components/world-map/flow-action-state";
 import { type RegionAuthoringSection } from "@/features/studio-world/components/world-map/region-authoring-actions";
 import { WorldMapRenderBoundary } from "@/features/studio-world/components/world-map/world-map-render-boundary";
@@ -20,10 +22,12 @@ export const AuthoringInspectorPanel = memo(function AuthoringInspectorPanel({
   selection,
   open,
   dirty,
+  patrolOpen,
   openingAuthoring,
   onPatchMarker,
   onPatchZone,
   onDelete,
+  mapRef,
   onClose,
   onOpenMarkerFlow,
   onOpenRegionAuthoring,
@@ -36,11 +40,13 @@ export const AuthoringInspectorPanel = memo(function AuthoringInspectorPanel({
   selection: Selection;
   open: boolean;
   dirty: boolean;
+  patrolOpen: boolean;
   openingAuthoring:
     { type: "marker"; id: string } | { type: "zone"; id: string; section: RegionAuthoringSection } | null;
   onPatchMarker: (id: string, patch: Partial<MapMarker>) => void;
   onPatchZone: (id: string, patch: Partial<MapZone>) => void;
   onDelete: () => void;
+  mapRef: RefObject<HTMLElement | null>;
   onClose: () => void;
   onOpenMarkerFlow: (markerId: string) => Promise<void>;
   onOpenRegionAuthoring: (zoneId: string, section: RegionAuthoringSection) => Promise<void>;
@@ -53,81 +59,87 @@ export const AuthoringInspectorPanel = memo(function AuthoringInspectorPanel({
   const selectedMarker =
     selection?.type === "marker" ? (markers.find((marker) => marker.id === selection.id) ?? null) : null;
   const selectedZone = selection?.type === "zone" ? (zones.find((zone) => zone.id === selection.id) ?? null) : null;
-  const zoneSelection = selectedZone ? { marker: null, zone: selectedZone } : null;
-  const current = selectedMarker ? { marker: selectedMarker, zone: null } : zoneSelection;
-  const lastSelectionRef = useRef(current);
-  if (current) lastSelectionRef.current = current;
-  const shown = current ?? lastSelectionRef.current;
-  const panelOpen = open && Boolean(current);
 
   return (
     <WorldMapRenderBoundary name="inspector">
-      <aside
-        aria-hidden={!panelOpen}
+      <div
+        role="presentation"
         className={cn(
-          "shrink-0 overflow-hidden",
-          "transition-[width,opacity] duration-[var(--duration-fast)] ease-[var(--ease-smooth-out)]",
-          panelOpen ? "w-[26rem] opacity-100" : "w-0 opacity-0",
+          "pointer-events-none absolute top-[calc(var(--workspace-header-height,0px)+0.75rem)] right-3 z-20 w-(--map-inspector-width) max-w-[calc(100%-1.5rem)] lg:bottom-3",
+          dirty
+            ? "bottom-[calc(10rem+env(safe-area-inset-bottom))]"
+            : "bottom-[calc(5rem+env(safe-area-inset-bottom))]",
         )}
+        onKeyDown={(event) => {
+          if (patrolOpen || !dismissesInspector(event)) return;
+          event.stopPropagation();
+          onClose();
+        }}
       >
-        <div className="h-full w-[26rem] overflow-y-auto p-3">
-          {shown?.marker ? (
-            <>
-              <MarkerInspector
-                onClose={onClose}
-                marker={shown.marker}
-                onPatch={(patch) => {
-                  if ("label" in patch || "npc" in patch) onMarkNpcProfileDirty(shown.marker.id);
-                  onPatchMarker(shown.marker.id, patch);
-                }}
-                onDelete={() => {
-                  onClearNpcProfileDirty(shown.marker.id);
-                  onDelete();
-                }}
-                npcSheetHref={
-                  shown.marker.npcPage
-                    ? npcSheetPath(serverId, selectedWorldKey ?? "world", shown.marker.npcPage)
-                    : undefined
-                }
-                onOpenNpcPatrol={shown.marker.kind === "npc" ? () => onOpenNpcPatrol(shown.marker.id) : undefined}
-                onOpenFlow={
-                  (shown.marker.kind === "poi" || shown.marker.kind === "spawn") && shown.marker.placementId
-                    ? () => void onOpenMarkerFlow(shown.marker.id)
-                    : undefined
-                }
-                flowOpening={openingAuthoring?.type === "marker" && openingAuthoring.id === shown.marker.id}
-                flowPending={
-                  (shown.marker.kind === "poi" || shown.marker.kind === "spawn") &&
-                  mustSaveBeforeFlow({
-                    persisted: Boolean(shown.marker.placementId),
-                    dirty,
-                  })
-                }
-                playerPick={
-                  shown.marker.kind === "npc" && selectedWorldKey ? { serverId, world: selectedWorldKey } : undefined
-                }
-              />
-            </>
+        <Presence
+          show={open && Boolean(selectedMarker || selectedZone)}
+          enter="fade"
+          className="pointer-events-auto h-full"
+        >
+          {selectedMarker ? (
+            <MarkerInspector
+              key={selectedMarker.id}
+              onClose={onClose}
+              marker={selectedMarker}
+              onPatch={(patch) => {
+                if ("label" in patch || "npc" in patch) onMarkNpcProfileDirty(selectedMarker.id);
+                onPatchMarker(selectedMarker.id, patch);
+              }}
+              onDelete={() => {
+                onClearNpcProfileDirty(selectedMarker.id);
+                onDelete();
+              }}
+              returnFocus={mapRef}
+              npcSheetHref={
+                selectedMarker.npcPage
+                  ? npcSheetPath(serverId, selectedWorldKey ?? "world", selectedMarker.npcPage)
+                  : undefined
+              }
+              onOpenNpcPatrol={selectedMarker.kind === "npc" ? () => onOpenNpcPatrol(selectedMarker.id) : undefined}
+              onOpenFlow={
+                (selectedMarker.kind === "poi" || selectedMarker.kind === "spawn") && selectedMarker.placementId
+                  ? () => void onOpenMarkerFlow(selectedMarker.id)
+                  : undefined
+              }
+              flowOpening={openingAuthoring?.type === "marker" && openingAuthoring.id === selectedMarker.id}
+              flowPending={
+                (selectedMarker.kind === "poi" || selectedMarker.kind === "spawn") &&
+                mustSaveBeforeFlow({
+                  persisted: Boolean(selectedMarker.placementId),
+                  dirty,
+                })
+              }
+              playerPick={
+                selectedMarker.kind === "npc" && selectedWorldKey ? { serverId, world: selectedWorldKey } : undefined
+              }
+            />
           ) : null}
-          {!shown?.marker && shown?.zone ? (
+          {selectedZone ? (
             <ZoneInspector
+              key={selectedZone.id}
               onClose={onClose}
               serverId={serverId}
-              zone={shown.zone}
+              zone={selectedZone}
               zones={zones}
               onZone={onPatchZone}
               onDelete={onDelete}
+              returnFocus={mapRef}
               onOpenAuthoring={onOpenRegionAuthoring}
               openingSection={
-                openingAuthoring?.type === "zone" && openingAuthoring.id === shown.zone.id
+                openingAuthoring?.type === "zone" && openingAuthoring.id === selectedZone.id
                   ? openingAuthoring.section
                   : null
               }
-              flowPending={!shown.zone.placementId || (shown.zone.kind === "region" && dirty)}
+              flowPending={!selectedZone.placementId || (selectedZone.kind === "region" && dirty)}
             />
           ) : null}
-        </div>
-      </aside>
+        </Presence>
+      </div>
     </WorldMapRenderBoundary>
   );
 });

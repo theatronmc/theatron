@@ -79,6 +79,7 @@ export function FlowBookScreen({ serverId }: Readonly<{ serverId: string }>) {
         ? (state.snapshot?.page?.body.pageId ?? null)
         : requestedPageId;
     await session.reload(destination);
+    if (session.getState().dirty) return;
     clearPendingStoryResources(discardedPageId);
     setStagedPageId(null);
     const loaded = session.getState();
@@ -184,7 +185,7 @@ export function FlowBookScreen({ serverId }: Readonly<{ serverId: string }>) {
       </div>
     );
   }
-  if (authoring.loadingSelection || (authoring.loading && state.lifecycle === "initial")) {
+  if (state.lifecycle === "initial" && (authoring.loadingSelection || authoring.loading)) {
     return <p className="text-muted-foreground p-6 text-sm">{t("loadingPage")}</p>;
   }
   if (authoring.loadError) {
@@ -196,17 +197,19 @@ export function FlowBookScreen({ serverId }: Readonly<{ serverId: string }>) {
   }
   return (
     <>
-      <FlowBookWorkspace
-        session={session}
-        serverId={serverId}
-        onSelectPage={selectPage}
-        focusNodeId={requestedNodeId}
-        pendingStoryResources={pendingStoryResources}
-        onStageStoryResource={stageStoryResource}
-        onDiscardCurrentPage={() => clearPendingStoryResources(state.page?.pageId)}
-        onSave={save}
-        onReload={reload}
-      />
+      <div className="contents" inert={authoring.loadingSelection} aria-busy={authoring.loadingSelection}>
+        <FlowBookWorkspace
+          session={session}
+          serverId={serverId}
+          onSelectPage={selectPage}
+          focusNodeId={requestedNodeId}
+          pendingStoryResources={pendingStoryResources}
+          onStageStoryResource={stageStoryResource}
+          onDiscardCurrentPage={() => clearPendingStoryResources(state.page?.pageId)}
+          onSave={save}
+          onReload={reload}
+        />
+      </div>
       <ConfirmDialog
         open={historyDestination !== null}
         onOpenChange={(open) => {

@@ -367,7 +367,6 @@ export function extensionEntryNodeSpec(config: Record<string, unknown>): FlowPag
     label: snapshot.label,
     hint: `Runs ${snapshot.entryId} from ${snapshot.extensionId}.`,
     category: extensionEntryNodeCategory(role),
-    scopes: ["global"],
     ports: snapshot.ports.map(flowPortForExtensionPort),
     defaultConfig: snapshot as unknown as Record<string, unknown>,
   };

@@ -25,6 +25,7 @@ import {
   type CharacterPageKind,
   type CharacterPageRule,
   type CharacterStanding,
+  type RefusedProjection,
 } from "./character-page";
 import {
   PAGE_TRIGGER_SUBJECTS,
@@ -182,7 +183,7 @@ export interface PlacePageClaim {
 }
 
 export type PlacePageProjection =
-  { ok: true; rows: PlacePageRow[]; claims: PlacePageClaim[] } | { ok: false; issues: PlacePageIssue[] };
+  { ok: true; rows: PlacePageRow[]; claims: PlacePageClaim[] } | RefusedProjection<PlacePageIssue>;
 
 const WORLD_POINT_KINDS: Readonly<Record<Exclude<FlowScope, "region">, string>> = { point: "poi", spawn: "spawn" };
 
@@ -190,7 +191,7 @@ export function projectPlacePages(pages: readonly PlacePageBody[]): PlacePagePro
   const issues = pages.flatMap((page) =>
     validatePlacePage(page).map((entry) => ({ ...entry, path: `pages.${page.pageId}.${entry.path}` })),
   );
-  if (issues.length) return { ok: false, issues };
+  if (issues.length) return { ok: false, stage: "nodes", issues };
   return projectPlaceNodes(pages);
 }
 
@@ -291,6 +292,7 @@ function projectPlaceNode(
 
 export function projectPlaceNodes(pages: readonly BookPageBody[]): PlacePageProjection {
   const issues: PlacePageIssue[] = [];
+  let stage: RefusedProjection<PlacePageIssue>["stage"] = "bindings";
   const rows: PlacePageRow[] = [];
   const claims: PlacePageClaim[] = [];
   const kinds = new Map(Object.values(PLACE_PAGE_KINDS).map((kind) => [kind.scope as string, kind]));
@@ -299,20 +301,24 @@ export function projectPlaceNodes(pages: readonly BookPageBody[]): PlacePageProj
   for (const page of pages) {
     const pageIssues = [...entityConfigIssues(page, entityTypes), ...triggerRuleIssues(page, triggers)];
     issues.push(...pageIssues);
-    if (pageIssues.length) continue;
+    if (pageIssues.length) {
+      stage = "nodes";
+      continue;
+    }
     const areas = areasByRegion(page, issues);
     for (const node of page.nodes) {
       const kind = kinds.get(node.nodeType);
       if (kind) projectPlaceNode(page, node, kind, areas, rows, claims);
     }
   }
-  if (issues.length) return { ok: false, issues };
+  if (issues.length) return { ok: false, stage, issues };
   const duplicates = PLACE_KEY_NAMESPACES.flatMap((namespace) =>
     duplicateKeys(claims.filter((entry) => entry.namespace === namespace)),
   );
   if (duplicates.length)
     return {
       ok: false,
+      stage: "keys",
       issues: duplicates.map((key) => ({
         code: "place-page.key-duplicate",
         path: "pages",

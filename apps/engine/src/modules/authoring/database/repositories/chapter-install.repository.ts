@@ -122,7 +122,7 @@ export class ChapterInstallRepository {
         metadata,
       );
     }
-    for (const page of install.pages)
+    for (const page of install.pages) {
       await this.create(
         manager,
         tenantId,
@@ -133,6 +133,7 @@ export class ChapterInstallRepository {
         page.body,
         page.authoringMetadata,
       );
+    }
     for (const variable of install.variables) {
       const provenance = variable.generatedByObjective ? { generatedByObjective: variable.generatedByObjective } : {};
       await this.create(

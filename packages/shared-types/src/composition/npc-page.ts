@@ -26,13 +26,13 @@ import {
   isCharacterPageMapEdit,
   kindCharacter,
   newCharacterPage,
-  validateCharacterPage,
   withCharacterPageInteraction,
   type CharacterPageBody,
   type CharacterPageEdge,
   type CharacterPageIssue,
   type CharacterPageKind,
   type CharacterPageRule,
+  type RefusedProjection,
 } from "./character-page";
 import { NPC_PAGE_TRIGGERS, PAGE_TRIGGER_SUBJECTS, npcTrigger } from "./page-triggers";
 
@@ -70,7 +70,7 @@ export interface NpcCaptureRows {
   populations: PopulationCaptureRow[];
 }
 
-export type NpcPageProjection = { ok: true; rows: NpcCaptureRows } | { ok: false; issues: NpcPageIssue[] };
+export type NpcPageProjection = { ok: true; rows: NpcCaptureRows } | RefusedProjection<NpcPageIssue>;
 
 export const NPC_INTERACTION_SPECS: readonly FlowNodeSpec[] = [
   ...NPC_PAGE_TRIGGERS.map((entry) => entry.spec),
@@ -141,8 +141,11 @@ export function npcPlacementSubject(page: BookPageBody, placementNodeId: string)
   return binding && bindings.length === 1 ? npcDefinitionNode(page, binding.source) : undefined;
 }
 
+export function followsNpcName(authoringMetadata: Readonly<Record<string, unknown>>): boolean {
+  return authoringMetadata.generatedName === true && authoringMetadata.questNodeId === undefined;
+}
+
 export function npcPageName(page: { nodes: readonly FlowPageNode[] }): string | null {
-  if (page.nodes.some((node) => !NPC_PAGE_NODE_SPECS.some((spec) => spec.type === node.nodeType))) return null;
   const character = npcDefinitionNode(page);
   if (character?.nodeType !== "npc") return null;
   const definition = character.config.definition as { name?: unknown } | undefined;
@@ -269,18 +272,6 @@ export function reboundPopulations(page: NpcPageBody, moves: ReadonlyMap<string,
   });
   if (!changed && !dropped.size) return page;
   return { ...page, nodes, edges: page.edges.filter((edge) => !dropped.has(edge.source) && !dropped.has(edge.target)) };
-}
-
-export function validateNpcPage(page: NpcPageBody): NpcPageIssue[] {
-  return validateCharacterPage(page, NPC_PAGE_KIND);
-}
-
-export function projectNpcPages(pages: readonly NpcPageBody[]): NpcPageProjection {
-  const issues = pages.flatMap((page) =>
-    validateNpcPage(page).map((entry) => ({ ...entry, path: `pages.${page.pageId}.${entry.path}` })),
-  );
-  if (issues.length) return { ok: false, issues };
-  return projectNpcNodes(pages);
 }
 
 type NpcPageNode = BookPageBody["nodes"][number];
@@ -424,6 +415,7 @@ function projectPageNodes(
 
 export function projectNpcNodes(pages: readonly BookPageBody[]): NpcPageProjection {
   const issues: NpcPageIssue[] = [];
+  let stage: RefusedProjection<NpcPageIssue>["stage"] = "bindings";
   const rows: NpcCaptureRows = {
     definitions: [],
     placements: [],
@@ -437,14 +429,17 @@ export function projectNpcNodes(pages: readonly BookPageBody[]): NpcPageProjecti
   for (const page of pages) {
     const pageIssues = [...entityConfigIssues(page, entityTypes), ...triggerRuleIssues(page)];
     issues.push(...pageIssues);
-    if (pageIssues.length) continue;
+    if (pageIssues.length) {
+      stage = "nodes";
+      continue;
+    }
     const characters = new Map(
       page.nodes.filter((node) => node.nodeType === "npc" || node.nodeType === "crowd").map((node) => [node.id, node]),
     );
     projectCharacters(page, characters, vocabulary, rows);
     projectPageNodes(rows, issues, page, characters);
   }
-  if (issues.length) return { ok: false, issues };
+  if (issues.length) return { ok: false, stage, issues };
   const duplicates = [
     rows.definitions,
     rows.placements,
@@ -454,6 +449,7 @@ export function projectNpcNodes(pages: readonly BookPageBody[]): NpcPageProjecti
   if (duplicates.length)
     return {
       ok: false,
+      stage: "keys",
       issues: duplicates.map((key) => ({
         code: "npc-page.key-duplicate",
         path: "pages",

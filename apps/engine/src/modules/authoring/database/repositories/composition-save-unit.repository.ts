@@ -20,6 +20,7 @@ import {
   objectiveRuntimeFields,
   CONTENT_KIND,
   inspectFlowBookGraph,
+  followsNpcName,
   npcPageName,
   type FlowBookBody,
   type BookPageBody,
@@ -40,6 +41,7 @@ import {
   flowPageRowId,
   readPlacePages,
 } from "./flow-book-state.ts";
+import { assertNoIncompatibleNewConnection } from "./page-connection-guard.ts";
 import { assertPlaceKeysUnique, placeKeysBefore } from "./place-key-guard.ts";
 import {
   applyRegionBehaviorMetadata,
@@ -399,11 +401,7 @@ export class CompositionSaveUnitRepository {
       (row) => row.kind === CONTENT_KIND.FLOW_PAGE && row.authoringMetadata?.generatedName === true,
     )) {
       const body = operation.body as FlowPageBody;
-      const questNodeId = operation.authoringMetadata?.questNodeId;
-      const quest = body.nodes?.find((node) => node.nodeType === "quest" && node.id === questNodeId);
-      const name =
-        (Array.isArray(body.nodes) ? npcPageName(body) : null) ??
-        (quest ? String(quest.config.title).trim() || "New Quest" : null);
+      const name = generatedCreateName(body, operation.authoringMetadata?.questNodeId);
       if (name === null || operation.label !== name) this.invalidUnit("page name origin");
     }
   }
@@ -443,9 +441,10 @@ export class CompositionSaveUnitRepository {
     )
       this.invalidUnit("page name origin");
     if (!operation.body || !Array.isArray(operation.body.nodes)) return;
-    const npcName =
-      current.authoringMetadata.generatedName === true ? npcPageName(operation.body as FlowPageBody) : null;
-    if (npcName !== null && npcName !== npcPageName(current.body as FlowPageBody)) {
+    const npcName = followsNpcName(current.authoringMetadata) ? npcPageName(operation.body as FlowPageBody) : null;
+    const npcRenamed = npcName !== null && npcName !== npcPageName(current.body as FlowPageBody);
+    const labelCaughtUp = npcName !== null && operation.label === npcName && current.label !== npcName;
+    if (npcRenamed || labelCaughtUp) {
       tracking.allowedLabels.set(current.id, npcName);
       tracking.renamed.set(String(current.body.pageId), npcName);
       if (operation.label !== npcName) this.invalidUnit("generated page name");
@@ -799,6 +798,8 @@ export class CompositionSaveUnitRepository {
     this.kinds.assertOwner(operation.kind, "component");
     const schemaVersion = this.requireVersion(operation.kind, operation.schemaVersion);
     await this.assertKeyAvailable(manager, CompositionComponent, tenantId, compositionId, operation.key, "component");
+    const body = this.kinds.validate(operation.kind, operation.body);
+    if (operation.kind === CONTENT_KIND.FLOW_PAGE) assertNoIncompatibleNewConnection(null, body as BookPageBody);
     return manager.save(
       CompositionComponent,
       manager.create(CompositionComponent, {
@@ -807,7 +808,7 @@ export class CompositionSaveUnitRepository {
         kind: operation.kind,
         key: operation.key,
         label: operation.label,
-        body: this.kinds.validate(operation.kind, operation.body),
+        body,
         authoringMetadata: operation.authoringMetadata ?? {},
         schemaVersion,
         lockVersion: 1,
@@ -831,6 +832,9 @@ export class CompositionSaveUnitRepository {
     );
     this.kinds.assertOwner(current.kind, "component");
     const schemaVersion = this.requireVersion(current.kind, operation.schemaVersion);
+    const body = operation.body === undefined ? undefined : this.kinds.validate(current.kind, operation.body);
+    if (body && current.kind === CONTENT_KIND.FLOW_PAGE)
+      assertNoIncompatibleNewConnection(current.body as BookPageBody, body as BookPageBody);
     const result = await manager.update(
       CompositionComponent,
       {
@@ -842,12 +846,7 @@ export class CompositionSaveUnitRepository {
       },
       {
         ...(operation.label !== undefined ? { label: operation.label } : {}),
-        ...(operation.body !== undefined
-          ? {
-              body: this.kinds.validate(current.kind, operation.body),
-              schemaVersion,
-            }
-          : {}),
+        ...(body ? { body, schemaVersion } : {}),
         ...(operation.authoringMetadata !== undefined ? { authoringMetadata: operation.authoringMetadata } : {}),
         lockVersion: () => `"lock_version" + 1`,
       } as QueryDeepPartialEntity<CompositionComponent>,
@@ -2005,6 +2004,13 @@ function nodeCommandCreatesInvalid(
         !created.has(String(operation.body.pageId)) || operation.key !== `flow-page:${operation.body.pageId}`,
     )
   );
+}
+
+function generatedCreateName(body: FlowPageBody, questNodeId: unknown): string | null {
+  const quest = body.nodes?.find((node) => node.nodeType === "quest" && node.id === questNodeId);
+  if (quest) return String(quest.config.title).trim() || "New Quest";
+  if (questNodeId !== undefined || !Array.isArray(body.nodes)) return null;
+  return npcPageName(body);
 }
 
 function isMapPlacement(kind: string | undefined, metadata: Record<string, unknown> | undefined): boolean {
