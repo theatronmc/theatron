@@ -54,6 +54,24 @@ export function EntityIdentityHeader({
   );
 }
 
+export function SectionTitle({ children }: Readonly<{ children: React.ReactNode }>) {
+  return <h3 className="text-muted-foreground mb-4 text-xs font-medium tracking-wide uppercase">{children}</h3>;
+}
+
+export function StatusPill({ tone, children }: Readonly<{ tone: "destructive" | "muted"; children: React.ReactNode }>) {
+  return (
+    <span
+      className="rounded-full px-2 py-0.5 text-[10px] font-medium"
+      style={{
+        backgroundColor: tone === "destructive" ? "var(--destructive)" : "var(--surface-raised)",
+        color: tone === "destructive" ? "var(--destructive-foreground)" : "var(--muted-foreground)",
+      }}
+    >
+      {children}
+    </span>
+  );
+}
+
 function meterColor(tone: string | undefined, ratio: number): string {
   if (tone === "armor") return "var(--muted-foreground)";
   if (tone === "food") return "var(--status-warning)";

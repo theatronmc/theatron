@@ -92,7 +92,6 @@ export const OperatorLiveEffectsAndDialogs = memo(function OperatorLiveEffectsAn
           npc={selectedLiveNpc}
           authored={selectedAuthoredNpc}
           studioHref={npcStudioHref}
-          modal={false}
           onClose={onCloseNpc}
         />
       ) : null}
