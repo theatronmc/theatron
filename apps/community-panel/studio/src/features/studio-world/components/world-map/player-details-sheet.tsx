@@ -30,7 +30,7 @@ import { useItemCatalogue, type Pickable } from "@/components/minecraft/item-pic
 import type { EquipSlot } from "@/features/authoring-kernel/public";
 import { Metric } from "@/features/studio-world/components/world-map/metric";
 import { PlayerRoleManagement } from "./player-role-management";
-import { EntityIdentityHeader, VitalsMeters } from "./entity-stats";
+import { EntityIdentityHeader, SectionTitle, StatusPill, VitalsMeters } from "./entity-stats";
 
 type ModerationT = ReturnType<typeof useTranslations<"MapModeration">>;
 
@@ -231,24 +231,6 @@ export function PlayerDetailsSheet({
         </Field>
       </ConfirmDialog>
     </>
-  );
-}
-
-function SectionTitle({ children }: Readonly<{ children: React.ReactNode }>) {
-  return <h3 className="text-muted-foreground mb-4 text-xs font-medium tracking-wide uppercase">{children}</h3>;
-}
-
-function StatusPill({ tone, children }: Readonly<{ tone: "destructive" | "muted"; children: React.ReactNode }>) {
-  return (
-    <span
-      className="rounded-full px-2 py-0.5 text-[10px] font-medium"
-      style={{
-        backgroundColor: tone === "destructive" ? "var(--destructive)" : "var(--surface-raised)",
-        color: tone === "destructive" ? "var(--destructive-foreground)" : "var(--muted-foreground)",
-      }}
-    >
-      {children}
-    </span>
   );
 }
 

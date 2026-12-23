@@ -5,32 +5,28 @@ import { ArrowUpRight, Crosshair, Globe, Shirt } from "lucide-react";
 import { useTranslations } from "next-intl";
 import type { NpcPosition } from "@apeyron-engineering/shared-types";
 import Link from "@/components/navigation/guarded-link";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { EntitySheet, EntitySheetSection } from "@/components/ui/entity-sheet";
+import { Dialog, DialogContent, DialogFooter } from "@/components/ui/dialog";
 import { Metric } from "@/features/studio-world/components/world-map/metric";
 import {
   type NpcPointSettings,
   liveNpcHeadSource,
   type NpcHeadSource,
   useResolvedNpcHead,
-  NpcHeadAvatar,
 } from "@/features/authoring-kernel/public";
-import { VitalsMeters } from "./entity-stats";
+import { EntityIdentityHeader, SectionTitle, StatusPill, VitalsMeters } from "./entity-stats";
 
 export function NpcDetailsSheet({
   serverId,
   npc,
   authored,
   studioHref,
-  modal = true,
   onClose,
 }: Readonly<{
   serverId: string;
   npc: NpcPosition | null;
   authored?: NpcPointSettings | null;
   studioHref?: string;
-  modal?: boolean;
   onClose: () => void;
 }>) {
   const t = useTranslations("MapNpcDetails");
@@ -47,43 +43,48 @@ export function NpcDetailsSheet({
   const head = useResolvedNpcHead(serverId, headSourceRef.current);
 
   return (
-    <EntitySheet
+    <Dialog
       open
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
-      size="md"
-      modal={modal}
-      data-testid="npc-details-sheet"
-      title={displayName}
-      tile={
-        head ? (
-          <NpcHeadAvatar image={head} alt="" size={48} className="size-12 overflow-hidden" />
-        ) : (
-          <span className="size-full" style={{ backgroundColor: "var(--primary)" }} aria-hidden />
-        )
-      }
-      badges={
-        <>
-          <Badge tone="neutral">{t("badge")}</Badge>
-          {!present ? <Badge tone="warning">{t("noLongerPresent")}</Badge> : null}
-        </>
-      }
-      footerStart={
-        studioHref ? (
-          <Button asChild variant="secondary">
-            <Link href={studioHref}>
-              {t("openInStudio")}
-              <ArrowUpRight aria-hidden />
-            </Link>
-          </Button>
-        ) : null
-      }
     >
-      <EntitySheetSection title={t("characterStatus")}>
-        {npc ? <NpcFacts npc={npc} /> : <p className="text-muted-foreground text-sm">{t("gone")}</p>}
-      </EntitySheetSection>
-    </EntitySheet>
+      <DialogContent
+        data-testid="npc-details-sheet"
+        className="outline-none focus:outline-none focus-visible:outline-none md:glass-strong md:flex md:w-full md:flex-col md:gap-0 md:overflow-hidden md:border-0 md:p-0 md:shadow-2xl md:max-w-md"
+      >
+        <EntityIdentityHeader
+          headUrl={null}
+          headImage={head}
+          name={displayName}
+          fallbackColor="var(--primary)"
+          subtitle={
+            <>
+              <StatusPill tone="muted">{t("badge")}</StatusPill>
+              {!present ? <span className="text-muted-foreground text-xs">{t("noLongerPresent")}</span> : null}
+            </>
+          }
+        />
+
+        <div className="flex min-h-0 flex-col md:flex-1 md:px-4 md:pb-4">
+          <div className="flex flex-col md:bg-surface-raised/60 md:overflow-y-auto md:rounded-2xl md:p-6">
+            <SectionTitle>{t("characterStatus")}</SectionTitle>
+            {npc ? <NpcFacts npc={npc} /> : <p className="text-muted-foreground text-sm">{t("gone")}</p>}
+          </div>
+        </div>
+
+        {studioHref ? (
+          <DialogFooter className="shrink-0 pt-2 md:px-6 md:pt-0 md:pb-4">
+            <Button asChild variant="secondary" className="w-full md:w-auto">
+              <Link href={studioHref}>
+                {t("openInStudio")}
+                <ArrowUpRight aria-hidden />
+              </Link>
+            </Button>
+          </DialogFooter>
+        ) : null}
+      </DialogContent>
+    </Dialog>
   );
 }
 
